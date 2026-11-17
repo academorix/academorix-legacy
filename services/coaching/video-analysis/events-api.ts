@@ -43,6 +43,8 @@ const LIST_CAP = 2000;
 const REMOVED_CAP = 200;
 /** Days a removed event can be brought back. */
 export const REMOVED_EVENT_DAYS = 30;
+/** Events removed since this time can still be brought back. */
+const removedSince = (now = Date.now()) => new Date(now - REMOVED_EVENT_DAYS * 86_400_000);
 const NOT_REVIEWABLE = "Events can be changed while the analysis waits for your review";
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
@@ -196,7 +198,7 @@ export const videoEvents = api(
         );
         const removed = await em.find(
           VideoEventRow,
-          { matchId: m.id as never, removedAt: { $ne: null } },
+          { matchId: m.id as never, removedAt: { $gte: removedSince() } },
           { orderBy: { removedAt: "desc" }, limit: REMOVED_CAP },
         );
         return {
@@ -384,7 +386,8 @@ export const restoreVideoEvent = api(
           const e = await em.findOne(VideoEventRow, {
             id: req.eventId as never,
             matchId: m.id as never,
-            removedAt: { $ne: null },
+            // Only inside the 30 days: an older one is as good as gone (the retention cron deletes it).
+            removedAt: { $gte: removedSince() },
           });
           if (!e) throw APIError.notFound("event not found");
           if (

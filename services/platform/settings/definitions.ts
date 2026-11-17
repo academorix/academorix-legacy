@@ -13,7 +13,7 @@ import finance from "../../money/finance/settings-definitions";
 import frontdesk from "../../academy/front-desk/src/modules/front_desk/front_desk.settings";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";
-import messaging from "../../comms/messaging/settings-definitions";
+import messaging from "../../comms/messaging/src/modules/messaging/messaging.settings";
 import notifications from "../notifications/settings-definitions";
 import people from "../../academy/people/settings-definitions";
 import safety from "../../care/safety/settings-definitions";

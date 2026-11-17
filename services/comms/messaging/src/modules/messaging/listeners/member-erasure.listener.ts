@@ -1,10 +1,15 @@
+// Academorix file contract:
+// Purpose: Subscribes to account-erased and replaces the member's name copy on thread memberships with 'Deleted user' in every academy, idempotently.
+// Boundary: what member-erasure.listener declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { toPublicId, fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
-import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
-import { recordSystemAudit } from "./audit-publish";
-import { getOrm } from "./orm";
+import { accountErased, type AccountErasedV1 } from "../../../../../../platform/identity/events";
+import { recordSystemAudit } from "../../../../audit-publish";
+import { getOrm } from "../../../../orm";
 
 /*
  * One member's account erased (`identity.account-erased`, DPIA C8): their display name copy on

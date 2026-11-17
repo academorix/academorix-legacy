@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Handles the messaging-unfurl topic: fetches up to three public https links per message under SSRF guards, stores title, description, site name and a private image copy, and announces the update.
+// Boundary: what unfurl.listener declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { createHash, randomUUID } from "node:crypto";
 import { lookup } from "node:dns";
 import { request as httpsRequest } from "node:https";
@@ -15,12 +20,12 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { files } from "~encore/clients";
 
-import { authAs } from "../../lib/synthetic-auth";
-import { unfurlCache, type UnfurlCacheEntry } from "./cache";
-import { EditRow, LinkRow, MemberRow, MessageRow } from "./entities";
-import { messagingUnfurl, type MessagingUnfurlV1 } from "./events";
-import { announceThreadEvent } from "./fanout";
-import { getOrm } from "./orm";
+import { authAs } from "../../../../../../lib/synthetic-auth";
+import { unfurlCache, type UnfurlCacheEntry } from "../../../../cache";
+import { EditRow, LinkRow, MemberRow, MessageRow } from "../../../../entities";
+import { messagingUnfurl, type MessagingUnfurlV1 } from "../events/messaging-topics.event";
+import { announceThreadEvent } from "../services/thread-fanout.service";
+import { getOrm } from "../../../../orm";
 
 /*
  * Link previews (2.70, spec 054 OD-3). After a message with an https link commits, this worker

@@ -1,9 +1,14 @@
+// Academorix file contract:
+// Purpose: Declares the internal endpoint that gives reports median response-time figures from first-read marks, seconds only, never a body.
+// Boundary: what reports-feed.action declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { responseEpisodes, type MessageReadFact, type ResponseEpisode } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../lib/errors";
-import { getOrm } from "./orm";
+import { coded, guard } from "../../../../../../lib/errors";
+import { getOrm } from "../../../../orm";
 
 /*
  * Internal read for the reports service (row 2.20, ANALYTICS.md `comm.response_time` and

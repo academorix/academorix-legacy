@@ -58,8 +58,8 @@ import { allowedOn } from "../../lib/relations";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { messagingUnfurl } from "./events";
-import { announceThreadEvent } from "./fanout";
+import { messagingUnfurl } from "./src/modules/messaging/events/messaging-topics.event";
+import { announceThreadEvent } from "./src/modules/messaging/services/thread-fanout.service";
 import {
   EditRow,
   HiddenRow,
@@ -75,9 +75,13 @@ import {
   type Thread,
 } from "./entities";
 import { getOrm } from "./orm";
-import { reportNotices } from "./report-notices";
+import { reportNotices } from "./src/modules/messaging/functions/report-notices.function";
 import { sendIntents } from "../../lib/notify-intents";
-import { editWindowMinutes, linkPreviews, pushPreviews } from "./settings-read";
+import {
+  editWindowMinutes,
+  linkPreviews,
+  pushPreviews,
+} from "./src/modules/messaging/services/settings-read.service";
 
 /*
  * Messaging (M10), ported from the fixture adapter onto Postgres. Contacts and relationships

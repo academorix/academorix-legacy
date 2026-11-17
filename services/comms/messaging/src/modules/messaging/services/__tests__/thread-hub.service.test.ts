@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { ThreadEvent } from "./hub";
-import { setup } from "./realtime-testing";
+import type { ThreadEvent } from "../../../../../hub";
+import { setup } from "../../../../../realtime-testing";
 
 /*
  * The hub without Encore: no cache, no topic. The relay is a fake that

@@ -1,10 +1,15 @@
+// Academorix file contract:
+// Purpose: Declares the internal endpoint that returns a member's own threads and messages for one academy to the identity account-export job, attachments by name, type and size only.
+// Boundary: what account-export.action declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
-import { authAs } from "../../lib/synthetic-auth";
-import { EditRow, MemberRow, MessageRow, ThreadRow } from "./entities";
-import { getOrm } from "./orm";
+import { guard } from "../../../../../../lib/errors";
+import { authAs } from "../../../../../../lib/synthetic-auth";
+import { EditRow, MemberRow, MessageRow, ThreadRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
 
 /*
  * The account data export's part from messaging (spec 057 V.30): for one academy, every thread

@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Reads messaging.* effective values per academy through a cached settings client, dropped on settings-changed, with registry defaults when settings is unreachable.
+// Boundary: what settings-read.service declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { editWindow } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
@@ -6,8 +11,8 @@ import {
   consumerRegistry,
   createSettingsClient,
   type SettingsClient,
-} from "../../lib/settings-client";
-import { settingsChanged } from "../../platform/settings/events";
+} from "../../../../../../lib/settings-client";
+import { settingsChanged } from "../../../../../../platform/settings/events";
 
 /*
  * `messaging.*` Effective Values for the caller's academy (spec 049 Req 11): read with the

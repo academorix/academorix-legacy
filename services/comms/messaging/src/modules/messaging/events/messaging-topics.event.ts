@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Declares the two internal topics, messaging-fanout and messaging-unfurl, with their ids-only payload types.
+// Boundary: what messaging-topics.event declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 /*

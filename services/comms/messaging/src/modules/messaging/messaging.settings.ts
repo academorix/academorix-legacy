@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Defines the messaging.* setting keys (push previews, link previews, edit window) that the settings service registers.
+// Boundary: what messaging.settings declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { defineSettings } from "@academorix/settings";
 
 /*

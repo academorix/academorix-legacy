@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Pure rules that turn a message report into inbox-only notice intents for the oversight rota, never the reporter or the sender and never a body.
+// Boundary: what report-notices.function declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { staffIntents, type Iso, type NotificationIntent } from "@academorix/domain";
 
 /*

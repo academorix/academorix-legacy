@@ -1,10 +1,15 @@
+// Academorix file contract:
+// Purpose: Declares the /messaging/stream WebSocket that sends hello, message, read, update and delivered frames (ids only) to a thread's members, with tenant and user from AuthData.
+// Boundary: what messaging-stream.query declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { randomUUID } from "node:crypto";
 
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../lib/authz";
-import { hub } from "./fanout";
-import type { MessagingFrame } from "./hub";
+import { tenantCaller } from "../../../../../../lib/authz";
+import { hub } from "../services/thread-fanout.service";
+import type { MessagingFrame } from "../../../../hub";
 
 /** Keep-alive; a failed send is also how a dropped client is noticed (no inbound half). */
 const PING_MS = 25_000;

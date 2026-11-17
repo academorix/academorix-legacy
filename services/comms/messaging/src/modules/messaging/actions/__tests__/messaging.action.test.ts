@@ -2,11 +2,11 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { messaging, safety } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../lib/testing";
-import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
-import { MessageRow, ThreadRow } from "./entities";
-import { getOrm } from "./orm";
-import { purgeTenant } from "./api";
+import { authAs, grant, idem } from "../../../../../../../lib/testing";
+import { careWorld, code, type CareWorld } from "../../../../../../../care/safety/test-world";
+import { MessageRow, ThreadRow } from "../../../../../entities";
+import { getOrm } from "../../../../../orm";
+import { purgeTenant } from "../../../../../api";
 
 /* Ported from the retired fixture adapter's messaging tests. */
 

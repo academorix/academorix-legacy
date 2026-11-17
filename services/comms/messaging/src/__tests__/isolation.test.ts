@@ -3,10 +3,10 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { messaging } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
-import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
-import { MessageRow, ThreadRow } from "./entities";
-import { getOrm } from "./orm";
+import { idem } from "../../../../lib/testing";
+import { careWorld, code, type CareWorld } from "../../../../care/safety/test-world";
+import { MessageRow, ThreadRow } from "../../entities";
+import { getOrm } from "../../orm";
 
 /*
  * Tenant isolation (service checklist): tenant B gets not_found / nothing for tenant A's
@@ -146,7 +146,7 @@ describe("messaging isolation", () => {
   });
 
   it("stream: B's connection on T2 hears nothing when A publishes to T1", async () => {
-    const { setup } = await import("./realtime-testing");
+    const { setup } = await import("../../realtime-testing");
     const { hub, inbox, connect } = setup();
     await connect("b", { tenantID: B.tenantId, userID: B.guardian.userID });
     await hub.publish(A.tenantId, {

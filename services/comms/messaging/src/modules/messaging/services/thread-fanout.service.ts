@@ -1,10 +1,15 @@
+// Academorix file contract:
+// Purpose: Holds this instance's hub and room relay, runs the messaging-fanout subscription that writes the shared log, and announces thread events without ever failing a committed write.
+// Boundary: what thread-fanout.service declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 
-import { RoomRelay, type RelayMessage } from "../../lib/realtime/relay";
-import { relayLog, relaySeq } from "./cache";
-import { messagingFanout } from "./events";
-import { ThreadHub, type ThreadEvent } from "./hub";
+import { RoomRelay, type RelayMessage } from "../../../../../../lib/realtime/relay";
+import { relayLog, relaySeq } from "../../../../cache";
+import { messagingFanout } from "../events/messaging-topics.event";
+import { ThreadHub, type ThreadEvent } from "../../../../hub";
 
 /*
  * This instance's hub and relay, and the one subscription messaging runs:

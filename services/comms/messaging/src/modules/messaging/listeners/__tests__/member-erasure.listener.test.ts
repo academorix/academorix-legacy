@@ -1,8 +1,8 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { ERASED_NAME, onAccountErased } from "./member-erasure";
-import { getOrm } from "./orm";
+import { ERASED_NAME, onAccountErased } from "../member-erasure.listener";
+import { getOrm } from "../../../../../orm";
 
 /*
  * Account erased: the member's name copy on thread membership becomes "Deleted user" in every
@@ -11,8 +11,8 @@ import { getOrm } from "./orm";
  */
 // The audit each academy's erasure publishes is captured (and still published).
 const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
-vi.mock("./audit-publish", async (orig) => {
-  const m = await orig<typeof import("./audit-publish")>();
+vi.mock("../../../../../audit-publish", async (orig) => {
+  const m = await orig<typeof import("../../../../../audit-publish")>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

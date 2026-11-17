@@ -3,11 +3,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fromPublicId } from "@academorix/db";
 import { files, messaging, notifications, safety } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { idem } from "../../lib/testing";
-import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
-import { careFiles } from "../../platform/files/bucket";
-import { onFileUploaded } from "../../platform/files/scan";
+import type { AuthData } from "../../../../lib/auth-data";
+import { idem } from "../../../../lib/testing";
+import { careWorld, code, type CareWorld } from "../../../../care/safety/test-world";
+import { careFiles } from "../../../../platform/files/bucket";
+import { onFileUploaded } from "../../../../platform/files/scan";
 
 /*
  * Owner rule (November 2026): safeguarding is never locked by a plan or by billing. While the

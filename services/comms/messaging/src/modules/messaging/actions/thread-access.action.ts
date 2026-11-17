@@ -1,10 +1,15 @@
+// Academorix file contract:
+// Purpose: Declares the internal endpoint that tells presence whether the caller is a member of a thread, with tenant and user from AuthData and no DSL oversight path.
+// Boundary: what thread-access.action declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { MemberRow } from "./entities";
-import { getOrm } from "./orm";
+import { tenantCaller } from "../../../../../../lib/authz";
+import { guard } from "../../../../../../lib/errors";
+import { MemberRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
 
 /*
  * Thread admission for presence (spec 047): an internal endpoint that answers whether

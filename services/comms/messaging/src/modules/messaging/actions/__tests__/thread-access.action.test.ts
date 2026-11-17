@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { messaging } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
-import { careWorld, type CareWorld } from "../../care/safety/test-world";
+import { idem } from "../../../../../../../lib/testing";
+import { careWorld, type CareWorld } from "../../../../../../../care/safety/test-world";
 
 /*
  * Thread admission: a Member is readable, a non-member (including DSL oversight) is not.

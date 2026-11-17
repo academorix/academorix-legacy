@@ -2,10 +2,10 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { messaging } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
-import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
-import { MessageRow } from "./entities";
-import { getOrm } from "./orm";
+import { idem } from "../../../../../../../lib/testing";
+import { careWorld, code, type CareWorld } from "../../../../../../../care/safety/test-world";
+import { MessageRow } from "../../../../../entities";
+import { getOrm } from "../../../../../orm";
 
 /* 2.70 — replies, reactions, evidence-preserving edits, pin / archive. */
 

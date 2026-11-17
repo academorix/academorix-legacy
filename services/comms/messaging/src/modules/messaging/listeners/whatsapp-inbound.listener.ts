@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Subscribes to inbound WhatsApp and appends a guardian or adult athlete's reply to their latest direct thread, never opening a thread.
+// Boundary: what whatsapp-inbound.listener declares and nothing the rest of the messaging module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   messageIntents,
   messageRetainUntil,
@@ -9,12 +14,12 @@ import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { whatsappInbound } from "../../platform/notifications/events";
-import { notify } from "./api";
-import { recordSystemAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import { MemberRow, MessageRow, ThreadRow } from "./entities";
-import { getOrm } from "./orm";
+import { whatsappInbound } from "../../../../../../platform/notifications/events";
+import { notify } from "../../../../api";
+import { recordSystemAudit } from "../../../../audit-publish";
+import { idempotencyStore } from "../../../../cache";
+import { MemberRow, MessageRow, ThreadRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
 
 /*
  * Inbound WhatsApp (backlog 13.6). A reply from a guardian / adult athlete is appended to the

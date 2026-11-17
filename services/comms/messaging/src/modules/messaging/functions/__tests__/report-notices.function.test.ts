@@ -1,7 +1,7 @@
 import { deepLinkFor, defaultPreference, shouldDeliver } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { reportNotices } from "./report-notices";
+import { reportNotices } from "../report-notices.function";
 
 /*
  * NL11: a reported message tells only the people who oversee messages (the DSL rota), never the

@@ -27,7 +27,8 @@ Coach Studio moments (`video.studioMoment`) have their own flags, on in staging,
 | `GET /video/matches/:id/events` | coach | the review timeline: events in time order, our side's tracks, whether edits are open |
 | `POST /video/matches/:id/events` | coach | add an event the run missed (review only; kind, time, position, optional track of our side) |
 | `PATCH /video/matches/:id/events/:eventId` | coach | correct an event's kind, time, track or position (review only) |
-| `DELETE /video/matches/:id/events/:eventId` | coach | remove an event that was not real (review only) |
+| `DELETE /video/matches/:id/events/:eventId` | coach | remove an event that was not real (review only); it stays 30 days so it can come back |
+| `POST /video/matches/:id/events/:eventId/restore` | coach | bring back an event removed in the last 30 days (Undo) |
 | `POST /video/matches/:id/retry` | coach | try a failed analysis again (raw video still kept; at most three jobs per match) |
 | `POST /video/matches/:id/approve` | coach | "Review and share": confident numbers to development |
 | `DELETE /video/matches/:id` | coach | delete the analysis and its raw video |

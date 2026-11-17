@@ -198,7 +198,7 @@ describe("correcting and removing", () => {
     ).toBe("not_found");
   });
 
-  it("removes an event for good; a second removal finds nothing", async () => {
+  it("removing hides the event for 30 days and Undo brings it back; a second removal finds nothing", async () => {
     const e = (await list()).events[0]!;
     const before = (await list()).events.length;
     expect(
@@ -209,7 +209,10 @@ describe("correcting and removing", () => {
         )
       ).ok,
     ).toBe(true);
-    expect((await list()).events).toHaveLength(before - 1);
+    const after = await list();
+    expect(after.events).toHaveLength(before - 1);
+    expect(after.events.some((x) => x.id === e.id)).toBe(false);
+    expect(after.removed.map((x) => x.id)).toContain(e.id);
     expect(
       await code(
         video_analysis.removeVideoEvent(
@@ -218,6 +221,61 @@ describe("correcting and removing", () => {
         ),
       ),
     ).toBe("not_found");
+    // A removed event can't be corrected, but it can come back as it was.
+    expect(
+      await code(
+        video_analysis.updateVideoEvent(
+          { idempotencyKey: idem(), id: matchId, eventId: e.id, tMs: 1 },
+          as(),
+        ),
+      ),
+    ).toBe("not_found");
+    const back = await video_analysis.restoreVideoEvent(
+      { idempotencyKey: idem(), id: matchId, eventId: e.id },
+      as(),
+    );
+    expect(back).toMatchObject({ id: e.id, kind: e.kind, tMs: e.tMs });
+    const restored = await list();
+    expect(restored.events).toHaveLength(before);
+    expect(restored.removed.some((x) => x.id === e.id)).toBe(false);
+    // Nothing removed: nothing to bring back.
+    expect(
+      await code(
+        video_analysis.restoreVideoEvent(
+          { idempotencyKey: idem(), id: matchId, eventId: e.id },
+          as(),
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("an event with no spot counts; a spot needs both numbers; null clears a spot", async () => {
+    const noSpot = await add({ xM: null, yM: null });
+    expect(noSpot).toMatchObject({ xM: null, yM: null, source: "coach_added" });
+    expect(await code(add({ xM: 10, yM: null }))).toBe("invalid_argument");
+    const set = await video_analysis.updateVideoEvent(
+      { idempotencyKey: idem(), id: matchId, eventId: noSpot.id, xM: 12, yM: 8 },
+      as(),
+    );
+    expect([set.xM, set.yM]).toEqual([12, 8]);
+    const cleared = await video_analysis.updateVideoEvent(
+      { idempotencyKey: idem(), id: matchId, eventId: noSpot.id, xM: null, yM: null },
+      as(),
+    );
+    expect([cleared.xM, cleared.yM]).toEqual([null, null]);
+  });
+
+  it("a track shows its player's name only once the coach linked a player with a video consent", async () => {
+    const before = (await list()).tracks.find((t) => t.trackId === "t2")!;
+    expect(before.name).toBeNull();
+    await video_analysis.setTrackIdentity(
+      { idempotencyKey: idem(), id: matchId, trackId: "t2", athleteId: w.p[3]! },
+      as(),
+    );
+    const linked = (await list()).tracks.find((t) => t.trackId === "t2")!;
+    expect(linked.name).toContain("P3");
+    // A track nobody confirmed stays a shirt number.
+    expect((await list()).tracks.filter((t) => t.name !== null)).toHaveLength(1);
   });
 });
 

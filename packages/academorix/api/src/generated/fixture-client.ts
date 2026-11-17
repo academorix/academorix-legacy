@@ -831,6 +831,7 @@ export function createFixtureClient(
     respondRsvp: (...args) => run("respondRsvp", args),
     restoreTemplateVersion: (...args) => run("restoreTemplateVersion", args),
     restoreVenueVersion: (...args) => run("restoreVenueVersion", args),
+    restoreVideoEvent: (...args) => run("restoreVideoEvent", args),
     restoreWebsitePageVersion: (...args) => run("restoreWebsitePageVersion", args),
     resumeWebsitePromotion: (...args) => run("resumeWebsitePromotion", args),
     retryBackgroundJob: (...args) => run("retryBackgroundJob", args),

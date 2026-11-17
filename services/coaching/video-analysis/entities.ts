@@ -114,13 +114,17 @@ export const VideoEventRow = defineEntity({
     kind: p.text(),
     tMs: p.integer().fieldName("t_ms"),
     trackId: p.text().nullable(),
-    xM: num().fieldName("x_m"),
-    yM: num().fieldName("y_m"),
+    /** Null when a coach added the event without marking a spot (migration 10). */
+    xM: num().fieldName("x_m").nullable(),
+    yM: num().fieldName("y_m").nullable(),
     confidence: num(),
     /** detected | coach_corrected | coach_added (migration 9). */
     source: p.text(),
     editedBy: publicIdRef("user").nullable(),
     editedAt: ts().nullable(),
+    /** A removed event is hidden for 30 days, then deleted (migration 10). */
+    removedAt: ts().nullable(),
+    removedBy: publicIdRef("user").nullable(),
   },
 });
 

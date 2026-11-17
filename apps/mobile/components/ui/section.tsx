@@ -1,10 +1,11 @@
 import { Card as HeroCard } from "heroui-native";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { SpeedBar } from "@/components/brand/speed-bar";
 
+import { PressableScale } from "./press";
 import { Eyebrow, useEnergy } from "./typography";
 
 /**
@@ -38,15 +39,15 @@ export function Section({
           <Eyebrow accessibilityRole="header">{title}</Eyebrow>
         </View>
         {action && onAction ? (
-          <Pressable
-            testID={actionTestID}
+          <PressableScale
+            testID={actionTestID ?? `section.action.${title}`}
             accessibilityRole="button"
             accessibilityLabel={action}
             hitSlop={8}
             onPress={onAction}
           >
             <Text className="font-body-semibold text-sm text-link">{action}</Text>
-          </Pressable>
+          </PressableScale>
         ) : null}
       </View>
       {children}

@@ -28,7 +28,7 @@ const count = (re) =>
 // 2 on 2026-11-11: two display headings added since keep a size override on `type-title`
 // (inline-help.tsx, welcome-tour.tsx) until the scale has a small title role; 1 on 2026-11-13
 // (welcome-tour.tsx no longer has one; inline-help.tsx keeps its override).
-const RAW_TEXT_SIZES = 1;
+const RAW_TEXT_SIZES = 0;
 // Corner classes (docs/plans/radius-and-field-unification.md, section 5). A screen writes only
 // `rounded-control`, `rounded-surface`, `rounded-full`, their side forms, `rounded-none` and
 // `rounded-inherit`. Every other corner class in `.ts` / `.tsx` under `src` (tests and comments left

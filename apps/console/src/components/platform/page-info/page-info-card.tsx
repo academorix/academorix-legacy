@@ -32,7 +32,7 @@ export function PageInfoCard({ title, help: helpId }: { title: string; help?: st
       <InfoButton label={title} testId="page-info-button" />
       <Popover.Content className="w-80 max-w-[calc(100vw-2rem)] p-0" placement="bottom start">
         <Popover.Dialog aria-label={title} className="space-y-3 p-3 outline-none">
-          <Popover.Heading className="type-title text-base leading-tight">{title}</Popover.Heading>
+          <Popover.Heading className="type-h3 leading-tight">{title}</Popover.Heading>
           {help.summary ? <p className="type-small text-muted">{help.summary}</p> : null}
           {help.actions.length > 0 ? (
             <div className="space-y-1">

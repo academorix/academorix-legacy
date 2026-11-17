@@ -95,9 +95,7 @@ export function InlineHelp({
               >
                 <Pictogram name="ui-info" size={16} />
               </span>
-              <Popover.Heading className="type-title min-w-0 text-base leading-tight">
-                {label}
-              </Popover.Heading>
+              <Popover.Heading className="type-h3 min-w-0 leading-tight">{label}</Popover.Heading>
             </div>
             {whatItIs ? <p className="type-small">{whatItIs}</p> : null}
             {whatItChanges ? (

@@ -66,7 +66,7 @@ export function GuideProgress({
         {Array.from({ length: total }, (_, i) => (
           <span
             key={i}
-            className={clsx("h-1 flex-1 rounded-full", i <= index ? "bg-mark" : "bg-separator")}
+            className={clsx("h-1 flex-1 rounded-control", i <= index ? "bg-mark" : "bg-separator")}
           />
         ))}
       </div>

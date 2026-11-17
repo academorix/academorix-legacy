@@ -20,6 +20,7 @@ import { ViewSegment } from "../layout";
 import { Bound, money, useCommerceLabels } from "./kit";
 import { DESTINATION_KEY, refundDestinationOptions } from "./refund-destinations";
 import { approvalRoute, scopeAmount, type RefundScope } from "./refund-flow-model";
+import { FieldHelp } from "../help/field-help";
 import { fieldHelp } from "../help/registry";
 import { CheckingLine } from "../ui";
 
@@ -171,7 +172,13 @@ function DestinationCards({
   });
   return (
     <div className="space-y-2">
-      <p className="type-small font-medium">{t("console.money.r118.destination")}</p>
+      <p className="flex items-center gap-1 type-small font-medium">
+        {t("console.money.r118.destination")}
+        <FieldHelp
+          help={fieldHelp("refund", "destination")}
+          label={t("console.money.r118.destination")}
+        />
+      </p>
       <ChoiceCards
         ariaLabel={t("console.money.r118.destination")}
         className="grid-cols-2"

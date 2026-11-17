@@ -306,10 +306,14 @@ export function WebsiteHandover(): ReactNode {
         </h2>
         <span className="type-caption block text-muted">{t("console.onb.website.body")}</span>
       </span>
-      <Link className={buttonVariants({ size: "sm", variant: "secondary" })} to="/website">
+      <Button
+        size="sm"
+        variant="secondary"
+        onPress={() => void window.open("/website", "_blank", "noopener")}
+      >
         {t("console.onb.website.open")}
         <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-      </Link>
+      </Button>
     </section>
   );
 }
@@ -329,9 +333,13 @@ export function StaffFirstDay(): ReactNode {
       <ul className="flex flex-wrap gap-2">
         {links.map((l) => (
           <li key={l.id}>
-            <Link className={buttonVariants({ size: "sm", variant: "secondary" })} to={l.to}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => void window.open(l.to, "_blank", "noopener")}
+            >
               {l.label}
-            </Link>
+            </Button>
           </li>
         ))}
       </ul>

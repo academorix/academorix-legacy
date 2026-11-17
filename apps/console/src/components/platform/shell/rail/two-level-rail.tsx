@@ -157,7 +157,7 @@ export function TwoLevelRail({ folded, inSettings }: RailBodyProps): JSX.Element
                   {holds ? (
                     <span
                       aria-hidden
-                      className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-keyline"
+                      className="absolute inset-y-2 start-0 w-0.5 rounded-control bg-keyline"
                     />
                   ) : null}
                   <Pictogram name={s.pictogram} size={ICON} />

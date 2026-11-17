@@ -200,7 +200,7 @@ export function Kpi({
       bar
     );
 
-  const figureSize = size === "lg" ? "text-5xl lg:text-7xl" : "text-3xl";
+  const figureSize = size === "lg" ? "type-display lg:type-display-xl" : "type-title";
 
   return (
     <KPI

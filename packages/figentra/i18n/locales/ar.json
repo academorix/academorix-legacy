@@ -25650,5 +25650,19 @@
   "console.money.r119.zatca.state.rejected": "هيئة الزكاة: مرفوضة",
   "console.money.r119.zatca.state.failed": "هيئة الزكاة: فشلت",
   "console.money.r119.zatca.state.unknown": "حالة هيئة الزكاة غير معروفة",
-  "nav.desc.settings": "أكاديميتك وقواعدها وحسابك"
+  "nav.desc.settings": "أكاديميتك وقواعدها وحسابك",
+  "console.care.care.medical.profileEmptyWhy": "لا يوجد ملف طبي محفوظ لهذا اللاعب حتى الآن. يمكن للطبيب إنشاؤه من هذه الصفحة.",
+  "console.care.care.messages.chooseConversationWhy": "اختر محادثة من القائمة لقراءتها والرد عليها. تُظهر الرسائل المتعلقة بقاصر أيضًا مَن يستطيع رؤية المحادثة.",
+  "console.senders.whatsapp.numberEmptyWhy": "لم يتم ربط رقم واتساب بعد. اربط رقمًا لمراسلة العائلات من رقم أكاديميتكم الخاص.",
+  "console.senders.email.emptyWhy": "لم يتم إعداد نطاق إرسال بعد. أضف نطاقًا لتصل رسائل البريد من عنوان أكاديميتكم الخاص.",
+  "help.page.payouts.title": "الرصيد والتحويلات",
+  "help.page.payouts.overview.1": "تعرض صفحة الرصيد والتحويلات المال في حساب Academorix Pay: المتاح، وما هو في طريقه إلى بنكك، وما هو محجوز بسبب نزاعات مفتوحة، والتحويل التالي.",
+  "help.page.payouts.overview.2": "يُجمَع كشف الشهر من الرصيد المرحَّل حتى الرصيد الختامي، لتطابقه مع بنكك.",
+  "help.page.payouts.howTo.s1": "راجع الأرقام الأربعة في الأعلى لتعرف ما تتوقعه ومتى.",
+  "help.page.payouts.howTo.s2": "افتح تحويلًا لترى تواريخه وحالته، وسبب فشله إن فشل.",
+  "help.page.payouts.howTo.s3": "غيّر جدول التحويلات أو الحساب البنكي في Stripe؛ يُفتح الرابط في علامة تبويب جديدة.",
+  "help.page.payouts.faq.f1.q": "لماذا يظهر رقم فارغًا؟",
+  "help.page.payouts.faq.f1.a": "عندما يتعذر الوصول إلى Stripe تعرض الصفحة أرقام دفترك وتترك أرقام Stripe فارغة بدل التخمين.",
+  "help.page.payouts.faq.f2.q": "لماذا يُحجز بعض المال؟",
+  "help.page.payouts.faq.f2.a": "المال المرتبط بنزاع مفتوح يبقى محجوزًا حتى يقرر البنك، ثم يُفرج عنه أو يُستردّ."
 }

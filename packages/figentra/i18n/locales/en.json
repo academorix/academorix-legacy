@@ -25650,5 +25650,19 @@
   "console.money.r119.zatca.state.rejected": "ZATCA rejected",
   "console.money.r119.zatca.state.failed": "ZATCA failed",
   "console.money.r119.zatca.state.unknown": "ZATCA status unknown",
-  "nav.desc.settings": "Your academy, its rules and your account"
+  "nav.desc.settings": "Your academy, its rules and your account",
+  "console.care.care.medical.profileEmptyWhy": "There is no medical profile on file for this athlete yet. A clinician can create one from this page.",
+  "console.care.care.messages.chooseConversationWhy": "Pick a thread on the left to read it and reply. Messages about a minor also show who can see the thread.",
+  "console.senders.whatsapp.numberEmptyWhy": "No WhatsApp number is connected yet. Connect one to message families from your academy's own number.",
+  "console.senders.email.emptyWhy": "No sending domain is set up yet. Add one so email goes out from your academy's own address.",
+  "help.page.payouts.title": "Balance and payouts",
+  "help.page.payouts.overview.1": "Balance and payouts shows the money in your Academorix Pay account: what is available, what is on the way to your bank, what is held for open disputes, and the next payout.",
+  "help.page.payouts.overview.2": "The month's statement adds up from the balance carried over to the closing balance, so you can match it with your bank.",
+  "help.page.payouts.howTo.s1": "Check the four figures at the top for what you can expect and when.",
+  "help.page.payouts.howTo.s2": "Open a payout to see its dates, its status and, if it failed, why.",
+  "help.page.payouts.howTo.s3": "Change the payout schedule or the bank account on Stripe; the link opens in a new tab.",
+  "help.page.payouts.faq.f1.q": "Why is a figure empty?",
+  "help.page.payouts.faq.f1.a": "When Stripe cannot be read, the page shows your ledger figures and leaves the Stripe ones empty rather than guessing.",
+  "help.page.payouts.faq.f2.q": "Why is some money held?",
+  "help.page.payouts.faq.f2.a": "Money tied to an open dispute is held until the bank decides; it is released or taken back then."
 }

@@ -713,8 +713,8 @@ export function RichTextEditor({
               className="absolute inset-0 space-y-2 p-3"
               role="status"
             >
-              <Skeleton className="h-3 w-3/4 rounded" />
-              <Skeleton className="h-3 w-1/2 rounded" />
+              <Skeleton className="h-3 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
             </div>
           ) : null}
           <div

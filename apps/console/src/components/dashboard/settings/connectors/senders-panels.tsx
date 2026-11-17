@@ -46,6 +46,9 @@ const STATE_LOOK: Record<SenderState, { tone: StatusTone; icon: typeof CircleInf
   rejected: { tone: "danger", icon: CircleXmark },
 };
 
+/** An empty state that says what is missing and why (title + why line). */
+const nothingYet = (title: string, why: string) => ({ title, why });
+
 export function SenderStateChip({ state }: { state: SenderState }) {
   const t = useT();
   const { tone, icon } = STATE_LOOK[state];
@@ -106,7 +109,10 @@ export function WhatsAppSenderPanel() {
         title={t("console.senders.whatsapp.number")}
       >
         <PageState
-          empty={{ title: t("console.senders.whatsapp.number") }}
+          empty={nothingYet(
+            t("console.senders.whatsapp.number"),
+            t("console.senders.whatsapp.numberEmptyWhy"),
+          )}
           error={q.error}
           isPending={q.isPending}
           onRetry={() => void q.refetch()}
@@ -132,10 +138,10 @@ export function WhatsAppSenderPanel() {
       >
         <PageState
           count={data ? rows.length : undefined}
-          empty={{
-            title: t("console.senders.whatsapp.templatesEmpty"),
-            why: t("console.senders.whatsapp.templatesEmptyWhy"),
-          }}
+          empty={nothingYet(
+            t("console.senders.whatsapp.templatesEmpty"),
+            t("console.senders.whatsapp.templatesEmptyWhy"),
+          )}
           error={q.error}
           isPending={q.isPending}
           onRetry={() => void q.refetch()}
@@ -202,7 +208,7 @@ export function EmailSenderPanel() {
       title={t("console.senders.email.title")}
     >
       <PageState
-        empty={{ title: t("console.senders.email.title") }}
+        empty={nothingYet(t("console.senders.email.title"), t("console.senders.email.emptyWhy"))}
         error={q.error}
         isPending={q.isPending}
         onRetry={() => void q.refetch()}

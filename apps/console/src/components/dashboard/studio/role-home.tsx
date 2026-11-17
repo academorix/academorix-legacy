@@ -118,7 +118,7 @@ export function RoleHomeBand() {
     >
       <Card className="gap-4 p-4">
         <div>
-          <h2 className="type-title text-xl">
+          <h2 className="type-h2">
             {home.preview
               ? t("console.home.preview.title", { role: kindName })
               : name
@@ -219,7 +219,7 @@ function NeedsYouCard() {
         </h2>
         {counts.data || list.data ? (
           <p className="flex items-baseline gap-2">
-            <Figure className="text-3xl">{format.number(count)}</Figure>
+            <Figure className="type-title">{format.number(count)}</Figure>
             <span className="type-small text-muted">
               {t("console.home.needs.waiting", { count })}
             </span>
@@ -254,9 +254,9 @@ function NeedsYouCard() {
       ) : (
         <EmptyState
           className="py-4"
-          icon={<CircleCheck aria-hidden className="size-6" />}
           title={t("console.home.needs.empty")}
           why={t("console.home.needs.emptyWhy")}
+          icon={<CircleCheck aria-hidden className="size-6" />}
         />
       )}
       <div className="flex items-center justify-between gap-3">

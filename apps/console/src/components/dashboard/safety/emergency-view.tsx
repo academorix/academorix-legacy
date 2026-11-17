@@ -529,7 +529,7 @@ function RecipientList({
             className="flex min-h-14 flex-wrap items-start gap-x-3 gap-y-1 px-3 py-3"
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-base font-medium">{r.name}</span>
+              <span className="block type-body font-medium">{r.name}</span>
               <span className="type-small block text-muted capitalize">{r.role}</span>
               {r.ack?.note ? <span className="mt-0.5 block type-small">“{r.ack.note}”</span> : null}
             </span>
@@ -566,7 +566,7 @@ function HandoffSection({ b }: { b: EmergencyBroadcastView }) {
         : t("console.care.safety.emergency.handoffNone");
   return (
     <DrawerSection title={t("console.care.safety.emergency.handoff")}>
-      <p aria-live="polite" className="flex items-center gap-2 text-base">
+      <p aria-live="polite" className="flex items-center gap-2 type-body">
         <Icon aria-hidden className="size-5 shrink-0" />
         {text}
       </p>
@@ -680,7 +680,7 @@ function RollCall({ id }: { id: string | null }) {
         title={b.title}
       >
         <div className="space-y-6">
-          <p className="max-w-prose text-base whitespace-pre-line">{b.message}</p>
+          <p className="max-w-prose type-body whitespace-pre-line">{b.message}</p>
           {state === "not_sent" ? (
             <p className="max-w-prose type-small text-warning">
               {t("console.care.safety.emergency.notSentHint")}

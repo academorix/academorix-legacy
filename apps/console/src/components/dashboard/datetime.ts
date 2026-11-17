@@ -149,8 +149,13 @@ export function formatInZone(iso: string, timeZone: string, o: Intl.DateTimeForm
   return new Intl.DateTimeFormat(locale, { timeZone, ...o }).format(new Date(iso));
 }
 
+/** What a caller may pass: the number style is optional (it then follows the UI language). */
+type FormatInput = Omit<FormatOptions, "numberFormat"> & { numberFormat?: NumberStyle };
+
 /** Called by `PreferencesProvider` whenever the preference changes. */
-export function configureFormats(next: FormatOptions): void {
+export function configureFormats(input: FormatInput): void {
+  // A caller that does not name a number style follows the UI language.
+  const next: FormatOptions = { ...input, numberFormat: input.numberFormat ?? "locale" };
   if (
     next.dateFormat === options.dateFormat &&
     next.timeFormat === options.timeFormat &&

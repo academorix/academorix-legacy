@@ -433,6 +433,10 @@ function ProfileDrawer({ athleteId }: { athleteId: Id<"athlete"> }) {
 function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const t = useT();
   const q = useMedicalProfile(athleteId, { reason: "Console medical page" });
+  const profileEmpty = {
+    title: t("console.care.care.medical.profile"),
+    why: t("console.care.care.medical.profileEmptyWhy"),
+  };
   const stack = useStackedOverlay();
   const [params, setParams] = useSearchParams();
   const p = q.data;
@@ -506,7 +510,7 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
       title={p?.athleteName ?? t("console.care.care.medical.profile")}
     >
       <PageState
-        empty={{ title: t("console.care.care.medical.profile") }}
+        empty={profileEmpty}
         error={q.error}
         isPending={q.isPending}
         onRetry={() => void q.refetch()}

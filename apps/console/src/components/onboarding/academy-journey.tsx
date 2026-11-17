@@ -73,7 +73,7 @@ import {
   TextField,
 } from "@heroui/react";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { LabelAdornment } from "@/components/dashboard/help/field-help";
@@ -1254,9 +1254,15 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
           {t("console.onb.staff.solo")}
         </p>
       ) : null}
-      <Link className="type-small text-link" to="/people/staff/import">
+      {/* A new tab, so the journey keeps its place (no exit mid-way). */}
+      <Button
+        className="w-fit"
+        size="sm"
+        variant="ghost"
+        onPress={() => void window.open("/people/staff/import", "_blank", "noopener")}
+      >
         {t("console.onb.staff.import")}
-      </Link>
+      </Button>
     </StepShell>
   );
 }

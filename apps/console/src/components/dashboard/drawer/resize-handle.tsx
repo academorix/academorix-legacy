@@ -74,7 +74,7 @@ export function ResizeHandle({
       onPointerMove={onPointerMove}
       onPointerUp={end}
     >
-      <span className="h-10 w-1 rounded-full bg-separator transition-colors group-hover:bg-accent group-focus-visible:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-focus" />
+      <span className="h-10 w-1 rounded-control bg-separator transition-colors group-hover:bg-accent group-focus-visible:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-focus" />
     </div>
   );
 }

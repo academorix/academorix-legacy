@@ -19,12 +19,12 @@ export interface FigureProps {
   className?: string;
 }
 
-/** A big figure. Size comes from the caller (`text-4xl`, `text-6xl` …). */
+/** A big figure. Size comes from the caller (a `type-*` role such as `type-display`). */
 export function Figure({ as: Tag = "span", className, children }: FigureProps) {
   return (
     <Tag
       className={[
-        "font-display font-black italic tabular-nums leading-none [font-variant-numeric:lining-nums_tabular-nums]",
+        "font-display font-black! italic! tabular-nums leading-none [font-variant-numeric:lining-nums_tabular-nums]",
         className,
       ]
         .filter(Boolean)

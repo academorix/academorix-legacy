@@ -272,7 +272,7 @@ export function VenueMap({
                     className={clsx(
                       "relative flex items-center justify-center border-2 border-surface font-semibold shadow-md transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                       p.kind === "venue"
-                        ? "size-6 rounded-md text-[10px]"
+                        ? "size-6 rounded-control text-[10px]"
                         : "size-8 rounded-full type-caption",
                       selected
                         ? "scale-110 bg-accent text-accent-foreground ring-2 ring-accent"

@@ -94,6 +94,11 @@ function useWhen() {
 
 export function MessagesView() {
   const tr = useT();
+  const inboxEmpty = {
+    pictogram: "message" as const,
+    title: tr("console.care.care.messages.noConversations"),
+    why: tr("console.care.care.messages.noConversationsWhy"),
+  };
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"mine" | "oversight">("mine");
@@ -202,11 +207,7 @@ export function MessagesView() {
             {q.trim().length >= 2 ? <MessageSearchHits q={q} onSelect={(id) => open(id)} /> : null}
             <PageState
               count={inbox.data?.threads.length}
-              empty={{
-                pictogram: "message",
-                title: tr("console.care.care.messages.noConversations"),
-                why: tr("console.care.care.messages.noConversationsWhy"),
-              }}
+              empty={inboxEmpty}
               error={inbox.error}
               isPending={inbox.isPending}
               onRetry={() => void inbox.refetch()}
@@ -239,6 +240,7 @@ export function MessagesView() {
               className="px-4 py-10"
               pictogram="message"
               title={tr("console.care.care.messages.chooseConversation")}
+              why={tr("console.care.care.messages.chooseConversationWhy")}
             />
           )}
         </section>
@@ -419,11 +421,15 @@ function ThreadItem({
 function ThreadPane({ id, onBack }: { id: Id<"thread">; onBack?: () => void }) {
   const tr = useT();
   const q = useMessageThread(id);
+  const threadEmpty = {
+    title: tr("console.care.care.messages.chooseConversation"),
+    why: tr("console.care.care.messages.chooseConversationWhy"),
+  };
   return (
     <PageState
       error={q.error}
       isPending={q.isPending}
-      empty={{ title: tr("console.care.care.messages.chooseConversation") }}
+      empty={threadEmpty}
       onRetry={() => void q.refetch()}
     >
       {q.data ? <Conversation key={q.data.id} t={q.data} onBack={onBack} /> : null}

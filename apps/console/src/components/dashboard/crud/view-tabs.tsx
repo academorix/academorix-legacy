@@ -65,7 +65,7 @@ export function ViewTabs({
       {changed ? (
         <Dropdown>
           <Button size="sm" variant="secondary">
-            <span aria-hidden className="size-1.5 rounded-full bg-warning" />
+            <span aria-hidden className="size-1.5 rounded-control bg-warning" />
             {t("console.list.changed")}
           </Button>
           <Dropdown.Popover className="min-w-[220px]" placement="bottom start">

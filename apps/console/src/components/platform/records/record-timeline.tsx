@@ -182,7 +182,7 @@ export function RecordTimeline({
                           ) : (
                             <span
                               aria-label={row.actor.name}
-                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-muted"
+                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-secondary text-muted"
                               role="img"
                             >
                               <Gear aria-hidden className="size-3.5" />

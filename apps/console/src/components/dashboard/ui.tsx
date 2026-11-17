@@ -78,7 +78,7 @@ export function RowsSkeleton({ rows = 6, label }: { rows?: number; label?: strin
     >
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-3">
-          <Skeleton className="size-8 shrink-0 rounded-full" />
+          <Skeleton className="size-8 shrink-0" />
           <Skeleton className="h-3 flex-1" />
           <Skeleton className="h-3 w-20" />
         </div>
@@ -178,7 +178,7 @@ export function DetailSkeleton({ rows = 6, label }: SkeletonProps) {
   return (
     <SkeletonFrame className="space-y-6 py-2" label={label}>
       <div className="flex items-center gap-4">
-        <Skeleton className="size-14 shrink-0 rounded-full" />
+        <Skeleton className="size-14 shrink-0" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-5 w-48 max-w-full" />
           <Skeleton className="h-3 w-32" />

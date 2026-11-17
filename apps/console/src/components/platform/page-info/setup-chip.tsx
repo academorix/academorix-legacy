@@ -35,9 +35,7 @@ export function SetupChip() {
       </Button>
       <Popover.Content className="w-80 max-w-[calc(100vw-2rem)] p-3" placement="bottom end">
         <Popover.Dialog aria-label={t("setupChip.label")} className="space-y-2 outline-none">
-          <Popover.Heading className="type-title text-base">
-            {t("setupChip.heading")}
-          </Popover.Heading>
+          <Popover.Heading className="type-h3">{t("setupChip.heading")}</Popover.Heading>
           <VatReminders enabled layout="card" />
         </Popover.Dialog>
       </Popover.Content>

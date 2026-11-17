@@ -24,21 +24,25 @@ const SEQ_KEY = "seq";
 
 const request = <T>(req: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error("IndexedDB request failed"));
+    req.addEventListener("success", () => resolve(req.result));
+    req.addEventListener("error", () => reject(req.error ?? new Error("IndexedDB request failed")));
   });
 
 const done = (tx: IDBTransaction): Promise<void> =>
   new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
-    tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    tx.addEventListener("complete", () => resolve());
+    tx.addEventListener("error", () =>
+      reject(tx.error ?? new Error("IndexedDB transaction failed")),
+    );
+    tx.addEventListener("abort", () =>
+      reject(tx.error ?? new Error("IndexedDB transaction aborted")),
+    );
   });
 
 function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = factory.open(DB_NAME, DB_VERSION);
-    open.onupgradeneeded = () => {
+    open.addEventListener("upgradeneeded", () => {
       const db = open.result;
       if (!db.objectStoreNames.contains("items"))
         db.createObjectStore("items", { keyPath: "id" }).createIndex("seq", "seq");
@@ -49,10 +53,14 @@ function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
           "ownerId",
         );
       if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "key" });
-    };
-    open.onsuccess = () => resolve(open.result);
-    open.onerror = () => reject(open.error ?? new Error("IndexedDB could not be opened"));
-    open.onblocked = () => reject(new Error("IndexedDB is blocked by another tab"));
+    });
+    open.addEventListener("success", () => resolve(open.result));
+    open.addEventListener("error", () =>
+      reject(open.error ?? new Error("IndexedDB could not be opened")),
+    );
+    open.addEventListener("blocked", () =>
+      reject(new Error("IndexedDB is blocked by another tab")),
+    );
   });
 }
 

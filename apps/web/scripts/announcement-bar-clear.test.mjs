@@ -40,7 +40,7 @@ function page() {
 describe("the announcement bar's hiding attribute", () => {
   it("stays while the closed bar is hidden, even if its key changes", () => {
     const attrs = page();
-    let hidden = true;
+    const hidden = true;
     let key = "a";
     const root = mount(() => useClear(hidden, key, ATTR));
     assert.ok(attrs.has(ATTR));

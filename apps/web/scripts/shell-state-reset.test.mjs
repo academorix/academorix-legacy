@@ -196,7 +196,7 @@ describe("the phone menu", () => {
   };
 
   it("opens its dialog when opened and closes it when closed", () => {
-    let path = "/pricing";
+    const path = "/pricing";
     const d = fakeDialog();
     const root = mount(() => {
       const m = useMenu(path);

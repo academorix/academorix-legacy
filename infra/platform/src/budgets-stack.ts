@@ -86,7 +86,7 @@ export class BudgetsStack extends Stack {
       physicalResourceId: cr.PhysicalResourceId.of("academorix-cost-allocation-tags"),
       ignoreErrorCodesMatching: ".*",
     };
-    new cr.AwsCustomResource(this, "CostAllocationTags", {
+    void new cr.AwsCustomResource(this, "CostAllocationTags", {
       onCreate: call,
       onUpdate: call,
       policy: cr.AwsCustomResourcePolicy.fromSdkCalls({

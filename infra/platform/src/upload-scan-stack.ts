@@ -159,7 +159,7 @@ export class UploadScanStack extends Stack {
 
     // 4. Threats → the alerts topic (the security stack owns it; addressed by name).
     const topic = sns.Topic.fromTopicArn(this, "Alerts", alertsTopicArn(this));
-    new events.Rule(this, "ThreatsFound", {
+    void new events.Rule(this, "ThreatsFound", {
       description: `GuardDuty Malware Protection found a threat in an upload (${stage})`,
       eventPattern: {
         source: ["aws.guardduty"],
@@ -171,7 +171,7 @@ export class UploadScanStack extends Stack {
       },
       targets: [new targets.SnsTopic(topic)],
     });
-    new events.Rule(this, "ScanFailed", {
+    void new events.Rule(this, "ScanFailed", {
       description: `GuardDuty Malware Protection could not scan an upload (${stage})`,
       eventPattern: {
         source: ["aws.guardduty"],
@@ -202,15 +202,15 @@ export class UploadScanStack extends Stack {
     );
 
     // 6. What discovery found (read by the drift job and the runbook check).
-    new ssm.StringParameter(this, "ProtectedBuckets", {
+    void new ssm.StringParameter(this, "ProtectedBuckets", {
       parameterName: protectedBucketsParam(stage),
       description: `Encore ${ENCORE_ENV[stage]} upload buckets under GuardDuty Malware Protection (set by CDK)`,
       stringValue: c.uploadBuckets.length ? c.uploadBuckets.join(",") : "none-discovered",
     });
 
-    new CfnOutput(this, "ScanStagingBucket", { value: scanBucket.bucketName });
-    new CfnOutput(this, "ScanUserName", { value: user.userName });
-    new CfnOutput(this, "ProtectedEncoreBuckets", {
+    void new CfnOutput(this, "ScanStagingBucket", { value: scanBucket.bucketName });
+    void new CfnOutput(this, "ScanUserName", { value: user.userName });
+    void new CfnOutput(this, "ProtectedEncoreBuckets", {
       value: c.uploadBuckets.join(",") || "none",
     });
   }

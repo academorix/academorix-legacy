@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: Site-wide constants of the help centre (name, base URL, product links).
-// Boundary: what site.function declares and nothing the rest of the site module owns.
+// Boundary: the help centre's address and product links only; apps/web's resources test reads this file by path, so it stays at lib/site.ts.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 /**

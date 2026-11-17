@@ -4,7 +4,7 @@
     "by": "lane lead (apps are proved by typecheck and the unit tests; no agent review)",
     "on": "2026-11-17"
   },
-  "note": "Moves the help centre's TypeScript lib and components into three modules. Stays at the app root because a framework, CI or the worker entry reads it there: app/ (Next router), styles/ (CSS with relative @source paths), content/, public/, custom-worker.mjs, next.config.mjs, lib/edge.mjs and lib/article-ids.mjs (loaded by next.config.mjs, the worker and the scripts outside the TypeScript graph), components/brand-illustration.tsx (named by ci/scripts/illustration-allowlist.json).",
+  "note": "Moves the help centre's TypeScript lib and components into three modules. Stays at the app root because a framework, CI or the worker entry reads it there: app/ (Next router), styles/ (CSS with relative @source paths), content/, public/, custom-worker.mjs, next.config.mjs, lib/edge.mjs and lib/article-ids.mjs (loaded by next.config.mjs, the worker and the scripts outside the TypeScript graph), components/brand-illustration.tsx (named by ci/scripts/illustration-allowlist.json). lib/site.ts also stays: apps/web/scripts/resources-index.test.mjs (another lane's test) reads it as text by path.",
   "aliases": [
     {
       "prefix": "@/",
@@ -40,11 +40,6 @@
       "from": "lib/seo.ts",
       "to": "src/modules/site/functions/seo.function.ts",
       "purpose": "Metadata and canonical-link helpers for the help centre pages."
-    },
-    {
-      "from": "lib/site.ts",
-      "to": "src/modules/site/functions/site.function.ts",
-      "purpose": "Site-wide constants of the help centre (name, base URL, product links)."
     },
     {
       "from": "components/logo.tsx",
@@ -95,7 +90,12 @@
     "wrangler.jsonc",
     "TRANSLATIONS.md",
     "scripts/check-worker-entry.mjs",
-    "scripts/worker-smoke.mjs"
+    "scripts/worker-smoke.mjs",
+    "lib/site.ts"
   ],
-  "keepPatterns": ["app/**", "styles/**", "content/**", "public/**"]
+  "keepPatterns": ["app/**", "styles/**", "content/**", "public/**"],
+  "applied": {
+    "commit": "7871d42aa",
+    "on": "2026-11-17"
+  }
 }

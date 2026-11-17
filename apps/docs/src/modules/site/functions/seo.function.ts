@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 
 import { COPY } from "./copy.function";
 import { LANG_META, LANGS, langPath, type Lang } from "./i18n.function";
-import { absoluteUrl, INDEXABLE } from "./site.function";
+import { absoluteUrl, INDEXABLE } from "../../../../lib/site";
 
 /** hreflang alternates for a path in the languages it is written in (x-default = English). */
 export function languageAlternates(path: string, langs: readonly Lang[]): Record<string, string> {

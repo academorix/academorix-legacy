@@ -22,7 +22,7 @@ import {
   LANGS,
   langPath,
 } from "@/src/modules/site/functions/i18n.function";
-import { LANDING_URL, SITE_URL, STATUS_URL } from "@/src/modules/site/functions/site.function";
+import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
 import { source } from "@/src/modules/articles/functions/source.function";
 
 /** One root layout per language: a static `<html lang dir>`; any other segment is a 404. */

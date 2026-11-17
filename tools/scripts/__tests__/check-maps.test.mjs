@@ -73,3 +73,19 @@ test("a valid map nobody reviewed is a draft, not an error", () => {
   assert.equal(r.draft, true);
   assert.equal(r.ready, false);
 });
+
+test("a map named apps-<name> is checked against the app folder", () => {
+  put("apps/demo/lib/a.ts", "export const a = 1;\n");
+  const file = join(repo, "docs/plans/member-standard-maps/apps-demo.json");
+  writeFileSync(
+    file,
+    JSON.stringify({
+      reviewed: { by: "x" },
+      moves: [{ from: "lib/a.ts", to: "src/modules/m/functions/a.function.ts" }],
+      keep: [],
+    }),
+  );
+  const r = checkMap({ repo, file });
+  assert.equal(r.service, "apps/demo");
+  assert.equal(r.ready, true);
+});

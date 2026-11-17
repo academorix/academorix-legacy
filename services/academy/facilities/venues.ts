@@ -252,7 +252,7 @@ const staleDraft = () =>
  * In an Impersonation Session the audit line names the operator as the actor; its reason points at the support
  * session and grant (ids only), where the grantor's reason is kept (E8). Null for a member's own write.
  */
-const supportReason = (a: { actingFor?: { sessionID: string; grantID: string } | null }) =>
+export const supportReason = (a: { actingFor?: { sessionID: string; grantID: string } | null }) =>
   a.actingFor ? `support session ${a.actingFor.sessionID}, grant ${a.actingFor.grantID}` : null;
 
 /** How long one actor's autosaves share a single `venue.draft_saved` audit record. */
@@ -277,7 +277,7 @@ export function cleanVersionNote(raw: string | undefined): string | null {
   );
   if (EMAIL.test(text) || phone)
     throw coded.invalidArgument(
-      "facilities_venue_model_invalid",
+      "facilities_venue_note_has_contact",
       "the note holds an email address or phone number: say what changed, without contact details",
     );
   return text.slice(0, NOTE_MAX).trim() || null;

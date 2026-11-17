@@ -3,12 +3,14 @@ import { downtown, marina, type VenueModel } from "@academorix/venue";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { facilities, scheduling } from "~encore/clients";
 
+import { auditMessage } from "../../lib/audit";
+import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { VenueModelRow } from "./entities";
 import { getOrm } from "./orm";
-import { cleanVersionNote, DRAFT_AUDIT_WINDOW_MS } from "./venues";
+import { cleanVersionNote, DRAFT_AUDIT_WINDOW_MS, supportReason } from "./venues";
 
 /*
  * Venue in 3D, the writes (ADR 0058): every write is audited and idempotent, a stale or racing save never
@@ -290,5 +292,35 @@ describe("venue writes", () => {
     );
     expect(cleanVersionNote("   ")).toBeNull();
     expect(cleanVersionNote(undefined)).toBeNull();
+  });
+});
+
+describe("venue audit inside a support session (E8)", () => {
+  const acting = {
+    operatorUserID: "usr_op1",
+    operatorName: "Support Operator",
+    grantID: "sag_t1",
+    grantScope: "academy",
+    sessionID: "ims_t1",
+    special: false,
+    expiresAt: "2030-01-01T00:00:00Z",
+  };
+
+  it("the reason names the support session and grant, and is null for a member's own write", () => {
+    expect(supportReason({ actingFor: acting })).toBe("support session ims_t1, grant sag_t1");
+    expect(supportReason({ actingFor: null })).toBeNull();
+    expect(supportReason({})).toBeNull();
+  });
+
+  it("the record's actor is the operator, on behalf of the member, with the reason beside it", () => {
+    const a = { userID: "usr_member", actingFor: acting } as unknown as AuthData;
+    const msg = auditMessage(a, "ten_1", {
+      action: "venue.published",
+      scopePath: "root",
+      target: { type: "venue", id: "res_1" },
+      reason: supportReason(a),
+    });
+    expect(msg.actor.userId).toBe("usr_op1");
+    expect(msg.reason).toBe("support session ims_t1, grant sag_t1");
   });
 });

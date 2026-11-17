@@ -1,10 +1,10 @@
 import type { OperatorLead } from "@academorix/api";
 import { useOperatorLeads } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { OpsGrid } from "@/components/ops-grid";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";

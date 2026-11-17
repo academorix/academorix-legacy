@@ -32,10 +32,10 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { OpsGrid } from "@/components/ops-grid";
 import { Picker } from "@/components/picker";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";

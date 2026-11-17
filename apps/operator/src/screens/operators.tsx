@@ -9,10 +9,10 @@ import {
   useSetOperatorRoster,
 } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { OpsGrid } from "@/components/ops-grid";
 import { useI18n } from "@/lib/i18n";
 import { LoadError, Loading, MultiChoice, PageHeader, ReasonDialog } from "@/ui";
 

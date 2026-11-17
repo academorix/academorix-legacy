@@ -7,6 +7,7 @@ import type {
 } from "@academorix/api";
 import { useWebsiteActivity, useWebsiteFallbacks } from "@academorix/api/react";
 import { useDebounced } from "@academorix/logic/react";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   ArrowRotateRight,
   ChevronRight,
@@ -14,7 +15,6 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { Button, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";

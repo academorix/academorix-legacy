@@ -5,6 +5,7 @@ import type {
   WebsiteRedirectImportRow,
   WebsiteRedirectLiveCheck,
 } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useCreateWebsiteRedirect,
   useDeleteWebsiteRedirect,
@@ -25,7 +26,6 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import {
   Button,
   Description,

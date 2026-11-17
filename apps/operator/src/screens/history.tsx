@@ -1,11 +1,11 @@
 import type { OperatorChange } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useOperatorChangeHistory,
   useOperatorTenants,
   useSupportSession,
 } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { Chip } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";

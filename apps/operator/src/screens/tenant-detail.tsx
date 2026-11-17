@@ -1,4 +1,5 @@
 import type { OperatorOwner, OperatorPayout, OperatorTenantDetail } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useMarkAcademyLive,
   useOperatorAcademyAiHealth,
@@ -16,7 +17,6 @@ import {
   isAcademyPlanId,
 } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import {
   Button,
   Chip,

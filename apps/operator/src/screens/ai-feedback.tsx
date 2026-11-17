@@ -2,9 +2,9 @@ import type { AiFeedbackGroup, AiFeedbackSample } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useAiOperatorFeedback } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 
+import { OpsGrid } from "@/components/ops-grid";
 import { useI18n } from "@/lib/i18n";
 import {
   Choice,

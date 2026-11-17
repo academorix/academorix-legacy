@@ -9,6 +9,7 @@ import { BrandingEditor } from "./branding-editor/editor";
 import { FrameworkCards } from "./framework/framework-page";
 import { BrandingAddressCard } from "./branding-address-card";
 import { BrandingAreaNav } from "./branding-area-nav";
+import { BrandStudioCards } from "./branding-studio/brand-studio-cards";
 import { SettingsPage } from "./kit";
 import { ReplyToVerificationCard } from "./reply-to-card";
 
@@ -54,6 +55,8 @@ export function BrandingSettingsPage() {
       <div className="max-w-[1024px] space-y-5">
         {/* R1-28: the academy's own address, read only, with the add-on in Apps. */}
         <BrandingAddressCard />
+        {/* R1-48: the kit and where it is used, the wallet pass look, white label, address states, own app (Coming). */}
+        <BrandStudioCards />
         {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
         <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
         {/* spec 057 V.7: email sender and reply-to, then the code that confirms the reply-to. */}

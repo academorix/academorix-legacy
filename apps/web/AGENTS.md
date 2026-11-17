@@ -30,6 +30,7 @@ components/pay/           the invoice pay page (pay-route.tsx, pay-form.tsx, pay
 lib/marketing/content/    loader (index.ts), schema/ (types), docs/ (English snapshot), ar/ + ru/ (TypeScript
                           dictionaries), dictionaries.ts (the twelve asset languages), translate.ts, local.ts
 lib/marketing/prices/     price tokens, the price table, the one money function (ADR 0050)
+lib/marketing/sport-terms.ts  Arabic and Russian sport words (event, venue, squad, position); English elsewhere (rule 12)
 lib/marketing/live-shots/ GENERATED frames (index.ts + generated/): never edit
 lib/website/              the public website endpoints (client.ts: 60 s Next cache, 4 s timeout, fallback report)
 lib/i18n/locale.ts        the fifteen locales and their URL helpers (ADR 0051)
@@ -39,7 +40,7 @@ lib/recognition/          the public certificate check: client.ts (typed, never 
 lib/edge-headers.ts       the edge proof the Worker sends to the API (server only)
 lib/sanity/               GROQ queries, normalisers, generated sanity.types.ts
 styles/globals.css        imports brand tokens, theme, patterns, fonts, then land.css and styles/land/<area>.css
-public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled; 10,496 strings each)
+public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled; 10,552 entries each)
 scripts/                  generators, guards and node tests (see Tests)
 ```
 
@@ -106,11 +107,18 @@ scripts/                  generators, guards and node tests (see Tests)
     (`lib/i18n/locale.ts` `LOCALE_META`). The list is also in `next.config.mjs`; `locale-table.test.mjs` keeps
     them equal, and `services/platform/website/locales.test.ts` keeps the service's `SITE_LOCALES`,
     `WEBSITE_LOCALES` of `@academorix/api` and this list equal (ids, order, Beta flags). Dictionaries are exact English
-    string -> translation; a missing string shows English. The twelve dictionaries are complete (10,496 strings
-    each, translated and given a consistency pass, 16 Nov); what is still open is the native readers, the frame
-    dictionaries (frames show the board's English text) and the Sanity imports (section "Languages tooling").
-    A new hand-written copy table is for `en`, `ar`, `ru` only (`copyLocale`). A changed or new English string
-    falls back to English in the twelve until a translation delta is merged: do not edit `public/i18n` by hand.
+    string -> translation; a missing string shows English. The twelve dictionaries are complete: the site renders
+    10,321 English strings (17 Nov) and each dictionary holds all of them, translated and given a consistency pass,
+    plus 56 more than the 10,496 of 16 Nov (10,552 entries; `fa` one more), of which about 231 are stale entries the
+    site no longer renders and which stay until a prune (`land-i18n-missing.mjs` reports them as "no longer on the
+    site"). What is still open is the native readers, the frame dictionaries (frames show the board's English text)
+    and the Sanity imports (section "Languages tooling"). A new hand-written copy table is for `en`, `ar`, `ru` only
+    (`copyLocale`). A changed or new English string falls back to English in the twelve until a translation delta is
+    merged: do not edit `public/i18n` by hand. Sport words are the exception that lives in code:
+    `lib/marketing/sport-terms.ts` gives `ar` and `ru` their own events, venue, squad and position words
+    (`siteTerminology(sport, locale)`; English for every other locale). The sport pages' SEO descriptions in `ar` and
+    `ru` and the universal card (`sportCard(slug, locale)`, `lib/marketing/sport-cards.ts`) read it, and
+    `scripts/sport-terms.test.mjs` checks both.
 13. **Ops owns what Ops owns.** Promotions, status chips, providers, the price catalogue, redirects and page
     publishing are edited in Ops > Website. Read them only through `lib/website` (server only, `readPublic`
     reports a fallback). Sport facts, product frames, form behaviour and legal approval stay in code. The two
@@ -161,7 +169,9 @@ only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box cha
   - **Open-clip groups.** The generated screen root (`.axl`) clips at its own box, which cuts the shadow of a window or
     card it holds. Three groups are open: phone stages (`.axl.ld-phone`, always), plain splits (`.mod-split-s.is-plain`,
     which have no tray, so the column, the frame and the root are all open), and the list of bare screens at the end of
-    `enter.css` (`[data-ld-frame]:is([data-shot="area/name"], ...) > .axl { overflow: visible }`, 24 shots). Rule for a
+    `enter.css` (`[data-ld-frame]:is([data-shot="area/name"], ...) > .axl { overflow: visible }`, 24 shots;
+    `scripts/shadow-clip-lists.test.mjs` fails on a name that is no longer a generated live shot or is listed twice in
+    one selector). Rule for a
     new bare screen: a screen that stands whole on the page ground (a window or cards lifted on it, nothing of the
     board continuing past its box) is added to that list, alphabetically, when the sweep reports its shot name as a cut;
     a screen whose board does continue past its box (a table cut mid-row) keeps the root's clip, because that edge is a
@@ -207,7 +217,8 @@ Unifonic, Footbar). Google Calendar has its mark. **No approved mark exists in t
 Entra ID, Google Workspace, Okta, OpenStreetMap, UAE PASS, Zendesk, Freshdesk and Tawk.to, so a page that names one
 writes it as plain text. Adding a mark is an owner approval (the file is downloaded from the provider's brand page; the
 approval is asked in `OWNER-CHECKLIST.md`), then one entry in `provider-marks.ts`. Marks are shown unaltered, in a
-neutral tile, with "Works with" wording, never as a partnership.
+neutral tile, with "Works with" wording, never as a partnership. Intercom is out of the stack (not in the
+integrations catalogue, no mark, never named as a provider or subprocessor); a page does not list it.
 
 **One related row** (`util/related-products.tsx`, `RelatedFor` / `RelatedProducts`; styles `styles/land/related.css`).
 It replaced Previous / Next on every product page (owner, 16 Nov: "feels like e-commerce or a blog"): three plain
@@ -351,13 +362,16 @@ pnpm --filter @academorix/web lint        # oxlint + check-cursors + check-rtl +
 pnpm --filter @academorix/web test        # node:test files in scripts/*.test.mjs (content boundary, prices in
                                           # content, locale table and parity, dictionaries, live-shot anchors,
                                           # add-on status, pricing catalogue, forms, SEO, share, fonts, OG, enter-format
-                                          # count-up rules, pay-route, recognition-client, land-i18n-assemble)
+                                          # count-up rules, shadow clip lists, sport terms, the redirect
+                                          # list of next.config.mjs, pay-route, recognition-client,
+                                          # land-i18n-assemble)
 pnpm --filter @academorix/web build:cf && pnpm --filter @academorix/web smoke:cf   # OpenNext build + workerd smoke
 pnpm e2e:landing                          # Playwright, tests/e2e/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
 node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (not in lint)
 ```
 
-Not in `lint` today: `check-states`, `check-pickers`. The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
+Not in `lint` today: `check-states` (`scripts/check-states.mjs`) and `check-pickers` (the console's script,
+`apps/console/scripts/check-pickers.mjs`, not wired to this app). The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0050 sets the goal).
 

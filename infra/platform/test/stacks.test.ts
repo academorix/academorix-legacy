@@ -819,6 +819,26 @@ describe("CI roles (bootstrap stack)", () => {
     tpl.resourceCountIs("AWS::IAM::OIDCProvider", 1);
   });
 
+  it("every CI role may read the Docker Hub credential's metadata (ci-context.sh registry gate), never its value", () => {
+    const policies = resources(tpl, "AWS::IAM::Policy").map(([, p]) => p.Properties);
+    const arn = `arn:aws:secretsmanager:*:${DEFAULT_ACCOUNT}:secret:ecr-pullthroughcache/docker-hub-*`;
+    for (const role of ["Plan", "Deploystaging", "Deployproduction"]) {
+      const statements = policies
+        .filter((p) => JSON.stringify(p.Roles).includes(role))
+        .flatMap((p) => p.PolicyDocument.Statement as any[]);
+      const meta = statements.find((s) => s.Sid === "SecretMetadataOnly");
+      expect(meta, role).toBeDefined();
+      expect([].concat(meta.Action).sort()).toEqual([
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:ListSecretVersionIds",
+      ]);
+      expect([].concat(meta.Resource)).toContain(arn);
+      expect([].concat(meta.Resource)).toContain(
+        `arn:aws:secretsmanager:*:${DEFAULT_ACCOUNT}:secret:academorix/*`,
+      );
+    }
+  });
+
   it("reuses an existing GitHub OIDC provider when given one", () => {
     expect(() => {
       const reuse = synth({

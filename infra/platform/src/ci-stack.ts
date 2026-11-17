@@ -81,7 +81,12 @@ export class CiStack extends Stack {
       new iam.PolicyStatement({
         sid: "SecretMetadataOnly",
         actions: ["secretsmanager:DescribeSecret", "secretsmanager:ListSecretVersionIds"],
-        resources: [`arn:aws:secretsmanager:*:${this.account}:secret:academorix/*`],
+        resources: [
+          `arn:aws:secretsmanager:*:${this.account}:secret:academorix/*`,
+          // The registry gate (scripts/ci-context.sh → secrets-ready.sh) reads the Docker Hub
+          // credential's version ids; ECR requires its `ecr-pullthroughcache/` name. Metadata only.
+          `arn:aws:secretsmanager:*:${this.account}:secret:ecr-pullthroughcache/docker-hub-*`,
+        ],
       }),
       new iam.PolicyStatement({
         sid: "CloudFormationReadAndDrift",

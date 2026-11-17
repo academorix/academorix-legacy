@@ -189,9 +189,9 @@ code can read every repository secret.
 The write exchange: the job (permission `id-token: write`) requests an OIDC token with audience `turbo-cache` and
 sends it as `Authorization: Bearer <jwt>` to `POST $TURBO_API/ci/token`, which answers `{"token": "<write token>"}`.
 The server must verify the JWT against GitHub's issuer (`https://token.actions.githubusercontent.com`, its JWKS),
-`aud == "turbo-cache"`, `repository == "figentra/academorix-legacy"`, `event_name == "push"`, `ref` exactly
+`aud == "turbo-cache"`, `repository == "academorix/academorix-legacy"`, `event_name == "push"`, `ref` exactly
 `refs/heads/main` or `refs/heads/integrate/launch` (no other integrate branch), and `job_workflow_ref` exactly
-`figentra/academorix-legacy/.github/workflows/ci.yml@<that ref>`, then mint a write token valid for at most 2
+`academorix/academorix-legacy/.github/workflows/ci.yml@<that ref>`, then mint a write token valid for at most 2
 hours. A pull request's OIDC token carries `event_name: pull_request` and `ref: refs/pull/<n>/merge`, so it never
 gets one; nor does a push to any other branch. If the exchange fails the push reads only.
 
@@ -281,7 +281,7 @@ The approvers are the repository variable **`PRODUCTION_APPROVERS`**: comma-sepa
 example `owner-login` or `owner-login,second-login`. Each must also have the **Admin** role on the repository.
 If the variable is empty, every production run fails at "ask for approval" and nothing deploys.
 
-To add an approver: GitHub → `figentra/academorix-legacy` → Settings → Collaborators and teams → give the
+To add an approver: GitHub → `academorix/academorix-legacy` → Settings → Collaborators and teams → give the
 person the Admin role; then Settings → Secrets and variables → Actions → Variables → `PRODUCTION_APPROVERS`
 → Edit → append `,<their-login>` → Update variable. To remove one, delete the login from the variable (the
 gate also ignores anyone who loses Admin).

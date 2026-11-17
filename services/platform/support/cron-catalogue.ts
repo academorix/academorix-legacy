@@ -248,6 +248,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/identity",
   },
   {
+    name: "identity-security-events-purge",
+    title: "Purge security events older than two years",
+    schedule: "every 24h",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-sso-domain-sweep",
+    title: "Re-check single-sign-on email domains",
+    schedule: "every 24h",
+    service: "platform/identity",
+  },
+  {
     name: "marketing-crm-leads-sync",
     title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
     schedule: "every 5m",
@@ -447,6 +459,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-org-rollups",
     title: "Organisation home: refresh dirty and hour-old academy roll-ups",
     schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-realm-host-sweep",
+    title: "Re-check organization and authority sign-in hosts",
+    schedule: "every 24h",
     service: "platform/tenancy",
   },
   {

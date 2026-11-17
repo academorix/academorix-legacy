@@ -70,6 +70,31 @@ async function oracleFormStates(url, values) {
   }
 }
 
+// lib/forms/submit.ts:submitForm
+const SF_FAILURES = {
+  rate_limited: "rateLimited",
+  unavailable: "unavailable",
+  delivery_failed: "deliveryFailed",
+};
+async function oracleSubmitForm(kind, values) {
+  try {
+    const res = await fetch(`/api/forms/${kind}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        // The page's language, for the visitor's acknowledgement email (NL2).
+        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
+      },
+      body: JSON.stringify(values),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && body.ok) return { ok: true };
+    return { ok: false, errors: body.errors, failure: SF_FAILURES[body.error ?? ""] ?? "invalid" };
+  } catch {
+    return { ok: false, failure: "offline" };
+  }
+}
+
 /* ------------------------------------------------------------------ the answer rows */
 
 const json = (o) => JSON.stringify(o);
@@ -314,6 +339,19 @@ block("kit/form-states postForm (the old oracle) against lib/forms/post postForm
   adapter: async () => (await import("../lib/forms/post.ts")).postForm,
   args: (values) => ["/api/forms/contact", values],
   url: () => "/api/forms/contact",
+});
+
+block("lib/forms/submit submitForm (dpa, beta) against the old submitForm", {
+  oracle: (kind, values) => oracleSubmitForm(kind, values),
+  adapter: async () => (await import("../lib/forms/submit.ts")).submitForm,
+  args: (values) => ["dpa", values],
+  url: () => "/api/forms/dpa",
+});
+block("lib/forms/submit submitForm for the beta endpoint", {
+  oracle: (kind, values) => oracleSubmitForm(kind, values),
+  adapter: async () => (await import("../lib/forms/submit.ts")).submitForm,
+  args: (values) => ["beta", values],
+  url: () => "/api/forms/beta",
 });
 
 describe("postForm, the table of answers", () => {

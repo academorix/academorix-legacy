@@ -319,6 +319,7 @@ const BOARDS: Record<StudioBoardKey, Board> = {
           </defs>
           <circle className="cs-us" cx="22.5" cy="530" r="26" />
           <text className="cs-num" x="22.5" y="530">
+            {/* words-ok: jersey code drawn inside the aria-hidden pitch art */}
             IN
           </text>
           <g className="cs-ghost">
@@ -503,6 +504,7 @@ const BOARDS: Record<StudioBoardKey, Board> = {
           </text>
           <circle className="sf-them" cx="986.3" cy="407.1" r="25" />
           <text className="cs-num" x="986.3" y="407.1">
+            {/* words-ok: jersey code drawn inside the aria-hidden pitch art */}
             SV
           </text>
           <rect className="cs-sel" x="324.4" y="420.3" width="68" height="68" rx="3" />
@@ -1135,6 +1137,7 @@ const BOARDS: Record<StudioBoardKey, Board> = {
         <>
           <circle className="sf-them" cx="1004.6" cy="300" r="20" />
           <text className="cs-num" x="1004.6" y="300">
+            {/* words-ok: jersey code drawn inside the aria-hidden pitch art */}
             GK
           </text>
           <circle className="sf-them" cx="789.3" cy="166.4" r="20" />

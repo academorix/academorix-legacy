@@ -41,7 +41,9 @@ const VENUES = list("only") ?? [
   "dojo",
   "campus",
 ];
-const VIEWS = list("views") ?? ["noon", "evening", "dusk", "night", "above", "levels"];
+const VIEWS = list("views") ?? ["noon", "evening", "dusk", "night", "above", "levels", "pool"];
+// Views that look at one thing only run for the sample venues that have it (keep in step with picture/views.ts `only`).
+const ONLY = { pool: ["downtown", "marina"] };
 const SIZE = { width: 960, height: 600 };
 const CHANNEL = 24;
 const MOVED = 0.01;
@@ -76,6 +78,7 @@ const t0 = Date.now();
 try {
   for (const venue of VENUES)
     for (const view of VIEWS) {
+      if (ONLY[view] && !ONLY[view].includes(venue)) continue;
       const key = `${venue}-${view}`;
       const started = Date.now();
       await page.goto(`${url}?venue=${venue}&view=${view}`);

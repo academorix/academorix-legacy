@@ -24,7 +24,8 @@ if (!sample || !view) {
   const { buildMs, counts } = view.setModel(sample.model);
   view.setTime(pv.hour);
   view.setLevels({ explode: Boolean(pv.explode), isolate: null });
-  view.setPose(pv.azimuth, pv.polar);
+  if (pv.inside) view.setEye(pv.inside, pv.azimuth);
+  else view.setPose(pv.azimuth, pv.polar);
   w.__pictureInfo = { buildMs, counts };
   const wait = () => {
     if (view.framesSinceModel() >= 8) w.__pictureReady = true;

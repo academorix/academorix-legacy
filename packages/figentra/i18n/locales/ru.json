@@ -24545,5 +24545,6 @@
   "console.actions.hold.unlocked": "Теперь нажмите и удерживайте кнопку. Работает и пробел, и Enter.",
   "console.actions.hold.button": "Удерживайте: {action}",
   "console.athletes.list.nothingToExport": "Нет спортсменов для экспорта",
-  "console.athletes.list.noGuardiansAny": "Ни у одного из выбранных спортсменов нет опекуна в карточке"
+  "console.athletes.list.noGuardiansAny": "Ни у одного из выбранных спортсменов нет опекуна в карточке",
+  "support.help.thisPage": "Об этой странице"
 }

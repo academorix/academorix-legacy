@@ -24545,5 +24545,6 @@
   "console.actions.hold.unlocked": "Now press and hold the button. Space or Enter works too.",
   "console.actions.hold.button": "Hold to {action}",
   "console.athletes.list.nothingToExport": "No athletes to export",
-  "console.athletes.list.noGuardiansAny": "None of the selected athletes has a guardian on file"
+  "console.athletes.list.noGuardiansAny": "None of the selected athletes has a guardian on file",
+  "support.help.thisPage": "About this page"
 }

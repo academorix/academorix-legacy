@@ -22,7 +22,7 @@ export const errorReportingConfigured = DSN.length > 0;
 const stripQuery = (url: string) => maskPrivateUrl(url);
 
 /**
- * What Sentry 11 may collect: nothing (it replaced `sendDefaultPii` with `dataCollection`, whose defaults
+ * Every browser data option of Sentry 11 off (it replaced `sendDefaultPii` with `dataCollection`, whose defaults
  * collect user info, cookies, headers, bodies and query strings). ADR 0008; pinned by the unit test.
  */
 export const NO_DATA_COLLECTION = {

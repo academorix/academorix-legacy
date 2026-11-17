@@ -35,6 +35,8 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   tables: { section: "appearance" },
   notices: { section: "appearance" },
   dismissed: { section: "appearance" },
+  // the Website editor's remembered panels (website.editor.panels): console-only, like layout
+  editorLayout: { section: "appearance" },
   // language and region
   language: { section: "language" },
   formats: { section: "language" },

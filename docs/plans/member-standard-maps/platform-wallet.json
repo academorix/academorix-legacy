@@ -1,6 +1,9 @@
 {
   "service": "platform/wallet",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "wallet",
@@ -13,11 +16,6 @@
     }
   ],
   "moves": [
-    {
-      "from": "domain.ts",
-      "to": "src/modules/wallet/functions/domain.function.ts",
-      "purpose": "Pure wallet-pass logic: the QR token and its hash, the Apple pass.json, manifest and .pkpass zip container, and the Google Wallet generic object, with no I/O and no secrets."
-    },
     {
       "from": "apple.ts",
       "to": "src/modules/wallet/drivers/apple-wallet.driver.ts",
@@ -74,7 +72,9 @@
     "issue.ts",
     "resolve.ts",
     "node-forge.d.ts",
-    "migrations/1_wallet.up.sql"
+    "migrations/1_wallet.up.sql",
+    "domain.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": ["domain.ts"]
 }

@@ -3,12 +3,12 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { tenancy, wallet } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { auditRecorded } from "../audit/events";
-import { hashToken, newPassToken } from "./domain";
-import { WalletPassRow } from "./entities";
-import { getOrm } from "./orm";
+import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { auditRecorded } from "../../../audit/events";
+import { hashToken, newPassToken } from "../../domain";
+import { WalletPassRow } from "../../entities";
+import { getOrm } from "../../orm";
 
 /*
  * The order of the revoke write (`PUT /wallet/passes/:id/revoke`) and the list read, pinned through

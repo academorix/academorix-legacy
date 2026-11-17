@@ -5,15 +5,18 @@ import { people, tenancy } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { buildPkpass } from "./apple";
+import { buildPkpass } from "./src/modules/wallet/drivers/apple-wallet.driver";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { hashToken, isLocale, newPassToken } from "./domain";
 import { WalletPassRow } from "./entities";
-import { googleSaveUrl } from "./google";
+import { googleSaveUrl } from "./src/modules/wallet/drivers/google-wallet.driver";
 import { getOrm } from "./orm";
 import { wire } from "./passes";
-import { appleWalletConfig, googleWalletConfig } from "./secrets";
+import {
+  appleWalletConfig,
+  googleWalletConfig,
+} from "./src/modules/wallet/services/secrets.service";
 import type { IssuedPassWire } from "./wire";
 
 /*

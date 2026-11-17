@@ -8,11 +8,12 @@
 //   node tools/scripts/move-unit.mjs academy/structure                 dry run from the module map in the service README
 //   node tools/scripts/move-unit.mjs academy/structure --apply         do it (git mv), then verify
 //   node tools/scripts/move-unit.mjs academy/structure --map map.json  a map from a file
+//   ... --rename-weights   also rename the moved tests' keys in services/scripts/test-weights.json (CI shard weights)
 //
 // The map is a ```module-map JSON block in the service README.md: { "reviewed": { "by", "on" }, "moves": [{ "from", "to", "purpose"? }],
 // "keep": [paths that stay], "stubs": [moved files that keep a re-export at the old path for a reader another lane owns] }.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyPlan, planMove, verifyResolves } from "./lib/move-engine.mjs";
@@ -36,6 +37,31 @@ export function loadMap(unitDir, file, mapsDir = join(repo, "docs/plans/member-s
   throw new Error(
     `no \`\`\`module-map block in ${relative(repo, readme)} and no ${relative(repo, stored)}`,
   );
+}
+
+/**
+ * The keys of services/scripts/test-weights.json (CI shard weights, `<domain>/<service>/<file>`) that a plan renames.
+ * @returns `{ file, renames: [[old key, new key]] }`; the keys of a test that moves follow it, so shards stay balanced.
+ */
+export function weightRenames(plan, servicesDir = join(repo, "services")) {
+  const file = join(servicesDir, "scripts/test-weights.json");
+  if (!existsSync(file)) return { file, renames: [] };
+  const known = JSON.parse(readFileSync(file, "utf8")).files ?? {};
+  const renames = [];
+  for (const m of plan.moves) {
+    const from = relative(servicesDir, m.from).split("\\").join("/");
+    if (from in known) renames.push([from, relative(servicesDir, m.to).split("\\").join("/")]);
+  }
+  return { file, renames };
+}
+
+/** Writes the renames into the weights file, keeping the order and format of the file. */
+export function applyWeightRenames({ file, renames }) {
+  if (!renames.length) return;
+  const doc = JSON.parse(readFileSync(file, "utf8"));
+  const table = new Map(renames);
+  doc.files = Object.fromEntries(Object.entries(doc.files).map(([k, v]) => [table.get(k) ?? k, v]));
+  writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
 }
 
 /** What the wire and the runtime see of a service, without file paths: the proof that a move changed nothing they depend on. */
@@ -80,6 +106,7 @@ function main(argv) {
     );
   const mapFile = argv.includes("--map") ? argv[argv.indexOf("--map") + 1] : undefined;
   const apply = argv.includes("--apply");
+  const renameWeights = argv.includes("--rename-weights");
   const git = !argv.includes("--no-git");
   const unit = `services/${service}`;
   const unitDir = join(repo, unit);
@@ -94,6 +121,11 @@ function main(argv) {
   console.log(
     `${service}: ${s.moved} files move, ${s.filesEdited} files edited, ${s.specifiersRewritten} specifiers rewritten, ${s.headersAdded} headers added, ${s.stubsLeft} stubs left`,
   );
+  const weights = weightRenames(plan);
+  if (weights.renames.length)
+    console.log(
+      `  ${weights.renames.length} test-weights.json keys ${renameWeights ? "will be renamed" : "go stale (add --rename-weights to rename them)"}`,
+    );
   for (const u of plan.unresolved)
     console.log(`  warning: ${u.file} already imported a missing file: ${u.spec}`);
   if (plan.blocked.length) {
@@ -120,6 +152,7 @@ function main(argv) {
   }
   const before = wireFacts(inspect({ key: service, dir: unitDir }));
   applyPlan(plan, { repo, git });
+  if (renameWeights) applyWeightRenames(weights);
   const finalPath = new Map(plan.moves.map((m) => [m.from, m.to]));
   const touched = [
     ...new Set([

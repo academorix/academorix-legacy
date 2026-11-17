@@ -1,0 +1,77 @@
+{
+  "service": "platform/onboarding",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "onboarding",
+      "summary": "Journey runs (personal, academy and arrival setup), their drafts, resume position and funnel, and the background 'start with sample data' loads; it stores progress only and never writes another service's data.",
+      "pii": ["Member's user id", "Step answers", "Sample load"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/onboarding/actions/journey-runs.action.ts",
+      "purpose": "Declares the journey run endpoints (start, read, draft, complete, skip, position, finish later) plus the summary and analytics reads, together with the summary builders they share."
+    },
+    {
+      "from": "internal.ts",
+      "to": "src/modules/onboarding/actions/internal-summary.action.ts",
+      "purpose": "Declares the unexposed internal endpoint that returns the onboarding summary for the config service's member payload."
+    },
+    {
+      "from": "sample.ts",
+      "to": "src/modules/onboarding/actions/sample-data.action.ts",
+      "purpose": "Declares the sample data endpoints (state, queue a load, remove) and the background worker subscription that runs the load, with the staleness rules."
+    },
+    {
+      "from": "runs.ts",
+      "to": "src/modules/onboarding/services/journey-runs.service.ts",
+      "purpose": "Loads or creates a journey run, checks who may access it, applies the domain reducer under a row lock and builds the run's wire shape."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/onboarding/models/onboarding-entities.model.ts",
+      "purpose": "Defines the journey_runs and sample_loads ORM entities and the service's entity list."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/onboarding/events/sample-load-requested.event.ts",
+      "purpose": "Declares the sample-load-requested topic and its version 1 payload, consumed only by this service's own worker."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Checks that tenant erasure hard-deletes this service's tenant-owned rows and is idempotent on redelivery."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Checks that one academy and one member cannot read or change another's runs and sample loads."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks the migrations match the entities and that row-level security is on for every table."
+    },
+    {
+      "from": "runs.test.ts",
+      "to": "src/__tests__/journey-runs.test.ts",
+      "purpose": "Exercises the whole service through the real handlers: personal, academy and arrival journey runs, drafts, resume position, analytics, sample loads and staleness, and the internal summary."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_onboarding.up.sql",
+    "migrations/2_last_step.up.sql",
+    "orm.ts"
+  ],
+  "stubs": []
+}

@@ -1,0 +1,67 @@
+{
+  "service": "platform/person-registry",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "person_registry",
+      "summary": "The Academorix ID registry: issues a Global ID per athlete, answers rate-limited ID-and-DOB lookups with found-or-not only, and runs family-consented link requests whose shared record is read through from the home academy at request time.",
+      "pii": [
+        "Date of birth",
+        "Home pointer",
+        "Link request purpose (free text)",
+        "Lookup log",
+        "Shared record (read-through)"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "registry.ts",
+      "to": "src/modules/person_registry/actions/registry.action.ts",
+      "purpose": "Declares the write endpoints (register a person, look one up, request, decide and end a link), the sent and received link lists, the 14-day link-expiry cron, and the shared gate, hashing and link-row helpers the read models reuse."
+    },
+    {
+      "from": "views.ts",
+      "to": "src/modules/person_registry/queries/link-views.query.ts",
+      "purpose": "Declares the read endpoints (links overview, shared record, the family's my-ids) and their wire types, projecting cross-academy reads to the granted fields only."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/person_registry/actions/demo-purge.action.ts",
+      "purpose": "Declares the two private demo-reset endpoints that wipe this service's own database, or one review academy's rows, for the ops reset."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Checks that a due tenant erasure removes only the erased academy's persons, link requests and lookup log, and that a redelivery changes nothing."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Proves cross-academy isolation end to end: nothing shared before approval, only granted fields after, and not_found for a third academy."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks the registry has exactly its three known tables and that none carries tenant RLS."
+    },
+    {
+      "from": "person-registry.test.ts",
+      "to": "src/modules/person_registry/actions/__tests__/registry.action.test.ts",
+      "purpose": "Exercises the registry's endpoints against the running service: registration, lookup limits, link request, decision, end and expiry."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_person_registry.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ]
+}

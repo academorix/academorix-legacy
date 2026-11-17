@@ -165,3 +165,15 @@ Owner's instruction of 17 Nov: never sit blocked; for an open decision take the 
 4. **Services taken by `encore-gen`'s kit pilot are not moved by this lane:** `academy/structure` (done), `platform/wallet`, `platform/forms`.
 5. **Other lanes' files are not touched:** `apps/console` (console-revamp), the deploy files (deploy-units), the catalogue / measure / field-classes tools (platform-foundations),
    `ci/scripts/*` and the workflows (build lane). A service file that another lane's code reads by path keeps its path, or a thin re-export stays, until that lane moves.
+6. **A file that declares endpoints moves whole.** The move script does not split one file into one endpoint per file: that layout comes from `encore-gen`'s generated
+   actions (it rewrote `academy/structure`'s handlers), and splitting first would be redone. Such a file goes to `actions/` when it holds writes and to `queries/` when it
+   holds only GET reads. The unit check's kind-suffix rule is met either way.
+7. **Migrations stay under `migrations/` at the service root** until the pilot proves Encore accepts `src/database/migrations`; `db.ts` declares `migrations: "./migrations"` today.
+   Reviewed maps keep every migration file.
+8. **Reviewed module maps live in `docs/plans/member-standard-maps/<domain>-<service>.json`** (proposed by `pnpm units:propose-map`, corrected by one agent, read by a second who
+   sets `reviewed`), not in 45 service READMEs while other lanes work in them; `pnpm units:move` reads either place.
+9. **Apps, workers and packages other lanes work in are not moved.** Running now: `console-revamp` (`apps/console`), `landing-revamp` (`apps/web`), `mobile-revamp`
+   (`apps/mobile`), `sites-revamp` (`apps/sites`), `oversight` (`apps/oversight`), `platform-foundations` (`packages/*`). Their root files are done (step 3); moving code
+   inside them waits for each lane to finish or to say so. `apps/docs`, `apps/operator`, `apps/studio`, `apps/pitch` and `workers/video-analysis` have no lane running; their code
+   moves (step 6) follow the services, because the framework layouts (Next, Vite, Sanity) and 31 tests that read paths need their own maps.
+

@@ -201,6 +201,7 @@ export const aoPayrollRun = defineSection(
         num("people", { required: true }),
         str("peopleWord", req),
         str("net", req),
+        str("netWord", req),
         str("bankLine", { required: true, description: "Masked." }),
         str("payslip", req),
       ],

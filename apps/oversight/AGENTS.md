@@ -333,7 +333,9 @@ beta behaves today, so a reader is not surprised.
   11.2). **On the fixture** (the demo) the sign-in screens use `startSignIn` (the sample official), not the conversation of 7.8:
   there is no `/auth/callback`, no invitation page, no step-up sheet, no ending notice and every demo sign-in counts as just
   verified, so the demo never shows `reauth_required` by itself; the Devices page lists the fixture's own sessions. The portal's
-  screens (`/portal/*`) open as the sample owner. `startSignIn`, `startEmailSignIn` and `redeemBetaCode` sign the sample official
+  screens (`/portal/*`) open as the sample owner on the fixture; on a real server a portal page opens only for a signed-in
+  academy (the portal's door, `components/portal-sign-in.tsx`: the portal session, why it ended, its keep-alive; the
+  Worker's portal-host hand-off and the adapter's mapping of the portal sign-in are the build lane's). `startSignIn`, `startEmailSignIn` and `redeemBetaCode` sign the sample official
   in. The only digit-code fields in use are the beta's invitation code (`/beta`) and the step-up. (21.3, 21.8)
 - **Writes.** The package has cancellation, typed wire errors, intent keys, `revision` tokens and cursor paging. Every form
   sheet and decision of the officials' screens takes an intent key (rule 1a). The sheets and pages of an edit-like write send
@@ -360,17 +362,19 @@ beta behaves today, so a reader is not surprised.
   Approvals, lists which chain governs which action (`listApprovalRules`) and Add a chain has the `governs` choice (one added
   chain per action). Added chains and connections are the demo's: a chain is a list of 2 to 6 steps (N steps need N different
   people), shown beside the built-in six; a connection is asked and the package's clock answers it,
-  but the card still says Not connected. The Alert rules button opens a read-only sheet and Compare versions draws the compare
-  read only. (21.3)
+  and the card shows the state the server says (Settings, Connections). The Alert rules button opens the rules editor (rule 16;
+  a role that may not edit gets the read-only intro) and Compare versions shows grace, what is measured and the verifiers,
+  with the fields that differ named per standard. (21.3)
 - **Requests.** An approved request waits for the academy: `approveRequest` moves it to `awaiting_academy` (`answerBy`) and the
   academy side's `shareRequest` / `refuseRequest` move it on; to read the record in the demo, sign the academy side in as that
   academy's owner and share it. `/requests/:id/view` reads `getRequestView`, a GET that writes the opening. The legal channel
   of a refused request records a reference and sends nothing.
-- **Operations.** The call desk has no telephony (the vendor is undecided; the contract is vendor-neutral). The map rules
-  page (no key state), the portal (no cases list, appeal form or typed field errors), the
-  Assistant panel (one answer, no streaming, Stop or refusal state) and the live counters (`useChanges`, `useLiveStatus` are
-  not mounted) draw the older fixture behaviour. The `academy-side` screens stay in Oversight for now; the portal signs in
-  through the academy's own Academorix sign-in (hand-off). (21.3)
+- **Operations.** The call desk has no telephony (the vendor is undecided; the contract is vendor-neutral): the demo plays
+  the queue on its own clock and a real server's provider answers through the same state machine (rule 16). The map rules
+  page still shows no key state. The portal has its cases and appeal form and the typed field errors of its CSV, the
+  Assistant streams its blocks with Stop and the refusal state, and the live feed and status are mounted once in the shell
+  (rule 16). The `academy-side` screens are demo only: in the real product those pages are the academy's own console, and
+  the portal signs in through the academy's own Academorix sign-in (hand-off, the portal's door). (21.3, 21.4)
 - **Exports.** Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare,
   corrective actions, safeguarding, rulebook, officials and roles, approval chains, the plan's contract summary; Cases' own
   catalogue report) asks the server for the file: an export job (`useExportRun` in `components/export-run.tsx` over
@@ -468,13 +472,14 @@ beta behaves today, so a reader is not surprised.
   do not count it.
 - **Cases, participation, referral, calls.** Appeals (`/cases/:caseId/appeal`), the enforcement ladder (`/cases/ladder`),
   Participation with its pathway view (`/participation`), the referral hand-off (`/safeguarding/referral`) and the call centre's
-  desk (`/calls`) run on the fixture. The academy's portal does not exist (`fileAppeal` stands in for it), a passkey is a
+  desk (`/calls`) run on the fixture. The academy files its appeal in the portal (rule 16), a passkey is a
   recorded choice, the federation's registration system is a link to an invented address. A committee member opens an appeal
   without the cases section; no inbox leads them there yet.
 - **Reports.** Every card of `/reports` opens as its own page (`/reports/:reportId`, the minister's at `/reports/minister`)
   drawn from `getReport`; printing asks the server for the PDF first (an export job) and then opens the print page, a CSV or a
-  workbook is the server's file saved when it is ready. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule to the fixture state: nothing
-  is ever sent, and the demo's reset clears every one.
+  workbook is the server's file saved when it is ready. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule
+  (rule 16: change it, Send it now, recipients, Sent reports with a delivery per message); the demo's server sends nothing
+  and its reset clears every schedule.
 - **Search.** The top bar's search (`components/command-search.tsx`, HeroUI Pro Command over its own scrim, Command K or Ctrl K,
   Escape closes) searches academies by name, place or licence number from the register (read only, inside reach) and lists the
   rail's pages. It finds no person, and what is typed is not kept. A requirement opens as a drawer
@@ -519,9 +524,10 @@ beta behaves today, so a reader is not surprised.
   More) is a question for the design lane. The app is installable (`public/manifest.webmanifest`, `public/sw.js`: the app shell
   and its hashed files only, never an API or sign-in answer, a write, another host or a signed link; registered by a
   production build only, `lib/pwa.ts`). (21.4)
-- **Beta pages and the academy's side.** The beta pages (`/beta`, `/beta/request`, `/beta/invitation`), the pilot set-up
+- **Beta pages and the academy's side.** The invitation-code page (`/beta`, demo build only), request access
+  (`/request-access`, `/request-access/invitation`, both modes; `/beta/request` and `/beta/invitation` redirect to them), the pilot set-up
   (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,
-  sample pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import API guide
+  demo build only: sample pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import API guide
   (`/portal/api`) run on the fixture: no code is sent anywhere, the passkey step is
   a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md` section 5). The beta gate is a demo
   flag, off until the demo menu switches it on.

@@ -549,7 +549,7 @@ describe(
   "Oryx rehearsal: the whole path on one fresh academy in setup mode",
   { timeout: 300_000 },
   () => {
-    it("staff, season, teams, athletes, guardians, a membership, an opening balance, then Mark live", async () => {
+    it("staff, season, teams, athletes, guardians, a membership, an opening balance, then Mark live is refused until the settings are done", async () => {
       const C = await academy("orxc", true, true);
       const seen: Record<string, unknown> = {};
       // 1. staff
@@ -641,7 +641,36 @@ describe(
           .filter((x) => x.required && x.state !== "done")
           .map((x) => `${x.id}:${x.state}`),
       };
-      expect(seen).toEqual({});
+      // What the owner meets, step by step (pinned: if any answer changes, this test says so).
+      expect(seen).toEqual({
+        staffCreated: 3,
+        teamsCreated: 6,
+        athletesCreated: 8,
+        athleteFailed: [],
+        athleteTotal: 8,
+        guardianCreated: 1,
+        guardianFailed: [],
+        // A membership (the create flow's payer) is what gives an imported athlete a payer: the balance now posts (G3).
+        membership: { status: "active", priceMinor: 45_000 },
+        balance: { valid: 1, rows: [{ kind: "invoice", errors: [] }] },
+        // Mark live stays blocked until the owner has finished four settings steps (not part of any import).
+        readiness: {
+          live: false,
+          canGoLive: false,
+          blockedReason: expect.stringContaining("4 required steps left"),
+          open: [
+            "companyInfo:not_started",
+            "profile:in_progress",
+            "payments:not_started",
+            "payouts:blocked",
+          ],
+        },
+      });
+      await expect(
+        tenancy.goLive({ idempotencyKey: idem() }, { authData: C.owner }),
+      ).rejects.toMatchObject({
+        code: "failed_precondition",
+      });
     });
   },
 );

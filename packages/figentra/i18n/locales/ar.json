@@ -24906,5 +24906,21 @@
   "console.frontDesk.gates.emptyWhy": "يضيف البوابات في الفرع موظفون لديهم صلاحية تسجيل الحضور. ستظهر هنا بعد إضافتها.",
   "console.frontDesk.gates.active": "نشطة",
   "console.frontDesk.gates.col.gate": "البوابة",
-  "console.frontDesk.gates.col.status": "الحالة"
+  "console.frontDesk.gates.col.status": "الحالة",
+  "console.facilities.globalIdLinks.state.received.pending": "بانتظار قرار العائلة في التطبيق.",
+  "console.facilities.globalIdLinks.state.received.approved": "سمحت العائلة لـ {academy} بالاطلاع على: {fields}.",
+  "console.facilities.globalIdLinks.state.received.declined": "رفضت العائلة. لم تتم مشاركة أي بيانات.",
+  "console.facilities.globalIdLinks.state.received.withdrawn": "سحبت {academy} الطلب. لم تتم مشاركة أي بيانات.",
+  "console.facilities.globalIdLinks.state.received.revoked": "أنهت العائلة هذا الربط. لم تعد {academy} ترى السجل.",
+  "console.facilities.globalIdLinks.state.received.expired": "لم تردّ العائلة في الوقت المحدد. لم تتم مشاركة أي بيانات.",
+  "console.facilities.globalIdLinks.state.sent.pending": "بانتظار قرار العائلة. يمكنك سحب الطلب.",
+  "console.facilities.globalIdLinks.state.sent.approved": "تمت الموافقة. يمكنك فتح ما شاركوه: {fields}.",
+  "console.facilities.globalIdLinks.state.sent.declined": "رفضت العائلة. لم تتم مشاركة أي بيانات.",
+  "console.facilities.globalIdLinks.state.sent.withdrawn": "لقد سحبت هذا الطلب.",
+  "console.facilities.globalIdLinks.state.sent.revoked": "أنهت العائلة هذا الربط. لم يعد بإمكانك فتح السجل.",
+  "console.facilities.globalIdLinks.state.sent.expired": "لم تردّ العائلة في الوقت المحدد. أرسل طلبًا جديدًا إن كنت لا تزال بحاجة إليه.",
+  "console.athletes.transfers.familyTold": "تُبلَّغ العائلة بالفريق الذي ينتمي إليه {name}.",
+  "console.athletes.transfers.completeTitle": "هل تريد النقل إلى {team} الآن؟",
+  "console.athletes.transfers.completeBody": "يُغلق التسجيل القديم ويُفتح تسجيل جديد لـ {name}.",
+  "console.athletes.transfer.familyTold": "الموافقة الآن تُبلِّغ العائلة بالفريق الذي ينتمي إليه {name}."
 }

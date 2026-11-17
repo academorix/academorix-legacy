@@ -155,6 +155,13 @@ function ApprovalStep({ values, data, set }: StepRenderProps<TransferValues, Tra
   return (
     <div className="space-y-3">
       <StepNote>{t("console.athletes.transfer.approvalNote", { who })}</StepNote>
+      {values.approveNow ? (
+        <StepNote>
+          {t("console.athletes.transfer.familyTold", {
+            name: fullName(data.detail.athlete),
+          })}
+        </StepNote>
+      ) : null}
       {data.detail.can.decideTransfers ? (
         <Toggle
           help={t("console.athletes.transfer.approveNowHint")}

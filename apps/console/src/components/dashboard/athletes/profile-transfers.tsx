@@ -2,7 +2,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { errorSentence, notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail, TransferView } from "@academorix/api";
 import { useCompleteTransfer, useDecideTransfer } from "@academorix/api/react";
-import { OPEN_TRANSFER_STATUSES } from "@academorix/domain";
+import { fullName, OPEN_TRANSFER_STATUSES } from "@academorix/domain";
 import { ArrowRight } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n";
 
 import { formatDate } from "../format";
+import { transferCost } from "./transfer-cost";
 import { TransferStatusChip } from "./chips";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import { TabHeader } from "./profile-kit";
@@ -33,6 +34,29 @@ export function TransfersTab({ detail }: { detail: AdminAthleteDetail }) {
   const [confirm, setConfirm] = useState<NoteDialogSpec | null>(null);
   const [completing, setCompleting] = useState<string | null>(null);
 
+  const athleteName = fullName(detail.athlete);
+
+  const completeSpec = (tr: TransferView): NoteDialogSpec => ({
+    title: t("console.athletes.transfers.completeTitle", { team: tr.toTeam.name }),
+    body: `${t("console.athletes.transfers.completeBody", { name: athleteName })} ${t(
+      "console.athletes.transfers.familyTold",
+      { name: athleteName },
+    )}`,
+    confirmLabel: t("console.athletes.transfers.complete"),
+    run: async () => {
+      setCompleting(tr.id);
+      try {
+        await complete.mutateAsync({ transferId: tr.id });
+        notify.success(t("console.athletes.transfers.moved", { team: tr.toTeam.name }));
+      } catch (e) {
+        notify.danger(errorSentence(e));
+        throw e;
+      } finally {
+        setCompleting(null);
+      }
+    },
+  });
+
   const decideSpec = (
     tr: TransferView,
     decision: "approve" | "reject" | "cancel",
@@ -43,12 +67,19 @@ export function TransfersTab({ detail }: { detail: AdminAthleteDetail }) {
         : decision === "reject"
           ? t("console.athletes.transfers.rejectTitle", { team: tr.toTeam.name })
           : t("console.athletes.transfers.cancelTitle"),
-    body:
-      decision === "approve"
-        ? t("console.athletes.transfers.approveBody", { date: formatDate(tr.effectiveOn) })
-        : decision === "reject"
-          ? t("console.athletes.transfers.rejectBody")
-          : t("console.athletes.transfers.cancelBody"),
+    // The family sees the move: say so when the action reaches them (cost "people").
+    body: (
+      <>
+        {decision === "approve"
+          ? t("console.athletes.transfers.approveBody", { date: formatDate(tr.effectiveOn) })
+          : decision === "reject"
+            ? t("console.athletes.transfers.rejectBody")
+            : t("console.athletes.transfers.cancelBody")}
+        {transferCost(decision, tr.status === "approved" ? "approved" : "requested") === "people"
+          ? ` ${t("console.athletes.transfers.familyTold", { name: athleteName })}`
+          : ""}
+      </>
+    ),
     confirmLabel:
       decision === "approve"
         ? t("console.athletes.transfers.approve")
@@ -163,18 +194,7 @@ export function TransfersTab({ detail }: { detail: AdminAthleteDetail }) {
                         isPending={completing === tr.id}
                         size="sm"
                         variant="secondary"
-                        onPress={() => {
-                          setCompleting(tr.id);
-                          complete
-                            .mutateAsync({ transferId: tr.id })
-                            .then(() =>
-                              notify.success(
-                                t("console.athletes.transfers.moved", { team: tr.toTeam.name }),
-                              ),
-                            )
-                            .catch((e: unknown) => notify.danger(errorSentence(e)))
-                            .finally(() => setCompleting(null));
-                        }}
+                        onPress={() => setConfirm(completeSpec(tr))}
                       >
                         {t("console.athletes.transfers.complete")}
                       </Button>

@@ -24906,5 +24906,21 @@
   "console.frontDesk.gates.emptyWhy": "Gates are added on a branch by staff who can check people in. They appear here once added.",
   "console.frontDesk.gates.active": "Active",
   "console.frontDesk.gates.col.gate": "Gate",
-  "console.frontDesk.gates.col.status": "Status"
+  "console.frontDesk.gates.col.status": "Status",
+  "console.facilities.globalIdLinks.state.received.pending": "Waiting for the family to decide in the app.",
+  "console.facilities.globalIdLinks.state.received.approved": "The family let {academy} see: {fields}.",
+  "console.facilities.globalIdLinks.state.received.declined": "The family said no. Nothing was shared.",
+  "console.facilities.globalIdLinks.state.received.withdrawn": "{academy} withdrew the request. Nothing was shared.",
+  "console.facilities.globalIdLinks.state.received.revoked": "The family ended this link. {academy} can no longer see the record.",
+  "console.facilities.globalIdLinks.state.received.expired": "The family did not answer in time. Nothing was shared.",
+  "console.facilities.globalIdLinks.state.sent.pending": "Waiting for the family to decide. You can withdraw it.",
+  "console.facilities.globalIdLinks.state.sent.approved": "Approved. You can open what they shared: {fields}.",
+  "console.facilities.globalIdLinks.state.sent.declined": "The family said no. Nothing was shared.",
+  "console.facilities.globalIdLinks.state.sent.withdrawn": "You withdrew this request.",
+  "console.facilities.globalIdLinks.state.sent.revoked": "The family ended this link. You can no longer open the record.",
+  "console.facilities.globalIdLinks.state.sent.expired": "The family did not answer in time. Send a new request if you still need it.",
+  "console.athletes.transfers.familyTold": "The family is told which team {name} is in.",
+  "console.athletes.transfers.completeTitle": "Move to {team} now?",
+  "console.athletes.transfers.completeBody": "The old enrolment closes and the new one opens for {name}.",
+  "console.athletes.transfer.familyTold": "Approving now tells the family which team {name} is in."
 }

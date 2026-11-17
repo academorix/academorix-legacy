@@ -24906,5 +24906,21 @@
   "console.frontDesk.gates.emptyWhy": "Входы добавляют на филиале сотрудники с правом отметки прихода. После добавления они появятся здесь.",
   "console.frontDesk.gates.active": "Активен",
   "console.frontDesk.gates.col.gate": "Вход",
-  "console.frontDesk.gates.col.status": "Статус"
+  "console.frontDesk.gates.col.status": "Статус",
+  "console.facilities.globalIdLinks.state.received.pending": "Ждём решения семьи в приложении.",
+  "console.facilities.globalIdLinks.state.received.approved": "Семья разрешила {academy} видеть: {fields}.",
+  "console.facilities.globalIdLinks.state.received.declined": "Семья отказала. Ничего не передано.",
+  "console.facilities.globalIdLinks.state.received.withdrawn": "{academy} отозвала запрос. Ничего не передано.",
+  "console.facilities.globalIdLinks.state.received.revoked": "Семья завершила эту связь. {academy} больше не видит запись.",
+  "console.facilities.globalIdLinks.state.received.expired": "Семья не ответила вовремя. Ничего не передано.",
+  "console.facilities.globalIdLinks.state.sent.pending": "Ждём решения семьи. Запрос можно отозвать.",
+  "console.facilities.globalIdLinks.state.sent.approved": "Одобрено. Можно открыть то, чем поделились: {fields}.",
+  "console.facilities.globalIdLinks.state.sent.declined": "Семья отказала. Ничего не передано.",
+  "console.facilities.globalIdLinks.state.sent.withdrawn": "Вы отозвали этот запрос.",
+  "console.facilities.globalIdLinks.state.sent.revoked": "Семья завершила эту связь. Запись больше недоступна.",
+  "console.facilities.globalIdLinks.state.sent.expired": "Семья не ответила вовремя. Отправьте новый запрос, если он всё ещё нужен.",
+  "console.athletes.transfers.familyTold": "Семью уведомят, в какой команде {name}.",
+  "console.athletes.transfers.completeTitle": "Перевести в {team} сейчас?",
+  "console.athletes.transfers.completeBody": "Старое зачисление закроется, новое откроется для {name}.",
+  "console.athletes.transfer.familyTold": "Одобрение сейчас сообщит семье, в какой команде {name}."
 }

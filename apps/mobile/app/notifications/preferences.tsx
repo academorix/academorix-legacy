@@ -200,96 +200,99 @@ function Editor({ view }: { view: PreferencesView }) {
               <Rise
                 key={cat.category}
                 index={Math.min(i + 2, 6)}
-                className={`gap-3 rounded-lg border border-border bg-surface p-4 ${paused ? "opacity-50" : ""}`}
+                className="rounded-lg border border-border bg-surface p-4"
               >
-                <View className="flex-row gap-3">
-                  <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
-                    <Icon as={CATEGORY_ICON[cat.category]} size={20} />
-                  </View>
-                  <View className="flex-1 gap-0.5">
-                    <View className="flex-row items-center gap-1.5">
-                      <Text className="font-body-semibold text-base text-foreground">
-                        {t(`notifications.category.${cat.category}`)}
-                      </Text>
-                      {cat.mandatory ? <Icon as={Lock} size={14} color="muted" /> : null}
+                {/* Dimmed here, not on the Rise: its animated opacity would override the class. */}
+                <View className={`gap-3 ${paused ? "opacity-50" : ""}`}>
+                  <View className="flex-row gap-3">
+                    <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
+                      <Icon as={CATEGORY_ICON[cat.category]} size={20} />
                     </View>
-                    <Text className="font-body text-sm text-muted">
-                      {t(`notifications.category.${cat.category}.description`)}
-                    </Text>
-                  </View>
-                </View>
-                <View className="flex-row flex-wrap gap-2" accessibilityRole="none">
-                  {channels.map((c) => {
-                    const locked = cat.locked.includes(c.channel);
-                    const on = locked || channelEnabled(pref, cat.category, c.channel, child);
-                    return (
-                      <PressableScale
-                        key={c.channel}
-                        testID={`notificationsPrefs.cell.${cat.category}.${c.channel}`}
-                        accessibilityRole="switch"
-                        accessibilityLabel={`${cat.label}, ${c.label}`}
-                        accessibilityState={{ checked: on, disabled: locked || paused }}
-                        accessibilityHint={
-                          locked ? t("mobile.notifications.prefs.alwaysOn") : undefined
-                        }
-                        disabled={locked || paused || save.isPending}
-                        onPress={() => toggleCell(cat, c.channel, !on)}
-                        className={`min-h-11 flex-row items-center gap-1.5 rounded-full border px-4 ${
-                          on
-                            ? "border-foreground bg-foreground"
-                            : "border-border bg-surface-secondary"
-                        }`}
-                      >
-                        {locked ? (
-                          <Icon as={Lock} size={12} color="background" />
-                        ) : on ? (
-                          <Icon as={Check} size={12} color="background" strokeWidth={2.5} />
-                        ) : null}
-                        <Text
-                          className={`font-body-semibold text-xs ${on ? "text-background" : "text-muted"}`}
-                        >
-                          {t(CHANNEL_SHORT[c.channel])}
+                    <View className="flex-1 gap-0.5">
+                      <View className="flex-row items-center gap-1.5">
+                        <Text className="font-body-semibold text-base text-foreground">
+                          {t(`notifications.category.${cat.category}`)}
                         </Text>
-                      </PressableScale>
-                    );
-                  })}
+                        {cat.mandatory ? <Icon as={Lock} size={14} color="muted" /> : null}
+                      </View>
+                      <Text className="font-body text-sm text-muted">
+                        {t(`notifications.category.${cat.category}.description`)}
+                      </Text>
+                    </View>
+                  </View>
+                  <View className="flex-row flex-wrap gap-2" accessibilityRole="none">
+                    {channels.map((c) => {
+                      const locked = cat.locked.includes(c.channel);
+                      const on = locked || channelEnabled(pref, cat.category, c.channel, child);
+                      return (
+                        <PressableScale
+                          key={c.channel}
+                          testID={`notificationsPrefs.cell.${cat.category}.${c.channel}`}
+                          accessibilityRole="switch"
+                          accessibilityLabel={`${cat.label}, ${c.label}`}
+                          accessibilityState={{ checked: on, disabled: locked || paused }}
+                          accessibilityHint={
+                            locked ? t("mobile.notifications.prefs.alwaysOn") : undefined
+                          }
+                          disabled={locked || paused || save.isPending}
+                          onPress={() => toggleCell(cat, c.channel, !on)}
+                          className={`min-h-11 flex-row items-center gap-1.5 rounded-full border px-4 ${
+                            on
+                              ? "border-foreground bg-foreground"
+                              : "border-border bg-surface-secondary"
+                          }`}
+                        >
+                          {locked ? (
+                            <Icon as={Lock} size={12} color="background" />
+                          ) : on ? (
+                            <Icon as={Check} size={12} color="background" strokeWidth={2.5} />
+                          ) : null}
+                          <Text
+                            className={`font-body-semibold text-xs ${on ? "text-background" : "text-muted"}`}
+                          >
+                            {t(CHANNEL_SHORT[c.channel])}
+                          </Text>
+                        </PressableScale>
+                      );
+                    })}
+                  </View>
+                  {cat.mandatoryReason ? (
+                    <Text className="font-body text-xs text-muted">
+                      {cat.mandatory
+                        ? t("mobile.notifications.prefs.alwaysOnReason", {
+                            reason: cat.mandatoryReason,
+                          })
+                        : cat.mandatoryReason}
+                    </Text>
+                  ) : null}
+                  {!cat.mandatory && !child ? (
+                    <Segment
+                      value={pref.mode[cat.category]}
+                      onValueChange={(v: string) => {
+                        const mode = v === "digest" ? "digest" : "instant";
+                        const next = structuredClone(pref);
+                        next.mode[cat.category] = mode;
+                        void commit({ mode: { [cat.category]: mode } }, next);
+                      }}
+                    >
+                      <Segment.Group>
+                        <Segment.ScrollView>
+                          <Segment.Indicator />
+                          <Segment.Item value="instant">
+                            <Segment.Label className="font-body-semibold">
+                              {t("mobile.notifications.prefs.instant")}
+                            </Segment.Label>
+                          </Segment.Item>
+                          <Segment.Item value="digest">
+                            <Segment.Label className="font-body-semibold">
+                              {t("mobile.notifications.prefs.digest")}
+                            </Segment.Label>
+                          </Segment.Item>
+                        </Segment.ScrollView>
+                      </Segment.Group>
+                    </Segment>
+                  ) : null}
                 </View>
-                {cat.mandatoryReason ? (
-                  <Text className="font-body text-xs text-muted">
-                    {cat.mandatory
-                      ? t("mobile.notifications.prefs.alwaysOnReason", {
-                          reason: cat.mandatoryReason,
-                        })
-                      : cat.mandatoryReason}
-                  </Text>
-                ) : null}
-                {!cat.mandatory && !child ? (
-                  <Segment
-                    value={pref.mode[cat.category]}
-                    onValueChange={(v: string) => {
-                      const mode = v === "digest" ? "digest" : "instant";
-                      const next = structuredClone(pref);
-                      next.mode[cat.category] = mode;
-                      void commit({ mode: { [cat.category]: mode } }, next);
-                    }}
-                  >
-                    <Segment.Group>
-                      <Segment.ScrollView>
-                        <Segment.Indicator />
-                        <Segment.Item value="instant">
-                          <Segment.Label className="font-body-semibold">
-                            {t("mobile.notifications.prefs.instant")}
-                          </Segment.Label>
-                        </Segment.Item>
-                        <Segment.Item value="digest">
-                          <Segment.Label className="font-body-semibold">
-                            {t("mobile.notifications.prefs.digest")}
-                          </Segment.Label>
-                        </Segment.Item>
-                      </Segment.ScrollView>
-                    </Segment.Group>
-                  </Segment>
-                ) : null}
               </Rise>
             );
           })}

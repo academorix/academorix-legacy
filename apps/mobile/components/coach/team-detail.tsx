@@ -216,7 +216,7 @@ function SquadAttendance({ d }: { d: TeamDetail }) {
                 <View className="flex-1">
                   <SpeedMeter value={(r.attendanceRate ?? 0) / 100} height={8} />
                 </View>
-                <DataNum className="w-11 text-right text-sm">{percent(r.attendanceRate)}</DataNum>
+                <DataNum className="w-11 text-end text-sm">{percent(r.attendanceRate)}</DataNum>
               </View>
             ))}
           </View>

@@ -136,6 +136,7 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
           title={title}
           subtitle={body}
           subtitleLines={3}
+          titleBold={unread}
           accessibilityLabel={a11y}
           accessibilityHint={n.deepLink ? t("mobile.notifications.row.opensDetails") : undefined}
           onPress={open}

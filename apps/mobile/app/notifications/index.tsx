@@ -13,7 +13,7 @@ import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
 import { Archive, SearchX, Settings2 } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 
 import { AiHint, useScreenHint } from "@/components/ai/ai-hint";
@@ -37,6 +37,11 @@ const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
 ];
 
 /** The inbox: folders, category filters, inline safe actions, deep links. */
+/** Only the first screenful arrives in order: a row that mounts later, while scrolling, must not fade in. */
+function ArrivesFirst({ i, children }: { i: number; children: ReactNode }) {
+  return i < 8 ? <Rise index={Math.min(i, 6)}>{children}</Rise> : <>{children}</>;
+}
+
 export default function NotificationsInbox() {
   const { t } = useI18n();
   const offered = useNotificationCategoryOffered();
@@ -156,7 +161,7 @@ export default function NotificationsInbox() {
         keyExtractor={(n) => n.id}
         renderItem={(n, i) => (
           // Rows arrive in order once; a recycled row is already settled (Rise plays on mount only).
-          <Rise index={Math.min(i, 6)}>
+          <ArrivesFirst i={i}>
             <NotificationRow
               n={n}
               childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
@@ -166,7 +171,7 @@ export default function NotificationsInbox() {
                 <AiHint hint={n.ai} place="inbox" />
               </View>
             ) : null}
-          </Rise>
+          </ArrivesFirst>
         )}
         onRefresh={() => q.refetch()}
         pending={<QueryState query={q}>{() => null}</QueryState>}

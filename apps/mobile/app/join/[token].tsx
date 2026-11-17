@@ -3,7 +3,6 @@ import {
   useDeclineFamilyInvite,
   useFamilyInvitePreview,
 } from "@academorix/api/react";
-import { isApiError } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
 import { normalizeReferralCode } from "@academorix/domain";
 import { Image } from "expo-image";
@@ -124,9 +123,10 @@ function InviteScreen({ token }: { token: string }) {
   const busy = accept.isPending || decline.isPending;
   const failed = accept.isError || decline.isError;
 
-  const onError = (e: unknown) => {
+  const onError = () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    toast.show({ variant: "danger", label: isApiError(e) ? e.message : t("mobile.join.failed") });
+    // The fixed line, as before: the server's message is not put in a toast.
+    toast.show({ variant: "danger", label: t("mobile.join.failed") });
   };
   const onAccept = (id: string) =>
     accept.mutate(
@@ -153,9 +153,14 @@ function InviteScreen({ token }: { token: string }) {
             illustration="team-pennant"
             title={t("mobile.join.invalid")}
             description={t("mobile.join.invalidHint")}
-            actionLabel={t("mobile.join.tryAnother")}
-            actionTestID="join.tryAnother"
-            onAction={() => router.replace("/have-invite")}
+            // have-invite is for signed-out people; a signed-in person has nothing to retype here.
+            {...(status !== "signedIn"
+              ? {
+                  actionLabel: t("mobile.join.tryAnother"),
+                  actionTestID: "join.tryAnother",
+                  onAction: () => router.replace("/have-invite"),
+                }
+              : {})}
           />
         ) : (
           <QueryState query={q} skeleton={<InviteSkeleton />}>

@@ -40,6 +40,8 @@ export interface StripeRowProps {
   selected?: boolean;
   /** Draw the stripe (default). A row that belongs to nothing in particular passes `false`. */
   stripe?: boolean;
+  /** A bolder title (an unread notification): a second signal besides any dot. */
+  titleBold?: boolean;
   /** Lines of the subtitle before it is cut (default 1). */
   subtitleLines?: number;
   /**
@@ -72,6 +74,7 @@ export function StripeRow({
   selected = false,
   stripe: showStripe = true,
   subtitleLines = 1,
+  titleBold = false,
   pressableProps,
 }: StripeRowProps) {
   const stripe = programme ? PROGRAMMES[programme].solid : "bg-accent";
@@ -91,7 +94,7 @@ export function StripeRow({
         <Text
           numberOfLines={2}
           maxFontSizeMultiplier={1.4}
-          className="font-body-semibold text-base text-foreground"
+          className={`${titleBold ? "font-body-bold" : "font-body-semibold"} text-base text-foreground`}
         >
           {title}
         </Text>

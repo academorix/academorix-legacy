@@ -57,14 +57,21 @@ export function DayGroupedEvents({
               <View key={s.event.id} className="gap-2">
                 <SessionRow summary={s} mode={mode} />
                 {pending.map((r) => (
-                  <RsvpActions
-                    key={r.athleteId}
-                    eventId={s.event.id}
-                    rsvp={r}
-                    self={r.athleteId === selfAthleteId}
-                    size="md"
-                    emphasis="neutral"
-                  />
+                  <View key={r.athleteId} className="gap-1.5">
+                    {/* With several children on one session the reply must say whom it answers for. */}
+                    {s.mine.length > 1 ? (
+                      <Text className="px-1 font-body-semibold text-sm text-muted">
+                        {r.athlete.firstName}
+                      </Text>
+                    ) : null}
+                    <RsvpActions
+                      eventId={s.event.id}
+                      rsvp={r}
+                      self={r.athleteId === selfAthleteId}
+                      size="md"
+                      emphasis="neutral"
+                    />
+                  </View>
                 ))}
               </View>
             );

@@ -547,6 +547,22 @@ describe("website control", () => {
         const chip = statuses.find((s) => s.key === `/pricing/add-ons/${slug}`)!;
         expect(chip, slug).toMatchObject({ status: "live", kind: "page", codeCeiling: null });
       }
+      // Owner, 2026-11-16 (migration 7): the "AI and analysis" topic on each of the ten sport pages says Live.
+      for (const sport of [
+        "athletics",
+        "basketball",
+        "football",
+        "gymnastics",
+        "handball",
+        "karate",
+        "padel",
+        "swimming",
+        "tennis",
+        "volleyball",
+      ]) {
+        const chip = statuses.find((s) => s.key === `/sports/${sport}#ai-and-analysis`)!;
+        expect(chip, sport).toMatchObject({ status: "live", kind: "topic", codeCeiling: null });
+      }
       expect(statuses.find((s) => s.key === "/oversight")!.status).toBe("beta_invite");
       const pub = await website.publicWebsiteStatuses();
       expect(pub.cacheControl).toBe("public, max-age=60");

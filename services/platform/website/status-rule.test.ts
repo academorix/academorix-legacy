@@ -59,6 +59,25 @@ describe("status chips against the product code", () => {
     expect(statusRefusal("/oversight", "beta_invite")).toBeNull();
   });
 
+  it("the ten sport AI and analysis topic chips (Live by migration 7) have no ceiling, so Live is allowed", () => {
+    for (const sport of [
+      "athletics",
+      "basketball",
+      "football",
+      "gymnastics",
+      "handball",
+      "karate",
+      "padel",
+      "swimming",
+      "tennis",
+      "volleyball",
+    ]) {
+      const key = `/sports/${sport}#ai-and-analysis`;
+      expect(codeCeiling(key), key).toBeNull();
+      expect(statusRefusal(key, "live"), key).toBeNull();
+    }
+  });
+
   it("every add-on the owner said is day one is an explicit override the ceiling honours", () => {
     for (const slug of ADD_ON_PAGES) {
       const key = `/pricing/add-ons/${slug}`;

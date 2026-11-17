@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { withGlobal } from "@academorix/db";
 import { describe, expect, it } from "vitest";
@@ -5,6 +8,20 @@ import { describe, expect, it } from "vitest";
 import { getOrm } from "./orm";
 import { PROVIDERS } from "./provider-catalogue";
 import { codeCeiling } from "./status-rule";
+
+/** The ten sports with an `#ai-and-analysis` topic chip on their page (seeded Coming by migration 1). */
+const SPORTS = [
+  "athletics",
+  "basketball",
+  "football",
+  "gymnastics",
+  "handball",
+  "karate",
+  "padel",
+  "swimming",
+  "tennis",
+  "volleyball",
+];
 
 describe("website migrations", () => {
   it("every table is global by design (code-enforced access behind the `website` capability): no tenant, no RLS", async () => {
@@ -106,6 +123,59 @@ describe("website migrations", () => {
       ])
         expect(chips.find((x) => x.key === key)?.status, key).toBe("live");
       expect(chips.find((x) => x.key === "/oversight")).toBeTruthy();
+    });
+  });
+
+  it("migration 7: the ten sport AI and analysis topic chips are Live and have no code ceiling", async () => {
+    await withGlobal(await getOrm(), async (em) => {
+      const chips = await em
+        .getConnection()
+        .execute<{ key: string; kind: string; status: string }[]>(
+          `SELECT key, kind, status FROM website_status_chips WHERE key LIKE '/sports/%#ai-and-analysis'`,
+        );
+      expect(chips.map((c) => c.key).sort()).toEqual(
+        SPORTS.map((s) => `/sports/${s}#ai-and-analysis`).sort(),
+      );
+      for (const chip of chips) {
+        expect(chip.kind, chip.key).toBe("topic");
+        expect(chip.status, chip.key).toBe("live");
+        expect(codeCeiling(chip.key), chip.key).toBeNull();
+      }
+    });
+  });
+
+  it("migration 7 leaves a chip an operator edited alone, flips a seeded Coming one, and is idempotent", async () => {
+    const sql = readFileSync(
+      join(__dirname, "migrations", "7_sport_ai_topics_live.up.sql"),
+      "utf8",
+    );
+    const edited = "/sports/zz-edited#ai-and-analysis";
+    const seeded = "/sports/zz-seeded#ai-and-analysis";
+    await withGlobal(await getOrm(), async (em) => {
+      const c = em.getConnection();
+      const status = async (key: string) =>
+        (
+          await c.execute<{ status: string }[]>(
+            `SELECT status FROM website_status_chips WHERE key = ?`,
+            [key],
+          )
+        )[0]?.status;
+      try {
+        await c.execute(
+          `INSERT INTO website_status_chips (key, label, kind, status, notes, changed_by, changed_at, reason) VALUES
+             (?, 'Edited: AI and analysis', 'topic', 'coming', '{}', gen_random_uuid(), now(), 'operator choice'),
+             (?, 'Seeded: AI and analysis', 'topic', 'coming', '{}', NULL, now(), NULL)`,
+          [edited, seeded],
+        );
+        await c.execute(sql);
+        expect(await status(edited)).toBe("coming");
+        expect(await status(seeded)).toBe("live");
+        await c.execute(sql); // idempotent
+        expect(await status(edited)).toBe("coming");
+        expect(await status(seeded)).toBe("live");
+      } finally {
+        await c.execute(`DELETE FROM website_status_chips WHERE key IN (?, ?)`, [edited, seeded]);
+      }
     });
   });
 });

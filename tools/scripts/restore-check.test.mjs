@@ -37,7 +37,7 @@ test("pgEnv splits the URL and targets the named database", () => {
   });
 });
 
-test("database names come from services/**/db.ts", () => {
+test("database names come from the declarations under services/", () => {
   const dbs = encoreDatabases(fileURLToPath(new URL("../..", import.meta.url)));
   assert.ok(dbs.includes("medical") && dbs.includes("iam"));
 });

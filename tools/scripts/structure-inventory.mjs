@@ -95,7 +95,7 @@ for (const g of readdirSync(svcRoot)) {
     services.push({
       path: `${g}/${s}`,
       files: files.length,
-      db: existsSync(join(sd, "db.ts")) ? "yes" : "no",
+      db: /new\s+SQLDatabase\s*\(/.test(all) ? "yes" : "no",
       topics: (all.match(/new Topic\b/g) ?? []).length,
       lib: new Set(
         [...all.matchAll(/["'][./]*(?:\.\.\/)+lib\/([\w./-]+)["']|["']~lib\/([\w./-]+)["']/g)].map(
@@ -147,7 +147,7 @@ L.push(
   "",
   "## Services",
   "",
-  "| Service | Files | db.ts | Topics | Distinct services/lib imports |",
+  "| Service | Files | Database | Topics | Distinct services/lib imports |",
   "| --- | --- | --- | --- | --- |",
 );
 for (const s of services.sort((a, b) => a.path.localeCompare(b.path)))

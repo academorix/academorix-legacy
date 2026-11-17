@@ -217,7 +217,11 @@ export function GlassTag({
   const content = (
     <>
       {leading}
-      <Text numberOfLines={1} className="font-body-semibold text-sm text-chalk">
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.4}
+        className="font-body-semibold text-sm text-chalk"
+      >
         {label}
       </Text>
     </>
@@ -269,6 +273,7 @@ export function Sticker({
       <View style={{ transform: [{ skewX: counterLeanSkew() }] }}>
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={1.4}
           className={`font-display uppercase ${small ? "text-lg" : "text-[26px] leading-[28px]"} ${
             tone === "dark" ? "text-chalk" : "text-accent-foreground"
           }`}

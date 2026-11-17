@@ -12,6 +12,9 @@ import { PRESS_SCALE } from "@/lib/motion-tokens";
  * screen readers); `ExternalLink` is a quiet link with the mark at the end, announced as "{label},
  * opens outside the app". A link that stays inside the app never carries the mark.
  */
+/** The schemes an external link may open. */
+const OPENABLE = /^(https:|mailto:|tel:)/i;
+
 export function ExternalMark({ size = 14 }: { size?: number }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -47,7 +50,9 @@ export function ExternalLink({
       hitSlop={8}
       onPress={() => {
         onPress?.();
-        // A link that cannot open (no handler for the scheme) is a quiet no-op, not an error screen.
+        // Only web, mail and phone links leave the app this way; anything else is dropped. A link that
+        // cannot open (no handler) is a quiet no-op, not an error screen.
+        if (!OPENABLE.test(url)) return;
         void Linking.openURL(url).catch(() => undefined);
       }}
       className={`min-h-11 flex-row items-center gap-1 self-start ${className}`}

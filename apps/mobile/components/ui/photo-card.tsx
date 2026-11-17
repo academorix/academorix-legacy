@@ -70,11 +70,16 @@ export function PhotoCard({
       <View className="gap-1 px-3.5 pb-3.5 pt-3">
         <Text
           numberOfLines={2}
+          maxFontSizeMultiplier={1.4}
           className="min-h-10 font-body-semibold text-base leading-5 text-foreground"
         >
           {title}
         </Text>
-        <Text numberOfLines={1} className="min-h-[18px] font-body text-sm text-muted">
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.4}
+          className="min-h-[18px] font-body text-sm text-muted"
+        >
           {subtitle ?? ""}
         </Text>
       </View>

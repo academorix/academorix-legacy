@@ -32,6 +32,7 @@ import { ProviderStatusChip, useErrorText, useFormatDateTime } from "../../marke
 import { ErrorNote, FormSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import { Notice } from "@/components/platform";
+import { SmsSenderIdCard } from "./senders-panels";
 
 /*
  * /settings/integrations/sms/settings (spec 048 7.1–7.4, plan §55): the academy's SMS provider —
@@ -56,7 +57,10 @@ export function SmsProviderSettingsPage() {
       ) : !sms.data ? (
         <FormSkeleton label={t("marketing.sms.loading")} rows={4} />
       ) : (
-        <SmsProviderCard view={sms.data} />
+        <>
+          <SmsProviderCard view={sms.data} />
+          <SmsSenderIdCard view={sms.data} />
+        </>
       )}
     </SettingsPage>
   );

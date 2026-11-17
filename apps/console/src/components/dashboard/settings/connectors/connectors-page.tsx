@@ -35,6 +35,7 @@ import { pathEnabled } from "@/lib/modules";
 
 import { AuditEventDrawer } from "../../audit";
 import { actionLabel, changeSummary, formatWhen, roleLabel } from "../../audit/kit";
+import { EmailSenderPanel, WhatsAppSenderPanel } from "./senders-panels";
 import { ErrorNote, RowsSkeleton } from "../../ui";
 import { EmptyState } from "@/components/platform/empty-state";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
@@ -359,6 +360,8 @@ export function ConnectorDetailPage() {
               </p>
             ) : null}
           </SettingsCard>
+          {c.id === "whatsapp" ? <WhatsAppSenderPanel /> : null}
+          {c.id === "resend" ? <EmailSenderPanel /> : null}
           {c.access ? (
             <SettingsCard
               helper={t("console.settings.connectors.accessHelper")}

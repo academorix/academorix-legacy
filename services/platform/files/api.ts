@@ -29,7 +29,7 @@ import { dequeueScan, enqueueScan } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
-import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
+import { MATCH_VIDEO_PURPOSE, videoDeletionStorage } from "./video-storage";
 
 /** Highlight clips and reels (video.highlights): private, signed only through their owner. */
 export const HIGHLIGHT_PURPOSES: ReadonlySet<string> = new Set([
@@ -829,7 +829,7 @@ export const removeOwnedFiles = api(
         for (const f of rows) {
           // A match video is stored in parts (video-storage.ts).
           if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE) {
-            const storage = await videoStorage();
+            const storage = await videoDeletionStorage();
             await storage.remove(f.objectKey, f.sizeBytes, storage.partSizeFor(f.sizeBytes));
           }
           if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) {

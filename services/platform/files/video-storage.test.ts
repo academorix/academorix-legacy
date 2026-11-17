@@ -24,6 +24,7 @@ import {
   setVideoStorageForTests,
   VIDEO_STORAGE_NOT_CONFIGURED,
   videoStorage,
+  withRealBucketDeletion,
   type VideoS3Source,
 } from "./video-storage";
 
@@ -557,5 +558,63 @@ describe("through the files endpoints", () => {
     setVideoStorageForTests(storageOver(fake));
     await onTenantErasure(msg("due"));
     expect([...fake.objects.keys()]).toEqual([theirs]);
+  });
+});
+
+describe("deleting video reaches the real bucket whatever the provider flag says", () => {
+  it("a purge and tenant erasure also sweep the real bucket when the primary is the fake", async () => {
+    const fake = newFake();
+    const open = storageOver(fake);
+    const tenant = tenantUuid();
+    const key = keyFor(tenant);
+    const up = await open.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: 10 });
+    await fake.putPart(up.parts[0]!.url, 10);
+    await open.completedSize(key, 10, up.partSize);
+    const calls: string[] = [];
+    const primary = {
+      name: "fake" as const,
+      partSizeFor: () => 8 * MIB,
+      createUpload: () => Promise.reject(new Error("not used")),
+      completedSize: () => Promise.resolve(null),
+      stageLocal: () => Promise.reject(new Error("not used")),
+      readUrls: () => Promise.resolve([]),
+      remove: async () => void calls.push("remove"),
+      removeTenantObjects: async () => (calls.push("tenant"), 0),
+    };
+    // Provider rolled back to fake, privacy switch off: the real bucket is still swept.
+    const closed = storageOver(fake, { privacySigned: false });
+    const s = withRealBucketDeletion(primary, closed);
+    await s.remove(key, 10, up.partSize);
+    expect(calls).toEqual(["remove"]);
+    expect(fake.objects.has(key)).toBe(false);
+    const again = await open.createUpload({
+      objectKey: keyFor(tenant),
+      mime: "video/mp4",
+      sizeBytes: 10,
+    });
+    await fake.putPart(again.parts[0]!.url, 10);
+    expect(await s.removeTenantObjects(tenant)).toBeGreaterThan(0);
+    expect(fake.uploads.size).toBe(0);
+  });
+
+  it("a real bucket that is not set up is skipped; any other error is not", async () => {
+    const primary = {
+      name: "fake" as const,
+      partSizeFor: () => 8 * MIB,
+      createUpload: () => Promise.reject(new Error("not used")),
+      completedSize: () => Promise.resolve(null),
+      stageLocal: () => Promise.reject(new Error("not used")),
+      readUrls: () => Promise.resolve([]),
+      remove: () => Promise.resolve(),
+      removeTenantObjects: () => Promise.resolve(0),
+    };
+    const unset = withRealBucketDeletion(primary, storageOver(newFake(), { target: null }));
+    await unset.remove(keyFor(tenantUuid()), 10, 8 * MIB);
+    expect(await unset.removeTenantObjects(tenantUuid())).toBe(0);
+    const broken = withRealBucketDeletion(primary, {
+      ...primary,
+      remove: () => Promise.reject(new Error("s3 delete 500")),
+    });
+    await expect(broken.remove(keyFor(tenantUuid()), 10, 8 * MIB)).rejects.toThrow("s3 delete 500");
   });
 });

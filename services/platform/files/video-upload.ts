@@ -19,6 +19,7 @@ import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
+  videoDeletionStorage,
   videoStorage,
   type VideoUploadPart,
 } from "./video-storage";
@@ -73,7 +74,7 @@ export async function removePending(
     ...(createdBefore ? { createdAt: { $lt: createdBefore } } : {}),
   });
   if (rows.length) {
-    const storage = await videoStorage();
+    const storage = await videoDeletionStorage();
     for (const f of rows)
       await storage.remove(f.objectKey, f.sizeBytes, storage.partSizeFor(f.sizeBytes));
   }
@@ -315,7 +316,7 @@ export const purgeMatchVideo = api(
           return { removed: await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE, before) };
         const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE });
         if (rows.length) {
-          const storage = await videoStorage();
+          const storage = await videoDeletionStorage();
           for (const f of rows)
             await storage.remove(f.objectKey, f.sizeBytes, storage.partSizeFor(f.sizeBytes));
         }

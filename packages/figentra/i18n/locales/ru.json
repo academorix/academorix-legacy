@@ -2631,6 +2631,7 @@
   "mobile.coachDev.skills.newHint": "Выберите один навык. Семьи записывают ролики, когда испытание открыто.",
   "mobile.coachDev.skills.reviewNote": "Результат является предварительной оценкой. В рейтинг он попадёт, только если вы его примете.",
   "mobile.coachDev.suggest.applied": "В этой оценке",
+  "mobile.coachDev.suggest.appliesNext": "Будет применено при следующем сохранённом оценивании спортсмена.",
   "mobile.coachDev.suggest.apply": "Добавить в эту оценку",
   "mobile.coachDev.suggest.applyA11y": "Добавить «{attribute}» {to} в эту оценку. Сохранится вместе с оценкой.",
   "mobile.coachDev.suggest.approve": "Одобрить",

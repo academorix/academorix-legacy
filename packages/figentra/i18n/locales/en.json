@@ -2631,6 +2631,7 @@
   "mobile.coachDev.skills.newHint": "Pick one skill. Families record the clips once the challenge is open.",
   "mobile.coachDev.skills.reviewNote": "The score is a best guess. It counts on the board only when you accept it.",
   "mobile.coachDev.suggest.applied": "In this assessment",
+  "mobile.coachDev.suggest.appliesNext": "Applied in the athlete's next saved assessment.",
   "mobile.coachDev.suggest.apply": "Add to this assessment",
   "mobile.coachDev.suggest.applyA11y": "Add {attribute} {to} to this assessment. It is saved when you save the assessment.",
   "mobile.coachDev.suggest.approve": "Approve",

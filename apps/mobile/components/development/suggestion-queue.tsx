@@ -4,6 +4,7 @@ import {
   useDecidePbSuggestion,
   useDecideSuggestion,
   usePbSuggestions,
+  useTeam,
 } from "@academorix/api/react";
 import {
   approvedSuggestionValues,
@@ -35,6 +36,10 @@ import { SuggestionRow } from "./suggestion-row";
  *   assessment is saved.
  * - A test-result suggestion (`performance`): approving it only marks it approved (the server
  *   refuses it if the card changed meanwhile); the card changes when an assessment is saved.
+ *   Until then it stays listed as approved (with Apply, like a tracker one), so closing the
+ *   assessment without saving never loses it. It is offered only while the card's current value
+ *   for that attribute still equals the suggestion's `from`: once the card moved (the saved
+ *   assessment applied it, or anything else changed it) it is stale and is not listed.
  * - Rejecting needs a short reason: the server refuses a rejection without one.
  * Nothing reaches the card or the family until the coach approves. Errors stay inline: the
  * assessment is a native sheet, and a toast would sit underneath it.
@@ -98,6 +103,8 @@ const testSource = (s: PbSuggestionView, t: T) =>
     { test: s.testLabel },
   );
 
+const numberOrNull = (v: unknown): number | null => (typeof v === "number" ? v : null);
+
 const EMPTY_TRACKER: readonly SuggestionView[] = [];
 const EMPTY_TESTS: readonly PbSuggestionView[] = [];
 
@@ -129,7 +136,11 @@ function TrackerQuery({
   return <>{children(q.data ?? EMPTY_TRACKER)}</>;
 }
 
-/** Reads the pending test-result suggestions, only where performance is on. */
+/**
+ * Reads the pending and the approved test-result suggestions, only where performance is on. The
+ * approved ones are not yet filtered: whether they are stale depends on the card (see
+ * `currentApproved`).
+ */
 function TestFeed({
   on,
   athleteId,
@@ -139,18 +150,58 @@ function TestFeed({
   on: boolean;
   athleteId?: Id<"athlete"> | undefined;
   teamId?: string | undefined;
-  children: (rows: readonly PbSuggestionView[]) => ReactNode;
+  children: (
+    pending: readonly PbSuggestionView[],
+    approved: readonly PbSuggestionView[],
+  ) => ReactNode;
 }) {
-  const status: SuggestionStatus = "pending";
-  const q = usePbSuggestions({ status, ...(athleteId ? { athleteId } : {}) }, on);
-  const rows = on ? (q.data ?? EMPTY_TESTS) : EMPTY_TESTS;
-  return <>{children(teamId ? rows.filter((s) => s.team.id === teamId) : rows)}</>;
+  const who = athleteId ? { athleteId } : {};
+  const pendingStatus: SuggestionStatus = "pending";
+  const approvedStatus: SuggestionStatus = "approved";
+  const pendingQ = usePbSuggestions({ status: pendingStatus, ...who }, on);
+  const approvedQ = usePbSuggestions({ status: approvedStatus, ...who }, on);
+  const inTeam = (rows: readonly PbSuggestionView[]) =>
+    teamId ? rows.filter((s) => s.team.id === teamId) : rows;
+  const pending = on ? inTeam(pendingQ.data ?? EMPTY_TESTS) : EMPTY_TESTS;
+  const approved = on ? inTeam(approvedQ.data ?? EMPTY_TESTS) : EMPTY_TESTS;
+  return <>{children(pending, approved)}</>;
+}
+
+/** The card's saved value of one attribute: a number, or null when it has none. undefined = unknown. */
+type CardValue = (enrollmentId: string, attribute: string) => number | null | undefined;
+
+/**
+ * The approved test-result suggestions that may still be offered: the card's saved value of the
+ * attribute still equals the suggestion's `from` (the same test the server makes when it applies
+ * one), so a stale suggestion is not offered. Where the card is not known they are not listed.
+ * Of several for one athlete and attribute only the latest decision is kept.
+ */
+function currentApproved(
+  rows: readonly PbSuggestionView[],
+  cardValue: CardValue,
+): readonly PbSuggestionView[] {
+  const latestFirst = [...rows]
+    .filter((s) => s.status === "approved")
+    .sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""));
+  const seen = new Set<string>();
+  const out: PbSuggestionView[] = [];
+  for (const s of latestFirst) {
+    const key = `${s.enrollmentId}:${s.attribute}`;
+    if (seen.has(key)) continue;
+    const current = cardValue(s.enrollmentId, s.attribute);
+    if (current === undefined || current !== s.from) continue;
+    seen.add(key);
+    out.push(s);
+  }
+  return out;
 }
 
 /** Sends the coach's decisions and draws the rows; nothing at all when the queue is empty. */
 function QueueBody({
   tracker,
   tests,
+  approvedTests,
+  cardValue,
   enrollment,
   sportKey,
   appliedKeys,
@@ -159,7 +210,12 @@ function QueueBody({
   bare,
 }: {
   tracker: readonly SuggestionView[];
+  /** Pending test-result suggestions. */
   tests: readonly PbSuggestionView[];
+  /** Approved test-result suggestions as the server has them (stale ones are dropped here). */
+  approvedTests: readonly PbSuggestionView[];
+  /** The card's saved value of an attribute, to tell a stale suggestion from a current one. */
+  cardValue: CardValue;
   enrollment?: { id: string; attributes: AttributeValues } | undefined;
   sportKey: string;
   appliedKeys?: ReadonlySet<string> | undefined;
@@ -183,7 +239,8 @@ function QueueBody({
   const approved = forEnrollment.filter(
     (s) => s.status === "approved" && usable[s.attribute] === s.to,
   );
-  if (!pending.length && !approved.length && !tests.length) return null;
+  const approvedTestRows = currentApproved(approvedTests, cardValue);
+  if (!pending.length && !approved.length && !tests.length && !approvedTestRows.length) return null;
 
   const failed = (e: unknown) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -206,7 +263,7 @@ function QueueBody({
       {
         onSuccess: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          // The card moved: the open assessment takes the new rating rather than overwrite it.
+          // The coach's own approval: the open assessment takes the rating (still unsaved).
           if (decision === "approve") onApply?.(s.attribute, s.to);
         },
         onError: failed,
@@ -274,6 +331,26 @@ function QueueBody({
           onApply={onApply ? () => onApply(s.attribute, s.to) : undefined}
         />
       ))}
+      {approvedTestRows.map((s) => (
+        <SuggestionRow
+          key={s.id}
+          id={s.id}
+          sportKey={sportKey}
+          attributeLabel={s.attributeLabel}
+          from={s.from}
+          to={s.to}
+          basis={s.basis}
+          sourceLabel={testSource(s, t)}
+          who={showWho ? `${s.athleteName} · ${s.team.name}` : undefined}
+          athleteName={s.athleteName}
+          state="approved"
+          canDecide={false}
+          busy={false}
+          applied={appliedKeys?.has(s.attribute) ?? false}
+          onApply={onApply ? () => onApply(s.attribute, s.to) : undefined}
+          footnote={onApply ? undefined : t("mobile.coachDev.suggest.appliesNext")}
+        />
+      ))}
       {problem !== null ? <Problem text={problem} /> : null}
     </>
   );
@@ -308,10 +385,16 @@ export function SuggestionQueue({
     <TrackerFeed on={trackers} athleteId={athleteId}>
       {(tracker) => (
         <TestFeed on={tests} athleteId={athleteId}>
-          {(testRows) => (
+          {(testRows, approvedRows) => (
             <QueueBody
               tracker={tracker}
               tests={testRows}
+              approvedTests={approvedRows}
+              cardValue={(enrollmentId, attribute) =>
+                enrollmentId === enrollment.id
+                  ? numberOrNull(enrollment.attributes[attribute])
+                  : undefined
+              }
               enrollment={enrollment}
               sportKey={sportKey}
               appliedKeys={appliedKeys}
@@ -327,14 +410,39 @@ export function SuggestionQueue({
 
 /**
  * Test-result suggestions for one team (the test entry screen): who each is about, and the same
- * Approve and Reject. Renders nothing when none wait.
+ * Approve and Reject. An approved one stays listed, with a line that it is applied in the
+ * athlete's next saved assessment (there is no assessment open here). Renders nothing when none
+ * wait.
  */
 export function TeamSuggestions({ teamId, sportKey }: { teamId: string; sportKey: string }) {
   const on = useRouteOn("/development");
   if (!on) return null;
+  return <TeamQueue teamId={teamId} sportKey={sportKey} />;
+}
+
+function TeamQueue({ teamId, sportKey }: { teamId: string; sportKey: string }) {
+  // The roster's saved card values (the screen already holds this read): they tell a current
+  // approved suggestion from a stale one.
+  const team = useTeam(teamId as Id<"team">);
+  const cards = new Map<string, AttributeValues>(
+    (team.data?.roster ?? []).map((r) => [r.enrollment.id, r.enrollment.attributes]),
+  );
+  const cardValue: CardValue = (enrollmentId, attribute) => {
+    const values = cards.get(enrollmentId);
+    return values ? numberOrNull(values[attribute]) : undefined;
+  };
   return (
     <TestFeed on teamId={teamId}>
-      {(rows) => <QueueBody tracker={EMPTY_TRACKER} tests={rows} sportKey={sportKey} showWho />}
+      {(pending, approved) => (
+        <QueueBody
+          tracker={EMPTY_TRACKER}
+          tests={pending}
+          approvedTests={approved}
+          cardValue={cardValue}
+          sportKey={sportKey}
+          showWho
+        />
+      )}
     </TestFeed>
   );
 }

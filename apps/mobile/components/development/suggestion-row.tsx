@@ -47,6 +47,8 @@ export interface SuggestionRowProps {
   onApply?: (() => void) | undefined;
   /** It already sits in the open assessment. */
   applied?: boolean | undefined;
+  /** A short line under an approved row (where it will be applied when there is nothing to tap). */
+  footnote?: string | undefined;
 }
 
 /**
@@ -73,6 +75,7 @@ export function SuggestionRow({
   onReject,
   onApply,
   applied = false,
+  footnote,
 }: SuggestionRowProps) {
   const { t } = useI18n();
   const [rejecting, setRejecting] = useState(false);
@@ -135,6 +138,9 @@ export function SuggestionRow({
             <Pill rowHeight label={t("mobile.coachDev.suggest.applied")} tone="accent" />
           ) : null}
         </View>
+      ) : null}
+      {state === "approved" && footnote ? (
+        <Text className="font-body text-xs text-muted">{footnote}</Text>
       ) : null}
       {showApprove ? (
         <View className="flex-row gap-2">

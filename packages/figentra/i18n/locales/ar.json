@@ -2631,6 +2631,7 @@
   "mobile.coachDev.skills.newHint": "اختر مهارة واحدة. تسجّل العائلات المقاطع بعد فتح التحدي.",
   "mobile.coachDev.skills.reviewNote": "النتيجة مجرد تقدير. لا تُحتسب في اللوحة إلا إذا قبلتها.",
   "mobile.coachDev.suggest.applied": "ضمن هذا التقييم",
+  "mobile.coachDev.suggest.appliesNext": "يُطبَّق في التقييم التالي المحفوظ للاعب.",
   "mobile.coachDev.suggest.apply": "أضِف إلى هذا التقييم",
   "mobile.coachDev.suggest.applyA11y": "أضِف {attribute} {to} إلى هذا التقييم. يُحفظ عند حفظ التقييم.",
   "mobile.coachDev.suggest.approve": "موافقة",

@@ -128,6 +128,27 @@ test("sourceFacts skips tests and sorts without duplicates", () => {
   });
 });
 
+test("tableName is read from any non-test .ts file, not only entities.ts", () => {
+  const facts = sourceFacts([
+    { path: "services/a/models/x.model.ts", text: 'export const X = { tableName: "x_rows" };' },
+    { path: "services/a/src/modules/y/y.entity.ts", text: 'tableName: "y_rows",' },
+  ]);
+  assert.deepEqual(facts.tables, ["x_rows", "y_rows"]);
+});
+
+test("tableName in fake-*.ts, __tests__/, contracts/testing.ts and *.spec.ts is ignored", () => {
+  const facts = sourceFacts([
+    { path: "services/a/models/x.model.ts", text: 'tableName: "real",' },
+    { path: "services/a/fake-x.ts", text: 'tableName: "from_fake",' },
+    { path: "services/a/__tests__/db.ts", text: 'tableName: "from_tests_dir",' },
+    { path: "services/a/src/__tests__/deep/db.ts", text: 'tableName: "from_deep_tests_dir",' },
+    { path: "services/a/contracts/testing.ts", text: 'tableName: "from_testing",' },
+    { path: "services/a/x.spec.ts", text: 'tableName: "from_spec",' },
+    { path: "services/a/x.test.ts", text: 'tableName: "from_test",' },
+  ]);
+  assert.deepEqual(facts.tables, ["real"]);
+});
+
 const ACTIONS = {
   actions: [
     {

@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: resolve, part of this unit.
+// Boundary: what resolve declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 

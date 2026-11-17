@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: issue, part of this unit.
+// Boundary: what issue declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { people, tenancy } from "~encore/clients";

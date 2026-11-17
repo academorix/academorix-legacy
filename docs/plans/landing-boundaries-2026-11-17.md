@@ -1,7 +1,9 @@
 # apps/web (the landing): boundary crossings against the product map (17 Nov 2026)
 
 Read-only scan of `apps/web` (app, components, lib, scripts, styles, `package.json`) against `PRODUCT-BOUNDARIES.md` and
-`PRODUCT-RESTRUCTURE-PLAN.md` (`.claude/worktrees/`). Nothing was moved or changed. Paths are relative to `apps/web/`.
+`PRODUCT-RESTRUCTURE-PLAN.md` (`.claude/worktrees/`). The scan moved nothing; the contract step that followed
+(commits e2f579301, 4dd4a4656, b4fd51167, f0e8b6861, 8498f4d6b) built the five doors marked **done** below, and the
+**Status** notes were added on 17 Nov. Paths are relative to `apps/web/`.
 
 **Map facts used.** apps/web is one of the three shells (console, mobile, website); the landing owns marketing pages, not
 product logic. Platform (kernel, design system, sign-in, forms, analytics) is shared by every product. Academorix keeps
@@ -93,5 +95,12 @@ Counts of the old words in code and content (not live shots): Video 38 files, Fr
 | Knowledge in the landing (section 5) | 12 | 4 | 5 | 3 |
 | **Total** | **40** | 19 | 12 | 9 |
 
-Owed to other lanes: S10 (an Oversight leads endpoint), N3 (price book id rename, build lane), N2 and N6 (design lane
-and owner: which products the site shows), K7 (canvas product keys). Nothing here blocks the landing work in hand.
+**Status of the 12 "route through a contract" crossings (17 Nov).** 5 done: A3, K1, K2, K9, K10. 7 not done: P7 is
+done in part (K1, K2, K9 and K10 are its done part; sports, money and integrations stay direct until
+`@academorix/domain` publishes a contract entry) and 6 are untouched: P3, S2, S4, S8, S10, K7. By owner lane, the 7
+are owed to: the build lane 4 (P3 and S8 need the notify seam, S2 the payments seam, P7 the domain contract entry),
+the Workforce lane 1 (S4, the recognition client moves with the restructure), the Oversight lane 1 (S10, the leads
+endpoint and lead kind), the design lane 1 (K7, canvas product keys).
+
+Owed from the "move later" rows: N3 (price book id rename, build lane), N2 and N6 (design lane and owner: which
+products the site shows). Nothing here blocks the landing work in hand.

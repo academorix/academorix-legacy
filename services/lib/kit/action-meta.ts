@@ -52,6 +52,11 @@ export interface ActionMeta {
   invalidates?: readonly string[];
   /** A write announces each changed record to live tables after it commits (ActionResult.live). */
   live?: boolean;
+  /**
+   * The resource word of the live notice when it differs from `resource` (the hooks' word): facilities'
+   * updateFacility announces "facility" while its hooks resource is "facilities". Defaults to `resource`.
+   */
+  liveResource?: string;
   /** It reads or writes special-category data: never an AI tool, audited on read. */
   sensitive?: boolean;
   tool?: ActionToolMeta;

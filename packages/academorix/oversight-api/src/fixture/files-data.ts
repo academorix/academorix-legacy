@@ -190,6 +190,8 @@ export class FixtureObjectStore implements ObjectTransport {
   readonly host = `store-${(storeCount += 1)}`;
   private readonly open = new Map<string, OpenUpload>();
   private readonly objects = new Map<string, Uint8Array>();
+  /** Links made so far: each link carries its own number, so two presses never give one address. */
+  private links = 0;
 
   constructor(private readonly rt: FixtureRuntime) {
     registerFixtureObjectStore(this.host, this);
@@ -199,7 +201,7 @@ export class FixtureObjectStore implements ObjectTransport {
   sign(kind: ObjectKind, id: string, seconds: number): { url: string; expiresAt: number } {
     const expiresAt = this.rt.now() + seconds * 1000;
     return {
-      url: `fixture-object://${this.host}/${kind}/${id}?exp=${expiresAt}&sig=${signature(this.host, kind, id, expiresAt)}`,
+      url: `fixture-object://${this.host}/${kind}/${id}?exp=${expiresAt}&sig=${signature(this.host, kind, id, expiresAt)}&n=${(this.links += 1)}`,
       expiresAt,
     };
   }

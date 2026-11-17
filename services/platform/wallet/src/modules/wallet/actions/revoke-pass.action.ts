@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PUT /wallet/passes/:id/revoke` action (key `pass.revoke`). */
 export const revokePass = defineAction({
   key: "pass.revoke",
   doc: null,

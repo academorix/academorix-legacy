@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The `GET /wallet/passes` query (key `pass.list`). */
 export const listPasses = defineQuery({
   key: "pass.list",
   doc: null,

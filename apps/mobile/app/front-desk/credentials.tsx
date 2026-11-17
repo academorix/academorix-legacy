@@ -94,7 +94,7 @@ export default function CredentialsScreen() {
         </TextField>
       </Rise>
       <Section title={t("mobile.credentials.title")}>
-        <QueryState query={list}>
+        <QueryState query={list} title={t("mobile.queryState.title.credentials")}>
           {(rows) =>
             rows.length ? (
               <View className="gap-3">

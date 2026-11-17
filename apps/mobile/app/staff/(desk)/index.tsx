@@ -198,7 +198,13 @@ export default function DeskBoardScreen() {
           }}
         />
       </Rise>
-      {board ? content() : <QueryState query={query}>{content}</QueryState>}
+      {board ? (
+        content()
+      ) : (
+        <QueryState query={query} title={t("mobile.queryState.title.desk")}>
+          {content}
+        </QueryState>
+      )}
       <EndShift />
     </Screen>
   );

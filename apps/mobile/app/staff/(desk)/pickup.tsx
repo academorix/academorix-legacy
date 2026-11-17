@@ -109,7 +109,8 @@ export default function DeskPickupScreen() {
       </View>
     );
 
-  if (board.isPending) return <QueryPending query={board} rows={3} />;
+  if (!board.data)
+    return <QueryPending query={board} rows={3} title={t("mobile.queryState.title.desk")} />;
   const sessions = (board.data?.sessions ?? []).filter((s) => s.canCheckIn && !s.cancelled);
   const chosen = sessions.find((s) => s.eventId === eventId) ?? sessions[0] ?? null;
 

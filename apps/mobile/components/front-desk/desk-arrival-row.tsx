@@ -44,6 +44,7 @@ export function DeskArrivalRow({
   width,
   queued,
   busy = false,
+  offline = false,
   onPress,
 }: {
   a: ArrivalRow;
@@ -55,11 +56,13 @@ export function DeskArrivalRow({
   queued: boolean;
   /** A check-in is being sent right now (the online roster). */
   busy?: boolean;
+  /** No connection: a check-in that is not queued cannot be sent, so the row is not a target. */
+  offline?: boolean;
   onPress: () => void;
 }) {
   const { t } = useI18n();
   const state = tileState(a.state, queued);
-  const can = canCheckIn(a.state, queued) && !busy;
+  const can = canCheckIn(a.state, queued) && !busy && !offline;
   const { firstName, lastName } = splitName(a.name);
   const label = [
     a.name,

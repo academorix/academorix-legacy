@@ -28,6 +28,7 @@ import { DeskReceipt, type DeskReceiptData } from "@/components/front-desk/desk-
 import { splitName } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
@@ -59,6 +60,39 @@ import { FormField } from "@/components/ui/form-field";
  * Tap to Pay on iPhone (frames 7 and 8) is not on this screen: it needs Apple's entitlement and a
  * native module, and stays off behind `frontDesk.mobilePayments` until the owner signs it off.
  */
+
+/**
+ * A failed load in place of an empty state: the shared description for the kind of failure and, when
+ * trying again can help, "Try again". Not allowed / gone: the description alone (no retry).
+ */
+function LoadFailed({
+  query,
+  online,
+  title,
+  testID,
+}: {
+  query: { error: unknown; refetch: () => unknown };
+  online: boolean;
+  title: string;
+  testID: string;
+}) {
+  const { t } = useI18n();
+  const copy = ERROR_COPY[errorKind(query.error, online)];
+  const retry = copy.action === "retry";
+  return (
+    <Empty
+      compact
+      icon={CloudOff}
+      testID={testID}
+      actionTestID={`${testID}.retry`}
+      title={title}
+      description={t(copy.descriptionKey)}
+      {...(retry
+        ? { actionLabel: t("mobile.queryState.retry"), onAction: () => void query.refetch() }
+        : {})}
+    />
+  );
+}
 
 /** Open invoices: issued, partly paid or overdue, with something still due. */
 const OPEN = new Set(["issued", "partially_paid", "overdue"]);
@@ -158,13 +192,15 @@ export default function DeskPaymentScreen() {
           onSearch={setSearch}
           rows={payers.data ?? []}
           loading={payers.isPending}
+          failed={payers.isError && !payers.data ? payers : null}
+          online={online}
           onPick={(p) => setPicked({ id: p.userId, name: p.name })}
         />
       )}
       {payer ? (
         <>
           <OpenInvoices payerUserId={payer.id} online={online} />
-          <ProductOrder payerUserId={payer.id} />
+          <ProductOrder payerUserId={payer.id} online={online} />
         </>
       ) : null}
       {/* Pay by Academorix: once on this screen, where money is paid and a receipt is shown. */}
@@ -178,12 +214,17 @@ function PayerPicker({
   onSearch,
   rows,
   loading,
+  failed,
+  online,
   onPick,
 }: {
   search: string;
   onSearch: (v: string) => void;
   rows: readonly PayerOption[];
   loading: boolean;
+  /** The payers query when it failed (never a normal "No payers"). */
+  failed: { error: unknown; refetch: () => unknown } | null;
+  online: boolean;
   onPick: (p: PayerOption) => void;
 }) {
   const { t } = useI18n();
@@ -206,6 +247,13 @@ function PayerPicker({
             <Skeleton key={i} className="h-16 rounded-lg" />
           ))}
         </View>
+      ) : failed ? (
+        <LoadFailed
+          query={failed}
+          online={online}
+          title={t("mobile.queryState.error.title")}
+          testID="desk.payment.payersError"
+        />
       ) : rows.length === 0 ? (
         <Empty compact pictogram="payment" title={t("mobile.desk.payment.noPayers")} />
       ) : (
@@ -261,6 +309,13 @@ function OpenInvoices({ payerUserId, online }: { payerUserId: Id<"user">; online
             <Skeleton key={i} className="h-28 rounded-lg" />
           ))}
         </View>
+      ) : invoices.isError && !invoices.data ? (
+        <LoadFailed
+          query={invoices}
+          online={online}
+          title={t("mobile.queryState.title.payments")}
+          testID="desk.payment.invoicesError"
+        />
       ) : open.length === 0 ? (
         <Empty compact pictogram="invoice" title={t("mobile.desk.payment.noOpen")} />
       ) : (
@@ -315,6 +370,13 @@ function OpenInvoices({ payerUserId, online }: { payerUserId: Id<"user">; online
                       <DeskPayLink invoiceId={i.id} invoiceNumber={i.number} online={online} />
                     </View>
                   )
+                ) : orders.isError && !orders.data ? (
+                  <LoadFailed
+                    query={orders}
+                    online={online}
+                    title={t("mobile.queryState.title.payments")}
+                    testID={`desk.payment.ordersError.${i.id}`}
+                  />
                 ) : (
                   <Text className="font-body text-sm text-muted">
                     {orders.isPending
@@ -464,7 +526,7 @@ function PayForm({
 }
 
 /** Start a product order (kit, water, a day's extras) for the payer: one of each tap, then create. */
-function ProductOrder({ payerUserId }: { payerUserId: Id<"user"> }) {
+function ProductOrder({ payerUserId, online }: { payerUserId: Id<"user">; online: boolean }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const products = useAdminProducts();
@@ -474,6 +536,17 @@ function ProductOrder({ payerUserId }: { payerUserId: Id<"user"> }) {
   const list = (products.data ?? []).filter((p) => p.active);
   const chosen = list.filter((p) => (qty[p.id] ?? 0) > 0);
   const needsVariant = chosen.some((p) => p.variants.length > 0 && !variant[p.id]);
+  if (products.isError && !products.data)
+    return (
+      <Section title={t("mobile.desk.payment.productOrder")}>
+        <LoadFailed
+          query={products}
+          online={online}
+          title={t("mobile.queryState.error.title")}
+          testID="desk.payment.productsError"
+        />
+      </Section>
+    );
   if (!list.length) return null;
 
   const submit = () =>
@@ -557,7 +630,7 @@ function ProductOrder({ payerUserId }: { payerUserId: Id<"user"> }) {
       </View>
       <Button
         size="lg"
-        isDisabled={!chosen.length || needsVariant || create.isPending}
+        isDisabled={!chosen.length || needsVariant || create.isPending || !online}
         accessibilityLabel={t("mobile.desk.payment.createOrder")}
         testID="desk.payment.createOrder"
         onPress={submit}
@@ -569,6 +642,11 @@ function ProductOrder({ payerUserId }: { payerUserId: Id<"user"> }) {
             : t("mobile.desk.payment.createOrder")}
         </Button.Label>
       </Button>
+      {!online ? (
+        <Text className="font-body text-sm text-muted" testID="desk.payment.createOrder.offline">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
     </Section>
   );
 }

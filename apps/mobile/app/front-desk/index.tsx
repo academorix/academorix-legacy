@@ -14,6 +14,7 @@ import { MessageScreen } from "@/components/ui/message-screen";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useSharedDesk } from "@/lib/shared-desk";
@@ -121,6 +122,7 @@ export default function FrontDeskScreen() {
 function SessionRoster({ s }: { s: ReceptionSession }) {
   const { t } = useI18n();
   const checkIn = useDeskCheckIn();
+  const online = useIsOnline();
   const { toast } = useToast();
   const mark = (athleteId: Id<"athlete">) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -145,6 +147,11 @@ function SessionRoster({ s }: { s: ReceptionSession }) {
           notComing: s.counts.notComing,
         })}
       </Text>
+      {!online ? (
+        <Text className="px-1 font-body text-sm text-muted" testID="frontDesk.offline">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <View className="gap-3" testID="frontDesk.roster">
         {s.arrivals.map((a) => (
           <DeskArrivalRow
@@ -152,6 +159,7 @@ function SessionRoster({ s }: { s: ReceptionSession }) {
             a={a}
             sportKey={s.sportKey}
             queued={false}
+            offline={!online}
             busy={checkIn.isPending && !!checkIn.variables?.athleteIds.includes(a.athleteId)}
             onPress={() => mark(a.athleteId)}
           />

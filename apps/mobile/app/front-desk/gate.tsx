@@ -24,6 +24,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { QrScanner } from "@/components/safety/qr-scanner";
+import { useIsOnline } from "@/lib/connectivity";
 import { credentialUid, OUTCOME, scannerVibrates } from "@/lib/gate-check-in";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -45,6 +46,7 @@ export default function GateCheckInScreen() {
   const { selectable } = useActiveScope();
   const desk = useDeskBranch(selectable, allowed);
   const checkIn = useGateCheckIn();
+  const online = useIsOnline();
   const { toast } = useToast();
   const [picked, setPicked] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -170,7 +172,7 @@ export default function GateCheckInScreen() {
                     <Button
                       testID="gate.tap"
                       size="lg"
-                      isDisabled={busy}
+                      isDisabled={busy || !online}
                       accessibilityLabel={t("mobile.gate.tapBand")}
                       onPress={() => void tap(gate.id)}
                     >
@@ -199,7 +201,7 @@ export default function GateCheckInScreen() {
                   testID="gate.scanQr"
                   size="lg"
                   variant={nfc ? "secondary" : "primary"}
-                  isDisabled={busy}
+                  isDisabled={busy || !online}
                   accessibilityLabel={t("mobile.gate.scanQr")}
                   onPress={() => setScanning(true)}
                 >
@@ -208,6 +210,11 @@ export default function GateCheckInScreen() {
                     {t("mobile.gate.scanQr")}
                   </Button.Label>
                 </Button>
+                {!online ? (
+                  <Text className="font-body text-sm text-muted" testID="gate.offline">
+                    {t("mobile.offline.needsConnection")}
+                  </Text>
+                ) : null}
               </Card>
 
               {last && outcome ? (

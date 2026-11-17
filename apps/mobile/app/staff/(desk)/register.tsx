@@ -20,6 +20,7 @@ import {
   type RegisterDraft,
   type RegisterStep,
 } from "@/lib/desk-register";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -43,6 +44,7 @@ export default function DeskRegisterScreen() {
   const { toast } = useToast();
   const allowed = useCan("athletes.create");
   const add = useQuickAddAthlete();
+  const online = useIsOnline();
   const [step, setStep] = useState<RegisterStep>("child");
   const [draft, setDraft] = useState<RegisterDraft>(EMPTY_REGISTER_DRAFT);
   const [tried, setTried] = useState(false);
@@ -202,6 +204,11 @@ export default function DeskRegisterScreen() {
         </View>
       ) : null}
 
+      {step === "review" && !online ? (
+        <Text className="font-body text-sm text-muted" testID="desk.register.offline">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <View className="flex-row gap-3">
         {index > 0 ? (
           <Button
@@ -221,7 +228,7 @@ export default function DeskRegisterScreen() {
           <Button
             className="flex-1"
             size="lg"
-            isDisabled={add.isPending}
+            isDisabled={add.isPending || !online}
             accessibilityLabel={t("mobile.desk.register.submit")}
             testID="desk.register.submit"
             onPress={submit}

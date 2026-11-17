@@ -2869,7 +2869,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
   the app, never typed.** The inspector reads only the time on site and what is kept in words (`getVisitTime`); the timeline, the analysis
   (fast answers, out-of-app seconds) and the flags are for `can.reviewVisits` and never reach the academy (`getVisitTimeline`).
 - **An incident is structured** (`reportIncident`): kind, what was done, who by role, an age band, a group key, when and where. The group key is one of the academy's published keys (`u10`, `mixed`, `adult`), never free text, so no field can carry a child's name. A note is up
-  to 300 characters and refuses a person; a worry about a child's safety takes **no text** (`text_not_accepted`) and stores only the fact
+  to 300 characters and refuses a person; a worry about a child's safety takes **no text** (`text_not_accepted`) and **no detail field either** (`actionTaken`, `involved`, `ageBand`, `groupKey` and `where` are refused with `detail_not_accepted`; an empty list counts as none) and stores only the fact
   and time of the statutory report. An immediate danger alerts the duty officer through an exceptions row waiting for a measure.
 - `VisitRules` hold the authority's numbers (section 12.1); a stale revision is `stale_revision`.
 - The review queue holds flagged closed visits first (`off_site_start`, `fast_answers`, `evidence_missing`, `tamper_signal`,

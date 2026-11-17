@@ -1051,23 +1051,46 @@ describe.each(AUTHORITIES)("visit mode, time and incidents (%s)", (authorityId) 
       idempotencyKey: key(),
     });
     expect(injury).toMatchObject({ kind: "injury", dutyOfficerAlerted: false });
+    // A worry about a child takes no detail at all: only the visit, the time and whether the report was made.
+    const bare = { inspectionId: ON_SITE, kind: "child_safety_worry", at: t.iso() } as const;
     const worry = await t.api.reportIncident({
-      ...base,
-      kind: "child_safety_worry",
+      ...bare,
       statutoryReportMade: true,
       idempotencyKey: key(),
     });
     expect(worry.statutoryReport).toMatchObject({ recorded: true });
     expect(worry.statutoryReport?.by?.id).toBeTruthy();
     const text = await failure(() =>
-      t.api.reportIncident({
-        ...base,
-        kind: "child_safety_worry",
-        note: "Something happened.",
-        idempotencyKey: key(),
-      }),
+      t.api.reportIncident({ ...bare, note: "Something happened.", idempotencyKey: key() }),
     );
     expect(text.reason).toBe("text_not_accepted");
+    // Every detail field is refused for a worry, one by one (an empty list is the same as none).
+    for (const [field, value] of [
+      ["actionTaken", ["first_aid_given"]],
+      ["involved", ["athlete"]],
+      ["ageBand", "8_11"],
+      ["groupKey", "u10"],
+      ["where", "pitch"],
+    ] as const) {
+      const refused = await failure(() =>
+        t.api.reportIncident({ ...bare, [field]: value, idempotencyKey: key() } as never),
+      );
+      expect(refused, field).toMatchObject({
+        code: "invalid_argument",
+        reason: "detail_not_accepted",
+      });
+    }
+    expect(
+      (
+        await t.api.reportIncident({
+          ...bare,
+          actionTaken: [],
+          involved: [],
+          statutoryReportMade: false,
+          idempotencyKey: key(),
+        })
+      ).kind,
+    ).toBe("child_safety_worry");
     const person = await failure(() =>
       t.api.reportIncident({
         ...base,

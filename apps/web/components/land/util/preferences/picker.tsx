@@ -67,7 +67,7 @@ export function PreferencePicker({
     // Selected carries its mark (tint + check); hovered only the lighter surface.
     "data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
   );
-  const row = (o: PickerOption, isSelected: boolean) => (
+  const row = (o: PickerOption, isSelected: boolean, slot: boolean) => (
     <>
       {o.flag ? <Flag code={o.flag} /> : null}
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
@@ -82,10 +82,15 @@ export function PreferencePicker({
           </>
         ) : null}
       </span>
-      {/* The check has its own reserved slot at the row end, so a Beta chip never meets it. */}
-      <span className="grid size-4 shrink-0 place-items-center">
-        {isSelected ? <Check aria-hidden className="size-4 text-mark" /> : null}
-      </span>
+      {slot ? (
+        // In the sheet the check has its own reserved slot at the row end: a Beta chip never meets it
+        // and the chips of the rows line up whether or not a row is the chosen one.
+        <span className="grid size-4 shrink-0 place-items-center">
+          {isSelected ? <Check aria-hidden className="size-4 text-mark" /> : null}
+        </span>
+      ) : isSelected ? (
+        <Check aria-hidden className="ms-auto size-4 shrink-0 text-mark" />
+      ) : null}
     </>
   );
   return (
@@ -142,7 +147,7 @@ export function PreferencePicker({
           <ListBox className="flex flex-col gap-1 p-1.5 [&>*+*]:mt-0">
             {options.map((o) => (
               <ListBox.Item key={o.id} className={rowClass} id={o.id} textValue={o.textValue}>
-                {({ isSelected }) => row(o, isSelected)}
+                {({ isSelected }) => row(o, isSelected, false)}
               </ListBox.Item>
             ))}
           </ListBox>
@@ -175,7 +180,7 @@ export function PreferencePicker({
               >
                 {options.map((o) => (
                   <ListBox.Item key={o.id} className={rowClass} id={o.id} textValue={o.textValue}>
-                    {({ isSelected }) => row(o, isSelected)}
+                    {({ isSelected }) => row(o, isSelected, true)}
                   </ListBox.Item>
                 ))}
               </ListBox>

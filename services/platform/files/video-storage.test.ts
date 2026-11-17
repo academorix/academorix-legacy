@@ -95,25 +95,54 @@ const tenantUuid = () => fromPublicId("tenant", newPublicId("tenant"));
 const keyFor = (tenant: string, area: "video" | "skills" = "video") =>
   `${tenant}/${area}/${fromPublicId("file", newPublicId("file"))}`;
 
-/** Every call of the seam (started one at a time, so no rejection is left waiting). */
-const allCalls = (s: S3MultipartVideoStorage): (() => Promise<unknown>)[] => [
+/** The calls that need the privacy switch (started one at a time, so no rejection is left waiting). */
+const gatedCalls = (s: S3MultipartVideoStorage): (() => Promise<unknown>)[] => [
   () => s.createUpload({ objectKey: keyFor(tenantUuid()), mime: "video/mp4", sizeBytes: 100 }),
   () => s.completedSize(keyFor(tenantUuid()), 100, 64 * MIB),
-  () => s.remove(keyFor(tenantUuid()), 100, 64 * MIB),
   () => s.stageLocal(keyFor(tenantUuid()), 100, 64 * MIB, "mp4"),
   () => s.readUrls(keyFor(tenantUuid()), 100, 64 * MIB, 3600),
+];
+/** Deletion: needs the bucket and keys only, never the privacy switch. */
+const deletionCalls = (s: S3MultipartVideoStorage): (() => Promise<unknown>)[] => [
+  () => s.remove(keyFor(tenantUuid()), 100, 64 * MIB),
   () => s.removeTenantObjects(tenantUuid()),
 ];
+/** Every call of the seam. */
+const allCalls = (s: S3MultipartVideoStorage) => [...gatedCalls(s), ...deletionCalls(s)];
 
 describe("the real video bucket refuses until it may run", () => {
-  it("privacy assessment not signed (the default): every method refuses, with bucket and keys present, and never calls S3", async () => {
+  it("privacy assessment not signed (the default): create, complete, read and stage refuse, with bucket and keys present, and never call S3", async () => {
     const fake = newFake();
     const s = storageOver(fake, { privacySigned: false });
-    for (const call of allCalls(s)) expect(await refusal(call())).toBe(REFUSED);
+    for (const call of gatedCalls(s)) expect(await refusal(call())).toBe(REFUSED);
     expect(fake.calls).toEqual([]);
     expect(s.name).toBe("s3");
     // The pure part-size rule is not a storage call and answers.
     expect(s.partSizeFor(100)).toBe(64 * MIB);
+  });
+
+  it("deletion still works with the privacy switch off, so closing it never traps video", async () => {
+    const fake = newFake();
+    const open = storageOver(fake);
+    const key = keyFor(tenantUuid());
+    const up = await open.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: 10 });
+    await fake.putPart(up.parts[0]!.url, 10);
+    expect(fake.uploads.size).toBe(1);
+    const closed = storageOver(fake, { privacySigned: false });
+    await closed.remove(key, 10, up.partSize);
+    expect(fake.uploads.size).toBe(0);
+    // Tenant erasure reaches a finished object too.
+    const tenant = tenantUuid();
+    const done = keyFor(tenant);
+    const d = await open.createUpload({ objectKey: done, mime: "video/mp4", sizeBytes: 10 });
+    await fake.putPart(d.parts[0]!.url, 10);
+    await open.completedSize(done, 10, d.partSize);
+    expect(fake.objects.has(done)).toBe(true);
+    expect(await closed.removeTenantObjects(tenant)).toBeGreaterThan(0);
+    expect(fake.objects.has(done)).toBe(false);
+    // Without a bucket and keys deletion refuses like everything else.
+    for (const call of deletionCalls(storageOver(fake, { target: null })))
+      expect(await refusal(call())).toBe(REFUSED);
   });
 
   it("assessment signed but no bucket for the environment, or a missing key: every method refuses", async () => {

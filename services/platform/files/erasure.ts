@@ -29,9 +29,9 @@ import {
  * `<tenant uuid>/video-jobs/` prefix, where AWS Batch video jobs write outputs that have no row
  * (video-job-files.ts). With the real video bucket (video-storage.ts) the academy's whole
  * `<tenant uuid>/video/` and `<tenant uuid>/skills/` prefixes are removed too, in-flight multipart
- * uploads included (`removeTenantObjects`); the real bucket refuses while its privacy switch is
- * off, and then it holds nothing of the academy to erase, so a refusal is logged and the pass goes
- * on. A missing object on a redelivery is ignored, so the whole pass is idempotent. `requested` / `cancelled` change nothing.
+ * uploads included (`removeTenantObjects`); deletion needs the bucket and keys but not the privacy
+ * switch; with no bucket there is nothing of the academy to erase, so that refusal is logged and
+ * the pass goes on. A missing object on a redelivery is ignored, so the whole pass is idempotent. `requested` / `cancelled` change nothing.
  */
 async function removeObjects(tenantId: string): Promise<number> {
   const orm = await getOrm();

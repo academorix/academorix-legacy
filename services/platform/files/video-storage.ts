@@ -267,24 +267,30 @@ const VIDEO_PREFIXES = ["video", "skills"] as const;
 const TENANT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
- * The real bucket's storage. Refuses EVERY call with `files_video_storage_not_configured` until
+ * The real bucket's storage. Refuses every call with `files_video_storage_not_configured` until
  * the video privacy assessment is signed, the environment has its bucket and both secrets exist
- * (see the header). Resumable by object key: no database column.
+ * (see the header). The one exception is deletion (`remove`, `removeTenantObjects`): it needs the
+ * bucket and keys only, so switching the assessment off later can never trap video that must be
+ * purged or erased (owner-facing decision, 17 Nov). Resumable by object key: no database column.
  */
 export class S3MultipartVideoStorage implements MatchVideoStorage {
   readonly name = "s3" as const;
 
   constructor(private readonly source: () => Promise<VideoS3Source> = defaultSource) {}
 
-  /** The S3 environment, or the one refusal (the same answer whichever condition is missing). */
-  private async env(): Promise<S3Env> {
+  /**
+   * The S3 environment, or the one refusal (the same answer whichever condition is missing).
+   * `forDeletion` drops the privacy condition only: closing the switch must never leave children's
+   * video that no purge or erasure can reach, so removal needs just the bucket and the keys.
+   */
+  private async env(forDeletion = false): Promise<S3Env> {
     let s: VideoS3Source;
     try {
       s = await this.source();
     } catch {
       throw refusal();
     }
-    if (s.privacySigned !== true || !s.target) throw refusal();
+    if ((!forDeletion && s.privacySigned !== true) || !s.target) throw refusal();
     return {
       target: s.target,
       ...(s.fetch ? { fetch: s.fetch } : {}),
@@ -356,7 +362,7 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
   }
 
   async remove(objectKey: string, _sizeBytes?: number, _partSize?: number) {
-    const env = await this.env();
+    const env = await this.env(true);
     for (const u of await listMultipartUploads(env, objectKey))
       if (u.key === objectKey) await abortMultipartUpload(env, u.key, u.uploadId);
     await deleteObject(env, objectKey);
@@ -381,7 +387,7 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
   }
 
   async removeTenantObjects(tenantUuid: string) {
-    const env = await this.env();
+    const env = await this.env(true);
     // Never an empty or partial prefix: it would sweep other academies' video.
     if (!TENANT_UUID.test(tenantUuid)) throw new Error("removeTenantObjects needs a tenant uuid");
     let removed = 0;

@@ -28,3 +28,11 @@ There is no DOM test environment in the workspace (no jsdom, no testing library)
 logic in a plain function that takes its environment (`settleAfter`, `subscribeMediaQuery`,
 `observeInView`, `copyText`) and test that with fakes; test the hook itself by rendering it on the
 server. Do not add a test dependency without the Build Box's yes.
+
+## Lint rules that belong to this package
+
+`ci/scripts/check-shared-logic.mjs` (root script `pnpm check:shared-logic`, part of the Ops console's `lint`)
+counts two things per file and freezes today's counts in `ci/scripts/shared-logic-baseline.json`, which can
+only shrink (`--write` after you remove a site): direct `Intl.*` / `toLocale*String` outside
+`@academorix/i18n` and `@academorix/domain`, and `/ 100` beside minor or major units. Do not raise a
+count; use `createFormatters` / `formatMoney` / `parseMinor`.

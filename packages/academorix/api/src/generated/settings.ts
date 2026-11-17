@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "7sruja";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1jix4ay";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -31,7 +31,9 @@ export type SettingKey =
   | "appearance.navigation"
   | "appearance.pinned"
   | "appearance.preset"
+  | "appearance.recordsOpenIn"
   | "appearance.reduceMotion"
+  | "appearance.settingsPictures"
   | "appearance.sidebar"
   | "appearance.textSize"
   | "attendance.absenceAlertAfter"
@@ -135,6 +137,7 @@ export type SettingKey =
   | "invoicing.numbering.sequence"
   | "locale.calendar"
   | "locale.dateFormat"
+  | "locale.numberFormat"
   | "locale.timeFormat"
   | "locale.timezone"
   | "locale.weekStart"
@@ -343,7 +346,9 @@ export interface SettingValues {
   "appearance.navigation": "grouped" | "two-level" | "workspace";
   "appearance.pinned": unknown;
   "appearance.preset": string;
+  "appearance.recordsOpenIn": "panel" | "page";
   "appearance.reduceMotion": "system" | "reduce" | "full";
+  "appearance.settingsPictures": boolean;
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
   "attendance.absenceAlertAfter": number;
@@ -446,7 +451,8 @@ export interface SettingValues {
   "invoicing.numbering.receiptPrefix": string;
   "invoicing.numbering.sequence": "tenant" | "entity" | "node";
   "locale.calendar": "gregory" | "islamic-umalqura";
-  "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
+  "locale.dateFormat": "locale" | "dmy-text" | "dmy" | "mdy" | "ymd";
+  "locale.numberFormat": "locale" | "comma-dot" | "dot-comma" | "space-comma";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
   "locale.weekStart": "auto" | "sat" | "sun" | "mon";
@@ -1470,7 +1476,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "appearance",
     "group": "layout",
-    "order": 3,
+    "order": 5,
     "control": "select",
     "customPage": null,
     "options": [
@@ -1516,7 +1522,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "keywords": [],
     "page": "appearance",
     "group": "layout",
-    "order": 4,
+    "order": 6,
     "control": "custom",
     "customPage": "rail",
     "options": [],
@@ -1567,6 +1573,52 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "appearance.recordsOpenIn": {
+    "key": "appearance.recordsOpenIn",
+    "module": "identity",
+    "type": "enum",
+    "default": "panel",
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.recordsOpenIn",
+    "description": "setting.appearance.recordsOpenIn.description",
+    "keywords": [
+      "drawer",
+      "panel",
+      "page",
+      "record",
+      "open"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 7,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "panel",
+        "i18n": "setting.option.recordsOpenIn.panel"
+      },
+      {
+        "id": "page",
+        "i18n": "setting.option.recordsOpenIn.page"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.reduceMotion": {
     "key": "appearance.reduceMotion",
     "module": "identity",
@@ -1607,6 +1659,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": null,
     "surfaces": [
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.settingsPictures": {
+    "key": "appearance.settingsPictures",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.settingsPictures",
+    "description": "setting.appearance.settingsPictures.description",
+    "keywords": [
+      "banner",
+      "pictures",
+      "images",
+      "settings"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 8,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -5486,6 +5573,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "enum",
     "default": "locale",
     "scopes": [
+      "tenant",
       "user"
     ],
     "sensitivity": "public",
@@ -5505,6 +5593,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       {
         "id": "locale",
         "i18n": "setting.option.dateFormat.locale"
+      },
+      {
+        "id": "dmy-text",
+        "i18n": "setting.option.dateFormat.dmyText"
       },
       {
         "id": "dmy",
@@ -5527,7 +5619,61 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "mobile"
     ],
     "planGate": null,
-    "lockable": false,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "locale.numberFormat": {
+    "key": "locale.numberFormat",
+    "module": "identity",
+    "type": "enum",
+    "default": "locale",
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.locale.numberFormat",
+    "description": "setting.locale.numberFormat.description",
+    "keywords": [
+      "number",
+      "decimal",
+      "thousands",
+      "separator"
+    ],
+    "page": "appearance",
+    "group": "formats",
+    "order": 6,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "locale",
+        "i18n": "setting.option.numberFormat.locale"
+      },
+      {
+        "id": "comma-dot",
+        "i18n": "setting.option.numberFormat.commaDot"
+      },
+      {
+        "id": "dot-comma",
+        "i18n": "setting.option.numberFormat.dotComma"
+      },
+      {
+        "id": "space-comma",
+        "i18n": "setting.option.numberFormat.spaceComma"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": true,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -5587,6 +5733,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "string",
     "default": "academy",
     "scopes": [
+      "tenant",
       "user"
     ],
     "sensitivity": "public",
@@ -5611,7 +5758,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "mobile"
     ],
     "planGate": null,
-    "lockable": false,
+    "lockable": true,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -12491,7 +12638,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "locale.timeFormat",
           "locale.timezone",
           "locale.calendar",
-          "locale.weekStart"
+          "locale.weekStart",
+          "locale.numberFormat"
         ]
       },
       {
@@ -12512,10 +12660,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.density",
           "appearance.sidebar",
-          "appearance.navigation",
           "console.autoClose",
+          "console.singleKeyShortcuts",
+          "appearance.navigation",
           "appearance.pinned",
-          "console.singleKeyShortcuts"
+          "appearance.recordsOpenIn",
+          "appearance.settingsPictures"
         ]
       },
       {
@@ -13473,8 +13623,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.pinned",
   "setting.appearance.preset",
   "setting.appearance.preset.description",
+  "setting.appearance.recordsOpenIn",
+  "setting.appearance.recordsOpenIn.description",
   "setting.appearance.reduceMotion",
   "setting.appearance.reduceMotion.description",
+  "setting.appearance.settingsPictures",
+  "setting.appearance.settingsPictures.description",
   "setting.appearance.sidebar",
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
@@ -13677,6 +13831,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.calendar.description",
   "setting.locale.dateFormat",
   "setting.locale.dateFormat.description",
+  "setting.locale.numberFormat",
+  "setting.locale.numberFormat.description",
   "setting.locale.timeFormat",
   "setting.locale.timeFormat.description",
   "setting.locale.timezone",
@@ -13823,6 +13979,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.coachLead.30",
   "setting.option.coachLead.60",
   "setting.option.dateFormat.dmy",
+  "setting.option.dateFormat.dmyText",
   "setting.option.dateFormat.locale",
   "setting.option.dateFormat.mdy",
   "setting.option.dateFormat.ymd",
@@ -13852,6 +14009,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.noShowFee.none",
   "setting.option.notifications.delivery.digest",
   "setting.option.notifications.delivery.instant",
+  "setting.option.numberFormat.commaDot",
+  "setting.option.numberFormat.dotComma",
+  "setting.option.numberFormat.locale",
+  "setting.option.numberFormat.spaceComma",
   "setting.option.numberingSequence.entity",
   "setting.option.numberingSequence.node",
   "setting.option.numberingSequence.tenant",
@@ -13869,6 +14030,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.paymentMethod.wallet",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
+  "setting.option.recordsOpenIn.page",
+  "setting.option.recordsOpenIn.panel",
   "setting.option.reduceMotion.full",
   "setting.option.reduceMotion.reduce",
   "setting.option.reduceMotion.system",

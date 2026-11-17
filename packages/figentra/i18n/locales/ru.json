@@ -18147,7 +18147,7 @@
   "setting.locale.timeFormat": "Формат времени",
   "setting.locale.timeFormat.description": "12- или 24-часовой формат.",
   "setting.locale.timezone": "Часовой пояс",
-  "setting.locale.timezone.description": "Время показывается в этом поясе. «academy» — по региону академии.",
+  "setting.locale.timezone.description": "Время показывается в этом поясе: поясе академии, вашего устройства или выбранном вами.",
   "setting.minor.messaging.guardianCopy": "Копия опекунам в переписке с детьми",
   "setting.minor.messaging.guardianCopy.description": "Опекун всегда включается в переписку сотрудников с ребёнком младше 18 лет. Это правило защиты нельзя отключить.",
   "setting.messaging.editWindowMinutes": "Время на редактирование сообщений",
@@ -24328,5 +24328,18 @@
   "setting.option.navigation.grouped": "По группам",
   "setting.option.navigation.twoLevel": "Два уровня",
   "setting.option.navigation.workspace": "Рабочее пространство",
-  "setting.appearance.pinned": "Закреплённые страницы"
+  "setting.appearance.pinned": "Закреплённые страницы",
+  "setting.option.dateFormat.dmyText": "31 дек. 2026",
+  "setting.locale.numberFormat": "Формат чисел",
+  "setting.locale.numberFormat.description": "Как вам показываются большие числа и дроби. Экспорт и сообщения другим людям не меняются.",
+  "setting.option.numberFormat.locale": "Как в моём языке",
+  "setting.option.numberFormat.commaDot": "1,234.56",
+  "setting.option.numberFormat.dotComma": "1.234,56",
+  "setting.option.numberFormat.spaceComma": "1 234,56",
+  "setting.appearance.recordsOpenIn": "Открывать записи",
+  "setting.appearance.recordsOpenIn.description": "Открывать запись рядом со списком или на отдельной странице с кнопкой «Назад». Карты, планы, редакторы и пошаговые формы сохраняют свой вид.",
+  "setting.option.recordsOpenIn.panel": "В боковой панели",
+  "setting.option.recordsOpenIn.page": "На отдельной странице",
+  "setting.appearance.settingsPictures": "Картинки в настройках",
+  "setting.appearance.settingsPictures.description": "Показывать вверху каждой страницы настроек картинку того, что она меняет."
 }

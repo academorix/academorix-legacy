@@ -18147,7 +18147,7 @@
   "setting.locale.timeFormat": "Time format",
   "setting.locale.timeFormat.description": "12-hour or 24-hour clock.",
   "setting.locale.timezone": "Time zone",
-  "setting.locale.timezone.description": "Times are shown in this zone. \"academy\" follows your academy's region.",
+  "setting.locale.timezone.description": "Times are shown in this zone: your academy's, your device's, or one you choose.",
   "setting.minor.messaging.guardianCopy": "Copy guardians on messages with children",
   "setting.minor.messaging.guardianCopy.description": "A guardian is always included when staff message a child under 18. This safeguarding rule can't be turned off.",
   "setting.messaging.editWindowMinutes": "Edit window for messages",
@@ -24328,5 +24328,18 @@
   "setting.option.navigation.grouped": "Grouped",
   "setting.option.navigation.twoLevel": "Two-level",
   "setting.option.navigation.workspace": "Workspace",
-  "setting.appearance.pinned": "Pinned pages"
+  "setting.appearance.pinned": "Pinned pages",
+  "setting.option.dateFormat.dmyText": "31 Dec 2026",
+  "setting.locale.numberFormat": "Number format",
+  "setting.locale.numberFormat.description": "How large numbers and decimals are shown to you. Exports and messages to others are not affected.",
+  "setting.option.numberFormat.locale": "Follow my language",
+  "setting.option.numberFormat.commaDot": "1,234.56",
+  "setting.option.numberFormat.dotComma": "1.234,56",
+  "setting.option.numberFormat.spaceComma": "1 234,56",
+  "setting.appearance.recordsOpenIn": "Records open in",
+  "setting.appearance.recordsOpenIn.description": "Open a record beside the list, or as a full page with Back. Maps, plans, editors and step-by-step forms keep their own layout.",
+  "setting.option.recordsOpenIn.panel": "A side panel",
+  "setting.option.recordsOpenIn.page": "A full page",
+  "setting.appearance.settingsPictures": "Pictures in settings",
+  "setting.appearance.settingsPictures.description": "Show a picture of what each settings page changes, at the top of the page."
 }

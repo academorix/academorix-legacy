@@ -18147,7 +18147,7 @@
   "setting.locale.timeFormat": "تنسيق الوقت",
   "setting.locale.timeFormat.description": "نظام 12 ساعة أو 24 ساعة.",
   "setting.locale.timezone": "المنطقة الزمنية",
-  "setting.locale.timezone.description": "تُعرض الأوقات بهذه المنطقة. \"academy\" تتبع منطقة أكاديميتك.",
+  "setting.locale.timezone.description": "تُعرض الأوقات بهذه المنطقة: منطقة أكاديميتك، أو منطقة جهازك، أو منطقة تختارها.",
   "setting.minor.messaging.guardianCopy": "إشراك أولياء الأمور في الرسائل مع الأطفال",
   "setting.minor.messaging.guardianCopy.description": "يُضاف ولي الأمر دائمًا عندما يراسل الموظفون طفلًا دون 18 عامًا. لا يمكن إيقاف قاعدة الحماية هذه.",
   "setting.messaging.editWindowMinutes": "مدة تعديل الرسائل",
@@ -24328,5 +24328,18 @@
   "setting.option.navigation.grouped": "مجمّعة",
   "setting.option.navigation.twoLevel": "مستويان",
   "setting.option.navigation.workspace": "مساحة عمل",
-  "setting.appearance.pinned": "الصفحات المثبّتة"
+  "setting.appearance.pinned": "الصفحات المثبّتة",
+  "setting.option.dateFormat.dmyText": "31 ديسمبر 2026",
+  "setting.locale.numberFormat": "تنسيق الأرقام",
+  "setting.locale.numberFormat.description": "طريقة عرض الأرقام الكبيرة والكسور العشرية لك. لا يتغيّر التصدير ولا الرسائل المرسلة إلى الآخرين.",
+  "setting.option.numberFormat.locale": "حسب لغتي",
+  "setting.option.numberFormat.commaDot": "1,234.56",
+  "setting.option.numberFormat.dotComma": "1.234,56",
+  "setting.option.numberFormat.spaceComma": "1 234,56",
+  "setting.appearance.recordsOpenIn": "فتح السجلات في",
+  "setting.appearance.recordsOpenIn.description": "افتح السجل بجانب القائمة، أو في صفحة كاملة مع زر الرجوع. الخرائط والمخططات والمحررات والنماذج متعددة الخطوات تحتفظ بتخطيطها.",
+  "setting.option.recordsOpenIn.panel": "لوحة جانبية",
+  "setting.option.recordsOpenIn.page": "صفحة كاملة",
+  "setting.appearance.settingsPictures": "صور في الإعدادات",
+  "setting.appearance.settingsPictures.description": "اعرض في أعلى كل صفحة إعدادات صورة لما تغيّره."
 }

@@ -275,7 +275,7 @@ export default defineSettings("identity", {
     keywords: ["navigation", "rail", "sidebar", "menu", "layout"],
     page: "appearance",
     group: "layout",
-    order: 3,
+    order: 5,
     ui: {
       options: [
         { id: "grouped", i18n: "setting.option.navigation.grouped" },
@@ -296,10 +296,53 @@ export default defineSettings("identity", {
     i18n: { label: "setting.appearance.pinned" },
     page: "appearance",
     group: "layout",
-    order: 4,
+    order: 6,
     ui: { customPage: "rail" },
     surfaces: ["console"],
+  }, // P1 (owner, 17 Nov): records open in a side panel (the route drawer) or as a full page at the
+  // same address. Work surfaces, wizards and create flows keep their own layout; phones are full screen.
+  "appearance.recordsOpenIn": {
+    type: "enum",
+    default: "panel",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.appearance.recordsOpenIn",
+      description: "setting.appearance.recordsOpenIn.description",
+    },
+    keywords: ["drawer", "panel", "page", "record", "open"],
+    page: "appearance",
+    group: "layout",
+    order: 7,
+    ui: {
+      options: [
+        { id: "panel", i18n: "setting.option.recordsOpenIn.panel" },
+        { id: "page", i18n: "setting.option.recordsOpenIn.page" },
+      ],
+    },
+    surfaces: ["console"],
   },
+  // B8 (owner, 17 Nov): the banner at the top of each settings page. On by default; the console
+  // treats it as off while row height is Dense. Folded, only the banner's foot row remains.
+  "appearance.settingsPictures": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.settingsPictures",
+      description: "setting.appearance.settingsPictures.description",
+    },
+    keywords: ["banner", "pictures", "images", "settings"],
+    page: "appearance",
+    group: "layout",
+    order: 8,
+    surfaces: ["console"],
+  },
+
   // Console preferences (PREF-AUTOCLOSE, PREF-SINGLEKEY; owner decisions 2026-11-11): personal,
   // so they follow the person to every browser (apps/console preferences-model.ts).
   "console.autoClose": {
@@ -464,8 +507,9 @@ export default defineSettings("identity", {
   "locale.dateFormat": {
     type: "enum",
     default: "locale",
-    scopes: ["user"],
-    permission: {},
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    lockable: true,
     sensitivity: "public",
     i18n: {
       label: "setting.locale.dateFormat",
@@ -478,6 +522,7 @@ export default defineSettings("identity", {
     ui: {
       options: [
         { id: "locale", i18n: "setting.option.dateFormat.locale" },
+        { id: "dmy-text", i18n: "setting.option.dateFormat.dmyText" },
         { id: "dmy", i18n: "setting.option.dateFormat.dmy" },
         { id: "mdy", i18n: "setting.option.dateFormat.mdy" },
         { id: "ymd", i18n: "setting.option.dateFormat.ymd" },
@@ -511,11 +556,13 @@ export default defineSettings("identity", {
   "locale.timezone": {
     type: "string",
     default: "academy",
-    scopes: ["user"],
-    permission: {},
-    // "academy" (the academy's own zone) or an IANA zone the runtime knows.
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    lockable: true,
+    // "academy" (the academy's own zone), "device" (the browser's or phone's zone, resolved on the
+    // device only; P4 of 17 Nov) or an IANA zone the runtime knows. The server never reads it.
     validate: (v) => {
-      if (v === "academy") return null;
+      if (v === "academy" || v === "device") return null;
       try {
         return Intl.DateTimeFormat("en", { timeZone: String(v) }).resolvedOptions().timeZone
           ? null
@@ -584,7 +631,34 @@ export default defineSettings("identity", {
       ],
     },
     surfaces: ["console", "mobile"],
+  }, // P2 (owner, 17 Nov): how numbers are grouped, display only. Nothing stored changes, a CSV keeps
+  // a plain decimal point, and what is sent to someone else follows the academy's and their language.
+  "locale.numberFormat": {
+    type: "enum",
+    default: "locale",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.locale.numberFormat",
+      description: "setting.locale.numberFormat.description",
+    },
+    keywords: ["number", "decimal", "thousands", "separator"],
+    page: "appearance",
+    group: "formats",
+    order: 6,
+    ui: {
+      options: [
+        { id: "locale", i18n: "setting.option.numberFormat.locale" },
+        { id: "comma-dot", i18n: "setting.option.numberFormat.commaDot" },
+        { id: "dot-comma", i18n: "setting.option.numberFormat.dotComma" },
+        { id: "space-comma", i18n: "setting.option.numberFormat.spaceComma" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
   },
+
   /**
    * The member's product-analytics choice in the app (TASKLIST S.47): kept per person so it
    * follows them to every device. The app's consent sheet and this key stay in step

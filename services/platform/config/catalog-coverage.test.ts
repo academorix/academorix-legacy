@@ -30,8 +30,11 @@ const PACKAGES = join(ROOT, "packages");
 
 const USE_FLAG_LITERAL = /useFlag\("([a-zA-Z0-9_.]+)"/g;
 const VALUES_LITERAL = /\.values\["([a-zA-Z0-9_.]+)"\]/g;
-/** An owning service's server-side check: `config.capabilityFlag({ key: "<key>" })`. */
-const CAPABILITY_CALL = /capabilityFlag\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/**
+ * An owning service's server-side check: `config.capabilityFlag({ key: "<key>" })`, or a platform-wide flag's
+ * `config.platformCapabilityFlag({ key: "<key>" })` (no member behind it: a public route, a cron, a guard).
+ */
+const CAPABILITY_CALL = /[cC]apabilityFlag\(\{ key: "([a-zA-Z0-9_.]+)"/g;
 /** A string capability read: `config.capabilityText({ key: "<key>" })` (e.g. an AI model id). */
 const CAPABILITY_TEXT_CALL = /capabilityText\(\{ key: "([a-zA-Z0-9_.]+)"/g;
 /** A number capability read: `config.capabilityNumber({ key: "<key>" })`. */

@@ -800,6 +800,46 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  venues: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues",
+    impl: (c) => () => wire(c.enc.facilities.venues()),
+  },
+  venueModel: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/model",
+    impl: (c) => (q) => wire(c.enc.facilities.venueModel(q.venueId, { draft: q.draft ?? false })),
+  },
+  venueVersions: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/versions",
+    impl: (c) => (q) => wire(c.enc.facilities.venueVersions(q.venueId)),
+  },
+  venueLive: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/live",
+    impl: (c) => (q) => wire(c.enc.facilities.venueLive(q.venueId, { at: q.at })),
+  },
+  saveVenueDraft: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/draft",
+    impl: (c) => (i) => wire(c.enc.facilities.saveVenueDraft(i.venueId, w(i))),
+  },
+  publishVenue: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/publish",
+    impl: (c) => (i) => wire(c.enc.facilities.publishVenue(i.venueId, w(i))),
+  },
+  restoreVenueVersion: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/versions/:version/restore",
+    impl: (c) => (i) => wire(c.enc.facilities.restoreVenueVersion(i.venueId, i.version, w(i))),
+  },
+  draftVenueFromText: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/draft-from-text",
+    impl: (c) => (i) => wire(c.enc.facilities.draftVenueFromText(i.venueId, w(i))),
+  },
   facilityDay: {
     service: "facilities",
     endpoint: "GET /facilities/day",

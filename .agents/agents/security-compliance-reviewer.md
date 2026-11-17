@@ -24,7 +24,7 @@ git history reads — and never stage, commit or push.
   part of that review.
 - `apps/docs/src/adr/0044-security-boundaries.md` — **Proposed.** No unifying
   security-boundary decision exists; it is not a rule and I never cite it as one. It lists
-  the partial mechanisms that are in force on their own authority (`.oxlintrc.json`'s
+  the partial mechanisms that are in force on their own authority (`.oxlintrc.jsonc`'s
   layer import ban, `.agents/rules/secrets.md`, ADR-0021, ADR-0043).
 - `apps/docs/src/adr/0049-database-ownership.md` — **Accepted.** Each service owns its
   database, schema and migrations; cross-service access only through the owner's API or

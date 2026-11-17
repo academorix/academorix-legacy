@@ -6,6 +6,7 @@ import type {
   PublicBookingRules,
   WeeklyHours,
 } from "@academorix/domain";
+import type { VenueModel } from "@academorix/venue";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -121,10 +122,55 @@ export const HireSeriesRow = defineEntity({
   },
 });
 
+/**
+ * The draft of a venue's shape (Venue in 3D, ADR 0058): one `VenueModel` document per venue resource.
+ * Places only, never a person (D7).
+ */
+export const VenueModelRow = defineEntity({
+  name: "VenueModelRow",
+  tableName: "venue_models",
+  filters: scopedFilters(),
+  properties: {
+    venueId: publicIdPk("resource").fieldName("venue_id"),
+    ...scopedColumns(),
+    draft: p.json<VenueModel>(),
+    draftVersion: p.integer(),
+    publishedVersion: p.integer().nullable(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/** A published version of a venue's shape; append-only (restoring publishes a new version). */
+export const VenueVersionRow = defineEntity({
+  name: "VenueVersionRow",
+  tableName: "venue_versions",
+  filters: scopedFilters(),
+  properties: {
+    venueId: publicIdPk("resource").fieldName("venue_id"),
+    version: p.integer().primary(),
+    ...scopedColumns(),
+    model: p.json<VenueModel>(),
+    note: p.text().nullable(),
+    restoredFrom: p.integer().nullable(),
+    publishedBy: publicIdRef("user"),
+    publishedAt: ts(),
+  },
+});
+
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
-export const ENTITIES = [ProfileRow, BlockRow, BookingRow, HireSeriesRow];
+export const ENTITIES = [
+  ProfileRow,
+  BlockRow,
+  BookingRow,
+  HireSeriesRow,
+  VenueModelRow,
+  VenueVersionRow,
+];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
 export type Booking = InferEntity<typeof BookingRow>;
 export type HireSeries = InferEntity<typeof HireSeriesRow>;
+export type VenueModelRecord = InferEntity<typeof VenueModelRow>;
+export type VenueVersion = InferEntity<typeof VenueVersionRow>;

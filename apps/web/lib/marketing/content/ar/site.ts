@@ -370,9 +370,9 @@ export const STRINGS: Record<string, string> = {
   "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.":
     "رسم توضيحي: تمرين {child} يمرّ عبر {stages}؛ وبطاقة تؤكّد أن {child} استُلم من قِبل {by} الساعة {time}، {method}.",
   "{child} is collected": "تم استلام {child}",
-  "Diagram: inside the EU hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.":
-    "مخطط: داخل منطقة الاستضافة في الاتحاد الأوروبي توجد {stores}. لا يذهب إلى تحليلات المنتج إلا معرّفات مجهولة؛ أسماء الأطفال وصورهم وملاحظاتهم الطبية لا تغادر المنطقة أبداً.",
-  "Hosting region: EU (Ireland)": "منطقة الاستضافة: الاتحاد الأوروبي (أيرلندا)",
+  "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.":
+    "مخطط: داخل منطقة الاستضافة في الإمارات توجد {stores}. لا يذهب إلى تحليلات المنتج إلا معرّفات مجهولة؛ ولا تذهب أسماء الأطفال وصورهم وملاحظاتهم الطبية إلى تحليلات المنتج أبداً.",
+  "Hosting region: UAE": "منطقة الاستضافة: الإمارات",
   "No names, photos or medical notes": "لا أسماء ولا صور ولا ملاحظات طبية",
   "Live pickup": "استلام مباشر",
   "By {by} at {time}": "بواسطة {by} الساعة {time}",

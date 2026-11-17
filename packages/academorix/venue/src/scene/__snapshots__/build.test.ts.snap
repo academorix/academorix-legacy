@@ -1,0 +1,70 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the engine builds every sample venue (T1, G1) > object counts per sample venue 1`] = `
+{
+  "al-ain-football": {
+    "choosable": 8,
+    "hitVolumes": 8,
+    "instances": 219,
+    "lamps": 12,
+    "meshes": 134,
+    "triangles": 38950,
+  },
+  "al-ain-north-a": {
+    "choosable": 4,
+    "hitVolumes": 4,
+    "instances": 96,
+    "lamps": 6,
+    "meshes": 78,
+    "triangles": 15784,
+  },
+  "al-ain-north-b": {
+    "choosable": 5,
+    "hitVolumes": 5,
+    "instances": 99,
+    "lamps": 6,
+    "meshes": 81,
+    "triangles": 14526,
+  },
+  "al-ain-north-c": {
+    "choosable": 6,
+    "hitVolumes": 6,
+    "instances": 116,
+    "lamps": 7,
+    "meshes": 98,
+    "triangles": 16824,
+  },
+  "campus": {
+    "choosable": 30,
+    "hitVolumes": 30,
+    "instances": 1071,
+    "lamps": 30,
+    "meshes": 378,
+    "triangles": 98266,
+  },
+  "dojo": {
+    "choosable": 1,
+    "hitVolumes": 1,
+    "instances": 43,
+    "lamps": 0,
+    "meshes": 35,
+    "triangles": 4858,
+  },
+  "downtown": {
+    "choosable": 11,
+    "hitVolumes": 11,
+    "instances": 933,
+    "lamps": 12,
+    "meshes": 185,
+    "triangles": 64122,
+  },
+  "marina": {
+    "choosable": 8,
+    "hitVolumes": 9,
+    "instances": 802,
+    "lamps": 1,
+    "meshes": 100,
+    "triangles": 53284,
+  },
+}
+`;

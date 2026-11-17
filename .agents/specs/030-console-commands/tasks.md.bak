@@ -24,7 +24,7 @@ acceptance criteria appear in at least one trailer.
 - [x] 1. Workspace resolution and member scaffold
   - [x] 1.1 Add `@clack/prompts: ^1.8.1` to the default `catalog:` in `pnpm-workspace.yaml` with a one-line comment naming `@stackra/console` as its consumer _Requirements: 9.3_
   - [x] 1.2 Scaffold `packages/os/console` with `pnpm scaffold packages/ts-platform console --root=packages/os`. Remove the template's `src/core/create-registry.ts` and its test. Set `package.json` exports `.`, `./node` and `./testing`, and set dependencies `@stackra/application`, `@stackra/container`, `@stackra/contracts` (`workspace:*`) and `@clack/prompts` (`catalog:`). Point `tsdown.config.ts` at the three entries. Set `turbo.jsonc` tags to `tier:lib` and the `manifest.json` archetype to `platform`. Write `README.md`, `AGENTS.md` (PII table: none), `CHANGELOG.md` and `LICENSE`. Give `src/index.ts` a header only (`Runtime: node`) _Requirements: 9.2, 9.3, 9.4, 9.7_
-  - [x] 1.3 Add an `.oxlintrc.json` override for `packages/os/console/src/core/**` that forbids importing `@clack/*`, `node:process` and `../node/**`/`../testing/**` _Requirements: 9.7_
+  - [x] 1.3 Add an `.oxlintrc.jsonc` override for `packages/os/console/src/core/**` that forbids importing `@clack/*`, `node:process` and `../node/**`/`../testing/**` _Requirements: 9.7_
 
 - [x] 2. Error hierarchy
   - [x] 2.1 Create `src/core/errors/`: `console.error.ts`, `console-declaration.error.ts`, `console-composition.error.ts`, `usage.error.ts`, `prompt.error.ts`, one file per subclass listed in design Error Handling, each with its stable `CONSOLE_*` code and a message naming the offender, plus `errors/index.ts` _Requirements: 1.3, 1.4, 1.5, 1.6, 2.3, 2.4, 3.6, 3.7, 3.8, 3.9, 4.6, 7.7, 7.8, 8.4_
@@ -52,7 +52,7 @@ acceptance criteria appear in at least one trailer.
   - Fixed `GLOBAL_SHORT_NAMES` type predicate and Set construction
   - Fixed `render-table.ts` undefined checks
   - Fixed error class `override` modifiers on `name` and `code` properties
-  - Fixed `.oxlintrc.json` format (rule needs severity array)
+  - Fixed `.oxlintrc.jsonc` format (rule needs severity array)
   - Created stub `src/core/kernel/index.ts` with placeholder exports
   - Temporarily disabled `./node` and `./testing` entry points in tsdown config
     Result: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and `pnpm build` all pass. [2026-09-25]

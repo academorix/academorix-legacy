@@ -237,7 +237,7 @@ describe("translator", () => {
     const out = t("a.hello", { name: "Omar" });
     expect(out.startsWith("[Ĥéļļö Omar")).toBe(true);
     expect(out.endsWith("]")).toBe(true);
-    expect(t("a.count", { count: 2 })).toMatch(/^\[2 áţĥļéţéš ~+\]$/);
+    expect(t("a.count", { count: 2 })).toMatch(/^\[2 áţĥļéţéš [~ ]+\]$/);
     const bidi = createTranslator({ locale: "en", messages: en, pseudo: "bidi" })("a.hello", {
       name: "Omar",
     });

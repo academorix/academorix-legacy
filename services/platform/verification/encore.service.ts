@@ -6,6 +6,7 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * verification — provider-neutral identity verification orchestration (backlog 17, KYC first):
@@ -16,5 +17,11 @@ import {
  * result permits. `humanOnly`: starting a check is a person's act, never an API key's.
  */
 export default new Service("verification", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, humanOnly, suspendedGuard],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    suspendedGuard,
+  ],
 });

@@ -17,7 +17,7 @@ const UPDATED = "2026-09-29";
 
 /** Owner decisions (2026-09-29) and the placeholders still open (listed in the drafting report). */
 const CONTACT_EMAIL = "legal@academorix.com";
-const REGION = "the European Union (Encore Cloud, Ireland region)";
+const REGION = "the United Arab Emirates (Amazon Web Services, UAE region)";
 const EFFECTIVE = "[effective date — to be set on approval]";
 
 const ENTITY =
@@ -119,14 +119,15 @@ const SUB_PROCESSORS = [
   "Resend — delivery of transactional email.",
   "Sanity — content management for our website. No academy data.",
   "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).",
-  "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).",
-  "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
+  "Amazon Web Services — application hosting, databases, file storage and backups, in its UAE region.",
+  "Encore Cloud — provisions and deploys the application in our Amazon Web Services account and receives tracing metadata. It stores no academy data.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.",
   "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.",
   "Expo — delivery of push notifications to the mobile apps.",
   "Footbar — optional wearables integration, only when a guardian consents.",
   "Better Stack — our status page (status.academorix.com).",
   "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.",
+  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
 ];
 

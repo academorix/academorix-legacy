@@ -148,12 +148,12 @@ Enforced by Turborepo's `boundaries` + per-member `tags` in `turbo.jsonc`:
 - `tier:lib` may depend on `tier:config` and other libs; never on `tier:service`.
 - `tier:service` has no outgoing restriction.
 - `tier:app` may depend on `tier:config` and `tier:lib`; never on `tier:service` — talk to
-  a service over the wire. (Per-member tag files are `turbo.jsonc`, not `turbo.json`,
+  a service over the wire. (Per-member tag files are `turbo.jsonc`, not `turbo.jsonc`,
   because `mint validate` otherwise misparses a plain `.json` file as an OpenAPI candidate.)
 
 ## Layer direction _inside_ a package
 
-Enforced by `no-restricted-imports` in `.oxlintrc.json`, keyed on the layer directory.
+Enforced by `no-restricted-imports` in `.oxlintrc.jsonc`, keyed on the layer directory.
 `core` imports none of the three layers above it; `application` imports neither
 `infrastructure` nor `presentation`, and neither may import React, Encore, `pg` or an ORM.
 A port belongs to `application/ports/`, never to `infrastructure/`. ADR-0004 has the shape

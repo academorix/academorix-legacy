@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { View } from "react-native";
+import { View, type ViewInstance } from "react-native";
 
 import { notifyGuideTargetPressed, registerGuideTarget } from "./guide-targets";
 
@@ -17,7 +17,7 @@ export function GuideTarget({
   children: ReactNode;
   className?: string;
 }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   useEffect(() => registerGuideTarget(guideId, ref.current), [guideId]);
   return (
     <View

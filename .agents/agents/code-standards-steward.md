@@ -28,7 +28,7 @@ symbol keeps its name, its signature, and its public import path.
 ## The standard (ADR-0010, ADR-0020, ADR-0032)
 
 - Every file and directory under `src/` is lower-case kebab-case (`unicorn/filename-case`
-  in `.oxlintrc.json`).
+  in `.oxlintrc.jsonc`).
 - One exported symbol per file, named `<kebab-symbol>.<kind>.ts` where kind is one of
   `interface`, `type`, `enum`, `class`, `token`, `error`. A plain function takes no
   suffix: `define-token.ts`.

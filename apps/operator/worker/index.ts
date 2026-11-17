@@ -62,10 +62,21 @@ export async function proxy(
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
 }
 
+/**
+ * Every page of Ops is served with `Referrer-Policy: no-referrer`: the emailed sign-in link lands
+ * on `/sign-in/link` (its one-time token rides in the fragment, which is never sent anywhere),
+ * and no Ops address should travel to another site in a Referer either.
+ */
+export function noReferrer(res: Response): Response {
+  const headers = new Headers(res.headers);
+  headers.set("referrer-policy", "no-referrer");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     if (pathname === "/api" || pathname.startsWith("/api/")) return proxy(req, env.API_ORIGIN);
-    return env.ASSETS.fetch(req);
+    return noReferrer(await env.ASSETS.fetch(req));
   },
 };

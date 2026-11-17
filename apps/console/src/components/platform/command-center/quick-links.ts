@@ -101,11 +101,7 @@ export const JOBS_LINK: ActionLink = {
 /** Entity rows come from the server already matched: the list's own filter must not drop them. */
 export const ALWAYS_MATCH = "\u0001";
 
-const fold = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /**
  * The command center's filter: every word typed must appear somewhere in the row's text (title,

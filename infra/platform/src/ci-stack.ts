@@ -16,7 +16,7 @@ import { tagAll } from "./constructs/common.ts";
  *   bucket discovery (names, tags, regions; never object reads) and secret METADATA (never a value).
  *   It cannot assume the CDK bootstrap roles, so a pull request can never deploy.
  * - `academorix-infra-deploy-staging` / `-production`: only jobs of THIS workflow file on `main`
- *   (`job_workflow_ref` figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main)
+ *   (`job_workflow_ref` academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main)
  *   in the GitHub Environment `staging` / `production`; production also waits for `approve-production`
  *   (the shared approval gate, .github/workflows/approve-production.yml).
  *   They assume the CDK deploy and file-publishing roles in the three regions (not the lookup role,
@@ -25,7 +25,7 @@ import { tagAll } from "./constructs/common.ts";
  * Subjects: the repository uses GitHub's immutable OIDC subject (`githubSubPrefix`, owner and repo
  * ids). Pinning `job_workflow_ref` needs the repository's sub customisation to include it (runbook
  * §3: `gh api -X PUT …/actions/oidc/customization/sub`); the sub then reads
- * `<prefix>:environment:production:job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`
+ * `<prefix>:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`
  * (matched literally; only a pull request's ref keeps a wildcard, for its number).
  */
 

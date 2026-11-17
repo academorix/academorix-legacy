@@ -164,7 +164,7 @@ Use task-level `inputs` globs to determine which tasks `turbo watch` re-runs whe
 
 ### `pruneIncludesGlobalFiles`
 
-Include files matching `globalDependencies` globs in the `turbo prune` output. Without this flag, the entries are preserved in the pruned `turbo.json` but the files are not copied.
+Include files matching `globalDependencies` globs in the `turbo prune` output. Without this flag, the entries are preserved in the pruned `turbo.jsonc` but the files are not copied.
 
 ### `filterUsingTasks`
 
@@ -272,4 +272,4 @@ When working in Git worktrees, Turborepo automatically shares local cache betwee
 - Reduced disk usage
 - Faster branch switching
 
-**Disabled by**: Setting explicit `cacheDir` in turbo.json.
+**Disabled by**: Setting explicit `cacheDir` in turbo.jsonc.

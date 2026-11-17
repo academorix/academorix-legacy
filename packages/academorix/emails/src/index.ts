@@ -84,6 +84,10 @@ import MagicLinkEmail, {
   subject as magicLinkSubject,
   type MagicLinkEmailProps,
 } from "./emails/magic-link";
+import OperatorSignInEmail, {
+  subject as operatorSignInSubject,
+  type OperatorSignInEmailProps,
+} from "./emails/operator-sign-in";
 import OneTimeCodeEmail, {
   subject as oneTimeCodeSubject,
   type OneTimeCodeEmailProps,
@@ -275,6 +279,7 @@ export interface EmailTemplates {
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
   "one-time-code": OneTimeCodeEmailProps;
+  "operator-sign-in": OperatorSignInEmailProps;
   "academy-invite": AcademyInviteEmailProps;
   "account-exists": AccountExistsEmailProps;
   "reset-password": ResetPasswordEmailProps;
@@ -320,6 +325,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
   "one-time-code": OneTimeCodeEmail,
+  "operator-sign-in": OperatorSignInEmail,
   "academy-invite": AcademyInviteEmail,
   "account-exists": AccountExistsEmail,
   "reset-password": ResetPasswordEmail,
@@ -360,6 +366,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
   "one-time-code": oneTimeCodeSubject,
+  "operator-sign-in": operatorSignInSubject,
   "academy-invite": academyInviteSubject,
   "account-exists": accountExistsSubject,
   "reset-password": resetPasswordSubject,

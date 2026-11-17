@@ -6,6 +6,7 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * live — "this list changed, refetch it" for the apps' tables. Owners publish `record-changed`
@@ -15,5 +16,11 @@ import {
  * No database: a change notice is ephemeral, and the client refetches through the owner's API.
  */
 export default new Service("live", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, humanOnly, suspendedGuard],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    suspendedGuard,
+  ],
 });

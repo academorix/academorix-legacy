@@ -1,0 +1,4 @@
+# Academorix Oversight is an app behind sign-in, and this build is a demo on sample data:
+# nothing here belongs in search or in an AI index.
+User-agent: *
+Disallow: /

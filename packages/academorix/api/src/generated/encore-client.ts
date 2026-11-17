@@ -2456,6 +2456,22 @@ export namespace facilities {
         canSettle: boolean
     }
 
+    export interface DraftVenueFromTextRequest {
+        idempotencyKey: string
+        /**
+         * What the venue is, in the manager's words; 1 to 2000 characters.
+         */
+        text: string
+
+        /**
+         * The plot's size when the manager knows it (metres).
+         */
+        plotHint?: {
+            width: number
+            depth: number
+        }
+    }
+
     export interface FacilityViewWire {
         resource: ResourceWire
         label: string
@@ -2621,6 +2637,16 @@ export namespace facilities {
         cancelHours: number
     }
 
+    export interface PublishVenueRequest {
+        idempotencyKey: string
+        /**
+         * The draft the person saw: publishing another draft is refused.
+         */
+        draftVersion: number
+
+        note?: string
+    }
+
     export interface QuoteWire {
         currency: string
         lines: {
@@ -2644,6 +2670,27 @@ export namespace facilities {
         staffId: string | null
         sportKeys: string[]
         order: number
+    }
+
+    export interface RestoreVenueVersionRequest {
+        idempotencyKey: string
+    }
+
+    export interface SaveVenueDraftRequest {
+        idempotencyKey: string
+        /**
+         * The draft version the change was made on (0 for a venue not set up yet).
+         */
+        draftVersion: number
+
+        model: any
+    }
+
+    export interface ScheduleSpaceWire {
+        id: string
+        name: string
+        kind: string
+        parentId: string | null
     }
 
     export interface SeriesOccurrenceWire {
@@ -2671,6 +2718,19 @@ export namespace facilities {
         quoteMinor: number | null
     }
 
+    export type UpcomingKind = "session" | "hire" | "hold" | "closed"
+
+    export interface UpcomingWire {
+        kind: UpcomingKind
+        /**
+         * The session title, a staff hold's title, or null (a hire and a closure carry no name).
+         */
+        line: string | null
+
+        startsAt: string
+        endsAt: string
+    }
+
     export interface UpdateFacilityRequest {
         idempotencyKey: string
         version: number
@@ -2680,6 +2740,201 @@ export namespace facilities {
         pricing?: PricingWire | null
         publicBooking?: PublicRulesWire
         notes?: string | null
+    }
+
+    export interface VenueDraftCheckWire {
+        topic: string
+        level: string
+        spaceId: string | null
+        message: string
+    }
+
+    export interface VenueDraftGuessWire {
+        /**
+         * A space id of the draft, or "plot" (the plot's size).
+         */
+        spaceId: string
+
+        /**
+         * width | depth | size | position | level | count | kind
+         */
+        field: string
+
+        reason: string
+    }
+
+    export interface VenueDraftWire {
+        /**
+         * A schema 1 `VenueModel` (typed `unknown` on the wire; the client package types it). Never saved by this call.
+         */
+        model: any
+
+        /**
+         * Every size or position the description did not state.
+         */
+        guessed: VenueDraftGuessWire[]
+
+        /**
+         * The model's own checks (sizes, overlaps, bounds); a "fail" is shown, the person decides.
+         */
+        checks: VenueDraftCheckWire[]
+
+        /**
+         * True when the first answer needed the one repair round.
+         */
+        repaired: boolean
+
+        /**
+         * Always true: the clients label it AI-generated.
+         */
+        aiGenerated: boolean
+    }
+
+    export interface VenueLiveSpaceWire {
+        status: src.VenueLiveStatus
+        /**
+         * The session title, or "Hired"; never a hirer's name.
+         */
+        line?: string
+
+        /**
+         * Arrived of expected (counts only); null when the space is not counted.
+         */
+        count: {
+            in: number
+            expected: number
+        } | null
+
+        /**
+         * When the thing on now (or next) starts and ends; null when free.
+         */
+        startsAt: string | null
+
+        endsAt: string | null
+        /**
+         * What is coming on this space after the moment, soonest first.
+         */
+        upcoming: UpcomingWire[]
+    }
+
+    export interface VenueLiveTotals {
+        /**
+         * Sessions running now (a session on several spaces counts once).
+         */
+        sessions: number
+
+        hires: number
+        /**
+         * Spaces with two things at once.
+         */
+        clashes: number
+
+        /**
+         * Athletes expected on the sessions running now, and how many have arrived.
+         */
+        expected: number
+
+        in: number
+    }
+
+    export interface VenueLiveWire {
+        venueId: string
+        /**
+         * The moment this state is true for (ISO 8601).
+         */
+        at: string
+
+        /**
+         * By the model's space id. A space not listed (or with no schedule link) is free.
+         */
+        spaces: { [key: string]: VenueLiveSpaceWire }
+
+        /**
+         * Model space ids whose floodlights are on.
+         */
+        lightsOn: string[]
+
+        totals: VenueLiveTotals
+        /**
+         * True when "in" counts come from attendance check-ins; false until that read exists (expected only).
+         */
+        checkInsCounted: boolean
+
+        /**
+         * The branch's time zone, to show the moments in its clock.
+         */
+        timeZone: string
+
+        /**
+         * When the server computed this (for "Updated 17:02").
+         */
+        updatedAt: string
+    }
+
+    export interface VenueModelWire {
+        venueId: string
+        name: string
+        status: "not_set_up" | "draft" | "published"
+        /**
+         * The model asked for (a `VenueModel` of @academorix/venue): the published one, or the draft for a manager
+         * who asked for it. Null = not set up. Typed `unknown` on the wire; the client package types it.
+         */
+        model: any
+
+        /**
+         * Which one it is.
+         */
+        source: "published" | "draft" | null
+
+        publishedVersion: number | null
+        draftVersion: number
+        /**
+         * The schedule's spaces under this venue (the names to link shapes to); places only.
+         */
+        scheduleSpaces: ScheduleSpaceWire[]
+
+        /**
+         * Schedule spaces with no shape in the model returned (D8: "not placed yet").
+         */
+        unplaced: string[]
+
+        /**
+         * Fails of the model's own checks (sizes, overlaps, bounds); publishing is refused while any remains.
+         */
+        failing: string[]
+
+        canManage: boolean
+        updatedAt: string | null
+    }
+
+    export interface VenueSummaryWire {
+        venueId: string
+        name: string
+        /**
+         * not_set_up: no shape yet (D1); draft: drawn, never published; published: live.
+         */
+        status: "not_set_up" | "draft" | "published"
+
+        publishedVersion: number | null
+        draftVersion: number
+        /**
+         * Schedule spaces under this venue, and how many of them have a shape (D8).
+         */
+        spaces: number
+
+        placed: number
+        canManage: boolean
+        updatedAt: string | null
+    }
+
+    export interface VenueVersionWire {
+        version: number
+        publishedAt: string
+        publishedByUserId: string
+        note: string | null
+        restoredFrom: number | null
+        spaces: number
+        live: boolean
     }
 
     export class ServiceClient {
@@ -2695,6 +2950,7 @@ export namespace facilities {
             this.cancelMyFacilityBooking = this.cancelMyFacilityBooking.bind(this)
             this.createFacilityBooking = this.createFacilityBooking.bind(this)
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
+            this.draftVenueFromText = this.draftVenueFromText.bind(this)
             this.facilities = this.facilities.bind(this)
             this.facilityAvailability = this.facilityAvailability.bind(this)
             this.facilityBookings = this.facilityBookings.bind(this)
@@ -2704,12 +2960,19 @@ export namespace facilities {
             this.myFacilityBookings = this.myFacilityBookings.bind(this)
             this.previewFacilityBooking = this.previewFacilityBooking.bind(this)
             this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
+            this.publishVenue = this.publishVenue.bind(this)
             this.removeFacilityBlock = this.removeFacilityBlock.bind(this)
+            this.restoreVenueVersion = this.restoreVenueVersion.bind(this)
+            this.saveVenueDraft = this.saveVenueDraft.bind(this)
             this.setFacilitySettings = this.setFacilitySettings.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
+            this.venueLive = this.venueLive.bind(this)
+            this.venueModel = this.venueModel.bind(this)
+            this.venueVersions = this.venueVersions.bind(this)
+            this.venues = this.venues.bind(this)
         }
 
         /**
@@ -2948,6 +3211,12 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/series`, JSON.stringify(body), {headers})
             return await resp.json() as HireSeriesViewWire
+        }
+
+        public async draftVenueFromText(venueId: string, params: DraftVenueFromTextRequest): Promise<VenueDraftWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/draft-from-text`, JSON.stringify(params))
+            return await resp.json() as VenueDraftWire
         }
 
         /**
@@ -3255,6 +3524,12 @@ export namespace facilities {
             return await resp.json() as HireSeriesPreviewWire
         }
 
+        public async publishVenue(venueId: string, params: PublishVenueRequest): Promise<VenueModelWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/publish`, JSON.stringify(params))
+            return await resp.json() as VenueModelWire
+        }
+
         /**
          * Reopen a space (the block stays, marked removed). `facilities.manage`.
          */
@@ -3273,6 +3548,18 @@ export namespace facilities {
             return await resp.json() as {
     removed: string
 }
+        }
+
+        public async restoreVenueVersion(venueId: string, version: number, params: RestoreVenueVersionRequest): Promise<VenueModelWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/versions/${encodeURIComponent(version)}/restore`, JSON.stringify(params))
+            return await resp.json() as VenueModelWire
+        }
+
+        public async saveVenueDraft(venueId: string, params: SaveVenueDraftRequest): Promise<VenueModelWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/draft`, JSON.stringify(params))
+            return await resp.json() as VenueModelWire
         }
 
         /**
@@ -3415,6 +3702,52 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/facilities/${encodeURIComponent(resourceId)}`, JSON.stringify(body), {headers})
             return await resp.json() as FacilityViewWire
+        }
+
+        public async venueLive(venueId: string, params: {
+    at?: string
+}): Promise<VenueLiveWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                at: params.at,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/live`, undefined, {query})
+            return await resp.json() as VenueLiveWire
+        }
+
+        public async venueModel(venueId: string, params: {
+    draft?: boolean
+}): Promise<VenueModelWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                draft: params.draft === undefined ? undefined : String(params.draft),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/model`, undefined, {query})
+            return await resp.json() as VenueModelWire
+        }
+
+        public async venueVersions(venueId: string): Promise<{
+    items: VenueVersionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/versions`)
+            return await resp.json() as {
+    items: VenueVersionWire[]
+}
+        }
+
+        public async venues(): Promise<{
+    venues: VenueSummaryWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues`)
+            return await resp.json() as {
+    venues: VenueSummaryWire[]
+}
         }
     }
 }
@@ -34485,6 +34818,15 @@ export namespace identity {
         revokedAt: string | null
     }
 
+    /**
+     * Which attribute (SAML) or claim (OIDC) carries what.
+     */
+    export interface AttributeMap {
+        email: string
+        name: string
+        groups: string
+    }
+
     export interface AuthParams {
         authorization?: string
         cookie?: string
@@ -34496,9 +34838,34 @@ export namespace identity {
         origin?: string
     }
 
+    export interface AuthorityMemberWire {
+        userId: string
+        name: string
+        role: string
+        admin: boolean
+        allReach: boolean
+        officeIds: string[]
+        areaIds: string[]
+        sports: string[] | null
+        status: string
+        source: string
+    }
+
     export interface AuthorizeRequest {
         /**
-         * The custom domain to return to (`portal.example.com`).
+         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
+         */
+        host: string
+
+        /**
+         * PKCE S256 challenge from the custom host.
+         */
+        codeChallenge: string
+    }
+
+    export interface AuthorizeRequest {
+        /**
+         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
          */
         host: string
 
@@ -34515,6 +34882,14 @@ export namespace identity {
         code: string
 
         expiresAt: string
+    }
+
+    export interface ChangeMemberRequest {
+        idempotencyKey: string
+        role?: string
+        admin?: boolean
+        reach?: src.AuthorityReach
+        status?: "active" | "suspended"
     }
 
     export interface CreateApiKeyRequest {
@@ -34619,6 +34994,13 @@ export namespace identity {
          * Local only: the session counts as signed in with a second factor (see devSessionFactor).
          */
         secondFactor?: boolean
+
+        /**
+         * Local only: the session counts as made with this method (sign-in by realm: an authority host
+         * accepts `passkey` or `sso` only), so end-to-end tests reach a realm host without a real
+         * passkey ceremony or identity provider. `passkey` also stamps a passkey second factor.
+         */
+        method?: "passkey" | "sso"
     }
 
     export interface DevSignInResult {
@@ -34628,6 +35010,26 @@ export namespace identity {
         token: string
 
         userId: string
+    }
+
+    export interface DiscoverWire {
+        /**
+         * `sso`: go to `startUrl`; `methods`: show the realm's other methods.
+         */
+        next: "sso" | "methods"
+
+        sso: {
+            label: string
+            protocol: string
+            required: boolean
+        } | null
+        startUrl: string | null
+    }
+
+    export interface ExchangeRequest {
+        host: string
+        code: string
+        codeVerifier: string
     }
 
     export interface ExchangeRequest {
@@ -34666,6 +35068,15 @@ export namespace identity {
         status: "reset_sent"
     }
 
+    export interface GroupRoleWire {
+        group: string
+        role: string
+        /**
+         * Organization: `{ academyIds: string[] | null }`. Authority: an AuthorityReach.
+         */
+        reach: { [key: string]: any }
+    }
+
     export interface HandoffResponse {
         /**
          * One-time token for the console's `/handoff` page; valid 60 s, once.
@@ -34673,6 +35084,23 @@ export namespace identity {
         token: string
 
         expiresAt: string
+    }
+
+    export interface InvitationCreated {
+        id: string
+        emailDomain: string
+        expiresAt: string
+    }
+
+    export interface InvitationLookupWire {
+        state: "open" | "expired" | "used" | "unknown"
+        authority: {
+            shortName: string
+            name: string
+        } | null
+        role: string | null
+        emailDomain: string | null
+        expiresAt: string | null
     }
 
     export interface LookupRequest {
@@ -35052,6 +35480,46 @@ export namespace identity {
         preferredName: string | null
     }
 
+    export interface SecurityEventWire {
+        action: string
+        actorId: string | null
+        subjectId: string | null
+        realmKind: string | null
+        details: { [key: string]: any }
+        at: string
+    }
+
+    export interface SeedAuthorityRequest {
+        /**
+         * Default `nysa`.
+         */
+        slug?: string
+
+        /**
+         * Default `oversight.<slug>.localhost`, `register.<slug>.localhost`, `portal.<slug>.localhost`.
+         */
+        hosts?: {
+            officials: string
+            register: string
+            portal: string
+        }
+    }
+
+    export interface SeededAuthority {
+        authorityId: string
+        hosts: {
+            officials: string
+            register: string
+            portal: string
+        }
+        officials: {
+            email: string
+            userId: string
+            role: string
+            admin: boolean
+        }[]
+    }
+
     export interface SignInEventWire {
         /**
          * ISO time of the sign-in.
@@ -35103,9 +35571,13 @@ export namespace identity {
     }
 
     export interface SignupOutboxResponse {
+        /**
+         * `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only).
+         */
         entry: {
-            kind: "verify_email" | "magic_link"
+            kind: "verify_email" | "magic_link" | "operator_sign_in"
             url: string
+            code?: string
         } | null
     }
 
@@ -35115,6 +35587,59 @@ export namespace identity {
 
     export interface SignupStatusResponse {
         verified: boolean
+    }
+
+    export interface SsoConnectionWire {
+        id: string
+        protocol: "saml" | "oidc"
+        label: string
+        status: string
+        saml: {
+            entityId: string | null
+            signInUrl: string | null
+            certificate: {
+                fingerprintEnding: string
+                validTo: string
+                daysLeft: number
+            } | null
+            /**
+             * What to give the provider.
+             */
+            serviceProvider: {
+                entityId: string
+                acsUrl: string
+                metadataUrl: string
+            }
+        } | null
+        oidc: {
+            issuer: string | null
+            clientId: string | null
+            /**
+             * Whether a client secret is stored (never the secret).
+             */
+            clientSecretSet: boolean
+
+            redirectUri: string
+        } | null
+        attributeMap: AttributeMap
+        jit: boolean
+        groupToRole: GroupRoleWire[]
+        domains: {
+            domain: string
+            status: string
+            txtName: string
+            txtValue: string
+        }[]
+        scim: {
+            enabled: boolean
+            endpoint: string
+        }
+        lastTest: {
+            passed: boolean
+            at: string
+            steps: TestStep[]
+        } | null
+        revision: number
     }
 
     export interface StepUpRequest {
@@ -35131,6 +35656,29 @@ export namespace identity {
          * A hint: checked against the caller's memberships. Anything else is not_found.
          */
         tenantId: string
+    }
+
+    export interface TestStep {
+        step: "reachable" | "certificate" | "attributes" | "groups"
+        passed: boolean
+        /**
+         * A reason word, never a value.
+         */
+        reason?: string
+
+        /**
+         * What each mapped attribute held, as a shape (`email`, `text`, `list:2`), never a value.
+         */
+        sample?: {
+            field: string
+            shape: string
+        }[]
+
+        mapped?: {
+            group: string
+            role: string
+        }[]
+        unmapped?: string[]
     }
 
     export interface UserAppearanceWire {
@@ -35158,45 +35706,74 @@ export namespace identity {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academySignIns = this.academySignIns.bind(this)
+            this.acceptAuthorityInvitation = this.acceptAuthorityInvitation.bind(this)
+            this.authorityInvitation = this.authorityInvitation.bind(this)
+            this.authorityMe = this.authorityMe.bind(this)
+            this.authorityMembers = this.authorityMembers.bind(this)
+            this.authorityScim = this.authorityScim.bind(this)
+            this.authoritySecurityEvents = this.authoritySecurityEvents.bind(this)
+            this.authoritySsoDomain = this.authoritySsoDomain.bind(this)
             this.authorizeCustomHost = this.authorizeCustomHost.bind(this)
             this.authorizeDesktop = this.authorizeDesktop.bind(this)
+            this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
+            this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
             this.dataExportStatus = this.dataExportStatus.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
+            this.discoverSignIn = this.discoverSignIn.bind(this)
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
             this.exchangeDesktop = this.exchangeDesktop.bind(this)
+            this.exchangeRealmHostCodeApi = this.exchangeRealmHostCodeApi.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
+            this.getAuthoritySso = this.getAuthoritySso.bind(this)
+            this.getOrganizationSso = this.getOrganizationSso.bind(this)
+            this.inviteAuthorityMember = this.inviteAuthorityMember.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
             this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
             this.mySecurity = this.mySecurity.bind(this)
+            this.mySecurityEvents = this.mySecurityEvents.bind(this)
             this.mySignInHistory = this.mySignInHistory.bind(this)
             this.nativePasskeyOptions = this.nativePasskeyOptions.bind(this)
             this.nativePasskeySignInOptions = this.nativePasskeySignInOptions.bind(this)
             this.nativePasskeySignInVerify = this.nativePasskeySignInVerify.bind(this)
             this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
+            this.organizationScim = this.organizationScim.bind(this)
+            this.organizationSecurityEvents = this.organizationSecurityEvents.bind(this)
+            this.organizationSsoDomain = this.organizationSsoDomain.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
+            this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.rotateApiKey = this.rotateApiKey.bind(this)
+            this.saveAuthoritySso = this.saveAuthoritySso.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.saveMyAvatar = this.saveMyAvatar.bind(this)
             this.saveMyProfile = this.saveMyProfile.bind(this)
+            this.saveOrganizationSso = this.saveOrganizationSso.bind(this)
+            this.scimApi = this.scimApi.bind(this)
+            this.seedAuthority = this.seedAuthority.bind(this)
             this.signOutDesktop = this.signOutDesktop.bind(this)
             this.signupAvailability = this.signupAvailability.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
+            this.ssoOidcCallback = this.ssoOidcCallback.bind(this)
+            this.ssoSamlAcs = this.ssoSamlAcs.bind(this)
+            this.ssoSamlMetadata = this.ssoSamlMetadata.bind(this)
+            this.ssoStart = this.ssoStart.bind(this)
             this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
+            this.testAuthoritySso = this.testAuthoritySso.bind(this)
+            this.testOrganizationSso = this.testOrganizationSso.bind(this)
         }
 
         /**
@@ -35218,7 +35795,108 @@ export namespace identity {
         }
 
         /**
-         * `POST /identity/custom-host/authorize` — a one-time code for a verified custom domain.
+         * `POST /authority/invitations/accept` — join the authority with the signed-in account. The
+         * account's verified email must be the invited one; the invitation works once. The person then
+         * signs in on the authority's host (realm-host sign-in), where their session is an official's.
+         */
+        public async acceptAuthorityInvitation(params: {
+    token: string
+}): Promise<{
+    authority: {
+        shortName: string
+        name: string
+    }
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/authority/invitations/accept`, JSON.stringify(params))
+            return await resp.json() as {
+    authority: {
+        shortName: string
+        name: string
+    }
+}
+        }
+
+        /**
+         * `GET /public/authority/invitations/:token` — what an invitation is for (the token is the secret).
+         */
+        public async authorityInvitation(token: string): Promise<InvitationLookupWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/public/authority/invitations/${encodeURIComponent(token)}`)
+            return await resp.json() as InvitationLookupWire
+        }
+
+        /**
+         * `GET /identity/authority/me` — the calling official's authority, role and reach.
+         */
+        public async authorityMe(): Promise<{
+    principal: lib.AuthorityPrincipal
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/authority/me`)
+            return await resp.json() as {
+    principal: lib.AuthorityPrincipal
+}
+        }
+
+        /**
+         * `GET /authority/members` — the authority's officials (administrators only).
+         */
+        public async authorityMembers(): Promise<{
+    members: AuthorityMemberWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/authority/members`)
+            return await resp.json() as {
+    members: AuthorityMemberWire[]
+}
+        }
+
+        public async authorityScim(params: {
+    enabled: boolean
+}): Promise<{
+    enabled: boolean
+    token: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/authority/sso/scim`, JSON.stringify(params))
+            return await resp.json() as {
+    enabled: boolean
+    token: string | null
+}
+        }
+
+        /**
+         * `GET /authority/security-events` — the authority's security events (administrators).
+         */
+        public async authoritySecurityEvents(params: {
+    before?: string
+}): Promise<{
+    events: SecurityEventWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                before: params.before,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/authority/security-events`, undefined, {query})
+            return await resp.json() as {
+    events: SecurityEventWire[]
+}
+        }
+
+        public async authoritySsoDomain(params: {
+    action: "add" | "verify" | "remove"
+    domain: string
+}): Promise<SsoConnectionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/authority/sso/domains`, JSON.stringify(params))
+            return await resp.json() as SsoConnectionWire
+        }
+
+        /**
+         * `POST /identity/custom-host/authorize` — a one-time code for a realm host (old path).
          */
         public async authorizeCustomHost(params: AuthorizeRequest): Promise<AuthorizeResponse> {
             // Now make the actual call to the API
@@ -35242,10 +35920,45 @@ export namespace identity {
         }
 
         /**
+         * `POST /identity/realm-host/authorize` — the same, under the realm name.
+         */
+        public async authorizeRealmHostCode(params: AuthorizeRequest): Promise<AuthorizeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/realm-host/authorize`, JSON.stringify(params))
+            return await resp.json() as AuthorizeResponse
+        }
+
+        /**
          * Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS).
          */
         public async betterAuth(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/auth/${path.map(encodeURIComponent).join("/")}`, body, options)
+        }
+
+        /**
+         * `PATCH /authority/members/:userId` — role, administrator, reach or status (admins).
+         */
+        public async changeAuthorityMember(userId: string, params: ChangeMemberRequest): Promise<{
+    member: AuthorityMemberWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                admin:  params.admin,
+                reach:  params.reach,
+                role:   params.role,
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/authority/members/${encodeURIComponent(userId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    member: AuthorityMemberWire
+}
         }
 
         /**
@@ -35308,8 +36021,22 @@ export namespace identity {
         }
 
         /**
+         * `POST /public/sign-in/discover` — email-first home-realm discovery. Public and rate-limited;
+         * the answer is `methods` whenever the address has no single sign-on here (unknown address,
+         * no account, another realm's domain), so it never says whether an account exists.
+         */
+        public async discoverSignIn(params: {
+    host: string
+    email: string
+}): Promise<DiscoverWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/sign-in/discover`, JSON.stringify(params))
+            return await resp.json() as DiscoverWire
+        }
+
+        /**
          * `POST /identity/custom-host/exchange` — public on purpose: the custom host's Worker has no
-         * session yet. The code is burnt on the first attempt, right or wrong.
+         * session yet. Rate-limited per address.
          */
         public async exchangeCustomHostCode(params: ExchangeRequest): Promise<ExchangeResponse> {
             // Now make the actual call to the API
@@ -35327,6 +36054,15 @@ export namespace identity {
             return await resp.json() as DesktopExchangeResponse
         }
 
+        /**
+         * `POST /identity/realm-host/exchange` — the same, under the realm name.
+         */
+        public async exchangeRealmHostCodeApi(params: ExchangeRequest): Promise<ExchangeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/realm-host/exchange`, JSON.stringify(params))
+            return await resp.json() as ExchangeResponse
+        }
+
         public async forgotPassword(params: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -35342,6 +36078,54 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(body), {headers})
             return await resp.json() as ForgotPasswordResponse
+        }
+
+        public async getAuthoritySso(): Promise<{
+    connection: SsoConnectionWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/authority/sso`)
+            return await resp.json() as {
+    connection: SsoConnectionWire | null
+}
+        }
+
+        public async getOrganizationSso(id: string): Promise<{
+    connection: SsoConnectionWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/sso`)
+            return await resp.json() as {
+    connection: SsoConnectionWire | null
+}
+        }
+
+        /**
+         * `POST /authority/invitations` — invite an official (administrators only).
+         */
+        public async inviteAuthorityMember(params: {
+    email: string
+    role: string
+    admin?: boolean
+    reach: src.AuthorityReach
+    idempotencyKey: string
+}): Promise<InvitationCreated> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                admin: params.admin,
+                email: params.email,
+                reach: params.reach,
+                role:  params.role,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/authority/invitations`, JSON.stringify(body), {headers})
+            return await resp.json() as InvitationCreated
         }
 
         /**
@@ -35413,6 +36197,26 @@ export namespace identity {
         }
 
         /**
+         * `GET /identity/me/security/events` — the person's own security events.
+         */
+        public async mySecurityEvents(params: {
+    before?: string
+}): Promise<{
+    events: SecurityEventWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                before: params.before,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/security/events`, undefined, {query})
+            return await resp.json() as {
+    events: SecurityEventWire[]
+}
+        }
+
+        /**
          * `GET /identity/me/security/history` — the caller's own recent sign-ins, newest first.
          */
         public async mySignInHistory(params: SignInHistoryRequest): Promise<SignInHistoryResponse> {
@@ -35477,6 +36281,49 @@ export namespace identity {
             return await resp.json() as PasskeySummaryWire
         }
 
+        public async organizationScim(id: string, params: {
+    enabled: boolean
+}): Promise<{
+    enabled: boolean
+    token: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/sso/scim`, JSON.stringify(params))
+            return await resp.json() as {
+    enabled: boolean
+    token: string | null
+}
+        }
+
+        /**
+         * `GET /organizations/:id/security-events` — the organization's (owners / admins).
+         */
+        public async organizationSecurityEvents(id: string, params: {
+    before?: string
+}): Promise<{
+    events: SecurityEventWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                before: params.before,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/security-events`, undefined, {query})
+            return await resp.json() as {
+    events: SecurityEventWire[]
+}
+        }
+
+        public async organizationSsoDomain(id: string, params: {
+    action: "add" | "verify" | "remove"
+    domain: string
+}): Promise<SsoConnectionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/sso/domains`, JSON.stringify(params))
+            return await resp.json() as SsoConnectionWire
+        }
+
         public async passwordPolicy(params: PasswordPolicyRequest): Promise<PasswordPolicyResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/policy`, JSON.stringify(params))
@@ -35487,6 +36334,19 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/account`, JSON.stringify(params))
             return await resp.json() as RegisterAccountResponse
+        }
+
+        /**
+         * `DELETE /authority/members/:userId` — remove an official (admins); their sessions there end.
+         */
+        public async removeAuthorityMember(userId: string): Promise<{
+    removed: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/authority/members/${encodeURIComponent(userId)}`)
+            return await resp.json() as {
+    removed: boolean
+}
         }
 
         /**
@@ -35589,6 +36449,51 @@ export namespace identity {
 }
         }
 
+        public async saveAuthoritySso(params: {
+    revision: number
+    protocol: "saml" | "oidc"
+    label: string
+    saml?: {
+        entityId: string
+        signInUrl: string
+        certificate?: string
+    }
+    oidc?: {
+        issuer: string
+        clientId: string
+        clientSecret?: string
+    }
+    attributeMap?: {
+        email?: string
+        name?: string
+        groups?: string
+    }
+    jit: boolean
+    groupToRole: GroupRoleWire[]
+    idempotencyKey: string
+}): Promise<SsoConnectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                attributeMap: params.attributeMap,
+                groupToRole:  params.groupToRole,
+                jit:          params.jit,
+                label:        params.label,
+                oidc:         params.oidc,
+                protocol:     params.protocol,
+                revision:     params.revision,
+                saml:         params.saml,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/authority/sso`, JSON.stringify(body), {headers})
+            return await resp.json() as SsoConnectionWire
+        }
+
         /**
          * `PATCH /identity/me/appearance` — partial update; missing fields keep their stored value.
          */
@@ -35648,6 +36553,64 @@ export namespace identity {
             return await resp.json() as MyProfileResponse
         }
 
+        public async saveOrganizationSso(id: string, params: {
+    revision: number
+    protocol: "saml" | "oidc"
+    label: string
+    saml?: {
+        entityId: string
+        signInUrl: string
+        certificate?: string
+    }
+    oidc?: {
+        issuer: string
+        clientId: string
+        clientSecret?: string
+    }
+    attributeMap?: {
+        email?: string
+        name?: string
+        groups?: string
+    }
+    jit: boolean
+    groupToRole: GroupRoleWire[]
+    idempotencyKey: string
+}): Promise<SsoConnectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                attributeMap: params.attributeMap,
+                groupToRole:  params.groupToRole,
+                jit:          params.jit,
+                label:        params.label,
+                oidc:         params.oidc,
+                protocol:     params.protocol,
+                revision:     params.revision,
+                saml:         params.saml,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(id)}/sso`, JSON.stringify(body), {headers})
+            return await resp.json() as SsoConnectionWire
+        }
+
+        /**
+         * `/scim/v2/*` — Users and Groups for the connection the bearer token names.
+         */
+        public async scimApi(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/scim/v2/${path.map(encodeURIComponent).join("/")}`, body, options)
+        }
+
+        public async seedAuthority(params: SeedAuthorityRequest): Promise<SeededAuthority> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-authority`, JSON.stringify(params))
+            return await resp.json() as SeededAuthority
+        }
+
         /**
          * `POST /identity/desktop/sign-out` — the app ends its own session: the row is deleted (the
          * token stops working at once) and the academy's audit log records it. Only the desktop app's
@@ -35685,6 +36648,34 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/status`, JSON.stringify(params))
             return await resp.json() as SignupStatusResponse
+        }
+
+        /**
+         * `GET /public/sso/oidc/callback` — the provider's OIDC answer (authorization code).
+         */
+        public async ssoOidcCallback(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/public/sso/oidc/callback`, body, options)
+        }
+
+        /**
+         * `POST /public/sso/saml/acs` — the provider's signed SAML answer (HTTP-POST binding).
+         */
+        public async ssoSamlAcs(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/public/sso/saml/acs`, body, options)
+        }
+
+        /**
+         * `GET /public/sso/saml/metadata/:id` — our service-provider metadata for the realm's provider.
+         */
+        public async ssoSamlMetadata(method: "GET", id: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/public/sso/saml/metadata/${encodeURIComponent(id)}`, body, options)
+        }
+
+        /**
+         * `GET /public/sso/start` — to the provider (a sign-in from discovery, or an admin's test).
+         */
+        public async ssoStart(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/public/sso/start`, body, options)
         }
 
         public async stepUp(params: StepUpRequest): Promise<{
@@ -35725,6 +36716,26 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/switch-tenant`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.TenancySnapshotWire
+        }
+
+        public async testAuthoritySso(): Promise<{
+    startUrl: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/authority/sso/test`)
+            return await resp.json() as {
+    startUrl: string
+}
+        }
+
+        public async testOrganizationSso(id: string): Promise<{
+    startUrl: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/sso/test`)
+            return await resp.json() as {
+    startUrl: string
+}
         }
     }
 }
@@ -39174,6 +40185,11 @@ export namespace support {
          * The caller's own entry (they cannot take `roster` from themselves).
          */
         you: boolean
+
+        /**
+         * "Invited, not yet enrolled" until this time; null = established (or the invite lapsed).
+         */
+        invitedUntil: string | null
     }
 
     /**
@@ -39441,6 +40457,14 @@ export namespace support {
     }
 
     export interface RevokeGrantRequest {
+        idempotencyKey: string
+    }
+
+    export interface RosterInvite {
+        email: string
+        name: string
+        capabilities: string[]
+        reason: string
         idempotencyKey: string
     }
 
@@ -39773,6 +40797,7 @@ export namespace support {
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
             this.intercomIdentity = this.intercomIdentity.bind(this)
+            this.inviteOperator = this.inviteOperator.bind(this)
             this.issueAcademyInvite = this.issueAcademyInvite.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
@@ -40107,6 +41132,41 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/intercom/identity`, undefined, {query})
             return await resp.json() as IntercomIdentityWire
+        }
+
+        /**
+         * Invite an operator by email (passwordless Ops): the account is created if the address has none
+         * (no password; identity is idempotent on the address) and put on the roster "invited, not yet
+         * enrolled": for 7 days they can sign in to Ops with an email link and set up a passkey or
+         * two-step verification. Roster `roster`, a fresh second factor, a reason; one
+         * `operator_roster_changes` row. Nothing is mailed from here except identity's own
+         * address-confirmation mail for a new account; tell the person to open Ops.
+         */
+        public async inviteOperator(params: RosterInvite): Promise<{
+    userId: string
+    capabilities: string[]
+    enrolUntil: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                capabilities: params.capabilities,
+                email:        params.email,
+                name:         params.name,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/roster/invite`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    userId: string
+    capabilities: string[]
+    enrolUntil: string | null
+}
         }
 
         public async issueAcademyInvite(params: IssueInviteRequest): Promise<{
@@ -41888,7 +42948,10 @@ export namespace tenancy {
         applyUrl: string | null
     }
 
-    export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
+    /**
+     * `taken`: an organization or authority holds the host (sign-in by realm, realms.ts).
+     */
+    export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken"
 
     /**
      * What a domain serves: the academy's console (ADR-0014) or its public website (ADR-0021).
@@ -41997,6 +43060,11 @@ export namespace tenancy {
         idempotencyKey?: string
     }
 
+    export interface OrganizationAddressWire {
+        slug: string | null
+        host: string | null
+    }
+
     export interface OrganizationBillingWire {
         accountId: string
         /**
@@ -42045,6 +43113,14 @@ export namespace tenancy {
             lines: InvoiceLineWire[]
             totalMinor: number
         }[]
+    }
+
+    export interface OrganizationSignInWire {
+        address: OrganizationAddressWire
+        policy: src.SignInPolicy
+        branding: SignInBranding
+        revision: number
+        hosts: RealmHostWire[]
     }
 
     export interface OrganizationWire {
@@ -42131,6 +43207,18 @@ export namespace tenancy {
          * Why not (names the first missing required step); null when it can.
          */
         blockedReason: string | null
+    }
+
+    export interface RealmHostWire {
+        host: string
+        surface: src.RealmSurface
+        status: "pending" | "verified"
+        txtName: string
+        txtValue: string
+        cnameTarget: string
+        lastProblem: string | null
+        verifiedAt: string | null
+        live: boolean
     }
 
     export interface RegionBranchWire {
@@ -42456,6 +43544,65 @@ export namespace tenancy {
     }
 
     export type SettingsValue = string | number | boolean | string[] | null
+
+    export interface SignInBranding {
+        heading: string | null
+        welcome: string | null
+        privacyUrl: string | null
+        termsUrl: string | null
+        /**
+         * Language tags offered on the sign-in page; null = the realm's own.
+         */
+        languages: string[] | null
+    }
+
+    /**
+     * Wire shape: Encore needs one interface, so `unknown_host` is the same object with `outcome`
+     * set and every other field null.
+     */
+    export interface SignInContextWire {
+        outcome: "found" | "unknown_host"
+        realm: {
+            kind: src.RealmKind
+            /**
+             * The realm's display name ("Elite Sports Group").
+             */
+            name: string
+
+            shortName: string | null
+            /**
+             * For an authority host: which of its addresses this is.
+             */
+            surface: src.RealmSurface | null
+        } | null
+        brand: {
+            accent: string | null
+            logoUrl: string | null
+            logoDarkUrl: string | null
+        } | null
+        copy: {
+            heading: string | null
+            welcome: string | null
+        } | null
+        languages: string[]
+        defaultLocale: string | null
+        methods: {
+            allowed: string[]
+            required: string[] | null
+            sso: {
+                key: string
+                label: string
+                protocol: string
+            }[]
+        } | null
+        discovery: boolean
+        legal: {
+            privacyUrl: string | null
+            termsUrl: string | null
+        } | null
+        environment: string | null
+        host: string | null
+    }
 
     /**
      * What the sign-up client may send. Every field is untrusted input.
@@ -42933,6 +44080,7 @@ export namespace tenancy {
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
+            this.addOrganizationHost = this.addOrganizationHost.bind(this)
             this.addOrganizationMember = this.addOrganizationMember.bind(this)
             this.adminRegions = this.adminRegions.bind(this)
             this.adminRolloverPreview = this.adminRolloverPreview.bind(this)
@@ -42978,6 +44126,7 @@ export namespace tenancy {
             this.discardThemeDraft = this.discardThemeDraft.bind(this)
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
+            this.getOrganizationSignIn = this.getOrganizationSignIn.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
@@ -42993,6 +44142,7 @@ export namespace tenancy {
             this.policyVersions = this.policyVersions.bind(this)
             this.publishPolicy = this.publishPolicy.bind(this)
             this.removeCustomDomain = this.removeCustomDomain.bind(this)
+            this.removeOrganizationHost = this.removeOrganizationHost.bind(this)
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
             this.renameOrganization = this.renameOrganization.bind(this)
@@ -43005,6 +44155,7 @@ export namespace tenancy {
             this.sandboxStatus = this.sandboxStatus.bind(this)
             this.saveBillingRegion = this.saveBillingRegion.bind(this)
             this.saveBranchNotes = this.saveBranchNotes.bind(this)
+            this.saveOrganizationSignIn = this.saveOrganizationSignIn.bind(this)
             this.savePolicyDraft = this.savePolicyDraft.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
@@ -43018,12 +44169,14 @@ export namespace tenancy {
             this.sendReplyToCode = this.sendReplyToCode.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setEntityVatStatus = this.setEntityVatStatus.bind(this)
+            this.setOrganizationAddress = this.setOrganizationAddress.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
             this.setSportAttributes = this.setSportAttributes.bind(this)
             this.setSportEnabled = this.setSportEnabled.bind(this)
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
+            this.signInContext = this.signInContext.bind(this)
             this.signupDataRegions = this.signupDataRegions.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
             this.staffPhotoLinks = this.staffPhotoLinks.bind(this)
@@ -43047,6 +44200,7 @@ export namespace tenancy {
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
+            this.verifyOrganizationHost = this.verifyOrganizationHost.bind(this)
             this.workflowRun = this.workflowRun.bind(this)
             this.workflowRuns = this.workflowRuns.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
@@ -43118,6 +44272,17 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/domains`, JSON.stringify(body), {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `POST /organizations/:id/hosts` — add an address (records to set up follow).
+         */
+        public async addOrganizationHost(id: string, params: {
+    host: string
+}): Promise<RealmHostWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/hosts`, JSON.stringify(params))
+            return await resp.json() as RealmHostWire
         }
 
         /**
@@ -44232,6 +45397,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /organizations/:id/sign-in` — address, sign-in profile and hosts (owners / admins).
+         */
+        public async getOrganizationSignIn(id: string): Promise<OrganizationSignInWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/sign-in`)
+            return await resp.json() as OrganizationSignInWire
+        }
+
+        /**
          * `GET /tenancy/readiness` — every setup step with its state, reason and deep link.
          */
         public async getReadiness(): Promise<ReadinessWire> {
@@ -44462,6 +45636,21 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/tenancy/domains/${encodeURIComponent(domainId)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: boolean
+}
+        }
+
+        /**
+         * `POST /organizations/:id/hosts/remove` — remove an address; its sessions end.
+         */
+        public async removeOrganizationHost(id: string, params: {
+    host: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/hosts/remove`, JSON.stringify(params))
             return await resp.json() as {
     removed: boolean
 }
@@ -44716,6 +45905,32 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /organizations/:id/sign-in` — policy and sign-in copy, optimistic on `revision`.
+         */
+        public async saveOrganizationSignIn(id: string, params: {
+    idempotencyKey: string
+    revision: number
+    policy: src.SignInPolicy
+    branding: SignInBranding
+}): Promise<OrganizationSignInWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                branding: params.branding,
+                policy:   params.policy,
+                revision: params.revision,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(id)}/sign-in`, JSON.stringify(body), {headers})
+            return await resp.json() as OrganizationSignInWire
+        }
+
+        /**
          * `PUT /policies/:kind/draft` — settings.tenant.edit. An empty text is a valid (empty) draft.
          */
         public async savePolicyDraft(kind: string, params: {
@@ -44940,6 +46155,28 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /organizations/:id/address` — the organization's `<slug>.<apex>`; null clears it.
+         */
+        public async setOrganizationAddress(id: string, params: {
+    idempotencyKey: string
+    slug: string | null
+}): Promise<OrganizationAddressWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                slug: params.slug,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(id)}/address`, JSON.stringify(body), {headers})
+            return await resp.json() as OrganizationAddressWire
+        }
+
+        /**
          * Change the levels the tenant uses. `dryRun` returns the preview; a commit applies it in one step.
          */
         public async setScopeLevels(params: SetScopeLevelsRequest): Promise<contracts.ScopeLevelsResultWire> {
@@ -45078,6 +46315,23 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/teams/season`, JSON.stringify(body), {headers})
             return await resp.json() as SetTeamsSeasonResult
+        }
+
+        /**
+         * `GET /public/sign-in/context?host=` — public on purpose: the sign-in page draws itself from it
+         * before anyone is signed in. Rate-limited per address. Every refusal is `unknown_host`.
+         */
+        public async signInContext(params: {
+    host: string
+}): Promise<SignInContextWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/public/sign-in/context`, undefined, {query})
+            return await resp.json() as SignInContextWire
         }
 
         /**
@@ -45625,6 +46879,17 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/domains/${encodeURIComponent(domainId)}/verify`, undefined, {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `POST /organizations/:id/hosts/verify` — check an address's records now.
+         */
+        public async verifyOrganizationHost(id: string, params: {
+    host: string
+}): Promise<RealmHostWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/hosts/verify`, JSON.stringify(params))
+            return await resp.json() as RealmHostWire
         }
 
         public async workflowRun(id: string, params: WorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
@@ -51205,6 +52470,38 @@ export namespace front_desk {
 }
 
 export namespace lib {
+    /**
+     * An Oversight official's principal: set only by the authHandler from `authority_members`.
+     */
+    export interface AuthorityPrincipal {
+        /**
+         * `aut_…`
+         */
+        authorityID: string
+
+        /**
+         * The Oversight contract's OfficialRole (`inspector`, `chairman` …).
+         */
+        role: string
+
+        /**
+         * May invite and manage the authority's officials and its sign-in settings.
+         */
+        admin: boolean
+
+        /**
+         * Sees the whole jurisdiction.
+         */
+        allReach: boolean
+
+        officeIDs: string[]
+        areaIDs: string[]
+        /**
+         * Sports in reach; null = every sport.
+         */
+        sports: string[] | null
+    }
+
     export interface MemberAvatar {
         style: string | null
         head: string | null
@@ -51586,6 +52883,19 @@ export namespace src {
          * A household single send: exactly these users (≤ 10), still consent-checked.
          */
         userIds?: string[]
+    }
+
+    /**
+     * An official's reach: all of the jurisdiction, or chosen offices / areas, and sports.
+     */
+    export interface AuthorityReach {
+        allReach: boolean
+        officeIds: string[]
+        areaIds: string[]
+        /**
+         * null = every sport.
+         */
+        sports: string[] | null
     }
 
     export interface BackgroundJob {
@@ -51981,6 +53291,13 @@ export namespace src {
         jobId: string
     }
 
+    export type RealmKind = "platform" | "academy" | "organization" | "authority" | "ops"
+
+    /**
+     * Which of an authority's addresses a host is (the Oversight contract's `HostSurface`).
+     */
+    export type RealmSurface = "console" | "officials" | "register" | "portal"
+
     export type RunStatus = "not_started" | "in_progress" | "complete"
 
     /**
@@ -51990,7 +53307,58 @@ export namespace src {
 
     export type SampleStatus = "none" | "loading" | "loaded" | "failed" | "removed"
 
+    export type SecondFactorRule = "off" | "staff" | "everyone"
+
     export type ShortLinkStatus = "active" | "expired" | "revoked"
+
+    /**
+     * Every way into a session. `sso` means the realm's own SAML or OIDC connection.
+     */
+    export type SignInMethod = "email_link" | "email_code" | "password" | "passkey" | "google" | "apple" | "uae_pass" | "sso"
+
+    export interface SignInPolicy {
+        methods: {
+            /**
+             * Methods offered on this realm's hosts.
+             */
+            allowed: SignInMethod[]
+
+            /**
+             * When set, a session for this realm must have been made with one of these (for example
+             * `["sso"]`); null = any allowed method. Always a subset of `allowed`.
+             */
+            required: SignInMethod[] | null
+        }
+        secondFactor: SecondFactorRule
+        session: {
+            idleMinutes: number
+            absoluteHours: number
+        }
+        stepUp: {
+            minutes: number
+            forRecords: boolean
+        }
+        invitations: {
+            /**
+             * Invitations go only to these email domains; null = any.
+             */
+            emailDomains: string[] | null
+
+            expiresDays: number
+            whoMayInvite: "admins" | "managers"
+        }
+        sso: {
+            /**
+             * Verified domains of this realm's connection must sign in through it.
+             */
+            required: boolean
+
+            /**
+             * Make an account at the first single sign-on (just in time).
+             */
+            jit: boolean
+        }
+    }
 
     export interface SiteAnnouncement {
         text: SiteText
@@ -52732,6 +54100,8 @@ export namespace src {
 
         content?: string
     }
+
+    export type VenueLiveStatus = "free" | "next" | "live" | "hired" | "clash" | "closed"
 }
 
 export namespace stories {

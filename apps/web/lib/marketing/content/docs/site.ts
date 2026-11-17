@@ -430,8 +430,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
         "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.",
       collected: "{child} is collected",
       residencyDiagram:
-        "Diagram: inside the EU hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.",
-      customersRegion: "Hosting region: EU (Ireland)",
+        "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.",
+      customersRegion: "Hosting region: UAE",
       noPersonalData: "No names, photos or medical notes",
       livePickup: "Live pickup",
       pickedUpBy: "By {by} at {time}",

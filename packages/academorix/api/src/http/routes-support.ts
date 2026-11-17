@@ -340,6 +340,20 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  inviteOperator: {
+    service: "support",
+    endpoint: "POST /support/operator/roster/invite",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.inviteOperator({
+          idempotencyKey: i.idempotencyKey,
+          email: i.email,
+          name: i.name,
+          capabilities: [...i.capabilities],
+          reason: i.reason,
+        }),
+      ),
+  },
   removeOperatorRoster: {
     service: "support",
     endpoint: "PUT /support/operator/roster/:userId/remove",

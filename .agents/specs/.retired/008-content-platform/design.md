@@ -54,7 +54,7 @@ one consumer.
   raises `UNKNOWN_SRC_LAYER` for any `src/` directory outside the four layers **only when all
   four are present** — so a fifth top-level directory for the contract suite is not available to
   a package that is otherwise layered, which is why the suite lives at
-  `src/application/conformance/` and is reached by an export subpath. (2) `.oxlintrc.json`'s
+  `src/application/conformance/` and is reached by an export subpath. (2) `.oxlintrc.jsonc`'s
   layer rules are keyed on the path globs `packages/*/*/src/<layer>/**` **independently of each
   other**, so a package that omits `presentation/` still gets core/application/infrastructure
   enforcement. (3) `pnpm verify` runs `validate`, `imports:check`, `ci:lint`, `scaffold:check`,
@@ -80,7 +80,7 @@ one consumer.
 - **No new runtime dependency is required, and that is a decision, not an omission.** Content
   Definition validation is hand-written against a closed Declared Field Type Set rather than
   delegated to a schema library, because a third-party validator's vocabulary would land in
-  `core` — the one layer `.oxlintrc.json` forbids runtime and persistence libraries in — and
+  `core` — the one layer `.oxlintrc.jsonc` forbids runtime and persistence libraries in — and
   because ADR-0035's deferral of the IR/registry/compiler machinery means nothing downstream
   consumes a JSON Schema projection yet. The only new third-party dependency in the whole design
   is the vendor's client library, declared by the adapter as an optional peer.
@@ -98,11 +98,11 @@ one consumer.
 
 | Standard                                                       | Governs here                                                                                          | Enforced by                                                                     |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `apps/docs/src/adr/0004-package-internal-structure.md`         | The four layers of `@figentra/content`; a port lives in `application/ports/`, never `infrastructure/` | `.oxlintrc.json` `no-restricted-imports`; `pnpm validate` (`UNKNOWN_SRC_LAYER`) |
+| `apps/docs/src/adr/0004-package-internal-structure.md`         | The four layers of `@figentra/content`; a port lives in `application/ports/`, never `infrastructure/` | `.oxlintrc.jsonc` `no-restricted-imports`; `pnpm validate` (`UNKNOWN_SRC_LAYER`) |
 | `apps/docs/src/adr/0036-package-shape-follows-archetype.md`    | `@figentra/content` is a **domain** package; the provider archetype's trigger has not fired           | Review (`apps/docs/src/standards/package-archetypes.mdx` is the reference)      |
 | `apps/docs/src/adr/0035-contract-packages.md`                  | Why no `@figentra/content-contracts` is created, and why no registry/IR/compiler appears here         | Review                                                                          |
 | `apps/docs/src/adr/0031-service-package-pairing.md`            | Capability in the package; no `services/figentra/content` in this spec                                | Review                                                                          |
-| `apps/docs/src/adr/0016-ports-and-adapters.md`, `0025` P5      | The Content Provider Port and all five supporting ports are owned by `application/ports/`             | `.oxlintrc.json` layer rules                                                    |
+| `apps/docs/src/adr/0016-ports-and-adapters.md`, `0025` P5      | The Content Provider Port and all five supporting ports are owned by `application/ports/`             | `.oxlintrc.jsonc` layer rules                                                    |
 | `apps/docs/src/adr/0027-commands-queries-events.md`            | `core/events/` holds the Content Change Event; commands and queries sit in `application/`             | Review                                                                          |
 | `apps/docs/src/adr/0009-container-definition-api.md`           | `define*` factories; the vendor named in exactly one file; structural half serializable               | Review + `pnpm validate` (Content Boundary Check, new)                          |
 | `apps/docs/src/adr/0010-file-naming-and-export-discipline.md`  | One export per file, Kind Suffix filenames, explicit barrels, no `export *`                           | Review — **the ADR states its check does not exist yet**                        |
@@ -265,7 +265,7 @@ sequenceDiagram
   provider subpath import may appear together. Until that service exists, the only such place is
   the contract-test file under `tests/contract/`.
 
-The first three bullets are enforced by `.oxlintrc.json`'s `no-restricted-imports` overrides,
+The first three bullets are enforced by `.oxlintrc.jsonc`'s `no-restricted-imports` overrides,
 which key on `packages/*/*/src/<layer>/**` independently, so they apply to this package the day
 its directories exist. The fourth is enforced by the existing `packages/**` override. The fifth
 is the Content Boundary Check, which this design adds.
@@ -478,7 +478,7 @@ packages/figentra/content/
 surfaces are listed out of scope in `requirements.md`), and ADR-0004 makes an unused directory a
 finding. The consequence is named rather than hidden: `checkSourceLayout` treats a package as
 layered only when **all four** layers exist, so `UNKNOWN_SRC_LAYER` stays silent for this package
-until a surface lands, while every `.oxlintrc.json` layer rule still applies because those are
+until a surface lands, while every `.oxlintrc.jsonc` layer rule still applies because those are
 keyed per-layer. Open Question 9 names the check that would close the gap.
 
 ### 2. Content Definition API

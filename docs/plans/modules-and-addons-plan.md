@@ -154,7 +154,7 @@ What the repo already uses, and what each can and cannot do:
 
 | Tool | Level | Fit |
 | --- | --- | --- |
-| `turbo boundaries` (`turbo.json` tags `app`, `lib`, `service`) | workspace package | Good for package-to-package rules. Blind inside `services/`, which is one workspace, and blind to subpaths (`.` against `./node`). Its current result is unverified: it is not run in CI, and the `lib` rule's `dependents.allow` lists `app` and `lib` but not `service` (to confirm) |
+| `turbo boundaries` (`turbo.jsonc` tags `app`, `lib`, `service`) | workspace package | Good for package-to-package rules. Blind inside `services/`, which is one workspace, and blind to subpaths (`.` against `./node`). Its current result is unverified: it is not run in CI, and the `lib` rule's `dependents.allow` lists `app` and `lib` but not `service` (to confirm) |
 | `tools/scripts/check-package-shape.mjs` | file imports, by regex over sources | Already has report-only rule ids (`REPORT_ONLY`), `--strict` and `--json`, and already reports one boundary (the figentra family never imports the academorix family) |
 | oxlint `no-restricted-imports`, `import/no-cycle` | file | Good for in-editor feedback on fixed patterns; cannot express "core" against "add-on" without a list |
 
@@ -174,7 +174,7 @@ tags as a second, coarser net.
      `events.ts` (the existing rule in `docs/standards/backend-events.md`).
 2. **Report-only first**: exit code 0, a findings table on the pull request and `--json` for a count over
    time. A root script `pnpm boundaries:check` when it is installed; it would run next to `structure:check`.
-3. Turbo tags `core`, `module` and `addon` added to the new packages' `turbo.json`, with `addon` denied as a
+3. Turbo tags `core`, `module` and `addon` added to the new packages' `turbo.jsonc`, with `addon` denied as a
    dependency of `core` and `module`. This catches a `package.json` dependency in the wrong direction before
    any import exists.
 4. **Stage 5 switch**: move the rule ids out of the report-only set one at a time, starting with

@@ -410,7 +410,7 @@ test("verify narrows to turbo --affected only inside the workspace trees, never 
     "package.json",
     "pnpm-workspace.yaml",
     ".npmrc",
-    "turbo.json",
+    "turbo.jsonc",
     "ci/scripts/check-rtl.mjs",
     "docs/domain-connect/academorix.com.custom-domain.json",
   ])

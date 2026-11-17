@@ -166,7 +166,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | One field look: 1 px edge, field fill, 4 px corners, 2 px focus ring; no raw `<input>` | [One field look](#one-field-look) |
 | MUST | A visible label above every field; the placeholder is never the label; the hint under the field | [5g.6](#5g6-forms) |
-| MUST | Required fields pass `isRequired`; SHOULD mark "optional" where most fields are required | [5g.6](#5g6-forms) |
+| MUST | Required fields pass `isRequired` and carry no mark (no asterisk); an optional field says "(optional)" after its label | [5g.6](#5g6-forms) |
 | MUST | Validate on blur and on Continue or Save, never on the first keystroke; re-check while fixing | [5g.6](#5g6-forms) |
 | MUST | Errors under the field with icon and words, saying how to fix; form errors in a `Notice` under the header; focus the first field; never clear input | [5g.6](#5g6-forms) |
 | MUST | Saving by kind: Your settings as you go with Undo; Academy settings on Save; editors autosave; drafts; plain forms on the primary | [5g.6](#5g6-forms) |
@@ -409,7 +409,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 - **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
   is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
   AA-gated), `text-link` for links and `text-warning-text` for amber text. Fields carry a 1px edge in both modes
-  (`apps/console/src/styles.css`, gated by `dark-field-borders.test.mjs`). The `status-contrast` test gates every pair.
+  (`packages/figentra/theming/css/roles.css`, gated by the theming package's `field-contrast.test.ts`). The `status-contrast` test gates every pair.
 - **Navigation.** Pressing a group in the sidebar only opens or closes it (accordion, one open); only a page navigates.
   The collapsed rail opens a flyout of links. Language is shown in its own script, never as a flag (a flag is a country).
 - **Brand identity.** Volt accent on Paper (light) / Night (dark), Graphite/Chalk text, Amber for signal.
@@ -857,6 +857,10 @@ Rules for every case:
 - 4 px gaps between options (5e "Stacked items never touch").
 - Options carry an icon only when every option has one of the same kind. A language is shown in its own script with
   no flag or icon; currencies may show their code and the country's flag.
+- A language that is Beta (every one but English and Arabic, until a native reader has read it) wears a "Beta"
+  chip after its name with the line "Translated, being read by native speakers": a tooltip with a pointer, a
+  second line under the name on a phone, and the same words for a screen reader. Oversight offers its fifteen
+  languages through one component (`apps/oversight/src/components/language-picker.tsx`).
 - An empty search shows "No matches" with the typed text. A long list is virtualised.
 - The search input is 16 px on narrow screens so the page never zooms, and the popover stays above the on-screen
   keyboard. Search is case and diacritic insensitive, Arabic and Russian included.
@@ -1692,6 +1696,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | `data` | tabular figures | numbers and money in tables, KPIs, timers |
 | `mono` | Geist Mono | codes, references, key caps |
 | `title-ar`, `display-ar`, `display-xl-ar`, `body-ar` 17 on 1.8, `small-ar` | Changa, Tajawal | Arabic: upright, never italic, never capitals |
+| the same roles in the other scripts (Oversight, `src/styles-languages.css`) | Urdu Noto Sans Arabic, Persian Vazirmatn, Hindi / Bengali / Malayalam / Chinese Noto Sans families, Russian Roboto and Roboto Condensed | upright, weight 800 (Chinese 900), never capitals or italic, no tracking; body 17 on 1.8 for Devanagari, Bengali, Malayalam and the Arabic-script languages, Chinese 16 on 1.7; faces self-hosted and loaded only when a glyph of the script is shown |
 
 - **MUST** Italic condensed capitals only name a place: the page title, a dialog title, a stage heading, the
   caption of a big number. Never a sentence, a button, a table cell or a label in a form.
@@ -1940,9 +1945,12 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
 - **Labels and hints.** **MUST** Every field has a visible label above it, linked to the field; a placeholder is
   never the label. The hint sits under the field (6 px). Units go inside the control ("Lock the desk after" with
   "2 min").
-- **Required and optional.** **MUST** A required field passes `isRequired` (the label draws the mark and the field
-  gets `aria-required`). **SHOULD** On a form where most fields are required, an optional field adds the word
-  "optional" after its label instead (public forms do this) (owner decision 14 Nov, on recommendation).
+- **Required and optional.** **MUST** A required field passes `isRequired` (the field gets `aria-required`) and its
+  label carries **no mark**: no red asterisk anywhere. **MUST** An optional field says "(optional)" after its label,
+  on every form, sheet, drawer and dialog (design lane, 16 Nov, replacing the 14 Nov "SHOULD"). Oversight does it in
+  one place (`components/field-label.tsx`: `FieldLabel` / `OptionalMark`; the shared Picker, DayField, ClockField,
+  CountedText and ChoiceCards take `isOptional` or `isRequired` and write it themselves; `styles.css` takes HeroUI's
+  asterisk off). A hint never repeats the word ("Optional.").
 - **Validation timing.** **MUST** A field is checked when it loses focus and the whole step when the person presses
   Continue or Save, never on the first keystroke. Once a field shows an error it re-checks as the person types and
   clears as soon as it is right.
@@ -2217,6 +2225,26 @@ The PII table in AGENTS.md decides who sees what; the interface shows it.
 - **MUST** Staff show their approved official photo; families and athletes keep drawn avatars (5f).
 - **MUST** Replays and analytics are masked and off on medical and safeguarding routes.
 
+## 5h. Oversight (`apps/oversight`)
+
+The authorities' command centre is a sibling of the console and the ops console: the same stack,
+tokens and components. What is its own:
+
+- **A person is shown with the shared avatar** (`PersonAvatar`): their approved portrait where one exists,
+  otherwise their drawn character from a stable seed. Never initials, never a grey circle. Initials are only
+  for a tile that is not one person: an office, a household, an academy or an authority without a crest. A
+  child never appears by name or picture; a named record shows only inside an approved request view.
+- **An authority's brand is one colour and a heading face**, turned into tokens by the theming
+  package. Status chips, the privacy marks ("Fewer than N", "Hidden", "Too few to show a rate"),
+  the focus ring, map data colours and the Assistant's mark keep the Academorix colours in every brand.
+  A data mark (bar, ring, line, chart series, progress) inside a white-labelled authority takes the authority's
+  colour or its band's status colour, never the Academorix lime (design lane, 16 Nov).
+- **Wall mode** (the command centre on a large screen): the same KPI, notice and list parts at a
+  larger size, nothing under 18px, no control that needs a pointer besides the way back.
+- **Words of a jurisdiction** (licence, inspection, case, warning, the band words, area and office
+  names) come from the authority's profile, never from a screen or the catalogue
+  (`apps/oversight/AGENTS.md`).
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
@@ -2251,7 +2279,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   icons; web, console and every package), `ci/scripts/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
   allow-list), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
-- Tests: `status-contrast` (every colour pair, both themes, academies), `dark-field-borders` (field edges), the
+- Tests: `status-contrast` (every colour pair, both themes, academies), `field-contrast` (field edges, in the theming package), the
   density token test, the axe `a11y` and `a11y-rtl` Playwright projects, the RTL e2e specs at 1440 and 375.
 - Budgets: the console bundle budget on every build and the landing Lighthouse budgets (5g.13).
 - Checklists in the PR body: `docs/standards/console-pr-checklist.md` (console), `docs/standards/staff-mode-pr-checklist.md`

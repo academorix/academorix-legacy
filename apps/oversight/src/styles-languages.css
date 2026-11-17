@@ -1,0 +1,174 @@
+/*
+ * Type for each language (owner, 16 Nov: the fifteen languages; LANGUAGES-15.md "Type for each
+ * script"). Faces are declared in public/fonts/kit-scripts.css (self-hosted, loaded only when a glyph
+ * of the script is shown); this file picks them by the page's `lang` (lib/i18n.tsx keeps `lang` and
+ * `dir` on <html>). Latin languages (en, fil, fr, es, pt-BR, de, tr) keep Barlow and Barlow Condensed.
+ *
+ *   - Latin letters, digits and punctuation stay Barlow in every language (digits are Latin
+ *     everywhere); the script's own face is the fall-back for the script's letters.
+ *   - Display and titles of a non-Latin script are upright, weight 800 (Chinese 900), never capitals,
+ *     never slanted, with no tracking; the lime marker keeps its lean, the word on it does not.
+ *   - A taller body line for Devanagari, Bengali, Malayalam and the Arabic-script languages: 17 px on
+ *     1.8, the brand's `-ar` tokens; Chinese reads at 16 px on 1.7.
+ *
+ * The authority's heading face is set inline on <html> (lib/brand.tsx), so a script's display stack
+ * is `!important` here: for these languages the script's face is the heading face.
+ */
+
+:root:lang(ur) {
+  --font-sans: "Barlow", "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Barlow", "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Noto Sans Arabic", "Barlow", ui-sans-serif, sans-serif !important;
+}
+:root:lang(fa) {
+  --font-sans: "Barlow", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Barlow", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Vazirmatn", "Barlow", ui-sans-serif, sans-serif !important;
+}
+:root:lang(hi) {
+  --font-sans: "Barlow", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Barlow", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Noto Sans Devanagari", "Barlow", ui-sans-serif, sans-serif !important;
+}
+:root:lang(bn) {
+  --font-sans: "Barlow", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Barlow", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Noto Sans Bengali", "Barlow", ui-sans-serif, sans-serif !important;
+}
+:root:lang(ml) {
+  --font-sans: "Barlow", "Noto Sans Malayalam", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Barlow", "Noto Sans Malayalam", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Noto Sans Malayalam", "Barlow", ui-sans-serif, sans-serif !important;
+}
+:root:lang(zh) {
+  --font-sans:
+    "Barlow", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse:
+    "Barlow", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow", ui-sans-serif,
+    sans-serif !important;
+}
+:root:lang(ru) {
+  --font-sans: "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Geist", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Roboto Condensed", "Barlow", ui-sans-serif, sans-serif !important;
+}
+
+/* A taller body line: the brand's Arabic tokens (--body-ar, --small-ar …) for every language whose
+   script needs the room. The tokens keep each role's own face. */
+:root:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml)) {
+  --body: 400 17px/1.8 var(--font-sans);
+  --body-lg: 400 19px/1.8 var(--font-sans);
+  --small: 400 15px/1.7 var(--font-sans);
+  --data: 600 15px/1.7 var(--font-sans);
+  --label: 500 13px/1.5 var(--font-sans);
+  --caption: 500 13px/1.6 var(--font-endorse);
+  --h2: 700 21px/1.5 var(--font-sans);
+  --h3: 700 17px/1.6 var(--font-sans);
+}
+:root:lang(zh) {
+  --body: 400 16px/1.7 var(--font-sans);
+  --body-lg: 400 18px/1.7 var(--font-sans);
+  --small: 400 14px/1.7 var(--font-sans);
+  --data: 600 14px/1.7 var(--font-sans);
+  --label: 600 12px/1.6 var(--font-sans);
+  --caption: 500 12px/1.6 var(--font-endorse);
+  --h2: 700 20px/1.5 var(--font-sans);
+  --h3: 700 16px/1.6 var(--font-sans);
+}
+
+/* Display, titles and figures of a non-Latin script: upright, 800 (Chinese 900), never capitals, no
+   tracking, a taller line. Unlayered, so these win over the utilities of styles.css. */
+:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh), :lang(ru))
+  :is(
+    .type-display-xl,
+    .type-display,
+    .type-title,
+    .type-label,
+    .type-figure,
+    .type-page-title,
+    .type-section-title,
+    .kpi__value,
+    [data-slot="kpi-value"],
+    .uppercase,
+    [class*="tracking-"]
+  ),
+:is(
+  .type-display-xl,
+  .type-display,
+  .type-title,
+  .type-label,
+  .type-figure,
+  .type-page-title,
+  .type-section-title,
+  .kpi__value,
+  [data-slot="kpi-value"]
+):is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh), :lang(ru)) {
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+:is(:lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(ru))
+  :is(
+    .type-display-xl,
+    .type-display,
+    .type-title,
+    .type-figure,
+    .type-page-title,
+    .type-section-title,
+    .kpi__value,
+    [data-slot="kpi-value"]
+  ),
+:is(
+  .type-display-xl,
+  .type-display,
+  .type-title,
+  .type-figure,
+  .type-page-title,
+  .type-section-title,
+  .kpi__value,
+  [data-slot="kpi-value"]
+):is(:lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(ru)) {
+  font-weight: 800;
+}
+:is(:lang(zh))
+  :is(
+    .type-display-xl,
+    .type-display,
+    .type-title,
+    .type-figure,
+    .type-page-title,
+    .type-section-title,
+    .kpi__value,
+    [data-slot="kpi-value"]
+  ),
+:is(
+  .type-display-xl,
+  .type-display,
+  .type-title,
+  .type-figure,
+  .type-page-title,
+  .type-section-title,
+  .kpi__value,
+  [data-slot="kpi-value"]
+):lang(zh) {
+  font-weight: 900;
+}
+:is(:lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh))
+  :is(.type-display-xl, .type-display, .type-title, .type-page-title, .type-section-title),
+:is(.type-display-xl, .type-display, .type-title, .type-page-title, .type-section-title):is(
+  :lang(ur),
+  :lang(fa),
+  :lang(hi),
+  :lang(bn),
+  :lang(ml),
+  :lang(zh)
+) {
+  line-height: 1.3;
+}

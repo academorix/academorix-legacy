@@ -1,18 +1,18 @@
-# turbo.json Configuration Overview
+# turbo.jsonc Configuration Overview
 
 Configuration reference for Turborepo. Full docs: https://turborepo.dev/docs/reference/configuration
 
 ## File Location
 
-Root `turbo.json` lives at repo root, sibling to root `package.json`:
+Root `turbo.jsonc` lives at repo root, sibling to root `package.json`:
 
 ```
 my-monorepo/
-├── turbo.json        # Root configuration
+├── turbo.jsonc        # Root configuration
 ├── package.json
 └── packages/
     └── web/
-        ├── turbo.json  # Package Configuration (optional)
+        ├── turbo.jsonc  # Package Configuration (optional)
         └── package.json
 ```
 
@@ -129,10 +129,10 @@ See the [global options reference](./global-options.md) for the full rename mapp
 
 ## Package Configurations
 
-Use `turbo.json` in individual packages to override root settings:
+Use `turbo.jsonc` in individual packages to override root settings:
 
 ```json
-// packages/web/turbo.json
+// packages/web/turbo.jsonc
 {
   "extends": ["//"],
   "tasks": {
@@ -157,7 +157,7 @@ The `"extends": ["//"]` is required - it references the root configuration.
 You can extend from config packages instead of just root:
 
 ```json
-// packages/web/turbo.json
+// packages/web/turbo.jsonc
 {
   "extends": ["//", "@repo/turbo-config"]
 }
@@ -168,7 +168,7 @@ You can extend from config packages instead of just root:
 By default, array fields in Package Configurations **replace** root values. Use `$TURBO_EXTENDS$` to **append** instead:
 
 ```json
-// Root turbo.json
+// Root turbo.jsonc
 {
   "tasks": {
     "build": {
@@ -179,7 +179,7 @@ By default, array fields in Package Configurations **replace** root values. Use 
 ```
 
 ```json
-// packages/web/turbo.json
+// packages/web/turbo.jsonc
 {
   "extends": ["//"],
   "tasks": {
@@ -212,7 +212,7 @@ Without `$TURBO_EXTENDS$`, outputs would only be `[".next/**", "!.next/cache/**"
 Use `extends: false` to exclude a task from a package:
 
 ```json
-// packages/ui/turbo.json
+// packages/ui/turbo.jsonc
 {
   "extends": ["//"],
   "tasks": {

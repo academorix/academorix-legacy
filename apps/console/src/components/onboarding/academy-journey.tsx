@@ -45,10 +45,8 @@ import {
   brandPalette,
   EMPTY_TENANT_THEME,
   PALETTE_STEPS,
-  RADIUS_STEP_IDS,
   readTenantTheme,
   validateTenantTheme,
-  type RadiusStep,
   type TenantThemeInput,
 } from "@academorix/theming";
 import { Check, CircleCheckFill, ShieldCheck, TriangleExclamation } from "@gravity-ui/icons";
@@ -986,7 +984,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
         </section>
       ) : null}
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5">
         <EnumCombobox
           description={t("console.onb.branding.fontHint")}
           label={t("theming.branding.font")}
@@ -997,19 +995,6 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           value={base.fontId ?? ""}
           onChange={(id) => edit({ fontId: id || null })}
         />
-        <div className="space-y-2">
-          <p className="type-small font-medium">{t("theming.branding.radius")}</p>
-          <ViewSegment<RadiusStep>
-            ariaLabel={t("theming.branding.radius")}
-            options={RADIUS_STEP_IDS.map((r) => ({
-              id: r,
-              label: t(`theming.branding.radius.${r}`),
-            }))}
-            size="sm"
-            value={base.radius}
-            onChange={(radius) => edit({ radius })}
-          />
-        </div>
       </div>
 
       <BrandLogoSlots

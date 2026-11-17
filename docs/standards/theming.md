@@ -52,7 +52,7 @@ a docs page: between 3.0.4 and 3.2.6 the calculated variables changed name (`--c
 | Brand | `packages/academorix/brand/tokens.css` (generated from the Brand Definition) | brand scales (volt, amber, ink, programme), type, motion, **and every HeroUI role** |
 | Theme | `packages/figentra/theming/css/theme.css` and `css/native.css`, generated from `src/core/semantic.ts` | every HeroUI role again, for web and mobile. It is imported after the brand file, so it wins |
 | App | `apps/console/src/styles.css` and the others | fonts, the field edge, density, its own variables, and about 52 rules on HeroUI and Pro parts (13 with `!important`). Ops has none of them. Mobile has 4 |
-| Run time | `applyTheme` in `packages/figentra/theming/src/web/apply.ts` | for a branded academy, writes 51 colour variables, `--radius`, `--field-radius` and four font variables inline on `<html>`. Inline beats every stylesheet |
+| Run time | `applyTheme` in `packages/figentra/theming/src/web/apply.ts` | for a branded academy, writes 50 colour variables (every token but `field-background`, which `roles.css` sets as `var(--surface)`) and four font variables inline on `<html>`. Since R1-01 it never writes `--radius`, `--field-radius` or the field fill; it still removes them if an older session left them. Inline beats every stylesheet |
 
 The theme layer is already built the HeroUI way: its token names are HeroUI's, it sets the source variables
 and the hover and soft forms it needs for both themes, web and mobile are generated from one definition, and
@@ -79,6 +79,8 @@ tests hold them equal. What is not right:
    stylesheet owns nothing that changes the look.
 2. **An app imports one file from us**, after HeroUI and Pro. That file may be built from several
    (primitives, roles, the Tailwind mapping, the component layer). The split is ours; the entry is one.
+   Until R1-38 makes it one entry, the console and Ops import two files, in this order: `theme.css`, then
+   `roles.css`. The landing and the mobile app import `theme.css` or `native.css` only.
 3. **Set source variables only.** Never a Tailwind token (`--color-*`, `--radius-xs` to `--radius-4xl`).
 4. **Never one calculated variable alone.** If we fix a soft fill, we set its family in both themes: soft,
    soft hover and soft foreground.
@@ -89,7 +91,8 @@ tests hold them equal. What is not right:
    order, not the specificity.
 7. **One instance** uses the component's props. `className` is for layout.
 8. **The run time writes source variables only**, and never one the component layer owns (radius, the field
-   edge, fonts chosen by script).
+   edge, fonts chosen by script). The edge colours stay written by the run time; the field fill does not
+   (`roles.css` makes it the card's own colour, `var(--surface)`, so it follows an academy's own surface).
 9. **Web and mobile declare the same names in every theme.** Mobile gets a written value for each calculated
    colour.
 10. **A new variable follows section 4.** It is never born in an app.
@@ -131,7 +134,8 @@ the component's class.
 ## 6. Gates
 
 Existing: `semantic.drift.test.ts` (web equals mobile, generated files equal the definition),
-`status-contrast.test.ts`, `dark-field-borders.test.mjs`, `density-tokens.test.mjs`,
+`status-contrast.test.ts`, `field-contrast.test.ts` (in the theming package; it replaced `dark-field-borders.test.mjs`),
+`radius-role-map.test.ts`, `roles-probe.test.ts`, `density-tokens.test.mjs`,
 `typography-ratchet.test.mjs`, `check-platform.mjs`, `check-cursors.mjs`.
 
 To add:

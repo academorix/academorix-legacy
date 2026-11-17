@@ -143,7 +143,7 @@ Don't use relative paths like `../` to reference files outside the package. Use 
 When you need to create a task (build, lint, test, typecheck, etc.), default to package tasks:
 
 1. Add the script to **each relevant package's** `package.json`
-2. Register the task in root `turbo.json`
+2. Register the task in root `turbo.jsonc`
 3. Root `package.json` only contains `turbo run <task>`
 
 ```json
@@ -170,7 +170,7 @@ When you need to create a task (build, lint, test, typecheck, etc.), default to 
 // Root package.json - ONLY delegates
 { "scripts": { "build": "turbo run build", "lint": "turbo run lint", "test": "turbo run test" } }
 
-// turbo.json - register tasks
+// turbo.jsonc - register tasks
 {
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
@@ -278,7 +278,7 @@ The `^` means "in dependency packages", not "in this package".
 ## Package Config Missing extends
 
 ```json
-// WRONG - packages/web/turbo.json
+// WRONG - packages/web/turbo.jsonc
 {
   "tasks": {
     "build": { "outputs": [".next/**"] }

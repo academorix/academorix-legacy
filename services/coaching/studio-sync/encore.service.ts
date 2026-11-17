@@ -6,6 +6,7 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * studio-sync — Live Boards (spec 047 Phase 2): Coach Studio boards edited together as a Yjs
@@ -15,5 +16,11 @@ import {
  * studio's internal endpoints. Online-only document collaboration — not an offline sync engine.
  */
 export default new Service("studio-sync", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, humanOnly, suspendedGuard],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    suspendedGuard,
+  ],
 });

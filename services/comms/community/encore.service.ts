@@ -4,6 +4,7 @@ import { impersonationGuard } from "../../lib/impersonation";
 import { retryAfterHeader } from "../../lib/rate-limit";
 import { humanOnly, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * community (spec 055) — the academy's members-only space: a feed (posts, status posts, shares
@@ -15,5 +16,11 @@ import { supportRecorder } from "./support-recorder";
  * on for the academy (off by default in staging and production); rules live in `@academorix/domain` (`community/`).
  */
 export default new Service("community", {
-  middlewares: [retryAfterHeader, humanOnly, readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    principalGuard,
+    retryAfterHeader,
+    humanOnly,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

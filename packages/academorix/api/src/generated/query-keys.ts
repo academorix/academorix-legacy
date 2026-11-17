@@ -1176,6 +1176,48 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  policies: {
+    /** `GET /policies` (tenancy.policies) */
+    policies: {
+      resource: "policies",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /policies/:kind/versions` (tenancy.policyVersions) */
+    policyVersions: {
+      resource: "policies",
+      op: "get",
+      method: "GET",
+      params: ["kind"],
+    },
+    /** `POST /policies/:kind/publish` (tenancy.publishPolicy) */
+    publishPolicy: {
+      resource: "policies",
+      op: "action",
+      method: "POST",
+      params: ["kind"],
+      invalidates: ["policies", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /policies/:kind/draft` (tenancy.savePolicyDraft) */
+    savePolicyDraft: {
+      resource: "policies",
+      op: "action",
+      method: "PUT",
+      params: ["kind", "body"],
+      invalidates: ["policies", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /policies/:kind/starter` (tenancy.startPolicyFromStarter) */
+    startPolicyFromStarter: {
+      resource: "policies",
+      op: "action",
+      method: "POST",
+      params: ["kind"],
+      invalidates: ["policies", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   privateSessions: {
     /** `PUT /private-sessions/bookings/:id/accept` (scheduling.acceptPrivateSession) */
     acceptPrivateSession: {
@@ -2558,6 +2600,10 @@ export const endpointKeys = {
     playerCardExtras: (athleteId: unknown) => endpointKey(endpointSpecs.playerCard.playerCardExtras, { athleteId }),
     playerCardSettings: () => endpointKey(endpointSpecs.playerCard.playerCardSettings),
   },
+  policies: {
+    policies: () => endpointKey(endpointSpecs.policies.policies),
+    policyVersions: (kind: unknown) => endpointKey(endpointSpecs.policies.policyVersions, { kind }),
+  },
   privateSessions: {
     availabilityExceptions: (params: object = {}) => endpointKey(endpointSpecs.privateSessions.availabilityExceptions, params),
     privateSessions: () => endpointKey(endpointSpecs.privateSessions.privateSessions),
@@ -2673,6 +2719,7 @@ export const resourceRoots = {
   opsTrail: ["opsTrail"],
   personLinks: ["personLinks"],
   playerCard: ["playerCard"],
+  policies: ["policies"],
   privateSessions: ["privateSessions"],
   regions: ["regions"],
   registers: ["registers"],

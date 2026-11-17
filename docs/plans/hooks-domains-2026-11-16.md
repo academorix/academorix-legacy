@@ -6,7 +6,7 @@ domain below is agreed with them first, then moved in its own pull request. Two 
 
 ## Converted so far
 
-On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2) the first two domains moved. The proof for both:
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4) four domains moved. The proof for each:
 `pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
 and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
 names as seen through `src/react/index.tsx`, identical before and after.
@@ -25,8 +25,25 @@ names as seen through `src/react/index.tsx`, identical before and after.
 - The action catalogue (`docs/api/actions.json`) was not regenerated: its generator refuses to write while five rows
   have an unread handler file (the encore-gen conversions moved them). The hooks generator falls back to the registry
   for a row without a resource, so `gen:hooks:check` is unaffected. Regenerate the catalogue after the inventory.
-- Next in order: B3 (files and avatars; avatars is a composition, so it goes to `custom/`), then B4 (policies:
-  `discardPolicyDraft` has no idempotency key, so keep it hand-written until the service adds one).
+- B3 Files and avatars (`files.tsx`, `avatars.tsx`), F15b: nothing to generate, both files moved unchanged to
+  `src/react/custom/` (import paths only) and the hand files are `export * from "./custom/..."`.
+  `useAvatarSeason` composes the effective settings and the tenant context with the season rules.
+  `useFileUpload` (the signed-URL upload flow) and `useLogoUrl` are compositions. The two URL reads,
+  `useFileDownloadUrl(fileId, variant?)` and `useEntityDocumentUrl(entityId, fileId)`, take positional arguments
+  that a generated hook (one params object) cannot keep, and `filesKeys` is a public key helper with its own
+  shape, so they stay hand-written too. `files.downloadUrl` and `tenancy.entityDocumentUrl` are not in the registry.
+- B4 Policies (`policies.tsx`), F15b: `usePolicies(enabled = true)`, `usePolicyVersions(kind, enabled = true)`,
+  `useSavePolicyDraft`, `useStartPolicyFromStarter` and `usePublishPolicy` are generated. The registry gained
+  `tenancy.policies`, `tenancy.policyVersions`, `tenancy.savePolicyDraft`, `tenancy.startPolicyFromStarter` and
+  `tenancy.publishPolicy` (resource `policies`, the writes invalidate `policies`), `hooks.config.json` gained the
+  `policies` domain (names kept; `legacyInvalidates` `admin` and `audit`, as the old `usePageWrite` did), and the hand
+  file re-exports `generated/hooks/policies.ts` (the writes under their old names, as `useSaveScopeNode` does).
+  `useDiscardPolicyDraft` stays hand-written (`DELETE /policies/:kind/draft` has no idempotency key; the registry
+  rejects such a write). Proof: the three write hooks return a type strictly identical to the old one (a
+  type-identity check; the printed form differs only in the spelling of the `WithoutKey` alias). Two keys changed:
+  the list is `["policies", "list", {}]` and the versions read `["policies", "get", { kind }]`; both still start with
+  `["policies"]`, the only root anything refreshes (`useDiscardPolicyDraft` included).
+- Next in order: B5 (video analysis: skills, trial video, video), then B6 (stories and wearables).
 
 ## Where we are
 

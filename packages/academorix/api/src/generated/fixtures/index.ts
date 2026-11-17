@@ -20,6 +20,7 @@ export * from "./ocr";
 export * from "./ops-console";
 export * from "./person-links";
 export * from "./player-card";
+export * from "./policies";
 export * from "./private-sessions";
 export * from "./regions";
 export * from "./registers";

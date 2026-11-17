@@ -146,6 +146,20 @@
         }
       }
     },
+    "policies": {
+      "resources": ["policies"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "tenancy.policies": { "hooks": [{ "name": "usePolicies", "gate": true }] },
+        "tenancy.policyVersions": {
+          "op": "get",
+          "hooks": [{ "name": "usePolicyVersions", "gate": true }]
+        },
+        "tenancy.savePolicyDraft": { "hooks": [{}] },
+        "tenancy.startPolicyFromStarter": { "hooks": [{}] },
+        "tenancy.publishPolicy": { "hooks": [{}] }
+      }
+    },
     "regions": {
       "resources": ["regions"],
       "legacyInvalidates": ["tenancy", "admin", "audit"],

@@ -1325,6 +1325,29 @@
     "invalidates": ["regions"],
     "idempotent": true
   },
+  "tenancy.policies": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/policies",
+    "resource": "policies"
+  },
+  "tenancy.policyVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/policies/:kind/versions",
+    "resource": "policies"
+  },
+  "tenancy.publishPolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/policies/:kind/publish",
+    "resource": "policies",
+    "invalidates": ["policies"],
+    "idempotent": true
+  },
   "tenancy.saveBillingRegion": {
     "expose": true,
     "auth": true,
@@ -1332,6 +1355,15 @@
     "path": "/tenancy/billing-regions",
     "resource": "regions",
     "invalidates": ["regions"],
+    "idempotent": true
+  },
+  "tenancy.savePolicyDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/policies/:kind/draft",
+    "resource": "policies",
+    "invalidates": ["policies"],
     "idempotent": true
   },
   "tenancy.saveScopeNode": {
@@ -1350,6 +1382,15 @@
     "path": "/tenancy/scope-levels",
     "resource": "tenancy",
     "invalidates": ["tenancy"],
+    "idempotent": true
+  },
+  "tenancy.startPolicyFromStarter": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/policies/:kind/starter",
+    "resource": "policies",
+    "invalidates": ["policies"],
     "idempotent": true
   },
   "tenancy.updateRegion": {

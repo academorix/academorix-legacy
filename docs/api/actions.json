@@ -18,7 +18,7 @@
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
   "withRisk": 597,
-  "withResource": 245,
+  "withResource": 250,
   "withApp": 19,
   "live": 234,
   "sensitive": 70,
@@ -75315,7 +75315,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "policies",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -75359,7 +75359,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "policies",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -75535,8 +75535,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "policies",
+   "invalidates": [
+    "policies"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -77023,8 +77025,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "policies",
+   "invalidates": [
+    "policies"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -78970,8 +78974,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "policies",
+   "invalidates": [
+    "policies"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

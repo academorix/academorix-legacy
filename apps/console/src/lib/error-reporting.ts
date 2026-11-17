@@ -30,7 +30,7 @@ export const NO_DATA_COLLECTION = {
   httpHeaders: false,
   httpBodies: [],
   urlQueryParams: false,
-} as const;
+};
 
 /** Drop everything that can identify a person from an event. Exported for the unit test. */
 export function scrubEvent<T extends ErrorEvent>(event: T): T {

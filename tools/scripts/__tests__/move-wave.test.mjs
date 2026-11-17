@@ -5,7 +5,10 @@
 // Governing contract: encore-gen's rule that a moved service leaves the typed client byte-identical
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { renamedTypes, typeKeys, wrap } from "../move-wave.mjs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { declaringFiles, renamedTypes, typeKeys, wrap } from "../move-wave.mjs";
 
 const BEFORE = `export namespace structure {
     export interface OrganizationWire {
@@ -69,4 +72,30 @@ test("a long message line is wrapped at word boundaries and a short one is left 
   const lines = wrap("one two three four five six seven eight nine ten", 15);
   assert.ok(lines.every((l) => l.length <= 15));
   assert.equal(lines.join(" "), "one two three four five six seven eight nine ten");
+});
+
+test("a type is found in the file that declares it, exported or not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "declaring-"));
+  try {
+    mkdirSync(join(dir, "src"));
+    writeFileSync(
+      join(dir, "a.ts"),
+      "interface LocalRequest {\n  id: string;\n}\nexport const x = 1;\n",
+    );
+    writeFileSync(
+      join(dir, "src/b.ts"),
+      "export interface SharedWire {\n}\nexport type { Elsewhere } from './c';\n",
+    );
+    assert.deepEqual(
+      declaringFiles(dir, "LocalRequest").map((f) => f.replace(dir, "")),
+      ["/a.ts"],
+    );
+    assert.deepEqual(
+      declaringFiles(dir, "SharedWire").map((f) => f.replace(dir, "")),
+      ["/src/b.ts"],
+    );
+    assert.deepEqual(declaringFiles(dir, "Missing"), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

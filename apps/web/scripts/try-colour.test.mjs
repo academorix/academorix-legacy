@@ -9,6 +9,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
+import { parseColor } from "react-aria-components";
+
+import { loadFunction } from "./lib/hook-harness.mjs";
+
 const SOURCE = readFileSync(
   new URL("../components/land/sections/white-label/try-colour.tsx", import.meta.url),
   "utf8",
@@ -56,7 +60,29 @@ describe("try your colour swatches", () => {
     });
   }
 
-  it("the picker maps a chosen swatch back to its colour key", () => {
-    assert.match(SOURCE, /SWATCH\[k\.key\] === hex/);
+  it("the picker's own colour for every swatch maps back to that swatch's key", () => {
+    const swatch = Object.fromEntries(
+      [...block[1].matchAll(/(\w+):\s*"(#[0-9a-f]{6})"/g)].map((m) => [m[1], m[2]]),
+    );
+    const swatchKey = loadFunction(
+      "components/land/sections/white-label/try-colour.tsx",
+      "swatchKey",
+      {
+        SWATCH: swatch,
+        parseSwatch: parseColor,
+      },
+    );
+    const colours = Object.keys(swatch).map((key) => ({ key }));
+    for (const [key, hex] of Object.entries(swatch)) {
+      // What the picker hands to onChange: the real react-stately colour (hex printed in capitals).
+      const picked = parseColor(hex);
+      assert.equal(picked.toString("hex"), hex.toUpperCase());
+      assert.equal(swatchKey(picked, colours), key);
+    }
+  });
+
+  it("the old lower-case comparison would never match (the bug this test pins)", () => {
+    const hex = "#019f68";
+    assert.notEqual(parseColor(hex).toString("hex"), hex);
   });
 });

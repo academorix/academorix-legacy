@@ -3,6 +3,7 @@
 import { contrastRatio, parseColor } from "@academorix/theming";
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { ColorSwatchPicker } from "@heroui/react";
+import { parseColor as parseSwatch, type Color } from "react-aria-components";
 import { cn } from "@heroui/styles";
 import { useEffect, useState } from "react";
 
@@ -29,6 +30,15 @@ const SWATCH: Record<WlColour, string> = {
   combat: "#b6303e",
   elite: "#2d2f29",
 };
+
+/**
+ * The colour key of a swatch the picker reports. The picker's colour prints its hex in capitals and
+ * `SWATCH` is written in lower case, so both sides go through the same parser before they are compared.
+ */
+function swatchKey(picked: Color, colours: readonly { key: WlColour }[]): WlColour | undefined {
+  const hex = picked.toString("hex");
+  return colours.find((k) => parseSwatch(SWATCH[k.key]).toString("hex") === hex)?.key;
+}
 
 type Ratios = Partial<Record<WlColour, { white: number; dark: number }>>;
 
@@ -128,8 +138,7 @@ export function TryColour({
             size="xl"
             value={SWATCH[picked]}
             onChange={(c) => {
-              const hex = c.toString("hex");
-              const key = colours.find((k) => SWATCH[k.key] === hex)?.key;
+              const key = swatchKey(c, colours);
               if (key) setPicked(key);
             }}
           >

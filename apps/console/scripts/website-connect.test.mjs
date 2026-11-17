@@ -142,7 +142,8 @@ test("Usage draws both platforms; Keys only what is connected; oldest first", ()
 test("each platform has its install steps, ending where the plugin asks an admin", () => {
   assert.deepEqual(Object.keys(INSTALL_STEPS).sort(), ["shopify", "wordpress"]);
   for (const steps of Object.values(INSTALL_STEPS)) {
-    assert.ok(steps.includes("allow"));
+    // An admin says yes in the console: WordPress's plugin step is "allow", the Shopify app's is "approve".
+    assert.ok(steps.includes("allow") || steps.includes("approve"));
     assert.equal(new Set(steps).size, steps.length);
   }
 });

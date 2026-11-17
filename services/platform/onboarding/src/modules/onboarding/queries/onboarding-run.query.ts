@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `GET /onboarding/runs/:runId` query (key `onboarding_run.get`).
+// Boundary: what onboarding-run.query declares and nothing the rest of the onboarding module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 /** The `GET /onboarding/runs/:runId` query (key `onboarding_run.get`). */

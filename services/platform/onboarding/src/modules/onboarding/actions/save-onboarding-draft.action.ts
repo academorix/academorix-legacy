@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `PATCH /onboarding/runs/:runId/draft` action (key `onboarding_draft.save`).
+// Boundary: what save-onboarding-draft.action declares and nothing the rest of the onboarding module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The `PATCH /onboarding/runs/:runId/draft` action (key `onboarding_draft.save`). */

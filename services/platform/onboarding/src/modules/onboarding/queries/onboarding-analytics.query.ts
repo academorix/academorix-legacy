@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Counts only, never who: the academy's owner / admin sees where members stop.
+// Boundary: what onboarding-analytics.query declares and nothing the rest of the onboarding module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 /** Counts only, never who: the academy's owner / admin sees where members stop. */

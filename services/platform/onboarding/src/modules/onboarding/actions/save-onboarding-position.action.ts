@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Resume on the step left: records \
+// Boundary: what save-onboarding-position.action declares and nothing the rest of the onboarding module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** Resume on the step left: records \ */

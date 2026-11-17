@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `PUT /onboarding/runs/:runId/steps/:stepId/skip` action (key `onboarding_step.skip`).
+// Boundary: what skip-onboarding-step.action declares and nothing the rest of the onboarding module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The `PUT /onboarding/runs/:runId/steps/:stepId/skip` action (key `onboarding_step.skip`). */

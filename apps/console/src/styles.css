@@ -416,7 +416,7 @@ body {
     transition-timing-function: var(--ease-press, ease-out);
   }
   :where(button, [role="button"]):where(:active:not(:disabled, [aria-disabled="true"])) {
-    transform: scale(0.98);
+    transform: scale(var(--press-scale, 0.98));
   }
 }
 

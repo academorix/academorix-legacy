@@ -5,7 +5,7 @@ import type { PickerFieldProps, PickerOption } from "./types";
 
 /*
  * A record picker: athletes, guardians, teams, staff, vendors. Either a loaded list
- * (`options`, filtered locally) or an async search (`load(query)`, debounced 200ms, stale
+ * (`options`, filtered locally) or an async search (`load(query)`, debounced 250ms, stale
  * responses dropped). Grouped sections via `option.group`, a description line, loading and
  * empty states, clearable, single or `multiple` (chips).
  */
@@ -65,7 +65,7 @@ export function EntityCombobox(props: EntityComboboxProps | EntityMultiComboboxP
         .then((r) => n === seq.current && setFound(r))
         .catch(() => n === seq.current && setFound([]))
         .finally(() => n === seq.current && setLoading(false));
-    }, 200);
+    }, 250);
     return () => clearTimeout(t);
   }, [hasLoad, query]);
 

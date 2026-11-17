@@ -16,6 +16,16 @@ Events published: `wearable-connection-changed`, `wearable-session-imported` (de
 suggestions), `wearable-cost-incurred` (money posts the pass-through fee). Internal queues:
 `footbar-webhook-received`, `epts-job-requested`.
 
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, edge proof, database, idempotency, audit, erasure,
+topics, subscriptions, nine endpoints). `node tools/scripts/gen-service.mjs coaching/wearables` turns it into
+`encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`,
+`subscriptions.ts` and `api.ts`; add `--check` to verify them (exit 1 if one is stale, missing or edited by hand).
+These nine files are generated: edit the declaration, never them. The handlers are in `connect.ts`, `sessions.ts`,
+`epts.ts` and `integration.ts`; the connect start, the confirm, the quote, the raw callback and webhook and the demo /
+purge endpoints are written by hand. The secrets (`config.ts`) are never generated.
+
 ## Secrets and config (names only; a human sets every value)
 
 | Name                                        | Kind       | Purpose                                                        |

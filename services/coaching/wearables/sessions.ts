@@ -11,11 +11,11 @@ import {
 } from "@academorix/domain";
 import { toActivity, toWearableMetrics, type FootbarSessionDetail } from "@academorix/footbar";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Query } from "encore.dev/api";
+import type { Query } from "encore.dev/api";
 import { people, scheduling } from "~encore/clients";
 
-import { tenantCaller } from "../../lib/authz";
-import { guard, coded } from "../../lib/errors";
+import { coded } from "../../lib/errors";
+import type { ActionContext } from "../../lib/kit/action";
 import { authAs } from "../../lib/synthetic-auth";
 import { allowedForAthlete, allowedForTeam, athleteAccess, requireForAthlete } from "./access";
 import { PlacementRow, SessionRow, type Connection, type WearableSessionEntity } from "./entities";
@@ -254,77 +254,96 @@ function rowWire(
   };
 }
 
-interface SessionsQuery {
+export interface SessionsQuery {
   athleteId?: Query<string>;
   teamId?: Query<string>;
   from?: Query<string>;
   to?: Query<string>;
 }
 
-/** An athlete's or a team's imported sessions (newest first, at most 100). */
-export const wearableSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/sessions" },
-  async (q: SessionsQuery): Promise<{ sessions: WearableSessionRowWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!q.athleteId && !q.teamId)
-        throw coded.invalidArgument(
-          "wearables_athleteid_or_teamid_is_required",
-          "athleteId or teamId is required",
-        );
-      const orm = await getOrm();
-      const rows = await withTenant(orm, a, async (em) => {
-        let athleteIds: string[];
-        if (q.athleteId) {
-          fromPublicId("athlete", q.athleteId);
-          await requireForAthlete(a, "wearables.view", await athleteAccess(em, q.athleteId));
-          athleteIds = [q.athleteId];
-        } else {
-          fromPublicId("team", q.teamId!);
-          const placements = await em.find(
-            PlacementRow,
-            { teamId: q.teamId as never, active: true },
-            { filters: { scope: false } },
-          );
-          const path = placements[0]?.scopePath;
-          if (!path || !allowedForTeam(a, "wearables.view", { id: q.teamId!, scopePath: path }))
-            throw coded.notFound("wearables_team_not_found", "team not found");
-          athleteIds = placements.map((p) => p.athleteId);
-        }
-        if (!athleteIds.length)
-          return { sessions: [], epts: new Map<string, "preparing" | "ready">() };
-        const sessions = await em.find(
-          SessionRow,
-          {
-            athleteId: { $in: athleteIds as never[] },
-            ...(q.from ? { endsAt: { $gt: new Date(q.from) } } : {}),
-            ...(q.to ? { startsAt: { $lt: new Date(q.to) } } : {}),
-          },
-          { orderBy: { startsAt: "desc" }, limit: 100 },
-        );
-        return {
-          sessions,
-          epts: await eptsStatuses(
-            em,
-            fromPublicId("tenant", a.tenantID),
-            sessions.map((s) => s.id),
-          ),
-        };
-      });
-      const [n, events] = await Promise.all([
-        names(
-          a.tenantID,
-          rows.sessions.map((s) => s.athleteId),
-        ),
-        eventInfos(matchedEventIds(rows.sessions)),
-      ]);
-      return {
-        sessions: rows.sessions.map((s) =>
-          rowWire(s, n.get(s.athleteId) ?? "", rows.epts.get(s.id) ?? "none", events),
-        ),
-      };
-    }),
-);
+/** "athleteId or teamId is required", before a connection is used. */
+export function prepareSessions(q: SessionsQuery): SessionsQuery {
+  if (!q.athleteId && !q.teamId)
+    throw coded.invalidArgument(
+      "wearables_athleteid_or_teamid_is_required",
+      "athleteId or teamId is required",
+    );
+  return q;
+}
+
+/** What `wearableSessionsHandler` reads inside the transaction. */
+export interface SessionsRead {
+  tenantId: string;
+  sessions: WearableSessionEntity[];
+  epts: Map<string, "preparing" | "ready">;
+}
+
+/** An athlete's or a team's imported sessions (newest first, at most 100): the transaction's part. */
+export async function wearableSessionsHandler(
+  { a, em }: ActionContext,
+  q: SessionsQuery,
+  _checked: SessionsQuery,
+): Promise<SessionsRead> {
+  let athleteIds: string[];
+  if (q.athleteId) {
+    fromPublicId("athlete", q.athleteId);
+    await requireForAthlete(a, "wearables.view", await athleteAccess(em, q.athleteId));
+    athleteIds = [q.athleteId];
+  } else {
+    fromPublicId("team", q.teamId!);
+    const placements = await em.find(
+      PlacementRow,
+      { teamId: q.teamId as never, active: true },
+      { filters: { scope: false } },
+    );
+    const path = placements[0]?.scopePath;
+    if (!path || !allowedForTeam(a, "wearables.view", { id: q.teamId!, scopePath: path }))
+      throw coded.notFound("wearables_team_not_found", "team not found");
+    athleteIds = placements.map((p) => p.athleteId);
+  }
+  if (!athleteIds.length)
+    return {
+      tenantId: a.tenantID,
+      sessions: [],
+      epts: new Map<string, "preparing" | "ready">(),
+    };
+  const sessions = await em.find(
+    SessionRow,
+    {
+      athleteId: { $in: athleteIds as never[] },
+      ...(q.from ? { endsAt: { $gt: new Date(q.from) } } : {}),
+      ...(q.to ? { startsAt: { $lt: new Date(q.to) } } : {}),
+    },
+    { orderBy: { startsAt: "desc" }, limit: 100 },
+  );
+  return {
+    tenantId: a.tenantID,
+    sessions,
+    epts: await eptsStatuses(
+      em,
+      fromPublicId("tenant", a.tenantID),
+      sessions.map((s) => s.id),
+    ),
+  };
+}
+
+/** After the transaction: the athletes' names and the matched sessions' titles. */
+export async function finishWearableSessions(
+  rows: SessionsRead,
+): Promise<{ sessions: WearableSessionRowWire[] }> {
+  const [n, events] = await Promise.all([
+    names(
+      rows.tenantId,
+      rows.sessions.map((s) => s.athleteId),
+    ),
+    eventInfos(matchedEventIds(rows.sessions)),
+  ]);
+  return {
+    sessions: rows.sessions.map((s) =>
+      rowWire(s, n.get(s.athleteId) ?? "", rows.epts.get(s.id) ?? "none", events),
+    ),
+  };
+}
 
 export interface WearableSessionDetailWire extends WearableSessionRowWire {
   provider: string;
@@ -339,48 +358,61 @@ export interface WearableSessionDetailWire extends WearableSessionRowWire {
   eptsBlockedReason: string | null;
 }
 
-/** One session with its metrics and EPTS timeline (if fetched). */
-export const wearableSession = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/sessions/:id" },
-  async ({ id }: { id: string }): Promise<WearableSessionDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("wearableSession", id);
-      const orm = await getOrm();
-      const out = await withTenant(orm, a, async (em) => {
-        const s = await em.findOne(SessionRow, { id: id as never });
-        if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
-        const acc = await athleteAccess(em, s.athleteId);
-        await requireForAthlete(a, "wearables.view", acc);
-        const canFetch = await allowedForAthlete(a, "wearables.epts.fetch", acc);
-        return { s, canFetch, epts: await eptsView(em, s.id) };
-      });
-      const [n, events] = await Promise.all([
-        names(a.tenantID, [out.s.athleteId]),
-        eventInfos(matchedEventIds([out.s])),
-      ]);
-      const status = out.epts ? (out.epts.status === "ready" ? "ready" : "preparing") : "none";
-      const eligible = checkEptsEligible({ activity: out.s.activity as WearableActivity });
-      const matched =
-        out.s.match.kind === "event" ? (events.get(out.s.match.eventId) ?? null) : null;
-      return {
-        ...rowWire(out.s, n.get(out.s.athleteId) ?? "", status, events),
-        provider: out.s.provider,
-        externalId: out.s.externalId,
-        position: out.s.position ?? null,
-        metrics: { ...out.s.metrics, splits: [...out.s.metrics.splits] },
-        importedAt: out.s.importedAt.toISOString(),
-        matchedEvent: matched,
-        epts: out.epts,
-        canFetchEpts: eligible === null && out.canFetch,
-        eptsBlockedReason:
-          eligible ??
-          (out.canFetch
-            ? null
-            : "Only the athlete's coach or an academy admin can fetch match timelines"),
-      };
-    }),
-);
+/** `fromPublicId` of the session id, before a connection is used. */
+export function prepareWearableSessionId(req: { id: string }): string {
+  fromPublicId("wearableSession", req.id);
+  return req.id;
+}
+
+/** What `wearableSessionHandler` reads inside the transaction. */
+export interface SessionRead {
+  tenantId: string;
+  s: WearableSessionEntity;
+  canFetch: boolean;
+  epts: EptsTimelineWire | null;
+}
+
+/** One session with its metrics and EPTS timeline (if fetched): the transaction's part. */
+export async function wearableSessionHandler(
+  { a, em }: ActionContext,
+  _req: { id: string },
+  id: string,
+): Promise<SessionRead> {
+  const s = await em.findOne(SessionRow, { id: id as never });
+  if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
+  const acc = await athleteAccess(em, s.athleteId);
+  await requireForAthlete(a, "wearables.view", acc);
+  const canFetch = await allowedForAthlete(a, "wearables.epts.fetch", acc);
+  return { tenantId: a.tenantID, s, canFetch, epts: await eptsView(em, s.id) };
+}
+
+/** After the transaction: names, the matched session's title and the EPTS wording. */
+export async function finishWearableSession(read: SessionRead): Promise<WearableSessionDetailWire> {
+  const out = { s: read.s, canFetch: read.canFetch, epts: read.epts };
+  const [n, events] = await Promise.all([
+    names(read.tenantId, [out.s.athleteId]),
+    eventInfos(matchedEventIds([out.s])),
+  ]);
+  const status = out.epts ? (out.epts.status === "ready" ? "ready" : "preparing") : "none";
+  const eligible = checkEptsEligible({ activity: out.s.activity as WearableActivity });
+  const matched = out.s.match.kind === "event" ? (events.get(out.s.match.eventId) ?? null) : null;
+  return {
+    ...rowWire(out.s, n.get(out.s.athleteId) ?? "", status, events),
+    provider: out.s.provider,
+    externalId: out.s.externalId,
+    position: out.s.position ?? null,
+    metrics: { ...out.s.metrics, splits: [...out.s.metrics.splits] },
+    importedAt: out.s.importedAt.toISOString(),
+    matchedEvent: matched,
+    epts: out.epts,
+    canFetchEpts: eligible === null && out.canFetch,
+    eptsBlockedReason:
+      eligible ??
+      (out.canFetch
+        ? null
+        : "Only the athlete's coach or an academy admin can fetch match timelines"),
+  };
+}
 
 export interface TeamLoadWire {
   teamId: string;
@@ -409,114 +441,151 @@ export interface TeamLoadWire {
   }[];
 }
 
-/** Weekly load per rostered athlete of a team (the coach's load report). */
-export const teamLoad = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/teams/:teamId/load" },
-  async ({ teamId, weeks }: { teamId: string; weeks?: Query<number> }): Promise<TeamLoadWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("team", teamId);
-      const w = Math.max(1, Math.min(weeks ?? 6, 26));
-      const now = new Date();
-      const since = new Date(weekStartUtc(now).getTime() - (w - 1) * 7 * 86_400_000);
-      const orm = await getOrm();
-      const data = await withTenant(orm, a, async (em) => {
-        const placements = await em.find(
-          PlacementRow,
-          { teamId: teamId as never, active: true },
-          { filters: { scope: false } },
-        );
-        const path = placements[0]?.scopePath;
-        if (!path || !allowedForTeam(a, "wearables.view", { id: teamId, scopePath: path }))
-          throw coded.notFound("wearables_team_not_found", "team not found");
-        const ids = placements.map((p) => p.athleteId);
-        const sessions = ids.length
-          ? await em.find(SessionRow, {
-              athleteId: { $in: ids as never[] },
-              startsAt: { $gte: since },
-            })
-          : [];
-        const conns = ids.length
-          ? await em.execute<{ athlete_id: string; status: string }[]>(
-              "SELECT athlete_id::text AS athlete_id, status FROM connections WHERE athlete_id = ANY(?::uuid[])",
-              [pgArray(ids.map((i) => fromPublicId("athlete", i)))],
-            )
-          : [];
-        return { ids, sessions, conns };
-      });
-      const n = await names(a.tenantID, data.ids);
-      const status = new Map<string, string>(
-        data.conns.map((c) => [toPublicId("athlete", c.athlete_id) as string, c.status]),
-      );
-      const rows = data.ids.map((athleteId: string) => {
-        const mine = data.sessions
-          .filter((s) => s.athleteId === athleteId)
-          .map((s) => ({ metrics: s.metrics, startsAt: s.startsAt.toISOString() }));
-        const t = sumLoad(mine);
-        return {
-          athleteId,
-          athleteName: n.get(athleteId) ?? "",
-          connection: status.get(athleteId) ?? null,
-          sessions: t.sessions,
-          distanceM: t.distanceM,
-          hsrPlusM: t.hsrPlusM,
-          sprints: t.sprints,
-          maxSprintSpeedMps: t.maxSprintSpeedMps,
-          weekly: weeklyLoad(mine, now, w).map((x) => ({ ...x })),
-        };
-      });
-      return {
-        teamId,
-        weeks: w,
-        weekStarts:
-          rows[0]?.weekly.map((x) => x.weekStart) ?? weeklyLoad([], now, w).map((x) => x.weekStart),
-        rosterCount: data.ids.length,
-        connectedCount: rows.filter((r) => r.connection === "connected").length,
-        rows,
-      };
-    }),
-);
+/** What `prepareTeamLoad` works out before a connection is used: the week window. */
+export interface TeamLoadWindow {
+  teamId: string;
+  w: number;
+  now: Date;
+  since: Date;
+}
+
+/** `fromPublicId` of the team id and the week window (`weeks` clamped to 1..26). */
+export function prepareTeamLoad(req: { teamId: string; weeks?: Query<number> }): TeamLoadWindow {
+  const { teamId, weeks } = req;
+  fromPublicId("team", teamId);
+  const w = Math.max(1, Math.min(weeks ?? 6, 26));
+  const now = new Date();
+  const since = new Date(weekStartUtc(now).getTime() - (w - 1) * 7 * 86_400_000);
+  return { teamId, w, now, since };
+}
+
+/** What `teamLoadHandler` reads inside the transaction. */
+export interface TeamLoadRead extends TeamLoadWindow {
+  tenantId: string;
+  ids: string[];
+  sessions: WearableSessionEntity[];
+  conns: { athlete_id: string; status: string }[];
+}
+
+/** Weekly load per rostered athlete of a team (the coach's load report): the transaction's part. */
+export async function teamLoadHandler(
+  { a, em }: ActionContext,
+  _req: { teamId: string; weeks?: Query<number> },
+  window: TeamLoadWindow,
+): Promise<TeamLoadRead> {
+  const { teamId, since } = window;
+  const placements = await em.find(
+    PlacementRow,
+    { teamId: teamId as never, active: true },
+    { filters: { scope: false } },
+  );
+  const path = placements[0]?.scopePath;
+  if (!path || !allowedForTeam(a, "wearables.view", { id: teamId, scopePath: path }))
+    throw coded.notFound("wearables_team_not_found", "team not found");
+  const ids = placements.map((p) => p.athleteId);
+  const sessions = ids.length
+    ? await em.find(SessionRow, {
+        athleteId: { $in: ids as never[] },
+        startsAt: { $gte: since },
+      })
+    : [];
+  const conns = ids.length
+    ? await em.execute<{ athlete_id: string; status: string }[]>(
+        "SELECT athlete_id::text AS athlete_id, status FROM connections WHERE athlete_id = ANY(?::uuid[])",
+        [pgArray(ids.map((i) => fromPublicId("athlete", i)))],
+      )
+    : [];
+  return { ...window, tenantId: a.tenantID, ids, sessions, conns };
+}
+
+/** After the transaction: the names, the weekly sums and the roster counts. */
+export async function finishTeamLoad(data: TeamLoadRead): Promise<TeamLoadWire> {
+  const { teamId, w, now } = data;
+  const n = await names(data.tenantId, data.ids);
+  const status = new Map<string, string>(
+    data.conns.map((c) => [toPublicId("athlete", c.athlete_id) as string, c.status]),
+  );
+  const rows = data.ids.map((athleteId: string) => {
+    const mine = data.sessions
+      .filter((s) => s.athleteId === athleteId)
+      .map((s) => ({ metrics: s.metrics, startsAt: s.startsAt.toISOString() }));
+    const t = sumLoad(mine);
+    return {
+      athleteId,
+      athleteName: n.get(athleteId) ?? "",
+      connection: status.get(athleteId) ?? null,
+      sessions: t.sessions,
+      distanceM: t.distanceM,
+      hsrPlusM: t.hsrPlusM,
+      sprints: t.sprints,
+      maxSprintSpeedMps: t.maxSprintSpeedMps,
+      weekly: weeklyLoad(mine, now, w).map((x) => ({ ...x })),
+    };
+  });
+  return {
+    teamId,
+    weeks: w,
+    weekStarts:
+      rows[0]?.weekly.map((x) => x.weekStart) ?? weeklyLoad([], now, w).map((x) => x.weekStart),
+    rosterCount: data.ids.length,
+    connectedCount: rows.filter((r) => r.connection === "connected").length,
+    rows,
+  };
+}
 
 export interface EventLoadWire {
   eventId: string;
   rows: { athleteId: string; athleteName: string; session: WearableSessionRowWire | null }[];
 }
 
-/** Every imported session matched to one scheduled session / match. */
-export const eventLoad = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/events/:eventId/load" },
-  async ({ eventId }: { eventId: string }): Promise<EventLoadWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("event", eventId);
-      const orm = await getOrm();
-      const rows = await withTenant(orm, a, async (em) => {
-        const sessions = await em.find(SessionRow, { matchEventId: eventId as never });
-        const teamId = sessions[0]?.matchTeamId;
-        if (!teamId) return [];
-        const p = await em.findOne(
-          PlacementRow,
-          { teamId: teamId as never },
-          { filters: { scope: false } },
-        );
-        if (!p || !allowedForTeam(a, "wearables.view", { id: teamId, scopePath: p.scopePath }))
-          throw coded.notFound("wearables_session_not_found", "session not found");
-        return sessions;
-      });
-      const [n, events] = await Promise.all([
-        names(
-          a.tenantID,
-          rows.map((s) => s.athleteId),
-        ),
-        rows.length ? eventInfos([eventId]) : Promise.resolve(new Map<string, MatchedEventInfo>()),
-      ]);
-      return {
-        eventId,
-        rows: rows.map((s) => ({
-          athleteId: s.athleteId,
-          athleteName: n.get(s.athleteId) ?? "",
-          session: rowWire(s, n.get(s.athleteId) ?? "", "none", events),
-        })),
-      };
-    }),
-);
+/** `fromPublicId` of the event id, before a connection is used. */
+export function prepareEventId(req: { eventId: string }): string {
+  fromPublicId("event", req.eventId);
+  return req.eventId;
+}
+
+/** What `eventLoadHandler` reads inside the transaction. */
+export interface EventLoadRead {
+  tenantId: string;
+  eventId: string;
+  rows: WearableSessionEntity[];
+}
+
+/** Every imported session matched to one scheduled session / match: the transaction's part. */
+export async function eventLoadHandler(
+  { a, em }: ActionContext,
+  _req: { eventId: string },
+  eventId: string,
+): Promise<EventLoadRead> {
+  const sessions = await em.find(SessionRow, { matchEventId: eventId as never });
+  const teamId = sessions[0]?.matchTeamId;
+  if (!teamId) return { tenantId: a.tenantID, eventId, rows: [] };
+  const p = await em.findOne(
+    PlacementRow,
+    { teamId: teamId as never },
+    { filters: { scope: false } },
+  );
+  if (!p || !allowedForTeam(a, "wearables.view", { id: teamId, scopePath: p.scopePath }))
+    throw coded.notFound("wearables_session_not_found", "session not found");
+  return { tenantId: a.tenantID, eventId, rows: sessions };
+}
+
+/** After the transaction: names and the matched session's title. */
+export async function finishEventLoad(read: EventLoadRead): Promise<EventLoadWire> {
+  const { eventId, rows } = read;
+  const [n, events] = await Promise.all([
+    names(
+      read.tenantId,
+      rows.map((s) => s.athleteId),
+    ),
+    rows.length ? eventInfos([eventId]) : Promise.resolve(new Map<string, MatchedEventInfo>()),
+  ]);
+  return {
+    eventId,
+    rows: rows.map((s) => ({
+      athleteId: s.athleteId,
+      athleteName: n.get(s.athleteId) ?? "",
+      session: rowWire(s, n.get(s.athleteId) ?? "", "none", events),
+    })),
+  };
+}

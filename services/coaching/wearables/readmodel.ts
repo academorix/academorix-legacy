@@ -1,8 +1,6 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { Subscription } from "encore.dev/pubsub";
-
-import { enrollmentChanged, type EnrollmentChangedV1 } from "../../academy/people/events";
-import { scopeChanged } from "../../platform/tenancy/events";
+import type { EnrollmentChangedV1 } from "../../academy/people/events";
+import type { ScopeChangedV1 } from "../../platform/tenancy/events";
 import { PlacementRow } from "./entities";
 import { getOrm } from "./orm";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
@@ -43,21 +41,16 @@ export async function applyEnrollment(msg: EnrollmentChangedV1): Promise<void> {
   });
 }
 
-export const _enrollments = new Subscription(enrollmentChanged, "wearables-placements", {
-  handler: applyEnrollment,
-});
-
-export const _scopeMoves = new Subscription(scopeChanged, "wearables-rewrite-scope-paths", {
-  handler: async (msg) => {
-    if (msg.kind !== "moved" || !msg.oldPath) return;
-    const orm = await getOrm();
-    const tenantUuid = fromPublicId("tenant", msg.tenantId);
-    await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
-      em.execute(
-        `UPDATE athlete_placements SET scope_path = ${rebaseSql("scope_path")}
-          WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
-        [...rebaseParams(msg.oldPath!, msg.path), tenantUuid, msg.oldPath],
-      ),
-    );
-  },
-});
+/** Follow a moved scope node: the placements under the old path take the new one. */
+export async function rewriteScopePaths(msg: ScopeChangedV1): Promise<void> {
+  if (msg.kind !== "moved" || !msg.oldPath) return;
+  const orm = await getOrm();
+  const tenantUuid = fromPublicId("tenant", msg.tenantId);
+  await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
+    em.execute(
+      `UPDATE athlete_placements SET scope_path = ${rebaseSql("scope_path")}
+        WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
+      [...rebaseParams(msg.oldPath!, msg.path), tenantUuid, msg.oldPath],
+    ),
+  );
+}

@@ -1,16 +1,22 @@
 // node --test tools/scripts/field-classes.test.mjs  (pnpm privacy:field-classes:test)
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   CLASSES,
   FIELD_CLASSES_PATH,
+  MIN_SERVICES_WITH_ENTITIES,
   analyse,
   buildDocument,
+  buildFromDisk,
   collectAllowLists,
+  discoverServices,
+  floorProblem,
   findingsFor,
+  listServices,
   loadAudit,
   readAllowLists,
   readClasses,
@@ -287,4 +293,73 @@ test("medical content and messages are special, credentials are secret", async (
 test("the assistant has no allow-list that names a special or secret field today", () => {
   const lists = collectAllowLists(root, ts);
   assert.ok(Array.isArray(lists));
+});
+
+// ---- discovery after a move, and the floor -------------------------------------------------------
+function fakeRepo(files) {
+  const dir = mkdtempSync(join(tmpdir(), "field-classes-"));
+  for (const [rel, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  }
+  return dir;
+}
+
+test("a service whose entities live in models/x.model.ts or under src/ is found", () => {
+  const dir = fakeRepo({
+    "services/g/old/encore.service.ts": "export default {};",
+    "services/g/old/entities.ts": ENTITIES,
+    "services/g/moved/encore.service.ts": "export default {};",
+    "services/g/moved/models/x.model.ts": ENTITIES,
+    "services/g/moved/models/x.test.ts": ENTITIES.replace(/BookingRow/g, "TestRow"),
+    "services/g/deep/encore.service.ts": "export default {};",
+    "services/g/deep/src/booking/entities.ts": ENTITIES.replace(/BookingRow/g, "DeepRow"),
+    "services/g/deep/src/node_modules/y/a.model.ts": ENTITIES.replace(/BookingRow/g, "DepRow"),
+    "services/g/deep/src/generated/b.model.ts": ENTITIES.replace(/BookingRow/g, "GenRow"),
+    "services/g/empty/encore.service.ts": "export default {};",
+  });
+  try {
+    const found = discoverServices(dir);
+    assert.deepEqual(
+      found.map((s) => [s.key, s.entityFiles]),
+      [
+        ["g/deep", ["services/g/deep/src/booking/entities.ts"]],
+        ["g/empty", []],
+        ["g/moved", ["services/g/moved/models/x.model.ts"]],
+        ["g/old", ["services/g/old/entities.ts"]],
+      ],
+    );
+    assert.deepEqual(listServices(dir), ["g/deep", "g/moved", "g/old"]);
+    const { doc } = buildFromDisk(dir, ts);
+    assert.deepEqual(Object.keys(doc.services), ["g/deep", "g/moved", "g/old"]);
+    assert.deepEqual(doc.services["g/moved"], { file: null, entities: 2, fields: 10 });
+    assert.deepEqual(doc.services["g/deep"], { file: null, entities: 2, fields: 10 });
+    assert.equal(doc.summary.entities, 6);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the floor: fewer services with entities than the pinned count is a clear failure", () => {
+  assert.ok(Number.isInteger(MIN_SERVICES_WITH_ENTITIES) && MIN_SERVICES_WITH_ENTITIES > 0);
+  const dir = fakeRepo({
+    "services/g/only/encore.service.ts": "export default {};",
+    "services/g/only/models/x.model.ts": ENTITIES,
+    "services/g/none/encore.service.ts": "export default {};",
+  });
+  try {
+    const { doc } = buildFromDisk(dir, ts);
+    const msg = floorProblem(doc);
+    assert.match(msg, /found entities in 1 services, fewer than the floor of /);
+    assert.match(msg, /MIN_SERVICES_WITH_ENTITIES/);
+    assert.equal(floorProblem(doc, 1), null);
+    assert.match(floorProblem(doc, 2), /in 1 services, fewer than the floor of 2/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("today's tree meets the floor", async () => {
+  const { doc } = await analyse(root);
+  assert.equal(floorProblem(doc), null);
 });

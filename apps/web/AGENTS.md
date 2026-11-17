@@ -411,6 +411,12 @@ Two scripts prove that a refactor moved nothing; both have a `node:test` file in
   or layer order changed, 2 only "unproven" (different class names only: markup decides). `--merge-candidates [dir]` lists
   groups of identical declaration blocks and rates each merge `safe`, `unproven` or `clash`; its last line also prints the
   sweep plan's older heuristic count (58 groups, 321 lines on the tree of 17 Nov) as a sanity check.
+- **How a CSS merge is proven.** Copy `apps/web/styles` to a scratch folder before the first edit. Merge only groups that
+  `--merge-candidates` rates `safe`, one file pair at a time, then run `css-cascade-proof.mjs <copy> apps/web/styles`: exit 0 is
+  required, on exit 1 or 2 the batch is reverted (a `safe` rating does not check the members against each other, the proof does).
+  Then prove the screens: `html-snapshot.mjs` before and after, and a computed-style comparison in a browser (every element on a
+  spread of pages at 1440 and 390 wide: about 58 properties plus the rect, `::before` and `::after`, hashed per element path,
+  a run of the unchanged tree first to list the elements that change on their own). Any difference reverts the batch.
 
 ## Regenerating things
 

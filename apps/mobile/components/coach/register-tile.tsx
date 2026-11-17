@@ -12,6 +12,8 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
 
+import { afterTilePress, afterToggle, isHere } from "./register-status";
+
 /** The glyph beside each mark's word, so the mark is never colour alone. */
 export const ATTENDANCE_ICON: Record<AttendanceStatus, LucideIcon> = {
   present: Check,
@@ -49,12 +51,12 @@ export function RegisterTile({
 }) {
   const { t } = useI18n();
   const word = t(ATTENDANCE[value].labelKey);
-  const here = value === "present" || value === "late";
+  const here = isHere(value);
   const set = (next: AttendanceStatus) => {
     void Haptics.selectionAsync();
     onChange?.(next);
   };
-  const toggleOf = (target: "late" | "excused") => () => set(value === target ? "present" : target);
+  const toggleOf = (target: "late" | "excused") => () => set(afterToggle(value, target));
   const face = (
     <Face
       kind="athlete"
@@ -76,7 +78,7 @@ export function RegisterTile({
       trailing={<Pill label={word} tone={ATTENDANCE[value].tone} icon={ATTENDANCE_ICON[value]} />}
       {...(onChange
         ? {
-            onPress: () => set(here ? "absent" : "present"),
+            onPress: () => set(afterTilePress(value)),
             accessibilityLabel: t("mobile.coach.register.tileA11y", { name, status: word }),
             accessibilityHint: t("mobile.coach.register.tileHint"),
             pressableProps: {
@@ -90,7 +92,7 @@ export function RegisterTile({
               onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
                 if (e.nativeEvent.actionName === "late") toggleOf("late")();
                 else if (e.nativeEvent.actionName === "excused") toggleOf("excused")();
-                else if (e.nativeEvent.actionName === "activate") set(here ? "absent" : "present");
+                else if (e.nativeEvent.actionName === "activate") set(afterTilePress(value));
               },
             },
             footer: (

@@ -34,4 +34,23 @@ describe("halo registry", () => {
     r.claim(2);
     expect(calls).toBe(2);
   });
+
+  it("keeps the loop with the newest while an older middle claim releases", () => {
+    const r = createHaloRegistry();
+    r.claim(1);
+    const release2 = r.claim(2);
+    const release3 = r.claim(3);
+    release2();
+    expect(r.owner()).toBe(3);
+    release3();
+    expect(r.owner()).toBe(1);
+  });
+
+  it("claiming the same id twice does not stack it, and one release frees it", () => {
+    const r = createHaloRegistry();
+    r.claim(1);
+    const release = r.claim(1);
+    release();
+    expect(r.owner()).toBeNull();
+  });
 });

@@ -1,3 +1,4 @@
+import { isNotAvailable } from "@academorix/api";
 import { useAnnouncements, useFamily } from "@academorix/api/react";
 import { router } from "expo-router";
 import { CloudOff } from "lucide-react-native";
@@ -53,7 +54,9 @@ export default function FamilyHome() {
         const announcement = news.data?.[0];
         // The news read failed (or is paused offline) and nothing is cached: say so instead of hiding the section.
         const newsFailed =
-          news.data === undefined && (news.isError || !online || news.fetchStatus === "paused");
+          news.data === undefined &&
+          !isNotAvailable(news.error) &&
+          (news.isError || !online || news.fetchStatus === "paused");
         const newsCopy = ERROR_COPY[errorKind(news.error, online)];
         const firstSport = d.children[0] ? primarySportKey(d.children[0].enrollments) : null;
         return (

@@ -111,7 +111,10 @@ export default function NotificationsInbox() {
             // A failure says what did not happen (the request itself is unchanged).
             mark.mutate(
               { ids: "all", action: "read" },
-              { onError: (e) => toastFailure(toast, label, e) },
+              {
+                onError: (e) =>
+                  toastFailure(toast, label, e, { fallback: t("mobile.feedback.wentWrong") }),
+              },
             );
           },
         })}

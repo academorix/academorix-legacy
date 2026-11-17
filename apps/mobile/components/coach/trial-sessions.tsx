@@ -1,4 +1,4 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, isNotAvailable } from "@academorix/api";
 import type { TrialCandidateView, TrialSlotView } from "@academorix/api";
 import { useRecordTrialAttendance, useTrialBoard } from "@academorix/api/react";
 import { Button } from "heroui-native";
@@ -33,7 +33,7 @@ export function TrialSessions({ now }: { now: Date }) {
   // no trials in reach is a normal state (the server scopes the board), not a fault.
   if (q.isError && !q.data) {
     const copy = ERROR_COPY[errorKind(q.error, online)];
-    if (copy.action !== "retry") return null;
+    if (copy.action !== "retry" || isNotAvailable(q.error)) return null;
     return (
       <Section title={t("mobile.coach.today.trials")} pictogram="session">
         <Notice

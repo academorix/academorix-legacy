@@ -1,3 +1,4 @@
+import { stripBidiControls } from "@academorix/i18n";
 /*
  * StripeRow: a row that belongs to a session, a team or a child carries its programme as a slanted
  * stripe on the start edge (kit: `mk-stripe`, without the wash; docs/standards/ui.md 5e "Accent and
@@ -125,7 +126,8 @@ export function StripeRow({
     );
   const pressProps = {
     accessibilityRole: "button" as const,
-    accessibilityLabel: accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title),
+    accessibilityLabel:
+      accessibilityLabel ?? stripBidiControls(subtitle ? `${title}, ${subtitle}` : title),
     accessibilityHint,
     ...(selected ? { accessibilityState: { selected: true } } : {}),
     onPress,

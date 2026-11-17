@@ -61,14 +61,24 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
       action === "archive"
         ? t("mobile.notifications.state.archiveFailed")
         : t("mobile.notifications.state.updateFailed");
-    mark.mutate({ ids: [n.id], action }, { onError: (e) => toastFailure(toast, label, e) });
+    mark.mutate(
+      { ids: [n.id], action },
+      {
+        onError: (e) => toastFailure(toast, label, e, { fallback: t("mobile.feedback.wentWrong") }),
+      },
+    );
   };
 
   const open = () => {
     if (unread)
       mark.mutate(
         { ids: [n.id], action: "read" },
-        { onError: (e) => toastFailure(toast, t("mobile.notifications.state.updateFailed"), e) },
+        {
+          onError: (e) =>
+            toastFailure(toast, t("mobile.notifications.state.updateFailed"), e, {
+              fallback: t("mobile.feedback.wentWrong"),
+            }),
+        },
       );
     const target = n.deepLink?.mobile;
     if (target && target !== "/notifications") router.push(target as Href);
@@ -80,7 +90,12 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
       if (typeof invoiceId === "string") router.push(`/pay/${invoiceId}` as Href);
       mark.mutate(
         { ids: [n.id], action: "read" },
-        { onError: (e) => toastFailure(toast, t("mobile.notifications.state.updateFailed"), e) },
+        {
+          onError: (e) =>
+            toastFailure(toast, t("mobile.notifications.state.updateFailed"), e, {
+              fallback: t("mobile.feedback.wentWrong"),
+            }),
+        },
       );
       return;
     }

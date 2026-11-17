@@ -73,7 +73,7 @@ export function MeScreen({
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
   // Never a skeleton for ever: the active membership, else the first one, stands in while the
   // academy's own read is out; with neither and a read that is not coming, a Notice says so.
-  const academy = tenant.data?.tenant ?? membership?.tenant ?? me.memberships[0]?.tenant ?? null;
+  const academy = tenant.data?.tenant ?? membership?.tenant ?? null;
   const academyFailed = !academy && (tenant.isError || tenant.fetchStatus === "idle");
   // Staff official photo (2026-11-14): only in a staff persona, and only when the server says
   // the member holds a staff role here (`eligible`). Families and athletes never see a slot.

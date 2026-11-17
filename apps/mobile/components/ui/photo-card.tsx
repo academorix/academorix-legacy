@@ -1,3 +1,4 @@
+import { stripBidiControls } from "@academorix/i18n";
 /*
  * PhotoCard: a picture-first card, one pressable target, equal heights in a row
  * (kit: `mk-shot`; docs/standards/ui.md 5g.2 "Pictures sit on a stage", 5e touch targets 44 pt).
@@ -96,7 +97,9 @@ export function PhotoCard({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
+      accessibilityLabel={
+        accessibilityLabel ?? stripBidiControls(subtitle ? `${title}, ${subtitle}` : title)
+      }
       onPress={onPress}
       className={shell}
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}

@@ -1,4 +1,4 @@
-import { isApiError, type ConsentChannelState } from "@academorix/api";
+import { isApiError, isNotAvailable, type ConsentChannelState } from "@academorix/api";
 import { useMyMarketingConsent, useSetMyMarketingConsent } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/native";
 import * as Haptics from "@/lib/haptics";
@@ -31,6 +31,8 @@ export function MarketingConsentSection() {
   // A read that failed says so (with Try again where it can help) instead of the section vanishing.
   if (!q.data && q.isError) {
     const copy = ERROR_COPY[errorKind(q.error, online)];
+    // A switched-off module or a refusal is a fact about this academy, not a fault: no alert.
+    if (isNotAvailable(q.error) || copy.action !== "retry") return null;
     return (
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.marketing.title")}</Eyebrow>

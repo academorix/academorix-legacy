@@ -25,7 +25,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Bars, LayoutCellsLarge } from "@gravity-ui/icons";
+import { ArrowRotateLeft, Bars, LayoutCellsLarge } from "@gravity-ui/icons";
 import { Button, Checkbox } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState, type ReactNode } from "react";
@@ -33,10 +33,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { notify } from "@/components/platform/notify";
+import { useHolds } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { RowsSkeleton } from "../ui";
 import { EmptyState } from "@/components/platform/empty-state";
+import { BackToMyHome, RoleHomeBand, RolePicker, WidgetNoAccess, useRoleHome } from "./role-home";
+import { widgetsWithoutAccess } from "./role-home-model";
 
 /*
  * Dashboard Studio (spec 051 §7, row 12.27): one framework for every dashboard — a registry
@@ -51,6 +54,11 @@ export interface DashboardWidget {
   id: string;
   /** Translated name shown in the customiser. */
   label: string;
+  /**
+   * The permission its reads need. A person without it sees "your role cannot see this" in its
+   * place (never a failed tile) and is not offered it in the customiser. The server still checks.
+   */
+  permission?: string;
   /** Data settings the member may choose (e.g. the period a chart covers). */
   settings?: readonly DashboardWidgetSetting[];
   /** Gets the resolved config: every setting's stored choice, else its default. */
@@ -91,23 +99,58 @@ export function DashboardStudio({
   children?: ReactNode;
 }) {
   const t = useT();
+  const home = useRoleHome();
+  const holds = useHolds();
   const user = useEffectiveSettings("user");
   const [open, setOpen] = useState(false);
   const entry = user.data?.entries.find((e) => e.key === KEY);
   const byId = useMemo(() => new Map(widgets.map((w) => [w.id, w])), [widgets]);
+  // Another role's starting layout: the academy default, else the built-in one. Never this
+  // person's own layout, which stays as it is.
+  const preview = !!home?.preview;
   const shown = useMemo(
     () =>
       resolveDashboardLayout(
-        [entry?.value, entry?.inherited],
+        [preview ? undefined : entry?.value, entry?.inherited],
         dashboardId,
         new Set(byId.keys()),
         defaults,
       ),
-    [entry?.value, entry?.inherited, dashboardId, byId, defaults],
+    [preview, entry?.value, entry?.inherited, dashboardId, byId, defaults],
+  );
+  const denied = useMemo(
+    () => new Set(widgetsWithoutAccess(shown, widgets, (p) => holds(p as never))),
+    [shown, widgets, holds],
+  );
+  const allowed = useMemo(
+    () => widgets.filter((w) => !w.permission || holds(w.permission as never)),
+    [widgets, holds],
+  );
+  const hasOwnLayout =
+    !preview &&
+    !!entry?.overridden &&
+    !!(entry.value as DashboardLayoutsValue | undefined)?.dashboards?.[dashboardId];
+  const resetOwn = useLayoutReset(
+    dashboardId,
+    entry?.overridden ? entry.value : null,
+    entry?.overridden ? entry.rowVersion : undefined,
   );
 
   const customize = (
     <>
+      <RolePicker />
+      <BackToMyHome />
+      {home && hasOwnLayout ? (
+        <Button
+          isPending={resetOwn.isPending}
+          size="sm"
+          variant="secondary"
+          onPress={() => resetOwn.run()}
+        >
+          <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+          {t("console.home.reset")}
+        </Button>
+      ) : null}
       <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
         <LayoutCellsLarge aria-hidden className="size-4" />
         {t("console.studio.customize")}
@@ -124,7 +167,8 @@ export function DashboardStudio({
             shown={shown}
             userValue={entry?.overridden ? entry.value : null}
             userVersion={entry?.overridden ? entry.rowVersion : undefined}
-            widgets={widgets}
+            tenantOnly={preview}
+            widgets={allowed}
             onDone={() => setOpen(false)}
           />
         ) : null}
@@ -135,6 +179,7 @@ export function DashboardStudio({
   return (
     <div className="space-y-6">
       {header(customize)}
+      <RoleHomeBand />
       {children}
       {user.isPending ? (
         <RowsSkeleton rows={4} />
@@ -142,9 +187,13 @@ export function DashboardStudio({
         <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
           {shown.map((w) => (
             <div key={w.id} className={clsx("min-w-0", SPAN_CLASS[w.span])}>
-              {byId
-                .get(w.id)!
-                .render(resolveWidgetConfig(w.config, byId.get(w.id)!.settings ?? []))}
+              {denied.has(w.id) ? (
+                <WidgetNoAccess label={byId.get(w.id)!.label} />
+              ) : (
+                byId
+                  .get(w.id)!
+                  .render(resolveWidgetConfig(w.config, byId.get(w.id)!.settings ?? []))
+              )}
             </div>
           ))}
         </div>
@@ -159,6 +208,48 @@ export function DashboardStudio({
   );
 }
 
+/**
+ * "Reset to my role's layout": removes this person's own layout for the dashboard, so the academy
+ * default (else the built-in starting layout) shows again. Says so, and Undo puts theirs back.
+ */
+function useLayoutReset(dashboardId: string, userValue: unknown, userVersion: number | undefined) {
+  const t = useT();
+  const save = useSaveSetting();
+  const reset = useResetSetting();
+  const done = (onDone?: () => void) => (saved: { overridden: boolean; rowVersion: number }) => {
+    notify.success(t("console.home.resetDone"), {
+      action: {
+        label: t("console.home.undo"),
+        onPress: () =>
+          save.mutate(
+            {
+              scope: "user",
+              key: KEY,
+              value: userValue,
+              expectedVersion: saved.overridden ? saved.rowVersion : undefined,
+            },
+            { onError: (e) => notify.apiError(e) },
+          ),
+      },
+    });
+    onDone?.();
+  };
+  return {
+    isPending: save.isPending || reset.isPending,
+    run: (onDone?: () => void) => {
+      // Last override gone: clear the setting, never store an empty { dashboards: {} } (#43).
+      const next = withDashboardLayout(userValue, dashboardId, null);
+      const opts = { onSuccess: done(onDone), onError: (e: unknown) => notify.apiError(e) };
+      if (Object.keys(next.dashboards).length)
+        return save.mutate(
+          { scope: "user", key: KEY, value: next, expectedVersion: userVersion },
+          opts,
+        );
+      reset.mutate({ scope: "user", key: KEY, expectedVersion: userVersion }, opts);
+    },
+  };
+}
+
 interface Draft extends DashboardWidgetInstance {
   visible: boolean;
 }
@@ -169,6 +260,7 @@ function Customizer({
   shown,
   userValue,
   userVersion,
+  tenantOnly,
   onDone,
 }: {
   dashboardId: string;
@@ -176,6 +268,8 @@ function Customizer({
   shown: readonly DashboardWidgetInstance[];
   userValue: unknown;
   userVersion: number | undefined;
+  /** Another role's layout: only the academy default can be saved (R1-44); this person's own is left alone. */
+  tenantOnly?: boolean;
   onDone: () => void;
 }) {
   const t = useT();
@@ -183,7 +277,7 @@ function Customizer({
   const tenant = useEffectiveSettings("tenant");
   const tenantEntry = tenant.data?.entries.find((e) => e.key === KEY);
   const save = useSaveSetting();
-  const reset = useResetSetting();
+  const resetOwn = useLayoutReset(dashboardId, userValue, userVersion);
   // Shown widgets first, in order; the rest after, hidden, at a sensible width.
   const [draft, setDraft] = useState<Draft[]>(() => [
     ...shown.map((w) => ({ ...w, visible: true })),
@@ -246,63 +340,60 @@ function Customizer({
     },
   };
 
+  const saveAcademy = tenantEntry?.editable
+    ? () =>
+        write(
+          "tenant",
+          withDashboardLayout(
+            tenantEntry.overridden ? tenantEntry.value : null,
+            dashboardId,
+            layout,
+          ),
+          tenantEntry.overridden ? tenantEntry.rowVersion : undefined,
+          t("console.studio.savedAcademy"),
+        )
+    : null;
+
   return (
     <ResourceDrawer
-      subtitle={t("console.studio.hint")}
-      primary={{
-        label: t("console.studio.saveMine"),
-        isPending: save.isPending,
-        onPress: () =>
-          write(
-            "user",
-            withDashboardLayout(userValue, dashboardId, layout),
-            userVersion,
-            t("console.studio.saved"),
-          ),
-      }}
-      secondary={[
-        ...(tenantEntry?.editable
-          ? [
-              {
-                label: t("console.studio.saveAcademy"),
-                onPress: () =>
-                  write(
-                    "tenant",
-                    withDashboardLayout(
-                      tenantEntry.overridden ? tenantEntry.value : null,
-                      dashboardId,
-                      layout,
-                    ),
-                    tenantEntry.overridden ? tenantEntry.rowVersion : undefined,
-                    t("console.studio.savedAcademy"),
-                  ),
-              },
-            ]
-          : []),
-        ...(hasOwn
-          ? [
-              {
-                label: t("console.studio.useDefault"),
-                // Last override gone: clear the setting, never store an empty { dashboards: {} } (#43).
-                onPress: () => {
-                  const next = withDashboardLayout(userValue, dashboardId, null);
-                  if (Object.keys(next.dashboards).length)
-                    return write("user", next, userVersion, t("console.studio.reset"));
-                  reset.mutate(
-                    { scope: "user", key: KEY, expectedVersion: userVersion },
+      subtitle={tenantOnly ? t("console.home.defaultHint") : t("console.studio.hint")}
+      primary={
+        tenantOnly
+          ? {
+              label: t("console.studio.saveAcademy"),
+              isPending: save.isPending,
+              isDisabled: !saveAcademy,
+              onPress: () => saveAcademy?.(),
+            }
+          : {
+              label: t("console.studio.saveMine"),
+              isPending: save.isPending,
+              onPress: () =>
+                write(
+                  "user",
+                  withDashboardLayout(userValue, dashboardId, layout),
+                  userVersion,
+                  t("console.studio.saved"),
+                ),
+            }
+      }
+      secondary={
+        tenantOnly
+          ? []
+          : [
+              ...(saveAcademy
+                ? [{ label: t("console.studio.saveAcademy"), onPress: saveAcademy }]
+                : []),
+              ...(hasOwn
+                ? [
                     {
-                      onSuccess: () => {
-                        notify.success(t("console.studio.reset"));
-                        onDone();
-                      },
-                      onError: (e) => notify.apiError(e),
+                      label: t("console.studio.useDefault"),
+                      onPress: () => resetOwn.run(onDone),
                     },
-                  );
-                },
-              },
+                  ]
+                : []),
             ]
-          : []),
-      ]}
+      }
       title={t("console.studio.customize")}
     >
       <h3 className="type-label">{t("console.studio.widgets")}</h3>

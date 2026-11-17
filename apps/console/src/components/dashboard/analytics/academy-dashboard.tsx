@@ -2,7 +2,6 @@ import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview, useSessionFillForecast } from "@academorix/api/react";
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
 import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
@@ -62,7 +61,7 @@ const periodSetting = (
   { key: "period", label, default: choices[choices.length - 1]!.id, choices },
 ];
 
-/** The coded default — the layout before anyone customises it. */
+/** The coded default — the layout before anyone customises it (the admin's). */
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.kpis", span: 3 },
   { id: "academy.attendance", span: 2 },
@@ -74,6 +73,38 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.engagement", span: 3 },
 ];
 
+/** The owner opens on money and the funnel: what the academy earns and where families come from. */
+const OWNER_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "academy.kpis", span: 3 },
+  { id: "academy.revenue", span: 2 },
+  { id: "academy.funnel", span: 1 },
+  { id: "academy.attendance", span: 2 },
+  { id: "academy.today", span: 1 },
+  { id: "academy.branches", span: 3 },
+  { id: "academy.engagement", span: 3 },
+  { id: "academy.sessionFill", span: 3 },
+];
+
+/** A branch manager opens on the day: today, attendance, their branch side by side. No revenue. */
+const BRANCH_MANAGER_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "academy.kpis", span: 3 },
+  { id: "academy.today", span: 1 },
+  { id: "academy.attendance", span: 2 },
+  { id: "academy.sessionFill", span: 3 },
+  { id: "academy.funnel", span: 1 },
+  { id: "academy.branches", span: 2 },
+  { id: "academy.engagement", span: 3 },
+];
+
+/** The starting layout for a role on the overview (R1-31); the academy default and the person's own win over it. */
+export function overviewLayoutFor(
+  role: string | null | undefined,
+): readonly DashboardWidgetInstance[] {
+  if (role === "owner") return OWNER_LAYOUT;
+  if (role === "branch_manager") return BRANCH_MANAGER_LAYOUT;
+  return DEFAULT_LAYOUT;
+}
+
 export function AcademyDashboard() {
   const { t } = useI18n();
   const role = useConsoleSession().me?.consoleRole ?? null;
@@ -83,9 +114,9 @@ export function AcademyDashboard() {
     recordId: null,
     label: t("console.analytics.academyDashboard.academyOverview"),
   });
-  const money = roleCan(role, "reports.finance");
+  const defaults = useMemo(() => overviewLayoutFor(role), [role]);
 
-  // This dashboard's widget registry: only what this role may see.
+  // This dashboard's widget registry. A widget the role may not see says so (`permission`).
   const widgets = useMemo<DashboardWidget[]>(
     () => [
       { id: "academy.kpis", label: t("console.analytics.overview.kpis"), render: () => <Kpis /> },
@@ -103,21 +134,18 @@ export function AcademyDashboard() {
         label: t("console.analytics.overview.funnel"),
         render: () => <Funnel />,
       },
-      ...(money
-        ? [
-            {
-              id: "academy.revenue",
-              label: t("console.analytics.overview.revenueWidget"),
-              settings: periodSetting(
-                t("console.studio.period", {
-                  widget: t("console.analytics.overview.revenueWidget"),
-                }),
-                MONTHS.map((id) => ({ id, label: t(`console.studio.months.${id}`) })),
-              ),
-              render: (c: WidgetConfig) => <Revenue months={c.period as Months} />,
-            },
-          ]
-        : []),
+      {
+        id: "academy.revenue",
+        label: t("console.analytics.overview.revenueWidget"),
+        permission: "reports.finance",
+        settings: periodSetting(
+          t("console.studio.period", {
+            widget: t("console.analytics.overview.revenueWidget"),
+          }),
+          MONTHS.map((id) => ({ id, label: t(`console.studio.months.${id}`) })),
+        ),
+        render: (c: WidgetConfig) => <Revenue months={c.period as Months} />,
+      },
       {
         id: "academy.today",
         label: t("console.analytics.overview.today"),
@@ -139,13 +167,13 @@ export function AcademyDashboard() {
         render: () => <EngagementWidget />,
       },
     ],
-    [t, money],
+    [t],
   );
 
   return (
     <DashboardStudio
       dashboardId="overview"
-      defaults={DEFAULT_LAYOUT}
+      defaults={defaults}
       header={(customize) => (
         <PageHeader
           actions={

@@ -296,9 +296,10 @@ Cloudflare Access protects them (step 10). That is why the first logins (8.3) co
 Time: 10 minutes · Profile: `ks-admin` · Region: me-central-1
 
 ```bash
+git status --short --untracked-files=no
 git switch main && git pull --ff-only
 git ls-tree --name-only HEAD infra/platform/scripts/bootstrap.sh .github/workflows/infra-platform.yml
-aws --version; pnpm --version; gh auth status; infisical --version; encore version; session-manager-plugin --version
+node --version; jq --version; aws --version; pnpm --version; gh auth status; infisical --version; encore version; session-manager-plugin --version
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws sts get-caller-identity --query Account --output text
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws account get-region-opt-status --region-name me-central-1 --query RegionOptStatus --output text
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws s3api list-buckets --query "Buckets[?starts_with(Name, 'academorix-scan-')].Name" --output text
@@ -307,8 +308,10 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws iam list-users --quer
 
 **What you should see**
 
+- `git status` prints nothing: no local changes to tracked files.
 - `git ls-tree` prints both paths: the infrastructure code and its workflow are on `main`.
-- Each tool prints a version; `gh auth status` shows you signed in with admin rights on
+- `node --version` prints `v24.x` (the version CI uses); `jq --version` prints a version (the scripts need it).
+- Each other tool prints a version; `gh auth status` shows you signed in with admin rights on
   `academorix/academorix-legacy`.
 - `393764321955`, then `ENABLED` or `ENABLED_BY_DEFAULT`.
 - The bucket list is empty. The user list shows none of `academorix-files-scanner-staging-aws`,
@@ -317,10 +320,13 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws iam list-users --quer
 
 **If it fails**
 
+- `git status` lists changed files (the main checkout has local changes, for example to `pnpm-lock.yaml`):
+  set those changes aside (`git stash`) or ask, before you switch or pull. Don't run the steps on a changed tree.
 - `git ls-tree` prints nothing: the infrastructure code is not on `main` yet (see Gaps, G1). Stop here; the
   deploy roles only trust `infra-platform.yml` on `main`.
-- A tool is missing: install it (`brew install awscli gh infisical`, `brew install --cask session-manager-plugin`,
-  the Encore CLI from encore.dev, `pnpm` as the repository's `packageManager`).
+- A tool is missing or `node` is not `v24.x`: install it (`brew install node@24 jq awscli gh infisical`,
+  `brew install --cask session-manager-plugin`, the Encore CLI from encore.dev, `pnpm` as the repository's
+  `packageManager`).
 - Another account number: your `ks-admin` profile points at the wrong account. Fix `~/.aws/config`.
 - `DISABLED`: AWS console → account menu (top right) → **Account** → **AWS Regions** → **Middle East (UAE)** →
   **Enable**. Wait until it shows *Enabled*, then run the block again.
@@ -332,6 +338,8 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws iam list-users --quer
 
 Time: 15 minutes · Profile: `ks-admin` · Region: me-central-1 (the script also bootstraps CDK in eu-west-1
 and us-east-1 for the status page and the budgets; no data goes there)
+
+Replace `<the address for infra alerts>` with the real address before running (it is not a secret).
 
 ```bash
 pnpm install
@@ -354,8 +362,8 @@ step 3). It is safe to run again and prints no secret.
 - `== account-wide services that already exist`: nothing, or a line per GuardDuty detector, Access Analyzer,
   Config recorder or multi-region trail that already existed (the security stack will not create a second).
 - Possibly `== reusing the existing GitHub OIDC provider …` (the video worker made one).
-- `!! The repository's OIDC subject does not include job_workflow_ref yet` is expected the first time; step 3
-  fixes it.
+- `== OIDC subject includes job_workflow_ref: ok` (the repository's subject is already customised; step 3
+  checks it).
 - `== deploy AcademorixInfraCi`: CDK lists the IAM changes and asks for `y`. Read them (three roles named
   `academorix-infra-*`, all with the boundary) and answer `y`. The script ends with
   `Done. CI now deploys everything else`.
@@ -375,25 +383,25 @@ step 3). It is safe to run again and prints no secret.
 
 Time: 15 minutes · Profile: `ks-admin` (the last line only) · Region: me-central-1
 
-**First, Infisical** (the CI vault signs in with the same GitHub OIDC subject, so change it before the
-repository setting):
+The repository's OIDC subject is **already customised**: `use_default` false, the immutable subject, and the
+keys `repo`, `context` and `job_workflow_ref`, prefix `repo:academorix@298895523/academorix-legacy@1394036842`.
+So the `PUT` of `infra-platform.md` §3 would change nothing; this step only checks.
+
+**Infisical must already accept that subject. Check it now** (the CI vault signs in with the same token):
 
 1. <https://eu.infisical.com> → your organization → **Access Control** → **Identities**.
 2. Open the identity behind the repository variable `INFISICAL_IDENTITY_ID` → **Authentication** →
-   **OIDC Auth** → **Edit**.
-3. If **Subject** is an exact subject such as
-   `repo:academorix@298895523/academorix-legacy@1394036842:ref:refs/heads/main`, change it to the pattern
-   `repo:academorix@298895523/academorix-legacy@1394036842:*`. Or move the check to a bound claim
-   (`repository` = `academorix/academorix-legacy`). **Save**.
+   **OIDC Auth**.
+3. **Subject** must match the new form: the pattern
+   `repo:academorix@298895523/academorix-legacy@1394036842:*`, or a bound claim
+   (`repository` = `academorix/academorix-legacy`). If it is an exact old-style subject such as
+   `…:ref:refs/heads/main`, **Edit** → set the pattern → **Save**.
 4. Any other AWS role trusting this repository (the video worker's `academorix-video-ci-*`) must also use the
    immutable prefix and pin its own workflow (`infra-platform.md` §3, item 2). Ask for that change now.
 
-**Then the repository setting and the checks:**
+**Then the checks:**
 
 ```bash
-gh api -X PUT repos/academorix/academorix-legacy/actions/oidc/customization/sub \
-  -F use_default=false -F use_immutable_subject=true \
-  -f 'include_claim_keys[]=repo' -f 'include_claim_keys[]=context' -f 'include_claim_keys[]=job_workflow_ref'
 gh api repos/academorix/academorix-legacy/actions/oidc/customization/sub
 gh api repos/academorix/academorix-legacy/environments --jq '.environments[].name'
 gh variable get PRODUCTION_APPROVERS --repo academorix/academorix-legacy
@@ -402,7 +410,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws iam list-roles --quer
 
 **What you should see**
 
-- The second command lists `repo`, `context` and `job_workflow_ref` with `use_default: false`. If it shows a
+- The first command lists `repo`, `context` and `job_workflow_ref` with `use_default: false`. If it shows a
   subject prefix, it must be exactly `repo:academorix@298895523/academorix-legacy@1394036842`, the
   `DEFAULT_GITHUB_SUB_PREFIX` the roles trust (`infra/platform/src/config.ts`).
 - The environments include `staging` and `production` (the infra workflow deploys in them).
@@ -416,16 +424,16 @@ Deploy jobs then sign in with a subject like
 
 **If it fails**
 
-- The subject prefix differs (owner or repository id changed, for example after the move to the
-  `academorix` organization): stop. The roles trust the old ids; this needs a code change of
-  `DEFAULT_GITHUB_SUB_PREFIX` and a new run of step 2 (Gaps, G2).
+- The keys differ or `use_default` is `true`: run the `PUT` in `infra-platform.md` §3 (after the Infisical
+  check above).
+- The subject prefix differs (owner or repository id changed): stop. The roles trust these ids; this needs a
+  code change of `DEFAULT_GITHUB_SUB_PREFIX` and a new run of step 2.
 - A CI run that reads the vault fails after the change: the Infisical subject in part one still names the old
   exact subject. Fix it there.
 - `staging` or `production` missing: create them in step 11 first (GitHub → **Settings** → **Environments**
   → **New environment**).
 - `PRODUCTION_APPROVERS` not found: GitHub → **Settings** → **Secrets and variables** → **Actions** →
   **Variables** → **New repository variable** → name `PRODUCTION_APPROVERS`, value your login → **Add variable**.
-- To undo the repository setting: the same `PUT` with `-F use_default=true`.
 
 ## Step 4. Security baseline and alerts (the first CI deploy)
 

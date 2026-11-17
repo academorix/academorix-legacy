@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { ShieldCheck } from "lucide-react-native";
+import { Lock, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -11,8 +11,14 @@ import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { heroPressAnimation } from "@/components/ui/press";
+import { ProductLockup } from "@/components/ui/product-lockup";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 import { saveCardWithSheet } from "@/lib/stripe";
 import { useCardPayments } from "@/lib/stripe-provider";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -31,10 +37,20 @@ function CardsNotSetUp() {
   const { t } = useI18n();
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
-      <Title>{t("mobile.payments.addCard.title")}</Title>
-      <Callout tone="info" title={t("mobile.payments.addCard.notSetUpTitle")} icon={ShieldCheck}>
-        {t("mobile.payments.addCard.notSetUpBody")}
-      </Callout>
+      <ToneGlow testID="addCard.glow" height={220} />
+      <Rise index={0}>
+        <Title>{t("mobile.payments.addCard.title")}</Title>
+      </Rise>
+      <Rise index={1}>
+        <Callout
+          tone="info"
+          title={t("mobile.payments.addCard.notSetUpTitle")}
+          icon={ShieldCheck}
+          testID="addCard.notSetUp"
+        >
+          {t("mobile.payments.addCard.notSetUpBody")}
+        </Callout>
+      </Rise>
     </ScrollView>
   );
 }
@@ -50,10 +66,14 @@ function AddCardWithSheet() {
   const { key: publishableKey, wallet } = useCardPayments();
   const qc = useQueryClient();
   const { toast } = useToast();
+  const reduced = useReducedMotion();
   const [busy, setBusy] = useState(false);
+  // The provider refused the card: said on the screen (not only in a toast) with the way on.
+  const [refused, setRefused] = useState<string | null>(null);
 
   const start = async () => {
     setBusy(true);
+    setRefused(null);
     try {
       const intent = await setup.mutateAsync({});
       if (intent.provider === "fake") {
@@ -71,8 +91,10 @@ function AddCardWithSheet() {
         stripeAccountId: intent.stripeAccountId,
       });
       if (!done.ok) {
-        if (!done.cancelled)
+        if (!done.cancelled) {
+          setRefused(done.message);
           toastFailure(toast, t("mobile.payments.addCard.saveFailed"), new Error(done.message));
+        }
         return;
       }
       const refresh = () =>
@@ -94,28 +116,66 @@ function AddCardWithSheet() {
     }
   };
 
+  const title = t("mobile.payments.addCard.title");
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
-      <View className="gap-1">
-        <Title>{t("mobile.payments.addCard.title")}</Title>
+      <ToneGlow testID="addCard.glow" height={220} />
+      <Rise index={0} className="gap-1">
+        <Title>{title}</Title>
         <Text className="font-body text-sm text-muted">
           {t("mobile.payments.addCard.subtitle")}
         </Text>
-      </View>
-      <Callout tone="info" title={t("mobile.payments.addCard.testModeTitle")} icon={ShieldCheck}>
-        {t("mobile.payments.addCard.testModeBody")}
-      </Callout>
-      <Button
-        size="lg"
-        isDisabled={busy}
-        onPress={() => void start()}
-        accessibilityLabel={t("mobile.payments.addCard.title")}
-      >
-        {busy ? <ButtonSpinner /> : null}
-        <Button.Label className="font-body-semibold">
-          {busy ? t("mobile.payments.addCard.opening") : t("mobile.payments.addCard.title")}
-        </Button.Label>
-      </Button>
+      </Rise>
+      {refused !== null ? (
+        <Rise index={0}>
+          <Callout
+            tone="danger"
+            role="alert"
+            title={t("mobile.payments.addCard.refusedTitle")}
+            testID="addCard.refused"
+          >
+            {refused
+              ? `${t("mobile.payments.addCard.refusedBody")} ${refused}`
+              : t("mobile.payments.addCard.refusedBody")}
+          </Callout>
+        </Rise>
+      ) : null}
+      <Rise index={1}>
+        <Callout
+          tone="info"
+          title={t("mobile.payments.addCard.testModeTitle")}
+          icon={ShieldCheck}
+          testID="addCard.testMode"
+        >
+          {t("mobile.payments.addCard.testModeBody")}
+        </Callout>
+      </Rise>
+      <Rise index={2} className="gap-3">
+        <Button
+          testID="addCard.open"
+          size="lg"
+          animation={heroPressAnimation(reduced)}
+          isDisabled={busy}
+          onPress={() => void start()}
+          accessibilityLabel={refused !== null ? t("mobile.payments.addCard.tryAgain") : title}
+        >
+          {busy ? <ButtonSpinner /> : null}
+          <Button.Label className="font-body-semibold">
+            {busy
+              ? t("mobile.payments.addCard.opening")
+              : refused !== null
+                ? t("mobile.payments.addCard.tryAgain")
+                : title}
+          </Button.Label>
+        </Button>
+        <View className="flex-row items-center gap-2 px-1">
+          <Icon as={Lock} size={14} color="muted" />
+          <Text className="flex-1 font-body text-xs text-muted">
+            {t("mobile.paymentMethods.privacy")}
+          </Text>
+        </View>
+      </Rise>
+      <ProductLockup product="pay" testID="addCard.lockup" />
     </ScrollView>
   );
 }

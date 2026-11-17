@@ -9,6 +9,30 @@ import { useI18n } from "@/lib/i18n";
 
 import { paymentMethodLabel } from "./money";
 
+/**
+ * The little card a saved method sits on: a card-shaped tile (wallets get a phone), muted when the
+ * card has expired. Decorative: the method's name is always written beside it. It never shows
+ * more than the brand, so the provider's secure field stays the only place a number is typed.
+ */
+export function MethodTile({ wallet, expired = false }: { wallet: boolean; expired?: boolean }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className={`h-9 w-14 items-center justify-center overflow-hidden rounded-md border ${
+        expired ? "border-danger bg-danger-soft" : "border-border bg-surface-secondary"
+      }`}
+    >
+      <View className="absolute inset-x-0 top-2 h-1.5 bg-border" />
+      <Icon
+        as={wallet ? Smartphone : CreditCard}
+        size={18}
+        color={expired ? "danger-soft-foreground" : "muted"}
+      />
+    </View>
+  );
+}
+
 /** Brand + last 4 (never more), expiry, and a "Default" pill. */
 export function PaymentMethodRow({ method }: { method: PaymentMethod }) {
   const { t } = useI18n();
@@ -22,10 +46,8 @@ export function PaymentMethodRow({ method }: { method: PaymentMethod }) {
       : null;
   return (
     <View className="flex-1 flex-row items-center gap-3">
-      <View className="size-10 items-center justify-center rounded-lg bg-surface-secondary">
-        <Icon as={wallet ? Smartphone : CreditCard} size={18} color="muted" />
-      </View>
-      <View className="flex-1">
+      <MethodTile wallet={wallet} />
+      <View className="min-w-0 flex-1">
         <Text className="font-body-semibold text-base text-foreground">
           {paymentMethodLabel(method)}
         </Text>

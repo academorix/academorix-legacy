@@ -13,30 +13,42 @@ import {
 } from "@academorix/domain";
 import { router, Stack } from "expo-router";
 import { Button, Switch } from "heroui-native";
-import { CreditCard, Lock, Plus, Smartphone } from "lucide-react-native";
-import { Fragment } from "react";
+import { CreditCard, Lock, Plus } from "lucide-react-native";
+import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { paymentMethodExpiry } from "@/components/family/money";
+import { MethodTile } from "@/components/family/payment-method-row";
 import { headerAction } from "@/components/header-toolbar";
+import { Callout } from "@/components/safety/callout";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
+import { heroPressAnimation } from "@/components/ui/press";
+import { ProductLockup } from "@/components/ui/product-lockup";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 
 /**
  * Saved cards — brand, last 4 and expiry only (the provider holds the card). One default,
  * one autopay card; set default, toggle autopay, remove, add. The server re-checks every rule
  * (expired cards can't be default/autopay, a card funding a plan can't be removed).
+ * A quiet tone pool opens the screen, each card is its own block that rises in order, an expired
+ * card is called out above the list, Add a card is the one accent action, and the "Pay by
+ * Academorix" lockup closes the screen once. No amount is shown here.
  */
 export default function PaymentMethods() {
   const { t } = useI18n();
+  const reduced = useReducedMotion();
   const q = useSavedPaymentMethods();
+  const [today] = useState(() => toIsoDate(new Date()));
   return (
     <>
       <Stack.Screen
@@ -53,51 +65,67 @@ export default function PaymentMethods() {
         })}
       </Stack.Toolbar>
       <QueryState query={q}>
-        {(methods) => (
-          <Screen onRefresh={() => q.refetch()}>
-            {methods.length === 0 ? (
-              <Empty
-                icon={CreditCard}
-                title={t("mobile.paymentMethods.emptyTitle")}
-                description={t("mobile.paymentMethods.emptyDesc")}
-                actionLabel={t("mobile.header.addCard")}
-                onAction={() => router.push("/payment-methods/new")}
-              />
-            ) : (
-              <Section title={t("mobile.paymentMethods.saved")}>
-                <Card className="p-0">
-                  {methods.map((m, i) => (
-                    <Fragment key={m.id}>
-                      {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
-                      <MethodItem method={m} />
-                    </Fragment>
-                  ))}
-                </Card>
-                <Text className="px-1 font-body text-xs text-muted">
-                  {t("mobile.paymentMethods.autopayNote")}
+        {(methods) => {
+          const anyExpired = methods.some((m) => isCardExpired(m, today));
+          return (
+            <Screen onRefresh={() => q.refetch()}>
+              <ToneGlow testID="paymentMethods.glow" height={240} />
+              {methods.length === 0 ? (
+                <Empty
+                  icon={CreditCard}
+                  title={t("mobile.paymentMethods.emptyTitle")}
+                  description={t("mobile.paymentMethods.emptyDesc")}
+                  actionLabel={t("mobile.header.addCard")}
+                  actionTestID="paymentMethods.add"
+                  onAction={() => router.push("/payment-methods/new")}
+                />
+              ) : (
+                <>
+                  {anyExpired ? (
+                    <Rise index={0}>
+                      <Callout
+                        tone="warning"
+                        title={t("mobile.paymentMethods.expiredTitle")}
+                        testID="paymentMethods.expiredNote"
+                      >
+                        {t("mobile.paymentMethods.expiredBody")}
+                      </Callout>
+                    </Rise>
+                  ) : null}
+                  <Section title={t("mobile.paymentMethods.saved")}>
+                    {methods.map((m, i) => (
+                      <Rise key={m.id} index={i + (anyExpired ? 1 : 0)}>
+                        <MethodItem method={m} />
+                      </Rise>
+                    ))}
+                    <Text className="px-1 font-body text-xs text-muted">
+                      {t("mobile.paymentMethods.autopayNote")}
+                    </Text>
+                  </Section>
+                  <Button
+                    testID="paymentMethods.add"
+                    variant="primary"
+                    animation={heroPressAnimation(reduced)}
+                    onPress={() => router.push("/payment-methods/new")}
+                    accessibilityLabel={t("mobile.header.addCard")}
+                  >
+                    <Icon as={Plus} size={18} color="accent-foreground" />
+                    <Button.Label className="font-body-semibold">
+                      {t("mobile.header.addCard")}
+                    </Button.Label>
+                  </Button>
+                </>
+              )}
+              <View className="flex-row items-center gap-2 px-1">
+                <Icon as={Lock} size={14} color="muted" />
+                <Text className="flex-1 font-body text-xs text-muted">
+                  {t("mobile.paymentMethods.privacy")}
                 </Text>
-              </Section>
-            )}
-            {methods.length > 0 ? (
-              <Button
-                variant="secondary"
-                onPress={() => router.push("/payment-methods/new")}
-                accessibilityLabel={t("mobile.header.addCard")}
-              >
-                <Icon as={Plus} size={18} />
-                <Button.Label className="font-body-semibold">
-                  {t("mobile.header.addCard")}
-                </Button.Label>
-              </Button>
-            ) : null}
-            <View className="flex-row items-center gap-2 px-1">
-              <Icon as={Lock} size={14} color="muted" />
-              <Text className="flex-1 font-body text-xs text-muted">
-                {t("mobile.paymentMethods.privacy")}
-              </Text>
-            </View>
-          </Screen>
-        )}
+              </View>
+              <ProductLockup product="pay" testID="paymentMethods.lockup" />
+            </Screen>
+          );
+        }}
       </QueryState>
     </>
   );
@@ -105,6 +133,7 @@ export default function PaymentMethods() {
 
 function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
   const { t } = useI18n();
+  const reduced = useReducedMotion();
   const { toast } = useToast();
   const setDefault = useSetDefaultPaymentMethod();
   const setAutopay = useSetAutopay();
@@ -144,80 +173,87 @@ function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
       .catch((e: unknown) => toastFailure(toast, t("mobile.paymentMethods.removeFailed"), e));
 
   return (
-    <View className="gap-3 px-4 py-3">
-      <View className="flex-row items-center gap-3">
-        <View className="size-10 items-center justify-center rounded-lg bg-surface-secondary">
-          <Icon as={wallet ? Smartphone : CreditCard} size={18} color="muted" />
+    <View testID={`paymentMethods.card.${m.id}`}>
+      <Card className="gap-3">
+        <View className="flex-row items-center gap-3">
+          <MethodTile wallet={wallet} expired={expired} />
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text className="font-body-semibold text-base text-foreground">{label}</Text>
+            {expiry ? (
+              <Text className={`font-body text-xs ${expired ? "text-danger" : "text-muted"}`}>
+                {expiry}
+              </Text>
+            ) : null}
+          </View>
         </View>
-        <View className="flex-1 gap-0.5">
-          <Text className="font-body-semibold text-base text-foreground">{label}</Text>
-          {expiry ? (
-            <Text className={`font-body text-xs ${expired ? "text-danger" : "text-muted"}`}>
-              {expiry}
-            </Text>
-          ) : null}
-        </View>
-        <View className="items-end gap-1">
-          {m.isDefault ? <Pill label={t("mobile.paymentMethods.default")} tone="accent" /> : null}
-          {expired ? (
-            <Pill label={t("mobile.labels.state.expired")} tone="danger" />
-          ) : soon ? (
-            <Pill label={t("mobile.paymentMethods.expiringSoon")} tone="warning" />
-          ) : null}
-        </View>
-      </View>
-
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="flex-1">
-          <Text className="font-body-medium text-sm text-foreground">
-            {t("mobile.paymentMethods.autopay")}
-          </Text>
-          <Text className="font-body text-xs text-muted">
-            {expired
-              ? t("mobile.paymentMethods.autopayExpired")
-              : m.autopay
-                ? t("mobile.paymentMethods.autopayOnNote")
-                : t("mobile.paymentMethods.off")}
-          </Text>
-        </View>
-        <Switch
-          isSelected={m.autopay}
-          isDisabled={busy || (expired && !m.autopay)}
-          onSelectedChange={(v) => void toggleAutopay(v)}
-          accessibilityLabel={t("mobile.paymentMethods.autopayA11y", { label })}
-        />
-      </View>
-
-      <View className="flex-row gap-2">
-        {!m.isDefault ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            isDisabled={busy || expired}
-            onPress={() => void makeDefault()}
-            accessibilityLabel={t("mobile.paymentMethods.makeDefaultA11y", { label })}
-          >
-            <Button.Label className="font-body-semibold">
-              {t("mobile.paymentMethods.makeDefault")}
-            </Button.Label>
-          </Button>
+        {m.isDefault || expired || soon ? (
+          <View className="flex-row flex-wrap gap-1.5">
+            {m.isDefault ? (
+              <Pill label={t("mobile.paymentMethods.default")} tone="accent" rowHeight />
+            ) : null}
+            {expired ? (
+              <Pill label={t("mobile.labels.state.expired")} tone="danger" rowHeight />
+            ) : soon ? (
+              <Pill label={t("mobile.paymentMethods.expiringSoon")} tone="warning" rowHeight />
+            ) : null}
+          </View>
         ) : null}
-        <MorphConfirmButton
-          testID={`paymentMethods.remove.${m.id}`}
-          direction="top-end"
-          isDisabled={busy}
-          label={t("mobile.paymentMethods.remove")}
-          accessibilityLabel={t("mobile.paymentMethods.removeA11y", { label })}
-          prompt={`${t("mobile.paymentMethods.removeTitle", { label })} ${
-            m.autopay
-              ? t("mobile.paymentMethods.removeAutopayBody")
-              : t("mobile.paymentMethods.removeBody")
-          }`}
-          confirmLabel={t("mobile.paymentMethods.remove")}
-          keepLabel={t("mobile.ui.reason.keep")}
-          onConfirm={doRemove}
-        />
-      </View>
+
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1">
+            <Text className="font-body-medium text-sm text-foreground">
+              {t("mobile.paymentMethods.autopay")}
+            </Text>
+            <Text className="font-body text-xs text-muted">
+              {expired
+                ? t("mobile.paymentMethods.autopayExpired")
+                : m.autopay
+                  ? t("mobile.paymentMethods.autopayOnNote")
+                  : t("mobile.paymentMethods.off")}
+            </Text>
+          </View>
+          <Switch
+            testID={`paymentMethods.autopay.${m.id}`}
+            isSelected={m.autopay}
+            isDisabled={busy || (expired && !m.autopay)}
+            onSelectedChange={(v) => void toggleAutopay(v)}
+            accessibilityLabel={t("mobile.paymentMethods.autopayA11y", { label })}
+          />
+        </View>
+
+        <View className="flex-row gap-2">
+          {!m.isDefault ? (
+            <Button
+              testID={`paymentMethods.makeDefault.${m.id}`}
+              size="sm"
+              variant="secondary"
+              animation={heroPressAnimation(reduced)}
+              isDisabled={busy || expired}
+              onPress={() => void makeDefault()}
+              accessibilityLabel={t("mobile.paymentMethods.makeDefaultA11y", { label })}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.paymentMethods.makeDefault")}
+              </Button.Label>
+            </Button>
+          ) : null}
+          <MorphConfirmButton
+            testID={`paymentMethods.remove.${m.id}`}
+            direction="top-end"
+            isDisabled={busy}
+            label={t("mobile.paymentMethods.remove")}
+            accessibilityLabel={t("mobile.paymentMethods.removeA11y", { label })}
+            prompt={`${t("mobile.paymentMethods.removeTitle", { label })} ${
+              m.autopay
+                ? t("mobile.paymentMethods.removeAutopayBody")
+                : t("mobile.paymentMethods.removeBody")
+            }`}
+            confirmLabel={t("mobile.paymentMethods.remove")}
+            keepLabel={t("mobile.ui.reason.keep")}
+            onConfirm={doRemove}
+          />
+        </View>
+      </Card>
     </View>
   );
 }

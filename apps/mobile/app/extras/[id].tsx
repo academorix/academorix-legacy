@@ -2,17 +2,23 @@ import type { FamilyExtra } from "@academorix/api";
 import { useGiveExtraAuthorization, useMyExtras } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button, FieldError, Input, Label, Switch, TextField } from "heroui-native";
 import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { Pill } from "@/components/ui/pill";
+import { heroPressAnimation } from "@/components/ui/press";
+import { ProductLockup } from "@/components/ui/product-lockup";
+import { Rise } from "@/components/ui/rise";
 import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { DisplayNum, Eyebrow, Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
 
 /*
@@ -22,6 +28,8 @@ import { useToast } from "@/lib/toast";
  * this session only, or a standing agreement for later extras with an optional monthly limit.
  * The consent text version is recorded with the agreement; the server checks it covers the
  * session and invoices it at once (or the academy prices it first when it has no rate).
+ * A tone pool opens the sheet, the blocks rise in order, the price is plain integer money (never
+ * animated), Agree and pay is the one accent action and the "Pay by Academorix" lockup closes it.
  */
 
 /** The consent text below, versioned: a change of wording is a new version. */
@@ -48,7 +56,9 @@ export default function ExtraAuthorizationRoute() {
       ) : extra ? (
         <AuthorizeForm extra={extra} />
       ) : (
-        <Text className="p-6 font-body text-muted">{t("mobile.extras.gone")}</Text>
+        <Text testID="extras.gone" className="p-6 font-body text-muted">
+          {t("mobile.extras.gone")}
+        </Text>
       )}
     </>
   );
@@ -57,6 +67,7 @@ export default function ExtraAuthorizationRoute() {
 function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
   const { t } = useI18n();
   const { toast } = useToast();
+  const reduced = useReducedMotion();
   const give = useGiveExtraAuthorization();
   const [scope, setScope] = useState<"session" | "standing">("session");
   const [limitText, setLimitText] = useState("");
@@ -67,113 +78,147 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
 
   if (!extra.needsAuthorization)
     return (
-      <View className="gap-3 p-6">
-        <Text className="font-heading-semibold text-xl text-foreground">
-          {t("mobile.extras.title")}
-        </Text>
-        <Text className="font-body text-sm text-muted">{t("mobile.extras.alreadyDone")}</Text>
-        <Button variant="secondary" onPress={() => router.back()}>
-          <Button.Label>{t("mobile.extras.close")}</Button.Label>
-        </Button>
+      <View testID="extras.done" className="gap-3 p-6">
+        <ToneGlow height={200} />
+        <Rise index={0} className="gap-3">
+          <Title>{t("mobile.extras.title")}</Title>
+          <Text className="font-body text-sm text-muted">{t("mobile.extras.alreadyDone")}</Text>
+          <Button
+            testID="extras.close"
+            variant="secondary"
+            accessibilityLabel={t("mobile.extras.close")}
+            onPress={() => router.back()}
+          >
+            <Button.Label>{t("mobile.extras.close")}</Button.Label>
+          </Button>
+        </Rise>
       </View>
     );
 
   return (
-    <ScrollView contentContainerClassName="gap-4 p-6 pb-10">
-      <Text className="font-heading-semibold text-xl text-foreground">
-        {t("mobile.extras.title")}
-      </Text>
-      <Card className="gap-2">
-        <View className="flex-row items-center justify-between gap-3">
-          <Text className="flex-1 font-body-semibold text-base text-foreground">
-            {extra.athleteName}
-          </Text>
-          <Pill label={t("mobile.extras.waiting")} tone="warning" />
-        </View>
-        <Text className="font-body text-sm text-foreground">
-          {t("mobile.extras.attended", { date: shortDate(extra.attendedOn) })}
-        </Text>
-        <Text className="font-body text-sm text-foreground">
-          {price ? t("mobile.extras.price", { amount: price }) : t("mobile.extras.priceLater")}
-        </Text>
-      </Card>
-      <ChoiceGroup label={t("mobile.extras.scope")}>
-        <ChoiceChip
-          label={t("mobile.extras.scopeSession")}
-          selected={scope === "session"}
-          onPress={() => setScope("session")}
-        />
-        <ChoiceChip
-          label={t("mobile.extras.scopeStanding")}
-          selected={scope === "standing"}
-          onPress={() => setScope("standing")}
-        />
-      </ChoiceGroup>
-      {scope === "standing" ? (
-        <View className="gap-2">
-          <Text className="font-body text-sm text-muted">{t("mobile.extras.standingHelp")}</Text>
-          <TextInput
-            accessibilityLabel={t("mobile.extras.limit")}
-            keyboardType="number-pad"
-            className="rounded-xl border border-border px-3 py-2 font-body text-base text-foreground"
-            placeholder={t("mobile.extras.limit")}
-            value={limitText}
-            onChangeText={setLimitText}
-          />
-          {limitBad ? (
-            <Text className="font-body text-xs text-danger" accessibilityRole="alert">
-              {t("mobile.extras.limitBad")}
+    <ScrollView
+      testID="extras.sheet"
+      contentContainerClassName="gap-4 p-6 pb-10"
+      keyboardShouldPersistTaps="handled"
+    >
+      <ToneGlow testID="extras.glow" height={240} />
+      <Rise index={0}>
+        <Title>{t("mobile.extras.title")}</Title>
+      </Rise>
+      <Rise index={1}>
+        <Card className="gap-3">
+          <View className="flex-row items-center justify-between gap-3">
+            <Text className="min-w-0 flex-1 font-body-semibold text-base text-foreground">
+              {extra.athleteName}
             </Text>
-          ) : null}
+            <Pill label={t("mobile.extras.waiting")} tone="warning" />
+          </View>
+          <Text className="font-body text-sm text-foreground">
+            {t("mobile.extras.attended", { date: shortDate(extra.attendedOn) })}
+          </Text>
+          {price ? (
+            <View className="gap-1">
+              <Eyebrow>{t("mobile.extras.priceLabel")}</Eyebrow>
+              <DisplayNum testID="extras.price" className="text-4xl leading-[40px]">
+                {price}
+              </DisplayNum>
+            </View>
+          ) : (
+            <Text className="font-body text-sm text-foreground">
+              {t("mobile.extras.priceLater")}
+            </Text>
+          )}
+        </Card>
+      </Rise>
+      <Rise index={2} className="gap-4">
+        <ChoiceGroup label={t("mobile.extras.scope")}>
+          <ChoiceChip
+            testID="extras.scopeSession"
+            label={t("mobile.extras.scopeSession")}
+            selected={scope === "session"}
+            onPress={() => setScope("session")}
+          />
+          <ChoiceChip
+            testID="extras.scopeStanding"
+            label={t("mobile.extras.scopeStanding")}
+            selected={scope === "standing"}
+            onPress={() => setScope("standing")}
+          />
+        </ChoiceGroup>
+        {scope === "standing" ? (
+          <View className="gap-2">
+            <Text className="font-body text-sm text-muted">{t("mobile.extras.standingHelp")}</Text>
+            <TextField isInvalid={limitBad}>
+              <Label className="font-body-semibold">{t("mobile.extras.limit")}</Label>
+              <Input
+                testID="extras.limit"
+                accessibilityLabel={t("mobile.extras.limit")}
+                keyboardType="number-pad"
+                className="font-body"
+                value={limitText}
+                onChangeText={setLimitText}
+              />
+              {limitBad ? <FieldError>{t("mobile.extras.limitBad")}</FieldError> : null}
+            </TextField>
+          </View>
+        ) : null}
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className="min-w-0 flex-1 font-body text-sm text-foreground">
+            {scope === "session"
+              ? t("mobile.extras.consentSession", {
+                  amount: price ?? t("mobile.extras.theirPrice"),
+                })
+              : t("mobile.extras.consentStanding")}
+          </Text>
+          <Switch
+            testID="extras.agree"
+            accessibilityLabel={t("mobile.extras.agree")}
+            isSelected={agreed}
+            onSelectedChange={setAgreed}
+          />
         </View>
-      ) : null}
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 font-body text-sm text-foreground">
-          {scope === "session"
-            ? t("mobile.extras.consentSession", { amount: price ?? t("mobile.extras.theirPrice") })
-            : t("mobile.extras.consentStanding")}
-        </Text>
-        <Switch
-          accessibilityLabel={t("mobile.extras.agree")}
-          isSelected={agreed}
-          onSelectedChange={setAgreed}
-        />
-      </View>
-      <Button
-        variant="primary"
-        isDisabled={!agreed || limitBad || give.isPending}
-        accessibilityLabel={t("mobile.extras.confirm")}
-        onPress={() =>
-          give.mutate(
-            {
-              athleteId: extra.athleteId,
-              scope,
-              eventId: scope === "session" ? extra.sessionId : null,
-              maxPerMonth: scope === "standing" ? limit : null,
-              consentVersion: CONSENT_VERSION,
-              extraId: extra.id,
-            },
-            {
-              onSuccess: () => {
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                toast.show({ variant: "success", label: t("mobile.extras.done") });
-                router.back();
+      </Rise>
+      <Rise index={3} className="gap-3">
+        <Button
+          testID="extras.confirm"
+          variant="primary"
+          size="lg"
+          animation={heroPressAnimation(reduced)}
+          isDisabled={!agreed || limitBad || give.isPending}
+          accessibilityLabel={t("mobile.extras.confirm")}
+          onPress={() =>
+            give.mutate(
+              {
+                athleteId: extra.athleteId,
+                scope,
+                eventId: scope === "session" ? extra.sessionId : null,
+                maxPerMonth: scope === "standing" ? limit : null,
+                consentVersion: CONSENT_VERSION,
+                extraId: extra.id,
               },
-              onError: (e) => {
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                toast.show({
-                  variant: "danger",
-                  label: t("mobile.extras.failed"),
-                  description: e instanceof Error ? e.message : undefined,
-                });
+              {
+                onSuccess: () => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  toast.show({ variant: "success", label: t("mobile.extras.done") });
+                  router.back();
+                },
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                  toast.show({
+                    variant: "danger",
+                    label: t("mobile.extras.failed"),
+                    description: e instanceof Error ? e.message : undefined,
+                  });
+                },
               },
-            },
-          )
-        }
-      >
-        <Button.Label>{t("mobile.extras.confirm")}</Button.Label>
-      </Button>
-      <Text className="font-body text-xs text-muted">{t("mobile.extras.nothingWithout")}</Text>
+            )
+          }
+        >
+          <Button.Label>{t("mobile.extras.confirm")}</Button.Label>
+        </Button>
+        <Text className="font-body text-xs text-muted">{t("mobile.extras.nothingWithout")}</Text>
+      </Rise>
+      <ProductLockup product="pay" testID="extras.lockup" />
     </ScrollView>
   );
 }

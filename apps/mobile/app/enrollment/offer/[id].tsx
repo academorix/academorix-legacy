@@ -1,6 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { useFamilyEnrollment, useRespondOffer } from "@academorix/api/react";
-import type { OfferId } from "@academorix/domain";
+import { formatMoney, type OfferId } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Label, TextArea, TextField } from "heroui-native";
@@ -9,18 +9,29 @@ import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
+import { heroPressAnimation } from "@/components/ui/press";
+import { ProductLockup } from "@/components/ui/product-lockup";
+import { Rise } from "@/components/ui/rise";
 import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum, Title } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 import { usePriceText } from "@/lib/price";
 
 /**
  * Answer a place offer (a native formSheet). Accepting places the child and issues the first
  * invoice — paying it confirms the place, so the sheet goes straight to the pay sheet.
  * Declining frees the place for the next family; a short reason is optional.
+ * The team's tone pool and a poster open the sheet. An answered offer reads as its own state:
+ * an accepted one shows the drawn tick, the first invoice (plain integer money, never animated)
+ * and the way to pay it, with the "Pay by Academorix" lockup once.
  */
 export default function OfferSheet() {
   const { t } = useI18n();
@@ -28,6 +39,7 @@ export default function OfferSheet() {
   const { id } = useLocalSearchParams<{ id: OfferId }>();
   const q = useFamilyEnrollment();
   const respond = useRespondOffer();
+  const reduced = useReducedMotion();
   const { toast } = useToast();
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
@@ -83,77 +95,164 @@ export default function OfferSheet() {
   };
 
   const open = o.state === "sent" && o.can.respond;
+  const pay = o.payLink && o.payLink.status !== "paid" ? o.payLink : null;
+  const name = `${o.child.firstName} ${o.child.lastName}`.trim();
   return (
     <ScrollView
       {...refresh}
+      testID="offer.sheet"
       contentContainerClassName="gap-4 px-5 pb-10 pt-6"
       keyboardShouldPersistTaps="handled"
     >
-      <View className="gap-1">
-        <Title>{t("mobile.enrollment.offer.placeFor", { child: o.child.firstName })}</Title>
-        <Text className="font-body text-sm text-muted">{o.teamName}</Text>
-      </View>
-      <Card className="gap-2">
-        {o.countdown ? (
-          <View className="flex-row items-baseline gap-1.5">
-            <DataNum className="text-2xl">{o.countdown.label}</DataNum>
-            <Text className="font-body text-sm text-muted">
-              {t("mobile.enrollment.offer.leftToAnswer")}
-            </Text>
+      <ToneGlow testID="offer.glow" programme={o.sportKey} height={240} />
+      <HeroPoster
+        testID="offer.poster"
+        index={0}
+        programme={o.sportKey}
+        eyebrow={o.teamName}
+        title={t("mobile.enrollment.offer.placeFor", { child: o.child.firstName })}
+      />
+      {o.state === "accepted" ? (
+        <Rise index={1}>
+          <Card className="gap-3">
+            <View className="flex-row items-center gap-3">
+              <SuccessTick
+                size={48}
+                label={t("mobile.enrollment.offer.accepted")}
+                testID="offer.acceptedTick"
+              />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text className="font-heading-semibold text-lg text-foreground">
+                  {t("mobile.enrollment.offer.accepted")}
+                </Text>
+                {pay ? (
+                  <Text className="font-body text-sm text-muted">
+                    {t("mobile.enrollment.offer.payFirst")}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            {o.payLink ? (
+              <Text testID="offer.invoice" className="font-body text-sm text-foreground">
+                {t(
+                  o.payLink.status === "paid"
+                    ? "mobile.enrollment.offer.invoicePaid"
+                    : "mobile.enrollment.offer.invoice",
+                  { number: o.payLink.number, amount: formatMoney(o.payLink.amountDue) },
+                )}
+              </Text>
+            ) : null}
+          </Card>
+        </Rise>
+      ) : null}
+      <Rise index={o.state === "accepted" ? 2 : 1}>
+        <Card className="gap-3">
+          <View className="flex-row items-center gap-3">
+            <Face
+              kind="athlete"
+              size="sm"
+              firstName={o.child.firstName}
+              lastName={o.child.lastName}
+              seed={o.athleteId ?? o.id}
+              sportKey={o.sportKey}
+            />
+            <View className="min-w-0 flex-1">
+              <Text className="font-body-semibold text-base text-foreground">{name}</Text>
+              <Text className="font-body text-sm text-muted">{o.teamName}</Text>
+            </View>
           </View>
-        ) : (
-          <Pill
-            label={
-              o.state === "expired"
-                ? t("mobile.enrollment.offer.expired")
-                : t("mobile.enrollment.offer.answered")
-            }
-            tone={o.state === "expired" ? "danger" : "neutral"}
-          />
-        )}
-        {o.countdown?.urgent ? (
-          <Pill label={t("mobile.enrollment.offer.lastDay")} tone="warning" />
-        ) : null}
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.enrollment.offer.answerBy", {
-            date: formatDate(new Date(o.expiresAt), {
-              dateStyle: "medium",
-              timeStyle: "short",
-            }),
-          })}
-        </Text>
-        {o.plan ? (
-          <Text className="font-body text-sm text-foreground">
-            {t("mobile.enrollment.offer.membership", {
-              plan: o.plan.name,
-              price: priceText(o.plan.price),
-            })}
-          </Text>
-        ) : null}
-      </Card>
+          {o.countdown ? (
+            <View className="flex-row items-baseline gap-1.5">
+              <DataNum className="text-2xl">{o.countdown.label}</DataNum>
+              <Text className="font-body text-sm text-muted">
+                {t("mobile.enrollment.offer.leftToAnswer")}
+              </Text>
+            </View>
+          ) : o.state !== "accepted" ? (
+            <View className="flex-row">
+              <Pill
+                label={
+                  o.state === "expired"
+                    ? t("mobile.enrollment.offer.expired")
+                    : t("mobile.enrollment.offer.answered")
+                }
+                tone={o.state === "expired" ? "danger" : "neutral"}
+              />
+            </View>
+          ) : null}
+          {o.countdown?.urgent ? (
+            <View className="flex-row">
+              <Pill label={t("mobile.enrollment.offer.lastDay")} tone="warning" />
+            </View>
+          ) : null}
+          {o.state !== "accepted" ? (
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.enrollment.offer.answerBy", {
+                date: formatDate(new Date(o.expiresAt), {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                }),
+              })}
+            </Text>
+          ) : null}
+          {o.plan ? (
+            <Text className="font-body text-sm text-foreground">
+              {t("mobile.enrollment.offer.membership", {
+                plan: o.plan.name,
+                price: priceText(o.plan.price),
+              })}
+            </Text>
+          ) : null}
+        </Card>
+      </Rise>
+      {pay ? (
+        <Rise index={3} className="gap-2">
+          <Button
+            testID="offer.pay"
+            size="lg"
+            animation={heroPressAnimation(reduced)}
+            accessibilityLabel={t("mobile.enrollment.offer.payA11y", { name: o.child.firstName })}
+            onPress={() => router.replace(`/pay/${pay.invoiceId}`)}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.invoice.pay", { amount: formatMoney(pay.amountDue) })}
+            </Button.Label>
+          </Button>
+        </Rise>
+      ) : null}
       {open && !declining ? (
-        <View className="gap-2">
-          <Button size="lg" isDisabled={respond.isPending} onPress={() => void answer(true)}>
+        <Rise index={2} className="gap-2">
+          <Button
+            testID="offer.accept"
+            size="lg"
+            animation={heroPressAnimation(reduced)}
+            accessibilityLabel={t("mobile.enrollment.offer.accept")}
+            isDisabled={respond.isPending}
+            onPress={() => void answer(true)}
+          >
             {respond.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.enrollment.offer.accept")}
             </Button.Label>
           </Button>
           <Button
+            testID="offer.decline"
             size="lg"
             variant="tertiary"
+            accessibilityLabel={t("mobile.enrollment.offer.decline")}
             isDisabled={respond.isPending}
             onPress={() => setDeclining(true)}
           >
             <Button.Label>{t("mobile.enrollment.offer.decline")}</Button.Label>
           </Button>
-        </View>
+        </Rise>
       ) : null}
       {open && declining ? (
-        <View className="gap-3">
+        <Rise index={0} className="gap-3">
           <TextField>
             <Label>{t("mobile.enrollment.offer.reason")}</Label>
             <TextArea
+              testID="offer.reason"
               value={reason}
               onChangeText={setReason}
               placeholder={t("mobile.enrollment.offer.reasonPlaceholder")}
@@ -162,19 +261,27 @@ export default function OfferSheet() {
             />
           </TextField>
           <Button
+            testID="offer.declineConfirm"
             size="lg"
             variant="danger"
+            accessibilityLabel={t("mobile.enrollment.offer.declinePlace")}
             isDisabled={respond.isPending}
             onPress={() => void answer(false)}
           >
             {respond.isPending ? <ButtonSpinner /> : null}
             <Button.Label>{t("mobile.enrollment.offer.declinePlace")}</Button.Label>
           </Button>
-          <Button variant="ghost" onPress={() => setDeclining(false)}>
+          <Button
+            testID="offer.declineBack"
+            variant="ghost"
+            accessibilityLabel={t("mobile.enrollment.offer.back")}
+            onPress={() => setDeclining(false)}
+          >
             <Button.Label>{t("mobile.enrollment.offer.back")}</Button.Label>
           </Button>
-        </View>
+        </Rise>
       ) : null}
+      {o.payLink ? <ProductLockup product="pay" testID="offer.lockup" /> : null}
     </ScrollView>
   );
 }

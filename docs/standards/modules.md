@@ -72,38 +72,64 @@ services/<group>/<service>/
 11. **`@academorix/domain` keeps re-exporting** what moved out of it. Do not rewrite importers as part of a
     move.
 
-## The endpoint declaration (ADR 0050, ADR 0051 change 2)
+## The endpoint declaration (ADR 0050 as amended, ADR 0051 change 2)
 
-An exposed endpoint is declared once and run by one runner, so the steps happen in one order everywhere:
+The owner chose the Academorix generator (option B, 17 Nov 2026): an exposed endpoint is declared once, in its own
+file, and `tools/scripts/gen-service.mjs` writes the literal Encore code from it, so the steps run in one order
+everywhere. One action per `actions/<name>.action.ts`, one query per `queries/<name>.query.ts`, beside the service's
+`service.declaration.ts` (the format: `docs/plans/encore-declaration-format-2026-11.md`, encore-gen lane):
 
 ```ts
-export const subdivide = defineEndpoint(
-  {
-    method: "POST",
-    path: "/facilities/:resourceId/subdivide",
-    expose: true,
-    auth: true,
-    permission: "facilities.manage", // checked before an idempotent replay is answered
-    risk: "L2",
-    actors: ["user"],
-    idempotency: "required",
-    audit: "facility.subdivided",
-    resource: "facilities",
-    invalidates: ["facilities"],
-    app: null, // an ADR 0053 app key gates the endpoint through `assertApp`
-    live: true,
-    tool: { name: "facilities_subdivide", default: false },
-  },
-  handler,
-);
+export const setFacilitySettings = defineAction({
+  key: "set_facility_settings.run",
+  doc: "The academy switch for app booking and the billing currency. `facilities.manage`.",
+  endpoint: { method: "PUT", path: "/facilities/settings" },
+  permission: { key: "facilities.manage", scope: null }, // checked before an idempotent replay is answered
+  idempotency: { op: "setFacilitySettings" },
+  audit: { action: "facility.updated" },
+  prepare: { file: "../facility-console", export: "prepareSetFacilitySettings" },
+  input: `{ idempotencyKey: Header<"Idempotency-Key">; publicBookingEnabled: boolean; currency?: string }`,
+  output: "{ publicBookingEnabled: boolean; currency: string }",
+  typeImports: [],
+  handler: { file: "../facility-console", export: "setFacilitySettingsHandler" },
+  meta: { risk: "L2", app: null, resource: "facilities", invalidates: ["facilities"], live: false, sensitive: false },
+});
 ```
 
-`run(declaration, req)` in `services/lib/endpoint/` applies: caller and tenant, permission, the app gate,
-idempotency, `withTenant`, the handler (a use-case given the tenant-bound `em`), audit, live announce, and a
-typed failure turned into `APIError`. The literal `api()` call stays in the service (written by
-`tools/scripts/gen-service-api.mjs`, or by hand beside the declaration) so Encore's parser sees it. New endpoints
-are born this way (`tools/scripts/new-endpoint.mjs`); existing ones move one service per pull request, each
-proven by `pnpm api:compat` showing zero wire differences.
+Literals only: the generator and the catalogue read the file as text and never run it. The generated wrapper in
+`api.ts` runs, in this order: the permission, the app gate when `meta.app` is set (`assertApp` in
+`services/lib/app-gate.ts`, answered from the academy's plan), the input schema when `meta.input` names one
+(`validateInput` in `services/lib/kit/validate-input.ts`, the same zod schema the form uses), `prepare`, the
+idempotent replay, one tenant transaction around the handler, the audit line (only when the handler returns one),
+and after the commit one live notice per changed record when `meta.live` is true (`meta.liveResource` when the
+notice's word differs from the hooks' `resource`). A handler is a plain function `(ctx, req, prepared)` that returns
+`{ out, audit, live? }`; it imports nothing from `encore.dev` and cannot record another audit action than the
+declared one.
+
+`meta` (`services/lib/kit/action-meta.ts`) is also what the catalogue (`docs/api/actions.json`) and the AI tool table
+read: `risk` (L0 to L4, from `packages/figentra/iam/src/academorix/permission-risk.ts`), `actors`, `app`, `input`,
+`resource`, `invalidates`, `live`, `sensitive`, and `tool` (always `default: false`; tools are switched on by the
+owner, never by a declaration).
+
+What cannot be declared yet stays hand-written and is listed in the service declaration's `handWritten` with a
+reason (several transactions, a stream, a cross-service call in the middle, a body-field idempotency key).
+
+Tools:
+
+- `node tools/scripts/new-service.mjs <group>/<name>`: a new service in this format, generated and checked.
+- `node tools/scripts/new-endpoint.mjs <service-dir> <name> --kind action|query ...`: a new declared endpoint with a
+  handler stub and a test stub; prints the hooks and i18n entries to add.
+- `node tools/scripts/codemods/to-declaration.mjs <service-dir>`: the dry run (default) of moving a hand-written
+  service's standard endpoints to declarations; `--apply` only per service, with its tests.
+- `node tools/scripts/codemods/declaration-to-actions.mjs <service> --write` (encore-gen's): the older single-file
+  `service.declaration.ts` to per-action files, hash and output unchanged.
+- `node tools/scripts/gen-service.mjs <service>` and `--all --check`; `--surface` prints what Encore reads.
+- `node tools/scripts/gen-contract-part.mjs <domain>`: the matching contract part of `@academorix/api` from the
+  catalogue and a small table in `tools/scripts/data/contract-parts/`.
+
+Every conversion is one service per commit, proven by `node tools/scripts/api-compat.mjs --base HEAD` (zero wire
+differences), the typed client unchanged (`cd services && node scripts/gen-client.mjs --check`) and the service's
+tests.
 
 A use-case takes the tenant-bound `EntityManager` for its own service's tables (ADR 0051 change 1); ports stay
 for what is outside the service: the publisher, the clock, other services, providers.

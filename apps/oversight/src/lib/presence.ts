@@ -269,6 +269,8 @@ export const FORM_WAYS: readonly PresenceCase[] = WAY_ORDER.filter((w) => WAYS[w
 export const REASON_MIN = MODULE_REASON.min;
 export const REASON_MAX = MODULE_REASON.max;
 export const NOTE_MAX = 300;
+/** The name of the person who refused, as they gave it: an adult's, optional, short. */
+export const NAME_GIVEN_MAX = 60;
 
 /** Why a reason cannot be sent: ten to five hundred characters, naming no person. */
 export function reasonProblemOf(text: string): "short" | "long" | "person" | null {

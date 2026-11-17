@@ -47,6 +47,8 @@ function useItemLine() {
   return (item: OutboxItem): string => {
     const p = item.payload;
     switch (p.kind) {
+      case "stamp":
+        return t(`oversight.inspector.outbox.kind.stamp.${p.stampKind}`);
       case "start":
         return t("oversight.inspector.outbox.kind.start");
       case "answer":

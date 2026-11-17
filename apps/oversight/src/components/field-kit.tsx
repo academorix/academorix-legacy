@@ -30,6 +30,7 @@ import type { TypedView } from "@/components/checklist/use-typed";
 import { useChecklistWords, useFieldWords } from "@/components/checklist/use-words";
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { FileUpload } from "@/components/file-upload";
+import { useProofStep } from "@/components/presence/use-presence";
 import { PersonAvatar, ToneChip } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
@@ -770,6 +771,7 @@ function CloseForm({
   const words = useFieldWords();
   const writes = useVisitWrites();
   const outbox = useOutbox();
+  const proof = useProofStep(checklist, "close");
   const [saving, setSaving] = useState(false);
   // One key for this sign-off: a press repeated before the page closes is the same sign-off, never two.
   const intent = useIntentKey();
@@ -807,20 +809,28 @@ function CloseForm({
     }
     if (!writes || saving) return;
     setSaving(true);
-    // The sign-off is written on this device and sent in order, after everything it closes (the outbox).
-    writes
-      .close(checklist, {
-        signature,
-        ...(note.trim() ? { representativeNote: note.trim() } : {}),
-        ...(typed && integrityOf(integrity) ? { integrity: integrityOf(integrity)! } : {}),
-        key: intent.key,
-      })
+    // The stamp of the close (the place and time of leaving) goes with the sign-off when the presence lock is on; it
+    // never stops the close. The sign-off is written on this device and sent in order, after everything it closes.
+    void proof()
+      .then((step) =>
+        writes
+          .close(checklist, {
+            signature,
+            ...(note.trim() ? { representativeNote: note.trim() } : {}),
+            ...(typed && integrityOf(integrity) ? { integrity: integrityOf(integrity)! } : {}),
+            key: intent.key,
+            ...(step.link ? { stamp: step.link } : {}),
+          })
+          .then(() => step),
+      )
       .then(
-        () => {
+        (step) => {
           intent.renew();
           notify.success(
             offline ? t("oversight.field.close.savedOffline") : t("oversight.field.close.queued"),
           );
+          if (step.skipped && step.skipped !== "lock_off")
+            notify.info(t(`oversight.presence.proof.skipped.${step.skipped}`));
           onDirty?.(false);
           onDone();
         },

@@ -1,5 +1,4 @@
 import type { VisitChecklist } from "@academorix/oversight-api";
-import { useIntentKey } from "@academorix/oversight-api/react";
 import { ArrowLeft, CloudSlash, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { useState, type ReactNode } from "react";
@@ -22,16 +21,15 @@ import {
 import { IconButton } from "@/components/kit-console/icon-button";
 import { Loading, PersonAvatar, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { StartVisit } from "@/components/presence/start-visit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
   useVisitPackView,
   useVisitView,
-  useVisitWrites,
   type PackView,
   type VisitView,
 } from "@/lib/inspector-outbox";
-import { notify } from "@/lib/notify";
 
 /*
  * A visit in the inspector app (board CcInspectorApp): the checklist section by section with the
@@ -80,10 +78,6 @@ function formFrame(body: ReactNode, footer: ReactNode) {
 function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
   const { t, text } = useI18n();
   const { n } = useFmt();
-  const writes = useVisitWrites();
-  const [saving, setSaving] = useState(false);
-  // One key for the arrival: a press repeated before the page changes is the same arrival.
-  const intent = useIntentKey();
   const { items, fromRecords } = checklist.totals;
   const contact = checklist.contact;
   return (
@@ -125,26 +119,7 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
               title={t(`oversight.field.start.blocked.${checklist.startBlocked}`)}
             />
           ) : null}
-          <Button
-            fullWidth
-            isDisabled={checklist.startBlocked !== undefined || writes === null}
-            isPending={saving}
-            variant="primary"
-            onPress={() => {
-              if (!writes || saving) return;
-              setSaving(true);
-              // The arrival is written on this device and sent at once, or when the connection is back.
-              void writes
-                .start(checklist, intent.key)
-                .then(
-                  () => intent.renew(),
-                  () => notify.error(t("oversight.field.start.failed")),
-                )
-                .finally(() => setSaving(false));
-            }}
-          >
-            {t("oversight.field.start")}
-          </Button>
+          <StartVisit checklist={checklist} />
         </div>
       ) : (
         <Notice kind="info" role="note" title={t("oversight.field.readOnly")} />

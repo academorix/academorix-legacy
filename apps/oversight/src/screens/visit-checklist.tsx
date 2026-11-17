@@ -1,5 +1,4 @@
 import type { OversightSession, VisitChecklist } from "@academorix/oversight-api";
-import { useIntentKey } from "@academorix/oversight-api/react";
 import { Layers, ListCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
@@ -34,6 +33,7 @@ import {
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice";
+import { StartVisit } from "@/components/presence/start-visit";
 import { OverlaySheet } from "@/components/overlay";
 import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
@@ -42,12 +42,10 @@ import {
   useOutbox,
   useVisitPackView,
   useVisitView,
-  useVisitWrites,
   type PackView,
   type VisitView,
 } from "@/lib/inspector-outbox";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
 import { Code } from "@/components/public-layout";
 
 /*
@@ -152,10 +150,6 @@ function BeforeVisit({ view, checklist }: { view: VisitView; checklist: VisitChe
   const { t, text } = useI18n();
   const { date, longDate, n } = useFmt();
   const words = useFieldWords();
-  const writes = useVisitWrites();
-  const [saving, setSaving] = useState(false);
-  // One key for the arrival: a press repeated before the page changes is the same arrival.
-  const intent = useIntentKey();
   const visit = checklist.inspection;
   const rechecks = checklist.sections
     .flatMap((s) => s.items)
@@ -276,26 +270,7 @@ function BeforeVisit({ view, checklist }: { view: VisitView; checklist: VisitChe
                 title={t(`oversight.field.start.blocked.${checklist.startBlocked}`)}
               />
             ) : null}
-            <Button
-              fullWidth
-              isDisabled={checklist.startBlocked !== undefined || writes === null}
-              isPending={saving}
-              variant="primary"
-              onPress={() => {
-                if (!writes || saving) return;
-                setSaving(true);
-                // The arrival is written on this device and sent at once, or when the connection is back.
-                void writes
-                  .start(checklist, intent.key)
-                  .then(
-                    () => intent.renew(),
-                    () => notify.error(t("oversight.field.start.failed")),
-                  )
-                  .finally(() => setSaving(false));
-              }}
-            >
-              {t("oversight.field.start")}
-            </Button>
+            <StartVisit checklist={checklist} />
             <p className="text-xs text-muted">
               {contact
                 ? t("oversight.field.start.note", { name: text(contact.name) })

@@ -1,6 +1,6 @@
 # An Encore generator for Academorix: the study (17 Nov 2026)
 
-Status: **a study and a pilot on a branch. Nothing is accepted, nothing merges, no ADR is changed.** Written by the `encore-gen`
+Status: **owner decided on 17 Nov: option B (the Academorix generator) is chosen, with a freeze exception: convert the existing services in waves, each service one reversible commit, client and catalogues byte-identical as in the pilot proof; `defineEntity` stays out; the deploy description is `runway.yaml` (deploy-units lane), not `figentra.yaml`. ADR 0050 and 0019 are amended on this branch. Nothing is pushed or merged.** The sections below were written before that decision; where they say "recommend" or "waits", the decision above wins. Written by the `encore-gen`
 lane for the owner. Branch `feat/encore-gen-pilot-2026-11-16`, parent commit `0eb0f4854`.
 
 The owner's words (16 Nov): "can we create same as encore app generator for academorix so we can clean up services and match same
@@ -290,7 +290,7 @@ infra/video-analysis); environment names differ (`staging-aws`, `dev`, `preview`
 studio or oversight although their files say pitch deploys automatically; paths-to-trigger live only in the workflows. There is no
 `apps/build` or `apps/desktop`: the desktop build is the Tauri shell inside the console. Oversight and two CDK folders deploy too.
 
-Recommendation: **reuse `figentra.yaml`** (not `runway.yaml`, which is Stackra's and does not exist here; not a third `deploy.yaml`), add
+Recommendation at the time of writing: **reuse `figentra.yaml`** (the owner decided instead on `runway.yaml`, written by the deploy-units lane) (not `runway.yaml`, which is Stackra's and does not exist here; not a third `deploy.yaml`), add
 `triggers.paths`, `environments.<env>.public`, `owner.lane`, script **names** only, and a workflow pointer. Root keeps: the workflows, `policy.yaml`,
 the environment map, the single production approval (`approve-production.yml`), the runner choice. The collector is one workflow `units.yml`
 (plan, matrix run through a shared workflow per kind, production approval once per environment). **First step, no behaviour change**:
@@ -302,7 +302,7 @@ Changing the deploy path after that is high risk (`ready-to-merge` label). I cou
 - **ADR 0050 says the opposite of this study in two places**: decision 2 ("no step generates Encore code from a manifest") and its Rejected
   list ("generating Encore code from a manifest (Stackra's gen, our compose): the spike did not pass"). The owner's 16 Nov words are
   later, and the pilot generates **committed** files in the one app, which is not what that spike tried (one `encore.app` per member).
-  **No ADR is amended or accepted by this lane.** If the owner chooses B, ADR 0050 and 0019 are amended in one record.
+  The owner chose B on 17 Nov; ADR 0050 is amended (section "Amendment of 17 Nov 2026") and 0019 is marked superseded, on this branch.
 - Platform-foundations owns `defineEndpoint`, the catalogue reader and the compat tool: this lane changes none of them. It must hear:
   the rename, that the reader must learn a declaration (and `tx.audit`), that F13/F14/F22 overlap the pilot (`gen-service.mjs` contains F14's
   job), the catalogue staleness, and the risk-per-action finding.

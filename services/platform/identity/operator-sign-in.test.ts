@@ -52,8 +52,27 @@ async function account(label: string, name: string, password: string | null = nu
 type Api = Record<string, (input: unknown) => Promise<unknown>>;
 const api = () => getAuth().api as unknown as Api;
 /** Call a route as a browser would; the answer as a Response (status, body, cookies). */
-const call = (name: string, body: unknown, headers?: Headers) =>
-  api()[name]!({ body, headers, asResponse: true }) as Promise<Response>;
+const call = async (name: string, body: unknown, headers?: Headers): Promise<Response> => {
+  try {
+    return (await api()[name]!({ body, headers, asResponse: true })) as Response;
+  } catch (e) {
+    // A refusal from a before-hook is thrown by Better Auth's dispatcher and turned into a
+    // response by its HTTP router; do the same here so the tests read what a browser reads.
+    const err = e as {
+      statusCode?: number;
+      body?: unknown;
+      headers?: ConstructorParameters<typeof Headers>[0];
+    };
+    if (typeof err.statusCode !== "number") throw e;
+    return new Response(JSON.stringify(err.body ?? {}), {
+      status: err.statusCode,
+      headers: {
+        ...Object.fromEntries(new Headers(err.headers)),
+        "content-type": "application/json",
+      },
+    });
+  }
+};
 const errorCode = async (r: Response) => ((await r.json()) as { code?: string }).code;
 /** The session token a sign-in answer set (the cookie value before its signature). */
 const tokenOf = (r: Response): string | null => {
@@ -61,6 +80,23 @@ const tokenOf = (r: Response): string | null => {
   const v = c?.split(";")[0]?.split("=").slice(1).join("=");
   return v ? decodeURIComponent(v).split(".")[0]! : null;
 };
+
+/** RFC 4648 base32 (no padding) back to the text it encodes. */
+function base32Text(encoded: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (const ch of encoded.toUpperCase().replace(/=+$/, "")) {
+    value = (value << 5) | alphabet.indexOf(ch);
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((value >>> bits) & 0xff);
+    }
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
 
 /** Ask for the Ops email and read the code from the local dev outbox. */
 async function requestCode(email: string): Promise<string> {
@@ -265,7 +301,10 @@ describe("Ops sign-in by emailed code", () => {
       new Headers({ origin: OPS }),
     ]) {
       const r = await call("signInEmail", { email: withPw.email, password }, headers);
-      expect(r.status, String(headers?.get("origin"))).toBe(401);
+      // From the Ops origin the route is closed first (403); elsewhere it is a wrong password (401).
+      expect(r.status, String(headers?.get("origin"))).toBe(
+        headers?.get("origin") === OPS ? 403 : 401,
+      );
       expect(tokenOf(r)).toBeNull();
       const body = await r.text();
       // From the Ops origin the route itself is closed first; elsewhere the answer is the
@@ -396,7 +435,8 @@ describe("Ops sign-in by emailed code", () => {
       backupCodes: string[];
     };
     expect(backupCodes.length).toBeGreaterThan(0);
-    const secret = new URL(totpURI).searchParams.get("secret")!;
+    // The URI carries the secret base32-encoded; `generateTOTP` wants the secret itself.
+    const secret = base32Text(new URL(totpURI).searchParams.get("secret")!);
     const generated = await call("generateTOTP", { secret });
     const { code } = (await generated.json()) as { code: string };
     // Before the code is confirmed the session is still without a factor.

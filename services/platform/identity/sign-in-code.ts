@@ -82,8 +82,26 @@ export function signInCodePlugin() {
       throw new Error("sign-in codes are sent only with the sign-in link");
     },
   });
+  // The after-hook below swaps the body, but Better Auth answers an HTTP request with the status
+  // the endpoint threw (403 for "too many attempts"), and a status that differs from the other
+  // refusals would tell a used-up code from a wrong one. So the endpoint itself throws the one
+  // answer (400); the hook stays as the second line.
+  const signIn = plugin.endpoints.signInEmailOTP;
+  const foldedSignIn = Object.assign(
+    async (...args: Parameters<typeof signIn>) => {
+      try {
+        return await signIn(...args);
+      } catch (e) {
+        const code = (e as { body?: { code?: unknown } } | null)?.body?.code;
+        if (isCodeStateError(code)) throw APIError.from("BAD_REQUEST", INVALID_CODE);
+        throw e;
+      }
+    },
+    { path: signIn.path, options: signIn.options },
+  ) as unknown as typeof signIn;
   return {
     ...plugin,
+    endpoints: { ...plugin.endpoints, signInEmailOTP: foldedSignIn },
     hooks: {
       ...plugin.hooks,
       after: [

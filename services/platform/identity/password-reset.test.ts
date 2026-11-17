@@ -122,9 +122,10 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
     });
   });
 
-  it("opens the reset page on the ops host only for the configured ops origin", async () => {
+  it("never sends a reset link to an account on the operator roster, on any origin; the ops host page is only for the configured origin", async () => {
     const ops = await verifiedAccount("reset-ops");
-    // On the roster (added by an operator holding `roster`): the ops host's page is allowed.
+    // On the roster (added by an operator holding `roster`): Ops is passwordless, so the account
+    // gets no reset link on any origin (operator-sign-in.ts, the password-reset rule).
     const world = await supportWorld("rstops");
     await support.setOperatorRoster(
       {
@@ -136,10 +137,9 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
       { authData: world.operator },
     );
     await identity.forgotPassword({ email: ops.address, origin: opsOrigin() });
-    const link = new URL(devOutboxEntry(ops.address)!.url);
-    expect(link.origin).toBe(opsOrigin());
-    expect(link.pathname).toBe("/reset-password");
-    expect(link.searchParams.get("token")!.length).toBeGreaterThan(10);
+    expect(devOutboxEntry(ops.address)?.kind).not.toBe("reset_password");
+    await identity.forgotPassword({ email: ops.address, origin: "https://auth.academorix.com" });
+    expect(devOutboxEntry(ops.address)?.kind).not.toBe("reset_password");
 
     // Any other origin, even a trusted one, falls back to the sign-in host's page.
     const other = await verifiedAccount("reset-other");

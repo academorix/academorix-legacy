@@ -231,14 +231,41 @@ export async function enrolmentDecisionFor(session: {
   });
 }
 
+/**
+ * The session token of a `Bearer` request. Better Auth's `bearer` plugin turns the header into a
+ * session cookie in its own before-hook, but every before-hook of one request sees the ORIGINAL
+ * headers (the converted ones apply only after all of them ran), so a guard of ours that only
+ * looked at the cookie would see "no session" for a Bearer caller and let it through. We read the
+ * token ourselves. The signature is not checked here: a guard only ever refuses, and the endpoint
+ * itself still demands a valid signed session.
+ */
+function bearerToken(c: GenericEndpointContext): string | null {
+  const header = c.request?.headers.get("authorization") ?? c.headers?.get("authorization");
+  if (!header || header.slice(0, 7).toLowerCase() !== "bearer ") return null;
+  const raw = header.slice(7).trim();
+  if (!raw) return null;
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    // keep the raw value
+  }
+  return decoded.split(".")[0] || null;
+}
+
 /** The session row behind a Better Auth request context, with our own columns. */
 async function sessionRow(
   c: GenericEndpointContext,
 ): Promise<{ id: string; userId: string; secondFactor: string | null } | null> {
   const s = await getSessionFromCtx(c).catch(() => null);
-  if (!s) return null;
+  if (s)
+    return db.queryRow<{ id: string; userId: string; secondFactor: string | null }>`
+      SELECT id, "userId", "secondFactor" FROM session WHERE id = ${s.session.id}`;
+  const token = bearerToken(c);
+  if (!token) return null;
   return db.queryRow<{ id: string; userId: string; secondFactor: string | null }>`
-    SELECT id, "userId", "secondFactor" FROM session WHERE id = ${s.session.id}`;
+    SELECT id, "userId", "secondFactor" FROM session
+    WHERE token = ${token} AND "expiresAt" > now()`;
 }
 
 /**
@@ -384,7 +411,7 @@ export function operatorSignInPlugin(opts: {
             if (!id || (await rosterMember(id)) !== true) return;
             const password = (ctx.body as { password?: unknown }).password;
             await ctx.context.password.hash(typeof password === "string" ? password : "");
-            throw new AuthAPIError("UNAUTHORIZED", WRONG_PASSWORD);
+            throw AuthAPIError.from("UNAUTHORIZED", WRONG_PASSWORD);
           }),
         },
         {

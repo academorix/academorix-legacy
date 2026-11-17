@@ -1317,7 +1317,7 @@ export const setScheduleCalendar = api(
       const a = tenantCaller();
       requirePermission(a, "events.manage", null);
       try {
-        new Intl.DateTimeFormat("en", { timeZone: req.timeZone });
+        void new Intl.DateTimeFormat("en", { timeZone: req.timeZone });
       } catch {
         throw coded.invalidArgument("scheduling_unknown_time_zone", "unknown time zone");
       }

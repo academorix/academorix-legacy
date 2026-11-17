@@ -60,7 +60,7 @@ import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
 import { loadNames } from "./names";
-import { familyInvoicesOn } from "./settings-read";
+import { familyInvoicesOn, autopayAllowedFor } from "./settings-read";
 import { expireCredit } from "./wallet";
 import { mayIssueNewInvoices } from "./billing-pause";
 import { releaseSuspendedReservations } from "./entitlements/suspension";
@@ -69,7 +69,6 @@ import { allowanceUnitsFor, grantAllowanceForCycle, priceInEffect } from "./enti
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
 import { membershipWire } from "./api-family";
-import { autopayAllowedFor } from "./settings-read";
 
 /*
  * Internal endpoints (expose: false) — the finance service posts to the ONE ledger and reads it

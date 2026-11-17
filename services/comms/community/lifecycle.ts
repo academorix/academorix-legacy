@@ -813,7 +813,9 @@ export async function onGrantChanged(msg: GrantChangedV1): Promise<{ held: numbe
     ).keepLeaverPosts;
   } catch (e) {
     // Can't tell: leave the posts as they are and let the redelivery try again.
-    throw new Error(`community: leaver check failed: ${e instanceof Error ? e.message : e}`);
+    throw new Error(`community: leaver check failed: ${e instanceof Error ? e.message : e}`, {
+      cause: e,
+    });
   }
   if (stillMember || keep) return { held: 0 };
   const held = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {

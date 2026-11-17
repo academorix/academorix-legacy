@@ -11,7 +11,14 @@ import log from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 
 import { getOrm } from "../orm";
-import { buildCsr, csrForFatoora, newEgsKey, loadKey, certFacts, certFromToken } from "./crypto";
+import {
+  buildCsr,
+  csrForFatoora,
+  newEgsKey,
+  type loadKey,
+  certFacts,
+  certFromToken,
+} from "./crypto";
 import { loadCredentials, storeCredentials, type EgsCredentials } from "./credentials";
 import { fatoora, fatooraEnv, messagesOf, type Csid, type FatooraDoc } from "./fatoora";
 import { signInvoice, type SignedInvoice } from "./ubl";

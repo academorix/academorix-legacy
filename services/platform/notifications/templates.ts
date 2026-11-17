@@ -458,7 +458,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     category: "staff",
     name: "Video analysis ready",
     description: "The coach who started it: a match analysis is ready for review. No names",
-    channels: ["in_app", "push"],
+    channels: ["in_app"],
     emailTemplate: null,
   },
   {

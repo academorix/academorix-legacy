@@ -63,10 +63,12 @@ describe("staff notifications", () => {
     }
   });
 
-  it("the video analysis kinds are in-app + push only, never text, with copy free of payload values", () => {
+  it("analysis ready is in-app only, analysis failed in-app + push, neither ever text, copy free of payload values", () => {
     for (const kind of ["video_analysis_ready", "video_analysis_failed"] as const) {
       const key = `staff.${kind}` as const;
-      expect(KIND_CHANNELS[key]).toEqual(["in_app", "push"]);
+      expect(KIND_CHANNELS[key]).toEqual(
+        kind === "video_analysis_ready" ? ["in_app"] : ["in_app", "push"],
+      );
       expect(TEXT_POLICY[key]).toEqual({ sms: "never", whatsapp: "never" });
       const intent = staffIntents({
         kind,

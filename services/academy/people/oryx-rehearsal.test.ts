@@ -263,10 +263,16 @@ describe("Oryx rehearsal: the four imports end to end", () => {
   it("4. athletes: 40 players with their first guardian in 28 families, into their teams", async () => {
     const rows = Array.from({ length: PLAYERS }, (_, i) => athleteRow(i));
     const csv = athletesCsv(rows);
-    const dry = await people.importAthletes(
-      { idempotencyKey: idem(), csv, dryRun: true },
-      { authData: A.owner },
+    // People learns the new teams from tenancy through an event: the dry run waits until it has them.
+    const dry = await until(
+      () =>
+        people.importAthletes({ idempotencyKey: idem(), csv, dryRun: true }, { authData: A.owner }),
+      (r) =>
+        r.report.valid === PLAYERS ||
+        !r.report.rows.some((x) => x.errors.some((e) => e.field === "team")),
+      "people to know the six teams",
     );
+    expect(dry.report.rows.flatMap((r) => r.errors).slice(0, 3)).toEqual([]);
     expect(dry.report).toMatchObject({ total: 40, valid: 40, invalid: 0 });
     const key = idem();
     const run = await people.importAthletes(

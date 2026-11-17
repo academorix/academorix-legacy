@@ -395,7 +395,7 @@ export interface CreateHireQuoteRequest extends HireQuoteInput {
  * `route` in the answer is where the request goes (`approval` when anyone under 18 takes part: no deposit, nothing charged).
  */
 export const createHireQuote = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/hire/quotes" },
+  { expose: true, auth: true, method: "POST", path: "/facilities/hire/quotes", sensitive: true },
   async (req: CreateHireQuoteRequest): Promise<HireQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -497,7 +497,7 @@ export interface ListHireQuotesRequest {
 
 /** The newest quotes first (at most 100) the caller manages, with the hirer's contact (managers only). */
 export const hireQuotes = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/hire/quotes" },
+  { expose: true, auth: true, method: "GET", path: "/facilities/hire/quotes", sensitive: true },
   async (req: ListHireQuotesRequest): Promise<{ quotes: HireQuoteWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -558,7 +558,13 @@ export interface HireQuoteRequest {
 
 /** One quote the caller manages; anything else (another academy, another scope, an id that never was) is `not_found`. */
 export const hireQuote = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/hire/quotes/:quoteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/hire/quotes/:quoteId",
+    sensitive: true,
+  },
   async (req: HireQuoteRequest): Promise<HireQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -592,7 +598,13 @@ export interface SetHireQuoteStatusRequest {
 
 /** Move a quote along the status flow. A draft goes out only while its validity is still ahead. */
 export const setHireQuoteStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/hire/quotes/:quoteId/status" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/hire/quotes/:quoteId/status",
+    sensitive: true,
+  },
   async (req: SetHireQuoteStatusRequest): Promise<HireQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -680,7 +692,13 @@ export interface ReplaceHireQuoteRequest extends HireQuoteInput {
  * quote gets a NEW number, the old one becomes `replaced` and points at it (`replacedBy`), so the old link can lead on.
  */
 export const replaceHireQuote = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/hire/quotes/:quoteId/replace" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/hire/quotes/:quoteId/replace",
+    sensitive: true,
+  },
   async (req: ReplaceHireQuoteRequest): Promise<HireQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();

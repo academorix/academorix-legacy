@@ -152,7 +152,8 @@ writes on one version cannot both win. A space or extra of another academy, or o
 ## Venue income: quotes (wave 6, slice 3; flag `facilities.hireIncome`)
 
 The manager's side only: no public endpoint, no payment, no booking (the hirer's side is slice 4). Same flag rule as above:
-every endpoint calls `requireHireOn` first. A quote is one document (a hire with its extras, a sponsorship, a group deal or
+every endpoint calls `requireHireOn` first, and all five are `sensitive: true` (no payloads in traces: they carry a hirer's name,
+email and phone). A quote is one document (a hire with its extras, a sponsorship, a group deal or
 another one-off), numbered `QT-<year>-NNNN` per academy and year: `hire_quote_counters` (written with SQL, no entity, like
 commerce's counters) is bumped by `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` in the same transaction as the quote
 insert, so two quotes never share a number and a failed insert burns none. Tables (migration 5, new tables only, RLS ENABLE

@@ -120,6 +120,17 @@ export function MobileMenu({
   }, [open]);
   // A route change closes it.
   useEffect(() => setOpen(false), [pathname]);
+  // The panels are rendered on the server: the link of the page being read is marked here, as the
+  // desktop panel does (the tile and the row take the current style in land.css).
+  useEffect(() => {
+    const d = dialog.current;
+    if (!open || !d) return;
+    const here = pathname.replace(/(.)\/+$/, "$1");
+    for (const a of d.querySelectorAll<HTMLAnchorElement>("a.ld-mlink[href]")) {
+      if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+  }, [open, pathname]);
 
   return (
     <>

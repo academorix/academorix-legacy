@@ -77,6 +77,10 @@ export const DECLARED = [
   ],
   ["heroui-pro", "HeroUI Pro stays in console and mobile (owner's licence)."],
   [
+    "packages",
+    "Packages (packages/<product>/<name>) are scored for information; this lane edits none of them (platform-foundations owns them) and their role presets wait for that lane: the tsconfig rule is pending while a package extends tsconfig.base.json.",
+  ],
+  [
     "script-extras",
     "Scripts outside the task vocabulary are unit-specific extras (deploy, preview, platform checks) that workflows call; they are kept.",
   ],
@@ -135,6 +139,18 @@ export function listUnits(root = defaultRoot) {
     for (const name of readdirSync(base).sort()) {
       const dir = join(base, name);
       if (isDir(dir)) units.push({ key: `${folder}/${name}`, kind, dir, root });
+    }
+  }
+  const packagesRoot = join(root, "packages");
+  if (existsSync(packagesRoot)) {
+    for (const product of readdirSync(packagesRoot).sort()) {
+      const productDir = join(packagesRoot, product);
+      if (!isDir(productDir)) continue;
+      for (const name of readdirSync(productDir).sort()) {
+        const dir = join(productDir, name);
+        if (isDir(dir) && existsSync(join(dir, "package.json")))
+          units.push({ key: `packages/${product}/${name}`, kind: "package", dir, root });
+      }
     }
   }
   return units;
@@ -218,22 +234,22 @@ const HEADER = /Academorix file contract:/;
 export const RULES = [
   {
     id: "readme",
-    kinds: ["service", "app", "worker"],
+    kinds: ["service", "app", "worker", "package"],
     run: (u, f) => (f.has("README.md") ? pass() : fail("README.md missing")),
   },
   {
     id: "agents",
-    kinds: ["service", "app", "worker"],
+    kinds: ["service", "app", "worker", "package"],
     run: (u, f) => (f.has("AGENTS.md") ? pass() : fail("AGENTS.md missing")),
   },
   {
     id: "changelog",
-    kinds: ["service", "app", "worker"],
+    kinds: ["service", "app", "worker", "package"],
     run: (u, f) => (f.has("CHANGELOG.md") ? pass() : fail("CHANGELOG.md missing")),
   },
   {
     id: "pii",
-    kinds: ["service", "app", "worker"],
+    kinds: ["service", "app", "worker", "package"],
     run: (u, f) =>
       /^##\s+PII\b/m.test(f.agents) ? pass() : fail("AGENTS.md has no `## PII` section"),
   },
@@ -302,7 +318,7 @@ export const RULES = [
   },
   {
     id: "package-json",
-    kinds: ["app"],
+    kinds: ["app", "package"],
     run: (u, f) => (f.pkg ? pass() : fail("package.json missing")),
   },
   {
@@ -325,14 +341,21 @@ export const RULES = [
   },
   {
     id: "tsconfig-role",
-    kinds: ["app", "worker"],
+    kinds: ["app", "worker", "package"],
     run(u, f) {
       if (!f.has("tsconfig.json")) {
         if (f.has("pyproject.toml")) return na("Python worker");
         if (!f.sources.some((x) => /\.[cm]?tsx?$/.test(x))) return na("no TypeScript sources");
         return fail("tsconfig.json missing");
       }
-      return roleOf(u) ? pass() : fail("tsconfig.json does not extend exactly one role preset");
+      if (roleOf(u)) return pass();
+      // Packages extend tsconfig.base.json until platform-foundations gives them role presets: a decision pending, not a fault.
+      if (
+        u.kind === "package" &&
+        /tsconfig\.base/.test(readJsonc(join(u.dir, "tsconfig.json"))?.extends ?? "")
+      )
+        return pending("role presets for packages: platform-foundations");
+      return fail("tsconfig.json does not extend exactly one role preset");
     },
   },
   {
@@ -346,7 +369,7 @@ export const RULES = [
   },
   {
     id: "turbo-jsonc",
-    kinds: ["app", "worker"],
+    kinds: ["app", "worker", "package"],
     run(u, f) {
       if (f.has("pyproject.toml") && !f.pkg) return na("Python worker");
       if (!f.has("turbo.jsonc"))
@@ -358,7 +381,7 @@ export const RULES = [
   },
   {
     id: "scripts",
-    kinds: ["app", "worker"],
+    kinds: ["app", "worker", "package"],
     run(u, f) {
       if (!f.pkg) return na();
       const names = Object.keys(f.pkg.scripts ?? {});
@@ -372,7 +395,7 @@ export const RULES = [
   },
   {
     id: "tests-placement",
-    kinds: ["service", "app", "worker"],
+    kinds: ["service", "app", "worker", "package"],
     run(u, f) {
       const bad = f.tests.filter(
         (t) => !t.endsWith(".py") && (!/(^|\/)__tests__\/[^/]+$/.test(t) || /\.spec\./.test(t)),
@@ -386,7 +409,7 @@ export const RULES = [
   },
   {
     id: "file-names",
-    kinds: ["service", "app", "worker"],
+    kinds: ["service", "app", "worker", "package"],
     run(u, f) {
       const bad = f.authored.filter((p) => {
         const base = p.split("/").pop();
@@ -425,7 +448,7 @@ export const RULES = [
   },
   {
     id: "headers",
-    kinds: ["service", "app", "worker"],
+    kinds: ["service", "app", "worker", "package"],
     run(u, f) {
       if (!f.authored.length) return na("no source");
       const missing = f.authored.filter(
@@ -438,7 +461,7 @@ export const RULES = [
   },
   {
     id: "tsdoc",
-    kinds: ["service", "app", "worker"],
+    kinds: ["service", "app", "worker", "package"],
     run(u, f) {
       let exported = 0;
       let documented = 0;
@@ -531,7 +554,7 @@ function table(rows) {
     );
   }
   const scoredRows = rows.filter((r) => !r.owner);
-  for (const kind of ["service", "app", "worker"]) {
+  for (const kind of ["service", "app", "worker", "package"]) {
     const k = scoredRows.filter((r) => r.kind === kind);
     if (!k.length) continue;
     const p = k.reduce((n, r) => n + r.passed, 0);

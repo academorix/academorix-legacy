@@ -128,3 +128,26 @@ test("a file the generator wrote is not counted as authored: no header or TSDoc 
   assert.notEqual(res.find((r) => r.id === "headers").status, "n/a");
   assert.doesNotMatch(res.find((r) => r.id === "headers").detail, /api\.ts/);
 });
+
+// A package: scored with the rules that fit it, its tsconfig extending the shared base is pending (role presets), not a fault.
+put(
+  "packages/acme/lib/package.json",
+  JSON.stringify({
+    name: "@acme/lib",
+    scripts: { lint: "x", "format:check": "x", typecheck: "x" },
+  }),
+);
+put("packages/acme/lib/README.md", "# lib\n");
+put("packages/acme/lib/AGENTS.md", PII);
+put("packages/acme/lib/CHANGELOG.md", "# lib\n");
+put("packages/acme/lib/tsconfig.json", JSON.stringify({ extends: "../../../tsconfig.base.json" }));
+put("packages/acme/lib/src/index.ts", `${HEADER}/** One. */\nexport const one = 1;\n`);
+const pkgRows = Object.fromEntries(checkUnits({ root }).map((r) => [r.unit, r]));
+
+test("a package is scored, and a tsconfig on the shared base is pending, not failed", () => {
+  const row = pkgRows["packages/acme/lib"];
+  assert.equal(row.kind, "package");
+  assert.equal(row.results.find((r) => r.id === "tsconfig-role").status, "pending");
+  assert.equal(row.results.find((r) => r.id === "readme").status, "pass");
+  assert.ok(!row.failing.includes("scripts"));
+});

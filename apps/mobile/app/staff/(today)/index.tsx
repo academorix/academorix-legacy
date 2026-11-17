@@ -7,6 +7,7 @@ import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
 import { SnapshotCards } from "@/components/reports/snapshot-cards";
 import { useNow } from "@/components/coach/use-now";
 import { NeedsActionList, useNeedsAction } from "@/components/staff/needs-action-list";
+import { showIncidentsTile, staffTodayModel } from "@/components/staff/today-model";
 import { TodayPoster } from "@/components/staff/today-poster";
 import { TodayStats } from "@/components/staff/today-stats";
 import { OfflineBanner } from "@/components/ui/offline-banner";
@@ -17,7 +18,7 @@ import { weekdayDayMonth } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 import { useSignedIn } from "@/lib/session";
-import { openIncidentCount, workspaceProfiles } from "@/lib/staff";
+import { workspaceProfiles } from "@/lib/staff";
 
 /**
  * Staff Today (spec 054 D5; board MobileStaffToday frames 1, 2 and 9 to 13): the academy header
@@ -35,12 +36,17 @@ export default function StaffToday() {
   const { me } = useSignedIn();
   const unread = useNotificationCounts().data?.unread ?? null;
   const incidentsOn = useModuleOn("incidents");
-  const showIncidents = incidentsOn && workspaceProfiles(me).has("manager");
+  const showIncidents = showIncidentsTile(incidentsOn, workspaceProfiles(me).has("manager"));
   const incidents = useAdminIncidents(showIncidents);
-  const open = showIncidents && incidents.data ? openIncidentCount(incidents.data) : null;
   const needs = useNeedsAction();
-  const hasRequests = needs.queries.length > 0;
-  const waiting = hasRequests ? (needs.loading ? null : needs.items.length) : undefined;
+  const m = staffTodayModel({
+    requestQueries: needs.queries.length,
+    requestsLoading: needs.loading,
+    requestCount: needs.items.length,
+    showIncidents,
+    incidents: incidents.data,
+    unread,
+  });
   return (
     <Screen onRefresh={() => qc.refetchQueries({ type: "active" })} testID="staffToday.screen">
       <Rise index={0}>
@@ -48,20 +54,16 @@ export default function StaffToday() {
       </Rise>
       <OfflineBanner />
       <TodayPoster
-        waiting={waiting ?? null}
-        hasRequests={hasRequests}
+        waiting={m.waiting ?? null}
+        hasRequests={m.hasRequests}
         unread={unread}
         now={now}
         index={1}
       />
       <Rise index={2}>
-        <TodayStats
-          waiting={waiting}
-          unread={unread}
-          incidents={showIncidents ? open : undefined}
-        />
+        <TodayStats waiting={m.waiting} unread={unread} incidents={m.incidents} />
       </Rise>
-      {hasRequests ? (
+      {m.hasRequests ? (
         <Rise index={3}>
           <Section
             title={t("mobile.staff.needsAction.title")}

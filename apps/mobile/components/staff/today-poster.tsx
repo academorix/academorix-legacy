@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 
+import { posterHeadline } from "@/components/staff/today-model";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { weekdayDayMonth } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -29,7 +30,8 @@ export function TodayPoster({
 }) {
   const { t } = useI18n();
   const eyebrow = weekdayDayMonth(now);
-  if (hasRequests && waiting === null)
+  const headline = posterHeadline({ hasRequests, waiting, unread });
+  if (headline === "checking")
     return (
       <HeroPoster
         testID="staffToday.poster"
@@ -38,7 +40,7 @@ export function TodayPoster({
         title={t("mobile.staff.today.poster.checking")}
       />
     );
-  if (hasRequests && waiting && waiting > 0)
+  if (headline === "waiting")
     return (
       <HeroPoster
         testID="staffToday.poster"
@@ -52,7 +54,7 @@ export function TodayPoster({
         }}
       />
     );
-  if (unread && unread > 0)
+  if (headline === "alerts")
     return (
       <HeroPoster
         testID="staffToday.poster"

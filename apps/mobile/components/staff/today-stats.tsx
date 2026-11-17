@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
+import { tileLabel } from "@/components/staff/today-model";
 import { CountUp } from "@/components/ui/count-up";
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
@@ -32,7 +33,7 @@ function StatTile({
     <PressableScale
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={count === null ? label : `${count} ${label}`}
+      accessibilityLabel={tileLabel(count, label)}
       onPress={onPress}
       className="min-h-11 flex-1 gap-2 rounded-lg border border-border bg-surface p-3"
     >

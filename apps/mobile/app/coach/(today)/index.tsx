@@ -18,6 +18,7 @@ import { CommunityStrip } from "@/components/community/home-strip";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
 import { AtRiskList, WorkloadCard } from "@/components/coach/insights";
+import { coachTodayModel, hasStarted } from "@/components/coach/today-model";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
@@ -62,14 +63,6 @@ function kindLabel(t: T, s: EventSummary): string {
   return s.event.kind === "match" ? terms.event : terms.training;
 }
 
-/** The session a coach should be thinking about now: the next one today not yet over, else the next upcoming. */
-function pickNextUp(today: readonly EventSummary[], upcoming: readonly EventSummary[], now: Date) {
-  const live = today.find(
-    (s) => s.event.status === "scheduled" && new Date(s.event.endsAt).getTime() > now.getTime(),
-  );
-  return live ?? upcoming.find((s) => s.event.status === "scheduled") ?? null;
-}
-
 /**
  * The poster for the session to think about now (kit: hero poster, in the session's programme
  * tone): the kind and the countdown above the title. Once the register opens it carries the
@@ -79,14 +72,17 @@ function NextUpPoster({
   summary,
   now,
   index,
+  registerOpen,
 }: {
   summary: EventSummary;
   now: Date;
   index: number;
+  /** The poster's one accent action shows once the register is open. */
+  registerOpen: boolean;
 }) {
   const { t } = useI18n();
   const { event } = summary;
-  const started = new Date(event.startsAt).getTime() <= now.getTime();
+  const started = hasStarted(event.startsAt, now);
   const countdown = started
     ? t("mobile.coach.today.happeningNow")
     : t("mobile.coach.today.starts", { when: relativeFromNow(event.startsAt, now) });
@@ -97,7 +93,7 @@ function NextUpPoster({
       programme={event.sportKey}
       eyebrow={`${kindLabel(t, summary)} · ${countdown}`}
       title={event.title}
-      {...(attendanceOpen(event.startsAt, now)
+      {...(registerOpen
         ? {
             action: {
               label: t("mobile.coach.today.takeAttendance"),
@@ -132,7 +128,7 @@ function NextUpCard({
 }) {
   const { t } = useI18n();
   const { event, team, rsvp } = summary;
-  const started = new Date(event.startsAt).getTime() <= now.getTime();
+  const started = hasStarted(event.startsAt, now);
   const canTake = attendanceOpen(event.startsAt, now);
   const countdown = started
     ? t("mobile.coach.today.happeningNow")
@@ -342,10 +338,8 @@ export default function CoachToday() {
   return (
     <QueryState query={q} skeleton={<TodaySkeleton />}>
       {(d) => {
-        const next = pickNextUp(d.today, d.upcoming, now);
-        const restToday = d.today.filter((s) => s.event.id !== next?.event.id);
-        const branch = next?.branchName ?? d.today[0]?.branchName ?? null;
-        const shownId = selectedId ?? next?.event.id ?? null;
+        const m = coachTodayModel(d, now, selectedId);
+        const { next, branch, shownId } = m;
         // Phones keep the default push; tablets select into the detail pane.
         const select = (id: EventId) => (wide ? () => setSelectedId(id) : undefined);
         const isShown = (id: EventId) => wide && id === shownId;
@@ -362,11 +356,8 @@ export default function CoachToday() {
                 />
               </View>
             ) : null}
-            {next ? null : (
-              <ToneGlow
-                programme={d.today[0]?.event.sportKey ?? d.upcoming[0]?.event.sportKey}
-                testID="today.glow"
-              />
+            {m.top === "poster" ? null : (
+              <ToneGlow programme={m.glowProgramme} testID="today.glow" />
             )}
             <Rise index={0}>
               <AcademyHeader
@@ -379,7 +370,7 @@ export default function CoachToday() {
 
             {next ? (
               <>
-                <NextUpPoster summary={next} now={now} index={2} />
+                <NextUpPoster summary={next} now={now} index={2} registerOpen={m.posterAction} />
                 <Rise index={3}>
                   <NextUpCard
                     summary={next}
@@ -402,17 +393,17 @@ export default function CoachToday() {
             <Rise index={4} className="flex-row gap-3">
               <Stat
                 icon="session"
-                value={d.today.length}
+                value={m.stats.sessions}
                 label={t("mobile.coach.today.statSessions")}
               />
               <Stat
                 icon="message"
-                value={d.pendingRsvps}
+                value={m.stats.replies}
                 label={t("mobile.coach.today.statReplies")}
               />
               <Stat
                 icon="attendance"
-                value={d.attendanceDue.length}
+                value={m.stats.registers}
                 label={t("mobile.coach.today.statRegisters")}
               />
             </Rise>
@@ -429,7 +420,7 @@ export default function CoachToday() {
               />
             </Rise>
 
-            {d.attendanceDue.length ? (
+            {m.showAttendanceDue ? (
               <Section title={t("mobile.coach.today.attendanceToTake")} pictogram="attendance">
                 <View className="gap-3">
                   {d.attendanceDue.map((s) => (
@@ -441,15 +432,15 @@ export default function CoachToday() {
 
             <Section
               title={
-                next && d.today.some((s) => s.event.id === next.event.id)
+                m.todayTitle === "laterToday"
                   ? t("mobile.coach.today.laterToday")
                   : t("mobile.tab.today")
               }
               pictogram="session"
             >
-              {restToday.length ? (
+              {m.todayEmpty === null ? (
                 <View className="gap-3">
-                  {restToday.map((s) => (
+                  {m.restToday.map((s) => (
                     <CoachSessionRow
                       key={s.event.id}
                       summary={s}
@@ -460,7 +451,7 @@ export default function CoachToday() {
                 </View>
               ) : (
                 <Text className="px-1 font-body text-muted">
-                  {d.today.length
+                  {m.todayEmpty === "nothingElse"
                     ? t("mobile.coach.today.nothingElseToday")
                     : t("mobile.coach.today.nothingScheduledToday")}
                 </Text>
@@ -492,7 +483,7 @@ export default function CoachToday() {
             {/* Skills challenges (behind video.skillsChallenges). */}
             <SkillsLink />
 
-            {d.upcoming.length ? (
+            {m.showUpcoming ? (
               <Section
                 title={t("mobile.coach.today.next7Days")}
                 pictogram="schedule"
@@ -500,16 +491,14 @@ export default function CoachToday() {
                 onAction={() => router.push("/coach/schedule")}
               >
                 <View className="gap-3">
-                  {d.upcoming
-                    .filter((s) => s.event.id !== next?.event.id)
-                    .map((s) => (
-                      <CoachSessionRow
-                        key={s.event.id}
-                        summary={s}
-                        onPress={select(s.event.id)}
-                        selected={isShown(s.event.id)}
-                      />
-                    ))}
+                  {m.upcomingRows.map((s) => (
+                    <CoachSessionRow
+                      key={s.event.id}
+                      summary={s}
+                      onPress={select(s.event.id)}
+                      selected={isShown(s.event.id)}
+                    />
+                  ))}
                 </View>
               </Section>
             ) : null}

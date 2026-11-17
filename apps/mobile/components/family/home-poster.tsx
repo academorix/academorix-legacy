@@ -6,17 +6,6 @@ import { Face } from "@/components/ui/staff-avatar";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
-/** The soonest next session across the family's children, with the child it belongs to. */
-export function soonestNext(children: readonly ChildSummary[]) {
-  let best: { child: ChildSummary; startsAt: string } | null = null;
-  for (const child of children) {
-    const e = child.nextEvent?.event;
-    if (!e) continue;
-    if (!best || e.startsAt < best.startsAt) best = { child, startsAt: e.startsAt };
-  }
-  return best?.child ?? null;
-}
-
 /**
  * The family Home's poster (kit: hero poster): the next session in its programme tone, the day and
  * time above it, the child's drawn face on the end side. It carries the screen's one accent action

@@ -2,16 +2,11 @@ import type { EventSummary } from "@academorix/api";
 import type { Athlete } from "@academorix/domain";
 import { router } from "expo-router";
 
-import { rsvpOpen } from "@/components/family/rsvp-actions";
+import { posterHasAction } from "@/components/athlete/home-model";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Face } from "@/components/ui/staff-avatar";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-
-/** True while one of the athlete's own replies to this session is still waiting. */
-export function replyWaiting(summary: EventSummary): boolean {
-  return rsvpOpen(summary.event) && summary.mine.some((r) => r.status === "pending");
-}
 
 /**
  * The athlete Home's poster (kit: hero poster): the next session in its programme tone, the day
@@ -53,9 +48,8 @@ export function AthleteHomePoster({
           sportKey={e.sportKey}
         />
       }
-      {...(replyWaiting(summary)
-        ? {}
-        : {
+      {...(posterHasAction(summary)
+        ? {
             action: {
               label: t("mobile.family.home.poster.open"),
               accessibilityLabel: t("mobile.family.home.poster.a11y", {
@@ -66,7 +60,8 @@ export function AthleteHomePoster({
               testID: "athlete.home.poster.open",
               onPress: () => router.push({ pathname: "/events/[id]", params: { id: e.id } }),
             },
-          })}
+          }
+        : {})}
     />
   );
 }

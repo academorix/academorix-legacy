@@ -7,6 +7,7 @@ import { Text } from "react-native";
 
 import { CommunityStrip } from "@/components/community/home-strip";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
+import { nextUpBlock, pickNext, teamsBlock, topBlock } from "@/components/athlete/home-model";
 import { AthleteHomePoster } from "@/components/athlete/home-poster";
 import { TeamCard } from "@/components/athlete/team-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
@@ -71,119 +72,122 @@ function AthleteHomeBody({
   }, [day]);
   const events = useEvents(query);
 
-  const next = useMemo(
-    () =>
-      [...(events.data ?? [])]
-        .filter(
-          (e) => e.event.status !== "cancelled" && new Date(e.event.endsAt).getTime() >= Date.now(),
-        )
-        .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt))[0],
-    [events.data],
-  );
+  const next = useMemo(() => pickNext(events.data), [events.data]);
+  const top = topBlock(next);
+  const nextUp = nextUpBlock(next, events.isLoading);
   const announcement = news.data?.[0];
   const programme = primarySportKey(athlete.data?.enrollments ?? []);
 
   return (
     <QueryState query={athlete}>
-      {(a) => (
-        <Screen
-          testID="athlete.home.content"
-          onRefresh={() => Promise.all([athlete.refetch(), events.refetch(), news.refetch()])}
-        >
-          {next ? null : <ToneGlow programme={programme} testID="athlete.home.glow" />}
-          <Rise index={0}>
-            <AcademyHeader title={t("mobile.athlete.home.greeting", { name: firstName })} />
-          </Rise>
-          {next ? <AthleteHomePoster index={1} summary={next} athlete={a.athlete} /> : null}
-          <FirstRunChecklist />
-          <CommunityStrip index={2} />
+      {(a) => {
+        const teams = teamsBlock(a.enrollments.length);
+        return (
+          <Screen
+            testID="athlete.home.content"
+            onRefresh={() => Promise.all([athlete.refetch(), events.refetch(), news.refetch()])}
+          >
+            {top === "poster" ? null : (
+              <ToneGlow programme={programme} testID="athlete.home.glow" />
+            )}
+            <Rise index={0}>
+              <AcademyHeader title={t("mobile.athlete.home.greeting", { name: firstName })} />
+            </Rise>
+            {next ? <AthleteHomePoster index={1} summary={next} athlete={a.athlete} /> : null}
+            <FirstRunChecklist />
+            <CommunityStrip index={2} />
 
-          {/* Tablets (width ≥ 600): next up + teams at the start, role, attendance and news at
+            {/* Tablets (width ≥ 600): next up + teams at the start, role, attendance and news at
               the end (mirrored in Arabic). Phones: the two groups stack in this exact order, as before. */}
-          <TwoColumn
-            start={
-              <Rise index={3} className="gap-6">
-                <Section
-                  title={t("mobile.athlete.home.nextUp")}
-                  pictogram="session"
-                  action={t("mobile.athlete.home.schedule")}
-                  onAction={() => router.push("/athlete/schedule")}
-                >
-                  {next ? (
-                    <>
-                      <MatchDayCard summary={next} />
-                      <NextUp
-                        summary={next}
-                        mode="athlete"
-                        selfAthleteId={athleteId}
-                        emphasis="primary"
-                      />
-                    </>
-                  ) : events.isLoading ? (
-                    <Card>
-                      <Text className="font-body text-sm text-muted">
-                        {t("mobile.athlete.home.loading")}
-                      </Text>
-                    </Card>
-                  ) : (
-                    <Empty
-                      compact
-                      illustration="empty-week"
-                      testID="athlete.home.empty"
-                      title={t("mobile.athlete.home.emptyWindow", {
-                        title: sportTheme(t, primarySportKey(a.enrollments)).empty.schedule.title,
-                      })}
-                    />
-                  )}
-                </Section>
-
-                {a.enrollments.length > 0 ? (
+            <TwoColumn
+              start={
+                <Rise index={3} className="gap-6">
                   <Section
-                    title={
-                      a.enrollments.length > 1
-                        ? t("mobile.athlete.home.yourTeams")
-                        : t("mobile.athlete.home.yourSquad", {
-                            squad: sportTheme(
-                              t,
-                              primarySportKey(a.enrollments),
-                            ).terms.squad.toLocaleLowerCase(),
-                          })
-                    }
-                    pictogram={sportTheme(t, primarySportKey(a.enrollments)).pictogram}
+                    title={t("mobile.athlete.home.nextUp")}
+                    pictogram="session"
+                    action={t("mobile.athlete.home.schedule")}
+                    onAction={() => router.push("/athlete/schedule")}
                   >
-                    {a.enrollments.map((e) => (
-                      <TeamCard
-                        key={e.id}
-                        team={e.team}
-                        squadRole={e.squadRole}
-                        jerseyNumber={e.jerseyNumber}
+                    {nextUp === "session" && next ? (
+                      <>
+                        <MatchDayCard summary={next} />
+                        <NextUp
+                          summary={next}
+                          mode="athlete"
+                          selfAthleteId={athleteId}
+                          emphasis="primary"
+                        />
+                      </>
+                    ) : nextUp === "loading" ? (
+                      <Card>
+                        <Text className="font-body text-sm text-muted">
+                          {t("mobile.athlete.home.loading")}
+                        </Text>
+                      </Card>
+                    ) : (
+                      <Empty
+                        compact
+                        illustration="empty-week"
+                        testID="athlete.home.empty"
+                        title={t("mobile.athlete.home.emptyWindow", {
+                          title: sportTheme(t, primarySportKey(a.enrollments)).empty.schedule.title,
+                        })}
                       />
-                    ))}
+                    )}
                   </Section>
-                ) : null}
-              </Rise>
-            }
-            end={
-              <Rise index={4} className="gap-6">
-                <MyRoleSection />
 
-                <AttendancePanel rate={a.attendanceRate} recent={a.recent} programme={programme} />
+                  {teams !== "hidden" ? (
+                    <Section
+                      title={
+                        teams === "teams"
+                          ? t("mobile.athlete.home.yourTeams")
+                          : t("mobile.athlete.home.yourSquad", {
+                              squad: sportTheme(
+                                t,
+                                primarySportKey(a.enrollments),
+                              ).terms.squad.toLocaleLowerCase(),
+                            })
+                      }
+                      pictogram={sportTheme(t, primarySportKey(a.enrollments)).pictogram}
+                    >
+                      {a.enrollments.map((e) => (
+                        <TeamCard
+                          key={e.id}
+                          team={e.team}
+                          squadRole={e.squadRole}
+                          jerseyNumber={e.jerseyNumber}
+                        />
+                      ))}
+                    </Section>
+                  ) : null}
+                </Rise>
+              }
+              end={
+                <Rise index={4} className="gap-6">
+                  <MyRoleSection />
 
-                {announcement ? (
-                  <Section
-                    title={t("mobile.athlete.home.news")}
-                    pictogram="message"
-                    action={t("mobile.athlete.home.seeAll")}
-                    onAction={() => router.push("/announcements")}
-                  >
-                    <AnnouncementPreview announcement={announcement} />
-                  </Section>
-                ) : null}
-              </Rise>
-            }
-          />
-        </Screen>
-      )}
+                  <AttendancePanel
+                    rate={a.attendanceRate}
+                    recent={a.recent}
+                    programme={programme}
+                  />
+
+                  {announcement ? (
+                    <Section
+                      title={t("mobile.athlete.home.news")}
+                      pictogram="message"
+                      action={t("mobile.athlete.home.seeAll")}
+                      onAction={() => router.push("/announcements")}
+                    >
+                      <AnnouncementPreview announcement={announcement} />
+                    </Section>
+                  ) : null}
+                </Rise>
+              }
+            />
+          </Screen>
+        );
+      }}
     </QueryState>
   );
 }

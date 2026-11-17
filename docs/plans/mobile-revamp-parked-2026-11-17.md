@@ -1,12 +1,12 @@
 QUEUE: 5 ready steps
-## QUEUE (ready steps, in order; a check's findings go to the top; last updated after the second check request)
-Check state: `8b49788` PASSED. SECOND CHECK REQUESTED for the steps since (pay-split defaults, suggestions, story media + tray, desk payer verify, register status module): its findings come back as the first item here. Step limit reached (5 code steps without an answer): doing own tests, lint, docs until it answers.
-5. [running, docs] kit guide (docs/plans/mobile-kit-guide-2026-11-17.md): builder running; commit when done.
-7. [tests] pure-logic tests for helpers added without one (components/ui/press helpers, programme-tone edge cases): write only, run nothing.
-9. [feature, needs review] a staff expense claim submission screen (useSubmitExpense exists; no mobile submit screen).
-10. [docs] ui.md proposal file for the build lane: the mobile look text ready to paste (from the kit guide section 8), in docs/plans.
-11. [tests] a unit test for `outcomeOfError`-like pure helpers already written is unrun; add a vitest for components/shop/basket-store clamp rules if missing; and for components/wallet/hand-off orphan sweep (pure part).
-Declined: messages picture label (accessibility only, inside the family's own thread, unchanged from before).
+## QUEUE (ready steps, in order; a check's findings go to the top; last updated after the ui.md proposal)
+Check state: first check `8b49788` PASSED. SECOND CHECK REQUESTED at `1ca80ce4d` (pay-split defaults, suggestions, story media + tray, desk payer verify, register status module, inventory): its findings come first when they arrive. Step limit reached: own tests, lint, docs until it answers.
+1. [running, docs] kit guide (docs/plans/mobile-kit-guide-2026-11-17.md, untracked while the builder writes): commit when it reports.
+2. [docs] board comparison checklist for the Mac: every built item with its 'needs the board' list and the frames not built (compile from the commit messages and item reports) in docs/plans/mobile-board-comparison-checklist-2026-11-17.md.
+3. [tests] Maestro flows (written, not run) for new journeys: security devices (sign out other devices), register sent view, desk payment receipt, shop basket, wallet pass sheet (under apps/mobile/.maestro/journeys; check the maestro-tours script rules).
+4. [lint] the purity warnings (Date in render) in files this lane touched: use the existing useNow helper where safe (not money screens without care).
+5. [feature, needs review: only after a check answer] a staff expense claim submission screen (useSubmitExpense exists; no mobile submit screen).
+Declined: messages picture label (accessibility only, inside the family's own thread). Done: register status tests, halo registry cases, ui.md proposal (docs/plans/mobile-look-for-ui-md-2026-11-17.md).
 Rules: never push or merge; two builder agents at a time; commit by explicit path; update this queue after each step.
 
 ## PARKED (owner's freeze, 17 Nov: the product restructure is the only build work now)

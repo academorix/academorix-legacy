@@ -101618,7 +101618,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:492"
+   "source": "services/platform/files/api.ts:493"
   },
   {
    "service": "files",
@@ -101730,7 +101730,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:647"
+   "source": "services/platform/files/api.ts:653"
   },
   {
    "service": "files",
@@ -101819,7 +101819,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:698"
+   "source": "services/platform/files/api.ts:704"
   },
   {
    "service": "files",
@@ -101982,7 +101982,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:343"
+   "source": "services/platform/files/api.ts:344"
   },
   {
    "service": "files",
@@ -102116,7 +102116,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:743"
+   "source": "services/platform/files/api.ts:749"
   },
   {
    "service": "files",
@@ -102167,7 +102167,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:934"
+   "source": "services/platform/files/api.ts:940"
   },
   {
    "service": "files",
@@ -102641,7 +102641,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:989"
+   "source": "services/platform/files/api.ts:995"
   },
   {
    "service": "files",
@@ -102740,7 +102740,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:890"
+   "source": "services/platform/files/api.ts:896"
   },
   {
    "service": "files",
@@ -102809,7 +102809,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:1080"
+   "source": "services/platform/files/api.ts:1086"
   },
   {
    "service": "files",
@@ -102899,7 +102899,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1137"
+   "source": "services/platform/files/api.ts:1143"
   },
   {
    "service": "files",
@@ -102956,7 +102956,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/api.ts:908"
+   "source": "services/platform/files/api.ts:914"
   },
   {
    "service": "files",
@@ -103054,7 +103054,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:822"
+   "source": "services/platform/files/api.ts:828"
   },
   {
    "service": "files",
@@ -103115,7 +103115,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:841"
+   "source": "services/platform/files/api.ts:847"
   },
   {
    "service": "files",
@@ -103230,7 +103230,7 @@
      "overdue"
     ]
    },
-   "source": "services/platform/files/scan.ts:478"
+   "source": "services/platform/files/scan.ts:491"
   },
   {
    "service": "files",
@@ -123968,7 +123968,7 @@
     ],
     "name": "DemoAccountsResponse"
    },
-   "source": "services/platform/identity/dev-sign-in.ts:103"
+   "source": "services/platform/identity/dev-sign-in.ts:122"
   },
   {
    "service": "identity",
@@ -124003,6 +124003,15 @@
      "schema": {
       "type": "boolean"
      }
+    },
+    {
+     "name": "freshSecondFactor",
+     "wireName": "freshSecondFactor",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
     }
    ],
    "response": {
@@ -124021,7 +124030,7 @@
     ],
     "name": "DevSignInResult"
    },
-   "source": "services/platform/identity/dev-sign-in.ts:60"
+   "source": "services/platform/identity/dev-sign-in.ts:77"
   },
   {
    "service": "identity",
@@ -129388,7 +129397,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/marketing/site-images.ts:1132"
+   "source": "services/comms/marketing/site-images.ts:1134"
   },
   {
    "service": "marketing",
@@ -129603,7 +129612,7 @@
      "ran"
     ]
    },
-   "source": "services/comms/marketing/site-schedule.ts:587"
+   "source": "services/comms/marketing/site-schedule.ts:622"
   },
   {
    "service": "marketing",
@@ -129857,7 +129866,7 @@
      "deleted"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:584"
+   "source": "services/comms/marketing/site-widget-connect.ts:601"
   },
   {
    "service": "marketing",
@@ -164808,7 +164817,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/comms/marketing/site-images.ts:692"
+   "source": "services/comms/marketing/site-images.ts:694"
   },
   {
    "service": "marketing",
@@ -164945,7 +164954,7 @@
     ],
     "name": "SiteImageWire"
    },
-   "source": "services/comms/marketing/site-images.ts:527"
+   "source": "services/comms/marketing/site-images.ts:529"
   },
   {
    "service": "marketing",
@@ -165046,7 +165055,7 @@
      "images"
     ]
    },
-   "source": "services/comms/marketing/site-images.ts:667"
+   "source": "services/comms/marketing/site-images.ts:669"
   },
   {
    "service": "marketing",
@@ -165181,7 +165190,7 @@
     ],
     "name": "SiteImageWire"
    },
-   "source": "services/comms/marketing/site-images.ts:458"
+   "source": "services/comms/marketing/site-images.ts:460"
   },
   {
    "service": "marketing",
@@ -178353,7 +178362,7 @@
     ],
     "name": "SiteScheduleViewWire"
    },
-   "source": "services/comms/marketing/site-schedule.ts:370"
+   "source": "services/comms/marketing/site-schedule.ts:369"
   },
   {
    "service": "marketing",
@@ -178537,7 +178546,7 @@
     ],
     "name": "SiteScheduleViewWire"
    },
-   "source": "services/comms/marketing/site-schedule.ts:296"
+   "source": "services/comms/marketing/site-schedule.ts:295"
   },
   {
    "service": "marketing",
@@ -178712,7 +178721,7 @@
     ],
     "name": "SiteScheduleViewWire"
    },
-   "source": "services/comms/marketing/site-schedule.ts:334"
+   "source": "services/comms/marketing/site-schedule.ts:333"
   },
   {
    "service": "marketing",
@@ -178877,7 +178886,7 @@
     ],
     "name": "SiteScheduleViewWire"
    },
-   "source": "services/comms/marketing/site-schedule.ts:219"
+   "source": "services/comms/marketing/site-schedule.ts:218"
   },
   {
    "service": "marketing",
@@ -179070,7 +179079,7 @@
     ],
     "name": "SiteScheduleViewWire"
    },
-   "source": "services/comms/marketing/site-schedule.ts:237"
+   "source": "services/comms/marketing/site-schedule.ts:236"
   },
   {
    "service": "marketing",
@@ -193212,6 +193221,15 @@
    "idempotencyKey": true,
    "fields": [
     {
+     "name": "showApproverName",
+     "wireName": "showApproverName",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
+    },
+    {
      "name": "idempotencyKey",
      "wireName": "Idempotency-Key",
      "in": "header",
@@ -193284,7 +193302,7 @@
     ],
     "name": "WidgetConnectionWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:336"
+   "source": "services/comms/marketing/site-widget-connect.ts:352"
   },
   {
    "service": "marketing",
@@ -193331,7 +193349,7 @@
      "declined"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:434"
+   "source": "services/comms/marketing/site-widget-connect.ts:451"
   },
   {
    "service": "marketing",
@@ -193398,6 +193416,10 @@
      },
      "canManage": {
       "type": "boolean"
+     },
+     "requestRegion": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
@@ -193409,11 +193431,12 @@
      "keyName",
      "alreadyConnected",
      "backTo",
-     "canManage"
+     "canManage",
+     "requestRegion"
     ],
     "name": "WidgetConnectPreviewWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:290"
+   "source": "services/comms/marketing/site-widget-connect.ts:299"
   },
   {
    "service": "marketing",
@@ -193700,7 +193723,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:485"
+   "source": "services/comms/marketing/site-widget-connect.ts:502"
   },
   {
    "service": "marketing",
@@ -205158,7 +205181,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:550"
+   "source": "services/comms/marketing/site-widget-connect.ts:567"
   },
   {
    "service": "marketing",
@@ -205238,7 +205261,7 @@
     ],
     "name": "WidgetConnectPollWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:216"
+   "source": "services/comms/marketing/site-widget-connect.ts:224"
   },
   {
    "service": "marketing",
@@ -205307,7 +205330,7 @@
     ],
     "name": "WidgetConnectStartWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:164"
+   "source": "services/comms/marketing/site-widget-connect.ts:168"
   },
   {
    "service": "marketing",
@@ -210668,7 +210691,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/comms/marketing/site-images.ts:836"
+   "source": "services/comms/marketing/site-images.ts:838"
   },
   {
    "service": "marketing",
@@ -292028,7 +292051,7 @@
      "allowed"
     ]
    },
-   "source": "services/academy/scheduling/site-data.ts:194"
+   "source": "services/academy/scheduling/site-data.ts:202"
   },
   {
    "service": "scheduling",
@@ -292173,7 +292196,7 @@
      "trials"
     ]
    },
-   "source": "services/academy/scheduling/site-data.ts:158"
+   "source": "services/academy/scheduling/site-data.ts:166"
   },
   {
    "service": "scheduling",
@@ -322813,7 +322836,7 @@
      "checked"
     ]
    },
-   "source": "services/platform/tenancy/domain-health.ts:173"
+   "source": "services/platform/tenancy/domain-health.ts:220"
   },
   {
    "service": "tenancy",
@@ -322841,7 +322864,7 @@
      "checked"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:968"
+   "source": "services/platform/tenancy/domains.ts:978"
   },
   {
    "service": "tenancy",
@@ -322880,7 +322903,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:956"
+   "source": "services/platform/tenancy/domains.ts:966"
   },
   {
    "service": "tenancy",
@@ -330463,6 +330486,9 @@
       "type": "string",
       "nullable": true
      },
+     "addedByFormerMember": {
+      "type": "boolean"
+     },
      "foundCname": {
       "type": "string",
       "nullable": true
@@ -330550,6 +330576,7 @@
      "liveAt",
      "certificateProblem",
      "createdByName",
+     "addedByFormerMember",
      "foundCname",
      "certificateValidUntil",
      "isMain",
@@ -330726,6 +330753,9 @@
       "type": "string",
       "nullable": true
      },
+     "addedByFormerMember": {
+      "type": "boolean"
+     },
      "foundCname": {
       "type": "string",
       "nullable": true
@@ -330813,6 +330843,7 @@
      "liveAt",
      "certificateProblem",
      "createdByName",
+     "addedByFormerMember",
      "foundCname",
      "certificateValidUntil",
      "isMain",
@@ -331034,6 +331065,9 @@
          "type": "string",
          "nullable": true
         },
+        "addedByFormerMember": {
+         "type": "boolean"
+        },
         "foundCname": {
          "type": "string",
          "nullable": true
@@ -331121,6 +331155,7 @@
         "liveAt",
         "certificateProblem",
         "createdByName",
+        "addedByFormerMember",
         "foundCname",
         "certificateValidUntil",
         "isMain",
@@ -331341,6 +331376,9 @@
       "type": "string",
       "nullable": true
      },
+     "addedByFormerMember": {
+      "type": "boolean"
+     },
      "foundCname": {
       "type": "string",
       "nullable": true
@@ -331428,6 +331466,7 @@
      "liveAt",
      "certificateProblem",
      "createdByName",
+     "addedByFormerMember",
      "foundCname",
      "certificateValidUntil",
      "isMain",
@@ -336157,7 +336196,7 @@
      "sentTo"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:750"
+   "source": "services/platform/tenancy/domains.ts:760"
   },
   {
    "service": "tenancy",
@@ -336313,6 +336352,9 @@
       "type": "string",
       "nullable": true
      },
+     "addedByFormerMember": {
+      "type": "boolean"
+     },
      "foundCname": {
       "type": "string",
       "nullable": true
@@ -336400,6 +336442,7 @@
      "liveAt",
      "certificateProblem",
      "createdByName",
+     "addedByFormerMember",
      "foundCname",
      "certificateValidUntil",
      "isMain",
@@ -336410,7 +336453,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:819"
+   "source": "services/platform/tenancy/domains.ts:829"
   },
   {
    "service": "tenancy",
@@ -336459,7 +336502,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:861"
+   "source": "services/platform/tenancy/domains.ts:871"
   },
   {
    "service": "tenancy",
@@ -336599,6 +336642,9 @@
          "type": "string",
          "nullable": true
         },
+        "addedByFormerMember": {
+         "type": "boolean"
+        },
         "foundCname": {
          "type": "string",
          "nullable": true
@@ -336686,6 +336732,7 @@
         "liveAt",
         "certificateProblem",
         "createdByName",
+        "addedByFormerMember",
         "foundCname",
         "certificateValidUntil",
         "isMain",
@@ -336719,7 +336766,7 @@
     ],
     "name": "CustomDomainList"
    },
-   "source": "services/platform/tenancy/domains.ts:614"
+   "source": "services/platform/tenancy/domains.ts:624"
   },
   {
    "service": "tenancy",
@@ -336887,6 +336934,9 @@
       "type": "string",
       "nullable": true
      },
+     "addedByFormerMember": {
+      "type": "boolean"
+     },
      "foundCname": {
       "type": "string",
       "nullable": true
@@ -336974,6 +337024,7 @@
      "liveAt",
      "certificateProblem",
      "createdByName",
+     "addedByFormerMember",
      "foundCname",
      "certificateValidUntil",
      "isMain",
@@ -336984,7 +337035,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:641"
+   "source": "services/platform/tenancy/domains.ts:651"
   },
   {
    "service": "tenancy",

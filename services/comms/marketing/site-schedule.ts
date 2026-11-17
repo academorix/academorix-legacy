@@ -17,7 +17,7 @@ import {
   type SiteScheduleViewWire,
   type SiteScheduleWire,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
@@ -31,7 +31,6 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { placedAiDrafts } from "./site-assistant";
@@ -583,20 +582,64 @@ async function emailFailure(tenantId: string, out: RunOutcome): Promise<boolean>
   }
 }
 
-/** Internal: one pass over every academy this service knows. */
+/** Academies read per page of the due-row query (finding 87). */
+export const DUE_PAGE = 100;
+
+/**
+ * The academies whose schedule is due at `now`, one page after `after` (a cursor on
+ * `(run_at, tenant)`), from `site_schedule_due` (migration 39: kept by a trigger on
+ * `site_publish_schedules`, one row per academy with a waiting schedule, with its time). Exported
+ * for the test.
+ */
+export async function dueScheduleTenants(
+  now: Date,
+  after: { runAt: Date; tenantId: string } | null,
+  limit = DUE_PAGE,
+): Promise<{ tenantId: string; runAt: Date }[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    // guard-queries: global site_schedule_due lists the academies with a due schedule (ids and a time only).
+    em.execute<{ tenant_id: string; run_at: Date }[]>(
+      after
+        ? `SELECT tenant_id::text AS tenant_id, run_at FROM site_schedule_due
+            WHERE run_at <= ? AND (run_at, tenant_id) > (?::timestamptz, ?::uuid)
+            ORDER BY run_at, tenant_id LIMIT ?`
+        : `SELECT tenant_id::text AS tenant_id, run_at FROM site_schedule_due
+            WHERE run_at <= ? ORDER BY run_at, tenant_id LIMIT ?`,
+      after ? [now, after.runAt, after.tenantId, limit] : [now, limit],
+    ),
+  );
+  return rows.map((r) => ({
+    tenantId: toPublicId("tenant", r.tenant_id),
+    runAt: new Date(r.run_at),
+  }));
+}
+
+/**
+ * Internal: one pass over the academies that have a schedule due now, in pages with a cursor (no
+ * walk over every academy). An academy whose run fails stays due and is tried again next minute; the
+ * cursor moves past it so one failing academy never holds the pass.
+ */
 export const runSiteSchedules = api(
   { expose: false, method: "POST", path: "/internal/marketing/site-schedules/run" },
   async (): Promise<{ ran: number }> => {
     let ran = 0;
-    for (const tenantId of await knownTenants())
-      try {
-        if (await runDueSchedule(tenantId)) ran++;
-      } catch (e) {
-        error("site schedule: run failed for an academy", {
-          tenant: tenantId,
-          error: e instanceof Error ? e.message : "unknown",
-        });
-      }
+    const now = new Date();
+    let after: { runAt: Date; tenantId: string } | null = null;
+    for (;;) {
+      const page: { tenantId: string; runAt: Date }[] = await dueScheduleTenants(now, after);
+      for (const { tenantId } of page)
+        try {
+          if (await runDueSchedule(tenantId, now)) ran++;
+        } catch (e) {
+          error("site schedule: run failed for an academy", {
+            tenant: tenantId,
+            error: e instanceof Error ? e.message : "unknown",
+          });
+        }
+      const last = page[page.length - 1];
+      if (!last || page.length < DUE_PAGE) break;
+      after = { runAt: last.runAt, tenantId: fromPublicId("tenant", last.tenantId) };
+    }
     return { ran };
   },
 );

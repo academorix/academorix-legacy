@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import type { CustomHostnames } from "./cloudflare";
-import { checkLiveDomain, decideHealth } from "./domain-health";
+import { checkLiveDomain, decideHealth, dueHealthDomains, nextHealthDue } from "./domain-health";
 import {
   checkDomain,
   DOMAIN_SELECT,
@@ -491,6 +491,20 @@ describe("custom domains: what the check found, health and the watch window", ()
       { manual: true },
     );
     expect(stageOf(live!.after)).toBe("live");
+    // Going live puts the domain on the daily sweep's due list (finding 87, migration 49).
+    const dueAt = async () =>
+      (
+        await withGlobal(await getOrm(), (em) =>
+          em.execute<{ health_due_at: Date | null }[]>(
+            `SELECT health_due_at FROM custom_domain_index WHERE domain_id = ?`,
+            [uuid],
+          ),
+        )
+      )[0]?.health_due_at ?? null;
+    expect(await dueAt()).not.toBeNull();
+    expect(
+      (await dueHealthDomains(new Date(Date.now() + 60_000), null, 500)).map((d) => d.domain_id),
+    ).toContain(uuid);
     const view = (await tenancy.customDomains(A.owner)).domains.find((x) => x.hostname === host)!;
     expect(view.certificateValidUntil).toBe("2027-02-10T00:00:00.000Z");
     expect(view.checkingUntil).toBeNull();
@@ -499,6 +513,15 @@ describe("custom domains: what the check found, health and the watch window", ()
     expect(
       (await checkLiveDomain(tenant, uuid, { resolver: good, cloudflare: cf, target }, t0))?.kind,
     ).toBe("healthy");
+    // Looked at: the next look is the start of the next UTC day, so the 02:00 cron meets it once a day.
+    expect(new Date((await dueAt())!).toISOString()).toBe("2026-11-22T00:00:00.000Z");
+    expect(nextHealthDue(t0).toISOString()).toBe("2026-11-22T00:00:00.000Z");
+    expect(
+      (await dueHealthDomains(new Date("2026-11-21T23:59:00Z"), null, 500)).map((d) => d.domain_id),
+    ).not.toContain(uuid);
+    expect(
+      (await dueHealthDomains(new Date("2026-11-22T02:00:00Z"), null, 500)).map((d) => d.domain_id),
+    ).toContain(uuid);
     expect(
       (await checkLiveDomain(tenant, uuid, { resolver: bad, cloudflare: cf, target }, t0))?.kind,
     ).toBe("attention_new");
@@ -557,10 +580,62 @@ describe("custom domains: what the check found, health and the watch window", ()
       (x) => x.hostname === host,
     )!;
     expect(demoted).toMatchObject({ stage: "added", status: "pending", health: null });
+    // Not live any more: off the due list.
+    expect(await dueAt()).toBeNull();
     expect(await tenantByCustomHost(host)).toBeNull();
     const [row] = await withTenant(await getOrm(), tenant, (em) =>
       em.execute<{ watch_until: Date }[]>(`${DOMAIN_SELECT} WHERE id = ?`, [uuid]),
     );
     expect(new Date(row!.watch_until).toISOString()).toBe("2026-12-18T02:00:00.000Z");
+  });
+});
+
+describe("the daily health sweep reads only the due domains, in pages with a cursor", () => {
+  it("returns due rows in (due time, id) order, pages past the cursor, skips rows not due or not live", async () => {
+    const { randomUUID } = await import("node:crypto");
+    const T = await academy("hp");
+    const tenantUuid = fromPublicId("tenant", T.tenantId);
+    const base = new Date("2031-03-01T00:00:00Z");
+    const ids: string[] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()].sort();
+    // ids[0..2] are due at the same instant (the id breaks the tie); ids[3] is not due yet.
+    const dueTimes = [base, base, base, new Date("2031-03-02T00:00:00Z")];
+    const orm = await getOrm();
+    await withGlobal(orm, async (em) => {
+      for (const [i, id] of ids.entries())
+        await em.execute(
+          `INSERT INTO custom_domain_index (domain_id, tenant_id, hostname, health_due_at)
+           VALUES (?, ?, ?, ?)`,
+          [id, tenantUuid, `due-${i}-${id.slice(0, 8)}.example.test`, dueTimes[i]],
+        );
+    });
+    try {
+      const now = new Date("2031-03-01T12:00:00Z");
+      const mine = (rows: { domain_id: string }[]) => rows.map((r) => r.domain_id);
+      const page1 = await dueHealthDomains(now, null, 2);
+      expect(page1.length).toBeLessThanOrEqual(2);
+      const all = await dueHealthDomains(now, null, 500);
+      expect(mine(all).filter((x) => ids.includes(x))).toEqual(ids.slice(0, 3));
+      expect(mine(all)).not.toContain(ids[3]);
+      // Walk the whole list in pages of two: every row once, no row twice.
+      const seen: string[] = [];
+      let cursor: { dueAt: Date; domainId: string } | null = null;
+      for (let guard = 0; guard < 1000; guard++) {
+        const page: { domain_id: string; health_due_at: Date }[] = await dueHealthDomains(
+          now,
+          cursor,
+          2,
+        );
+        if (!page.length) break;
+        seen.push(...mine(page));
+        const last = page[page.length - 1]!;
+        cursor = { dueAt: new Date(last.health_due_at), domainId: last.domain_id };
+      }
+      expect(new Set(seen).size).toBe(seen.length);
+      expect(seen.filter((x) => ids.includes(x))).toEqual(ids.slice(0, 3));
+    } finally {
+      await withGlobal(orm, (em) =>
+        em.execute(`DELETE FROM custom_domain_index WHERE tenant_id = ?`, [tenantUuid]),
+      );
+    }
   });
 });

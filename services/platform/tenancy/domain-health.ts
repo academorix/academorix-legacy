@@ -112,7 +112,8 @@ export async function checkLiveDomain(
         ],
       );
       await em.execute(
-        `UPDATE custom_domain_index SET watch_until = ?::timestamptz + make_interval(days => ?) WHERE domain_id = ?`,
+        `UPDATE custom_domain_index SET watch_until = ?::timestamptz + make_interval(days => ?),
+           health_due_at = NULL WHERE domain_id = ?`,
         [now, WATCH_DAYS, uuid],
       );
       return;
@@ -145,6 +146,12 @@ export async function checkLiveDomain(
         tenantUuid,
       ],
     );
+
+    // The next daily look: the start of the next UTC day, so the 02:00 UTC cron meets it once a day.
+    await em.execute(`UPDATE custom_domain_index SET health_due_at = ? WHERE domain_id = ?`, [
+      nextHealthDue(now),
+      uuid,
+    ]);
   });
   if (d.kind === "attention_new" || d.kind === "demote")
     await mailDomainNotice(
@@ -169,32 +176,82 @@ export async function checkLiveDomain(
   return d;
 }
 
-/** Cron, once a day (02:00 UTC = 06:00 in Dubai): every live domain, one by one. */
+/** The start of the next UTC day after `now`: when a live domain's next daily look is due. */
+export const nextHealthDue = (now: Date): Date =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+
+/** Domains read per page of the due-row query. */
+export const HEALTH_PAGE = 200;
+
+export interface HealthCursor {
+  dueAt: Date;
+  domainId: string;
+}
+
+/**
+ * One page of the live domains whose daily look is due at `now`, after `cursor` (a pair on
+ * `(health_due_at, domain_id)`; migration 49 and its partial index). Exported for tests.
+ */
+export async function dueHealthDomains(
+  now: Date,
+  cursor: HealthCursor | null,
+  limit = HEALTH_PAGE,
+): Promise<{ domain_id: string; tenant_id: string; health_due_at: Date }[]> {
+  return withGlobal(await getOrm(), (em) =>
+    em.execute<{ domain_id: string; tenant_id: string; health_due_at: Date }[]>(
+      cursor
+        ? `SELECT domain_id::text AS domain_id, tenant_id::text AS tenant_id, health_due_at
+             FROM custom_domain_index
+            WHERE health_due_at <= ? AND (health_due_at, domain_id) > (?::timestamptz, ?::uuid)
+            ORDER BY health_due_at, domain_id LIMIT ?`
+        : `SELECT domain_id::text AS domain_id, tenant_id::text AS tenant_id, health_due_at
+             FROM custom_domain_index
+            WHERE health_due_at <= ? ORDER BY health_due_at, domain_id LIMIT ?`,
+      cursor ? [now, cursor.dueAt, cursor.domainId, limit] : [now, limit],
+    ),
+  );
+}
+
+/**
+ * Cron, once a day (02:00 UTC = 06:00 in Dubai): the live domains that are due, in pages with a
+ * cursor (no walk over every domain). A domain that fails stays due for the next run; the cursor
+ * moves past it. A row that turns out not to be live any more is taken off the due list.
+ */
 export const domainHealthSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/custom-domains/health" },
   async (): Promise<{ checked: number }> =>
     guard(async () => {
-      const orm = await getOrm();
-      const due = await withGlobal(orm, (em) =>
-        em.execute<{ domain_id: string; tenant_id: string }[]>(
-          `SELECT domain_id, tenant_id FROM custom_domain_index ORDER BY created_at LIMIT 5000`,
-        ),
-      );
       const deps = liveDeps();
+      const now = new Date();
       let checked = 0;
-      for (const d of due) {
-        try {
-          const done = await checkLiveDomain(
-            { tenantID: toPublicId("tenant", d.tenant_id) },
-            d.domain_id,
-            deps,
-          );
-          if (done) checked++;
-        } catch (e) {
-          warn("tenancy: custom domain health check failed", {
-            error: e instanceof Error ? e.name : "unknown",
-          });
+      let cursor: HealthCursor | null = null;
+      for (;;) {
+        const due: { domain_id: string; tenant_id: string; health_due_at: Date }[] =
+          await dueHealthDomains(now, cursor);
+        for (const d of due) {
+          try {
+            const done = await checkLiveDomain(
+              { tenantID: toPublicId("tenant", d.tenant_id) },
+              d.domain_id,
+              deps,
+            );
+            if (done) checked++;
+            else
+              await withGlobal(await getOrm(), (em) =>
+                em.execute(
+                  `UPDATE custom_domain_index SET health_due_at = NULL WHERE domain_id = ?`,
+                  [d.domain_id],
+                ),
+              );
+          } catch (e) {
+            warn("tenancy: custom domain health check failed", {
+              error: e instanceof Error ? e.name : "unknown",
+            });
+          }
         }
+        const last = due[due.length - 1];
+        if (!last || due.length < HEALTH_PAGE) break;
+        cursor = { dueAt: new Date(last.health_due_at), domainId: last.domain_id };
       }
       return { checked };
     }),

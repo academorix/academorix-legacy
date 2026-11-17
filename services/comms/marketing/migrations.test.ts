@@ -10,6 +10,7 @@ const GLOBAL = [
   "site_connect_requests",
   "site_language_reads",
   "site_policy_templates",
+  "site_schedule_due",
   "site_template_versions",
   "site_templates",
   "site_word_keys",

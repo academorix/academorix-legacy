@@ -6,7 +6,7 @@ import { marketing, tenancy } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
-import { failureEmail, runDueSchedule } from "./site-schedule";
+import { dueScheduleTenants, failureEmail, runDueSchedule } from "./site-schedule";
 import { publishSiteV2 } from "./test-fixtures";
 
 /*
@@ -142,6 +142,75 @@ describe("set, drift, include, cancel and undo", () => {
       { authData: A.owner },
     );
     expect(back.schedule).toMatchObject({ id, status: "scheduled" });
+  });
+
+  it("keeps the due list in step with the schedules, and the cron reads only due academies in pages", async () => {
+    const dueRow = async (tenantId: string) =>
+      (
+        await withGlobal(await getOrm(), (em) =>
+          em.execute<{ run_at: Date }[]>(
+            `SELECT run_at FROM site_schedule_due WHERE tenant_id = ?::uuid`,
+            [fromPublicId("tenant", tenantId)],
+          ),
+        )
+      )[0];
+    // A's waiting schedule is on the list at its time (the trigger, migration 39).
+    const view = await marketing.siteSchedule({ authData: A.owner });
+    expect(view.schedule!.status).toBe("scheduled");
+    expect(new Date((await dueRow(A.tenantId))!.run_at).toISOString()).toBe(view.schedule!.runAt);
+    // B has none: not on the list.
+    expect(await dueRow(B.tenantId)).toBeUndefined();
+
+    // Not due before its time, due after it.
+    const at = new Date(view.schedule!.runAt);
+    const before = await dueScheduleTenants(new Date(at.getTime() - 60_000), null, 500);
+    expect(before.map((r) => r.tenantId)).not.toContain(A.tenantId);
+    const after = await dueScheduleTenants(new Date(at.getTime() + 60_000), null, 500);
+    expect(after.map((r) => r.tenantId)).toContain(A.tenantId);
+
+    // Cancelling takes it off the list; Undo puts it back.
+    await marketing.cancelSiteSchedule({ idempotencyKey: idem() }, { authData: A.owner });
+    expect(await dueRow(A.tenantId)).toBeUndefined();
+    await marketing.restoreSiteSchedule(
+      { idempotencyKey: idem(), id: view.schedule!.id },
+      { authData: A.owner },
+    );
+    expect(await dueRow(A.tenantId)).toBeDefined();
+
+    // Pages with a cursor: three stand-in academies at one instant, walked two at a time.
+    const { randomUUID } = await import("node:crypto");
+    const fake: string[] = [randomUUID(), randomUUID(), randomUUID()].sort();
+    const when = new Date("2031-05-01T00:00:00Z");
+    const orm = await getOrm();
+    await withGlobal(orm, async (em) => {
+      for (const id of fake)
+        await em.execute(`INSERT INTO site_schedule_due (tenant_id, run_at) VALUES (?::uuid, ?)`, [
+          id,
+          when,
+        ]);
+    });
+    try {
+      const now = new Date("2031-05-02T00:00:00Z");
+      const seen: string[] = [];
+      let cursor: { runAt: Date; tenantId: string } | null = null;
+      for (let guard = 0; guard < 2000; guard++) {
+        const page: { tenantId: string; runAt: Date }[] = await dueScheduleTenants(now, cursor, 2);
+        if (!page.length) break;
+        seen.push(...page.map((r) => fromPublicId("tenant", r.tenantId)));
+        const last = page[page.length - 1]!;
+        cursor = { runAt: last.runAt, tenantId: fromPublicId("tenant", last.tenantId) };
+      }
+      // Every row once, in order, and the stand-ins last (the latest time).
+      expect(new Set(seen).size).toBe(seen.length);
+      expect(seen.filter((x) => fake.includes(x))).toEqual(fake);
+      expect(seen.slice(-3)).toEqual(fake);
+    } finally {
+      await withGlobal(orm, (em) =>
+        em.execute(`DELETE FROM site_schedule_due WHERE tenant_id = ANY(?::uuid[])`, [
+          `{${fake.join(",")}}`,
+        ]),
+      );
+    }
   });
 });
 

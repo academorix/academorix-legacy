@@ -8,7 +8,7 @@
   "files": ["scan_queue"],
   "finance": ["known_tenants"],
   "frontdesk": ["desk_tenants"],
-  "marketing": ["known_tenants", "site_connect_requests"],
+  "marketing": ["known_tenants", "site_connect_requests", "site_schedule_due"],
   "messaging": ["known_tenants"],
   "notifications": ["known_tenants"],
   "people": ["family_invite_inbox", "sweep_schedule"],

@@ -3,11 +3,17 @@
 # dev, preview and staging all hold the same full demo world. Production is refused in code
 # (services/lib/seed/policy.ts); this script refuses it too.
 #
-#   bash tools/scripts/seed-env.sh <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>] [--no-wait]
+#   bash tools/scripts/seed-env.sh <local|dev|preview|staging|staging-aws> [--reset | --top-up] [--pr <n>] [--no-wait]
 #
 #   (no flag)   seed: idempotent, a rerun creates no duplicates
 #   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups
 #               included — then the demo world. You are asked to type the environment's name.
+#   --top-up    TOP-UP: fills only the services added after the demo world was first loaded
+#               (Academorix's website promotions, the Elite community, one analysed match) for the
+#               demo academies that already exist. Never wipes, deletes or updates anything, never
+#               creates an academy; run twice = same rows; a service that already holds rows of its
+#               own for an academy is left alone. Same environments as the seed (never production),
+#               same SeedKey. Not with --reset. See docs/staging.md "Top-up".
 #   --pr <n>    preview only: the pull request number (or set SEED_API_URL)
 #   --no-wait   queue the run and stop (CI after every dev deploy: backend.yml); the server runs
 #               one at a time, so a run already in flight is answered instead of doubled
@@ -33,18 +39,21 @@
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging|staging-aws> [--reset | --top-up] [--pr <n>]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
-reset=0; pr=""; wait_run=1
+reset=0; top_up=0; pr=""; wait_run=1
 while (($#)); do
   case "$1" in
     --reset) reset=1 ;;
+    --top-up) top_up=1 ;;
     --no-wait) wait_run=0 ;;
     --pr) pr="${2:-}"; shift ;;
     *) usage ;;
   esac
   shift
 done
+
+((reset && top_up)) && { echo "--top-up never wipes: use it without --reset." >&2; exit 2; }
 
 case "$env_name" in
   local|dev|preview|staging|staging-aws) ;;
@@ -71,6 +80,7 @@ if [[ "$env_name" == "local" ]]; then
     echo "databases reset; if \`encore run\` was running, give it a moment to reconnect (or restart it)."
   fi
   cd "$root/services"
+  if ((top_up)); then exec node scripts/seed-dev.mjs --top-up; fi
   exec node scripts/seed-dev.mjs
 fi
 
@@ -123,6 +133,8 @@ json() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const 
 
 if ((reset)); then
   path="/ops/reset-demo"; body="{\"confirm\":\"$encore_env\"}"
+elif ((top_up)); then
+  path="/ops/seed-demo"; body='{"mode":"top-up"}'
 else
   path="/ops/seed-demo"; body='{}'
 fi
@@ -162,8 +174,9 @@ while ((SECONDS < deadline)); do
           `people: ${r.users}, password accounts: ${r.passwordAccounts}`,
           ...(r.purge?[`reset: ${r.purge.deleted} rows of ${r.purge.tenants} academies deleted in ${r.purge.services} services`]:[]),
           ...r.steps.filter(s=>s.name!=="settle").map(s=>`${s.ok?"ok  ":"FAIL"} ${s.name}: ${s.detail}`),
-          `coverage: ${c.withRows}/${c.tables} tenant-owned tables have rows`,
+          `coverage: ${c.withRows}/${c.tables} ${r.mode==="top-up"?"top-up":"tenant-owned"} tables have rows`,
           ...c.empty.map(t=>`  empty: ${t}`),...c.unreadable.map(t=>`  unreadable: ${t}`)];
+        if(r.mode==="top-up"&&(r.steps.some(s=>!s.ok)||c.empty.length||c.unreadable.length))process.exitCode=1;
         return lines.join("\n")}'
       exit 0
       ;;

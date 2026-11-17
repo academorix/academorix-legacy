@@ -392,7 +392,7 @@ export function LandHeader({
           <LanguageMenu className="hidden min-[1100px]:block" />
           {CONSOLE_AVAILABLE && !signedIn ? (
             <Link
-              className="inline-flex h-10 items-center rounded-(--radius) px-2.5 text-[15px] font-medium whitespace-nowrap hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="inline-flex h-10 items-center rounded-(--radius) px-2.5 text-[15px] font-medium whitespace-nowrap hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-cta="cta.header.signIn"
               href={nav.ctas.signIn.href}
             >

@@ -145,18 +145,30 @@ const asApiError = (e: unknown): Error =>
     ? e
     : new ApiError("unavailable", "The upload didn't go through — try again");
 
+/** What the part uploader needs of one upload, whichever record it belongs to. */
+export interface PartsUploadInput {
+  file: Blob & { name: string; type: string };
+  /** 0…1 over the bytes; never decreases. */
+  onProgress?: (fraction: number) => void;
+  onStatus?: (status: VideoUploadStatus) => void;
+  signal?: AbortSignal;
+}
+
 /**
- * Send every part of the file that the storage does not hold yet. Resolves when none is left;
+ * Send every part of the file that the storage does not hold yet, for any upload that answers a
+ * `VideoUploadStart` (a match, a trial session, a skills clip): `request` asks the server for the
+ * links and must replay the same stored request when called again (same idempotency key).
+ * Resolves when none is left;
  * throws the last error after a part ran out of retries (the other parts in flight are cancelled),
  * `UploadAbortedError` on abort. Safe to call again with the same key to resume.
  */
-export async function uploadMatchVideoParts(
-  api: Pick<VideoAnalysisApi, "requestMatchUpload">,
-  input: MatchUploadInput,
+export async function uploadVideoPartsVia(
+  request: () => Promise<VideoUploadStart>,
+  input: PartsUploadInput,
+  mime: string,
   opts: MatchUploadOptions = {},
 ): Promise<void> {
   const { file, signal } = input;
-  const mime = checkMatchVideo(file);
   const put = opts.put ?? putWithProgress;
   const concurrency = Math.max(1, opts.concurrency ?? VIDEO_UPLOAD_CONCURRENCY);
   const retries = opts.retries ?? VIDEO_UPLOAD_PART_RETRIES;
@@ -168,15 +180,6 @@ export async function uploadMatchVideoParts(
   const aborted = () => {
     if (signal?.aborted) throw new UploadAbortedError();
   };
-
-  const request = () =>
-    api.requestMatchUpload({
-      idempotencyKey: input.idempotencyKey,
-      id: input.id,
-      name: file.name,
-      mime,
-      sizeBytes: file.size,
-    });
 
   aborted();
   const start: VideoUploadStart = await request();
@@ -329,6 +332,29 @@ export async function uploadMatchVideoParts(
   }
   aborted();
   if (failure) throw failure;
+}
+
+/** The match video's parts (see `uploadVideoPartsVia`): refuses a wrong file before any request. */
+export async function uploadMatchVideoParts(
+  api: Pick<VideoAnalysisApi, "requestMatchUpload">,
+  input: MatchUploadInput,
+  opts: MatchUploadOptions = {},
+): Promise<void> {
+  const { file } = input;
+  const mime = checkMatchVideo(file);
+  return uploadVideoPartsVia(
+    () =>
+      api.requestMatchUpload({
+        idempotencyKey: input.idempotencyKey,
+        id: input.id,
+        name: file.name,
+        mime,
+        sizeBytes: file.size,
+      }),
+    input,
+    mime,
+    opts,
+  );
 }
 
 /**

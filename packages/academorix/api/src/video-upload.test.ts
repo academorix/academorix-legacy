@@ -15,6 +15,7 @@ import {
   isVideoUploadRefusal,
   uploadMatchVideo,
   uploadMatchVideoParts,
+  uploadVideoPartsVia,
   type MatchUploadInput,
   type VideoUploadStatus,
 } from "./video-upload";
@@ -441,5 +442,31 @@ describe("early refusal", () => {
     expect(checkMatchVideo({ name: "A.MOV", type: "", size: 1 })).toBe("video/quicktime");
     expect(() => checkMatchVideo({ name: "a.mkv", type: "", size: 1 })).toThrow(/MP4 or MOV/);
     expect(() => checkMatchVideo({ name: "a.mp4", type: "video/mp4", size: 0 })).toThrow(/empty/);
+  });
+});
+
+describe("uploadVideoPartsVia — the same engine for a trial session and a skills clip", () => {
+  it("renews links through any request function, with the same stored request", async () => {
+    const size = 150 * MIB;
+    const server = fakeServer(size, 64 * MIB);
+    const file = fakeFile(size, "trial.mov", "video/quicktime");
+    const calls: string[] = [];
+    // The shape a trial or skills endpoint has: a call that replays under the same key.
+    const request = () => {
+      calls.push("request");
+      return server.requestMatchUpload({} as never);
+    };
+    let first = true;
+    const put: PutBytes = async (url, _body, mime) => {
+      expect(mime).toBe("video/quicktime");
+      if (first && url.endsWith("v1") && partOf(url) === 2) {
+        first = false;
+        throw new PutStatusError(403, "permission_denied", "expired");
+      }
+      server.held.add(partOf(url));
+    };
+    await uploadVideoPartsVia(request, { file }, "video/quicktime", { put, ...instant });
+    expect(calls).toEqual(["request", "request"]);
+    expect([...server.held].sort()).toEqual([1, 2, 3]);
   });
 });

@@ -265,7 +265,7 @@ function main(argv) {
 
     writeFileSync(
       mapFile,
-      `${JSON.stringify({ ...map, keep, moves, keptAtRootForTheClient: kept.length ? kept : undefined }, null, 2)}\n`,
+      `${JSON.stringify({ ...map, keep, moves, keptAtRootForTheClient: kept.length ? kept : undefined, applied: { on: new Date().toISOString().slice(0, 10), by: "move-wave" } }, null, 2)}\n`,
     );
     run("pnpm", ["exec", "oxfmt", relative(repo, mapFile)]);
     const paths = run("git", ["status", "--porcelain", "--untracked-files=no"])

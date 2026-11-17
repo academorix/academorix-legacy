@@ -31,6 +31,8 @@ export function checkMap({ repo, file }) {
     modules: map.modules?.length ?? 0,
     problems: [],
   };
+  // A map whose service has been moved describes the pre-move files: it is history, not a pending job.
+  if (map.applied) return { ...out, applied: true, ready: true };
   if (!out.reviewed) out.problems.push("not reviewed");
   if (!existsSync(join(repo, unit))) {
     out.problems.push("no such service");
@@ -76,11 +78,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else {
     for (const r of rows) {
       console.log(
-        `${r.ready ? "ready " : "NOT   "} ${r.service.padEnd(28)} ${r.moved ?? "-"} move, ${r.filesEdited ?? "-"} edited, ${r.modules} modules${r.problems.length ? `  <- ${r.problems.join("; ")}` : ""}`,
+        `${r.applied ? "applied" : r.ready ? "ready  " : "NOT    "} ${r.service.padEnd(28)} ${r.moved ?? "-"} move, ${r.filesEdited ?? "-"} edited, ${r.modules} modules${r.problems.length ? `  <- ${r.problems.join("; ")}` : ""}`,
       );
     }
     console.log(
-      `\n${rows.filter((r) => r.ready).length} of ${rows.length} maps ready; ${missing.length} services without a map: ${missing.join(", ") || "none"}`,
+      `\n${rows.filter((r) => r.applied).length} maps applied (service moved), ${rows.filter((r) => r.ready && !r.applied).length} ready to move, ${rows.filter((r) => !r.ready).length} not ready; ${missing.length} services without a map: ${missing.join(", ") || "none"}`,
     );
   }
   process.exit(rows.every((r) => r.ready) ? 0 : 1);

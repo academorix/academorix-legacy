@@ -11,17 +11,21 @@ import {
   useConnection,
   useConnections,
   useCustomConnections,
+  useDisconnectConnection,
+  useReconnectConnection,
   useRetryConnection,
+  useTestConnection,
 } from "@academorix/oversight-api/react";
 import { ArrowRotateRight, ChevronRight } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { Segment } from "@heroui-pro/react/segment";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Notice } from "@/components/notice";
+import { OverlayConfirm } from "@/components/overlay";
 import { AddConnectionSheet } from "@/components/settings/add-connection-sheet";
 import { useAdminText } from "@/components/settings/audit-text";
 import {
@@ -32,6 +36,8 @@ import {
   useFail,
   useSettingsStack,
 } from "@/components/settings/parts";
+import { useWriteFail } from "@/components/settings/write-fail";
+import { addedActions, addedTone, isWaiting, splitAdded } from "@/lib/connection-states";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -353,10 +359,50 @@ function Card({ connection: c, can }: { connection: Connection; can: boolean }) 
   );
 }
 
-/** A connection the authority added: asked of the other system, which has not answered. */
-function AddedCard({ connection: c }: { connection: CustomConnection }) {
+/**
+ * A connection the authority added, in the state the server says it is in (connecting, connected, needs
+ * attention, expired). Each state offers what it allows: a check, a reconnect for an expired one, and
+ * disconnecting, which asks first.
+ */
+function AddedCard({
+  connection: c,
+  can,
+}: {
+  connection: CustomConnection;
+  can: { test: boolean };
+}) {
   const { t, text } = useI18n();
-  const { date } = useFmt();
+  const { date, day, time } = useFmt();
+  const test = useTestConnection();
+  const reconnect = useReconnectConnection();
+  const disconnect = useDisconnectConnection();
+  const fail = useWriteFail("oversight.settings.connections.refused.");
+  const [asking, setAsking] = useState(false);
+  const actions = addedActions(c.status, can);
+  const busy = c.status === "testing" || test.isPending || reconnect.isPending;
+
+  const why =
+    c.status === "asked"
+      ? t("oversight.settings.connections.added.asked", {
+          time: c.answerDue ? time(c.answerDue) : "",
+        })
+      : c.status === "testing"
+        ? t("oversight.settings.connections.added.testing")
+        : c.status === "connected"
+          ? c.lastTest
+            ? t("oversight.settings.connections.added.connectedChecked", {
+                day: day(c.lastTest.at),
+                time: time(c.lastTest.at),
+              })
+            : t("oversight.settings.connections.added.connected")
+          : c.status === "failing"
+            ? t("oversight.settings.connections.added.failing", {
+                day: c.lastTest ? day(c.lastTest.at) : "",
+              })
+            : c.status === "expired"
+              ? t("oversight.settings.connections.added.expired")
+              : t(`oversight.settings.connections.add.mode.${c.mode}.hint`);
+
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-surface bg-surface p-4 shadow-surface">
       <header className="flex flex-wrap items-start justify-between gap-2">
@@ -364,9 +410,12 @@ function AddedCard({ connection: c }: { connection: CustomConnection }) {
           <h3 className="type-section-title">{c.name}</h3>
           <p className="text-sm text-muted">{c.purpose}</p>
         </div>
-        <StateChip label={t("oversight.settings.connections.status.not_connected")} tone="off" />
+        <StateChip
+          label={t(`oversight.settings.connections.added.state.${c.status}`)}
+          tone={addedTone(c.status)}
+        />
       </header>
-      <p className="text-sm">{t(`oversight.settings.connections.add.mode.${c.mode}.hint`)}</p>
+      <p className="text-sm">{why}</p>
       <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-muted">
           {t("oversight.settings.connections.add.addedBy", {
@@ -374,16 +423,95 @@ function AddedCard({ connection: c }: { connection: CustomConnection }) {
             date: date(c.askedOn),
           })}
         </span>
-        <StateChip
-          label={t("oversight.settings.connections.asked", { date: date(c.askedOn) })}
-          tone="waiting"
-        />
+        <span className="flex flex-wrap items-center gap-2">
+          {actions.test ? (
+            <Button
+              isDisabled={busy}
+              isPending={test.isPending}
+              size="sm"
+              variant="secondary"
+              onPress={() =>
+                test.mutate(
+                  { id: c.id },
+                  {
+                    onSuccess: () =>
+                      notify.success(t("oversight.settings.connections.added.testStarted")),
+                    onError: (error) => fail(error),
+                  },
+                )
+              }
+            >
+              <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
+              {t("oversight.settings.connections.checkNow")}
+            </Button>
+          ) : null}
+          {actions.reconnect ? (
+            <Button
+              isDisabled={busy}
+              isPending={reconnect.isPending}
+              size="sm"
+              variant="secondary"
+              onPress={() =>
+                reconnect.mutate(
+                  { id: c.id },
+                  {
+                    onSuccess: () =>
+                      notify.success(t("oversight.settings.connections.added.reconnectDone")),
+                    onError: (error) => fail(error),
+                  },
+                )
+              }
+            >
+              <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
+              {t("oversight.settings.connections.added.reconnect")}
+            </Button>
+          ) : null}
+          {actions.disconnect ? (
+            <Button size="sm" variant="danger-soft" onPress={() => setAsking(true)}>
+              {t("oversight.settings.connections.added.disconnect")}
+            </Button>
+          ) : null}
+        </span>
       </footer>
+      <OverlayConfirm
+        body={t("oversight.settings.connections.added.disconnectWhy", { name: c.name })}
+        confirmLabel={t("oversight.settings.connections.added.disconnectConfirm")}
+        isOpen={asking}
+        isPending={disconnect.isPending}
+        title={t("oversight.settings.connections.added.disconnectAsk", { name: c.name })}
+        tone="danger"
+        onCancel={() => setAsking(false)}
+        onConfirm={() =>
+          disconnect.mutate(
+            { id: c.id },
+            {
+              onSuccess: () => {
+                setAsking(false);
+                notify.success(
+                  t("oversight.settings.connections.added.disconnected", { name: c.name }),
+                );
+              },
+              onError: (error) => {
+                setAsking(false);
+                fail(error);
+              },
+            },
+          )
+        }
+      />
     </li>
   );
 }
 
-function List({ view, added }: { view: ConnectionsView; added: readonly CustomConnection[] }) {
+function List({
+  view,
+  added,
+  canAdded,
+}: {
+  view: ConnectionsView;
+  added: readonly CustomConnection[];
+  canAdded: { test: boolean };
+}) {
   const { t, text } = useI18n();
   const { n, day, time } = useFmt();
   const retry = useRetryConnection();
@@ -392,8 +520,10 @@ function List({ view, added }: { view: ConnectionsView; added: readonly CustomCo
   const connected = view.connections.filter((c) => c.status === "connected");
   const needs = view.connections.filter((c) => c.status !== "connected");
   const shown = show === "connected" ? connected : show === "needs" ? needs : view.connections;
-  // What the authority added is asked, not answered: it is among those that need someone.
-  const shownAdded = show === "connected" ? [] : added;
+  // What the authority added is in the state the other system and the clock put it in.
+  const split = splitAdded(added);
+  const shownAdded =
+    show === "connected" ? split.connected : show === "needs" ? split.needs : added;
   const total = view.connections.length + added.length;
   const failed = view.connections.find((c) => c.status === "failed");
   return (
@@ -441,11 +571,13 @@ function List({ view, added }: { view: ConnectionsView; added: readonly CustomCo
             {t("oversight.settings.connections.showAll", { count: n(total) })}
           </Segment.Item>
           <Segment.Item id="connected">
-            {t("oversight.settings.connections.showConnected", { count: n(connected.length) })}
+            {t("oversight.settings.connections.showConnected", {
+              count: n(connected.length + split.connected.length),
+            })}
           </Segment.Item>
           <Segment.Item id="needs">
             {t("oversight.settings.connections.showNeeds", {
-              count: n(needs.length + added.length),
+              count: n(needs.length + split.needs.length),
             })}
           </Segment.Item>
         </Segment>
@@ -468,7 +600,7 @@ function List({ view, added }: { view: ConnectionsView; added: readonly CustomCo
             <Card key={c.id} can={view.can.manage} connection={c} />
           ))}
           {shownAdded.map((c) => (
-            <AddedCard key={c.id} connection={c} />
+            <AddedCard key={c.id} can={canAdded} connection={c} />
           ))}
         </ul>
       )}
@@ -486,7 +618,12 @@ export function ConnectionsSection({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const stack = useSettingsStack();
   const connections = useConnections();
-  const added = useCustomConnections();
+  // A connection that waits for the other system or a check is read again every few seconds.
+  const [waiting, setWaiting] = useState(false);
+  const added = useCustomConnections(true, waiting);
+  useEffect(() => {
+    setWaiting(isWaiting(added.data?.connections));
+  }, [added.data]);
   return (
     <SettingsPage
       wide
@@ -503,7 +640,13 @@ export function ConnectionsSection({ session }: { session: OversightSession }) {
       title={t("oversight.settings.nav.connections")}
     >
       <QueryState query={connections} rows={8}>
-        {(view) => <List added={added.data?.connections ?? []} view={view} />}
+        {(view) => (
+          <List
+            added={added.data?.connections ?? []}
+            canAdded={{ test: added.data?.can.test === true }}
+            view={view}
+          />
+        )}
       </QueryState>
     </SettingsPage>
   );

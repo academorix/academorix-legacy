@@ -253,8 +253,7 @@ beta behaves today, so a reader is not surprised.
   academy's owner and share it. `/requests/:id/view` reads `getRequestView`, a GET that writes the opening. The legal channel
   of a refused request records a reference and sends nothing.
 - **Operations.** The call desk reads the old `desk.call`: its open call is always open and it has no telephony (the vendor is
-  undecided; the contract is vendor-neutral). The connections page, the sign-in settings page (no directory form, typed test or
-  provisioning panel), the map rules page (no key state), the boundaries page (the older inspect/import pair), "Add an academy"
+  undecided; the contract is vendor-neutral). The map rules page (no key state), the boundaries page (the older inspect/import pair), "Add an academy"
   (the deprecated sample applicant, no applications list), the portal (no cases list, appeal form or typed field errors), the
   Assistant panel (one answer, no streaming, Stop or refusal state) and the live counters (`useChanges`, `useLiveStatus` are
   not mounted) draw the older fixture behaviour. The `academy-side` screens stay in Oversight for now; the portal signs in
@@ -295,7 +294,20 @@ beta behaves today, so a reader is not surprised.
   and the account menu, never a rail section. Officials and roles, approvals and the audit log read the server's answers;
   sign-in and directory, connections and boundaries run on the fixture: no real directory, other system or file reader exists
   (a chosen GeoJSON or shapefile is read by name and size, the sample findings are the fixture's). The auditor's start page is
-  `/audit`.
+  `/audit`. **Sign-in and directory** (`screens/settings-sign-in.tsx`, blocks in `components/settings/sso-*.tsx`, rules in
+  `lib/directory-form.ts` and `lib/sign-in-policy.ts`) reads `getDirectoryConnection` and `getSignInSettings`: one form connects
+  SAML (the certificate is PEM text read from a chosen file with the File API on the device, never uploaded; empty keeps the
+  saved one) or OpenID Connect (the client secret is write-only, empty keeps it), maps email, name and groups, and maps groups
+  to a role and a reach (never administration); domains are added, verified or removed after a confirmation; the test sign-in
+  shows its four typed steps; SCIM shows its token once; the policy is single sign-on where one is ready, otherwise a passkey and
+  a second factor, with no password option anywhere. **Security log** (`?settings=security`, `screens/settings-security.tsx`)
+  is read with `useCursorList` over `listSecurityEvents` and is for administrators (`getAuthorityPrincipal().authority.admin`;
+  everyone else sees "Not available"); events carry an id, an action, an actor id and role and a device label, never an address.
+  **API keys** (`?settings=api-keys`) make, replace and revoke keys; the secret is shown once in `components/settings/one-time-secret.tsx`
+  (pure reducer `lib/one-time-secret.ts`: held only in that state, dropped on close, never in the address, storage, a log or the
+  query cache; `useOneTimeSecret` is the way, and the SCIM token uses the same dialog). **Connections** shows each added
+  connection in the state the server says (connecting, connected, needs attention, expired with Reconnect, disconnect after a
+  confirmation).
 - **The wall** is drawn for 1920 x 1080. A screen between 1280 and 1700 px wide (a laptop) shows the same picture 1248 px tall
   and scrolls; under 1280 px wide it becomes a page that scrolls. The offices' band counts are printed under the map
   (`components/map/office-key.tsx`), never over it, and every list shows whole rows only. Marks keep clear of each other

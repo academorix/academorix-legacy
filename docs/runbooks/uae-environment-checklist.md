@@ -86,10 +86,11 @@ What the stacks create in the lean profile (`src/config.ts`, the default), with 
 | CloudWatch Logs storage | 0.033 per GB-month | 10 GB (A) | 0.33 |
 | CloudWatch alarms (DbCpuHigh, DbStorageLow, DbMemoryLow, CacheMemoryHigh) | 0.10 per alarm | 4 | 0.40 |
 | S3 attachment buckets and access logs | 0.025 per GB-month | 5 GB (A) | 0.12 |
-| **Subtotal** | | | **270.39** |
+| Route 53 private hosted zone (the Cloud Map namespace `ops-production.internal`) | 0.50 per zone | 1 | 0.50 |
+| **Subtotal** | | | **270.89** |
 
 With the ops services at zero tasks (before steps 9 and 10, or with `run=false`) the same two stacks cost
-**129.79** a month: everything above except the two Fargate rows.
+**130.29** a month: everything above except the two Fargate rows.
 
 **Security baseline** (`AcademorixSecurity`)
 
@@ -157,7 +158,7 @@ after 62 budget-days); IAM is free. **0.00**.
 
 | (a) Total | Month (US$) |
 | --- | --- |
-| Ops apps, production | 270.39 |
+| Ops apps, production | 270.89 |
 | Security | 20.08 |
 | Upload scan | 1.03 |
 | Registry | 0.80 |
@@ -244,7 +245,7 @@ single largest saving: decide it before or right after the first deploy (step 12
   the pilot assumptions.
 - **"About US$127 at the first deploy": not right for Encore.** US$127 is the runbook's figure for the
   production ops stacks with **zero tasks** (`infra-platform.md` §3, "about US$127 a month idle"; read
-  today: 129.79). It is not what Encore starts. The first Encore deploys of `staging-aws` and `prod-aws`
+  today: 130.29). It is not what Encore starts. The first Encore deploys of `staging-aws` and `prod-aws`
   add about **US$520 a month** if you right-size the database and caches, and about **US$2,100** at
   Encore's defaults, because each environment gets its own Multi-AZ database server, replicated caches,
   load balancer and NAT gateway.
@@ -267,6 +268,8 @@ single largest saving: decide it before or right after the first deploy (step 12
 | 11 | GitHub Environments and variables for the Encore deploys | GitHub | 15 min | — |
 | 12 | First Encore deploy of `staging-aws`, then `prod-aws` | Infisical, your Mac, GitHub, Encore | 2 h + your `/approve` | 5, 9, 11 |
 | 13 | Final checks | your Mac, browser | 20 min | all |
+| 14 | End-to-end proof of the whole chain | your Mac, GitHub, browser | 90 min | 13 |
+| 15 | Pause until launch, and resume | your Mac, GitHub, Encore | 30 min each way | 14 |
 
 The stacks for the status page and the ops apps are created in steps 4 and 8 **with zero running tasks**.
 They start only after their secrets are filled (step 9), their tunnels exist (step 10) and, for the ops apps,
@@ -961,6 +964,100 @@ Tick each line:
 drift issue (`infra-drift` label): someone changed a resource by hand; undo it in the console or ask for the
 change in code (`infra-platform.md` §11).
 
+## Step 14. End-to-end proof of the whole chain
+
+Time: 90 minutes · Profile: `ks-admin` (the alarm line only) · Region: me-central-1
+
+Run this once after step 13, to prove every link works before you pause (step 15): CI sign-in, a deploy,
+health, demo data, the smoke suite, the virus scan, the status page, the three tools, a crash report and an
+alert. What runs where:
+
+- **CI sign-in and infra state:** the `infra-platform` workflow with `action=drift` (read-only plan role).
+- **The deploy path:** `backend.yml` with `env=staging` and `skip-tests` (a redeploy of the commit that already
+  passed), which rolls out to `staging-aws` while `STAGING_ENCORE_ENV=staging-aws`, then runs its own
+  "Provider smoke test (staging)" step against `https://api.academorix.online` (or Encore's own URL).
+- **The smoke suite:** `tests/e2e/smoke`, run from your Mac with
+  `pnpm --filter @academorix/e2e smoke:staging` (`docs/standards/release-smoke-checklist.md`). No workflow runs
+  it: `e2e.yml` leaves the `smoke*` projects out, and `e2e.yml` and `api-e2e.yml` both test a local
+  `encore run` (`API_URL=http://localhost:4000`), never a deployed environment (Gaps, G16).
+- **Runway** (`tools/runway`): report only, it deploys nothing. It is on the branch
+  `backup/feat--deploy-units-2026-11-16`, not on `main` (Gaps, G15); run its lines once it has landed.
+
+The smoke suite signs in with demo-world accounts (`docs/DEMO-ACCOUNTS.md`), so it needs the
+`academorix.online` hosts of the staging cutover (step 12.1 warning). The password is read from Infisical into
+the shell, never printed or typed.
+
+```bash
+gh workflow run infra-platform.yml --repo academorix/academorix-legacy --ref main -f action=drift
+gh workflow run backend.yml --repo academorix/academorix-legacy --ref main -f env=staging -f skip-tests=true
+bash tools/scripts/seed-env.sh staging-aws
+export SMOKE_WEB_URL=https://academorix.online SMOKE_CONSOLE_URL=https://app.academorix.online SMOKE_API_URL=https://api.academorix.online
+export SMOKE_USER_EMAIL=reem@elite.academy SMOKE_COACH_EMAIL=omar@elite.academy SMOKE_ACADEMY="Elite Sports Academy"
+export SMOKE_USER_PASSWORD="$(infisical secrets get DemoAccountPassword --env staging --path /services/backend --plain --silent)"
+export SMOKE_COACH_PASSWORD="$SMOKE_USER_PASSWORD"
+pnpm --filter @academorix/e2e exec playwright install chromium
+pnpm --filter @academorix/e2e smoke:staging
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudwatch set-alarm-state --region me-central-1 \
+  --alarm-name academorix-security-RootUsage --state-value ALARM --state-reason "end-to-end check, not a real event"
+node tools/runway/bin/runway.mjs check
+node tools/runway/bin/runway.mjs explain backend --env staging-aws
+node ci/scripts/last-deployed-sha.mjs --workflow backend.yml --ref main --head "$(git rev-parse origin/main)" \
+  --fallback "$(git rev-parse origin/main~1)"
+unset SMOKE_USER_PASSWORD SMOKE_COACH_PASSWORD
+```
+
+Then, by hand, in this order:
+
+1. **Upload scan:** in `https://app.academorix.online`, upload a file with the EICAR test string: it shows
+   "Failed the virus scan" within about two minutes and the alert email arrives (step 12.1).
+2. **Status page:** `https://status.academorix.com` shows every check green.
+3. **Tools:** sign in to `support.`, `crm.` and `errors.academorix.com` through Cloudflare Access with your
+   two-factor (step 8.3).
+4. **Crash report:** with the console's DSN pointing at GlitchTip (`glitchtip-errors.md` steps 1 to 6), open
+   the staging console, and in the browser's developer console run
+   `setTimeout(() => { throw new Error("glitchtip check") })`. The event arrives in the GlitchTip project
+   `academorix-console` within a minute.
+5. **Budget alert:** see "If it fails" below; it can't be forced from here.
+
+**What you should see (green)**
+
+- `infra-platform` drift run: green; its summary lists every stack `IN_SYNC` (none `DRIFTED`) and no
+  "Undeployed changes".
+- `backend` run: `deploy staging (Encore, skip_tests)` ends `completed / success` for `staging-aws`, and the
+  step "Provider smoke test (staging)" is green.
+- `seed-env.sh`: the run is queued, then finishes with its coverage lines and no error.
+- Playwright: every test `passed`, `0 failed`; the `@mutating` tests are skipped (they run only with
+  `SMOKE_ALLOW_WRITES=1` on a dedicated smoke tenant).
+- An email "ALARM: academorix-security-RootUsage" from the alerts topic within a few minutes, then "OK" once
+  the alarm evaluates again (about 5 minutes; no root use, so it returns to OK on its own).
+- `runway check` exits 0. `runway explain` prints the Encore driver's commands for `staging-aws` and ends with
+  the equivalence check holding. `last-deployed-sha.mjs` prints one SHA: the head of the newest `backend.yml`
+  push run on `main` whose deploy jobs all succeeded (its stderr says `last-deployed` or `fallback`).
+
+**Resetting the runway.** There is no stored state to reset. `ci/scripts/last-deployed-sha.mjs` reads GitHub's
+run history each time: the base is the newest completed push run of the workflow on the branch whose
+`deploy …` jobs all succeeded, and only if that SHA is an ancestor of the head; otherwise it uses
+`--fallback`. So the first fully green push deploy of `backend.yml` on `main` after this proof is the new
+base. Nothing to delete, no file to edit.
+
+**If it fails**
+
+- The drift run fails at "Configure AWS credentials": step 3. A stack `DRIFTED`: someone changed it by hand;
+  the run opens an `infra-drift` issue.
+- The backend run skips its deploy with a notice about `ENCORE_CLIENT_ID`: step 11.
+- `seed-env.sh` refuses or can't reach the API: `api.academorix.online` is not attached yet
+  (`review-loop.md` §4.2). Do the cutover steps first.
+- Playwright says a `SMOKE_*` variable is missing: one export line didn't run. It fails at sign-in: the
+  environment was not seeded, or `DemoAccountPassword` in Infisical `staging` differs from the one synced to
+  `staging-aws` (run `sync-to-encore.sh staging env=staging-aws DemoAccountPassword` and seed again).
+- No alarm email: the SNS subscription was never confirmed (step 4).
+- The crash event doesn't arrive: the console still has the old DSN (redeploy the frontends after
+  `glitchtip-errors.md` step 5), or Access blocks the ingest paths (step 10: `/api/*/envelope/` and
+  `/api/*/store/` must be outside Access).
+- Budget alert: AWS Budgets has no test button, and the amounts can't be lowered without a code change
+  (Gaps, G6). It is proven by the first real 50% email; check the budgets exist (step 6).
+- `node tools/runway/bin/runway.mjs` not found: runway has not landed on `main` yet (Gaps, G15).
+
 ## Gaps
 
 Found while writing this checklist against the code on `launch/merged-2026-11-16`. None is fixed here.
@@ -1009,3 +1106,12 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
 - **G14. Two stacks are outside me-central-1 by design.** The brief asked for everything in me-central-1; the
   code puts the status page in eu-west-1 and the budgets in us-east-1. Neither holds personal data (tested in
   `infra/platform/test`).
+- **G15. Runway is not on `main` or the launch branch.** `tools/runway`, `ci/scripts/last-deployed-sha.mjs`,
+  `.github/workflows/deploy-plan.yml` and the `runway.yaml` files exist only on
+  `backup/feat--deploy-units-2026-11-16`. Runway is report-only (shadow): it plans and explains, it deploys
+  nothing, and no workflow uses `last-deployed-sha.mjs` yet.
+- **G16. No workflow runs the smoke suite against a deployed environment.** `e2e.yml` leaves out the `smoke*`
+  projects, and `e2e.yml` / `api-e2e.yml` test a local `encore run` only. The smoke suite runs from a laptop,
+  and there is no stored home for `SMOKE_*` values: step 14 maps the demo accounts onto them by hand.
+- **G17. A budget alert can't be tested.** No test notification in AWS Budgets, and the amounts are fixed in
+  code (G6).

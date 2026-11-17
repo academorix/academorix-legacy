@@ -262,8 +262,14 @@ const consent = (
 describe("order of the verification consent and appeal writes and the case reads", () => {
   const audits = vi.spyOn(auditRecorded, "publish");
 
-  beforeAll(() => audits.mockClear());
-  afterAll(() => audits.mockRestore());
+  // Block bodies: a function returned from a hook is run by Vitest as its teardown,
+  // and mockClear() returns the spy (called without `this`, the real publish throws).
+  beforeAll(() => {
+    audits.mockClear();
+  });
+  afterAll(() => {
+    audits.mockRestore();
+  });
 
   /** The verification audit lines this tenant published, oldest first. */
   const lines = (tenantId: string, action?: string) =>

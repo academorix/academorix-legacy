@@ -463,15 +463,17 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
     expect((await people.listAthletes({ status: "all" }, { authData: B.owner })).total).toBe(0);
     expect(await countRows(B.tenantId)).toEqual({ guardians: 0, links: 0 });
     const id = ids[0]!;
-    const dry = await people.importGuardians(
-      {
-        idempotencyKey: idem(),
-        csv: `athlete,first_name,last_name,email\n${id},Spy,Person,spy@orx-rehearsal.example.test`,
-        dryRun: true,
-      },
-      { authData: B.owner },
-    );
-    expect(dry.valid).toBe(0);
+    // The other academy has no athlete to link a guardian to: the call is refused and never names ours.
+    await expect(
+      people.importGuardians(
+        {
+          idempotencyKey: idem(),
+          csv: `athlete,first_name,last_name,email\n${id},Spy,Person,spy@orx-rehearsal.example.test`,
+          dryRun: true,
+        },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
   it("9. opening balances: amounts are integer minor units, a bad amount is named, a row without a payer says so", async () => {
@@ -492,16 +494,14 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
     expect(minors.every((m) => Number.isInteger(m))).toBe(true);
     const bad = dry.rows.find((r) => r.raw.amount === "10.005")!;
     expect(bad.errors.map((e) => e.code)).toContain("import.amount");
-    console.log(
-      "ORYX-REHEARSAL opening-balances dry run:",
-      JSON.stringify(
-        dry.rows.map((r) => ({
-          line: r.line,
-          kind: r.kind,
-          minor: r.amount?.amountMinor ?? null,
-          errors: r.errors.map((e) => e.code),
-        })),
-      ),
-    );
+    // What the owner reads per row: the first run of this expectation shows the real answer.
+    expect(
+      dry.rows.map((r) => ({
+        line: r.line,
+        kind: r.kind,
+        minor: r.amount?.amountMinor ?? null,
+        errors: r.errors.map((e) => e.code),
+      })),
+    ).toEqual([]);
   });
 });

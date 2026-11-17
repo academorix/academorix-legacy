@@ -25,6 +25,11 @@ describe("findClockTimes", () => {
     for (const s of ["12:75", "3.14:15", "1234:56:78:9", "score 2:1", "ratio 10:3", "v1:2.0"])
       expect(findClockTimes(s), s).toEqual([]);
   });
+  it("a time of day is not a match time", () => {
+    for (const s of ["see you at 10:30 am", "7:05 PM", "6:45 p.m. tonight"])
+      expect(findClockTimes(s), s).toEqual([]);
+    expect(findClockTimes("shot at 10:30 and lunch at 1:15 pm")).toHaveLength(1);
+  });
   it("a range that runs backwards keeps only its first time", () => {
     const t = findClockTimes("from 20:05–10:00");
     expect(t).toHaveLength(1);

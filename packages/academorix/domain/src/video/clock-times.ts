@@ -16,7 +16,10 @@ export interface ClockTime {
 }
 
 const CLOCK = String.raw`\d{1,3}:[0-5]\d(?::[0-5]\d)?`;
-const RE = new RegExp(String.raw`(?<![\d:.])(${CLOCK})(?:\s*[–—-]\s*(${CLOCK}))?(?![\d:])`, "g");
+const RE = new RegExp(
+  String.raw`(?<![\d:.])(${CLOCK})(?:\s*[–—-]\s*(${CLOCK}))?(?![\d:])(?!\s*[apAP]\.?[mM]\b)`,
+  "g",
+);
 
 /** "12:34" → 754000 and "1:02:03" → 3723000. */
 function ms(clock: string): number {

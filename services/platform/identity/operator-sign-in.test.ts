@@ -387,6 +387,18 @@ describe("passwordless Ops sign-in", () => {
     const refused = await call("enableTwoFactor", {}, headers);
     expect(refused.status).toBe(403);
     expect(await errorCode(refused)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+    // The same session presented as a Bearer token (a phone or a script): Better Auth turns the header into a
+    // cookie only after every before-hook has run, so the guard must read the token itself.
+    const bearer = new Headers({ authorization: `Bearer ${token}` });
+    for (const route of [
+      "enableTwoFactor",
+      "generateBackupCodes",
+      "getTOTPURI",
+      "disableTwoFactor",
+    ]) {
+      const r = await call(route, {}, bearer);
+      expect(r.status, `${route} with Bearer`).toBe(403);
+    }
     // The same guard stands in front of adding a passkey.
     expect(ENROL_START_PATHS).toEqual(
       expect.arrayContaining([

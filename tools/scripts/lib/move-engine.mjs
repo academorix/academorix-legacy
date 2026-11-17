@@ -88,6 +88,9 @@ export function codeFiles(dir) {
   return out;
 }
 
+/** In encore-gen's service.declaration.ts, hand-written files are named by `from: "./x"` and `file: "./x"` strings; they are specifiers too. */
+const DECLARATION_PATHS = /\b(?:from|file):\s*(["'])(\.[^"']*)\1/g;
+
 /** The module specifiers of a source file that start with a dot, with the offset and length of the text inside the quotes. */
 export function relativeSpecifiers(text) {
   const found = [];
@@ -95,9 +98,12 @@ export function relativeSpecifiers(text) {
     if (f.fileName.startsWith("."))
       found.push({ spec: f.fileName, start: f.pos + 1, length: f.fileName.length });
   }
-  for (const m of text.matchAll(MOCK_CALL)) {
-    const start = m.index + m[0].lastIndexOf(m[2]);
-    found.push({ spec: m[2], start, length: m[2].length });
+  const patterns = text.includes("defineService(") ? [MOCK_CALL, DECLARATION_PATHS] : [MOCK_CALL];
+  for (const re of patterns) {
+    for (const m of text.matchAll(re)) {
+      const start = m.index + m[0].lastIndexOf(m[2]);
+      found.push({ spec: m[2], start, length: m[2].length });
+    }
   }
   return found;
 }

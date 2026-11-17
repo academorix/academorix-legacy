@@ -116,7 +116,8 @@
   inline-size: min(340px, 100%);
   /* the whole phone at true proportions (1 : 2.17) at every width, never cut by the stage (owner,
      16 Nov, A1): the height follows the width, so a phone narrower than 340 px is not stretched */
-  aspect-ratio: 100 / 217;
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
   block-size: auto;
   justify-self: center;
   box-sizing: border-box;

@@ -20,6 +20,7 @@ import {
   scanUserName,
   secretNames,
 } from "../src/config.ts";
+import { dockerHubCredentialArn } from "../src/ci-stack.ts";
 import { IMAGES } from "../src/constructs/images.ts";
 import { DB_INIT_SCRIPT } from "../src/ops-apps-stack.ts";
 import { gatusConfig } from "../src/status-stack.ts";
@@ -821,21 +822,32 @@ describe("CI roles (bootstrap stack)", () => {
 
   it("every CI role may read the Docker Hub credential's metadata (ci-context.sh registry gate), never its value", () => {
     const policies = resources(tpl, "AWS::IAM::Policy").map(([, p]) => p.Properties);
-    const arn = `arn:aws:secretsmanager:*:${DEFAULT_ACCOUNT}:secret:ecr-pullthroughcache/docker-hub-*`;
+    const arn = `arn:aws:secretsmanager:me-central-1:${DEFAULT_ACCOUNT}:secret:ecr-pullthroughcache/docker-hub-*`;
+    expect(dockerHubCredentialArn(DEFAULT_ACCOUNT)).toBe(arn);
     for (const role of ["Plan", "Deploystaging", "Deployproduction"]) {
       const statements = policies
         .filter((p) => JSON.stringify(p.Roles).includes(role))
         .flatMap((p) => p.PolicyDocument.Statement as any[]);
-      const meta = statements.find((s) => s.Sid === "SecretMetadataOnly");
+      const meta = statements.find((s) => s.Sid === "DockerHubCredentialMetadata");
       expect(meta, role).toBeDefined();
+      expect(meta.Effect).toBe("Allow");
       expect([].concat(meta.Action).sort()).toEqual([
         "secretsmanager:DescribeSecret",
         "secretsmanager:ListSecretVersionIds",
       ]);
-      expect([].concat(meta.Resource)).toContain(arn);
-      expect([].concat(meta.Resource)).toContain(
-        `arn:aws:secretsmanager:*:${DEFAULT_ACCOUNT}:secret:academorix/*`,
-      );
+      expect([].concat(meta.Resource)).toEqual([arn]);
+      // No Allow statement of the role reads the credential's value.
+      for (const st of statements.filter((s) => s.Effect === "Allow")) {
+        const actions = [].concat(st.Action).map(String);
+        const readsValue = actions.some((a) =>
+          ["secretsmanager:GetSecretValue", "secretsmanager:*", "*"].includes(a),
+        );
+        const onCredential = [].concat(st.Resource).some((r) => {
+          const res = JSON.stringify(r);
+          return res === '"*"' || res.includes("ecr-pullthroughcache");
+        });
+        expect(readsValue && onCredential, `${role} ${st.Sid ?? ""}`).toBe(false);
+      }
     }
   });
 

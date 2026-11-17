@@ -26,7 +26,13 @@ describe("findClockTimes", () => {
       expect(findClockTimes(s), s).toEqual([]);
   });
   it("a time of day is not a match time", () => {
-    for (const s of ["see you at 10:30 am", "7:05 PM", "6:45 p.m. tonight"])
+    for (const s of [
+      "see you at 10:30 am",
+      "7:05 PM",
+      "6:45 p.m. tonight",
+      "10:30-11:30 am",
+      "9:00 – 10:15 PM",
+    ])
       expect(findClockTimes(s), s).toEqual([]);
     expect(findClockTimes("shot at 10:30 and lunch at 1:15 pm")).toHaveLength(1);
   });

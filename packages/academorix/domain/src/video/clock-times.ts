@@ -16,8 +16,11 @@ export interface ClockTime {
 }
 
 const CLOCK = String.raw`\d{1,3}:[0-5]\d(?::[0-5]\d)?`;
+// A time of day ("10:30 am", "10:30-11:30 am") is not a match time: no am/pm may follow the time or
+// the range it starts. (A 24-hour time of day such as 18:30 cannot be told from a match time.)
+const AMPM = String.raw`\s*[apAP]\.?[mM]\b`;
 const RE = new RegExp(
-  String.raw`(?<![\d:.])(${CLOCK})(?:\s*[–—-]\s*(${CLOCK}))?(?![\d:])(?!\s*[apAP]\.?[mM]\b)`,
+  String.raw`(?<![\d:.])(${CLOCK})(?:\s*[–—-]\s*(${CLOCK}))?(?![\d:])(?!${AMPM})(?!\s*[–—-]\s*${CLOCK}${AMPM})`,
   "g",
 );
 

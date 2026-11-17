@@ -3,18 +3,27 @@ import {
   useDeclineFamilyInvite,
   useFamilyInvitePreview,
 } from "@academorix/api/react";
+import { isApiError } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
 import { normalizeReferralCode } from "@academorix/domain";
+import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, Skeleton } from "heroui-native";
+import { CircleAlert } from "lucide-react-native";
 import { useEffect } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
 import { savePendingReferral } from "@/lib/referral";
 import { useSession } from "@/lib/session";
+import { useToast } from "@/lib/toast";
 
 /**
  * A family invite opened in the app (`https://academorix.com/join/<token>`). The preview is
@@ -25,6 +34,12 @@ import { useSession } from "@/lib/session";
  *
  * A friend's referral link (`/join/<academy>?ref=<code>`, row 15.25) is not an invite: the code is
  * kept on the device and sent with the family's first place request.
+ *
+ * The look (mobile revamp B3, `MobileArrivalInvite` frames 2, 3, 4, 12): the accent tone pool, a
+ * poster with the academy's name, the academy's card (its logo and the masked address), what accepting
+ * does in words, one accent action. The server answers an expired invitation as "not found" with no
+ * reason, so frames 12 and 15 are one drawn state that says both. Accepting records nothing about terms
+ * today (the accept call carries only the idempotency key and an optional date of birth).
  */
 export default function JoinScreen() {
   const { token, ref } = useLocalSearchParams<{ token: string; ref?: string }>();
@@ -38,23 +53,64 @@ function ReferralWelcome({ code }: { code: string }) {
   const { status } = useSession();
   const { t } = useI18n();
   useEffect(() => void savePendingReferral(code), [code]);
+  const signedIn = status === "signedIn";
   return (
-    <Screen>
-      <Stack.Screen options={{ title: t("mobile.join.title") }} />
-      <Text accessibilityRole="header" className="font-heading text-2xl text-foreground">
-        {t("mobile.join.referral.heading")}
-      </Text>
-      <Text className="font-body text-base text-muted">{t("mobile.join.referral.body")}</Text>
-      {status === "signedIn" ? (
-        <Button onPress={() => router.replace("/enrollment/register")}>
-          <Button.Label>{t("mobile.join.referral.requestPlace")}</Button.Label>
-        </Button>
-      ) : (
-        <Button onPress={() => router.push("/sign-in")}>
-          <Button.Label>{t("mobile.join.signIn")}</Button.Label>
-        </Button>
-      )}
-    </Screen>
+    <View className="flex-1 bg-background">
+      <ToneGlow testID="join.glow" height={260} />
+      <Screen className="flex-1 bg-transparent" testID="join.referral">
+        <Stack.Screen options={{ title: t("mobile.join.title") }} />
+        <HeroPoster
+          index={0}
+          testID="join.referral.poster"
+          eyebrow={t("mobile.join.referral.eyebrow")}
+          title={t("mobile.join.referral.heading")}
+        />
+        <Rise index={1}>
+          <Text className="font-body text-base text-muted">{t("mobile.join.referral.body")}</Text>
+        </Rise>
+        <Rise index={2}>
+          {signedIn ? (
+            <Button
+              size="lg"
+              testID="join.referral.requestPlace"
+              accessibilityLabel={t("mobile.join.referral.requestPlace")}
+              onPress={() => router.replace("/enrollment/register")}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.join.referral.requestPlace")}
+              </Button.Label>
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              testID="join.referral.signIn"
+              accessibilityLabel={t("mobile.join.signIn")}
+              onPress={() => router.push("/sign-in")}
+            >
+              <Button.Label className="font-body-semibold">{t("mobile.join.signIn")}</Button.Label>
+            </Button>
+          )}
+        </Rise>
+      </Screen>
+    </View>
+  );
+}
+
+/** The invitation's own shape while it loads (frame 3), so nothing jumps when it arrives. */
+function InviteSkeleton() {
+  const { t } = useI18n();
+  return (
+    <View
+      testID="join.loading"
+      accessible
+      accessibilityLabel={t("console.state.loading")}
+      accessibilityLiveRegion="polite"
+      className="gap-5"
+    >
+      <Skeleton className="h-48 w-full rounded-xl" />
+      <Skeleton className="h-24 w-full rounded-lg" />
+      <Skeleton className="h-12 w-full rounded-xl" />
+    </View>
   );
 }
 
@@ -64,9 +120,14 @@ function InviteScreen({ token }: { token: string }) {
   const accept = useAcceptFamilyInvite();
   const decline = useDeclineFamilyInvite();
   const { t } = useI18n();
+  const { toast } = useToast();
   const busy = accept.isPending || decline.isPending;
   const failed = accept.isError || decline.isError;
 
+  const onError = (e: unknown) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    toast.show({ variant: "danger", label: isApiError(e) ? e.message : t("mobile.join.failed") });
+  };
   const onAccept = (id: string) =>
     accept.mutate(
       { id },
@@ -75,58 +136,142 @@ function InviteScreen({ token }: { token: string }) {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           router.replace("/");
         },
+        onError,
       },
     );
   const onDecline = (id: string) =>
-    decline.mutate({ id }, { onSuccess: () => router.replace("/") });
+    decline.mutate({ id }, { onSuccess: () => router.replace("/"), onError });
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: t("mobile.join.title") }} />
-      {q.isError ? (
-        <Empty illustration="team-pennant" title={t("mobile.join.invalid")} />
-      ) : (
-        <QueryState query={q}>
-          {(inv) => (
-            <>
-              <Text accessibilityRole="header" className="font-heading text-2xl text-foreground">
-                {t("mobile.join.heading", { academy: inv.academyName })}
-              </Text>
-              <Text className="font-body text-base text-muted">
-                {t("mobile.join.for", { email: inv.maskedEmail })}
-              </Text>
-              {status === "signedIn" ? (
-                <>
-                  <Button isDisabled={busy} onPress={() => onAccept(inv.inviteId)}>
-                    <Button.Label>{t("mobile.join.accept")}</Button.Label>
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    isDisabled={busy}
-                    onPress={() => onDecline(inv.inviteId)}
+    <View className="flex-1 bg-background">
+      <ToneGlow testID="join.glow" height={260} />
+      <Screen className="flex-1 bg-transparent" testID="join.screen">
+        <Stack.Screen options={{ title: t("mobile.join.title") }} />
+        {q.isError ? (
+          <Empty
+            testID="join.invalid"
+            illustration="team-pennant"
+            title={t("mobile.join.invalid")}
+            description={t("mobile.join.invalidHint")}
+            actionLabel={t("mobile.join.tryAnother")}
+            actionTestID="join.tryAnother"
+            onAction={() => router.replace("/have-invite")}
+          />
+        ) : (
+          <QueryState query={q} skeleton={<InviteSkeleton />}>
+            {(inv) => (
+              <>
+                <HeroPoster
+                  index={0}
+                  testID="join.poster"
+                  eyebrow={t(
+                    inv.kind === "athlete_self"
+                      ? "mobile.join.kind.athlete"
+                      : "mobile.join.kind.guardian",
+                  )}
+                  title={t("mobile.join.heading", { academy: inv.academyName })}
+                />
+
+                <Rise index={1}>
+                  <View
+                    testID="join.card"
+                    className="flex-row items-center gap-4 rounded-lg border border-border bg-surface p-4"
                   >
-                    <Button.Label>{t("mobile.join.notMe")}</Button.Label>
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Text className="font-body text-sm text-muted">
-                    {t("mobile.join.signInFirst")}
+                    {inv.academyLogoUrl ? (
+                      <Image
+                        source={{ uri: inv.academyLogoUrl }}
+                        contentFit="contain"
+                        accessible
+                        accessibilityLabel={t("mobile.join.logo", { academy: inv.academyName })}
+                        style={{ width: 56, height: 56, borderRadius: 12 }}
+                      />
+                    ) : null}
+                    <View className="min-w-0 flex-1 gap-1">
+                      <Text className="font-body-semibold text-base text-foreground">
+                        {inv.academyName}
+                      </Text>
+                      <Text className="font-body text-sm text-muted">
+                        {t("mobile.join.for", { email: inv.maskedEmail })}
+                      </Text>
+                    </View>
+                  </View>
+                </Rise>
+
+                <Rise index={2}>
+                  <Text className="font-body text-base text-muted">
+                    {t(
+                      inv.kind === "athlete_self"
+                        ? "mobile.join.explain.athlete"
+                        : "mobile.join.explain.guardian",
+                      { academy: inv.academyName },
+                    )}
                   </Text>
-                  <Button onPress={() => router.push("/sign-in")}>
-                    <Button.Label>{t("mobile.join.signIn")}</Button.Label>
-                  </Button>
-                </>
-              )}
-              {failed ? (
-                <Text accessibilityLiveRegion="polite" className="font-body text-sm text-danger">
-                  {t("mobile.join.failed")}
-                </Text>
-              ) : null}
-            </>
-          )}
-        </QueryState>
-      )}
-    </Screen>
+                </Rise>
+
+                <Rise index={3} className="gap-3">
+                  {status === "signedIn" ? (
+                    <>
+                      <Button
+                        size="lg"
+                        testID="join.accept"
+                        accessibilityLabel={t("mobile.join.accept")}
+                        isDisabled={busy}
+                        onPress={() => onAccept(inv.inviteId)}
+                      >
+                        {accept.isPending ? <ButtonSpinner /> : null}
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.join.accept")}
+                        </Button.Label>
+                      </Button>
+                      <Button
+                        size="lg"
+                        variant="secondary"
+                        testID="join.notMe"
+                        accessibilityLabel={t("mobile.join.notMe")}
+                        isDisabled={busy}
+                        onPress={() => onDecline(inv.inviteId)}
+                      >
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.join.notMe")}
+                        </Button.Label>
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Text className="font-body text-sm text-muted">
+                        {t("mobile.join.signInFirst")}
+                      </Text>
+                      <Button
+                        size="lg"
+                        testID="join.signIn"
+                        accessibilityLabel={t("mobile.join.signIn")}
+                        onPress={() => router.push("/sign-in")}
+                      >
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.join.signIn")}
+                        </Button.Label>
+                      </Button>
+                    </>
+                  )}
+                </Rise>
+
+                {failed ? (
+                  <View
+                    testID="join.failed"
+                    accessibilityLiveRegion="polite"
+                    className="flex-row items-start gap-2"
+                  >
+                    <Icon as={CircleAlert} size={18} color="danger" />
+                    <Text className="flex-1 font-body text-sm text-danger">
+                      {t("mobile.join.failed")}
+                    </Text>
+                  </View>
+                ) : null}
+              </>
+            )}
+          </QueryState>
+        )}
+      </Screen>
+    </View>
   );
 }

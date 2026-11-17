@@ -263,9 +263,12 @@ describe("the denylist, over the action catalogue", () => {
   it("every row with a guard helper is refused, and a row without one is not refused for that", () => {
     const guarded = catalogue.filter((r) => r.guards.length > 0);
     expect(guarded.length).toBeGreaterThan(0);
-    for (const r of guarded) expect(denyReason(flat(r)), r.key).toContain("guard helper");
-    expect(denyReason({ ...flat(guarded[0]!), guards: [] }) ?? "").not.toContain("guard helper");
+    // denyReason gives the first rule that refuses: a guarded row may already be refused for its
+    // risk or its data; what matters is that none gets through
+    for (const r of guarded) expect(denyReason(flat(r)), r.key).not.toBeNull();
+    // the guard rule on its own: a row that passes every other rule is refused for its guard alone
     expect(generatedToolRefusal(ROW)).toBeNull();
+    expect(generatedToolRefusal({ ...ROW, guards: ["requireMember"] })).toContain("guard helper");
   });
 
   it("every row above L2 or with no level is refused", () => {

@@ -114,8 +114,10 @@
   position: relative;
   z-index: 1;
   inline-size: min(340px, 100%);
-  /* the whole phone at true proportions (about 1 : 2.17), never cut by the stage (owner, 16 Nov, A1) */
-  block-size: 740px;
+  /* the whole phone at true proportions (1 : 2.17) at every width, never cut by the stage (owner,
+     16 Nov, A1): the height follows the width, so a phone narrower than 340 px is not stretched */
+  aspect-ratio: 100 / 217;
+  block-size: auto;
   justify-self: center;
   box-sizing: border-box;
   margin-block-start: 26px;
@@ -407,6 +409,7 @@
     inset-inline-start: calc(var(--ao-x) + 96px);
     inline-size: 372px;
     block-size: 808px;
+    aspect-ratio: auto;
     margin: 0;
     border-radius: 58px;
   }

@@ -62,13 +62,15 @@ Write rules (`venues.ts`):
 Live state (`venue-live.ts`, `venue-live-state.ts`, pure): `venueLive` (`GET /facilities/venues/:venueId/live`,
 `facilities.view`) answers what is on each drawn space at a moment. **L2: a free-text title never reaches the wire.** A
 session's `line` is its team's name (or "Session"), a staff hold's is "Held", a hire's is "Hired"; the wire has no
-person, no title and no hirer. Check-in counts stay off (`checkInsCounted: false`) until attendance offers an internal
-read of athletes checked in per session. `draftVenueFromText` (`venue-draft-ai.ts`, E5) drafts a model from a
+person, no title and no hirer. Check-in counts come from attendance (`attendance.checkedInCountsFor`, internal, counts
+only: athletes marked present or late) for the sessions running now; when attendance cannot answer, `checkInsCounted`
+is false and the page says "expected", never a wrong zero. `draftVenueFromText` (`venue-draft-ai.ts`, E5) drafts a model from a
 description through the AI engine; nothing is saved by it.
 
 Crossings out of Venue (PRODUCT-BOUNDARIES: Venue should need nothing from the Academy; today it reads it):
 `scheduling.occupancy` (sessions, teams, resources under the venue: `venues.ts`, `venue-live.ts`), `scheduling.teamsInfo`
-(team names for lines; returns whole rosters, to be replaced by a `teamName` on the occupancy slot), `ai.generate`
+(team names for lines, kept a minute per academy; returns whole rosters, to be replaced by a `teamName` on the occupancy slot),
+`attendance.checkedInCountsFor` (counts of athletes in per running session), `ai.generate`
 (`venue-draft-ai.ts`, the kernel). The `@academorix/venue` package imports no other workspace package.
 
 Every write takes an `Idempotency-Key` (24 h, per tenant) and publishes `audit-recorded`

@@ -3538,7 +3538,7 @@
      "academies"
     ],
     "summary": "The register: lowest band first.",
-    "description": "`Page<RegisterRow>`, lowest band first, then lowest score. A row: academy, initials, area, office, sports, athletes (`Count` or `null`), licence `{ number, status, validTo?, date? }`, band, score, `gateFailed`, last inspection `{ date, findings }` or `null`, open findings (and by severity), corrective actions overdue, `reportsThrough`, `selfDeclared` (and how many items), `figuresFrom?`, `canOpen`, `canPlanInspection`. `total` counts every academy the filters keep. `licenceStatus` is one status or a group: `any_licensed` (licensed, with conditions or expiring), `paused_or_suspended`. `sort` is `band` (the default), `name`, `licenceExpiry` or `lastInspection`, with `order` `asc` (the default) or `desc`; a row without the value comes last; anything else answers `invalid_argument`. `bounds` is west, south, east, north in degrees (four `bounds` query values, in that order): only academies with a branch inside the box, which is the map's \"In view\" list (an academy with no place on the map is not in it, and `total` counts the academies in the box); a box that is not four ordered numbers answers `invalid_argument` on `bounds`. `plannable` `true` keeps the academies the caller may plan an inspection for (the sheet's choice; `total` counts them). The list is never ordered by a number about children: an order would give away a suppressed count\n\nContract: The register: lowest band first. `total` counts every academy in view, named or not.\n\nWho: `academies` section. Levels: A, B, C.",
+    "description": "`Page<RegisterRow>`, lowest band first, then lowest score. A row: academy, initials, area, office, sports, athletes (`Count` or `null`), licence `{ number, status, validTo?, date? }`, band, score, `gateFailed`, last inspection `{ date, findings }` or `null`, open findings (and by severity), corrective actions overdue, `reportsThrough`, `approvalPending` (an approval waits on one of its cases: only said to a role that opens cases and may see that approval, never for a named record request), `selfDeclared` (and how many items), `figuresFrom?`, `canOpen`, `canPlanInspection`. `total` counts every academy the filters keep. `licenceStatus` is one status or a group: `any_licensed` (licensed, with conditions or expiring), `paused_or_suspended`. `sort` is `band` (the default), `name`, `licenceExpiry` or `lastInspection`, with `order` `asc` (the default) or `desc`; a row without the value comes last; anything else answers `invalid_argument`. `bounds` is west, south, east, north in degrees (four `bounds` query values, in that order): only academies with a branch inside the box, which is the map's \"In view\" list (an academy with no place on the map is not in it, and `total` counts the academies in the box); a box that is not four ordered numbers answers `invalid_argument` on `bounds`. `plannable` `true` keeps the academies the caller may plan an inspection for (the sheet's choice; `total` counts them). The list is never ordered by a number about children: an order would give away a suppressed count\n\nContract: The register: lowest band first. `total` counts every academy in view, named or not.\n\nWho: `academies` section. Levels: A, B, C.",
     "parameters": [
      {
       "name": "sort",
@@ -7051,7 +7051,7 @@
      "cases"
     ],
     "summary": "Cases in reach, in the order they were opened, with the figures of the head.",
-    "description": "`Page<CaseRow>` in the order opened, with `summary { open, byStep, appeals, measuresInForce, measureKinds, lateAppeals, notStarted, closedThisYear }`, `canIssueSteps` and `owners` (whoever owns a case in the `scope`, before `ownerId`, `step` and `search` narrow it: the choices of the Owner filter, by name). `academyId` cuts the list to one academy's cases (an academy outside reach or unknown is an empty list). `search` matches the case number, the academy's name or its licence number (case and surrounding space ignored, inside the caller's reach and the chosen view, `total` counts what matched); it never matches a person. A row: case number (also its id), title key, academy, area, office, standard key and whether it is a gate, origin, opened, `step`, `ladderStep`, a measure, an appeal, the next deadline (`passed` when behind the clock), a note, the owner. No `step`: open cases; a ladder step: open cases standing there; `appeal` (a pending appeal, a late one waiting for the chair included); `closed` (this year). The `summary` follows `scope`, `ownerId`, `academyId` and `search` (never `step` or the page): narrowed by any of the last three, each figure counts exactly the rows its tab lists (a tile's number is the number of rows it opens); unnarrowed it is the whole view's figures, which also count cases the sample cannot name (`contract.casescounts.test.ts`)\n\nContract: Cases in reach, in the order they were opened, with the figures of the head.\n\nWho: `cases` section. Levels: B.",
+    "description": "`Page<CaseRow>` in the order opened (a row's `approvalPending` says an approval waits on the case), with `summary { open, byStep, appeals, measuresInForce, measureKinds, lateAppeals, notStarted, closedThisYear }`, `canIssueSteps` and `owners` (whoever owns a case in the `scope`, before `ownerId`, `step` and `search` narrow it: the choices of the Owner filter, by name). `academyId` cuts the list to one academy's cases (an academy outside reach or unknown is an empty list). `search` matches the case number, the academy's name or its licence number (case and surrounding space ignored, inside the caller's reach and the chosen view, `total` counts what matched); it never matches a person. A row: case number (also its id), title key, academy, area, office, standard key and whether it is a gate, origin, opened, `step`, `ladderStep`, a measure, an appeal, the next deadline (`passed` when behind the clock), a note, the owner. No `step`: open cases; a ladder step: open cases standing there; `appeal` (a pending appeal, a late one waiting for the chair included); `closed` (this year). The `summary` follows `scope`, `ownerId`, `academyId` and `search` (never `step` or the page): narrowed by any of the last three, each figure counts exactly the rows its tab lists (a tile's number is the number of rows it opens); unnarrowed it is the whole view's figures, which also count cases the sample cannot name (`contract.casescounts.test.ts`)\n\nContract: Cases in reach, in the order they were opened, with the figures of the head.\n\nWho: `cases` section. Levels: B.",
     "parameters": [
      {
       "name": "scope",
@@ -7310,7 +7310,7 @@
      "cases"
     ],
     "summary": "getCase",
-    "description": "the head, every deadline, the standard and its pillar, the legal reference in the authority's own words, the timeline oldest first, what the public register shows because of the case, the steps the ladder allows next, which of them need a second approver, who may be it, `can { issueStep, approve }`\n\nWho: `cases` section. Levels: B.",
+    "description": "the head, every deadline, the standard and its pillar, the legal reference in the authority's own words, the timeline oldest first, what the public register shows because of the case, the steps the ladder allows next, which of them need a second approver, who may be it, `pendingApprovalId` (the approval waiting on the case, or `null`), `can { issueStep, approve }`\n\nWho: `cases` section. Levels: B.",
     "parameters": [
      {
       "name": "caseId",
@@ -10791,7 +10791,7 @@
      "requests"
     ],
     "summary": "listRequests",
-    "description": "`Page<RequestRow>` newest first, `counts` per tab (`open`, `shared`, `refused`, `closed`, `all`), `summary { thisYear, shared, refused, open, awaitingApprover, awaitingAcademy, readableNow[] }`, `canRequest`, `canApprove`\n\nWho: `requests` section. Levels: B.",
+    "description": "`Page<RequestRow>` newest first (a row's `pendingApprovalId` is the approval waiting on it, or `null`), `counts` per tab (`open`, `shared`, `refused`, `closed`, `all`), `summary { thisYear, shared, refused, open, awaitingApprover, awaitingAcademy, readableNow[] }`, `canRequest`, `canApprove`\n\nWho: `requests` section. Levels: B.",
     "parameters": [
      {
       "name": "tab",
@@ -13490,7 +13490,7 @@
      "standards"
     ],
     "summary": "getStandard",
-    "description": "its place in the pack, pillar, weight, gate, source, renewal, verifiers; the facts academies read (what it asks, who it applies to, measure, grace, the article of the authority's law, evidence reuse); what one linked academy sees today (`null` outside reach); how academies meet it (met, not met, not yet known, the named ones inside reach with their case only for a role that opens cases, the rest by office, why some are not known); activity; the last two versions side by side; the draft's change of it. `not_found` for an unknown key and for another authority's standard\n\nWho: `standards` section. Levels: B.",
+    "description": "its place in the pack, `pendingApprovalId` (a change waiting for approval, or `null`), pillar, weight, gate, source, renewal, verifiers; the facts academies read (what it asks, who it applies to, measure, grace, the article of the authority's law, evidence reuse); what one linked academy sees today (`null` outside reach); how academies meet it (met, not met, not yet known, the named ones inside reach with their case only for a role that opens cases, the rest by office, why some are not known); activity; the last two versions side by side; the draft's change of it. `not_found` for an unknown key and for another authority's standard\n\nWho: `standards` section. Levels: B.",
     "parameters": [
      {
       "name": "standardId",
@@ -15674,7 +15674,7 @@
      "access"
     ],
     "summary": "Approvals in the caller's view.",
-    "description": "cursor page of approvals newest first. `scope` `mine` (default: waiting for the caller's decision now: the inbox), `requested` (asked by the caller) or `all` (needs `viewAccess`, `permission_denied` otherwise); `state` filters `pending`, `approved`, `declined`, `withdrawn`, `expired`; `counts { mine, requested, pending }`. Only approvals the caller asked, may decide or (with `viewAccess`) may see are ever listed\n\nContract: Approvals in the caller's view. `scope` `all` needs `can.viewAccess` (`permission_denied` without it). An approval the caller may not see is never in a list.\n\nWho: signed-in official. Levels: B.",
+    "description": "cursor page of approvals newest first. `scope` `mine` (default: waiting for the caller's decision now: the inbox), `requested` (asked by the caller) or `all` (needs `viewAccess`, `permission_denied` otherwise); `state` filters `pending`, `approved`, `declined`, `withdrawn`, `expired`; `subjectKind` (`case`, `request`, `standard`, `pack`) and `subjectId` together keep only the approvals about one record (`invalid_argument` for one without the other, or an unknown kind); `counts { mine, requested, pending, states }` (`states` is every state's number in the chosen scope and subject, whatever `state` narrows the list to). Only approvals the caller asked, may decide or (with `viewAccess`) may see are ever listed\n\nContract: Approvals in the caller's view. `scope` `all` needs `can.viewAccess` (`permission_denied` without it). An approval the caller may not see is never in a list.\n\nWho: signed-in official. Levels: B.",
     "parameters": [
      {
       "name": "scope",
@@ -15702,6 +15702,28 @@
         "pending",
         "withdrawn"
        ]
+      }
+     },
+     {
+      "name": "subjectKind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "case",
+        "standard",
+        "request",
+        "pack"
+       ]
+      }
+     },
+     {
+      "name": "subjectId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -33922,12 +33944,17 @@
        "pending": {
         "type": "number",
         "description": "Pending in the caller's view. `0` for a caller who may not see `all`."
+       },
+       "states": {
+        "type": "object",
+        "description": "The approvals of the chosen `scope` (and `subject`) by state, whatever `state` the list is\nnarrowed to: the numbers of the state tabs. Every state is present, `0` when none."
        }
       },
       "required": [
        "mine",
        "requested",
-       "pending"
+       "pending",
+       "states"
       ],
       "additionalProperties": false
      },
@@ -33976,6 +34003,19 @@
        "withdrawn"
       ],
       "description": "Absent: every state."
+     },
+     "subjectKind": {
+      "type": "string",
+      "enum": [
+       "case",
+       "standard",
+       "request",
+       "pack"
+      ],
+      "description": "Only the approvals about one record (the request page asks for its own, a case for its own):\n`subjectKind` and `subjectId` are sent together (`invalid_argument` for one without the other).\nThe `counts` follow it. An approval the caller may not see is never in the list."
+     },
+     "subjectId": {
+      "type": "string"
      },
      "cursor": {
       "type": "string"
@@ -39262,6 +39302,10 @@
      },
      "note": {
       "$ref": "#/components/schemas/TextRef"
+     },
+     "approvalPending": {
+      "type": "boolean",
+      "description": "An approval waits on this case (a governed step or its closing). The case's page and\n`CaseView.pendingApprovalId` say which; a row only says it waits, never what for."
      }
     },
     "required": [
@@ -39284,7 +39328,8 @@
      "opened",
      "step",
      "ladderStep",
-     "nextDeadline"
+     "nextDeadline",
+     "approvalPending"
     ],
     "additionalProperties": false,
     "description": "A case, for a drawer: where it stands, its latest steps and what the ladder allows next."
@@ -39589,6 +39634,10 @@
      "owner": {
       "$ref": "#/components/schemas/OfficialRef"
      },
+     "approvalPending": {
+      "type": "boolean",
+      "description": "An approval waits on this case (a governed step or its closing). The case's page and\n`CaseView.pendingApprovalId` say which; a row only says it waits, never what for."
+     },
      "canOpen": {
       "type": "boolean"
      }
@@ -39607,6 +39656,7 @@
      "ladderStep",
      "nextDeadline",
      "owner",
+     "approvalPending",
      "canOpen"
     ],
     "additionalProperties": false
@@ -39935,6 +39985,17 @@
       },
       "description": "Steps asked for and waiting for approval, oldest first (at most one at a time: another step\nis refused with reason `approval_pending` until it is decided). Empty where nothing governs."
      },
+     "pendingApprovalId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The approval that waits on this case now (a governed step, or closing it), or `null`. At most\none: a second write is refused with `approval_pending` until it is decided. It opens as\n`/approvals?sheet=approval&ref=<id>`."
+     },
      "approverNeededFor": {
       "type": "array",
       "items": {
@@ -39988,6 +40049,7 @@
      "publicRegister",
      "nextSteps",
      "pendingSteps",
+     "pendingApprovalId",
      "approverNeededFor",
      "approvers",
      "can"
@@ -59770,6 +59832,10 @@
       "type": "string",
       "description": "The date its figures are from, when its last report is late."
      },
+     "approvalPending": {
+      "type": "boolean",
+      "description": "An approval waits on a case of this academy, and the caller may see cases and that approval\n(the same rule as the approvals inbox). A flag only: the register never says what for, and a\nnamed record request is never part of it."
+     },
      "canOpen": {
       "type": "boolean"
      },
@@ -59794,6 +59860,7 @@
      "correctiveOverdue",
      "reportsThrough",
      "selfDeclared",
+     "approvalPending",
      "canOpen",
      "canPlanInspection"
     ],
@@ -61419,6 +61486,17 @@
       "type": "number",
       "description": "Times the record was opened."
      },
+     "pendingApprovalId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The approval that waits on this request (`approveRequest` held by a chain the authority added),\nor `null`. While one waits, a second approve or decline is refused with `approval_pending`."
+     },
      "caseId": {
       "type": "string",
       "description": "A case the request serves, when it names one."
@@ -61443,7 +61521,8 @@
      "days",
      "includeIdentity",
      "download",
-     "openings"
+     "openings",
+     "pendingApprovalId"
     ],
     "additionalProperties": false,
     "description": "A named record request, for a drawer: where it stands. The record itself is never here."
@@ -61914,6 +61993,17 @@
       "type": "number",
       "description": "Times the record was opened."
      },
+     "pendingApprovalId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The approval that waits on this request (`approveRequest` held by a chain the authority added),\nor `null`. While one waits, a second approve or decline is refused with `approval_pending`."
+     },
      "caseId": {
       "type": "string",
       "description": "A case the request serves, when it names one."
@@ -61960,6 +62050,7 @@
      "includeIdentity",
      "download",
      "openings",
+     "pendingApprovalId",
      "can"
     ],
     "additionalProperties": false
@@ -70060,6 +70151,17 @@
      "workedOutAt": {
       "type": "string"
      },
+     "pendingApprovalId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The approval that waits on a change to this standard (`saveStandardChange` held by a chain the\nauthority added), or `null`. While one waits, a second change is refused with `approval_pending`."
+     },
      "pack": {
       "type": "object",
       "properties": {
@@ -70236,6 +70338,7 @@
      "key",
      "titleKey",
      "workedOutAt",
+     "pendingApprovalId",
      "pack",
      "position",
      "pillar",

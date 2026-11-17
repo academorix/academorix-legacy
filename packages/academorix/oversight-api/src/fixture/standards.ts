@@ -20,7 +20,7 @@ import type {
 } from "../contracts/standards";
 import { ApiError } from "../core/errors";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
-import { govern, registerApplier, requireNoPending } from "./approvals";
+import { govern, pendingApprovalIdOf, registerApplier, requireNoPending } from "./approvals";
 import { refuseAPerson } from "./academy-notes";
 import { PACK, REQUIREMENTS, requirementId, STANDARDS, type PackStandard } from "./academies-data";
 import {
@@ -375,7 +375,12 @@ export function packView(caller: Caller, state: FixtureState, packId: string): S
   };
 }
 
-function standardView(caller: Caller, state: FixtureState, id: string): StandardView {
+function standardView(
+  caller: Caller,
+  state: FixtureState,
+  id: string,
+  nowMs?: number,
+): StandardView {
   const { world, official } = caller;
   const std = standardById(id);
   const meta = STANDARD_META[std.key]!;
@@ -468,6 +473,7 @@ function standardView(caller: Caller, state: FixtureState, id: string): Standard
     key: std.key,
     titleKey: std.key,
     workedOutAt: world.workedOutAt,
+    pendingApprovalId: pendingApprovalIdOf(state, "standard", std.key, nowMs),
     pack: {
       id: PACK_IN_FORCE_ID,
       version: PACK.version,
@@ -846,7 +852,7 @@ export function standardsFixture(rt: FixtureRuntime): StandardsApi {
     bumpRevision(rt.state, `standard:${c.std.key}`);
     // The draft of the next pack changed, so a publication asked for from an older view is stale.
     bumpRevision(rt.state, "pack-draft");
-    return standardView(caller, rt.state, c.std.key);
+    return standardView(caller, rt.state, c.std.key, rt.nowMs());
   };
 
   /** Everything that can refuse the first approval of a publication. Writes nothing. */
@@ -916,7 +922,9 @@ export function standardsFixture(rt: FixtureRuntime): StandardsApi {
       rt.read("getStandardPack", () => packView(rt.caller("standards"), rt.state, packId)),
 
     getStandard: ({ standardId }) =>
-      rt.read("getStandard", () => standardView(rt.caller("standards"), rt.state, standardId)),
+      rt.read("getStandard", () =>
+        standardView(rt.caller("standards"), rt.state, standardId, rt.nowMs()),
+      ),
 
     getStandardChangeEffect: ({ standardId, gate, grace }) =>
       rt.read("getStandardChangeEffect", () => {

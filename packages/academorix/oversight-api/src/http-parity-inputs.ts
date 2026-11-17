@@ -579,6 +579,11 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   },
   logSafetyCall: { input: (_w, key) => ({ handling: "transferred", idempotencyKey: key }) },
 
+  /* ---- approvals ---- */
+  listApprovals: {
+    input: () => ({ scope: "requested", subjectKind: "case", subjectId: "CC-2026-001" }),
+  },
+
   /* ---- reports ---- */
   getReport: { input: () => ({ reportId: A.reportId }) },
   recordReportExport: {

@@ -3629,6 +3629,8 @@
    "inputFields": {
     "scope": false,
     "state": false,
+    "subjectKind": false,
+    "subjectId": false,
     "cursor": false,
     "limit": false
    },
@@ -13729,12 +13731,17 @@
       "pending": {
        "type": "number",
        "description": "Pending in the caller's view. `0` for a caller who may not see `all`."
+      },
+      "states": {
+       "type": "object",
+       "description": "The approvals of the chosen `scope` (and `subject`) by state, whatever `state` the list is\nnarrowed to: the numbers of the state tabs. Every state is present, `0` when none."
       }
      },
      "required": [
       "mine",
       "requested",
-      "pending"
+      "pending",
+      "states"
      ],
      "additionalProperties": false
     },
@@ -13783,6 +13790,19 @@
       "withdrawn"
      ],
      "description": "Absent: every state."
+    },
+    "subjectKind": {
+     "type": "string",
+     "enum": [
+      "case",
+      "standard",
+      "request",
+      "pack"
+     ],
+     "description": "Only the approvals about one record (the request page asks for its own, a case for its own):\n`subjectKind` and `subjectId` are sent together (`invalid_argument` for one without the other).\nThe `counts` follow it. An approval the caller may not see is never in the list."
+    },
+    "subjectId": {
+     "type": "string"
     },
     "cursor": {
      "type": "string"
@@ -19069,6 +19089,10 @@
     },
     "note": {
      "$ref": "#/$defs/TextRef"
+    },
+    "approvalPending": {
+     "type": "boolean",
+     "description": "An approval waits on this case (a governed step or its closing). The case's page and\n`CaseView.pendingApprovalId` say which; a row only says it waits, never what for."
     }
    },
    "required": [
@@ -19091,7 +19115,8 @@
     "opened",
     "step",
     "ladderStep",
-    "nextDeadline"
+    "nextDeadline",
+    "approvalPending"
    ],
    "additionalProperties": false,
    "description": "A case, for a drawer: where it stands, its latest steps and what the ladder allows next."
@@ -19396,6 +19421,10 @@
     "owner": {
      "$ref": "#/$defs/OfficialRef"
     },
+    "approvalPending": {
+     "type": "boolean",
+     "description": "An approval waits on this case (a governed step or its closing). The case's page and\n`CaseView.pendingApprovalId` say which; a row only says it waits, never what for."
+    },
     "canOpen": {
      "type": "boolean"
     }
@@ -19414,6 +19443,7 @@
     "ladderStep",
     "nextDeadline",
     "owner",
+    "approvalPending",
     "canOpen"
    ],
    "additionalProperties": false
@@ -19742,6 +19772,17 @@
      },
      "description": "Steps asked for and waiting for approval, oldest first (at most one at a time: another step\nis refused with reason `approval_pending` until it is decided). Empty where nothing governs."
     },
+    "pendingApprovalId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The approval that waits on this case now (a governed step, or closing it), or `null`. At most\none: a second write is refused with `approval_pending` until it is decided. It opens as\n`/approvals?sheet=approval&ref=<id>`."
+    },
     "approverNeededFor": {
      "type": "array",
      "items": {
@@ -19795,6 +19836,7 @@
     "publicRegister",
     "nextSteps",
     "pendingSteps",
+    "pendingApprovalId",
     "approverNeededFor",
     "approvers",
     "can"
@@ -39577,6 +39619,10 @@
      "type": "string",
      "description": "The date its figures are from, when its last report is late."
     },
+    "approvalPending": {
+     "type": "boolean",
+     "description": "An approval waits on a case of this academy, and the caller may see cases and that approval\n(the same rule as the approvals inbox). A flag only: the register never says what for, and a\nnamed record request is never part of it."
+    },
     "canOpen": {
      "type": "boolean"
     },
@@ -39601,6 +39647,7 @@
     "correctiveOverdue",
     "reportsThrough",
     "selfDeclared",
+    "approvalPending",
     "canOpen",
     "canPlanInspection"
    ],
@@ -41226,6 +41273,17 @@
      "type": "number",
      "description": "Times the record was opened."
     },
+    "pendingApprovalId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The approval that waits on this request (`approveRequest` held by a chain the authority added),\nor `null`. While one waits, a second approve or decline is refused with `approval_pending`."
+    },
     "caseId": {
      "type": "string",
      "description": "A case the request serves, when it names one."
@@ -41250,7 +41308,8 @@
     "days",
     "includeIdentity",
     "download",
-    "openings"
+    "openings",
+    "pendingApprovalId"
    ],
    "additionalProperties": false,
    "description": "A named record request, for a drawer: where it stands. The record itself is never here."
@@ -41721,6 +41780,17 @@
      "type": "number",
      "description": "Times the record was opened."
     },
+    "pendingApprovalId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The approval that waits on this request (`approveRequest` held by a chain the authority added),\nor `null`. While one waits, a second approve or decline is refused with `approval_pending`."
+    },
     "caseId": {
      "type": "string",
      "description": "A case the request serves, when it names one."
@@ -41767,6 +41837,7 @@
     "includeIdentity",
     "download",
     "openings",
+    "pendingApprovalId",
     "can"
    ],
    "additionalProperties": false
@@ -49867,6 +49938,17 @@
     "workedOutAt": {
      "type": "string"
     },
+    "pendingApprovalId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The approval that waits on a change to this standard (`saveStandardChange` held by a chain the\nauthority added), or `null`. While one waits, a second change is refused with `approval_pending`."
+    },
     "pack": {
      "type": "object",
      "properties": {
@@ -50043,6 +50125,7 @@
     "key",
     "titleKey",
     "workedOutAt",
+    "pendingApprovalId",
     "pack",
     "position",
     "pillar",

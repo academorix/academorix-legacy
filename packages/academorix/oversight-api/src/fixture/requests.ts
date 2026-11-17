@@ -28,7 +28,7 @@ import {
   type StoredOpening,
   type StoredRequest,
 } from "./requests-data";
-import { govern, registerApplier, requireNoPending } from "./approvals";
+import { govern, pendingApprovalIdOf, registerApplier, requireNoPending } from "./approvals";
 import { academyInReach, addDays, inReach, notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import type { World } from "./world";
@@ -60,7 +60,7 @@ const ANSWER_DAYS = 7;
 
 type Stored = Pick<
   FixtureState,
-  "requests" | "requestDecisions" | "requestOpenings" | "requestClosures" | "academySide"
+  "requests" | "requestDecisions" | "requestOpenings" | "requestClosures" | "academySide" | "admin"
 >;
 
 /** A request as it stands now: the sample world's or the demo's, with decisions and openings. */
@@ -209,7 +209,7 @@ const person = (world: World, academy: AcademyKey): AcademyPerson => ({
 const isParty = (caller: Caller, r: Req) =>
   caller.official.key === r.askedBy || caller.official.key === r.approver;
 
-function row(caller: Caller, r: Req): RequestRow {
+function row(caller: Caller, r: Req, state: Stored, nowMs?: number): RequestRow {
   const { world, official } = caller;
   const a = world.academy(r.academy);
   const waiting = r.status === "awaiting_approval" && official.key !== r.askedBy;
@@ -264,6 +264,7 @@ function row(caller: Caller, r: Req): RequestRow {
         }
       : undefined,
     openings: r.openings.length,
+    pendingApprovalId: pendingApprovalIdOf(state, "request", idOf(world, r), nowMs),
     caseId: r.caseSerial ? `${world.def.refs.case}-${r.caseSerial}` : undefined,
     can: {
       // Identity needs a senior approver: the chairman.
@@ -282,13 +283,13 @@ function row(caller: Caller, r: Req): RequestRow {
 export function requestRowsOf(caller: Caller, state: Stored, academy: AcademyKey): RequestRow[] {
   return requestsIn(caller, state)
     .filter((r) => r.academy === academy)
-    .map((r) => row(caller, r));
+    .map((r) => row(caller, r, state));
 }
 
 /** A named record request for a drawer. Without the section, or outside reach: `not_found`. */
 export function requestEntity(caller: Caller, id: string, state: Stored): RequestEntity {
   const r = find(caller, id, state);
-  const { can, ...rest } = row(caller, r);
+  const { can, ...rest } = row(caller, r, state);
   const a = caller.world.academy(r.academy);
   return {
     kind: "request",
@@ -536,7 +537,7 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
         note: decision.note || undefined,
       },
     };
-    return row(caller, find(caller, idOf(caller.world, r), rt.state));
+    return row(caller, find(caller, idOf(caller.world, r), rt.state), rt.state, rt.nowMs());
   };
 
   const decide = (
@@ -617,7 +618,7 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
         academy: r.academy,
         reference: idOf(caller.world, r),
       });
-      return row(caller, find(caller, requestId, rt.state));
+      return row(caller, find(caller, requestId, rt.state), rt.state, rt.nowMs());
     });
 
   /** The shared record, and the opening it writes (every call to it is an opening). */
@@ -650,7 +651,7 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
     const now = find(caller, requestId, rt.state);
     const until = now.readableUntil!;
     return {
-      request: row(caller, now),
+      request: row(caller, now, rt.state, rt.nowMs()),
       record: recordOf(world, now),
       watermark: { official: official.name, requestId, at: world.now },
       readableUntil: world.at(until),
@@ -684,7 +685,7 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
         const start = decodeCursor(cursor, rows.length);
         const count = (t: RequestTab) => all.filter((r) => tabOf(r.status) === t).length;
         return {
-          items: rows.slice(start, start + limit).map((r) => row(caller, r)),
+          items: rows.slice(start, start + limit).map((r) => row(caller, r, rt.state, rt.nowMs())),
           nextCursor: start + limit < rows.length ? encodeCursor(start + limit) : undefined,
           total: rows.length,
           counts: {
@@ -797,7 +798,7 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
           includeIdentity: input.includeIdentity,
         };
         rt.state.requests = [...rt.state.requests, stored];
-        return row(caller, standing(rt.state, stored));
+        return row(caller, standing(rt.state, stored), rt.state, rt.nowMs());
       }),
 
     approveRequest: (input) => decide("approveRequest", input),

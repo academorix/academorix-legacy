@@ -112,6 +112,11 @@ export interface RequestRow {
   };
   /** Times the record was opened. */
   openings: number;
+  /**
+   * The approval that waits on this request (`approveRequest` held by a chain the authority added),
+   * or `null`. While one waits, a second approve or decline is refused with `approval_pending`.
+   */
+  pendingApprovalId: string | null;
   /** A case the request serves, when it names one. */
   caseId?: string;
   can: { approve: boolean; decline: boolean; openView: boolean; close: boolean };

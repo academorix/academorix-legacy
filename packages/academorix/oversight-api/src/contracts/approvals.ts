@@ -173,6 +173,13 @@ export interface ApprovalsQuery extends PageQuery {
   scope?: ApprovalScope;
   /** Absent: every state. */
   state?: ApprovalState;
+  /**
+   * Only the approvals about one record (the request page asks for its own, a case for its own):
+   * `subjectKind` and `subjectId` are sent together (`invalid_argument` for one without the other).
+   * The `counts` follow it. An approval the caller may not see is never in the list.
+   */
+  subjectKind?: ApprovalSubject["kind"];
+  subjectId?: string;
 }
 
 /** Approvals as a page, newest first, with the counts of the tabs. */
@@ -184,6 +191,11 @@ export interface ApprovalsPage extends Page<PendingAction> {
     requested: number;
     /** Pending in the caller's view. `0` for a caller who may not see `all`. */
     pending: number;
+    /**
+     * The approvals of the chosen `scope` (and `subject`) by state, whatever `state` the list is
+     * narrowed to: the numbers of the state tabs. Every state is present, `0` when none.
+     */
+    states: Record<ApprovalState, number>;
   };
 }
 

@@ -897,7 +897,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "academies",
-    note: "`Page<RegisterRow>`, lowest band first, then lowest score. A row: academy, initials, area, office, sports, athletes (`Count` or `null`), licence `{ number, status, validTo?, date? }`, band, score, `gateFailed`, last inspection `{ date, findings }` or `null`, open findings (and by severity), corrective actions overdue, `reportsThrough`, `selfDeclared` (and how many items), `figuresFrom?`, `canOpen`, `canPlanInspection`. `total` counts every academy the filters keep. `licenceStatus` is one status or a group: `any_licensed` (licensed, with conditions or expiring), `paused_or_suspended`. `sort` is `band` (the default), `name`, `licenceExpiry` or `lastInspection`, with `order` `asc` (the default) or `desc`; a row without the value comes last; anything else answers `invalid_argument`. `bounds` is west, south, east, north in degrees (four `bounds` query values, in that order): only academies with a branch inside the box, which is the map's \"In view\" list (an academy with no place on the map is not in it, and `total` counts the academies in the box); a box that is not four ordered numbers answers `invalid_argument` on `bounds`. `plannable` `true` keeps the academies the caller may plan an inspection for (the sheet's choice; `total` counts them). The list is never ordered by a number about children: an order would give away a suppressed count",
+    note: "`Page<RegisterRow>`, lowest band first, then lowest score. A row: academy, initials, area, office, sports, athletes (`Count` or `null`), licence `{ number, status, validTo?, date? }`, band, score, `gateFailed`, last inspection `{ date, findings }` or `null`, open findings (and by severity), corrective actions overdue, `reportsThrough`, `approvalPending` (an approval waits on one of its cases: only said to a role that opens cases and may see that approval, never for a named record request), `selfDeclared` (and how many items), `figuresFrom?`, `canOpen`, `canPlanInspection`. `total` counts every academy the filters keep. `licenceStatus` is one status or a group: `any_licensed` (licensed, with conditions or expiring), `paused_or_suspended`. `sort` is `band` (the default), `name`, `licenceExpiry` or `lastInspection`, with `order` `asc` (the default) or `desc`; a row without the value comes last; anything else answers `invalid_argument`. `bounds` is west, south, east, north in degrees (four `bounds` query values, in that order): only academies with a branch inside the box, which is the map's \"In view\" list (an academy with no place on the map is not in it, and `total` counts the academies in the box); a box that is not four ordered numbers answers `invalid_argument` on `bounds`. `plannable` `true` keeps the academies the caller may plan an inspection for (the sheet's choice; `total` counts them). The list is never ordered by a number about children: an order would give away a suppressed count",
   },
   getRegisterSummary: {
     verb: "GET",
@@ -1600,7 +1600,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "cases",
-    note: "`Page<CaseRow>` in the order opened, with `summary { open, byStep, appeals, measuresInForce, measureKinds, lateAppeals, notStarted, closedThisYear }`, `canIssueSteps` and `owners` (whoever owns a case in the `scope`, before `ownerId`, `step` and `search` narrow it: the choices of the Owner filter, by name). `academyId` cuts the list to one academy's cases (an academy outside reach or unknown is an empty list). `search` matches the case number, the academy's name or its licence number (case and surrounding space ignored, inside the caller's reach and the chosen view, `total` counts what matched); it never matches a person. A row: case number (also its id), title key, academy, area, office, standard key and whether it is a gate, origin, opened, `step`, `ladderStep`, a measure, an appeal, the next deadline (`passed` when behind the clock), a note, the owner. No `step`: open cases; a ladder step: open cases standing there; `appeal` (a pending appeal, a late one waiting for the chair included); `closed` (this year). The `summary` follows `scope`, `ownerId`, `academyId` and `search` (never `step` or the page): narrowed by any of the last three, each figure counts exactly the rows its tab lists (a tile's number is the number of rows it opens); unnarrowed it is the whole view's figures, which also count cases the sample cannot name (`contract.casescounts.test.ts`)",
+    note: "`Page<CaseRow>` in the order opened (a row's `approvalPending` says an approval waits on the case), with `summary { open, byStep, appeals, measuresInForce, measureKinds, lateAppeals, notStarted, closedThisYear }`, `canIssueSteps` and `owners` (whoever owns a case in the `scope`, before `ownerId`, `step` and `search` narrow it: the choices of the Owner filter, by name). `academyId` cuts the list to one academy's cases (an academy outside reach or unknown is an empty list). `search` matches the case number, the academy's name or its licence number (case and surrounding space ignored, inside the caller's reach and the chosen view, `total` counts what matched); it never matches a person. A row: case number (also its id), title key, academy, area, office, standard key and whether it is a gate, origin, opened, `step`, `ladderStep`, a measure, an appeal, the next deadline (`passed` when behind the clock), a note, the owner. No `step`: open cases; a ladder step: open cases standing there; `appeal` (a pending appeal, a late one waiting for the chair included); `closed` (this year). The `summary` follows `scope`, `ownerId`, `academyId` and `search` (never `step` or the page): narrowed by any of the last three, each figure counts exactly the rows its tab lists (a tile's number is the number of rows it opens); unnarrowed it is the whole view's figures, which also count cases the sample cannot name (`contract.casescounts.test.ts`)",
   },
   getCase: {
     verb: "GET",
@@ -1618,7 +1618,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "cases",
-    note: "the head, every deadline, the standard and its pillar, the legal reference in the authority's own words, the timeline oldest first, what the public register shows because of the case, the steps the ladder allows next, which of them need a second approver, who may be it, `can { issueStep, approve }`",
+    note: "the head, every deadline, the standard and its pillar, the legal reference in the authority's own words, the timeline oldest first, what the public register shows because of the case, the steps the ladder allows next, which of them need a second approver, who may be it, `pendingApprovalId` (the approval waiting on the case, or `null`), `can { issueStep, approve }`",
   },
   issueCaseStep: {
     verb: "POST",
@@ -2346,7 +2346,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "requests",
-    note: "`Page<RequestRow>` newest first, `counts` per tab (`open`, `shared`, `refused`, `closed`, `all`), `summary { thisYear, shared, refused, open, awaitingApprover, awaitingAcademy, readableNow[] }`, `canRequest`, `canApprove`",
+    note: "`Page<RequestRow>` newest first (a row's `pendingApprovalId` is the approval waiting on it, or `null`), `counts` per tab (`open`, `shared`, `refused`, `closed`, `all`), `summary { thisYear, shared, refused, open, awaitingApprover, awaitingAcademy, readableNow[] }`, `canRequest`, `canApprove`",
   },
   getRequestOptions: {
     verb: "GET",
@@ -2974,7 +2974,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "standards",
-    note: "its place in the pack, pillar, weight, gate, source, renewal, verifiers; the facts academies read (what it asks, who it applies to, measure, grace, the article of the authority's law, evidence reuse); what one linked academy sees today (`null` outside reach); how academies meet it (met, not met, not yet known, the named ones inside reach with their case only for a role that opens cases, the rest by office, why some are not known); activity; the last two versions side by side; the draft's change of it. `not_found` for an unknown key and for another authority's standard",
+    note: "its place in the pack, `pendingApprovalId` (a change waiting for approval, or `null`), pillar, weight, gate, source, renewal, verifiers; the facts academies read (what it asks, who it applies to, measure, grace, the article of the authority's law, evidence reuse); what one linked academy sees today (`null` outside reach); how academies meet it (met, not met, not yet known, the named ones inside reach with their case only for a role that opens cases, the rest by office, why some are not known); activity; the last two versions side by side; the draft's change of it. `not_found` for an unknown key and for another authority's standard",
   },
   getStandardChangeEffect: {
     verb: "GET",
@@ -3414,7 +3414,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     verb: "GET",
     path: "/oversight/approvals",
     pathParams: [],
-    query: ["scope", "state", "cursor", "limit"],
+    query: ["scope", "state", "subjectKind", "subjectId", "cursor", "limit"],
     body: [],
     headers: [],
     level: "B",
@@ -3426,7 +3426,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "access",
-    note: "cursor page of approvals newest first. `scope` `mine` (default: waiting for the caller's decision now: the inbox), `requested` (asked by the caller) or `all` (needs `viewAccess`, `permission_denied` otherwise); `state` filters `pending`, `approved`, `declined`, `withdrawn`, `expired`; `counts { mine, requested, pending }`. Only approvals the caller asked, may decide or (with `viewAccess`) may see are ever listed",
+    note: "cursor page of approvals newest first. `scope` `mine` (default: waiting for the caller's decision now: the inbox), `requested` (asked by the caller) or `all` (needs `viewAccess`, `permission_denied` otherwise); `state` filters `pending`, `approved`, `declined`, `withdrawn`, `expired`; `subjectKind` (`case`, `request`, `standard`, `pack`) and `subjectId` together keep only the approvals about one record (`invalid_argument` for one without the other, or an unknown kind); `counts { mine, requested, pending, states }` (`states` is every state's number in the chosen scope and subject, whatever `state` narrows the list to). Only approvals the caller asked, may decide or (with `viewAccess`) may see are ever listed",
   },
   getApproval: {
     verb: "GET",

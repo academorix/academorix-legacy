@@ -87,6 +87,11 @@ export interface CaseRow {
   /** The line under the deadline: "2 actions overdue", "No reply". */
   note?: TextRef;
   owner: OfficialRef;
+  /**
+   * An approval waits on this case (a governed step or its closing). The case's page and
+   * `CaseView.pendingApprovalId` say which; a row only says it waits, never what for.
+   */
+  approvalPending: boolean;
   canOpen: boolean;
 }
 
@@ -268,6 +273,12 @@ export interface CaseView {
    * is refused with reason `approval_pending` until it is decided). Empty where nothing governs.
    */
   pendingSteps: readonly PendingCaseStep[];
+  /**
+   * The approval that waits on this case now (a governed step, or closing it), or `null`. At most
+   * one: a second write is refused with `approval_pending` until it is decided. It opens as
+   * `/approvals?sheet=approval&ref=<id>`.
+   */
+  pendingApprovalId: string | null;
   /** Which steps need a second approver here. */
   approverNeededFor: readonly IssueCaseStepKind[];
   /** Officials who may be the second approver of this official's step (never the caller). */

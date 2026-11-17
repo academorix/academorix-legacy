@@ -154,6 +154,8 @@ export function addedRegisterRow(caller: Caller, a: WorldAcademy): RegisterRow {
     correctiveOverdue: 0,
     reportsThrough: a.reportsThrough,
     selfDeclared: false,
+    // An applicant has no case, so nothing waits on it.
+    approvalPending: false,
     canOpen: true,
     canPlanInspection: caller.official.can.planInspections && a.licence.status !== "applicant",
   };

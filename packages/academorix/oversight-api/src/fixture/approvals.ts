@@ -64,6 +64,7 @@ import type { World, WorldOfficial } from "./world";
  */
 
 const REASON = { min: 20, max: 500 } as const;
+const SUBJECT_KINDS: readonly ApprovalSubject["kind"][] = ["case", "request", "standard", "pack"];
 
 export type GovernedMethod =
   | "issueCaseStep"
@@ -277,6 +278,16 @@ export function pendingOn(
   );
 }
 
+/** The id of the approval waiting on a record now, or `null` (the one a list or a page links to). */
+export function pendingApprovalIdOf(
+  state: { admin?: { approvals?: { items: StoredApproval[] } } },
+  kind: ApprovalSubject["kind"],
+  id: string,
+  nowMs?: number,
+): string | null {
+  return pendingOn(state, kind, id, nowMs)[0]?.id ?? null;
+}
+
 /** Refuses a second write on a record that already has an approval waiting. */
 export function requireNoPending(
   rt: FixtureRuntime,
@@ -413,6 +424,26 @@ export function approvalsWaitingFor(rt: FixtureRuntime, caller: Caller): number 
   return itemsOf(rt).filter((a) => canSee(caller, a) && canDecide(rt, caller, a)).length;
 }
 
+/**
+ * The academies with an approval waiting on one of their cases, as the register may say it: only
+ * to an official who opens cases and may see that approval (the inbox's rule), and never for a named
+ * record request. A flag per academy; what it waits for is the case's page.
+ */
+export function academiesWithPendingCase(rt: FixtureRuntime, caller: Caller): ReadonlySet<string> {
+  const academies = new Set<string>();
+  if (!caller.official.can.sections.includes("cases")) return academies;
+  for (const a of itemsOf(rt))
+    if (
+      a.subject.kind === "case" &&
+      a.subject.academy &&
+      stateOf(rt, a) === "pending" &&
+      canSee(caller, a) &&
+      reaches(caller.official, a)
+    )
+      academies.add(a.subject.academy);
+  return academies;
+}
+
 /** A view for the caller the engine already holds: used by the domains that show pending steps. */
 export function approvalView(rt: FixtureRuntime, caller: Caller, a: StoredApproval): PendingAction {
   return viewOf(rt, caller, a);
@@ -497,7 +528,7 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
         };
       }),
 
-    listApprovals: ({ scope = "mine", state, cursor, limit = 25 } = {}) =>
+    listApprovals: ({ scope = "mine", state, subjectKind, subjectId, cursor, limit = 25 } = {}) =>
       rt.read("listApprovals", (): ApprovalsPage => {
         const caller = rt.caller();
         if (!["mine", "requested", "all"].includes(scope))
@@ -505,6 +536,14 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
         if (scope === "all" && !caller.official.can.viewAccess)
           throw new ApiError("permission_denied", "Your role cannot see every approval.");
         if (limit < 1 || limit > 100) throw invalid("limit", "The limit is 1 to 100.");
+        // A record is named by both its kind and its id, or not at all.
+        if ((subjectKind === undefined) !== (subjectId === undefined))
+          throw invalid(
+            subjectKind === undefined ? "subjectKind" : "subjectId",
+            "Name the record by its kind and its id.",
+          );
+        if (subjectKind !== undefined && !SUBJECT_KINDS.includes(subjectKind))
+          throw invalid("subjectKind", "Choose a case, a request, a standard or a pack.");
         const visible = [...itemsOf(rt)]
           .filter((a) => canSee(caller, a))
           .sort((a, b) => b.seq - a.seq);
@@ -512,7 +551,7 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
         const requested = visible.filter(
           (a) => a.byId === caller.official.id && stateOf(rt, a) === "pending",
         );
-        const picked = visible
+        const inScope = visible
           .filter((a) =>
             scope === "mine"
               ? canDecide(rt, caller, a)
@@ -520,7 +559,20 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
                 ? a.byId === caller.official.id
                 : true,
           )
-          .filter((a) => !state || stateOf(rt, a) === state);
+          .filter(
+            (a) =>
+              subjectKind === undefined ||
+              (a.subject.kind === subjectKind && a.subject.id === subjectId),
+          );
+        const states: Record<ApprovalState, number> = {
+          pending: 0,
+          approved: 0,
+          declined: 0,
+          withdrawn: 0,
+          expired: 0,
+        };
+        for (const a of inScope) states[stateOf(rt, a)] += 1;
+        const picked = inScope.filter((a) => !state || stateOf(rt, a) === state);
         const start = decodeCursor(cursor, picked.length);
         return {
           items: picked.slice(start, start + limit).map((a) => viewOf(rt, caller, a)),
@@ -532,6 +584,7 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
             pending: caller.official.can.viewAccess
               ? visible.filter((a) => stateOf(rt, a) === "pending").length
               : 0,
+            states,
           },
         };
       }),

@@ -116,6 +116,12 @@ export interface RegisterRow {
   selfDeclaredItems?: number;
   /** The date its figures are from, when its last report is late. */
   figuresFrom?: IsoDate;
+  /**
+   * An approval waits on a case of this academy, and the caller may see cases and that approval
+   * (the same rule as the approvals inbox). A flag only: the register never says what for, and a
+   * named record request is never part of it.
+   */
+  approvalPending: boolean;
   canOpen: boolean;
   canPlanInspection: boolean;
 }

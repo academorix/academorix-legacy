@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: submit, part of this unit.
+// Boundary: what submit declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { OCR_DOCUMENT_KINDS, type OcrDocumentKind } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";

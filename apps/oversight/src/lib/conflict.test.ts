@@ -73,9 +73,13 @@ test("a record read again with another revision is a change under the form, befo
   assert.equal(changedUnder(startGuard(undefined), "rev-1"), false);
 });
 
-test("a saved write changes nothing here: the hook renews the key itself", () => {
+test("our own saved write moves the baseline to the version it made, and the hook renews the key itself", () => {
   const guard = startGuard("rev-3");
-  const step = stepGuard(guard, { type: "saved" });
-  assert.deepEqual(step.state, guard);
+  const step = stepGuard(guard, { type: "saved", revision: "rev-4" });
+  assert.deepEqual(step.state, { baseline: "rev-4", stale: false });
   assert.equal(step.renewIntent, false);
+  // The record then reads with that revision: no change under the form.
+  assert.equal(changedUnder(step.state, "rev-4"), false);
+  // An answer with no revision leaves the guard as it was.
+  assert.deepEqual(stepGuard(guard, { type: "saved", revision: undefined }).state, guard);
 });

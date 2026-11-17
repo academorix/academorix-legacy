@@ -1181,6 +1181,7 @@
   "oversight.approvals.case.lockedWhy": "Another step of {theCase} is waiting for approval. Issue the next one once it is decided.",
   "oversight.approvals.case.waitingLine": "{step} asked for by {name} on {date}. It is not in the timeline yet.",
   "oversight.approvals.case.waitingTitle": "Waiting for approval",
+  "oversight.approvals.close": "Close",
   "oversight.approvals.closedOn": "{state} on {date}",
   "oversight.approvals.col.askedBy": "Asked by",
   "oversight.approvals.col.left": "Time left",

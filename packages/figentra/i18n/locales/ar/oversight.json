@@ -1181,6 +1181,7 @@
   "oversight.approvals.case.lockedWhy": "خطوة أخرى من {theCase} بانتظار الموافقة. أصدر الخطوة التالية بعد البتّ فيها.",
   "oversight.approvals.case.waitingLine": "{step} طلبها {name} في {date}. لم تظهر في الجدول الزمني بعد.",
   "oversight.approvals.case.waitingTitle": "بانتظار الموافقة",
+  "oversight.approvals.close": "إغلاق",
   "oversight.approvals.closedOn": "{state} في {date}",
   "oversight.approvals.col.askedBy": "طلبها",
   "oversight.approvals.col.left": "المدة المتبقية",

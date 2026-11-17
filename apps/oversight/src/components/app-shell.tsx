@@ -4,6 +4,7 @@ import {
   Bell,
   Briefcase,
   ChartAreaStacked,
+  CircleCheck,
   Headphones,
   ChartColumn,
   Display,
@@ -93,6 +94,7 @@ const ICONS: Record<NavIcon, Icon> = {
   inspections: ListCheck,
   cases: Briefcase,
   requests: Envelope,
+  approvals: CircleCheck,
   standards: BookOpen,
   evidence: FileCheck,
   safeguarding: ShieldCheck,
@@ -157,7 +159,9 @@ function NavPanel({ session }: { session: OversightSession }) {
                   // Board CcRail: the count of alerts is hot while one is serious, and the one of
                   // evidence while any waits; the words say so too, never the colour alone.
                   const serious = raw && typeof raw === "object" ? raw.serious : 0;
-                  const hot = item.count === "evidence" || serious > 0;
+                  // What waits for the official's own decision is hot too: it is theirs to act on.
+                  const hot =
+                    item.count === "evidence" || item.count === "approvals" || serious > 0;
                   return (
                     <Sidebar.MenuItem
                       key={item.section}
@@ -178,7 +182,9 @@ function NavPanel({ session }: { session: OversightSession }) {
                           aria-label={
                             serious > 0
                               ? t("oversight.nav.openSerious", { count, serious })
-                              : t("oversight.nav.open", { count })
+                              : item.count === "approvals"
+                                ? t("oversight.nav.waitingForYou", { count })
+                                : t("oversight.nav.open", { count })
                           }
                           className="ms-auto"
                           color={hot ? "danger" : "default"}

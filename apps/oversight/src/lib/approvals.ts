@@ -90,6 +90,29 @@ export function nextStep(
   return approval.state === "pending" ? approval.steps.find((s) => s.current) : undefined;
 }
 
+/**
+ * What a decision did, from the approval as the server answered it:
+ *   next         approved, and another step decides now
+ *   applied      the last step approved and the action was applied
+ *   not_applied  the last step approved but the record had moved on: nothing was applied
+ *   declined     declined: nothing was applied
+ *   closed       the answer shows it ended some other way (a replay of an older decision)
+ */
+export type DecisionOutcome = "next" | "applied" | "not_applied" | "declined" | "closed";
+
+export function decisionOutcome(
+  approval: Pick<PendingAction, "state" | "steps" | "application">,
+): DecisionOutcome {
+  if (approval.state === "declined") return "declined";
+  if (approval.state === "approved")
+    return approval.application?.state === "applied"
+      ? "applied"
+      : approval.application?.state === "not_applied"
+        ? "not_applied"
+        : "closed";
+  return approval.state === "pending" ? "next" : "closed";
+}
+
 /* ------------------------------------------------------------------------------- waiting */
 
 const DAY_MS = 86_400_000;

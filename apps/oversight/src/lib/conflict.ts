@@ -22,7 +22,8 @@ export interface EditGuard {
 export type EditEvent =
   | { type: "write_failed"; error: unknown }
   | { type: "reloaded"; revision: string | undefined }
-  | { type: "saved" };
+  /** The write went through and its answer carries the record's new revision: that is the one now seen. */
+  | { type: "saved"; revision: string | undefined };
 
 export interface EditStep {
   state: EditGuard;
@@ -54,7 +55,12 @@ export function stepGuard(state: EditGuard, event: EditEvent): EditStep {
     case "reloaded":
       return { state: { baseline: event.revision, stale: false }, renewIntent: true };
     case "saved":
-      return { state, renewIntent: false };
+      // Our own write moved the record on: the form works on the version it just made. A write
+      // whose answer carries no revision leaves the guard as it was.
+      return {
+        state: event.revision === undefined ? state : { baseline: event.revision, stale: false },
+        renewIntent: false,
+      };
   }
 }
 

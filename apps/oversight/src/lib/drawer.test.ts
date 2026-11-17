@@ -101,6 +101,7 @@ test("every viewing and form sheet of a page has its own name in the address", (
     "standard-versions",
     "report-schedule",
     "lead-contact",
+    "approval",
   ] as const) {
     const params = withSheet(new URLSearchParams("level=high"), name);
     assert.equal(params.toString(), `level=high&sheet=${name}`);
@@ -114,6 +115,13 @@ test("a sheet about a record that is not an academy names it with ref", () => {
   assert.equal(params.toString(), "sheet=lead-contact&ref=tri_1");
   assert.deepEqual(parseSheet(params), { name: "lead-contact", academyId: null, ref: "tri_1" });
   assert.equal(withoutSheet(params).toString(), "");
+});
+
+test("an approval's sheet names its approval with ref, so a link to it opens the sheet", () => {
+  const params = withSheet(new URLSearchParams("scope=requested"), "approval", null, "apr_0007");
+  assert.equal(params.toString(), "scope=requested&sheet=approval&ref=apr_0007");
+  assert.deepEqual(parseSheet(params), { name: "approval", academyId: null, ref: "apr_0007" });
+  assert.equal(withoutSheet(params).toString(), "scope=requested");
 });
 
 test("closing a form sheet takes only its own words out of the address", () => {

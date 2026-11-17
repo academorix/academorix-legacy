@@ -6,6 +6,7 @@ import type { ApprovalStep, PendingAction } from "@academorix/oversight-api";
 import {
   approvalRefusalOf,
   daysLeft,
+  decisionOutcome,
   freeActions,
   governed,
   inboxQuery,
@@ -174,4 +175,33 @@ test("an action another added chain governs is not offered again", () => {
     ["notice", "publish_pack"],
   );
   assert.deepEqual(freeActions(["notice"], []), ["notice"]);
+});
+
+test("what a decision did is read from the approval the server answered", () => {
+  const steps = [step({ state: "approved" })];
+  assert.equal(decisionOutcome({ state: "pending", steps }), "next");
+  assert.equal(decisionOutcome({ state: "declined", steps }), "declined");
+  assert.equal(
+    decisionOutcome({
+      state: "approved",
+      steps,
+      application: { state: "applied", at: "2026-11-17T10:00:00+04:00" },
+    }),
+    "applied",
+  );
+  assert.equal(
+    decisionOutcome({
+      state: "approved",
+      steps,
+      application: {
+        state: "not_applied",
+        at: "2026-11-17T10:00:00+04:00",
+        reason: "step_not_allowed",
+      },
+    }),
+    "not_applied",
+  );
+  // An answer that shows it ended another way (the replay of an older decision) is only "closed".
+  assert.equal(decisionOutcome({ state: "withdrawn", steps }), "closed");
+  assert.equal(decisionOutcome({ state: "approved", steps }), "closed");
 });

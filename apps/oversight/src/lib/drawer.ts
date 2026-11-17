@@ -131,6 +131,8 @@ export const ROUTE_SHEETS = [
   "standard-versions",
   "report-schedule",
   "lead-contact",
+  // One approval over the inbox (`?sheet=approval&ref=<approvalId>`).
+  "approval",
 ] as const;
 export type RouteSheetName = (typeof ROUTE_SHEETS)[number];
 export type RouteSheet = { name: RouteSheetName; academyId: string | null; ref: string | null };

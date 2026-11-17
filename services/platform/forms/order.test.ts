@@ -53,6 +53,13 @@ const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
   }
 };
 
+/**
+ * Several calls started together: every promise gets its handler in the same tick, so a call that
+ * is refused early is never left un-awaited (an un-awaited rejection is an unhandled rejection
+ * and fails the run) while an earlier one is still being awaited.
+ */
+const failures = (ps: Promise<unknown>[]) => Promise.all(ps.map(failure));
+
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
 const noKey = "";
 
@@ -133,8 +140,13 @@ async function world(): Promise<World> {
 describe("order of the form writes", () => {
   const audits = vi.spyOn(auditRecorded, "publish");
 
-  beforeAll(() => audits.mockClear());
-  afterAll(() => audits.mockRestore());
+  // Braces: a hook that returns a function has it called as its teardown, and the spy is one.
+  beforeAll(() => {
+    audits.mockClear();
+  });
+  afterAll(() => {
+    audits.mockRestore();
+  });
 
   /** The forms audit lines this tenant published, oldest first. */
   const lines = (tenantId: string, action?: string) =>
@@ -160,7 +172,7 @@ describe("order of the form writes", () => {
     await save(w, "registration");
 
     // A coach with no key is told about the permission, on every write.
-    for (const p of [
+    for (const r of await failures([
       forms.saveDraft(
         { key: "registration", idempotencyKey: noKey, document: doc("x") },
         { authData: w.coach },
@@ -171,11 +183,11 @@ describe("order of the form writes", () => {
         { target: REGISTRATION, idempotencyKey: noKey, formKey: "registration" },
         { authData: w.coach },
       ),
-    ])
-      expect(await failure(p)).toEqual(denied("settings.tenant.edit"));
+    ]))
+      expect(r).toEqual(denied("settings.tenant.edit"));
 
     // The owner with no key is told about the key.
-    for (const p of [
+    for (const r of await failures([
       forms.saveDraft(
         { key: "registration", idempotencyKey: noKey, document: doc("x") },
         { authData: w.owner },
@@ -186,8 +198,8 @@ describe("order of the form writes", () => {
         { target: REGISTRATION, idempotencyKey: noKey, formKey: "registration" },
         { authData: w.owner },
       ),
-    ])
-      expect(await failure(p)).toEqual(missingKey);
+    ]))
+      expect(r).toEqual(missingKey);
 
     // Only the first save was audited; nothing above ran.
     expect(lines(w.tenantId)).toHaveLength(1);
@@ -209,7 +221,7 @@ describe("order of the form writes", () => {
     };
 
     // A malformed form key and no Idempotency-Key: the key error is not the answer.
-    for (const p of [
+    for (const r of await failures([
       forms.saveDraft(
         { key: "1bad", idempotencyKey: noKey, document: doc("x") },
         { authData: w.owner },
@@ -220,8 +232,8 @@ describe("order of the form writes", () => {
         { target: REGISTRATION, idempotencyKey: noKey, formKey: "1bad" },
         { authData: w.owner },
       ),
-    ])
-      expect(await failure(p)).toEqual(notKey);
+    ]))
+      expect(r).toEqual(notKey);
 
     // An unknown target is checked first, then the form key.
     expect(
@@ -273,7 +285,7 @@ describe("order of the form writes", () => {
     expect(
       await failure(forms.getDraft({ key: "registration" }, { authData: w.branchOwner })),
     ).toEqual(denied("settings.tenant.view"));
-    for (const p of [
+    for (const r of await failures([
       forms.saveDraft(
         { key: "registration", idempotencyKey: idem(), document: doc("x") },
         { authData: w.branchOwner },
@@ -290,8 +302,8 @@ describe("order of the form writes", () => {
         { target: REGISTRATION, idempotencyKey: idem(), formKey: "registration" },
         { authData: w.branchOwner },
       ),
-    ])
-      expect(await failure(p)).toEqual(denied("settings.tenant.edit"));
+    ]))
+      expect(r).toEqual(denied("settings.tenant.edit"));
 
     // A caller with no grants has no root at all: its own code, before any permission check.
     const nothing = {
@@ -520,11 +532,11 @@ describe("order of the form writes", () => {
     const w = await world();
 
     // No draft to publish or discard.
-    for (const p of [
+    for (const r of await failures([
       forms.publishForm({ key: "registration", idempotencyKey: idem() }, { authData: w.owner }),
       forms.discardDraft({ key: "registration", idempotencyKey: idem() }, { authData: w.owner }),
-    ])
-      expect(await failure(p)).toMatchObject({
+    ]))
+      expect(r).toMatchObject({
         code: "not_found",
         stable: "forms_form_draft_not_found",
       });

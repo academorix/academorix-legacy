@@ -520,61 +520,21 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  .st-sheet-dialog {
-    width: min(556px, calc(100vw - 24px));
-    max-height: calc(100dvh - 24px);
-    margin: auto;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-lg);
-    background: var(--overlay);
-    color: var(--foreground);
-    box-shadow: var(--overlay-shadow);
-    overflow-y: auto;
-  }
-  .st-sheet-dialog:not([open]) {
-    display: none;
-  }
-  .st-sheet {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    padding: 26px;
-    animation: st-up var(--motion-sweep, 420ms) var(--ease-burst) both;
-  }
-  .st-sh {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-  }
+  /* The preferences sheet is a library Modal (consent-banner.tsx): the box, scrim, corners and
+     shadow are the library's. What is left is the content's layout. */
   .st-sh h2 {
+    padding-inline-end: 40px;
     font: 600 22px/1.25 var(--font-sans);
   }
   .st-sh p {
-    margin-block-start: 4px;
     color: var(--muted);
     font: 400 14px/1.5 var(--font-sans);
-  }
-  .st-sh-x {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-block-start: -8px;
-    margin-inline-end: -8px;
-    border-radius: var(--radius);
-    color: var(--foreground);
-  }
-  .st-sh-x svg {
-    width: 16px;
-    height: 16px;
   }
   .st-opts {
     display: flex;
     flex-direction: column;
     gap: 18px;
+    color: var(--foreground);
   }
   .st-opt {
     display: grid;
@@ -664,8 +624,8 @@
     margin-block-start: 10px;
   }
   .st-toast .st-sh-x {
-    margin-block-start: -10px;
-    margin-inline-end: -10px;
+    margin-block-start: -8px;
+    margin-inline-end: -8px;
   }
   @media (max-width: 767px) {
     .st-toast {
@@ -691,7 +651,6 @@
     .st-pv,
     .ld-annc,
     .st-consent,
-    .st-sheet,
     .st-toast,
     .st-draft .ld-hl::before {
       animation: none;

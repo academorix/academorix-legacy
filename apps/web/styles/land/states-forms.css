@@ -125,8 +125,7 @@
 }
 
 /* a field at rest while the message goes */
-.rs-form input[type="email"]:disabled,
-.ao-dialog-i:disabled {
+.rs-form input[type="email"]:disabled {
   background: var(--default);
   color: var(--muted);
   box-shadow: inset 0 0 0 1px var(--separator);

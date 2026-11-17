@@ -10,6 +10,9 @@ import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { Icon } from "./icon";
 import { IllustrationPanel } from "./illustration-panel";
 
+// A string illustration is always a brand name (a text node is not an illustration).
+const isSpotName = (value: unknown): value is SpotName => typeof value === "string";
+
 export function Empty({
   icon,
   pictogram,
@@ -44,7 +47,7 @@ export function Empty({
   actionTestID?: string;
 }) {
   // A named brand illustration is drawn by the panel (rises in once; `calm` for quiet screens).
-  if (typeof illustration === "string")
+  if (isSpotName(illustration))
     return (
       <IllustrationPanel
         illustration={illustration}

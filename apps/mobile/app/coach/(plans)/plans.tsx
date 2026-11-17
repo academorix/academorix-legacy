@@ -1,28 +1,41 @@
 import { useStudioBoards, useStudioLineups, useStudioPlans } from "@academorix/api/react";
 import { formation, surface } from "@academorix/domain";
 import { router, Stack } from "expo-router";
-import { SearchX } from "lucide-react-native";
+import { ChevronRight, SearchX } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 
+import { Pictogram, type PictoName } from "@/components/brand/pictogram";
+import { programmeTone } from "@/components/brand/programme-tone";
 import { PlanDetailPane } from "@/components/studio/plan-detail";
 import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { ProductLockup } from "@/components/ui/product-lockup";
+import { Rise } from "@/components/ui/rise";
 import { QueryPending, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Heading } from "@/components/ui/typography";
+import { Section } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
 
 type PlanId = NonNullable<ReturnType<typeof useStudioPlans>["data"]>[number]["id"];
 
 function Row({
+  testID,
+  sportKey,
+  picto,
   title,
   detail,
   badge,
   onPress,
   selected = false,
 }: {
+  testID: string;
+  sportKey: string;
+  picto: PictoName;
   title: string;
   detail: string;
   badge?: ReactNode;
@@ -30,25 +43,33 @@ function Row({
   /** Highlights the row shown in the tablet detail pane. */
   selected?: boolean;
 }) {
+  const tone = programmeTone(sportKey);
   return (
-    <Pressable
+    <StripeRow
+      testID={testID}
+      programme={programmeOf(sportKey)}
+      title={title}
+      subtitle={detail}
+      subtitleLines={2}
+      selected={selected}
       accessibilityLabel={`${title}. ${detail}`}
-      accessibilityRole="button"
-      accessibilityState={selected ? { selected: true } : undefined}
       onPress={onPress}
-      // Selection ring (tablet detail pane only); phones never pass `selected`.
-      className={selected ? "-m-1 rounded-lg border-2 border-link p-0.5" : undefined}
-    >
-      <Card className="gap-1">
-        <View className="flex-row items-center justify-between gap-2">
-          <Heading className="flex-1 text-base" numberOfLines={1}>
-            {title}
-          </Heading>
-          {badge}
+      leading={
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className={`size-11 items-center justify-center rounded-md ${tone.soft}`}
+        >
+          <Pictogram name={picto} size={24} />
         </View>
-        <Text className="font-body text-sm text-muted">{detail}</Text>
-      </Card>
-    </Pressable>
+      }
+      trailing={
+        <View className="flex-row items-center gap-1.5">
+          {badge}
+          <Icon as={ChevronRight} mirror size={18} color="muted" />
+        </View>
+      }
+    />
   );
 }
 
@@ -87,79 +108,109 @@ export default function CoachPlans() {
 
   const master = (
     <Screen onRefresh={() => Promise.all([boards.refetch(), plans.refetch(), lineups.refetch()])}>
+      <ToneGlow testID="plans.glow" />
+      {/* Everything here is made in Coach Studio: the lockup names it once, at the head. */}
+      <Rise index={0}>
+        <ProductLockup product="studio" align="start" testID="plans.lockup" />
+      </Rise>
       {loading ? <QueryPending query={[boards, plans, lineups]} rows={4} /> : null}
       {noMatch ? <Empty compact icon={SearchX} title={t("mobile.coach.plans.noMatch")} /> : null}
       {shownLineups.length ? (
-        <Section title={t("mobile.coach.plans.lineups")} pictogram="programme-team">
-          {shownLineups.map((l) => (
-            <Row
-              key={l.id}
-              badge={
-                l.eventId ? <Pill label={t("mobile.coach.plans.matchSet")} tone="success" /> : null
-              }
-              detail={t("mobile.coach.plans.lineupDetail", {
-                team: l.team.name,
-                formation: formation(l.formationId)?.name ?? t("mobile.coach.plans.noFormation"),
-                starters: l.starters,
-                bench: l.bench,
-              })}
-              title={l.title}
-              onPress={() => router.push({ pathname: "/studio/lineup/[id]", params: { id: l.id } })}
-            />
-          ))}
-        </Section>
+        <Rise index={1}>
+          <Section title={t("mobile.coach.plans.lineups")} pictogram="programme-team">
+            {shownLineups.map((l) => (
+              <Row
+                key={l.id}
+                testID={`plans.lineup.${l.id}`}
+                sportKey={l.sportKey}
+                picto="programme-team"
+                badge={
+                  l.eventId ? (
+                    <Pill label={t("mobile.coach.plans.matchSet")} tone="success" />
+                  ) : null
+                }
+                detail={t("mobile.coach.plans.lineupDetail", {
+                  team: l.team.name,
+                  formation: formation(l.formationId)?.name ?? t("mobile.coach.plans.noFormation"),
+                  starters: l.starters,
+                  bench: l.bench,
+                })}
+                title={l.title}
+                onPress={() =>
+                  router.push({ pathname: "/studio/lineup/[id]", params: { id: l.id } })
+                }
+              />
+            ))}
+          </Section>
+        </Rise>
       ) : null}
       {shownPlans.length ? (
-        <Section title={t("mobile.coach.plans.sessionPlans")} pictogram="session">
-          {shownPlans.map((p) => (
-            <Row
-              key={p.id}
-              badge={
-                p.eventId ? <Pill label={t("mobile.coach.plans.attached")} tone="success" /> : null
-              }
-              detail={t("mobile.coach.plans.planDetail", {
-                team: p.team?.name ?? t("mobile.coach.plans.noTeam"),
-                blocks: p.blocks,
-                minutes: p.minutes,
-              })}
-              title={p.title}
-              selected={wide && p.id === shownPlanId}
-              onPress={() =>
-                wide
-                  ? setSelectedPlanId(p.id)
-                  : router.push({ pathname: "/studio/plan/[id]", params: { id: p.id } })
-              }
-            />
-          ))}
-        </Section>
+        <Rise index={2}>
+          <Section title={t("mobile.coach.plans.sessionPlans")} pictogram="session">
+            {shownPlans.map((p) => (
+              <Row
+                key={p.id}
+                testID={`plans.plan.${p.id}`}
+                sportKey={p.sportKey}
+                picto="session"
+                badge={
+                  p.eventId ? (
+                    <Pill label={t("mobile.coach.plans.attached")} tone="success" />
+                  ) : null
+                }
+                detail={t("mobile.coach.plans.planDetail", {
+                  team: p.team?.name ?? t("mobile.coach.plans.noTeam"),
+                  blocks: p.blocks,
+                  minutes: p.minutes,
+                })}
+                title={p.title}
+                selected={wide && p.id === shownPlanId}
+                onPress={() =>
+                  wide
+                    ? setSelectedPlanId(p.id)
+                    : router.push({ pathname: "/studio/plan/[id]", params: { id: p.id } })
+                }
+              />
+            ))}
+          </Section>
+        </Rise>
       ) : null}
       {shownBoards.length ? (
-        <Section title={t("mobile.coach.plans.boards")} pictogram="class">
-          {shownBoards.map((b) => (
-            <Row
-              key={b.id}
-              badge={
-                b.sharedWithAthletes ? (
-                  <Pill label={t("mobile.coach.plans.shared")} tone="accent" />
-                ) : null
-              }
-              detail={t(
-                b.frames ? "mobile.coach.plans.boardDetailSteps" : "mobile.coach.plans.boardDetail",
-                {
-                  team: b.team?.name ?? t("mobile.coach.plans.personal"),
-                  kind: b.surfaceId
-                    ? surface(b.surfaceId).label
-                    : b.mode === "sets"
-                      ? t("mobile.coach.plans.swimSets")
-                      : t("mobile.coach.plans.sequence"),
-                  frames: b.frames,
-                },
-              )}
-              title={b.title}
-              onPress={() => router.push({ pathname: "/studio/board/[id]", params: { id: b.id } })}
-            />
-          ))}
-        </Section>
+        <Rise index={3}>
+          <Section title={t("mobile.coach.plans.boards")} pictogram="class">
+            {shownBoards.map((b) => (
+              <Row
+                key={b.id}
+                testID={`plans.board.${b.id}`}
+                sportKey={b.sportKey}
+                picto="class"
+                badge={
+                  b.sharedWithAthletes ? (
+                    <Pill label={t("mobile.coach.plans.shared")} tone="accent" />
+                  ) : null
+                }
+                detail={t(
+                  b.frames
+                    ? "mobile.coach.plans.boardDetailSteps"
+                    : "mobile.coach.plans.boardDetail",
+                  {
+                    team: b.team?.name ?? t("mobile.coach.plans.personal"),
+                    kind: b.surfaceId
+                      ? surface(b.surfaceId).label
+                      : b.mode === "sets"
+                        ? t("mobile.coach.plans.swimSets")
+                        : t("mobile.coach.plans.sequence"),
+                    frames: b.frames,
+                  },
+                )}
+                title={b.title}
+                onPress={() =>
+                  router.push({ pathname: "/studio/board/[id]", params: { id: b.id } })
+                }
+              />
+            ))}
+          </Section>
+        </Rise>
       ) : null}
     </Screen>
   );

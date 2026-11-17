@@ -42,7 +42,7 @@ export interface IdempotentWriteOptions<K extends keyof AcademorixClient> {
    */
   options?: Record<string, unknown> & {
     mutationFn?: never;
-    onSettled?: (data: unknown, error: unknown, input: never, context: unknown) => unknown;
+    onSettled?: (data: unknown, error: Error | null, input: never, context: unknown) => unknown;
   };
 }
 
@@ -60,7 +60,12 @@ export function idempotentWriteOptions<K extends keyof AcademorixClient>(
       const full = { ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() };
       return (api[method] as unknown as (a: Arg<K>) => Promise<Result<K>>)(full as Arg<K>);
     },
-    onSettled: async (data: unknown, error: unknown, input: WriteInput<K>, context?: unknown) => {
+    onSettled: async (
+      data: unknown,
+      error: Error | null,
+      input: WriteInput<K>,
+      context?: unknown,
+    ) => {
       const list = typeof roots === "function" ? roots(input as Arg<K>) : roots;
       await Promise.all(list.map((r) => qc.invalidateQueries({ queryKey: [r] })));
       // a caller's own onSettled runs after the refresh (check-3 note: it was silently replaced)

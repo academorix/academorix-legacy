@@ -39,7 +39,7 @@ describe("idempotentWriteOptions", () => {
         roots: ["events", "family"],
       },
     );
-    await o.onSettled(undefined, undefined, {} as never);
+    await o.onSettled(undefined, null, {} as never);
     expect(qc.invalidateQueries.mock.calls.map((c) => c[0])).toEqual([
       { queryKey: ["events"] },
       { queryKey: ["family"] },
@@ -56,7 +56,7 @@ describe("idempotentWriteOptions", () => {
         roots: (input) => ["event", String((input as { eventId?: string }).eventId)],
       },
     );
-    await o.onSettled(undefined, undefined, { eventId: "evt_9" } as never);
+    await o.onSettled(undefined, null, { eventId: "evt_9" } as never);
     expect(qc.invalidateQueries.mock.calls.map((c) => c[0])).toEqual([
       { queryKey: ["event"] },
       { queryKey: ["evt_9"] },

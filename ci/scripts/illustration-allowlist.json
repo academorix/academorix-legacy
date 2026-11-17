@@ -68,4 +68,7 @@
   "apps/web/components/land/kit/motion.tsx": "the landing's animated attendance line, drawn from its values (data)",
   "apps/web/components/land/sections/addons/e-signatures/sign-mark.tsx": "to be replaced by a brand illustration, owed by the design lane",
   "apps/web/components/land/sections/addons/video-analysis/index.tsx": "to be replaced by a brand illustration, owed by the design lane"
+  "apps/web/components/land/kit/motion.tsx": "a chart: the line chart that draws itself on arrival (data lines and axis of the product screens' own charts), not an illustration",
+  "apps/web/components/land/sections/addons/e-signatures/sign-mark.tsx": "a signature: the drawn-on signature stroke of the e-signature demo, which is a person's mark, not an illustration",
+  "apps/web/components/land/sections/addons/video-analysis/index.tsx": "a tactics board and a chart: the pitch with tracked paths and the waveform of the video analysis demo, product diagrams not illustrations"
 }

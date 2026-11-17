@@ -444,7 +444,10 @@ test("the check form: the button is pending while the answer loads, and the stat
   // One press, one check: pending while navigating, a second submit is ignored.
   assert.match(form, /useTransition\(\)/);
   assert.match(form, /isPending=\{checking\}/);
-  assert.match(form, /if \(blocked \|\| checking\) return;/);
+  assert.match(form, /if \(blocked \|\| checking \|\| inFlight\.current\) return;/);
+  // A ref set synchronously in `submit` closes the gap before the transition state renders.
+  assert.match(form, /inFlight\.current = true;\s*startChecking/);
+  assert.match(form, /if \(!checking\) inFlight\.current = false;/);
   // Too many tries disables the field and the button until the countdown ends.
   assert.match(form, /isDisabled=\{blocked\}/);
   // Not found, too many tries and "not available" all draw the form again (retry) under one h1.

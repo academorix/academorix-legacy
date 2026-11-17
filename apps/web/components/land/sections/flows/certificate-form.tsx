@@ -55,6 +55,8 @@ export function CertificateForm({
   const input = useRef<HTMLInputElement>(null);
   // The check is a navigation to the answer page: the button says it is working and cannot be pressed twice.
   const [checking, startChecking] = useTransition();
+  // Set at once in `submit`: the transition state only changes on the next render, so a fast second press could slip in.
+  const inFlight = useRef(false);
   const limited = wait !== undefined;
   const blocked = limited && left > 0;
 
@@ -75,6 +77,11 @@ export function CertificateForm({
   const time = clock(left);
   const label = blocked && words.countdown ? words.countdown.replace("{time}", time) : words.button;
 
+  // The transition has ended (the answer page arrived, or it failed): the next press may go.
+  useEffect(() => {
+    if (!checking) inFlight.current = false;
+  }, [checking]);
+
   // The live region: the countdown about every 30 seconds, and the ready button at zero.
   useEffect(() => {
     if (!limited || !words.countdown) return;
@@ -85,16 +92,22 @@ export function CertificateForm({
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (blocked || checking) return;
+    if (blocked || checking || inFlight.current) return;
     const n = clean(number);
     if (!n) {
       input.current?.focus();
       return;
     }
     const target = `${action}/${encodeURIComponent(n)}`;
+    inFlight.current = true;
     startChecking(() => {
-      if (typeof window !== "undefined" && window.location.pathname === target) router.refresh();
-      else router.push(target);
+      try {
+        if (typeof window !== "undefined" && window.location.pathname === target) router.refresh();
+        else router.push(target);
+      } catch (err) {
+        inFlight.current = false;
+        throw err;
+      }
     });
   };
 

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -137,6 +137,9 @@ function everyEndpoint(
  */
 const OPEN_WHILE_OFF = new Set(["communityReadiness"]);
 
+/** The service folder: this file sits five levels below it (src/modules/<module>/services/__tests__). */
+const SERVICE_ROOT = resolve(__dirname, "../../../../..");
+
 /** Every source file of the service (the handlers can live in any of them). */
 function sourceFiles(): string[] {
   const out: string[] = [];
@@ -148,7 +151,7 @@ function sourceFiles(): string[] {
         out.push(join(dir, e.name));
     }
   };
-  walk(__dirname);
+  walk(SERVICE_ROOT);
   return out;
 }
 
@@ -212,7 +215,10 @@ describe("community gate: the module flag", () => {
         expect(body.slice(first, first + 19)).toBe("await gatedCaller()");
       }
     }
-    const stream = readFileSync(join(__dirname, "stream.ts"), "utf8");
+    const stream = readFileSync(
+      join(SERVICE_ROOT, "src/modules/realtime/queries/community-stream.query.ts"),
+      "utf8",
+    );
     expect(stream.indexOf("await gatedCaller()")).toBeLessThan(stream.indexOf("hub.open("));
   });
 

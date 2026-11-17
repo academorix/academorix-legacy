@@ -265,10 +265,13 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   server door is `lib/recognition/server.ts`. The endpoints are the contract in
   `.claude/worktrees/PUBLIC-CERTIFICATE-CHECK-CONTRACT.md`; the generated `@academorix/api` client has no such functions
   yet (a `TODO(build lane)` in the client says what to replace). Tests: `scripts/recognition-client.test.mjs`.
-- **Private paths are masked.** `lib/recognition/private-path.ts` `maskPrivatePath` turns `/c/<token>` into `/c/:token`
-  and `/check/<number>` into `/check/:number` (with or without a language prefix); `lib/analytics.tsx` page tracking
-  and `lib/error-reporting.ts` (request URL and transaction) both use it. A new credential-in-the-path page must be
-  added to that one rule.
+- **Private paths are masked.** `lib/recognition/private-path.ts` `maskPrivatePath` turns `/c/<token>` into `/c/:token`,
+  `/check/<number>` into `/check/:number`, `/pay/<token>` into `/pay/:token`, `/join/<token>` into `/join/:token`,
+  `/s/<token>` into `/s/:token` and `/documents/sign/<id>` into `/documents/sign/:id` (with or without a language
+  prefix), and drops the query and hash of those addresses (`?redirect_status=...`); `/auth/magic?token=...` loses its
+  query. `lib/analytics.tsx` page tracking and the `click` event's `href` (`maskClickHref`: internal addresses only) and
+  `lib/error-reporting.ts` (request URL and transaction) all use it. A new credential-in-the-path page must be added to
+  the `ROUTES` table of that one rule, with a case in `scripts/recognition-client.test.mjs`.
 - **The explainer** `/trust/how-academies-are-verified` is an ordinary, indexed page document
   (`docs/land/verification.ts`, `pageRoute("how-academies-are-verified")`): the Verified mark, what Academorix checks
   and what the public never sees. It has no endpoint.

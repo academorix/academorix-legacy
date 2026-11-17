@@ -1,0 +1,58 @@
+import type { ActionRisk, AddOnId } from "@academorix/domain";
+
+import type { ExportRef } from "./declaration";
+
+/*
+ * What an action or a query says about itself beyond the HTTP shape (platform foundations F13,
+ * F18, F20; ADR 0050, 0053, 0054). It sits on a declaration as `meta` (services/lib/kit/
+ * declaration.ts) and is LITERALS ONLY, like the rest of `service.declaration.ts`: the generator
+ * (tools/scripts/gen-service.mjs) and the catalogue (tools/scripts/action-catalogue.mjs) read it
+ * as text and never run it.
+ *
+ * The generated wrapper acts on three fields, in this order after the permission check:
+ * `app` (assertApp, lib/app-gate.ts), `input` (validateInput, lib/kit/validate-input.ts), and
+ * after the commit `live` (one record-changed notice per `ActionResult.live` entry). The other
+ * fields feed the catalogue (docs/api/actions.json) and, through it, the AI tool table, which
+ * stays switched off (flag `ai.tools.generated`).
+ *
+ * Field names follow Stackra's where they mean the same thing (`risk`, `actors`, `tool`).
+ */
+
+/** Who may call it. "user" is a signed-in member; "agent" only through the Assistant's server path. */
+export type ActionActor =
+  | "user"
+  | "agent"
+  | "service"
+  | "system"
+  | "job"
+  | "anonymous"
+  | "operator";
+
+export interface ActionToolMeta {
+  /** The tool's name as the model sees it: lower snake, unique across the catalogue. */
+  name: string;
+  /** Always false here: a tool is switched on by the owner per row, never by a declaration. */
+  default: false;
+  /** What the tool does, for the model, in one sentence. */
+  description?: string;
+  /** The response fields the tool may return (the allow-list); none of them special or secret. */
+  fields?: readonly string[];
+}
+
+export interface ActionMeta {
+  /** The permission's risk level (packages/figentra/iam/src/academorix/permission-risk.ts). */
+  risk: ActionRisk;
+  actors?: readonly ActionActor[];
+  /** The ADR 0053 app key (an add-on id) the academy must have, or null for the core. */
+  app?: AddOnId | null;
+  /** The request's zod schema: an export of the service folder (re-exported from @academorix/forms). */
+  input?: ExportRef;
+  /** Hooks: the resource this action lists or changes, and the resources a write invalidates. */
+  resource?: string;
+  invalidates?: readonly string[];
+  /** A write announces each changed record to live tables after it commits (ActionResult.live). */
+  live?: boolean;
+  /** It reads or writes special-category data: never an AI tool, audited on read. */
+  sensitive?: boolean;
+  tool?: ActionToolMeta;
+}

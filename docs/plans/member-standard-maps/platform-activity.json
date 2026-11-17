@@ -1,0 +1,112 @@
+{
+  "service": "platform/activity",
+  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "modules": [
+    {
+      "name": "activity",
+      "summary": "Threaded comments, mentions, reactions and board pins on any record (type + public id), with the entity definitions of the service's database, mention notifications and the demo-data bookkeeping.",
+      "pii": [
+        "Comment body (may name a child or a parent)",
+        "Author / mentioned names + user ids",
+        "Attachment metadata (file id, name, type)",
+        "Board comment pin (element id, x, y)",
+        "Reactions (user id × emoji)"
+      ]
+    },
+    {
+      "name": "records",
+      "summary": "Record identity: display ids (ATH-, TEM-, ...) assigned and resolved for a record, and signed QR tokens that open a record.",
+      "pii": ["Display ids (record id ↔ sequence number)", "QR tokens (issuer name, record id)"]
+    },
+    {
+      "name": "app_sessions",
+      "summary": "Counts the days a member opens each app surface (one row per member, surface and UTC day) and answers the reports service with distinct active members in two windows.",
+      "pii": ["App sessions (member id, surface, UTC day, first / last seen, ping count)"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/activity/actions/activity-comments.action.ts",
+      "purpose": "Declares the Activity endpoints: list a record's comment threads, list mentionable people, add and edit comments, resolve, reopen, pin, unpin or delete a comment, and set a reaction."
+    },
+    {
+      "from": "notify.ts",
+      "to": "src/modules/activity/services/mention-notifier.service.ts",
+      "purpose": "Finds the people who can be mentioned on a record and sends the in-app notice to each mentioned member without putting the comment body in it."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/activity/models/activity-entities.model.ts",
+      "purpose": "Defines the comment, reaction, record-ref and QR-token entities of this service's database, with the JSON shapes of mentions, attachments and board anchors."
+    },
+    {
+      "from": "records.ts",
+      "to": "src/modules/records/actions/record-identity.action.ts",
+      "purpose": "Declares the record display-id endpoints (assign, resolve, internal lookup) and the QR token endpoints (list, issue, revoke, resolve), and exports the ensureRefs and recordOf helpers the comment endpoints use."
+    },
+    {
+      "from": "secrets.ts",
+      "to": "src/modules/records/services/qr-token.service.ts",
+      "purpose": "Declares the RecordQrSigningKey secret, reads it (with a local and test development fallback only) and signs and verifies record QR tokens."
+    },
+    {
+      "from": "app-sessions.ts",
+      "to": "src/modules/app_sessions/actions/app-sessions.action.ts",
+      "purpose": "Declares the app-ping endpoint that records one session day for the signed-in member and the internal endpoint that counts distinct active members for reports."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/activity/actions/demo-data.action.ts",
+      "purpose": "Declares the internal demo coverage endpoint that counts this service's tenant-owned rows per tenant where demo data is allowed."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/activity/actions/demo-purge.action.ts",
+      "purpose": "Declares the internal endpoints that delete demo rows of all tenants, of a review tenant or of a sample, where the seed policy allows it."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.testing.ts",
+      "purpose": "Builds the small academy (owner, admin, coach with real members and iam grants) that this service's tests run against."
+    },
+    {
+      "from": "activity.test.ts",
+      "to": "src/__tests__/activity.test.ts",
+      "purpose": "Tests display ids, QR tokens and comments through the service's endpoints (spans the activity and records modules)."
+    },
+    {
+      "from": "board-comments.test.ts",
+      "to": "src/modules/activity/actions/__tests__/activity-comments.action.test.ts",
+      "purpose": "Tests that board threads carry pins and are read by the board's coaches through studio's read check, via the comment endpoints."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure removes the tenant's rows from this service."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one tenant cannot read or change another tenant's comments, reactions, display ids or QR tokens."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations match the entities and that row level security is enabled and forced."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_activity.up.sql",
+    "migrations/2_comment_anchor.up.sql",
+    "migrations/3_app_sessions.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ],
+  "stubs": []
+}

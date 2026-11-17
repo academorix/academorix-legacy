@@ -1,0 +1,135 @@
+{
+  "service": "academy/calendar-sync",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "calendar_sync",
+      "summary": "Staff members' own Google and Microsoft calendars: OAuth connect per user, push channels and incremental sync of free/busy times only into scheduling, and our sessions written into the coach's calendar.",
+      "pii": [
+        "OAuth tokens",
+        "Busy intervals",
+        "Sync token / channel ids",
+        "Our sessions in a user's calendar",
+        "User ↔ staff"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/calendar_sync/actions/calendar-connections.action.ts",
+      "purpose": "Endpoints to list, connect, configure, sync and disconnect the caller's own calendars, the public OAuth callbacks for Google and Microsoft, and the staff-changed subscription that feeds staff links."
+    },
+    {
+      "from": "state.ts",
+      "to": "src/modules/calendar_sync/actions/calendar-state.action.ts",
+      "purpose": "Endpoints that answer the caller's calendar state (connections, whether they may connect, overlay switch) and change the overlay preference and one connection's switches."
+    },
+    {
+      "from": "workers.ts",
+      "to": "src/modules/calendar_sync/actions/calendar-workers.action.ts",
+      "purpose": "The provider push-notification receivers, the sync worker, the session writer for scheduling's session-changed, and the cron and internal endpoint that renew expiring channels."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/calendar_sync/actions/demo-data.action.ts",
+      "purpose": "Private demo-world endpoints that report tenant row counts for the seed coverage check and seed a sandbox calendar connection with busy items."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/calendar_sync/actions/demo-purge.action.ts",
+      "purpose": "Private endpoints that purge this service's demo, review-tenant and sample data."
+    },
+    {
+      "from": "core.ts",
+      "to": "src/modules/calendar_sync/services/calendar-sync-core.service.ts",
+      "purpose": "The sync engine: token sealing and refresh under a lock, the sync-request topic, publishing busy blocks to scheduling, running a sync, and opening and closing provider channels."
+    },
+    {
+      "from": "config.ts",
+      "to": "src/modules/calendar_sync/services/calendar-config.service.ts",
+      "purpose": "Per-provider client configuration, the allow-listed return targets, the token keyring, and the provider fetch (real, recorded in preview, or replaced in tests)."
+    },
+    {
+      "from": "settings-read.ts",
+      "to": "src/modules/calendar_sync/services/settings-read.service.ts",
+      "purpose": "Reads and writes the member's calendar overlay switch through the Settings Service, first moving a leftover calendar_prefs row into the setting."
+    },
+    {
+      "from": "providers.ts",
+      "to": "src/modules/calendar_sync/drivers/calendar-providers.driver.ts",
+      "purpose": "The Google Calendar and Microsoft Graph clients: authorize URL, code exchange, refresh, changes sync that drops titles, watch channels, and pushed event create, update and delete."
+    },
+    {
+      "from": "recorded-calendar.ts",
+      "to": "src/modules/calendar_sync/drivers/recorded-calendar.driver.ts",
+      "purpose": "Recorded Google and Graph payloads and the recorded provider fetch that answers a preview sandbox and the tests."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/calendar_sync/models/calendar-sync.model.ts",
+      "purpose": "The service's entities: calendar connections, busy items, pushed events, staff links and calendar preferences, with the list the ORM registers."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/calendar_sync/calendar_sync.settings.ts",
+      "purpose": "Declares the calendar.overlay.enabled setting key for the Settings Service registry."
+    },
+    {
+      "from": "fake-calendar.ts",
+      "to": "src/contracts/testing/fake-calendar.testing.ts",
+      "purpose": "The Google and Graph fake for tests: records every provider call, answers from the recordings and scripts failures."
+    },
+    {
+      "from": "test-recordings.ts",
+      "to": "src/contracts/testing/test-recordings.testing.ts",
+      "purpose": "Re-exports the recorded provider payloads for tests."
+    },
+    {
+      "from": "calendar-sync.test.ts",
+      "to": "src/__tests__/calendar-sync.test.ts",
+      "purpose": "End-to-end tests of connect, sync, free/busy-only storage, disconnect and token refresh across the service."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure deletes every tenant-owned and routing row."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one tenant's connections and data are never visible to another."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations apply and leave the expected tables."
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/__tests__/wiring.test.ts",
+      "purpose": "Tests the staff-changed subscription and the push and sync workers' wiring."
+    },
+    {
+      "from": "state.test.ts",
+      "to": "src/modules/calendar_sync/actions/__tests__/calendar-state.action.test.ts",
+      "purpose": "Tests the calendar state and preferences endpoints."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_calendar_sync.up.sql",
+    "migrations/2_calendar_prefs_staff_name.up.sql",
+    "migrations/3_calendar_oauth_return_to.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ],
+  "stubs": []
+}

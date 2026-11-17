@@ -1,0 +1,135 @@
+{
+  "service": "platform/verification",
+  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "modules": [
+    {
+      "name": "verification",
+      "summary": "Provider-neutral identity verification: KYC cases, attempts, consent, evidence references and a versioned policy, the academy's KYB business case and its people, the signed Didit webhook, the operator review console and the evidence retention sweep.",
+      "pii": [
+        "Case (subject user id",
+        "Provider session id, attempt result",
+        "Evidence reference + deletion deadline",
+        "Consent (who, notice version",
+        "Reviewer decisions + subject appeals",
+        "KYB parties (business case",
+        "Webhook ledger (provider event key)"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/verification/actions/cases.action.ts",
+      "purpose": "Serves the member-facing KYC endpoints (open a case, ask a member to verify, consent, start a provider session, appeal, badges, my checks) and the case helpers the KYB file reuses."
+    },
+    {
+      "from": "kyb.ts",
+      "to": "src/modules/verification/actions/kyb.action.ts",
+      "purpose": "Serves the owner and admin KYB endpoints that open the academy's business case, link its people and answer the internal business-verified gate."
+    },
+    {
+      "from": "review.ts",
+      "to": "src/modules/verification/actions/review.action.ts",
+      "purpose": "Serves the operator review console: the reviewer queue, usage, case reads and the append-only decision endpoint."
+    },
+    {
+      "from": "webhook.ts",
+      "to": "src/modules/verification/actions/webhook.action.ts",
+      "purpose": "Receives the signed Didit webhook, records it once in the ledger, moves the case forward and publishes the decided event."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/verification/actions/retention.action.ts",
+      "purpose": "Holds the internal endpoint and sweep that delete provider-held evidence past its deadline and mark the reference."
+    },
+    {
+      "from": "domain.ts",
+      "to": "src/modules/verification/functions/domain.function.ts",
+      "purpose": "Defines the provider-neutral statuses, reasons, purposes, policy engine, KYB aggregation, review outcomes and provider adapter interfaces as pure code."
+    },
+    {
+      "from": "providers/didit.ts",
+      "to": "src/modules/verification/drivers/didit.driver.ts",
+      "purpose": "Adapts Didit's session API and webhook signature to the provider-neutral interfaces and maps its status names to ours."
+    },
+    {
+      "from": "providers/registry.ts",
+      "to": "src/modules/verification/drivers/registry.driver.ts",
+      "purpose": "Chooses the provider adapter for a new session behind the verification.provider kill switch and by key for webhooks and retention."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/verification/models/entities.model.ts",
+      "purpose": "Declares the ORM entities for cases, attempts, evidence references, consents, reviews, KYB parties and the webhook ledger."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/verification/events/case-decided.event.ts",
+      "purpose": "Declares the verification-case-decided topic and its v1 payload published when a case reaches a terminal status."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/verification/listeners/evidence-retention.listener.ts",
+      "purpose": "Declares the daily cron job that calls the evidence retention endpoint."
+    },
+    {
+      "from": "secrets.ts",
+      "to": "src/modules/verification/services/secrets.service.ts",
+      "purpose": "Declares the Didit secret names and reads them through readAppSecret as one credentials object."
+    },
+    {
+      "from": "domain.test.ts",
+      "to": "src/modules/verification/functions/__tests__/domain.function.test.ts",
+      "purpose": "Tests the policy engine, status transitions, verified badge, KYB aggregation and people mapping, and the Didit adapter's sessions, status mapping, signature check and evidence deletion."
+    },
+    {
+      "from": "review-domain.test.ts",
+      "to": "src/modules/verification/functions/__tests__/review-domain.function.test.ts",
+      "purpose": "Tests that the review actions and reasons in the domain match the client's catalogue."
+    },
+    {
+      "from": "kyb.test.ts",
+      "to": "src/modules/verification/actions/__tests__/kyb.action.test.ts",
+      "purpose": "Tests the KYB endpoints, party linking and aggregation against a live test database."
+    },
+    {
+      "from": "review.test.ts",
+      "to": "src/modules/verification/actions/__tests__/review.action.test.ts",
+      "purpose": "Tests the reviewer queue, case reads and decisions including the not_found refusals."
+    },
+    {
+      "from": "retention.test.ts",
+      "to": "src/modules/verification/actions/__tests__/retention.action.test.ts",
+      "purpose": "Tests that the retention sweep deletes at the provider first and then marks the reference."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure hard-deletes every verification table and is idempotent."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant isolation of every verification endpoint and table."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the schema matches the entities and every tenant table has RLS enabled and forced."
+    }
+  ],
+  "keep": [
+    "encore.service.ts",
+    "db.ts",
+    "orm.ts",
+    "cache.ts",
+    "audit-publish.ts",
+    "erasure.ts",
+    "migrations/1_verification.up.sql",
+    "migrations/2_review.up.sql",
+    "migrations/3_kyb_parties.up.sql",
+    "migrations/4_erasure.up.sql",
+    "migrations/5_party_sources.up.sql"
+  ],
+  "stubs": []
+}

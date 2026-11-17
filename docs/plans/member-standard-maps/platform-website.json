@@ -1,0 +1,297 @@
+{
+  "service": "platform/website",
+  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "modules": [
+    {
+      "name": "site_control",
+      "summary": "What every other module shares: the operator gate and history writer, the ORM entities for all tables, the site language list and JSON comparison.",
+      "pii": ["Operator user ids", "Change history"]
+    },
+    {
+      "name": "promotions",
+      "summary": "Announcement bars, pricing callouts and page banners an operator drafts, a second operator approves and the site shows, with live placeholder values.",
+      "pii": ["Promotion words"]
+    },
+    {
+      "name": "status_chips",
+      "summary": "The Live, Beta or Coming chips shown beside products, with the code ceiling and the owner's overrides.",
+      "pii": ["Status chips and their notes"]
+    },
+    {
+      "name": "providers",
+      "summary": "The providers the trust pages may name: operator-written site wording over a product status locked by the code.",
+      "pii": ["Provider site wording"]
+    },
+    {
+      "name": "catalogue",
+      "summary": "The versioned price catalogue: draft, checks, second-operator approval, schedule, and the one resolver that decides whether billing-facing reads use the code book or the approved version.",
+      "pii": ["Price catalogue versions"]
+    },
+    {
+      "name": "content",
+      "summary": "The content bridge over Sanity: pages, navigation structure, redirects, scheduled publishing, activity feed and fallback counters.",
+      "pii": [
+        "Redirects (paths",
+        "Fallback and redirect-use counts",
+        "A scheduled publish",
+        "Page words and the navigation"
+      ]
+    },
+    {
+      "name": "public_site",
+      "summary": "The sign-in-free, rate-limited endpoints the marketing site reads, and the per-visitor limits behind them.",
+      "pii": []
+    }
+  ],
+  "moves": [
+    {
+      "from": "authority.ts",
+      "to": "src/modules/site_control/services/operator-authority.service.ts",
+      "purpose": "The one gate of the operator endpoints (read for any operator, write for the website capability with step-up) and the writer of history rows and operator-trail lines."
+    },
+    {
+      "from": "canonical.ts",
+      "to": "src/modules/site_control/functions/canonical.function.ts",
+      "purpose": "Turns a value into a JSON string with sorted keys so values that went through a jsonb column can be compared."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/site_control/models/entities.model.ts",
+      "purpose": "Declares the service's MikroORM entities (promotions, status chips, providers, change history, catalogue versions, redirects, counters, page schedules) and their JSON shapes."
+    },
+    {
+      "from": "locales.ts",
+      "to": "src/modules/site_control/functions/locales.function.ts",
+      "purpose": "Lists the fifteen site languages with their Beta flags and the URL language-prefix pattern, mirrored from the api package."
+    },
+    {
+      "from": "promotions.ts",
+      "to": "src/modules/promotions/actions/promotions.action.ts",
+      "purpose": "Operator endpoints to list, read, draft, edit and move promotions through submit, approve, reject, pause, resume and end, plus the editor's live placeholder values."
+    },
+    {
+      "from": "promotion-rule.ts",
+      "to": "src/modules/promotions/functions/promotion-rule.function.ts",
+      "purpose": "Pure rules for promotions: the state machine, target matching, the one-live-bar rule, placeholders and copy validation."
+    },
+    {
+      "from": "placeholders.ts",
+      "to": "src/modules/promotions/functions/placeholders.function.ts",
+      "purpose": "Computes the live values for the placeholders in promotion words from the price book and the founding count."
+    },
+    {
+      "from": "public-values.ts",
+      "to": "src/modules/promotions/services/public-values.service.ts",
+      "purpose": "Asks tenancy how many places are left in a founding offer and answers null when it cannot be read."
+    },
+    {
+      "from": "status.ts",
+      "to": "src/modules/status_chips/actions/status.action.ts",
+      "purpose": "Operator endpoints to read the status chips, set one with a reason, and read the chips' change history."
+    },
+    {
+      "from": "status-rule.ts",
+      "to": "src/modules/status_chips/functions/status-rule.function.ts",
+      "purpose": "Pure rules for status chips: allowed statuses, the add-on launch-state ceiling, the owner's live overrides and note validation."
+    },
+    {
+      "from": "providers.ts",
+      "to": "src/modules/providers/actions/providers.action.ts",
+      "purpose": "Operator endpoints to list providers with their locked product status, edit a provider's site fields with a reason, and read the providers' history."
+    },
+    {
+      "from": "provider-rule.ts",
+      "to": "src/modules/providers/functions/provider-rule.function.ts",
+      "purpose": "Pure rules for provider site fields: wording limits, per-language text checks and what a subprocessor must declare."
+    },
+    {
+      "from": "provider-catalogue.ts",
+      "to": "src/modules/providers/functions/provider-catalogue.function.ts",
+      "purpose": "Lists the providers the site may name with their code-locked product status, owner expectations and subprocessor facts."
+    },
+    {
+      "from": "catalogue-versions.ts",
+      "to": "src/modules/catalogue/actions/catalogue-versions.action.ts",
+      "purpose": "Operator endpoints for the versioned price catalogue: overview, import, new draft, edit, diff, checks, validation, Stripe dry run, submit, approve, reject, schedule, cancel and history."
+    },
+    {
+      "from": "catalogue-rule.ts",
+      "to": "src/modules/catalogue/functions/catalogue-rule.function.ts",
+      "purpose": "Pure rules for the price book: structure and publish checks, charged-from-code comparison, key-level diff, edits by dotted key, Stripe dry-run report and version timing."
+    },
+    {
+      "from": "catalogue-wire.ts",
+      "to": "src/modules/catalogue/functions/catalogue-wire.function.ts",
+      "purpose": "Wire types of the public price catalogue and the pure functions that format amounts and build the response from a book."
+    },
+    {
+      "from": "catalogue-resolver.ts",
+      "to": "src/modules/catalogue/services/catalogue-resolver.service.ts",
+      "purpose": "Resolves the one catalogue in force: the code price book while the flag is off, the approved version in force when it is on."
+    },
+    {
+      "from": "content-pages.ts",
+      "to": "src/modules/content/actions/content-pages.action.ts",
+      "purpose": "Operator endpoints to list and read pages, preview, publish, restore, schedule and unschedule them, and the due-page publisher the cron calls."
+    },
+    {
+      "from": "content-redirects.ts",
+      "to": "src/modules/content/actions/content-redirects.action.ts",
+      "purpose": "Operator endpoints to list, check, add, edit, remove and import redirects, and the public redirect document and use counter the landing edge calls."
+    },
+    {
+      "from": "content-structure-api.ts",
+      "to": "src/modules/content/actions/content-structure-api.action.ts",
+      "purpose": "Operator endpoints to read and check the site map, save a navigation draft, publish it and discard it."
+    },
+    {
+      "from": "content-activity.ts",
+      "to": "src/modules/content/actions/content-activity.action.ts",
+      "purpose": "Operator endpoints for the activity feed, fallback report and content overview, the public fallback counter, and the retention purge of the counters."
+    },
+    {
+      "from": "content-rule.ts",
+      "to": "src/modules/content/functions/content-rule.function.ts",
+      "purpose": "Pure rules of the content bridge: document ids and addresses, page grouping and status, link and redirect analysis, and publish checks."
+    },
+    {
+      "from": "content-structure.ts",
+      "to": "src/modules/content/functions/content-structure.function.ts",
+      "purpose": "Pure rules for the navigation documents: link collection and classification, structure view, link problems and draft comparison."
+    },
+    {
+      "from": "content-fixture.ts",
+      "to": "src/modules/content/functions/content-fixture.function.ts",
+      "purpose": "Returns the hand-kept sample of the landing's Sanity documents used by the fake content store."
+    },
+    {
+      "from": "content-store.ts",
+      "to": "src/modules/content/services/content-store.service.ts",
+      "purpose": "Defines the content store interface and the in-memory fake store used in tests and previews."
+    },
+    {
+      "from": "content-source.ts",
+      "to": "src/modules/content/services/content-source.service.ts",
+      "purpose": "Chooses the Sanity store or the fake store by provider mode and lets tests override it."
+    },
+    {
+      "from": "content-load.ts",
+      "to": "src/modules/content/services/content-load.service.ts",
+      "purpose": "Loads page groups, schedules, redirects, link targets, checks and last editors from the content engine and the database."
+    },
+    {
+      "from": "content-authority.ts",
+      "to": "src/modules/content/services/content-authority.service.ts",
+      "purpose": "Writes the history row and operator-trail line of a content change (page, structure or redirect), ids and field names only."
+    },
+    {
+      "from": "content-errors.ts",
+      "to": "src/modules/content/errors/content.error.ts",
+      "purpose": "Defines the stable error codes of the content bridge and a guard that turns an unreachable content engine into a 503."
+    },
+    {
+      "from": "content-sanity.ts",
+      "to": "src/modules/content/drivers/content-sanity.driver.ts",
+      "purpose": "Reads and writes the Sanity dataset over HTTP with the Ops token read through readAppSecret."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/content/listeners/website-jobs.listener.ts",
+      "purpose": "Declares the cron jobs that publish due scheduled pages and purge the redirect and fallback counters after 90 days."
+    },
+    {
+      "from": "public.ts",
+      "to": "src/modules/public_site/queries/public.query.ts",
+      "purpose": "Public, rate-limited GET endpoints that return live promotions, the price catalogue, status chips and providers to the marketing site."
+    },
+    {
+      "from": "limit.ts",
+      "to": "src/modules/public_site/services/limit.service.ts",
+      "purpose": "Counts a public visitor or beacon call against this service's cache and refuses with 429 over the limit."
+    },
+    {
+      "from": "limit-rule.ts",
+      "to": "src/modules/public_site/functions/limit-rule.function.ts",
+      "purpose": "Pure per-visitor limit rules of the public endpoints, the beacon edge-proof check and the counting function."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.testing.ts",
+      "purpose": "Shared test setup: operator accounts with capabilities, flag helpers and an outcome helper for the website tests."
+    },
+    {
+      "from": "catalogue-rule.test.ts",
+      "to": "src/modules/catalogue/functions/__tests__/catalogue-rule.function.test.ts",
+      "purpose": "Unit tests of the price-book rules."
+    },
+    {
+      "from": "catalogue.test.ts",
+      "to": "src/modules/catalogue/__tests__/catalogue.test.ts",
+      "purpose": "Integration tests of the catalogue endpoints, state machine and resolver."
+    },
+    {
+      "from": "content-rule.test.ts",
+      "to": "src/modules/content/functions/__tests__/content-rule.function.test.ts",
+      "purpose": "Unit tests of the content bridge's pure rules."
+    },
+    {
+      "from": "content-sanity.test.ts",
+      "to": "src/modules/content/drivers/__tests__/content-sanity.driver.test.ts",
+      "purpose": "Tests of the Sanity driver against a stubbed fetch."
+    },
+    {
+      "from": "content.test.ts",
+      "to": "src/modules/content/__tests__/content.test.ts",
+      "purpose": "Integration tests of the content bridge endpoints: pages, structure, redirects, activity and the cron."
+    },
+    {
+      "from": "limit-rule.test.ts",
+      "to": "src/modules/public_site/functions/__tests__/limit-rule.function.test.ts",
+      "purpose": "Unit tests of the public limit rules."
+    },
+    {
+      "from": "promotion-rule.test.ts",
+      "to": "src/modules/promotions/functions/__tests__/promotion-rule.function.test.ts",
+      "purpose": "Unit tests of the promotion rules."
+    },
+    {
+      "from": "provider-catalogue.test.ts",
+      "to": "src/modules/providers/functions/__tests__/provider-catalogue.function.test.ts",
+      "purpose": "Tests of the provider catalogue against the domain integrations and the provider rules."
+    },
+    {
+      "from": "status-rule.test.ts",
+      "to": "src/modules/status_chips/functions/__tests__/status-rule.function.test.ts",
+      "purpose": "Unit tests of the status chip rules."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Service-wide test that operator endpoints refuse non-operators."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Service-wide test that the migrations match the entities and the seeded providers."
+    },
+    {
+      "from": "website.test.ts",
+      "to": "src/__tests__/website.test.ts",
+      "purpose": "Service-wide integration tests of promotions, status chips, providers and the public endpoints."
+    }
+  ],
+  "keep": [
+    "cache.ts",
+    "content-wire.ts",
+    "db.ts",
+    "encore.service.ts",
+    "locales.test.ts",
+    "orm.ts",
+    "migrations/1_website.up.sql",
+    "migrations/2_seed_providers_and_promotion.up.sql",
+    "migrations/3_managed_sms_subprocessors.up.sql",
+    "migrations/4_content.up.sql",
+    "migrations/5_owner_answers_2026_11_16.up.sql"
+  ],
+  "stubs": []
+}

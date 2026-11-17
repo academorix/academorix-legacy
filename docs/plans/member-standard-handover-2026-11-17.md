@@ -89,6 +89,10 @@ field shapes (one action per `<name>.action.ts`, same option names as Stackra `A
 `<name>.action.ts` files land under `src/modules/*/actions/`, the client rule still holds for the TYPES in their signatures (declared at the service root, or inline), not for where the `api()` wrapper sits; confirm with a
 `units:wave` run, which compares the client byte for byte. (2) **Branches are deleted only AFTER the check run has passed** (the owner's "branches OK" is given for that moment); nothing is deleted before it and `repo-tidy` only lists branches.
 This lane deletes no branch, tag or worktree.
+**encore-gen, 17 Nov (declaration split coming):** the single `service.declaration.ts` will be replaced by one `<name>.action.ts` / `<name>.query.ts` per endpoint plus a service-level file (a spec is being written; it only holds
+literals, so by the client rule those files may move). **Until its migration commit exists keep moving converted services with `service.declaration.ts` as it is; after it, my maps apply to the new files** and the generator's own codemod,
+not my engine, updates the handler / wire references. When it lands: (a) take the commit(s) first; (b) my engine's declaration support (`from:` / `file:` strings inside a `defineService(` file, `move-engine.mjs` `DECLARATION_PATHS`)
+may not match the new files, so extend it or leave those files to the codemod; (c) re-run `pnpm units:maps` and re-map the converted services. The commit id and exact paths are promised by encore-gen.
 **Owed to the owner or another lane (found in step 3):** the root PII row "Support chat transcripts" says Chatwoot but `apps/mobile` wires Intercom (owner decided "Intercom out"
 on 15 Nov); no root PII row for apps/web's pay page, certificate pages and form email; `pnpm catalog:check` already fails on the base (`services/package.json`
 `encore.dev = ^1.58.8`); `apps/pitch` `typecheck` is only `node --check`.

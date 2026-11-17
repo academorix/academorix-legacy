@@ -1,0 +1,193 @@
+{
+  "service": "comms/messaging",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "messaging",
+      "summary": "Threads between staff and families under the safeguarding rules (guardian copy on staff and under-18 threads, no family-to-family threads, no staff delete, 7y/2y retention purge) with broadcasts, groups, reactions, edits, read and delivery marks, voice notes, link previews, search, a real-time stream, and report message to a safety concern.",
+      "pii": [
+        "Message bodies, attachment metadata",
+        "Member names, read and delivery marks",
+        "Reports (+ safety concern reference)",
+        "Hidden-for markers",
+        "Edit revisions (bodies)",
+        "Reactions (member, emoji)",
+        "First-read times (message, reader, time)",
+        "Pin / archive marks",
+        "Link previews (URL as typed",
+        "Link preview text per academy + URL hash",
+        "Voice notes",
+        "Thread/message ids, timestamps",
+        "Account data export part (spec 057 V.30)"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "access.ts",
+      "to": "src/modules/messaging/actions/thread-access.action.ts",
+      "purpose": "Declares the internal endpoint that tells presence whether the caller is a member of a thread, with tenant and user from AuthData and no DSL oversight path."
+    },
+    {
+      "from": "account-export.ts",
+      "to": "src/modules/messaging/actions/account-export.action.ts",
+      "purpose": "Declares the internal endpoint that returns a member's own threads and messages for one academy to the identity account-export job, attachments by name, type and size only."
+    },
+    {
+      "from": "api.ts",
+      "to": "src/modules/messaging/actions/messaging.action.ts",
+      "purpose": "Declares every thread and message endpoint (inbox, contacts, start thread or group, broadcast, send, reply privately, read, delivered, mute, pin, archive, hide, report, react, edit, search, unread counts), the retention purge and its daily cron, and the wire types, whole in one file."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/messaging/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo coverage endpoint that counts this service's tenant rows for the seed coverage check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/messaging/actions/demo-purge.action.ts",
+      "purpose": "Declares the private endpoints that wipe this service's rows for the demo reset (refused in production), refresh the App Store review academy's rows and remove registered sample data."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/messaging/models/entities.model.ts",
+      "purpose": "Defines the MikroORM entities for threads, members, messages, hides, reports, edits, reactions, read marks and link previews, and their inferred types."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/messaging/events/messaging-topics.event.ts",
+      "purpose": "Declares the two internal topics, messaging-fanout and messaging-unfurl, with their ids-only payload types."
+    },
+    {
+      "from": "fanout.ts",
+      "to": "src/modules/messaging/services/thread-fanout.service.ts",
+      "purpose": "Holds this instance's hub and room relay, runs the messaging-fanout subscription that writes the shared log, and announces thread events without ever failing a committed write."
+    },
+    {
+      "from": "hub.ts",
+      "to": "src/modules/messaging/services/thread-hub.service.ts",
+      "purpose": "Holds this instance's stream connections grouped by tenant and delivers each thread event only to the members it names, with the event and frame types."
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/messaging/listeners/member-erasure.listener.ts",
+      "purpose": "Subscribes to account-erased and replaces the member's name copy on thread memberships with 'Deleted user' in every academy, idempotently."
+    },
+    {
+      "from": "realtime-testing.ts",
+      "to": "src/contracts/testing/realtime.testing.ts",
+      "purpose": "Test helper with a synchronous fake relay and a setup that wires a thread hub to it, so hub tests run without Encore."
+    },
+    {
+      "from": "report-notices.ts",
+      "to": "src/modules/messaging/functions/report-notices.function.ts",
+      "purpose": "Pure rules that turn a message report into inbox-only notice intents for the oversight rota, never the reporter or the sender and never a body."
+    },
+    {
+      "from": "reports-feed.ts",
+      "to": "src/modules/messaging/actions/reports-feed.action.ts",
+      "purpose": "Declares the internal endpoint that gives reports median response-time figures from first-read marks, seconds only, never a body."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/messaging/messaging.settings.ts",
+      "purpose": "Defines the messaging.* setting keys (push previews, link previews, edit window) that the settings service registers."
+    },
+    {
+      "from": "settings-read.ts",
+      "to": "src/modules/messaging/services/settings-read.service.ts",
+      "purpose": "Reads messaging.* effective values per academy through a cached settings client, dropped on settings-changed, with registry defaults when settings is unreachable."
+    },
+    {
+      "from": "stream.ts",
+      "to": "src/modules/messaging/queries/messaging-stream.query.ts",
+      "purpose": "Declares the /messaging/stream WebSocket that sends hello, message, read, update and delivered frames (ids only) to a thread's members, with tenant and user from AuthData."
+    },
+    {
+      "from": "unfurl.ts",
+      "to": "src/modules/messaging/listeners/unfurl.listener.ts",
+      "purpose": "Handles the messaging-unfurl topic: fetches up to three public https links per message under SSRF guards, stores title, description, site name and a private image copy, and announces the update."
+    },
+    {
+      "from": "whatsapp-inbound.ts",
+      "to": "src/modules/messaging/listeners/whatsapp-inbound.listener.ts",
+      "purpose": "Subscribes to inbound WhatsApp and appends a guardian or adult athlete's reply to their latest direct thread, never opening a thread."
+    },
+    {
+      "from": "access.test.ts",
+      "to": "src/modules/messaging/actions/__tests__/thread-access.action.test.ts",
+      "purpose": "Tests that a thread member is readable, a non-member including DSL oversight is not, and another tenant's thread leaks nothing."
+    },
+    {
+      "from": "chat.test.ts",
+      "to": "src/modules/messaging/actions/__tests__/chat.action.test.ts",
+      "purpose": "Tests replies, reactions, evidence-preserving edits, pin and archive through the real endpoints of the messaging actions file."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure hard-deletes only the academy's rows, that requested and cancelled change nothing and that a redelivery is a no-op."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that another tenant gets not_found or nothing for threads, messages, streams, groups, delivery marks and link previews, and that RLS fails closed."
+    },
+    {
+      "from": "member-erasure.test.ts",
+      "to": "src/modules/messaging/listeners/__tests__/member-erasure.listener.test.ts",
+      "purpose": "Tests that an erased account's name copy becomes 'Deleted user' in every academy while memberships and messages stay."
+    },
+    {
+      "from": "messaging.test.ts",
+      "to": "src/modules/messaging/actions/__tests__/messaging.action.test.ts",
+      "purpose": "Tests the safeguarding rules for threads, per-thread mute, isolation, retention purge and weekly unread counts through the messaging actions file."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that every tenant-owned table has RLS enabled and forced with a tenant policy."
+    },
+    {
+      "from": "read-only-safety.test.ts",
+      "to": "src/__tests__/read-only-safety.test.ts",
+      "purpose": "Tests that reporting a message still reaches the DSL while the academy is read-only and that ordinary messaging stays refused."
+    },
+    {
+      "from": "realtime.test.ts",
+      "to": "src/modules/messaging/services/__tests__/thread-hub.service.test.ts",
+      "purpose": "Tests the thread hub's delivery, recipient filtering and frame format with a fake relay."
+    },
+    {
+      "from": "report-notices.test.ts",
+      "to": "src/modules/messaging/functions/__tests__/report-notices.function.test.ts",
+      "purpose": "Tests who hears a message report, in the inbox only, with ids and a count and never a body or name."
+    },
+    {
+      "from": "search.test.ts",
+      "to": "src/modules/messaging/actions/__tests__/search.action.test.ts",
+      "purpose": "Tests message search and mentions across the threads the caller belongs to, through the search endpoint."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "field-classes.ts",
+    "orm.ts",
+    "support-recorder.ts",
+    "migrations/1_messaging.up.sql",
+    "migrations/2_thread_mute.up.sql",
+    "migrations/3_mentions_search.up.sql",
+    "migrations/4_chat_features.up.sql",
+    "migrations/5_erasure.up.sql",
+    "migrations/6_message_reads.up.sql",
+    "migrations/7_groups_delivery_links.up.sql"
+  ],
+  "stubs": []
+}

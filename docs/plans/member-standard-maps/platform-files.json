@@ -1,0 +1,255 @@
+{
+  "service": "platform/files",
+  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "modules": [
+    {
+      "name": "files",
+      "summary": "Private-bucket uploads, downloads and attachments for the owner services: signed single-use upload slots, the file record, reader grants, the virus-scan staging client, exports with a one-day expiry and demo files (the scan provider itself, scan.ts, stays at the service root).",
+      "pii": [
+        "File names, uploader",
+        "Readers (user ids)",
+        "Scan queue",
+        "Export files (20.14)",
+        "Export expiry queue"
+      ]
+    },
+    {
+      "name": "images",
+      "summary": "Image variants (WebP sizes, logo icons), the SVG logo sanitiser and renderer, and the public brand-assets copy of an academy logo.",
+      "pii": ["Staff official photo"]
+    },
+    {
+      "name": "video",
+      "summary": "The sealed match video, skills challenge clip, highlight and trial clip slots and the presigned URLs for AWS Batch video jobs, used only by video-analysis.",
+      "pii": ["Match video", "Highlight clips / reels", "Trial clips", "Skills challenge clip"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/files/actions/files.action.ts",
+      "purpose": "Declares the file endpoints (request and complete an upload, download URL, status, attach, reader grants, owned-file removal, info, owners, content, generated files and owned URLs) together with the file wire shape, the purpose lists and the storage-room rules, whole in one file."
+    },
+    {
+      "from": "upload.ts",
+      "to": "src/modules/files/actions/upload-content.action.ts",
+      "purpose": "Issues single-use upload slots, stores the uploaded bytes into the private bucket (SVG logos sanitised first), and declares the public token-authorised PUT upload endpoint."
+    },
+    {
+      "from": "exports.ts",
+      "to": "src/modules/files/actions/file-exports.action.ts",
+      "purpose": "Schedules the one-day expiry of export files and declares the hourly purge endpoint and cron job that removes expired exports."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/files/actions/demo-files.action.ts",
+      "purpose": "Declares the internal demo endpoints that report file-slot coverage and seed fake demo uploads."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/files/actions/demo-purge.action.ts",
+      "purpose": "Declares the internal endpoints that purge demo, review-tenant and sample files."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/files/models/file.model.ts",
+      "purpose": "Defines the files table entity and its inferred type."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/files/events/file-events.event.ts",
+      "purpose": "Declares the file-uploaded, file-quarantined and file-derive topics and their payload types."
+    },
+    {
+      "from": "reuse.ts",
+      "to": "src/modules/files/functions/file-reuse.function.ts",
+      "purpose": "Computes the duplicate-upload fingerprint and the 24-hour reuse window rules."
+    },
+    {
+      "from": "export-testing.ts",
+      "to": "src/contracts/testing/export-testing.testing.ts",
+      "purpose": "Test helper that runs a queued export job and returns the stored file for other services' tests."
+    },
+    {
+      "from": "fake-scan.ts",
+      "to": "src/contracts/testing/fake-scan.testing.ts",
+      "purpose": "Test helper that scripts virus-scan verdicts through the scan provider override."
+    },
+    {
+      "from": "s3.ts",
+      "to": "src/modules/files/drivers/s3.driver.ts",
+      "purpose": "Minimal SigV4 S3 client over fetch that puts, tags-reads and deletes objects in the scan-staging bucket."
+    },
+    {
+      "from": "derive.ts",
+      "to": "src/modules/images/listeners/file-derive.listener.ts",
+      "purpose": "Writes the WebP and logo icon variants of a clean image and subscribes to the file-derive topic."
+    },
+    {
+      "from": "svg-sanitize.ts",
+      "to": "src/modules/images/functions/svg-sanitize.function.ts",
+      "purpose": "Parses an uploaded SVG strictly and rebuilds it from an allow-list, refusing anything unsafe."
+    },
+    {
+      "from": "svg-raster.ts",
+      "to": "src/modules/images/functions/svg-raster.function.ts",
+      "purpose": "Renders a sanitised SVG logo to bounded PNG icon variants and checks that it draws."
+    },
+    {
+      "from": "brand-assets.ts",
+      "to": "src/modules/images/services/brand-assets.service.ts",
+      "purpose": "Copies a clean attached academy logo and its variants to the public brand-assets bucket and builds its public address."
+    },
+    {
+      "from": "public-brand-asset.ts",
+      "to": "src/modules/images/actions/public-brand-asset.action.ts",
+      "purpose": "Declares the internal endpoint that answers an academy's public brand asset address."
+    },
+    {
+      "from": "video-upload.ts",
+      "to": "src/modules/video/actions/video-upload.action.ts",
+      "purpose": "Declares the internal multipart upload endpoints for the match video slot, including trial sessions, and its purge and staging calls."
+    },
+    {
+      "from": "skill-clip.ts",
+      "to": "src/modules/video/actions/skill-clip.action.ts",
+      "purpose": "Declares the internal endpoints that request, complete and purge a skills challenge clip slot."
+    },
+    {
+      "from": "video-job-files.ts",
+      "to": "src/modules/video/actions/video-job-files.action.ts",
+      "purpose": "Declares the internal endpoints that hand presigned input and output URLs for an AWS Batch video job and read or remove its results."
+    },
+    {
+      "from": "video-storage.ts",
+      "to": "src/modules/video/drivers/video-storage.driver.ts",
+      "purpose": "Storage seam for match video parts with the local fake implementation and the refusing S3 multipart seam."
+    },
+    {
+      "from": "skill-clip-purpose.ts",
+      "to": "src/modules/video/enums/skill-clip-purpose.enum.ts",
+      "purpose": "Holds the skill_clip purpose word shared by the video endpoints and erasure."
+    },
+    {
+      "from": "derive.fixture.heic",
+      "to": "src/modules/images/listeners/__tests__/derive.fixture.heic",
+      "purpose": "HEIC sample photo read by the derive tests, kept beside the test that loads it by directory."
+    },
+    {
+      "from": "derive.test.ts",
+      "to": "src/modules/images/listeners/__tests__/file-derive.listener.test.ts",
+      "purpose": "Tests variant derivation, EXIF and GPS stripping and HEIC decoding."
+    },
+    {
+      "from": "fake-scan.test.ts",
+      "to": "src/contracts/testing/__tests__/fake-scan.testing.test.ts",
+      "purpose": "Tests the scripted scan verdict helper."
+    },
+    {
+      "from": "public-brand-asset.test.ts",
+      "to": "src/modules/images/actions/__tests__/public-brand-asset.action.test.ts",
+      "purpose": "Tests the public brand asset endpoint and bucket copy."
+    },
+    {
+      "from": "reuse.test.ts",
+      "to": "src/modules/files/functions/__tests__/file-reuse.function.test.ts",
+      "purpose": "Tests the reuse fingerprint and window rules."
+    },
+    {
+      "from": "svg-raster.test.ts",
+      "to": "src/modules/images/functions/__tests__/svg-raster.function.test.ts",
+      "purpose": "Tests logo icon rendering."
+    },
+    {
+      "from": "svg-sanitize.test.ts",
+      "to": "src/modules/images/functions/__tests__/svg-sanitize.function.test.ts",
+      "purpose": "Tests the SVG sanitiser against hostile files."
+    },
+    {
+      "from": "upload.test.ts",
+      "to": "src/modules/files/actions/__tests__/upload-content.action.test.ts",
+      "purpose": "Tests upload slot issue and capped body reads."
+    },
+    {
+      "from": "video-upload.test.ts",
+      "to": "src/modules/video/actions/__tests__/video-upload.action.test.ts",
+      "purpose": "Tests the match video upload slot."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure removes the academy's objects (subject erasure.ts stays at the root)."
+    },
+    {
+      "from": "files.test.ts",
+      "to": "src/__tests__/files.test.ts",
+      "purpose": "Tests the upload, scan, download and attach flow across the service."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one academy never reads another's file rows."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations apply."
+    },
+    {
+      "from": "reuse-status.test.ts",
+      "to": "src/__tests__/reuse-status.test.ts",
+      "purpose": "Tests duplicate-upload reuse through the endpoints."
+    },
+    {
+      "from": "safety-uploads.test.ts",
+      "to": "src/__tests__/safety-uploads.test.ts",
+      "purpose": "Tests the storage margin and read-only rules for safety record uploads."
+    },
+    {
+      "from": "scan-region.test.ts",
+      "to": "src/__tests__/scan-region.test.ts",
+      "purpose": "Tests the scan bucket and signing region per Encore environment."
+    },
+    {
+      "from": "scan.test.ts",
+      "to": "src/__tests__/scan.test.ts",
+      "purpose": "Tests every virus-scan state (subject scan.ts stays at the root)."
+    },
+    {
+      "from": "staff-photo-purpose.test.ts",
+      "to": "src/__tests__/staff-photo-purpose.test.ts",
+      "purpose": "Tests the sealed staff official photo slot."
+    },
+    {
+      "from": "svg-upload.test.ts",
+      "to": "src/__tests__/svg-upload.test.ts",
+      "purpose": "Tests the SVG logo upload, derive and publish path end to end."
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/__tests__/wiring.test.ts",
+      "purpose": "Tests the file-uploaded subscription handler, idempotency and isolation."
+    }
+  ],
+  "keep": [
+    "scan.ts",
+    "bucket.ts",
+    "cache.ts",
+    "orm.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "audit-publish.ts",
+    "support-recorder.ts",
+    "heic-decode.d.ts",
+    "migrations/1_files.up.sql",
+    "migrations/2_scan_queue.up.sql",
+    "migrations/3_scan_queue_claim.up.sql",
+    "migrations/4_variants.up.sql",
+    "migrations/5_request_key.up.sql",
+    "migrations/6_export_expiry.up.sql",
+    "migrations/7_voice_duration.up.sql",
+    "migrations/8_file_reuse.up.sql"
+  ],
+  "stubs": []
+}

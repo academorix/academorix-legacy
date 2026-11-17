@@ -1,0 +1,80 @@
+{
+  "service": "platform/webhooks",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "webhooks",
+      "summary": "An academy's outbound webhooks: its endpoints and signing secrets, the public v1 event catalog, fan-out from other services' events into deliveries, the signed delivery worker with retries, the delivery log with replay, and the 30-day log retention.",
+      "pii": [
+        "Endpoint URL, description, selected events",
+        "Signing secret (`whsec_…`)",
+        "Delivery payloads (public ids, amounts, counts)",
+        "Attempt outcome (status code, short error code, duration)"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/webhooks/actions/webhook-endpoints.action.ts",
+      "purpose": "Declares the webhook endpoints of the academy: the event catalog, list, create, update, rotate-secret and send-test for endpoints, and list and replay for the delivery log."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/webhooks/models/webhook-entities.model.ts",
+      "purpose": "Defines the webhook endpoint and webhook delivery entities of this service's database, both tenant-owned with the tenant filter."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/webhooks/events/delivery-requested.event.ts",
+      "purpose": "Declares the internal webhook-delivery-requested topic that queues one delivery to be sent by the worker."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/webhooks/listeners/purge-deliveries.listener.ts",
+      "purpose": "Declares the daily cron job that calls the internal purge endpoint to delete delivery-log rows older than 30 days."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/webhooks/actions/delivery-retention.action.ts",
+      "purpose": "Deletes delivery-log rows older than 30 days in batches through the migration bypass clause and declares the internal endpoint the cron calls."
+    },
+    {
+      "from": "secrets.ts",
+      "to": "src/modules/webhooks/services/secret-keyring.service.ts",
+      "purpose": "Declares the WebhookSecretKeyring secret by name and returns the keyring that seals each endpoint's signing secret, with the development key only for local and test runs."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure on due hard-deletes only the academy's webhook rows, that requested and cancelled change nothing, and that a redelivery is a no-op."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant isolation, fail-closed RLS, permission checks, one-time secret display, delivery attempts and signing, and retention against a database."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that both tables are tenant-owned with RLS enabled and forced and that the schema matches the entities."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "dispatch.ts",
+    "domain.test.ts",
+    "domain.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_webhooks.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ],
+  "stubs": []
+}

@@ -8,6 +8,7 @@
 //   node tools/scripts/move-unit.mjs academy/structure                 dry run from the module map in the service README
 //   node tools/scripts/move-unit.mjs academy/structure --apply         do it (git mv), then verify
 //   node tools/scripts/move-unit.mjs academy/structure --map map.json  a map from a file
+//   ... --rewrite-paths    also rewrite old file paths that appear as strings in code under services/ (reported by default)
 //   ... --rename-weights   also rename the moved tests' keys in services/scripts/test-weights.json (CI shard weights)
 //
 // The map is a ```module-map JSON block in the service README.md: { "reviewed": { "by", "on" }, "moves": [{ "from", "to", "purpose"? }],
@@ -16,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyPlan, planMove, verifyResolves } from "./lib/move-engine.mjs";
+import { applyPlan, applyStringPaths, planMove, verifyResolves } from "./lib/move-engine.mjs";
 import { inspect } from "./unit-inventory.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -107,6 +108,7 @@ function main(argv) {
   const mapFile = argv.includes("--map") ? argv[argv.indexOf("--map") + 1] : undefined;
   const apply = argv.includes("--apply");
   const renameWeights = argv.includes("--rename-weights");
+  const rewritePaths = argv.includes("--rewrite-paths");
   const git = !argv.includes("--no-git");
   const unit = `services/${service}`;
   const unitDir = join(repo, unit);
@@ -126,6 +128,13 @@ function main(argv) {
     console.log(
       `  ${weights.renames.length} test-weights.json keys ${renameWeights ? "will be renamed" : "go stale (add --rename-weights to rename them)"}`,
     );
+  if (plan.stringPaths.length) {
+    console.log(
+      `  ${s.stringPaths} old file paths appear as strings in code under services/ (${rewritePaths ? "will be rewritten" : "add --rewrite-paths to rewrite them"}):`,
+    );
+    for (const f of plan.stringPaths)
+      console.log(`    ${relative(repo, f.file)}: ${f.old} (${f.count})`);
+  }
   for (const u of plan.unresolved)
     console.log(`  warning: ${u.file} already imported a missing file: ${u.spec}`);
   if (plan.blocked.length) {
@@ -153,6 +162,8 @@ function main(argv) {
   const before = wireFacts(inspect({ key: service, dir: unitDir }));
   applyPlan(plan, { repo, git });
   if (renameWeights) applyWeightRenames(weights);
+  if (rewritePaths)
+    applyStringPaths(plan.stringPaths, new Map(plan.moves.map((m) => [m.from, m.to])));
   const finalPath = new Map(plan.moves.map((m) => [m.from, m.to]));
   const touched = [
     ...new Set([

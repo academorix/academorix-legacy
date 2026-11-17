@@ -8,7 +8,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, beforeEach, test } from "node:test";
-import { applyPlan, planMove, relativeSpecifiers, verifyResolves } from "../move-engine.mjs";
+import {
+  applyPlan,
+  applyStringPaths,
+  planMove,
+  relativeSpecifiers,
+  verifyResolves,
+} from "../move-engine.mjs";
 
 const base = mkdtempSync(join(tmpdir(), "move-engine-"));
 after(() => rmSync(base, { recursive: true, force: true }));
@@ -230,4 +236,24 @@ test("a specifier that neither moves nor points at a moved file is left exactly 
   applyPlan(plan, { repo, git: false });
   assert.equal(read("services/care/other/erasure.ts"), before);
   assert.ok(!plan.edits.some((e) => e.file.endsWith("other/erasure.ts")));
+});
+
+test("an old file path that appears as a string under services/ is found, and rewritten on request", () => {
+  put(
+    "services/lib/labels.test.ts",
+    'export const label = "care/demo/api.ts listThings";\nexport const full = "services/care/demo/events.ts";\nexport const other = "care/demo/api.tsx";\nexport const longer = "x/care/demo/api.ts";\n',
+  );
+  const plan = planMove({ repo, unit: D, map: MAP, scan: ["services"] });
+  const found = plan.stringPaths.filter((f) => f.file.endsWith("labels.test.ts"));
+  assert.deepEqual(found.map((f) => [f.old, f.count]).sort(), [
+    ["care/demo/api.ts", 1],
+    ["care/demo/events.ts", 1],
+  ]);
+  applyPlan(plan, { repo, git: false });
+  applyStringPaths(plan.stringPaths, new Map(plan.moves.map((m) => [m.from, m.to])));
+  const text = read("services/lib/labels.test.ts");
+  assert.match(text, /"care\/demo\/src\/modules\/demo\/actions\/demo\.action\.ts listThings"/);
+  assert.match(text, /"services\/care\/demo\/src\/modules\/demo\/events\/demo\.event\.ts"/);
+  assert.match(text, /"care\/demo\/api\.tsx"/); // a longer name is not the same path
+  assert.match(text, /"x\/care\/demo\/api\.ts"/); // part of a longer path
 });

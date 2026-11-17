@@ -203,6 +203,51 @@ const needsHeader = (rel) =>
   CODE.test(rel) && !/\.(test|spec)\.[cm]?[tj]sx?$/.test(rel) && !rel.endsWith(".d.ts");
 
 /**
+ * Old repo-relative paths of moved files that appear as strings in code under services/ (a test that expects `comms/messaging/api.ts`, a label built from a path).
+ * An import cannot tell the script about these; each is an exact token, `services/<domain>/<service>/<path>` or `<domain>/<service>/<path>`, never part of a longer path.
+ * @returns `[{ file, old, next, count }]`, one per file and path.
+ */
+export function findStringPaths({ repo, moves, servicesDir = join(repo, "services") }) {
+  const table = [];
+  for (const [from, { to }] of moves) {
+    const old = posix(relative(servicesDir, from));
+    table.push({ old, next: posix(relative(servicesDir, to)) });
+  }
+  const found = [];
+  for (const file of codeFiles(servicesDir)) {
+    const text = readFileSync(file, "utf8");
+    for (const t of table) {
+      if (!text.includes(t.old)) continue;
+      const re = new RegExp(
+        `(?<![\\w./-])(services/)?${t.old.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w/-]|\\.[\\w])`,
+        "g",
+      );
+      const count = [...text.matchAll(re)].length;
+      if (count) found.push({ file, old: t.old, next: t.next, count });
+    }
+  }
+  return found;
+}
+
+/** Rewrites the string paths found by findStringPaths (in the file's final location if it moved). */
+export function applyStringPaths(found, finalPath = new Map()) {
+  const byFile = new Map();
+  for (const f of found) byFile.set(f.file, [...(byFile.get(f.file) ?? []), f]);
+  for (const [file, list] of byFile) {
+    const target = finalPath.get(file) ?? file;
+    let text = readFileSync(target, "utf8");
+    for (const f of list) {
+      const re = new RegExp(
+        `(?<![\\w./-])(services/)?${f.old.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w/-]|\\.[\\w])`,
+        "g",
+      );
+      text = text.replace(re, (_, prefix) => `${prefix ?? ""}${f.next}`);
+    }
+    writeFileSync(target, text);
+  }
+}
+
+/**
  * Plans a move: which files move, which specifiers change in which files, and what cannot be done.
  * @param opts.repo - repository root; `opts.scan` - folders (relative to the repo) searched for importers; `opts.unit` - folder of the unit being moved.
  */
@@ -265,8 +310,10 @@ export function planMove({
         headerAdds.push({ file: from, rel, purpose });
     }
   }
+  const stringPaths = findStringPaths({ repo, moves });
   return {
     unitDir,
+    stringPaths,
     moves: [...moves].map(([from, v]) => ({ from, to: v.to })),
     edits,
     blocked,
@@ -281,6 +328,7 @@ export function planMove({
       stubsLeft: stubs.size,
       blockedReferences: blocked.length,
       unresolvedInMovedFiles: unresolved.length,
+      stringPaths: stringPaths.reduce((n, f) => n + f.count, 0),
     },
   };
 }

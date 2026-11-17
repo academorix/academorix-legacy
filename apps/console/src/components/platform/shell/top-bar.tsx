@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useNavigationType } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { PHONE_QUERY } from "@/components/dashboard/drawer/drawer-model";
 import { NAV, currentNavItem, groupOf } from "@/components/dashboard/nav";
 import { HelpButton } from "@/components/help/help-panel";
 import { useLabel, useT } from "@/lib/i18n";
@@ -301,6 +302,19 @@ function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
 /** The sticky glass top bar: history, breadcrumb, then the three panel buttons. */
 export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
   const t = useT();
+  // A phone shows the title only (ui.md 5g.3): the sections are in the bottom bar, search, the
+  // panels and the account in its More sheet.
+  const phone = useMediaQuery(PHONE_QUERY);
+  if (phone) {
+    return (
+      <div
+        className={`${GLASS} titlebar-nav flex min-h-14 items-center border-b border-separator ps-2 pe-4 pt-[env(safe-area-inset-top)]`}
+        data-testid="top-bar"
+      >
+        <Trail />
+      </div>
+    );
+  }
   return (
     <div
       className={`${GLASS} titlebar-nav flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 pt-[env(safe-area-inset-top)] sm:gap-1.5 sm:px-4`}

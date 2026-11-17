@@ -43,7 +43,7 @@ const roleLabel = (role: string) => {
 };
 
 const ITEM =
-  "h-9 w-full justify-start gap-2.5 px-2 type-small font-medium focus-visible:outline-2 focus-visible:outline-focus";
+  "h-9 max-sm:h-11 w-full justify-start gap-2.5 px-2 type-small font-medium focus-visible:outline-2 focus-visible:outline-focus";
 
 function Row({
   icon: Icon,
@@ -143,7 +143,10 @@ export default function AccountMenuBody({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div className="flex w-72 flex-col gap-2 p-2" data-testid="account-menu">
+    <div
+      className="flex w-72 flex-col gap-2 p-2 max-sm:w-full max-sm:px-4"
+      data-testid="account-menu"
+    >
       <div className="flex items-center gap-3 px-2 py-1" data-testid="account-identity">
         <StaffAvatar
           avatar={me.user.avatar}

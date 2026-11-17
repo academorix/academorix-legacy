@@ -24595,5 +24595,9 @@
   "console.athletes.list.duePage": "المستحق في هذه الصفحة",
   "console.athletes.list.dueSelected": "المستحق للصفوف المحددة",
   "console.athletes.families.open": "فتح الأسرة",
-  "console.enrollment.registrations.openReview": "فتح الطلب"
+  "console.enrollment.registrations.openReview": "فتح الطلب",
+  "console.shell.bottomBar": "الأقسام",
+  "console.shell.more": "المزيد",
+  "console.shell.morePanels": "البحث واللوحات",
+  "console.shell.moreSearch": "بحث"
 }

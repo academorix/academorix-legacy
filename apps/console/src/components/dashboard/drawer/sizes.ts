@@ -2,6 +2,7 @@ import { physicalSide } from "@academorix/i18n";
 
 import { useI18n } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
+import { PHONE_QUERY } from "./drawer-model";
 
 /**
  * Overlay widths. Pick by content, not by importance:
@@ -35,6 +36,9 @@ export const OVERLAY_WIDTH: Readonly<Record<Exclude<OverlaySize, "full">, number
 export const BOTTOM_SNAP_POINTS: readonly number[] = [0.6, 1];
 
 export const SIDE_PLACEMENT_QUERY = "(min-width: 900px)";
+
+/** A phone (below 640px): the phone shell, every overlay a sheet with three rest points. */
+export const usePhone = (): boolean => useMediaQuery(PHONE_QUERY);
 
 export type OverlayPlacement = "right" | "left" | "bottom";
 

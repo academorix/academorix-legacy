@@ -24595,5 +24595,9 @@
   "console.athletes.list.duePage": "Due on this page",
   "console.athletes.list.dueSelected": "Due, selected",
   "console.athletes.families.open": "Open household",
-  "console.enrollment.registrations.openReview": "Open request"
+  "console.enrollment.registrations.openReview": "Open request",
+  "console.shell.bottomBar": "Sections",
+  "console.shell.more": "More",
+  "console.shell.morePanels": "Search and panels",
+  "console.shell.moreSearch": "Search"
 }

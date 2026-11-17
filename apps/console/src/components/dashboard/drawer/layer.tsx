@@ -35,6 +35,9 @@ export interface OverlayLayer {
   /** Forms report whether they hold unsaved edits. */
   setDirty(dirty: boolean): void;
   isDirty: boolean;
+  /** Whether a form lives in the layer: on a phone it is full height (R1-15). */
+  hasForm: boolean;
+  setHasForm(has: boolean): void;
   /** Live dirty flag (for navigation blockers, which run outside render). */
   isDirtyNow(): boolean;
   /** Run `action` after the discard prompt if dirty, straight away otherwise. */
@@ -89,6 +92,7 @@ export function useLayerController({
 }) {
   const discard = useDiscardSpec();
   const [isDirty, setDirtyState] = useState(false);
+  const [hasForm, setHasForm] = useState(false);
   const dirtyRef = useRef(false);
   /** Set once the layer is leaving (saved or discarded): stale dirty reports are ignored. */
   const released = useRef(false);
@@ -123,6 +127,8 @@ export function useLayerController({
       size,
       placement,
       isDirty,
+      hasForm,
+      setHasForm,
       isDirtyNow: () => dirtyRef.current,
       setDirty,
       guard,
@@ -136,7 +142,7 @@ export function useLayerController({
         closeRef.current();
       },
     }),
-    [id, depth, presentation, size, placement, isDirty, setDirty, guard, release],
+    [id, depth, presentation, size, placement, isDirty, hasForm, setDirty, guard, release],
   );
 
   // E19: the question is asked inside the layer that owns the form (OverlaySheet renders this

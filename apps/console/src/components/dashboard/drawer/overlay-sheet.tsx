@@ -1,3 +1,5 @@
+import { ChevronLeft } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { clsx } from "clsx";
 import {
@@ -13,11 +15,17 @@ import {
 
 import { useT } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
-import { layerSize } from "./drawer-model";
+import { layerSize, phoneRestPoints, replacesSecond } from "./drawer-model";
 import { shouldAskOnEscape } from "./escape-model";
 import { LayerProvider, useLayerController, useOptionalOverlayLayer } from "./layer";
 import { ResizeHandle } from "./resize-handle";
-import { BOTTOM_SNAP_POINTS, OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
+import {
+  BOTTOM_SNAP_POINTS,
+  OVERLAY_WIDTH,
+  useOverlayPlacement,
+  usePhone,
+  type OverlaySize,
+} from "./sizes";
 import { StackedOverlayProvider } from "./stacked-context";
 import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
 import { useDrawerWidth } from "./use-drawer-width";
@@ -117,6 +125,7 @@ export function OverlaySheet({
   const depth = (nested ? parent.depth : 0) + 1;
   const placement = useOverlayPlacement();
   const bottom = placement === "bottom";
+  const phone = usePhone();
   const page = presentation === "page";
   // The third layer opens as a full page; a page is as wide as the window.
   const size = page ? "full" : layerSize(depth, askedSize);
@@ -203,6 +212,12 @@ export function OverlaySheet({
   // A stacked child is open: this layer recedes.
   const [stackedOpen, setStackedOpen] = useState(false);
 
+  // Phones (R1-15): peek, half, full; a form (or a focus sheet) rests only at full. A layer that
+  // replaces the second (the third deep) carries Back.
+  const fullHeight = layer.hasForm || full;
+  const restPoints = phone ? phoneRestPoints(fullHeight) : BOTTOM_SNAP_POINTS;
+  const replacing = phone && bottom && !page && replacesSecond(depth);
+
   const [snap, setSnap] = useState<number | string | null>(1);
   useEffect(() => {
     if (isOpen) setSnap(1);
@@ -258,7 +273,7 @@ export function OverlaySheet({
       placement={placement}
       {...(bottom
         ? {
-            snapPoints: [...BOTTOM_SNAP_POINTS],
+            snapPoints: [...restPoints],
             activeSnapPoint: snap,
             onActiveSnapPointChange: setSnap,
           }
@@ -332,11 +347,28 @@ export function OverlaySheet({
               ) : null}
               {/* The content goes inert behind the in-drawer confirmation (E19). */}
               <div
-                className="flex min-h-0 flex-1 flex-col"
+                className={clsx(
+                  "flex min-h-0 flex-1 flex-col",
+                  // Phones: no sideways scroll, and the home indicator never covers the footer.
+                  bottom && "max-sm:overflow-x-hidden pb-[env(safe-area-inset-bottom)]",
+                )}
                 inert={promptOpen || undefined}
                 onKeyDown={onDialogKeyDown}
               >
                 {bottom ? <Sheet.Handle /> : null}
+                {replacing ? (
+                  <div className="flex shrink-0 items-center px-2 pb-1">
+                    <Button
+                      className="h-11 gap-1 px-2 type-small font-medium"
+                      data-testid="drawer-phone-back"
+                      variant="ghost"
+                      onPress={layer.requestClose}
+                    >
+                      <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+                      {t("console.drawer.back")}
+                    </Button>
+                  </div>
+                ) : null}
                 <CloseBridgeSlot capture={captureClose} />
                 <LayerProvider layer={layer}>
                   <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>

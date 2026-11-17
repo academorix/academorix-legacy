@@ -11,7 +11,8 @@ import { useStackedOverlay } from "./stacked-context";
  * rendered as `Sheet.NestedRoot` so the host recedes. The host keeps its own state — a
  * half-filled parent form is untouched while a stacked "Add guardian" is open.
  * Max depth 3 (route layer + two stacked) with two visible: the third opens as a full page
- * (OverlaySheet applies it); a fourth is refused. Each open layer has an address (`?layer=`,
+ * (OverlaySheet applies it); a fourth is refused. On a phone (R1-15) two are deep at most: the third
+ * replaces the second, full screen, with a Back button (`replacesSecond` in drawer-model). Each open layer has an address (`?layer=`,
  * see stacked-context).
  */
 

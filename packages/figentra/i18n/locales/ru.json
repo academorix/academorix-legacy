@@ -24595,5 +24595,9 @@
   "console.athletes.list.duePage": "К оплате на этой странице",
   "console.athletes.list.dueSelected": "К оплате по выбранным",
   "console.athletes.families.open": "Открыть семью",
-  "console.enrollment.registrations.openReview": "Открыть заявку"
+  "console.enrollment.registrations.openReview": "Открыть заявку",
+  "console.shell.bottomBar": "Разделы",
+  "console.shell.more": "Ещё",
+  "console.shell.morePanels": "Поиск и панели",
+  "console.shell.moreSearch": "Поиск"
 }

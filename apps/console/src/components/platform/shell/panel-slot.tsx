@@ -147,7 +147,7 @@ export function PanelSlot() {
     <section
       ref={section}
       aria-label={openId ? titles[openId] : t("console.shell.panelRegion")}
-      className="flex flex-col outline-none"
+      className="flex min-h-0 flex-1 flex-col outline-none"
       data-testid="panel-slot"
       inert={openId === null}
       tabIndex={-1}

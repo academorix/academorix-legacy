@@ -14,7 +14,7 @@ import { SuspendedGate } from "@/components/dashboard/plan/academy-suspended";
 import { FactorGate } from "@/components/dashboard/security/factor-gate";
 import { rememberRoute } from "@/components/dashboard/settings/last-route";
 import { useConsoleSession } from "@/lib/console-session";
-import { TenantLabels } from "@/lib/i18n";
+import { TenantLabels, useT } from "@/lib/i18n";
 import { useSupportChat } from "@/lib/support-chat";
 
 import { CommandCenter, rememberRecent } from "@/components/platform";
@@ -28,6 +28,10 @@ import { useShortcuts } from "../command-center/use-shortcuts";
 import { ActivityRegistrar } from "../activity";
 import { PageOutletHide, PageOutletProvider, PageOutletSlot } from "./page-outlet";
 import { PanelSlot, PanelSlotProvider, usePanelSlot } from "./panel-slot";
+import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { PHONE_QUERY } from "@/components/dashboard/drawer/drawer-model";
+import { BottomBar } from "./bottom-bar";
+import { PhoneSheet } from "./phone-sheet";
 import { ShellRail } from "./rail";
 import { StripHost } from "./strip-host";
 import { ShellV2Provider } from "../page-info/shell-v2";
@@ -53,6 +57,8 @@ export default function ConsoleShellV2({ children }: { children: ReactNode }) {
 
 function Frame({ children }: { children: ReactNode }) {
   const slot = usePanelSlot();
+  const phone = useMediaQuery(PHONE_QUERY);
+  const t = useT();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const layout = useShellLayoutState();
@@ -109,7 +115,8 @@ function Frame({ children }: { children: ReactNode }) {
             <AssistantRegistrar />
             <AppLayout
               // The panel slot is 400 px (AppLayout's aside defaults to 320).
-              aside={<PanelSlot />}
+              // On a phone the panels are a sheet (below), not AppLayout's side sheet.
+              aside={phone ? undefined : <PanelSlot />}
               asideMobile="sheet"
               asideOpen={slot.openId !== null}
               className="[&_[data-slot=app-layout-aside]]:[--app-layout-aside-width:400px]"
@@ -127,7 +134,9 @@ function Frame({ children }: { children: ReactNode }) {
               sidebar={<ShellRail />}
               toggleShortcut={false}
             >
-              <div className={`flex flex-col ${canvas ? "h-full min-h-0" : "min-h-full"}`}>
+              <div
+                className={`flex flex-col max-sm:pb-[calc(3.5rem+env(safe-area-inset-bottom))] ${canvas ? "h-full min-h-0" : "min-h-full"}`}
+              >
                 <NotifyNavigateBridge />
                 <DesktopMenuSync actions={{ assistant: assistant.toggle }} />
                 {inSettings ? (
@@ -144,7 +153,7 @@ function Frame({ children }: { children: ReactNode }) {
                     className={
                       canvas
                         ? "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-                        : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 lg:px-12`
+                        : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-6 sm:px-8 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-6 lg:px-12`
                     }
                     data-shell-chrome={layout.chrome}
                   >
@@ -161,6 +170,22 @@ function Frame({ children }: { children: ReactNode }) {
               </div>
               {/* The tour, with its one set of controls (Back, Skip, Next), from the first visit. */}
               <WelcomeTour />
+              {/* Phone: the bottom bar, and the panels (Activity, Assistant, Help) as a sheet. */}
+              <BottomBar />
+              {phone ? (
+                <PhoneSheet
+                  bare
+                  ariaLabel={t("console.shell.panelRegion")}
+                  initial={1}
+                  isOpen={slot.openId !== null}
+                  testId="panel-sheet"
+                  onOpenChange={(open) => {
+                    if (!open) slot.close();
+                  }}
+                >
+                  <PanelSlot />
+                </PhoneSheet>
+              ) : null}
               <CommandCenter isOpen={paletteOpen} onOpenChange={setPaletteOpen} />
             </AppLayout>
           </ShellLayoutProvider>

@@ -31,6 +31,7 @@ function unrandom(value: unknown): unknown {
       ? v
           .replace(/fixture-object:\/\/store-\d+/g, "fixture-object://store-N")
           .replace(/sig=[0-9a-f]+/g, "sig=<signature>")
+          .replace(/&n=\d+/g, "&n=<link>")
           .replace(/^ak_[0-9a-f]{4}$/, "ak_<random>")
       : v,
   );

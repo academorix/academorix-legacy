@@ -546,6 +546,7 @@ export * from "./tours-device";
 export * from "./theming";
 export * from "./website";
 export * from "./website-revamp";
+export * from "./website-pictures-search";
 export * from "./ops-website";
 export * from "./site-offers";
 export * from "./site-teams";

@@ -28,8 +28,9 @@ file is built; no scheduling code is touched by it.
    `timeZone`, `closedDays`), following `lib/contracts/community.ts`. Scheduling implements it; facilities (later
    `services/venue`) is the only caller. When Venue moves to `services/venue` after the pilot starts, this file is the
    whole surface to keep stable.
-4. **Check-in counts** (L1) need the same kind of seam on the attendance side: one internal read "athletes checked in per
-   event id" (counts only), added to the same contract file so the venue's "13 of 14 in" has one place to come from.
+4. **Check-in counts** (L1) now come from one internal read on the attendance side, `attendance.checkedInCountsFor`
+   (counts of athletes marked present or late per event id, built 17 Nov). It belongs in the same contract file, so the
+   venue's "13 of 14 in" has one named place to come from.
 
 ## What stays the same
 

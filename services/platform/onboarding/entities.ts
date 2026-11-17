@@ -50,7 +50,5 @@ export const SampleLoadRow = defineEntity({
   },
 });
 
-export const ENTITIES = [JourneyRunRow, SampleLoadRow];
-
 export type JourneyRun = InferEntity<typeof JourneyRunRow>;
 export type SampleLoad = InferEntity<typeof SampleLoadRow>;

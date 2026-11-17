@@ -2,12 +2,12 @@ import { isSampleSize, isStaleJob, type SampleSize, type SampleStatus } from "@a
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
-import { Subscription } from "encore.dev/pubsub";
 import { notifications, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import type { ActionContext } from "../../lib/kit/action";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { SampleLoadRow, type SampleLoad } from "./entities";
@@ -94,10 +94,10 @@ export async function sampleState(a: { tenantID: string }): Promise<SampleStateW
 const describeCounts = (size: string, counts: Record<string, number>) =>
   [`size=${size}`, ...Object.entries(counts).map(([k, n]) => `${k}=${n}`)].join("; ");
 
-export const onboardingSample = api(
-  { expose: true, auth: true, method: "GET", path: "/onboarding/sample" },
-  async (): Promise<SampleStateWire> => guard(async () => sampleState(tenantCaller())),
-);
+/** `GET /onboarding/sample` (generated wrapper): the newest load, or `none`. Every member may read. */
+export async function sampleStateHandler({ em }: ActionContext): Promise<SampleStateWire> {
+  return toWire(await em.findOne(SampleLoadRow, {}, { orderBy: { loadedAt: "desc" } }));
+}
 
 interface LoadRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -185,7 +185,12 @@ export const loadOnboardingSample = api(
     }),
 );
 
-/** The background worker: seed as the member who asked, then record, audit and notify. */
+/**
+ * The background worker: seed as the member who asked, then record, audit and notify. Its
+ * subscription (`onboarding-sample-load`) is generated into subscriptions.ts: the seed takes up
+ * to a few minutes (ackDeadline 10m); a failure is recorded (and cleaned up), never retried
+ * blindly (maxRetries 0), the member loads again. A redelivery finds the load finished and returns.
+ */
 export async function runSampleLoad(msg: SampleLoadRequestedV1): Promise<void> {
   const a = msg.actor;
   const as = { authData: a };
@@ -240,14 +245,6 @@ export async function runSampleLoad(msg: SampleLoadRequestedV1): Promise<void> {
         }),
       );
 }
-
-export const _sampleLoadWorker = new Subscription(sampleLoadRequested, "onboarding-sample-load", {
-  handler: runSampleLoad,
-  // The seed takes up to a few minutes; a failure is recorded (and cleaned up), never retried
-  // blindly — the member loads again. A redelivery finds the load finished and returns.
-  ackDeadline: "10m",
-  retryPolicy: { maxRetries: 0 },
-});
 
 interface RemoveRequest {
   idempotencyKey: Header<"Idempotency-Key">;

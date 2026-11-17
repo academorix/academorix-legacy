@@ -428,6 +428,39 @@
     animation-delay: calc(var(--mo-delay, 0ms) + var(--mo-i, 0) * 60ms);
   }
 
+  /* ── First window: a page's hero (`#hero`) plays its entrances from the first paint ───────────────
+     The server render is the first paint, so a hero entrance cannot wait for the script to hide the
+     hero and replay it (a blink). These rules start the same four entrances (wipe, land, stagger,
+     fan) in CSS alone, with the same keyframes, delays and `backwards` fill as the `[data-in]`
+     rules above, so when the script later marks the hero `data-in` the running animation simply
+     carries on (nothing restarts). They end on the settled state: with no script, or once they
+     have run, the page is the plain page. Under reduced motion this block does not exist. Only
+     transform, translate, rotate and clip-path move; no box changes size. The marker sweep, the
+     scoreboard roll, rises, the runner line and codes are not here: inside a hero the script
+     settles them (motion-client `settleFirstView`). */
+  #hero [data-motion~="wipe"] > .ld-wipe-bars {
+    display: block;
+  }
+  #hero [data-motion~="wipe"] > .ld-wipe-bars > i {
+    animation: ld-mo-wipe var(--motion-sweep) var(--ease-sweep) backwards;
+    animation-delay: calc(var(--mo-delay, 0ms) + var(--n) * 60ms);
+  }
+  #hero [data-motion~="land"] {
+    clip-path: inset(-0.06em -1em -0.08em);
+  }
+  #hero [data-motion~="land"] > * {
+    animation: ld-mo-land var(--motion-sprint) var(--ease-burst) backwards;
+    animation-delay: calc(var(--mo-delay, 0ms) + var(--ld, 0ms));
+  }
+  #hero [data-motion~="stagger"] > * {
+    animation: ld-mo-card var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(var(--mo-delay, 0ms) + var(--mo-i, 0) * 60ms);
+  }
+  #hero [data-motion~="fan"] > * {
+    animation: ld-mo-fan var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(var(--mo-delay, 0ms) + var(--mo-i, 0) * 60ms);
+  }
+
   /* Live moment: loops of 4 to 6 s (--live-dur) on the parts marked data-live-fx, each at its own
      time in the loop (--at). They run only while the script marks the frame data-live (in view, the
      tab visible, one frame at a time); otherwise every part shows its settled, changed state. */

@@ -22,7 +22,7 @@
  * First paint: the server render and a visit with no script show the settled page, and a runtime that
  * starts after hydration must not hide what is already on screen and play it again (a blink). So
  * what is inside the first window when the runtime starts is marked entered at once and its
- * entrance animations land on their end state in the same task (`finishEntrances`, before the next
+ * entrance animations land on their end state in the same task (`settleWhile`, before the next
  * paint); only what is below the fold gets a hidden start state and plays once on arrival.
  *
  * The CSS is styles/land/enter.css. One IntersectionObserver plays, one prepares (900 px ahead),
@@ -106,25 +106,29 @@ function isTick(g: SVGGeometryElement): boolean {
 }
 
 /**
- * Is the element, at this moment, inside the first window (a box with a size that touches the
- * visible area)? Read once at start: what the visitor already sees painted is never hidden and
- * replayed.
+ * Does a box (already read with `getBoundingClientRect`) touch the first window? A box with a size
+ * that has even one pixel in view counts, as a whole: a tall element settles entire, and its parts
+ * below the fold do not animate later. Pure: callers read every rect first, then write.
  */
-export function inFirstView(el: Element): boolean {
-  const r = el.getBoundingClientRect();
+export function rectInFirstView(r: DOMRect): boolean {
   if (r.width === 0 || r.height === 0) return false;
   return r.top < window.innerHeight && r.bottom > 0 && r.left < window.innerWidth && r.right > 0;
 }
 
 /**
- * Land every finite entrance animation under `root` on its end state, before the next paint.
- * Used for what is already on screen when the runtime starts: the page was painted settled, so
- * its entrance must not hide it and play again. A loop (infinite) is left running. Called in the
- * same task that sets `data-in` / `data-ld-in`, so no frame is ever drawn from the start state.
+ * Run `write` (the attribute writes that mark elements entered) and land every finite animation
+ * that those writes created on its end state, before the next paint. The page was painted
+ * settled, so an entrance must not hide it and play again. Only animations that did not exist
+ * before the writes are touched: an animation already running (a hero's first-paint entrance, a
+ * decorative one) is left alone, and a loop (infinite) always is. One style flush before, one
+ * after, for the whole batch.
  */
-export function finishEntrances(root: Element): void {
-  if (typeof root.getAnimations !== "function") return;
-  for (const a of root.getAnimations({ subtree: true })) {
+export function settleWhile(write: () => void): void {
+  if (typeof document.getAnimations !== "function") return write();
+  const before = new Set(document.getAnimations());
+  write();
+  for (const a of document.getAnimations()) {
+    if (before.has(a)) continue;
     if (typeof CSSAnimation !== "undefined" && !(a instanceof CSSAnimation)) continue;
     if (a.effect?.getTiming().iterations === Infinity) continue;
     try {
@@ -554,20 +558,25 @@ export function startEnter(): () => void {
     { rootMargin: "900px 0px 900px 0px" },
   );
 
-  const observe = (el: Element, kind: "frame" | "enter" | "number") => {
-    if (watched.has(el) || el.hasAttribute("data-ld-in")) return;
-    if (booting && inFirstView(el)) {
-      // Already painted settled: mark it entered and land its animations in this same task, so
-      // it never goes visible, hidden, visible again. The runtime sets `data-ld-in` once.
-      if (el.matches(FRAME)) playFrame(el as HTMLElement, true);
-      else if (counts.has(el)) playPageNumber(el, true);
-      el.setAttribute("data-ld-in", "");
-      finishEntrances(el);
-      return;
-    }
+  /** Start watching an element: the one observer plays it once when it comes into view. */
+  const watch = (el: Element, kind: "frame" | "enter" | "number") => {
     watched.add(el);
     if (kind === "frame") ioPrep.observe(el);
     ioPlay.observe(el);
+  };
+  /** Already painted settled: entered at once, no replay (see `settleWhile`). */
+  const enterNow = (el: Element) => {
+    if (el.matches(FRAME)) playFrame(el as HTMLElement, true);
+    else if (counts.has(el)) playPageNumber(el, true);
+    el.setAttribute("data-ld-in", "");
+  };
+  /** The first scan only collects: what is in the first window is decided after, reads first. */
+  const bootQueue: Array<[Element, "frame" | "enter" | "number"]> = [];
+
+  const observe = (el: Element, kind: "frame" | "enter" | "number") => {
+    if (watched.has(el) || el.hasAttribute("data-ld-in")) return;
+    if (booting) bootQueue.push([el, kind]);
+    else watch(el, kind);
   };
 
   /** Is this block a card: its own surface (a shadow, or a hairline and a radius, on a fill)? */
@@ -672,6 +681,12 @@ export function startEnter(): () => void {
     booting = true;
     scanPage();
     booting = false;
+    // reads first (one layout), then every write, then one finish: no recalc per element
+    const inView = bootQueue.map(([el]) => rectInFirstView(el.getBoundingClientRect()));
+    settleWhile(() => {
+      bootQueue.forEach(([el, kind], i) => (inView[i] ? enterNow(el) : watch(el, kind)));
+    });
+    bootQueue.length = 0;
     mo.observe(document.body, { childList: true, subtree: true });
   };
   // a beat after hydration, so the scan never sits in front of the first paint

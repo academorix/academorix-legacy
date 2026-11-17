@@ -36,7 +36,7 @@
  */
 import { useEffect } from "react";
 
-import { finishEntrances, inFirstView, startEnter } from "./enter-client";
+import { rectInFirstView, settleWhile, startEnter } from "./enter-client";
 
 const ENTRANCES = new Set([
   "wipe",
@@ -327,20 +327,39 @@ function start(): () => void {
   }
 
   /* What is in the first window when the runtime starts was already painted in its settled state
-     (server render, no script). Its entrance must not hide it and play: it is marked entered and
-     its animations land on their end state in this same task, before the page is painted again.
-     Everything below the fold keeps the hidden start state and plays once when it comes into view. */
+     (server render). Its entrance must not hide it and play: it is marked entered and the
+     animations that marking creates land on their end state in this same task, before the page is
+     painted again. A page's hero (`#hero`) is marked as a whole: its wipe, lines and rows are
+     already playing from first paint (motion.css, "first window"), and the marking only hands
+     them over. Everything below the fold keeps the hidden start state and plays once on arrival.
+     Reads first (every rect in one layout), then the writes, then one finish. */
   const settleFirstView = () => {
     markHeadings();
     markCodes();
-    for (const el of document.querySelectorAll("[data-motion], [data-otp]")) {
-      if (el.hasAttribute("data-in")) continue;
-      const list = tokens(el);
-      if (!list.some((t) => ENTRANCES.has(t)) || !inFirstView(el)) continue;
-      prepMark(el, list);
-      el.setAttribute("data-in", "");
-      finishEntrances(el);
-    }
+    const entering = [...document.querySelectorAll("[data-motion], [data-otp]")].filter(
+      (el) => !el.hasAttribute("data-in") && tokens(el).some((t) => ENTRANCES.has(t)),
+    );
+    const moments = [...document.querySelectorAll('[data-motion~="moment"]:not([data-played])')];
+    const asked = [...document.querySelectorAll("[data-ld-enter]:not([data-ld-in])")];
+    const hero = (el: Element) => el.closest("#hero") !== null;
+    const enteringIn = entering.map(
+      (el) => hero(el) || rectInFirstView(el.getBoundingClientRect()),
+    );
+    const momentsIn = moments.map((el) => rectInFirstView(el.getBoundingClientRect()));
+    const askedIn = asked.map((el) => rectInFirstView(el.getBoundingClientRect()));
+    settleWhile(() => {
+      entering.forEach((el, i) => {
+        if (!enteringIn[i]) return;
+        prepMark(el, tokens(el));
+        el.setAttribute("data-in", "");
+      });
+      moments.forEach((el, i) => {
+        if (momentsIn[i]) el.setAttribute("data-played", "");
+      });
+      asked.forEach((el, i) => {
+        if (askedIn[i]) el.setAttribute("data-ld-in", "");
+      });
+    });
   };
 
   let queued = 0;

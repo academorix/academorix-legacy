@@ -41,6 +41,7 @@ export {
   useScheduleAppealHearing,
 } from "./appeals";
 export {
+  callDeskPaceMs,
   useCallAcademy,
   useCallDesk,
   useCallLookup,

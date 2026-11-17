@@ -50,6 +50,8 @@ export const STRINGS: Record<string, string> = {
     "البطاقة وApple Pay وGoogle Pay، والمبالغ تصل إلى حساب أكاديميتك مباشرة",
   "The finance overview for all branches this month: billed, collected, overdue, revenue and profit, collected against billed by month. Overdue by age is coming":
     "النظرة المالية لكل الفروع هذا الشهر: المفوتَر والمحصَّل والمتأخر والإيرادات والربح، والمحصَّل مقابل المفوتَر شهراً بشهر. المتأخر حسب العمر قريباً",
+  "The finance overview for all branches this month: billed, collected, overdue, revenue and profit, collected against billed by month.":
+    "النظرة المالية لكل الفروع هذا الشهر: المفوتَر والمحصَّل والمتأخر والإيرادات والربح، والمحصَّل مقابل المفوتَر شهراً بشهر.",
   "Billed, collected and overdue for every branch, from one ledger.":
     "المفوتَر والمحصَّل والمتأخر لكل فرع، من دفتر واحد.",
   "Places filled per branch and per team, against the capacity you set. Spot the full Saturday session and the empty Tuesday one.":
@@ -286,6 +288,8 @@ export const STRINGS: Record<string, string> = {
   "Changes between today, this week and notices": "تتبدّل بين اليوم وهذا الأسبوع والإشعارات",
   "A reception wall screen: sessions on now and next, with today's attendance at 73 percent and a notice that Pitch 2 is closed. Coming":
     "شاشة جدارية في الاستقبال: الحصص الجارية والتالية، وحضور اليوم 73 بالمئة، وإشعار بأن الملعب 2 مغلق. قريباً",
+  "A reception wall screen: sessions on now and next, with today's attendance at 73 percent and a notice that Pitch 2 is closed":
+    "شاشة جدارية في الاستقبال: الحصص الجارية والتالية، وحضور اليوم 73 بالمئة، وإشعار بأن الملعب 2 مغلق.",
   "Sessions, attendance and notices for families waiting in reception.":
     "الحصص والحضور والإشعارات للعائلات التي تنتظر في الاستقبال.",
   "A station only your staff can unlock": "محطة لا يفتحها إلا موظفوك",
@@ -298,6 +302,8 @@ export const STRINGS: Record<string, string> = {
     "خمسة أرقام سرية خاطئة تقفل المحطة أمام ذلك الشخص",
   "A locked check-in station: choose who is working, then enter a six-digit PIN on the number pad, or use a passkey. Coming":
     "محطة تسجيل وصول مقفلة: اختر من يعمل، ثم أدخل رقماً سرياً من ستة أرقام على لوحة الأرقام، أو استخدم مفتاح مرور. قريباً",
+  "A locked check-in station: choose who is working, then enter a six-digit PIN on the number pad, or use a passkey":
+    "محطة تسجيل وصول مقفلة: اختر من يعمل، ثم أدخل رقماً سرياً من ستة أرقام على لوحة الأرقام، أو استخدم مفتاح مرور.",
   "Staff unlock the station with their own PIN or a passkey.":
     "يفتح الموظفون المحطة برقمهم السري أو بمفتاح مرور.",
   "Check in from the touchline": "سجّل الوصول من خط الملعب",
@@ -676,6 +682,8 @@ export const STRINGS: Record<string, string> = {
   "Medals, badges and a trophy shelf": "ميداليات وشارات ورف للكؤوس",
   "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf marked as coming.":
     "سجل تطبيق الرياضي: جائزة وشهادة واختبار ترقية حزام، ورف الكؤوس معلَّم بأنه قادم.",
+  "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.":
+    "سجل تطبيق الرياضي: جائزة وشهادة واختبار ترقية حزام، مع رف الكؤوس.",
   "Your record: an award, a certificate and a grading.": "سجلك: جائزة وشهادة واختبار ترقية.",
   "Most improved, October: it stays on your record": "الأكثر تحسناً في أكتوبر: يبقى في سجلك",
   "Your card is in your pocket": "بطاقتك في جيبك",
@@ -877,6 +885,8 @@ export const STRINGS: Record<string, string> = {
     "يعرض منشئ الفصل التواريخ التي سينشئها: 19 حصة، و4 متخطاة بسبب إجازة منتصف الفصل، وواحدة محجوبة بتأجير ملعب، وتحذيران",
   "Weekly sessions skip the breaks you set. The preview list is coming.":
     "الحصص الأسبوعية تتخطى الإجازات التي تحدّدها. وقائمة المعاينة قادمة.",
+  "Weekly sessions skip the breaks you set, and the preview list names every blocked date.":
+    "الحصص الأسبوعية تتخطى الإجازات التي تحدّدها، وقائمة المعاينة تذكر كل تاريخ محظور.",
   "Bill the families, and soon the school": "فوتِر العائلات، ثم المدرسة قريباً",
   "After-school clubs are paid by families in the app, with VAT on every invoice. Billing curriculum sessions to the school on its own terms is on the way.":
     "تدفع العائلات رسوم أندية ما بعد الدوام في التطبيق، مع ضريبة القيمة المضافة على كل فاتورة. وفوترة حصص المنهج على المدرسة بشروطها في الطريق.",

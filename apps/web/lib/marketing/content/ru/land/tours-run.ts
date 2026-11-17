@@ -6,6 +6,8 @@
 export const STRINGS: Record<string, string> = {
   "Send texts through your own Unifonic or Twilio account. Connecting is free. WhatsApp follows.":
     "Отправляйте СМС через собственный аккаунт Unifonic или Twilio. Подключение бесплатное. WhatsApp появится позже.",
+  "Send texts through your own Unifonic or Twilio account. Connecting is free, and so is your own WhatsApp account.":
+    "Отправляйте СМС через собственный аккаунт Unifonic или Twilio. Подключение бесплатное, как и подключение вашего аккаунта WhatsApp.",
   "Memberships, session packs and pay as you go on one invoice per family, paid from the phone, with the money going to your own Stripe account.":
     "Абонементы, пакеты занятий и оплата за занятие в одном счёте на семью: родитель платит с телефона, а деньги идут на ваш счёт в Stripe.",
   "Fees paid, not chased": "Взносы оплачены, а не выбиты",
@@ -311,6 +313,8 @@ export const STRINGS: Record<string, string> = {
   "Medals and the trophy shelf": "Медали и полка с кубками",
   "Medals and badges collect on a shelf the family keeps. They follow the first release.":
     "Медали и значки собираются на полке, которую хранит семья. Они появятся после первого релиза.",
+  "Medals and badges collect on a shelf the family keeps.":
+    "Медали и значки собираются на полке, которую хранит семья.",
   "The trophy shelf: medals for a coach's award, an orange belt, ten appearances and a full term, and a certificate for the Wallet":
     "Полка с кубками: медали за награду тренера, оранжевый пояс, десять выступлений и полный семестр, и сертификат для Wallet",
   "A card that moves when the child does": "Карточка, которая двигается вместе с ребёнком",
@@ -407,6 +411,8 @@ export const STRINGS: Record<string, string> = {
   "Staff mode, one wave at a time": "Режим сотрудника, волна за волной",
   "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches already have the register and the medical flag; the rest of the working day follows after launch.":
     "Ресепшен, дежурные менеджеры и медики получают инструменты для своей роли в том же приложении, с тем же входом. У тренеров уже есть журнал и медицинская отметка; остальной рабочий день появится после запуска.",
+  "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.":
+    "Ресепшен, дежурные менеджеры и медики получают инструменты для своей роли в том же приложении, с тем же входом. У тренеров есть журнал и медицинская отметка, а остальной рабочий день рядом: чек-листы, график дежурств и проверка запасов.",
   "Coach register with a medical flag": "Журнал тренера с медицинской отметкой",
   "Opening and closing checklists with photo evidence":
     "Чек-листы открытия и закрытия с фотоподтверждением",
@@ -450,6 +456,8 @@ export const STRINGS: Record<string, string> = {
     "Неделя семьи на арабском рядом с тем же экраном на английском",
   "One app for every role, in Arabic, English and Russian. Items marked Coming follow the first release. The Android listing on Google Play follows too.":
     "Одно приложение для каждой роли, на арабском, английском и русском. Пункты с отметкой «Скоро» появятся после первого релиза. Android-версия в Google Play тоже появится позже.",
+  "One app for every role, in Arabic, English and Russian. The Android listing on Google Play follows the first release.":
+    "Одно приложение для каждой роли, на арабском, английском и русском. Android-версия в Google Play появится после первого релиза.",
   "Every child's week in one list": "Неделя каждого ребёнка в одном списке",
   "RSVP and absence report in two taps": "Ответ о посещении и сообщение о пропуске в два касания",
   "Calendar feeds for the whole family": "Календарные ленты для всей семьи",
@@ -458,6 +466,7 @@ export const STRINGS: Record<string, string> = {
   "Private sessions: request, pay, cancel": "Индивидуальные занятия: запрос, оплата, отмена",
   "Push notifications, one tap to the screen": "Пуш-уведомления, одно касание до нужного экрана",
   "Community stories and live, in the 1.1 release": "Истории и прямые эфиры в релизе 1.1",
+  "Community stories and live": "Истории сообщества и прямые эфиры",
   "For coaches and staff": "Для тренеров и сотрудников",
   "Register on the phone": "Журнал на телефоне",
   "Medical flag while you are on duty": "Медицинская отметка, пока вы на смене",
@@ -505,6 +514,8 @@ export const STRINGS: Record<string, string> = {
     "Один ящик для переписок, объявлений и сообщества только для участников. Опекун в копии каждой переписки с ребёнком до 18 лет.",
   "Threads and announcements are live. The community follows launch.":
     "Переписки и объявления уже работают. Сообщество появится после запуска.",
+  "Threads, announcements and the community are live.":
+    "Переписки, объявления и сообщество уже работают.",
   "A staff thread with the guardian copied, a team announcement being read by 31 of 38, and the same inbox on a phone":
     "Переписка сотрудника с опекуном в копии, объявление для команды, которое прочитали 31 из 38, и тот же ящик на телефоне",
   "A staff thread on a phone with the guardian copied, and an announcement read by 31 of 38":
@@ -621,6 +632,7 @@ export const STRINGS: Record<string, string> = {
   "Live streaming control room": "Пульт управления прямыми эфирами",
   "Stories and live on the phone, in version 1.1.0":
     "Истории и прямые эфиры на телефоне, в версии 1.1.0",
+  "Stories and live on the phone": "Истории и прямые эфиры на телефоне",
   "A sample case": "Пример из практики",
   "Saturday's away match, told to every family": "Выездной матч в субботу, сообщённый каждой семье",
   "One pitch change, 38 families, no personal phones":

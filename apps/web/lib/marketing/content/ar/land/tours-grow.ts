@@ -6,6 +6,8 @@
 export const STRINGS: Record<string, string> = {
   "The store front is coming. Connections to Stripe and your own Unifonic or Twilio account work today, free.":
     "واجهة المتجر قادمة. أما الربط مع Stripe وحسابك الخاص في Unifonic أو Twilio فيعمل اليوم، مجاناً.",
+  "The store front lists every app with its price. Connections to Stripe and your own Unifonic or Twilio account are free.":
+    "تعرض واجهة المتجر كل تطبيق بسعره. أما الربط مع Stripe وحسابك الخاص في Unifonic أو Twilio فمجاني.",
   "Stripe, your own Unifonic or Twilio account, calendar, accounting, Footbar link":
     "Stripe وحسابك الخاص في Unifonic أو Twilio والتقويم والمحاسبة وربط Footbar",
   "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic or Twilio account is free.":
@@ -18,6 +20,8 @@ export const STRINGS: Record<string, string> = {
   "See the editor": "شاهد المحرر",
   "Free on every plan, signed “Sites by Academorix” in the footer. The editor and widgets follow launch.":
     "مجاني في كل الخطط، وفي التذييل عبارة «Sites by Academorix». المحرر والأدوات المضمنة تأتي بعد الإطلاق.",
+  "Free on every plan, signed “Sites by Academorix” in the footer.":
+    "مجاني في كل الخطط، وفي التذييل عبارة «Sites by Academorix».",
   "Elite Sports Academy's own website in a browser at elitesports.sites.academorix.com, with the home page's sections open in the editor and a template switch between Classic, Bold and Calm":
     "موقع أكاديمية Elite Sports Academy في المتصفح على elitesports.sites.academorix.com، وأقسام الصفحة الرئيسية مفتوحة في المحرر، مع مفتاح للتبديل بين القوالب Classic وBold وCalm",
   "Elite Sports Academy's website with its sections in the editor and the template switch":
@@ -35,10 +39,13 @@ export const STRINGS: Record<string, string> = {
     "تُنشأ لك صفحات لكل فرع ورياضة ومدرب، بالإنجليزية والعربية والروسية.",
   "The generated timetable page of the academy's website. Coming":
     "صفحة الجدول المُنشأة تلقائياً على موقع الأكاديمية. قريباً",
+  "The generated timetable page of the academy's website":
+    "صفحة الجدول المُنشأة تلقائياً على موقع الأكاديمية.",
   "Looks that carry your colours": "مظاهر تحمل ألوانك",
   "Pick a template and a look. Your crest and colours come from the academy brand, checked for contrast.":
     "اختر قالباً ومظهراً. يأتي شعارك وألوانك من هوية الأكاديمية، مع فحص للتباين.",
   "Three looks for the academy's website. Coming": "ثلاثة مظاهر لموقع الأكاديمية. قريباً",
+  "Three looks for the academy's website": "ثلاثة مظاهر لموقع الأكاديمية.",
   "Edit like a document, publish when ready": "حرّر كأنه مستند، وانشر حين تكون جاهزاً",
   "The editor shows the real page beside its sections. Changes save as a draft and Publish shows what changed first. Put the trial form or the timetable on a site you already have.":
     "يعرض المحرر الصفحة الحقيقية بجانب أقسامها. تُحفظ التغييرات مسودة، وزر النشر يعرض ما تغيّر أولاً. ضع نموذج التجربة أو الجدول على موقع لديك أصلاً.",
@@ -47,16 +54,21 @@ export const STRINGS: Record<string, string> = {
     "الأقسام في جانب، والصفحة الحية في الوسط، والإعدادات في الجانب الآخر. ويحرّر الزملاء معاً.",
   "The website editor with the page's sections, the live page and its settings. Coming":
     "محرر الموقع مع أقسام الصفحة والصفحة الحية وإعداداتها. قريباً",
+  "The website editor with the page's sections, the live page and its settings":
+    "محرر الموقع مع أقسام الصفحة والصفحة الحية وإعداداتها.",
   "Trial requests that land in Enrolment": "طلبات التجربة تصل إلى التسجيل",
   "A parent picks a sport, an age band and a date. Your staff confirm. It never takes a place on its own.":
     "يختار ولي الأمر رياضة وفئة عمرية وموعداً، ويؤكد فريقك. ولا يحجز الطلب مقعداً من تلقاء نفسه.",
   "Booking a free trial on the academy's site, step 2 of 4: three dates for under-10 football at Downtown Sports Park, and No date suits me. Coming":
     "حجز تجربة مجانية على موقع الأكاديمية، الخطوة 2 من 4: ثلاثة مواعيد لكرة القدم تحت 10 سنوات في Downtown Sports Park، وخيار «لا يناسبني أي موعد». قريباً",
+  "Booking a free trial on the academy's site, step 2 of 4: three dates for under-10 football at Downtown Sports Park, and No date suits me":
+    "حجز تجربة مجانية على موقع الأكاديمية، الخطوة 2 من 4: ثلاثة مواعيد لكرة القدم تحت 10 سنوات في Downtown Sports Park، وخيار «لا يناسبني أي موعد».",
   "One line puts it on any site": "سطر واحد يضعه على أي موقع",
   "Add the trial form or timetable to the website you already have, in your colours.":
     "أضف نموذج التجربة أو الجدول إلى موقعك الحالي بألوانك.",
   "The trial widget on the academy's existing website. Coming":
     "أداة التجربة على موقع الأكاديمية الحالي. قريباً",
+  "The trial widget on the academy's existing website": "أداة التجربة على موقع الأكاديمية الحالي.",
   "A look that carries your colours": "مظهر يحمل ألوانك",
   "Pick a template and your crest and colours carry over. Every look has an Arabic, right-to-left version.":
     "اختر قالباً وسينتقل إليه شعارك وألوانك. لكل مظهر نسخة عربية من اليمين إلى اليسار.",
@@ -227,28 +239,41 @@ export const STRINGS: Record<string, string> = {
   "Referrals and rewards": "الإحالات والمكافآت",
   "Families invite a friend and you reward both. The service is built; the screen in the app is coming.":
     "تدعو الأسر صديقاً وتكافئ الاثنين. الخدمة جاهزة، وشاشتها في التطبيق قادمة.",
+  "Families invite a friend and you reward both, from the app.":
+    "تدعو الأسر صديقاً وتكافئ الاثنين، من التطبيق.",
   "Referrals and rewards: families who referred a friend and the rewards given. Coming":
     "الإحالات والمكافآت: الأسر التي أحالت صديقاً والمكافآت الممنوحة. قريباً",
+  "Referrals and rewards: families who referred a friend and the rewards given":
+    "الإحالات والمكافآت: الأسر التي أحالت صديقاً والمكافآت الممنوحة.",
   "On the way": "في الطريق",
   "Social, ads and website numbers, next to your campaigns":
     "أرقام التواصل الاجتماعي والإعلانات والموقع، بجانب حملاتك",
+  "Social, ads and reviews": "التواصل الاجتماعي والإعلانات والتقييمات",
   "Designed and on the way, and not in the product today. Each one is read-only next to your enquiries, so you see what brought a family in.":
     "مصممة وفي الطريق، وليست في المنتج اليوم. كلٌّ منها للقراءة فقط بجانب استفساراتك، فترى ما جلب الأسرة.",
+  "Each one is read-only next to your enquiries, so you see what brought a family in.":
+    "كلٌّ منها للقراءة فقط بجانب استفساراتك، فترى ما جلب الأسرة.",
   "Social posting and numbers": "النشر وأرقام التواصل الاجتماعي",
   "Plan posts and see each channel next to your enquiries.":
     "خطط للمنشورات وشاهد كل قناة بجانب استفساراتك.",
   "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy. Coming":
     "التواصل الاجتماعي: Instagram وFacebook وقنوات أخرى بالمتابعين والوصول والتفاعل للأكاديمية. قريباً",
+  "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy":
+    "التواصل الاجتماعي: Instagram وFacebook وقنوات أخرى بالمتابعين والوصول والتفاعل للأكاديمية.",
   "Website and sign-up analytics": "تحليلات الموقع والتسجيل",
   "Cookieless visit counts, from the first visit to a paid member.":
     "عدّ زيارات بدون ملفات تعريف الارتباط، من الزيارة الأولى حتى العضو الدافع.",
   "Website analytics: visits, trial bookings, registrations and purchases from the academy website. Coming":
     "تحليلات الموقع: الزيارات وحجوزات التجربة والتسجيلات والمشتريات من موقع الأكاديمية. قريباً",
+  "Website analytics: visits, trial bookings, registrations and purchases from the academy website":
+    "تحليلات الموقع: الزيارات وحجوزات التجربة والتسجيلات والمشتريات من موقع الأكاديمية.",
   "The Ads app": "تطبيق الإعلانات",
   "Connect your ad accounts and see cost per registration, with only families who said yes to ads in an audience.":
     "اربط حساباتك الإعلانية وشاهد تكلفة كل تسجيل، مع إدخال الأسر التي وافقت على الإعلانات فقط في أي جمهور.",
   "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform. Coming":
     "تطبيق الإعلانات: الإنفاق وحجوزات التجربة والتسجيلات وتكلفة التسجيل لكل منصة إعلانية. قريباً",
+  "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform":
+    "تطبيق الإعلانات: الإنفاق وحجوزات التجربة والتسجيلات وتكلفة التسجيل لكل منصة إعلانية.",
   "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.":
     "قنوات الإعلان والتواصل الاجتماعي والبحث التي تستخدمها أصلاً. كل ربط يسمّي المزوّد، وتبقى حساباتك ملكك.",
   Instagram: "Instagram",
@@ -388,16 +413,22 @@ export const STRINGS: Record<string, string> = {
     "لوحات للتسجيل والتسويق، واستوديو لبناء لوحتك",
   "Designed and on the way, and not in the product today. Dashboard Studio will let you build a dashboard from the widget kit and share it with a role.":
     "مصممة وفي الطريق، وليست في المنتج اليوم. سيتيح لك استوديو اللوحات بناء لوحة من مجموعة العناصر ومشاركتها مع دور.",
+  "Dashboard Studio lets you build a dashboard from the widget kit and share it with a role.":
+    "يتيح لك استوديو اللوحات بناء لوحة من مجموعة العناصر ومشاركتها مع دور.",
   "Enrolment dashboard": "لوحة التسجيل",
   "Leads, trials, places and the waiting list for whoever runs the front of the funnel.":
     "العملاء المحتملون والتجارب والمقاعد وقائمة الانتظار لمن يدير مقدمة مسار التسجيل.",
   "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list. Coming":
     "لوحة التسجيل: العملاء المحتملون المفتوحون والمسار بحسب المرحلة والتجارب خلال سبعة أيام والمقاعد المشغولة وقائمة الانتظار. قريباً",
+  "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list":
+    "لوحة التسجيل: العملاء المحتملون المفتوحون والمسار بحسب المرحلة والتجارب خلال سبعة أيام والمقاعد المشغولة وقائمة الانتظار.",
   "Marketing dashboard": "لوحة التسويق",
   "New leads, conversion and visits next to your campaign results.":
     "عملاء محتملون جدد والتحويل والزيارات بجانب نتائج حملاتك.",
   "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits. Coming":
     "لوحة التسويق: عملاء محتملون جدد وحجوزات التجربة والتسجيلات من العملاء المحتملين والتحويل وزيارات الموقع والتطبيق. قريباً",
+  "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits":
+    "لوحة التسويق: عملاء محتملون جدد وحجوزات التجربة والتسجيلات من العملاء المحتملين والتحويل وزيارات الموقع والتطبيق.",
   "One set of figures for the owner, finance, coaches and the desk":
     "مجموعة أرقام واحدة للمالك والمالية والمدربين والاستقبال",
   Dashboards: "اللوحات",
@@ -421,6 +452,7 @@ export const STRINGS: Record<string, string> = {
   "English, Arabic and Russian": "الإنجليزية والعربية والروسية",
   "Money per currency, never converted": "المبالغ لكل عملة، ولا تُحوَّل أبداً",
   "Dashboard Studio": "استوديو اللوحات",
+  "Dashboards and budgets": "لوحات المتابعة والميزانيات",
   "Budgets against the ledger": "ميزانيات مقابل دفتر الأستاذ",
   "Where members are, on a dashboard": "أين الأعضاء، على لوحة",
   "The Monday read, before the first coffee": "قراءة الاثنين، قبل القهوة الأولى",
@@ -458,6 +490,8 @@ export const STRINGS: Record<string, string> = {
     "رف Apps بثلاث إضافات والسطور التي تضيفها إلى فاتورة Academorix",
   "The Apps store front in the console: categories, a recommended app and the apps the academy already uses. Coming":
     "واجهة متجر Apps في لوحة التحكم: فئات وتطبيق موصى به والتطبيقات التي تستخدمها الأكاديمية أصلاً. قريباً",
+  "The Apps store front in the console: categories, a recommended app and the apps the academy already uses":
+    "واجهة متجر Apps في لوحة التحكم: فئات وتطبيق موصى به والتطبيقات التي تستخدمها الأكاديمية أصلاً.",
   "How Apps works": "كيف يعمل Apps",
   "Find it, choose the service, approve it": "اعثر عليه، واختر الخدمة، ووافق",
   "Buying software for an academy should not mean a new tool for every need. Apps turns every extra into a switch in one place.":
@@ -592,6 +626,7 @@ export const STRINGS: Record<string, string> = {
     "الأسعار شهرية بالدرهم ما لم يذكر السطر غير ذلك. لا تُفرض ضريبة قيمة مضافة على أسعار Academorix. النطاق الخاص {{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات.",
   "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.":
     "«مشمول» يعني أنه جزء من الخطة. و«قريباً» يعني أنه مصمم ومسعّر، ويُفعَّل في Apps عند صدوره.",
+  "Included means it is part of the plan.": "«مشمول» يعني أنه جزء من الخطة.",
   "Choose the service inside each app": "اختر الخدمة داخل كل تطبيق",
   "An app is the job. The service is who does it. Connecting your own account is free and never metered, and your provider bills you directly for its own service.":
     "التطبيق هو المهمة، والخدمة هي من ينفذها. ربط حسابك الخاص مجاني ولا يُقاس، ويحاسبك مزوّدك مباشرة على خدمته.",
@@ -894,18 +929,26 @@ export const STRINGS: Record<string, string> = {
     "صدّر النظام القديم كجدول وأدخله بالطريقة نفسها. وتتبعه الجلسات والحضور السابقان حتى عشر سنوات للخلف، معلَّمة كمستوردة وبصمت: لا يُبلَّغ أحد، ولا يُحاسَب شيء، ولا تبدأ سلاسل غياب.",
   "Imported history is coming: sessions first, then attendance marks":
     "التاريخ المستورد قادم: الجلسات أولاً ثم علامات الحضور",
+  "Imported history: sessions first, then attendance marks":
+    "التاريخ المستورد: الجلسات أولاً ثم علامات الحضور",
   "A session already imported is skipped, so a retry is safe":
     "الجلسة المستوردة سابقاً تُتخطى، فإعادة المحاولة آمنة",
   "Imports are owner-only and recorded in the audit log":
     "الاستيراد للمالك وحده ويُسجَّل في سجل التدقيق",
   "Imported history: sessions and attendance from before the academy moved, marked Imported, with nobody notified and nothing charged. Coming":
     "التاريخ المستورد: الجلسات والحضور من قبل انتقال الأكاديمية، معلَّمة كمستوردة، بلا إبلاغ أحد ولا محاسبة على شيء. قريباً",
+  "Imported history: sessions and attendance from before the academy moved, marked Imported, with nobody notified and nothing charged":
+    "التاريخ المستورد: الجلسات والحضور من قبل انتقال الأكاديمية، معلَّمة كمستوردة، بلا إبلاغ أحد ولا محاسبة على شيء.",
   "Help along the way": "مساعدة في الطريق",
   "Company, when you want it": "فريقنا، حين تريده",
   "The import, the practice academy and the readiness check are yours from the first day. People help where the plan says so, and guided onboarding is next.":
     "الاستيراد والأكاديمية التجريبية وفحص الجاهزية لك من اليوم الأول. ويساعدك الناس حيث تنص الخطة، والتأهيل الموجّه هو التالي.",
+  "The import, the practice academy and the readiness check are yours from the first day. People help where the plan says so, and guided onboarding is an add-on.":
+    "الاستيراد والأكاديمية التجريبية وفحص الجاهزية لك من اليوم الأول. ويساعدك الناس حيث تنص الخطة، والتأهيل الموجّه إضافة.",
   "We import your data with you and run two trainings. It arrives as an add-on, and Enterprise includes it.":
     "نستورد بياناتك معك ونقدم تدريبين. يأتي كإضافة، وتشمله خطة المؤسسات.",
+  "We import your data with you and run two trainings. It is an add-on, and Enterprise includes it.":
+    "نستورد بياناتك معك ونقدم تدريبين. هو إضافة، وتشمله خطة المؤسسات.",
   "Help centre and the Assistant": "مركز المساعدة والمساعد",
   "Guides for every step in the help centre, and the Assistant in nine fixed places, answering with its sources.":
     "أدلة لكل خطوة في مركز المساعدة، والمساعد في تسعة أماكن ثابتة، يجيب مع ذكر مصادره.",
@@ -930,6 +973,8 @@ export const STRINGS: Record<string, string> = {
   "We use another system, not a spreadsheet.": "نستخدم نظاماً آخر، لا جدولاً.",
   "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance is coming.":
     "صدّره كجدول أو كملف CSV وأدخله بالطريقة نفسها. ويقرأ المساعد أسماء أعمدتك ويصوغ لك الإصلاحات لتؤكدها. والتاريخ المستورد للجلسات والحضور السابقين قادم.",
+  "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance comes in the same way.":
+    "صدّره كجدول أو كملف CSV وأدخله بالطريقة نفسها. ويقرأ المساعد أسماء أعمدتك ويصوغ لك الإصلاحات لتؤكدها. والتاريخ المستورد للجلسات والحضور السابقين يدخل بالطريقة نفسها.",
   "What does set-up cost?": "كم يكلف الإعداد؟",
   "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
     "الاستيراد والأكاديمية التجريبية وفحص الجاهزية في كل الخطط. أما التأهيل الموجّه، حيث نستورد بياناتك معك ونقدم تدريبين، فهو إضافة تُسعَّر مرة واحدة: {{price:addon.guided_onboarding.starter}} في خطة البداية (خفيف (10 ساعات)) و{{price:addon.guided_onboarding.pro}} في الاحترافية والأعمال. وتشمله خطة المؤسسات.",
@@ -1054,6 +1099,9 @@ export const STRINGS: Record<string, string> = {
   "An add-on, priced plainly": "إضافة بسعر واضح",
   "Shop comes after launch as an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
     "يأتي المتجر بعد الإطلاق كإضافة في سوق Apps. لا تُفرض ضريبة قيمة مضافة على أسعار Academorix. وتمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
+  "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
+    "المتجر إضافة في سوق Apps. لا تُفرض ضريبة قيمة مضافة على أسعار Academorix. وتمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
+  "An add-on.": "إضافة.",
   "No extra charge": "بلا تكلفة إضافية",
   "No courier in the first version": "لا توصيل بالمندوب في النسخة الأولى",
   "Families collect at a desk or from the coach at training. Nothing is posted.":

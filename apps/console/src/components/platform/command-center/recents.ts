@@ -1,7 +1,9 @@
 /*
  * ⌘K "Recent" (ui.md 5g.3): the last eight pages and records a person opened, newest first. Kept per
  * user in localStorage and cleared at sign-out (`clearRecents`). A page is a nav item id; a record
- * carries its address and the words it showed, which is why it is cleared and never synced.
+ * is stored as its address and kind only. The words it showed (a person's name, an invoice title)
+ * stay in this tab's memory and are never written to storage (AGENTS.md: no name cached in webview
+ * storage); after a reload a record whose words are gone is left out until it is opened again.
  * "Frequent" (spec 056 §3) is the same idea: command ids and how often each was run.
  */
 
@@ -20,30 +22,53 @@ export interface RecentRecord {
 /** One Recent entry: a page (a nav item id) or a record. Newest first, eight at most. */
 export type RecentItem = { page: string } | { record: RecentRecord };
 
-const isRecord = (x: unknown): x is RecentRecord =>
+/** What storage keeps of a record: never its words. */
+type StoredRecord = Omit<RecentRecord, "label">;
+
+const isStoredRecord = (x: unknown): x is StoredRecord =>
   !!x &&
   typeof x === "object" &&
-  typeof (x as RecentRecord).href === "string" &&
-  (x as RecentRecord).href.startsWith("/") &&
-  !(x as RecentRecord).href.startsWith("//") &&
-  typeof (x as RecentRecord).label === "string" &&
-  typeof (x as RecentRecord).kind === "string";
+  typeof (x as StoredRecord).href === "string" &&
+  (x as StoredRecord).href.startsWith("/") &&
+  !(x as StoredRecord).href.startsWith("//") &&
+  typeof (x as StoredRecord).kind === "string";
+
+/** The words each record showed, for this tab only (key: user and address). */
+const labels = new Map<string, string>();
+const labelKey = (userId: string, href: string) => `${userId}\n${href}`;
 
 const sameItem = (a: RecentItem, b: RecentItem): boolean =>
   "page" in a ? "page" in b && a.page === b.page : "record" in b && a.record.href === b.record.href;
 
-/** Parse stored JSON: strings are pages (the older format), objects are pages or records. */
-export function parseRecents(raw: unknown): RecentItem[] {
+/**
+ * Parse stored JSON: strings are pages (the older format), objects are pages or records. A record
+ * shows only with words from `labelOf` (this tab's memory); without them it is left out. Words an
+ * older version stored are ignored.
+ */
+export function parseRecents(
+  raw: unknown,
+  labelOf: (href: string) => string | undefined = () => undefined,
+): RecentItem[] {
   if (!Array.isArray(raw)) return [];
   const out: RecentItem[] = [];
   for (const x of raw) {
     if (typeof x === "string") out.push({ page: x });
     else if (x && typeof x === "object" && typeof (x as { page?: unknown }).page === "string")
       out.push({ page: (x as { page: string }).page });
-    else if (x && typeof x === "object" && isRecord((x as { record?: unknown }).record))
-      out.push({ record: (x as { record: RecentRecord }).record });
+    else if (x && typeof x === "object" && isStoredRecord((x as { record?: unknown }).record)) {
+      const { href, kind } = (x as { record: StoredRecord }).record;
+      const label = labelOf(href);
+      if (label) out.push({ record: { href, kind, label } });
+    }
   }
   return out.slice(0, MAX);
+}
+
+/** The stored form of a list: records without their words. */
+export function storableRecents(list: readonly RecentItem[]): unknown[] {
+  return list.map((x) =>
+    "page" in x ? { page: x.page } : { record: { href: x.record.href, kind: x.record.kind } },
+  );
 }
 
 /** Move `item` to the front (deduplicated, capped). Returns the new list. */
@@ -68,7 +93,9 @@ export function stillOpenable(
 export function readRecentItems(userId: string | null): RecentItem[] {
   if (!userId) return [];
   try {
-    return parseRecents(JSON.parse(window.localStorage.getItem(keyFor(userId)) ?? "[]"));
+    return parseRecents(JSON.parse(window.localStorage.getItem(keyFor(userId)) ?? "[]"), (href) =>
+      labels.get(labelKey(userId, href)),
+    );
   } catch {
     return [];
   }
@@ -86,10 +113,11 @@ export function pushRecent(list: readonly string[], navId: string): string[] {
 
 function remember(userId: string | null, item: RecentItem): void {
   if (!userId) return;
+  if ("record" in item) labels.set(labelKey(userId, item.record.href), item.record.label);
   try {
     window.localStorage.setItem(
       keyFor(userId),
-      JSON.stringify(pushRecentItem(readRecentItems(userId), item)),
+      JSON.stringify(storableRecents(pushRecentItem(readRecentItems(userId), item))),
     );
   } catch {
     /* storage blocked */
@@ -104,6 +132,7 @@ export const rememberRecentRecord = (userId: string | null, record: RecentRecord
 
 /** Sign-out: nobody after this person sees what they opened. Frequent counts hold ids only and stay. */
 export function clearRecents(): void {
+  labels.clear();
   try {
     const keys: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {

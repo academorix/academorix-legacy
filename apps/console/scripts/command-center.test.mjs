@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   bumpFrequent,
   parseRecents,
+  storableRecents,
   pushRecentItem,
   stillOpenable,
   topFrequent,
@@ -124,6 +125,22 @@ test("Recent reads the older page-id format and drops anything malformed", () =>
     [{ page: "athletes" }, { page: "teams" }],
   );
   assert.deepEqual(parseRecents("nope"), []);
+});
+
+test("Recent never stores a record's words; it shows a record only while this tab knows them", () => {
+  const rec = { href: "/people/athletes/a1", label: "Sam Khan", kind: "athlete" };
+  const stored = storableRecents([{ page: "athletes" }, { record: rec }]);
+  assert.deepEqual(stored, [
+    { page: "athletes" },
+    { record: { href: "/people/athletes/a1", kind: "athlete" } },
+  ]);
+  assert.ok(!JSON.stringify(stored).includes("Sam"));
+  // After a reload (no words in memory) the record is left out; words an older version stored are ignored.
+  assert.deepEqual(parseRecents([...stored, { record: rec }]), [{ page: "athletes" }]);
+  assert.deepEqual(
+    parseRecents(stored, (href) => (href === rec.href ? rec.label : undefined)),
+    [{ page: "athletes" }, { record: rec }],
+  );
 });
 
 test("Recent lists only what the person may still open", () => {

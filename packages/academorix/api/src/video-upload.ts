@@ -73,7 +73,7 @@ export function checkMatchVideo(file: { name: string; type: string; size: number
     throw new VideoUploadRefusal("type", "Choose an MP4 or MOV video");
   if (!(file.size > 0)) throw new VideoUploadRefusal("empty", "This video is empty");
   if (file.size > VIDEO_MAX_UPLOAD_BYTES)
-    throw new VideoUploadRefusal("size", "This video is larger than the 8 GB limit");
+    throw new VideoUploadRefusal("size", "This video is larger than the upload limit");
   return mime;
 }
 

@@ -5,8 +5,10 @@
 // What the Content-Security-Policy allows, source by source (reviewed against what the app loads):
 //   script-src   'self'                       the app's own chunks and `boot.js`; no inline script, no eval
 //   style-src    'self' 'unsafe-inline'       the theme engine and the component libraries write inline styles
-//   img-src      'self' data: blob: <tiles>   `data:` for small SVGs inside the stylesheet, `blob:` for a file
-//                                             preview drawn from fetched bytes, the tile origins for the map's sprite
+//   img-src      'self' data: blob: <tiles> <store>
+//                                             `data:` for small SVGs inside the stylesheet, `blob:` for a file
+//                                             preview drawn from fetched bytes, the tile origins for the map's sprite,
+//                                             the object store for an authority's published crest (a public address)
 //   font-src     'self'                       fonts are files of the app (`assetsInlineLimit` is off for them), never `data:`
 //   connect-src  'self' <tiles> <store>       the proxy; the style, tiles and glyphs of the map; a signed file link
 //   worker-src   'self' blob:                 MapLibre starts its worker from the app's own chunk, `blob:` is its fallback
@@ -53,7 +55,7 @@ export function buildCsp({ tileOrigins, objectStoreOrigin }: CspSources): string
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    `img-src ${["'self'", "data:", "blob:", ...(tiles ? [tiles] : [])].join(" ")}`,
+    `img-src ${["'self'", "data:", "blob:", ...(tiles ? [tiles] : []), ...(objectStoreOrigin ? [objectStoreOrigin] : [])].join(" ")}`,
     "font-src 'self'",
     `connect-src ${connect.join(" ")}`,
     "worker-src 'self' blob:",

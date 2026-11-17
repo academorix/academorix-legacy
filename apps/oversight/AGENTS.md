@@ -73,8 +73,9 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    (`--mark`, `bg-mark`) or its band's status colour, never the Academorix lime. Words on the brand colour use `text-accent-foreground`; a tile on it uses
    `OrgTile tone="brand-reversed"`. "Powered by Academorix Oversight" sits at the foot of
    the rail, the sign-in panel and public pages, never in the band.
-7. **The strip** "Beta preview · sample data" is on every screen while the session's environment is
-   `beta`.
+7. **The strip** (`components/environment-strip.tsx`) says "Beta preview · sample data" on every screen of a demo
+   build, and, in any build, "Preview environment · test data only" where the server's answer names the
+   environment `beta` (a production server never does). A production build has no demo strip.
 8. **Navigation** lives in `src/lib/nav.ts` and follows board CcRail: one unnamed group (Command
    centre, Overview, Academies, Map, Alerts), Work, Insight; a role's own start page (call centre,
    auditor, national view) comes first. A section without a built screen is not listed, nothing is
@@ -83,10 +84,11 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/lib/map-config.ts`. Heat maps come
    from aggregated hexagons in a response, never from points for people. Every map has the same
    controls, alive pins and selected state (rule 15); `/map` is a work surface.
-10. **Nothing loads from another address** except the map's tile host and, for the bytes of a file (a signed
-    URL), the object store's host (the placeholder `OBJECT_STORE_HOST` in `public/_headers`, filled at deploy).
-    `public/_headers` carries the Content-Security-Policy: no inline script (the before-paint script is
-    `public/boot.js`), no other host. A new outside host is added there and in the README, or not used.
+10. **Nothing loads from another address** except the map's tile origins (`MAP_TILE_ORIGINS`) and, for the bytes of a
+    file (a signed URL) and published crests, the object store's origin (`OBJECT_STORE_ORIGIN`). The Worker builds the
+    Content-Security-Policy from those bindings (`worker/headers.ts`; `public/_headers` is the static-only fallback):
+    no inline script (the before-paint script is `public/boot.js`), no other host. A new outside host is a binding
+    and a line in the README's "Production mode", or not used.
 10a. **Files and exports.** A file a person sends is `FileUpload` and the write names it by `fileId`; a file the
     server makes is an export job (`useExportRun`); a stored file opens through a link asked for on the press
     (`useSignedLink` / `OpenFileButton`: new tab, `noopener`, never cached, a new link per press). No screen builds a
@@ -99,6 +101,14 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     handler functions are pure and tested under Node (`worker/worker.test.ts`); the page calls only its own
     origin (`/api`). The build lane wires CI and deploys (`README.md`). A page never holds a session token:
     the cookie is HttpOnly and the three device calls are answered by the Worker without tokens.
+12b. **Demo and production are one flag** (`VITE_OVERSIGHT_MODE`, `src/lib/mode.ts`, README "Production mode"). The demo's
+    own screens (the Demo menu, the invitation-code page, the sample sign-in, the academy's side as a sample owner) are
+    reached only by a dynamic `import()` inside an `isDemo` branch of `app.tsx` or `components/app-shell.tsx`, and the
+    only file that names them otherwise is `scripts/check-no-fixtures.mjs`. A screen reads `isDemo` from `lib/mode.ts`
+    and never keeps a copy of it, and never writes a demo word of its own: a message that reads differently in
+    production is the catalogue key `X` with a second wording `X@production` in both languages
+    (`scripts/mode-catalogue.mjs`), and a demo-only message lives under `oversight.demo.*`. The configuration is read
+    once in `lib/config.ts` (public values only; a key in an address is refused); a screen never reads `import.meta.env`.
 12a. **Two modes of the e2e** (`tests/e2e-auth`): MOCK (a stand-in for identity) and LIVE (the sign-in session's
     instance); a report says which assertion ran where and never claims LIVE for the mock. The hybrid build
     (`VITE_OVERSIGHT_MOCK_SERVICES=oversight`) is for those journeys and development only.

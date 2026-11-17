@@ -74,6 +74,14 @@ function measure() {
     [...html.matchAll(/(?:src|href)="\/assets\/([^"]+\.(?:js|css))"/g)].map((m) => m[1]),
   );
   const m = { files: files.length, initialNames, totalRaw: 0, totalGzip: 0, initialGzip: 0 };
+  // Which build this is (`dist/build.json`, written by the app's vite config): one budget serves both modes, the
+  // production build being the smaller one, and the log says which was measured.
+  try {
+    const info = JSON.parse(readFileSync(join(assets, "..", "build.json"), "utf8"));
+    m.build = `${info.mode ?? "?"} build ${info.id ?? "?"}`;
+  } catch {
+    m.build = "build id unknown";
+  }
   m.largest = { name: "", gzip: 0 };
   for (const name of files) {
     const buf = readFileSync(join(assets, name));
@@ -104,7 +112,9 @@ function main() {
   }
 
   const m = measure();
-  console.log(`oversight bundle: ${m.files} files (${m.initialNames.size} in the first load)`);
+  console.log(
+    `oversight bundle (${m.build}): ${m.files} files (${m.initialNames.size} in the first load)`,
+  );
   console.log(`  initial    gzip ${kib(m.initialGzip)}  (budget ${kib(BUDGET.initialGzip)})`);
   console.log(
     `  total      raw ${kib(m.totalRaw)}  gzip ${kib(m.totalGzip)}  (budget ${kib(BUDGET.totalGzip)})`,

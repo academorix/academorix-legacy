@@ -35,7 +35,7 @@ describe("the content security policy", () => {
     );
     assert.match(
       csp,
-      /img-src 'self' data: blob: https:\/\/tiles\.example\.test https:\/\/glyphs\.example\.test;/,
+      /img-src 'self' data: blob: https:\/\/tiles\.example\.test https:\/\/glyphs\.example\.test https:\/\/files\.objectstore\.example\.test;/,
     );
     assert.ok(!csp.includes("basemaps.cartocdn.com"), "the default list is replaced, not added to");
   });

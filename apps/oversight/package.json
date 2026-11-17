@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "description": "Academorix Oversight: the command centre for sports authorities. Beta demo on sample data (Vite + React Router SPA).",
+  "description": "Academorix Oversight: the command centre for sports authorities. Vite + React Router SPA with a demo build (sample data) and a production build (a real server only).",
   "scripts": {
     "dev": "vite --port 3400 --strictPort",
     "build": "vite build && node scripts/check-no-fixtures.mjs --dist && node ../../ci/scripts/oversight-bundle-budget.mjs",

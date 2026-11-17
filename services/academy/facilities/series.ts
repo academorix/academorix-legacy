@@ -24,6 +24,7 @@ import { commerce } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import type { Caller } from "../../lib/caller";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -51,8 +52,6 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";
 import { getOrm } from "./orm";
-
-type Caller = AuthData & { tenantID: string };
 
 // --- wire -------------------------------------------------------------------------------------
 

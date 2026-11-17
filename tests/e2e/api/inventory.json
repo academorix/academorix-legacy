@@ -95862,7 +95862,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/series.ts:724"
+   "source": "services/academy/facilities/series.ts:723"
   },
   {
    "service": "facilities",
@@ -98037,7 +98037,7 @@
      "leftPaid"
     ]
    },
-   "source": "services/academy/facilities/series.ts:609"
+   "source": "services/academy/facilities/series.ts:608"
   },
   {
    "service": "facilities",
@@ -98461,7 +98461,7 @@
     ],
     "name": "HireSeriesViewWire"
    },
-   "source": "services/academy/facilities/series.ts:519"
+   "source": "services/academy/facilities/series.ts:518"
   },
   {
    "service": "facilities",
@@ -98660,7 +98660,7 @@
     ],
     "name": "HireSeriesPreviewWire"
    },
-   "source": "services/academy/facilities/series.ts:308"
+   "source": "services/academy/facilities/series.ts:307"
   },
   {
    "service": "facilities",
@@ -99047,7 +99047,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/series.ts:268"
+   "source": "services/academy/facilities/series.ts:267"
   },
   {
    "service": "facilities",
@@ -99562,7 +99562,7 @@
     ],
     "name": "HireSeriesViewWire"
    },
-   "source": "services/academy/facilities/series.ts:354"
+   "source": "services/academy/facilities/series.ts:353"
   },
   {
    "service": "facilities",

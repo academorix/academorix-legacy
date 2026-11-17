@@ -12,6 +12,9 @@ ALTER TABLE video_events
   ADD COLUMN edited_by uuid NULL,
   ADD COLUMN edited_at timestamptz NULL;
 
+-- The default only fills the rows that exist; the column then has none (the entity sets it).
+ALTER TABLE video_events ALTER COLUMN source DROP DEFAULT;
+
 ALTER TABLE video_events
   ADD CONSTRAINT video_events_source_check
   CHECK (source IN ('detected', 'coach_corrected', 'coach_added'));

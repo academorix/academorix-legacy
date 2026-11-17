@@ -113,7 +113,11 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   (failed, only when it moved the job out of queued / running). Best effort, never fails the job.
   The copy is kind-only: no child, team, opponent, count or error detail.
 - Tenant and scope come from the session; the coach check is competition's answer
-  (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here.
+  (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here. **Who that is:** the fixture's team
+  coaches, and also the academy's owner and admins, because competition lets them enter the team's result (probed by the
+  check lane, 17 Nov; `retry.test.ts` pins it). Guardians, athletes and another team's coach get `not_found`. The PII rows and
+  the DPIA say "the team's coaches"; owner and admins of the same academy reading or running the analysis is open for the
+  owner's decision (restrict `coachedFixture` to the team's coaches, or add owners and admins to the DPIA wording).
 - **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `4_highlights`; flag
   `video.highlights`, on in staging, off in production until a real runner exists, on top of `video.analysis`; DPIA §14). Rules: cut only after
   `approveMatch`, only while the raw video is kept, only for a coach-confirmed, video-consented

@@ -7,14 +7,14 @@
 /** The most runs a match may have (the server's MAX_ANALYSIS_ATTEMPTS). */
 export const MAX_RUNS = 3;
 
-/** "1 h 02 min", "48 min", "2 h" for a length of footage; null when unknown. */
-export function footageWords(seconds: number | null): string | null {
+/**
+ * A length of footage as whole hours and minutes (at least one minute); null when unknown. The
+ * screen words it in the member's language (console.video.fail.footage.*), never here.
+ */
+export function footageParts(seconds: number | null): { hours: number; minutes: number } | null {
   if (seconds == null || !(seconds > 0)) return null;
-  const minutes = Math.max(1, Math.round(seconds / 60));
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${String(m).padStart(2, "0")} min` : `${h} h`;
+  const total = Math.max(1, Math.round(seconds / 60));
+  return { hours: Math.floor(total / 60), minutes: total % 60 };
 }
 
 export interface FailedChoice {

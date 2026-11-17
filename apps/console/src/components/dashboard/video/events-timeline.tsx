@@ -110,7 +110,7 @@ function PitchPlan({
       <svg
         ref={box}
         aria-label={label}
-        className="h-auto w-full max-w-md cursor-crosshair rounded-lg bg-surface-secondary"
+        className="h-auto w-full max-w-md cursor-crosshair rounded-control bg-surface-secondary"
         role="img"
         viewBox={`0 0 ${L} ${W}`}
         onClick={pick}
@@ -224,7 +224,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
       : null;
 
   const editor = draft ? (
-    <li className="rounded-lg border border-border p-4" key={editing ?? NEW}>
+    <li className="rounded-surface border border-border p-4" key={editing ?? NEW}>
       <p className="font-semibold">
         {t(editing === NEW ? "console.video.events.addTitle" : "console.video.events.correctTitle")}
       </p>
@@ -354,7 +354,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
           <p className="type-small mb-1 text-muted">{t("console.video.events.marksHelp")}</p>
           <div
             aria-label={t("console.video.events.marks")}
-            className="relative h-8 rounded-lg bg-surface-secondary"
+            className="relative h-8 rounded-surface bg-surface-secondary"
             dir="ltr"
             role="group"
           >
@@ -365,7 +365,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
                   kind: kindLabel(e.kind),
                   time: videoClock(e.tMs),
                 })}
-                className={`absolute top-1 h-6 w-1.5 rounded-sm ${e.id === selected ? "bg-accent" : "bg-foreground/50"} ${filter && e.kind !== filter ? "opacity-20" : ""}`}
+                className={`absolute top-1 h-6 w-1.5 rounded-control ${e.id === selected ? "bg-accent" : "bg-foreground/50"} ${filter && e.kind !== filter ? "opacity-20" : ""}`}
                 style={{
                   insetInlineStart: `${Math.min(99, (e.tMs / (view.durationS! * 1000)) * 100)}%`,
                 }}
@@ -409,7 +409,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
       ) : null}
 
       {!view.events.length && editing !== NEW ? (
-        <div className="rounded-lg border border-border p-4">
+        <div className="rounded-surface border border-border p-4">
           <p className="font-semibold">{t("console.video.events.noneTitle")}</p>
           <p className="type-small text-muted">{t("console.video.events.none")}</p>
         </div>
@@ -422,7 +422,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
             ) : (
               <li
                 aria-current={e.id === selected}
-                className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 ${e.id === selected ? "border-accent" : "border-border"}`}
+                className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-surface border px-3 py-2 ${e.id === selected ? "border-accent" : "border-border"}`}
                 key={e.id}
               >
                 <button
@@ -492,7 +492,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
           <ul className="mt-2 flex flex-col gap-1.5">
             {view.removed.map((e) => (
               <li
-                className="flex flex-wrap items-center gap-x-4 rounded-lg border border-border px-3 py-2"
+                className="flex flex-wrap items-center gap-x-4 rounded-surface border border-border px-3 py-2"
                 key={e.id}
               >
                 <span className="w-16 tabular-nums">{videoClock(e.tMs)}</span>

@@ -219,12 +219,10 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                 <ul className="flex flex-col gap-1.5">
                   {marked.map(({ landmark: l, number }) => (
                     <li
-                      className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${landmark === l.key ? "border-accent" : "border-border"}`}
+                      className={`flex items-center gap-3 rounded-surface border px-3 py-2 ${landmark === l.key ? "border-accent" : "border-border"}`}
                       key={l.key}
                     >
-                      <span className="grid size-5 place-items-center rounded-full bg-accent text-[10px] font-semibold tabular-nums text-accent-foreground">
-                        {number}
-                      </span>
+                      <span className="w-5 text-center font-semibold tabular-nums">{number}</span>
                       <button
                         className="text-start font-medium"
                         disabled={!src}
@@ -264,7 +262,7 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                   {free.map((l) => (
                     <li key={l.key}>
                       <button
-                        className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-start ${landmark === l.key ? "border-accent" : "border-border"}`}
+                        className={`flex w-full items-center gap-3 rounded-control border px-3 py-2 text-start ${landmark === l.key ? "border-accent" : "border-border"}`}
                         disabled={!src}
                         type="button"
                         onClick={() => setLandmark(l.key)}

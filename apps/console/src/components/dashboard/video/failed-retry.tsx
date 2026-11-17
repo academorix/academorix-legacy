@@ -21,7 +21,7 @@ import { useT } from "@/lib/i18n";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { formatDate } from "../format";
 import { Panel } from "../ui";
-import { failedChoice, footageWords } from "./failed-retry-model";
+import { failedChoice, footageParts } from "./failed-retry-model";
 
 type Stage = (typeof VIDEO_STAGES)[number];
 
@@ -48,7 +48,7 @@ function Steps({ match: m, running }: { match: VideoMatchView; running: boolean 
                 : t("console.video.fail.step.waiting");
         return (
           <li
-            className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5"
+            className="flex items-center gap-2 rounded-surface border border-border px-3 py-1.5"
             key={s}
           >
             <Icon aria-hidden className="size-4 shrink-0" />
@@ -96,7 +96,14 @@ export function FailedRetryPanel({ match: m }: { match: VideoMatchView }) {
   const remove = useDeleteVideoMatch();
   const [asking, setAsking] = useState(false);
   const choice = failedChoice(m.tries, m.videoState);
-  const hold = footageWords(m.durationS);
+  const parts = footageParts(m.durationS);
+  const hold = parts
+    ? parts.hours && parts.minutes
+      ? t("console.video.fail.footage.hoursMinutes", { h: parts.hours, m: parts.minutes })
+      : parts.hours
+        ? t("console.video.fail.footage.hours", { h: parts.hours })
+        : t("console.video.fail.footage.minutes", { m: parts.minutes })
+    : null;
   const deleteIt = async () => {
     try {
       await remove.mutateAsync({ id: m.id });

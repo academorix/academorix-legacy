@@ -99,7 +99,8 @@ describe("trying a failed analysis again", () => {
 
   it("only the coach of the fixture's team can try again", async () => {
     await fail(matchId);
-    for (const who of [w.otherCoach, w.guardian, w.g3, w.owner])
+    // (The owner can enter results for the team, so competition counts them as its coach.)
+    for (const who of [w.otherCoach, w.guardian, w.g3])
       expect(
         await code(
           video_analysis.retryMatchAnalysis(
@@ -164,6 +165,20 @@ describe("trying a failed analysis again", () => {
       await code(video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchId }, as())),
     ).toBe("not_found");
     await setTenantFlag(w.tenantId, "video.analysis", true);
+  });
+});
+
+describe("who can reach a team's video analysis", () => {
+  it("the academy owner, who can enter the team's result, can read it; guardians and another team's coach cannot", async () => {
+    // Competition's answer decides (`canEnterResult`): the owner counts as the team's coach. If the
+    // owner decides video is for the team's coaches only, this test changes with `coachedFixture`.
+    expect((await video_analysis.videoMatch({ id: matchId }, { authData: w.owner })).id).toBe(
+      matchId,
+    );
+    for (const who of [w.otherCoach, w.guardian, w.g3])
+      expect(await code(video_analysis.videoMatch({ id: matchId }, { authData: who }))).toBe(
+        "not_found",
+      );
   });
 });
 

@@ -50,12 +50,20 @@ tenant-owned table — form definitions are the academy's own content. \`request
       http: { method: "GET", path: "/forms", expose: true, auth: true },
       permission: {
         key: "settings.tenant.view",
-        scope: { from: { file: "./definitions", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/forms/services/forms-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       request: null,
       response: "{ items: FormSummaryWire[]; assignments: FormAssignmentWire[] }",
       typeImports: [{ from: "./wire", names: ["FormAssignmentWire", "FormSummaryWire"] }],
-      handler: { file: "./definitions", export: "listFormsHandler" },
+      handler: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "listFormsHandler",
+      },
     },
     {
       kind: "query",
@@ -64,13 +72,24 @@ tenant-owned table — form definitions are the academy's own content. \`request
       http: { method: "GET", path: "/forms/:key/draft", expose: true, auth: true },
       permission: {
         key: "settings.tenant.view",
-        scope: { from: { file: "./definitions", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/forms/services/forms-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
-      prepare: { file: "./definitions", export: "prepareKey" },
+      prepare: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "prepareKey",
+      },
       request: "{ key: string }",
       response: "FormVersionWire",
       typeImports: [{ from: "./wire", names: ["FormVersionWire"] }],
-      handler: { file: "./definitions", export: "getDraftHandler" },
+      handler: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "getDraftHandler",
+      },
     },
     {
       kind: "action",
@@ -79,15 +98,26 @@ tenant-owned table — form definitions are the academy's own content. \`request
       http: { method: "PUT", path: "/forms/:key/draft", expose: true, auth: true },
       permission: {
         key: "settings.tenant.edit",
-        scope: { from: { file: "./definitions", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/forms/services/forms-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       idempotency: { op: "saveDraft:{req.key}" },
       audit: { action: "form_definition.draft_saved" },
-      prepare: { file: "./definitions", export: "prepareKey" },
+      prepare: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "prepareKey",
+      },
       request: "SaveDraftRequest",
       response: "FormVersionWire",
       typeImports: [{ from: "./wire", names: ["FormVersionWire", "SaveDraftRequest"] }],
-      handler: { file: "./definitions", export: "saveDraftHandler" },
+      handler: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "saveDraftHandler",
+      },
     },
     {
       kind: "action",
@@ -96,15 +126,26 @@ tenant-owned table — form definitions are the academy's own content. \`request
       http: { method: "PUT", path: "/forms/:key/publish", expose: true, auth: true },
       permission: {
         key: "settings.tenant.edit",
-        scope: { from: { file: "./definitions", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/forms/services/forms-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       idempotency: { op: "publish:{req.key}" },
       audit: { action: "form_definition.published" },
-      prepare: { file: "./definitions", export: "prepareKey" },
+      prepare: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "prepareKey",
+      },
       request: "PublishRequest",
       response: "FormVersionWire",
       typeImports: [{ from: "./wire", names: ["FormVersionWire", "PublishRequest"] }],
-      handler: { file: "./definitions", export: "publishFormHandler" },
+      handler: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "publishFormHandler",
+      },
     },
     {
       kind: "query",
@@ -112,11 +153,17 @@ tenant-owned table — form definitions are the academy's own content. \`request
       doc: "What a renderer draws: a published version only, for any member of the academy.",
       http: { method: "GET", path: "/forms/:key", expose: true, auth: true },
       permission: "member",
-      prepare: { file: "./definitions", export: "prepareKey" },
+      prepare: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "prepareKey",
+      },
       request: "GetPublishedRequest",
       response: "FormVersionWire",
       typeImports: [{ from: "./wire", names: ["FormVersionWire", "GetPublishedRequest"] }],
-      handler: { file: "./definitions", export: "getPublishedFormHandler" },
+      handler: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "getPublishedFormHandler",
+      },
     },
     {
       kind: "action",
@@ -125,15 +172,26 @@ tenant-owned table — form definitions are the academy's own content. \`request
       http: { method: "DELETE", path: "/forms/:key/draft", expose: true, auth: true },
       permission: {
         key: "settings.tenant.edit",
-        scope: { from: { file: "./definitions", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/forms/services/forms-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       idempotency: { op: "discardDraft:{req.key}" },
       audit: { action: "form_definition.draft_discarded" },
-      prepare: { file: "./definitions", export: "prepareKey" },
+      prepare: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "prepareKey",
+      },
       request: "PublishRequest",
       response: "{ key: string; version: number }",
       typeImports: [{ from: "./wire", names: ["PublishRequest"] }],
-      handler: { file: "./definitions", export: "discardDraftHandler" },
+      handler: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "discardDraftHandler",
+      },
     },
     {
       kind: "action",
@@ -142,21 +200,32 @@ tenant-owned table — form definitions are the academy's own content. \`request
       http: { method: "PUT", path: "/forms/targets/:target", expose: true, auth: true },
       permission: {
         key: "settings.tenant.edit",
-        scope: { from: { file: "./definitions", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/forms/services/forms-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       idempotency: { op: "assign:{req.target}" },
       audit: { action: "form_definition.assigned" },
-      prepare: { file: "./definitions", export: "prepareAssign" },
+      prepare: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "prepareAssign",
+      },
       request: "AssignRequest",
       response: "{ target: string; formKey: string | null }",
       typeImports: [{ from: "./wire", names: ["AssignRequest"] }],
-      handler: { file: "./definitions", export: "assignFormHandler" },
+      handler: {
+        file: "./src/modules/forms/services/forms-handlers.service",
+        export: "assignFormHandler",
+      },
     },
   ],
   handWritten: {
     endpoints: [
-      { export: "formForTarget", file: "./internal" },
-      { export: "checkSubmission", file: "./internal" },
+      { export: "formForTarget", file: "./src/modules/forms/actions/forms-internal.action" },
+      { export: "checkSubmission", file: "./src/modules/forms/actions/forms-internal.action" },
     ],
   },
 });

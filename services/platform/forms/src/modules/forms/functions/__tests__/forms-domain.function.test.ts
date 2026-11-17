@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkAnswers, fieldCount, nextVersion, prepareDocument } from "./domain";
+import { checkAnswers, fieldCount, nextVersion, prepareDocument } from "../forms-domain.function";
 
 const doc = (target = "people.registration") => ({
   format: 1,

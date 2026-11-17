@@ -1,12 +1,17 @@
+// Academorix file contract:
+// Purpose: Declares the two internal POST endpoints formForTarget and checkSubmission that the target's owner (people) calls with the tenant in the body.
+// Boundary: what forms-internal.action declares and nothing the rest of the forms module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
-import { coded, guard, withCode } from "../../lib/errors";
-import { checkKey, checkTarget, versionWire } from "./definitions";
-import { checkAnswers } from "./domain";
-import { FormAssignmentRow, FormDefinitionRow } from "./entities";
-import { getOrm } from "./orm";
-import type { CheckSubmissionRequest, FormVersionWire } from "./wire";
+import { coded, guard, withCode } from "../../../../../../lib/errors";
+import { checkKey, checkTarget, versionWire } from "../services/forms-handlers.service";
+import { checkAnswers } from "../functions/forms-domain.function";
+import { FormAssignmentRow, FormDefinitionRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import type { CheckSubmissionRequest, FormVersionWire } from "../../../../wire";
 
 /*
  * The two internal endpoints of the forms service, for the target's owner (people for

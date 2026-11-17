@@ -1,6 +1,9 @@
 {
   "service": "platform/forms",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "forms",
@@ -20,19 +23,9 @@
       "purpose": "Pure rules of the service: the submission targets, the form key pattern, document preparation, next-version and field-count helpers, and the answer check against a stored version."
     },
     {
-      "from": "entities.ts",
-      "to": "src/modules/forms/models/forms.model.ts",
-      "purpose": "Defines the MikroORM entities of form_definitions and form_assignments, the ENTITIES list and the inferred row types."
-    },
-    {
       "from": "internal.ts",
       "to": "src/modules/forms/actions/forms-internal.action.ts",
       "purpose": "Declares the two internal POST endpoints formForTarget and checkSubmission that the target's owner (people) calls with the tenant in the body."
-    },
-    {
-      "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts",
-      "purpose": "Declares the wire types and request interfaces of the forms endpoints that the typed client and the console see."
     },
     {
       "from": "domain.test.ts",
@@ -70,7 +63,10 @@
     "migrations/1_forms.up.sql",
     "migrations/2_form_assignments.up.sql",
     "orm.ts",
-    "service.declaration.ts"
+    "service.declaration.ts",
+    "entities.ts",
+    "wire.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": ["entities.ts", "wire.ts"]
 }

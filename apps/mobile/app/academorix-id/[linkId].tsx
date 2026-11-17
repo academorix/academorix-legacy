@@ -16,10 +16,14 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CheckField } from "@/components/ui/check-field";
+import { CodeDisplay } from "@/components/ui/code-field";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Empty } from "@/components/ui/empty";
 import { ListSkeleton, QueryState, usePullRefresh } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
+import { Face } from "@/components/ui/staff-avatar";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -116,115 +120,151 @@ export default function LinkApprovalSheet() {
 
   const busy = decide.isPending || revoke.isPending;
 
+  const [firstName = "", ...restName] = r.athleteName.trim().split(/\s+/);
+
   return (
-    <ScrollView {...refresh} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
-      <View className="gap-1">
-        <Title>{r.requesterTenantName}</Title>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.idLink.wants", { athlete: r.athleteName, id: r.displayId })}
-        </Text>
-        <View className="mt-1 flex-row gap-2">
-          <Pill
-            label={t(PERSON_LINK_STATUS_KEY[r.status])}
-            tone={
-              r.status === "pending" ? "warning" : r.status === "approved" ? "success" : "neutral"
-            }
-          />
-          {r.status === "pending" ? (
-            <Text className="font-body text-xs text-muted">
-              {t("mobile.idLink.answerBy", { date: shortDate(r.expiresAt.slice(0, 10)) })}
+    <View className="flex-1 bg-background">
+      <ToneGlow testID="academorixId.link.glow" height={220} />
+      <ScrollView
+        {...refresh}
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        testID="academorixId.link.screen"
+      >
+        <Rise index={0} className="gap-1">
+          <Title>{r.requesterTenantName}</Title>
+          <View className="mt-1 flex-row items-center gap-3">
+            <Face kind="household" size="sm" firstName={firstName} lastName={restName.join(" ")} />
+            <Text className="min-w-0 flex-1 font-body text-sm text-muted">
+              {t("mobile.idLink.wantsShort", { athlete: r.athleteName })}
             </Text>
-          ) : null}
-        </View>
-      </View>
+          </View>
+          <View className="mt-2">
+            <CodeDisplay
+              testID="academorixId.link.code"
+              code={r.displayId}
+              label={t("mobile.idLink.codeLabel", { name: r.athleteName })}
+            />
+          </View>
+          <View className="mt-1 flex-row gap-2">
+            <Pill
+              label={t(PERSON_LINK_STATUS_KEY[r.status])}
+              tone={
+                r.status === "pending" ? "warning" : r.status === "approved" ? "success" : "neutral"
+              }
+            />
+            {r.status === "pending" ? (
+              <Text className="font-body text-xs text-muted">
+                {t("mobile.idLink.answerBy", { date: shortDate(r.expiresAt.slice(0, 10)) })}
+              </Text>
+            ) : null}
+          </View>
+        </Rise>
 
-      <View className="gap-1 rounded-md bg-surface-secondary p-4">
-        <Text className="font-body-semibold text-xs uppercase tracking-wider text-muted">
-          {t("mobile.idLink.reason")}
-        </Text>
-        <Text className="font-body text-base text-foreground">“{r.purpose}”</Text>
-      </View>
+        <Rise index={1} className="gap-1 rounded-md bg-surface-secondary p-4">
+          <Text className="font-body-semibold text-xs uppercase tracking-wider text-muted">
+            {t("mobile.idLink.reason")}
+          </Text>
+          <Text className="font-body text-base text-foreground">“{r.purpose}”</Text>
+        </Rise>
 
-      <View className="gap-2">
-        <Text className="font-body-semibold text-sm text-foreground">
-          {r.canDecide
-            ? selfDecides
-              ? t("mobile.idLink.maySeeSelf")
-              : t("mobile.idLink.maySee", { name: who })
-            : r.status === "approved"
-              ? t("mobile.idLink.shared")
-              : t("mobile.idLink.askedFor")}
-        </Text>
-        <View className="gap-2" accessibilityRole="list">
-          {r.requestedFields.map((f) => {
-            const on = r.canDecide ? chosen.includes(f) : r.grantedFields.includes(f);
-            return (
-              <CheckField
-                key={f}
-                checked={on}
-                onCheckedChange={() => toggle(f)}
-                accessibilityLabel={t(SHARE_FIELD_KEY[f])}
-                isDisabled={!r.canDecide}
-                className={`rounded-md border px-4 py-3 ${on ? "border-foreground" : "border-border"}`}
+        <Rise index={2} className="gap-2">
+          <Text className="font-body-semibold text-sm text-foreground">
+            {r.canDecide
+              ? selfDecides
+                ? t("mobile.idLink.maySeeSelf")
+                : t("mobile.idLink.maySee", { name: who })
+              : r.status === "approved"
+                ? t("mobile.idLink.shared")
+                : t("mobile.idLink.askedFor")}
+          </Text>
+          <View className="gap-2" accessibilityRole="list">
+            {r.requestedFields.map((f) => {
+              const on = r.canDecide ? chosen.includes(f) : r.grantedFields.includes(f);
+              return (
+                <CheckField
+                  key={f}
+                  checked={on}
+                  onCheckedChange={() => toggle(f)}
+                  accessibilityLabel={t(SHARE_FIELD_KEY[f])}
+                  isDisabled={!r.canDecide}
+                  className={`rounded-md border px-4 py-3 ${on ? "border-foreground" : "border-border"}`}
+                >
+                  <Text className="font-body text-base text-foreground">
+                    {t(SHARE_FIELD_KEY[f])}
+                  </Text>
+                </CheckField>
+              );
+            })}
+            {NEVER_SHARED.map((n) => (
+              <View
+                key={n}
+                accessible
+                accessibilityLabel={t("mobile.idLink.neverSharedA11y", {
+                  item: t(NEVER_SHARED_KEY[n]),
+                })}
+                className="flex-row items-center gap-3 rounded-md border border-dashed border-border px-4 py-3 opacity-70"
               >
-                <Text className="font-body text-base text-foreground">{t(SHARE_FIELD_KEY[f])}</Text>
-              </CheckField>
-            );
-          })}
-          {NEVER_SHARED.map((n) => (
-            <View
-              key={n}
-              accessible
-              accessibilityLabel={t("mobile.idLink.neverSharedA11y", {
-                item: t(NEVER_SHARED_KEY[n]),
-              })}
-              className="flex-row items-center gap-3 rounded-md border border-dashed border-border px-4 py-3 opacity-70"
+                <Icon as={Lock} size={18} color="muted" />
+                <Text className="flex-1 font-body text-base text-muted">
+                  {t(NEVER_SHARED_KEY[n])}
+                </Text>
+                <Text className="font-body-semibold text-xs text-muted">
+                  {t("mobile.idLink.neverShared")}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </Rise>
+
+        <Rise index={3}>
+          <Callout tone="info" title={t("mobile.idLink.control.title")} icon={ShieldCheck}>
+            {t("mobile.idLink.control.body", { academy: r.requesterTenantName })}
+          </Callout>
+        </Rise>
+
+        {r.canDecide ? (
+          <View className="gap-3">
+            <Button
+              testID="academorixId.link.approve"
+              onPress={() => void approve()}
+              isDisabled={busy || chosen.length === 0}
+              accessibilityLabel={t("mobile.idLink.approveA11y", { count: chosen.length })}
             >
-              <Icon as={Lock} size={18} color="muted" />
-              <Text className="flex-1 font-body text-base text-muted">
-                {t(NEVER_SHARED_KEY[n])}
-              </Text>
-              <Text className="font-body-semibold text-xs text-muted">
-                {t("mobile.idLink.neverShared")}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <Callout tone="info" title={t("mobile.idLink.control.title")} icon={ShieldCheck}>
-        {t("mobile.idLink.control.body", { academy: r.requesterTenantName })}
-      </Callout>
-
-      {r.canDecide ? (
-        <View className="gap-3">
+              {decide.isPending ? (
+                <ButtonSpinner />
+              ) : (
+                <Button.Label>{t("mobile.idLink.approve", { count: chosen.length })}</Button.Label>
+              )}
+            </Button>
+            <Button
+              testID="academorixId.link.decline"
+              variant="secondary"
+              onPress={() => void decline()}
+              isDisabled={busy}
+              accessibilityLabel={t("mobile.goals.decline.action")}
+            >
+              <Button.Label>{t("mobile.goals.decline.action")}</Button.Label>
+            </Button>
+            {chosen.length === 0 ? (
+              <Text className="font-body text-xs text-muted">{t("mobile.idLink.tickOne")}</Text>
+            ) : null}
+          </View>
+        ) : r.canRevoke ? (
           <Button
-            onPress={() => void approve()}
-            isDisabled={busy || chosen.length === 0}
-            accessibilityLabel={t("mobile.idLink.approveA11y", { count: chosen.length })}
+            testID="academorixId.link.stop"
+            variant="danger"
+            onPress={confirmRevoke}
+            isDisabled={busy}
+            accessibilityLabel={t("mobile.idLink.stop")}
           >
-            {decide.isPending ? (
+            {revoke.isPending ? (
               <ButtonSpinner />
             ) : (
-              <Button.Label>{t("mobile.idLink.approve", { count: chosen.length })}</Button.Label>
+              <Button.Label>{t("mobile.idLink.stop")}</Button.Label>
             )}
           </Button>
-          <Button variant="secondary" onPress={() => void decline()} isDisabled={busy}>
-            <Button.Label>{t("mobile.goals.decline.action")}</Button.Label>
-          </Button>
-          {chosen.length === 0 ? (
-            <Text className="font-body text-xs text-muted">{t("mobile.idLink.tickOne")}</Text>
-          ) : null}
-        </View>
-      ) : r.canRevoke ? (
-        <Button variant="danger" onPress={confirmRevoke} isDisabled={busy}>
-          {revoke.isPending ? (
-            <ButtonSpinner />
-          ) : (
-            <Button.Label>{t("mobile.idLink.stop")}</Button.Label>
-          )}
-        </Button>
-      ) : null}
-    </ScrollView>
+        ) : null}
+      </ScrollView>
+    </View>
   );
 }

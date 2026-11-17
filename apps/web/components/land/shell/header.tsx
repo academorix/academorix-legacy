@@ -26,6 +26,7 @@ import { isActiveHref } from "../util/nav-utils";
 import { usePagePath } from "../util/page-path";
 import { useSignedInHint } from "../util/signed-in-hint";
 import { useSiteCopy } from "../util/site-copy";
+import { useAfterChange } from "../util/use-after-change";
 import { LanguageMenu } from "./language-menu";
 import { MobileMenu } from "./mobile-menu";
 import { useStageTone } from "./stage-tone";
@@ -98,6 +99,7 @@ const HIDE_AFTER = 96;
  * (above the top, past the end) is not a direction.
  */
 function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
+  const restart = useRef<(() => void) | null>(null);
   useEffect(() => {
     const html = document.documentElement;
     let last = window.scrollY;
@@ -132,17 +134,27 @@ function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
     // a route change starts at the top; focus or a key into the header brings it back
     last = window.scrollY;
     set("show");
+    restart.current = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      delete html.dataset.head;
+      last = window.scrollY;
+      set("show");
+    };
     const onFocus = () => set("show");
     const head = headRef.current;
     window.addEventListener("scroll", onScroll, { passive: true });
     head?.addEventListener("focusin", onFocus);
     return () => {
+      restart.current = null;
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       head?.removeEventListener("focusin", onFocus);
       delete html.dataset.head;
     };
-  }, [headRef, pathname]);
+  }, [headRef]);
+  // a route change starts the read again from the top, as a new page does
+  useAfterChange(pathname, () => restart.current?.());
 }
 
 /** What the header needs of a page's product-bar entry: the lit menu, night, its own action. */

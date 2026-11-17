@@ -33,9 +33,13 @@ holds one value for each; an app adopts those entries only after the Build Box d
 
 ## Amounts, days and patterns
 
-- `parseMinor("12.50", "AED")` → 1250: typed text to integer minor units, strings and integers only
-  (moved from the phone app, which had no test). A lone trailing comma group is a decimal mark:
-  `"1,250"` is 1.250, so AED refuses it and KWD reads 1250.
+- `parseMinor("12.50", "AED")` → 1250: typed text to integer minor units, strings and integers only,
+  digits of any script. A thousands mark is never read as a decimal: repeated marks are thousands
+  (`"1,250,000"` is the same amount as `"1250000"` in every currency); with both `.` and `,` the last
+  is the decimal mark; one `,` with one or two digits after is a decimal mark; `"1,500"` is thousands
+  for a two-decimal currency and refused for BHD, KWD, OMR and JOD (1.5 or 1500?). Anything badly
+  grouped or ambiguous is `null`, never a guess. (Moved from the phone app, which read `"1,500"` BHD
+  as 1.5 and accepted `"1,5,0"`; it had no test.)
 - `sumByCurrency` never adds across currencies; `formatTotals` shows the sums through `formatMoney`.
 - `todayIn(zone)` is the academy's day. `toISOString().slice(0, 10)` is the UTC day and is yesterday
   after 20:00 in the Gulf: use `todayIn`.
@@ -45,7 +49,7 @@ holds one value for each; an app adopts those entries only after the Build Box d
 
 `createSafeStore(backend, { prefix })` never throws: `get(key, { fallback, validate })` answers the
 fallback when nothing is stored, the JSON is broken, the validator refuses or storage throws; `set` and
-`remove` answer `false`. Web: `createWebSafeStore("local" | "session")`. Phone:
+`remove` answer `false`. Web: `createWebSafeStore("local" | "session")`. `clear()` removes every key under the store's prefix (for sign-out; false without a prefix or where the backend cannot list its keys, as the secure store). Phone:
 `createAsyncSafeStore(asyncStorageBackend(AsyncStorage))`. Keep a session token in the secure store, not here.
 
 ## Allowed

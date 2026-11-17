@@ -20,27 +20,81 @@ describe("parseMinor", () => {
     expect(parseMinor("1.234", "AED")).toBeNull();
   });
 
-  it("accepts a comma as the decimal mark and as thousands separators", () => {
+  it("reads one comma as the decimal mark when one or two digits follow", () => {
     expect(parseMinor("12,5", "AED")).toBe(1250);
     expect(parseMinor("12,50", "AED")).toBe(1250);
+    expect(parseMinor("12,5", "BHD")).toBe(12500);
+    expect(parseMinor("0,05", "AED")).toBe(5);
+    expect(parseMinor("5,", "AED")).toBe(500);
+  });
+
+  it("reads repeated marks of one kind as thousands, never as a decimal", () => {
+    expect(parseMinor("1,250,000", "AED")).toBe(125000000);
+    expect(parseMinor("1,250,000", "BHD")).toBe(1250000000);
+    expect(parseMinor("1.250.000", "KWD")).toBe(1250000000);
+    expect(parseMinor("12,345,678", "AED")).toBe(1234567800);
+  });
+
+  it("takes the last of '.' and ',' as the decimal mark when both appear", () => {
     expect(parseMinor("1,250.5", "AED")).toBe(125050);
+    expect(parseMinor("1.250,5", "AED")).toBe(125050);
     expect(parseMinor("1,234,567.89", "AED")).toBe(123456789);
+    expect(parseMinor("1.234.567,89", "AED")).toBe(123456789);
+    expect(parseMinor("1,500.5", "BHD")).toBe(1500500);
+    expect(parseMinor("1,500.125", "KWD")).toBe(1500125);
+  });
+
+  it("reads 'N,ddd' as thousands for two-decimal currencies and refuses it for three-decimal ones", () => {
+    expect(parseMinor("1,250", "AED")).toBe(125000);
+    expect(parseMinor("1,500", "SAR")).toBe(150000);
+    expect(parseMinor("1,500", "BHD")).toBeNull();
+    expect(parseMinor("1,250", "KWD")).toBeNull();
+    expect(parseMinor("1.500", "BHD")).toBe(1500);
+  });
+
+  it("ignores spaces, also no-break ones", () => {
     expect(parseMinor("1 250.5", "AED")).toBe(125050);
-    expect(parseMinor("1 250.5", "AED")).toBe(125050);
+    expect(parseMinor("1\u00a0250,5", "AED")).toBe(125050);
+    expect(parseMinor(" 12.50 ", "AED")).toBe(1250);
+  });
+
+  it("reads Arabic-Indic digits and marks", () => {
+    expect(parseMinor("١٢٫٥٠", "AED")).toBe(1250);
+    expect(parseMinor("١٬٢٥٠٫٥", "AED")).toBe(125050);
+    expect(parseMinor("۱۲٫۵", "AED")).toBe(1250);
   });
 
   it("refuses what is not an amount", () => {
-    for (const bad of ["", " ", ".", "abc", "1.2.3", "-5", "+5", "1e3", "12 AED", "1.234"]) {
-      expect(parseMinor(bad, "AED")).toBeNull();
+    for (const bad of [
+      "",
+      " ",
+      ".",
+      ",",
+      "abc",
+      "1.2.3",
+      "-5",
+      "+5",
+      "1e3",
+      "12 AED",
+      "1.234",
+      "1,5,0",
+      "1,2,3",
+      "1,2345",
+      "1,25,000",
+      "12,3456",
+      "0,500,000",
+      "1,250,000.5.5",
+      "1.2,3.4",
+    ]) {
+      expect(parseMinor(bad, "AED"), bad).toBeNull();
     }
   });
 
-  it("keeps the phone app's reading of a lone trailing comma group (a decimal mark)", () => {
-    // "1,250" is "1.250": three decimals, so AED refuses it and KWD reads it as 1.250.
-    expect(parseMinor("1,250", "AED")).toBeNull();
-    expect(parseMinor("1,250", "KWD")).toBe(1250);
-    // A comma that is not within three digits of the end is a thousands separator, whatever the grouping.
-    expect(parseMinor("1,2345", "AED")).toBe(1234500);
+  it("never reads grouped digits as a different amount than the same digits ungrouped", () => {
+    for (const c of ["AED", "SAR", "USD", "BHD", "KWD", "OMR", "JOD"]) {
+      expect(parseMinor("1,250,000", c)).toBe(parseMinor("1250000", c));
+      expect(parseMinor("12,345,678.5", c)).toBe(parseMinor("12345678.5", c));
+    }
   });
 
   it("never goes through a float: 1.005 and 0.1 + 0.2 shapes stay exact", () => {

@@ -11,6 +11,8 @@ export interface AsyncStorageLike {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<unknown>;
   removeItem(key: string): Promise<unknown>;
+  /** AsyncStorage has it; with it a store can `clear` its prefix. */
+  getAllKeys?(): Promise<readonly string[]>;
 }
 
 export interface SecureStoreLike {
@@ -24,6 +26,7 @@ export function asyncStorageBackend(storage: AsyncStorageLike): AsyncBackend {
     getItem: (key) => storage.getItem(key),
     setItem: async (key, value) => void (await storage.setItem(key, value)),
     removeItem: async (key) => void (await storage.removeItem(key)),
+    ...(storage.getAllKeys ? { keys: async () => [...(await storage.getAllKeys!())] } : {}),
   };
 }
 

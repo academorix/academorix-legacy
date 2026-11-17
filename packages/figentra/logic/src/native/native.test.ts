@@ -11,12 +11,16 @@ describe("native backends", () => {
         getItem: async (k) => map.get(k) ?? null,
         setItem: async (k, v) => map.set(k, v),
         removeItem: async (k) => map.delete(k),
+        getAllKeys: async () => [...map.keys()],
       }),
       { prefix: "m." },
     );
     expect(await store.set("k", [1])).toBe(true);
     expect(map.get("m.k")).toBe("[1]");
     expect(await store.get("k", { fallback: [] })).toEqual([1]);
+    map.set("other", "keep");
+    expect(await store.clear()).toBe(true);
+    expect([...map.keys()]).toEqual(["other"]);
   });
 
   it("wrap SecureStore's differently named methods", async () => {

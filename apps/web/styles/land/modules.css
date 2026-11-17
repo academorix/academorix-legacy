@@ -267,10 +267,16 @@
     margin: 0;
     min-width: 0;
   }
+  /* A tray does not clip: it would cut the shadow of a window or card that stands whole in it (owner W2,
+     "shadows never cut"). The screen inside rounds its own corners to the tray's radius (`--tray-r`) and
+     crops what continues past its box with its own root, so the look is the same. */
   .mod-tray {
-    overflow: hidden;
-    border-radius: var(--radius-lg);
+    --tray-r: var(--radius-lg);
+    border-radius: var(--tray-r);
     box-shadow: inset 0 0 0 1px var(--border);
+  }
+  :is(.mod-tray, .mod-split-s.is-tray) [data-ld-frame] > .axl {
+    border-radius: var(--tray-r);
   }
   .mod-figure figcaption {
     display: flex;
@@ -346,9 +352,10 @@
     order: 2;
     padding-inline: 64px 0;
   }
+  /* runs to the viewport's edge: the page clips the sideways overflow (`.mod-sec`), so this box does not
+     clip, and a card near its foot keeps its shadow */
   .mod-split-s.is-bleed {
     margin-inline-end: calc(var(--ld-gutter) * -1);
-    overflow: hidden;
   }
   /* bare in its column: lifted cards whose own shadows are the frame (no tray, no bleed) */
   .mod-split-s.is-plain {
@@ -377,10 +384,10 @@
     width: 100%;
   }
   .mod-split-s.is-tray {
+    --tray-r: calc(var(--radius-lg) * 1.5);
     justify-self: end;
     width: 100%;
-    overflow: hidden;
-    border-radius: calc(var(--radius-lg) * 1.5);
+    border-radius: var(--tray-r);
     box-shadow: inset 0 0 0 1px var(--separator);
   }
   .mod-pain {

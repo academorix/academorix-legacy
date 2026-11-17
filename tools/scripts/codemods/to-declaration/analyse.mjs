@@ -30,6 +30,7 @@
 import { posix } from "node:path";
 import { readTypeText, unwrap } from "../../lib/gen-service/declaration.mjs";
 import { GLOBAL_TYPES, HTTP_TAGS, OP_PLACEHOLDER } from "../../lib/gen-service/registry.mjs";
+import { optionSensitive } from "./sensitive.mjs";
 
 // ---- the reasons --------------------------------------------------------------------------------
 
@@ -348,7 +349,12 @@ export function analyseFile(ts, { rel, text, absFile, moduleOf, permissionSource
       moduleOf,
       permissionSource: () => permissionSource?.(lineOf(call)) ?? null,
     });
-    endpoints.push({ ...base, ...r, permissionInsideReplay: permissionInsideReplay(ts, call) });
+    endpoints.push({
+      ...base,
+      ...r,
+      permissionInsideReplay: permissionInsideReplay(ts, call),
+      sensitiveOption: optionSensitive(ts, call),
+    });
   }
 
   // an endpoint called as a function elsewhere in its own file cannot lose its `export const`

@@ -28,7 +28,10 @@
 //
 // The dry run prints, per endpoint, `declared` or `hand`, the reason, and whether the permission check
 // would MOVE BEFORE THE REPLAY (today it runs inside `idempotent()`, after a stored answer could be
-// returned; the generated order checks it first: the C-37 fix). It writes nothing.
+// returned; the generated order checks it first: the C-37 fix), and the decision for `meta.sensitive` with its
+// reason ("sensitive: special field <Entity.field>", "sensitive: unknown touch (...)" or "not sensitive"; the
+// rule is in to-declaration/sensitive.mjs: docs/privacy/field-classes.json against the entities the handler
+// reads or writes). It writes nothing.
 //
 // PROOF before --apply writes anything: the converted folder is generated on a virtual copy and must read
 // back clean (gen-service rules G1 to G19), the Encore-visible surface (`gen-service --surface`) must be
@@ -61,6 +64,7 @@ import {
   rewriteSource,
   toServices,
 } from "./to-declaration/rewrite.mjs";
+import { decideSensitive, helperIndex, loadFieldClasses } from "./to-declaration/sensitive.mjs";
 import { deriveServiceLevel } from "./to-declaration/service-level.mjs";
 
 export { REASONS };
@@ -335,6 +339,22 @@ export function convertService({
     existsSync(join(dir, rel)) ? readFileSync(join(dir, rel), "utf8") : undefined;
   const table = risk ?? riskTable(root);
   const factsReader = facts ?? createFactsReader(ts);
+  // meta.sensitive is decided from the field classes (to-declaration/sensitive.mjs), not defaulted
+  const classes = loadFieldClasses(root, id);
+  let helpers = null;
+  const sensitiveOf = (e) => {
+    if (e.sensitive) return e.sensitive;
+    helpers ??= helperIndex(
+      ts,
+      files.filter(isSourceFile).map((name) => ({ name, text: read(name) ?? "" })),
+    );
+    e.sensitive = decideSensitive(ts, e.plan, {
+      classes,
+      helpers,
+      optionSensitive: e.sensitiveOption,
+    });
+    return e.sensitive;
+  };
 
   // ---- service level
   const sl = deriveServiceLevel(ts, { read, files, id });
@@ -395,6 +415,12 @@ export function convertService({
         permission: p ? p.permission : null,
         movesBeforeReplay: Boolean(declared && p?.movesBeforeReplay),
         permissionInsideReplay: Boolean(e.permissionInsideReplay),
+        sensitive: declared ? sensitiveOf(e).sensitive : e.sensitiveOption ? true : null,
+        sensitiveReason: declared
+          ? sensitiveOf(e).reason
+          : e.sensitiveOption
+            ? "sensitive: api() option sensitive: true"
+            : null,
         guards: p?.guards ?? [],
         zones: p
           ? [
@@ -445,7 +471,7 @@ export function convertService({
       };
     const level =
       (p.permission !== "member" && table[p.permission]) || (p.kind === "action" ? "L1" : "L0");
-    model.meta = { risk: level, app: null, sensitive: false };
+    model.meta = { risk: level, app: null, sensitive: sensitiveOf(e).sensitive };
     void key;
     return model;
   };
@@ -791,11 +817,11 @@ export function planText(r) {
   for (const e of r.endpoints) {
     if (e.status === "declared")
       lines.push(
-        `  ${e.name.padEnd(w)}  declared  ${e.kind.padEnd(6)}  ${e.method} ${e.path}  key ${e.key ?? "?"}  permission ${e.permission === "member" ? "member (the rule stays in the handler)" : e.permission}${e.kind === "action" ? `  permission before the replay: ${e.movesBeforeReplay ? "MOVES (checked inside the replay today)" : e.permission === "member" ? "n/a" : "already"}` : ""}${e.zones.length ? `  [${e.zones.join(", ")}]` : ""}${e.guards.length ? `  guard helpers kept in the body: ${e.guards.join(", ")}` : ""}`,
+        `  ${e.name.padEnd(w)}  declared  ${e.kind.padEnd(6)}  ${e.method} ${e.path}  key ${e.key ?? "?"}  permission ${e.permission === "member" ? "member (the rule stays in the handler)" : e.permission}${e.kind === "action" ? `  permission before the replay: ${e.movesBeforeReplay ? "MOVES (checked inside the replay today)" : e.permission === "member" ? "n/a" : "already"}` : ""}${e.zones.length ? `  [${e.zones.join(", ")}]` : ""}${e.guards.length ? `  guard helpers kept in the body: ${e.guards.join(", ")}` : ""}  ${e.sensitiveReason}`,
       );
     else
       lines.push(
-        `  ${e.name.padEnd(w)}  hand      ${e.reason.text}${e.permissionInsideReplay ? "  [its permission is checked inside the replay today]" : ""}`,
+        `  ${e.name.padEnd(w)}  hand      ${e.reason.text}${e.permissionInsideReplay ? "  [its permission is checked inside the replay today]" : ""}${e.sensitiveReason ? `  ${e.sensitiveReason}` : ""}`,
       );
   }
   for (const n of r.notes) lines.push(`  note: ${n}`);
@@ -858,8 +884,8 @@ export function markdown(results) {
   });
   const out = [];
   out.push(
-    "| Service | Status | Declared | Hand | Top reasons | Declared endpoints that keep a require/assert helper | Permission inside the replay today: declared / hand |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| Service | Status | Declared | Hand | Top reasons | Declared endpoints that keep a require/assert helper | Permission inside the replay today: declared / hand | Declared endpoints marked sensitive |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
   );
   for (const { r, reasons } of rows) {
     const inside = (r.endpoints ?? []).filter((e) => e.permissionInsideReplay);
@@ -873,7 +899,9 @@ export function markdown(results) {
           .slice(0, 3)
           .map(([id, n]) => `${id} (${n})`)
           .join(", ") || "none"
-      } | ${guarded} | ${dec} / ${inside.length - dec} |`,
+      } | ${guarded} | ${dec} / ${inside.length - dec} | ${
+        (r.endpoints ?? []).filter((e) => e.status === "declared" && e.sensitive).length
+      } |`,
     );
   }
   return `${out.join("\n")}\n`;

@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -457,6 +458,187 @@ describe("what keeps an endpoint, or the whole service, by hand", () => {
   });
 });
 
+describe("meta.sensitive is decided from the field classes", () => {
+  // docs/privacy/field-classes.json is written into a scratch copy: TrinketRow holds a special field,
+  // DrawerRow none. drawers.ts adds endpoints that touch a drawer only, touch a trinket through a helper,
+  // and touch something the codemod cannot name.
+  const FIELD_CLASSES = {
+    version: 1,
+    services: {
+      [ID]: {
+        entities: {
+          TrinketRow: { fields: { id: "internal", name: "internal", notes: "special" } },
+          DrawerRow: { fields: { id: "internal" } },
+        },
+      },
+    },
+  };
+  const DRAWERS = `import { withTenant } from "@academorix/db";
+import { api } from "encore.dev/api";
+
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { DrawerRow, TrinketRow } from "./entities";
+import { getOrm } from "./orm";
+import { dynamicLookup } from "../../lib/elsewhere";
+
+const trinketCount = async (em: { count: (e: unknown, w: unknown) => Promise<number> }) =>
+  em.count(TrinketRow, {});
+
+/** Every drawer. */
+export const listDrawers = api(
+  { expose: true, auth: true, method: "GET", path: "/drawers" },
+  async (): Promise<{ items: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.view", null);
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(DrawerRow, {});
+        return { items: rows.map((r) => (r as unknown as { id: string }).id) };
+      });
+    }),
+);
+
+/** How many trinkets: the trinket is only named in a helper. */
+export const countViaHelper = api(
+  { expose: true, auth: true, method: "GET", path: "/drawers/count" },
+  async (): Promise<{ items: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.view", null);
+      return withTenant(await getOrm(), a, async (em) => {
+        const n = await trinketCount(em as never);
+        return { items: [String(n)] };
+      });
+    }),
+);
+
+/** The entity is a value the codemod cannot name. */
+export const drawerOfKind = api(
+  { expose: true, auth: true, method: "GET", path: "/drawers/kind" },
+  async (): Promise<{ items: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.view", null);
+      return withTenant(await getOrm(), a, async (em) => {
+        const which = DrawerRow as unknown;
+        const rows = await em.find(which as never, {});
+        return { items: rows.map(() => "x") };
+      });
+    }),
+);
+
+/** The transaction goes to a function of another package. */
+export const drawerElsewhere = api(
+  { expose: true, auth: true, method: "GET", path: "/drawers/elsewhere" },
+  async (): Promise<{ items: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.view", null);
+      return withTenant(await getOrm(), a, async (em) => {
+        await em.find(DrawerRow, {});
+        await dynamicLookup(em);
+        return { items: [] };
+      });
+    }),
+);
+
+/** The api() options say sensitive. */
+export const drawerSecret = api(
+  { expose: true, auth: true, method: "GET", path: "/drawers/secret", sensitive: true } as never,
+  async (): Promise<{ items: string[] }> => ({ items: [] }),
+);
+`;
+  const prepare = (withClasses = true) => {
+    const root = copy();
+    if (withClasses) {
+      mkdirSync(join(root, "docs/privacy"), { recursive: true });
+      writeFileSync(join(root, "docs/privacy/field-classes.json"), JSON.stringify(FIELD_CLASSES));
+    }
+    writeFileSync(join(svc(root), "drawers.ts"), DRAWERS);
+    return root;
+  };
+
+  test("an endpoint that touches an entity with a special field is sensitive, and says which field", () => {
+    const e = byName(convertService({ root: prepare(), id: ID, ts }));
+    for (const n of ["listTrinkets", "getTrinket", "createTrinket", "archiveTrinket"]) {
+      assert.equal(e[n].status, "declared", n);
+      assert.equal(e[n].sensitive, true, n);
+      assert.equal(e[n].sensitiveReason, "sensitive: special field TrinketRow.notes", n);
+    }
+  });
+
+  test("an endpoint that touches only entities without a special field is not sensitive", () => {
+    const e = byName(convertService({ root: prepare(), id: ID, ts }));
+    assert.equal(e.listDrawers.status, "declared");
+    assert.equal(e.listDrawers.sensitive, false);
+    assert.equal(e.listDrawers.sensitiveReason, "not sensitive");
+  });
+
+  test("an entity named only in a helper the handler calls still counts", () => {
+    const e = byName(convertService({ root: prepare(), id: ID, ts }));
+    assert.equal(e.countViaHelper.sensitive, true);
+    assert.equal(e.countViaHelper.sensitiveReason, "sensitive: special field TrinketRow.notes");
+  });
+
+  test("an endpoint whose touch the codemod cannot read is sensitive (unsure means true)", () => {
+    const e = byName(convertService({ root: prepare(), id: ID, ts }));
+    assert.equal(e.drawerOfKind.sensitive, true);
+    assert.match(e.drawerOfKind.sensitiveReason, /^sensitive: unknown touch \(.*names no entity/);
+    assert.equal(e.drawerElsewhere.sensitive, true);
+    assert.match(e.drawerElsewhere.sensitiveReason, /dynamicLookup\(\) gets the transaction/);
+  });
+
+  test("an api() option `sensitive: true` is still refused, and the plan says it is sensitive", () => {
+    const e = byName(convertService({ root: prepare(), id: ID, ts }));
+    assert.equal(e.drawerSecret.status, "hand");
+    assert.equal(e.drawerSecret.reason.id, "http-option");
+    assert.equal(e.drawerSecret.sensitive, true);
+    assert.equal(e.drawerSecret.sensitiveReason, "sensitive: api() option sensitive: true");
+  });
+
+  test("a service with no special field (or no field-classes file) marks nothing sensitive", () => {
+    const e = byName(convertService({ root: prepare(false), id: ID, ts }));
+    for (const n of ["listTrinkets", "listDrawers", "drawerOfKind", "countViaHelper"]) {
+      assert.equal(e[n].sensitive, false, n);
+      assert.equal(e[n].sensitiveReason, "not sensitive", n);
+    }
+    const root = prepare();
+    const noSpecial = JSON.parse(JSON.stringify(FIELD_CLASSES));
+    noSpecial.services[ID].entities.TrinketRow.fields.notes = "personal";
+    writeFileSync(join(root, "docs/privacy/field-classes.json"), JSON.stringify(noSpecial));
+    const r = byName(convertService({ root, id: ID, ts }));
+    assert.equal(r.listTrinkets.sensitive, false);
+  });
+
+  test("the plan text prints the decision and its reason per endpoint", () => {
+    const text = planText(convertService({ root: prepare(), id: ID, ts }));
+    assert.match(text, /listTrinkets +declared .*sensitive: special field TrinketRow\.notes/);
+    assert.match(text, /listDrawers +declared .*  not sensitive/);
+    assert.match(text, /drawerOfKind +declared .*sensitive: unknown touch/);
+    assert.match(text, /drawerSecret +hand .*sensitive: api\(\) option sensitive: true/);
+  });
+
+  test("--apply writes the decided value into meta, and the folder still passes the generator", () => {
+    const root = prepare();
+    const r = convertService({ root, id: ID, ts, write: true });
+    assert.equal(r.status, "applied", r.blockers.join("\n"));
+    const dir = svc(root);
+    assert.match(read(join(dir, "queries/list-trinkets.query.ts")), /sensitive: true/);
+    assert.match(read(join(dir, "queries/list-drawers.query.ts")), /sensitive: false/);
+    const g = generate({ root, id: ID, ts, legacy: false });
+    assert.deepEqual(g.findings, []);
+    assert.deepEqual(checkFolder({ root, id: ID, generated: g }), []);
+  });
+
+  test("--markdown counts the declared endpoints marked sensitive", () => {
+    const md = markdown([convertService({ root: prepare(), id: ID, ts })]);
+    assert.match(md, /\| platform\/trinkets \| ready \|.* \| \d+ \|\n$/);
+    const n = Number(md.trim().split("\n").pop().split("|").at(-2));
+    assert.ok(n >= 6, `sensitive count ${n}`);
+  });
+});
+
 describe("the command line", () => {
   const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
 
@@ -495,7 +677,7 @@ describe("the command line", () => {
     const r = convertService({ root, id: ID, ts });
     const md = markdown([r]);
     assert.match(md, /\| platform\/trinkets \| ready \| 8 \| 6 \|/);
-    assert.match(md, /\| 1 \/ 0 \|\n$/);
+    assert.match(md, /\| 1 \/ 0 \| 0 \|\n$/);
   });
 });
 

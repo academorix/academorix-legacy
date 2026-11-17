@@ -53,15 +53,13 @@ export function DayScene({
   }, []);
 
   // The first step is marked as soon as the scene is seen; the rail then moves on by itself.
-  useEffect(() => {
-    if (seen && active < 0) setActive(0);
-  }, [seen, active]);
+  if (seen && active < 0) setActive(0);
 
   const running = auto && seen && !hidden && !reduced && steps.length > 1 && active >= 0;
   useEffect(() => {
     if (!running) return;
     const t = window.setTimeout(() => {
-      setActive((i) => (i + 1) % steps.length);
+      setActive((active + 1) % steps.length);
       setLap((n) => n + 1);
     }, HOLD_MS);
     return () => window.clearTimeout(t);

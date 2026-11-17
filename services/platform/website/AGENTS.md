@@ -42,7 +42,7 @@ The owner signs in to Ops only. Rules the design rests on:
   trail (`support.recordOperatorAction`): ids, states, field names, version numbers. Never wording,
   amounts or notes. A trail failure is logged, never thrown.
 - Public endpoints: `limit.ts` / `limit-rule.ts` (per visitor, 429 with `Retry-After`; the two POST beacons are
-  tighter and only count: fixed path/kind/locale shapes, at most 300 paths per kind and day (the rest count under `/other`, tested in `content.test.ts`), rows purged
+  tighter and only count: fixed path/kind/locale shapes, at most 300 path+locale rows per kind and day (the rest count under `/other`, tested in `content.test.ts`), rows purged
   after 90 days by the cron `website-content-counts-retention`). Both need the landing's edge proof
   (`x-academorix-edge-proof` = `EdgeWorkerSharedSecret`, `BEACON_NEEDS_EDGE_PROOF` on in `limit-rule.ts`); without it
   they answer `website_not_found` and count nothing.

@@ -1095,7 +1095,7 @@ describe("website content bridge", () => {
       expect(JSON.stringify(r)).not.toMatch(/\b(usr|per|ath|tnt)_[0-9a-z]{20,}\b/);
     });
 
-    it("a day holds at most 300 reported paths per kind: a new path past that counts under /other", async () => {
+    it("a day holds at most 300 path+locale rows per kind: a new row past that counts under /other", async () => {
       const kind = "fallback_settings";
       const reset = async () =>
         withGlobal(await getOrm(), (em) =>
@@ -1114,6 +1114,21 @@ describe("website content bridge", () => {
         expect(
           await website.publicWebsiteFallbackReport({ kind: "settings", path: "/cap-1" }),
         ).toMatchObject({ path: "/cap-1", count: 2 });
+        // the unit is a path+locale row: the same path in another language is a new row, so it goes to /other...
+        const other = await website.publicWebsiteFallbackReport({
+          kind: "settings",
+          path: "/cap-1",
+          locale: "ar",
+        });
+        expect(other).toMatchObject({ path: "/cap-1", locale: "ar", count: 1 });
+        // ...and a repeat of that same path+locale is the same /other row, not another
+        expect(
+          await website.publicWebsiteFallbackReport({
+            kind: "settings",
+            path: "/cap-1",
+            locale: "ar",
+          }),
+        ).toMatchObject({ count: 2 });
         // a new one is answered as itself but stored under /other
         const fresh = await website.publicWebsiteFallbackReport({
           kind: "settings",
@@ -1121,19 +1136,22 @@ describe("website content bridge", () => {
         });
         expect(fresh).toMatchObject({ path: "/cap-fresh", count: 1 });
         const rows = await withGlobal(await getOrm(), (em) =>
-          em.execute<{ path: string; hits: number }[]>(
-            `SELECT path, hits FROM website_content_counts WHERE kind = ? AND path IN ('/cap-fresh', '/other')`,
+          em.execute<{ path: string; locale: string; hits: number }[]>(
+            `SELECT path, locale, hits FROM website_content_counts WHERE kind = ? AND path IN ('/cap-fresh', '/other') ORDER BY locale`,
             [kind],
           ),
         );
-        expect(rows).toEqual([{ path: "/other", hits: 1 }]);
+        expect(rows).toEqual([
+          { path: "/other", locale: "-", hits: 1 },
+          { path: "/other", locale: "ar", hits: 2 },
+        ]);
         const total = await withGlobal(await getOrm(), (em) =>
           em.execute<{ n: number }[]>(
             `SELECT count(*)::int AS n FROM website_content_counts WHERE kind = ?`,
             [kind],
           ),
         );
-        expect(total[0]!.n).toBe(301);
+        expect(total[0]!.n).toBe(302);
       } finally {
         await reset();
       }

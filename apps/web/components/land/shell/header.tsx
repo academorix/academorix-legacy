@@ -215,6 +215,24 @@ export function LandHeader({
   const signedIn = useSignedInHint() && CONSOLE_AVAILABLE;
   const demo = signedIn ? nav.ctas.dashboard : (page?.cta ?? nav.ctas.demo);
 
+  const close = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    pinned.current = false;
+    setOpen(null);
+  }, [timer, pinned]);
+
+  // A route change closes the menu while rendering (the menu never shows a frame on the new page);
+  // what the refs hold (a waiting hover, a pinned press) is dropped once that page is committed.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setOpen(null);
+  }
+  useAfterChange(pathname, () => {
+    if (timer.current) clearTimeout(timer.current);
+    pinned.current = false;
+  });
+
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -223,13 +241,6 @@ export function LandHeader({
     clear();
     timer.current = setTimeout(fn, ms);
   };
-  const close = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    pinned.current = false;
-    setOpen(null);
-  }, []);
-
-  useEffect(() => close(), [pathname, close]);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);

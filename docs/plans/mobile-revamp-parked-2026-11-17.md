@@ -1,10 +1,10 @@
 QUEUE: 6 ready steps (FRONT-END SWEEP item 1, one piece per step; the revamp itself is done and checked)
 ## SWEEP QUEUE (17 Nov; lead's FRONT-END SWEEP item 1: the native kit pieces; nothing moves a screen; each piece has its tests and its own check request; none blocks the pilot path)
 Each step: build the piece once in apps/mobile/components/ui, replace the hand-written copies without any visible or behavioural change, a pure model with a vitest file (written, not run), one gallery example in app/kit.tsx, typecheck 0 errors, then a check request. Never wait for the answer.
-1. [RUNNING] SwitchRow (19 copies of the toggle row, 469 lines): ListGroup row with a Switch; consent and money screens only swap markup, never logic.
-2. [RUNNING] StatTile (9 copies) and the duplicated progress ring / speed bar drawings (3 each): only where the look and behaviour are identical (the card front keeps its static meter).
-3. LinkCard (11 copies) and NavRow (8): the grouped navigation row.
-4. ChoiceChip / ChoiceGroup (FilterChip and ChoiceChip both wrap the Pro ToggleButton; 13 copies of the selectable chip).
+1. [DONE `b0849ec00`, check requested, HIGH RISK in the check request: consent and money screens swap markup only] SwitchRow (19 copies of the toggle row, 469 lines): ListGroup row with a Switch; consent and money screens only swap markup, never logic.
+2. [DONE `080853c57`, check requested] StatTile (9 copies) and the duplicated progress ring / speed bar drawings (3 each): only where the look and behaviour are identical (the card front keeps its static meter).
+3. [RUNNING] LinkCard (11 copies) and NavRow (8): the grouped navigation row.
+4. [RUNNING] ChoiceChip / ChoiceGroup (FilterChip and ChoiceChip both wrap the Pro ToggleButton; 13 copies of the selectable chip).
 5. Notice (11 copies of the notice box; reuse components/safety/callout.tsx as the base) and BannerBar.
 6. FormField (100 TextField blocks in 58 files), FormScreen (19 copies of the form page shell), MessageScreen (the centred message screen).
 Free items from the sweep that are not on the revamp list and can start any time: makeTabStack, the formSheet registration table (697 lines in app/_layout.tsx and two staff layouts), toastFailure adoption (525 lines in 78 files), media-picker, status-spec-type.

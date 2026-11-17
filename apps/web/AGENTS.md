@@ -151,9 +151,37 @@ only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box cha
   and **prices on a page never count**. The format is kept at every step and the last step is the original text
   (`countAt(c, 1) === c.raw`); the box keeps its width and a page number keeps its real value for a screen reader
   (an sr-only copy). `data-ld-nocount` opts a number out. Tests: `scripts/enter-format.test.mjs`.
-- **Shadows never cut.** `--ld-shadow-safe` (80 px, last section of `enter.css`) is the safe space around a framed
-  element: the clipping boxes of frames and hero scenes clip open by that space at the sides and top. The checker
-  is `scripts/shadow-sweep.mjs` (below).
+- **Shadows never cut.** `--ld-shadow-safe` (80 px, `enter.css`; 48 px was less than the 76 px a drawer shadow reaches
+  below) is the safe space around a framed element. A frame (`[data-ld-frame]`) clips with a `clip-path` that is open by
+  that space on every side, the foot included, so no layout box changes. A hero scene (`.mod-hero-scene`, `.hd-scene`)
+  is open on every side too (the shot's own root is the crop). Trays, bleeds and `.mod-sec` no longer clip at the top or
+  foot (the page's `.ld-page` clips the sideways overflow). A box with a shadow bigger than 80 px sets its own larger
+  space (the sports hero tablet throws 56 px and 96 px shadows, so its foot is 140 px; some cards that hang below
+  their screen get 160 to 240 px). Fix a cut by giving the clipping box the safe space, never by removing the shadow.
+  - **Open-clip groups.** The generated screen root (`.axl`) clips at its own box, which cuts the shadow of a window or
+    card it holds. Three groups are open: phone stages (`.axl.ld-phone`, always), plain splits (`.mod-split-s.is-plain`,
+    which have no tray, so the column, the frame and the root are all open), and the list of bare screens at the end of
+    `enter.css` (`[data-ld-frame]:is([data-shot="area/name"], ...) > .axl { overflow: visible }`, 24 shots). Rule for a
+    new bare screen: a screen that stands whole on the page ground (a window or cards lifted on it, nothing of the
+    board continuing past its box) is added to that list, alphabetically, when the sweep reports its shot name as a cut;
+    a screen whose board does continue past its box (a table cut mid-row) keeps the root's clip, because that edge is a
+    crop on purpose. The sweep reports a "spill" when a listed screen lets board content out: take it off the list.
+  - **`data-shot`.** `LiveShot` (`kit/live-shot.tsx`) sets `data-shot="<area>/<name>"` on the frame, so CSS can name one
+    screen and the sweep prints it in each finding (`[tours-run/msg-hero]`).
+  - **`.ld-stagebox`.** The wrapper of a stage shot in `kit/shot.tsx` (`overflow-hidden`, rounded 16 px) cut the shadow of
+    every window and card a captured scene holds. It has a class now; where a page already flattens its corners
+    (`.sp-stage`, `.sp-crop` in `sports.css`, `border-radius: 0`) it clips open by the safe space like any frame.
+  - **Trays.** `.mod-tray`, `.mod-split-s.is-tray`, `.tg-split-s.is-tray` and `.is-wide` do not clip; the screen inside
+    rounds its own corners to the tray radius (`--tray-r`) and crops what runs on with its own root.
+  The checker is `scripts/shadow-sweep.mjs` (below). The CSS groups are labelled "Shadow fixes, group A" and "group B"
+  in `enter.css`.
+- **Layout shift.** A font face that a frame draws must be preloaded, or it arrives after the first paint and moves the
+  frame's lines. `shell/font-preload.tsx` preloads Barlow and Barlow Condensed for the headline and body and, for every
+  Latin locale, Geist 500, Geist 700 and Geist Mono 400 (the faces of frame captions, labels and figures). Add a face
+  there when a new frame font shows up on a product page's first screen. Result: CLS is 0 on the product pages at 1440
+  (it was 0.0258 on `/product/marketing` and 0.0141 on `/product/messaging`) and at most 0.0015 at 1440 and 390 on `/`,
+  schedule, front-desk and enrolment (the remainder is late latin-ext faces). Measured in Chromium with a
+  `PerformanceObserver` for `layout-shift` entries (those without recent input) while scrolling the whole page top to bottom.
 
 **The headroom header** (`shell/header.tsx` `useHeadroom`). `<html data-head="hide|show">`: the sticky header slides
 away on scroll down (after 96 px) and returns on any upward scroll; it stays shown at the top, while a menu or the phone
@@ -293,6 +321,28 @@ root that is open but lets board content out is a "spill". A crashed browser is 
 then listed as `unswept`; the last line is `swept / unswept / findings (/ allowed)`. Exit 1 on a finding or an unswept
 route. Fix a cut by giving the clipping box `--ld-shadow-safe`, never by removing the shadow; a bare generated screen whose
 root cuts is added to the open list at the end of `enter.css` (`LiveShot` sets `data-shot`).
+
+Details. The sweep recovers from a crashed browser: it relaunches Chromium, retries the failed route once, and lists it
+under `unswept` if it fails again (an unswept route is not a pass). The screen root (`.axl`) counts as a clipping
+ancestor; before this it was skipped by mistake. An inset hairline ring (`box-shadow: inset 0 0 0 1px <colour>`) counts
+as the box's own edge (a card or a stage), so what it holds stops at that line like inside any card and is not a cut.
+Each finding prints the route, width, shot name, the clipping element (`by`), how many px are cut and on which side
+(`start`, `end`, `top`, `bottom`, or `spill`).
+
+**Allow list** (`ALLOW` at the top of the script). A cut that is drawn on purpose goes in as an object with a `match`
+function over the finding (`f.side`, `f.by`, `f.px`, `f.el`, `f.route`, `f.width`) and a `reason` sentence; a matching
+finding is counted under `allowed` with its reason and does not fail the run. Keep the match narrow (a side, a few px and
+a class) and the list short; first try the safe space or the open list, and add an entry only for a cut that is a design
+choice. Today: the hero phone stage (the phone body and its floating cards leave the screen's box on purpose), a grow
+hero window that bleeds against the viewport edge (the last 6 px of a faint tail), and a phone crop at phone width that
+ends against the page edge (4 px of tail).
+
+**The last line** is `swept N / unswept N / findings N / allowed N (R routes x W widths)`, with the `allowed` part
+only when something matched. A clean run reads `unswept 0 / findings 0` and exits 0.
+
+**Chunks of 20.** A full run covers every route at two widths and is long. Run it in chunks of about 20 routes (repeat
+`--route`, or use several runs and a `--json` file each), so a failure costs one chunk and the totals add up, and
+read the `swept` count of each chunk against the routes you gave it.
 
 ## Tests and gates
 

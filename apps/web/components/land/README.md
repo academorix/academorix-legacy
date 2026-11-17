@@ -432,9 +432,21 @@ states only under `<html data-motion-ready>`, once per page load, no box ever ch
   a menu is open and while focus is inside it. The product bar pins under the header while it shows and at
   the top while it is hidden (`.lk-pbar.is-stuck`, `translate` only), and the header's lime action steps
   down to outline while the bar is pinned (one lime action per view).
-- **Shadows never cut** (`styles/land/enter.css`, last section): a frame's clipping box lets its shadow
-  out (`--ld-shadow-safe`); `apps/web/scripts/shadow-sweep.mjs` checks every route at 1440 and 390 and lists
-  each shadow that a clipping ancestor or the page edge cuts.
+- **Shadows never cut** (`styles/land/enter.css`): a frame's clipping box lets its shadow
+  out on every side, the foot included, by `--ld-shadow-safe` (80 px; a larger space where a shadow is bigger).
+  `apps/web/scripts/shadow-sweep.mjs` checks every route at 1440 and 390 and lists
+  each shadow that a clipping ancestor or the page edge cuts. Fix a cut with the safe space, never by removing the shadow.
+  - The generated screen root (`.axl`) clips at its own box. Phone stages and plain splits are open; a bare screen
+    (a window or cards on the page ground, nothing of the board past its box) is added to the open list at the end of
+    `enter.css` by its `data-shot` name (`LiveShot` sets `data-shot="<area>/<name>"`) when the sweep names it. A screen whose
+    board continues past its box keeps the clip (a crop on purpose); the sweep reports a "spill" if a listed screen lets content out.
+  - The wrapper of a stage shot (`kit/shot.tsx`) has the class `.ld-stagebox` so a page can open its clip.
+  - Allow list: a cut drawn on purpose goes in `ALLOW` in the script with a `match` function and a `reason`; keep it
+    short. The sweep survives a crashed browser (one retry, then `unswept`); its last line is
+    `swept / unswept / findings / allowed`. Run it in chunks of about 20 routes.
+- **Layout shift.** A font face that a frame draws must be preloaded (`shell/font-preload.tsx` carries Geist 500, 700
+  and Geist Mono 400 for the frame captions and labels). CLS is 0 on the product pages at 1440, measured with a
+  `PerformanceObserver` while scrolling the whole page.
 
 ## Chips, buttons, links and frame chrome (owner, 15 Nov night; PAGE-TYPES sections 21 and 22)
 

@@ -227,6 +227,46 @@ About 70 s of overhead per shard, ~28 runner-minutes per 24-shard run, on top of
 run the shards waited 9–15 minutes in the queue before starting: with 24 jobs per run, runner capacity, not test
 time, set the wall clock. Fewer shards per pull request is the main saving.
 
+## 7. Landing a branch: `pnpm regen:landing`
+
+A branch's generated files go stale the moment another lane lands first, and merging a generated file by hand is
+how a stale or half-merged one reaches the base. **After you merge the base into a branch, and before its pull
+request, run one command:**
+
+```bash
+pnpm regen:landing                  # write every generated file, then run each generator's own check
+pnpm regen:landing --check-only     # write nothing: what CI would say
+pnpm regen:landing --list           # the generators, their write and check commands
+pnpm regen:landing --only ids,i18n --skip client --include theming --offline --no-install --no-heavy-wrap --json
+```
+
+What it does, in order: `pnpm install --frozen-lockfile` (verifies the lockfile; it never edits it: a stale lockfile
+is reported and fixed with a plain `pnpm install` on the branch), then each generator's write and its check, then
+the migration-number check (the PR 904 gate). It prints which files changed, per generator and in total. **It never
+commits or pushes:** read the list, then commit the files by path as `chore: regenerate for landing`.
+
+| Generator | Writes | Check it runs |
+| --- | --- | --- |
+| `ids` | domain `generated/id-types.ts` | `id-types.mjs --check` |
+| `client` | api `generated/encore-client.ts` (needs the Encore CLI; skipped where it is missing) | `gen-client.mjs --check` |
+| `contract`, `hooks` | api `generated/` (fixtures, hooks) | `gen:contract:check`, `gen:hooks:check` |
+| `settings` | api `generated/settings.ts` | `settings:gen:check` |
+| `inventory` | `tests/e2e/api/inventory.json` | `api-inventory.mjs --check` |
+| `actions`, `events`, `measures`, `addons`, `privacy` | `docs/api/*.json`, `docs/privacy/field-classes.json`, `backend-events.md` | each script's `--check` |
+| `guides` | domain `generated/guide-manifest.ts` | `guide-anchors-gen.mjs --check` |
+| `i18n` | `locales/oversight-coverage.json` | `@academorix/i18n check` (catalogue keys, ICU arguments, hard-coded strings) |
+| `help` | the assistant's `generated/help-corpus.ts` | `help-corpus:gen --check` |
+| `oversight` | `docs/specs/oversight-api.*` | `gen:spec:check` |
+| `mobile` | `docs/specs/050-mobile-e2e/inventory.generated.md` | route and tour inventory `--check` |
+| `theming` (only with `--include theming`: theme files, HIGH RISK) | `theming css/*.css` | the theming tests |
+
+The heavy generators (`client`, `contract`, `hooks`, `inventory`) run through `box-heavy` on the build box (it
+queues; `--no-heavy-wrap` turns that off). The authored locale files (`en.json`, `ar.json`, `ru.json`, the beta
+languages) are not generated: a conflict in them is resolved by a person, then `i18n` checks the result. The
+registry lives in `tools/scripts/regen-landing.mjs`; its test fails when a generator points at a script, a
+package script or a generated file that no longer exists, so add a new generator there when you add one to the repo.
+Exit code: 1 when a check fails or the lockfile is stale.
+
 ## Production approval
 
 Production never changes without the owner's explicit yes. The repository is private and the plan has no

@@ -26,3 +26,16 @@ test("sport stage: clear is a stable callback, so the effect, stop and play keep
   assert.match(src, /setWipe\(null\);\n\s+\}, \[clear\]\);\n\n\s+const waiting/);
   assert.match(src, /\[on, held, reduced, clear\],/);
 });
+
+test("trust maps: focusPop and closeBtn are refs (stable), so the focus effect still runs on `pinned` only", () => {
+  for (const f of ["trust/hero-map.tsx", "trust/residency-map.tsx"]) {
+    const src = read(f);
+    assert.match(src, /const closeBtn = useRef<HTMLButtonElement>\(null\);/, f);
+    assert.match(src, /const focusPop = useRef\(false\);/, f);
+    assert.match(
+      src,
+      /if \(focusPop\.current && pinned\) \{\n\s+focusPop\.current = false;\n\s+closeBtn\.current\?\.focus\(\);\n\s+\}\n\s+\}, \[pinned, focusPop, closeBtn\]\);/,
+      f,
+    );
+  }
+});

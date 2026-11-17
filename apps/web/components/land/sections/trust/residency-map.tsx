@@ -136,7 +136,7 @@ export function ResidencyMap({
       focusPop.current = false;
       closeBtn.current?.focus();
     }
-  }, [pinned]);
+  }, [pinned, focusPop, closeBtn]);
 
   // Escape closes; a press outside the map and its popover closes a pinned one.
   useEffect(() => {

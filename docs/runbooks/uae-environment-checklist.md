@@ -96,7 +96,7 @@ What the stacks create in the lean profile (`src/config.ts`, the default), with 
 | CloudWatch Logs ingest (apps, VPC flow logs, RDS logs) | 0.63 per GB | 5 GB (A) | 3.15 |
 | CloudWatch Logs storage | 0.033 per GB-month | 10 GB (A) | 0.33 |
 | CloudWatch alarms (DbCpuHigh, DbStorageLow, DbMemoryLow, CacheMemoryHigh) | 0.10 per alarm | 4 | 0.40 |
-| S3 attachment buckets and access logs | 0.025 per GB-month | 5 GB (A) | 0.12 |
+| S3 attachment buckets and access logs | 0.025 per GB-month | 5 GB (A) | 0.13 |
 | Route 53 private hosted zone (the Cloud Map namespace `ops-production.internal`) | 0.50 per zone | 1 | 0.50 |
 | **Subtotal** | | | **270.89** |
 
@@ -125,6 +125,9 @@ With the ops services at zero tasks (before steps 9 and 10, or with `run=false`)
 | GuardDuty Malware Protection for S3, data above the first 1 GB | 0.1005 per GB | 3 GB (A) | 0.30 |
 | Scan-staging buckets (one-day lifecycle), IAM users, SSM parameters | about 0 | | 0.00 |
 | **Subtotal** | | | **1.03** |
+
+The free 1,000 objects and 1 GB a month last for the account's first 12 months of GuardDuty Malware Protection
+only. After that the same usage costs 4,000 × 0.000242 + 4 GB × 0.1005 = **1.37** a month.
 
 **Registry** (`AcademorixRegistry`)
 
@@ -160,7 +163,7 @@ With the ops services at zero tasks (before steps 9 and 10, or with `run=false`)
 | KMS key `academorix-status` | 1.00 per key | 1 | 1.00 |
 | Secrets Manager (`academorix/status/*`) | 0.40 per secret | 3 | 1.20 |
 | EFS standard (Gatus history) | 0.33 per GB-month | 0.1 GB (A) | 0.03 |
-| CloudWatch Logs ingest | 0.57 per GB | 0.5 GB (A) | 0.28 |
+| CloudWatch Logs ingest | 0.57 per GB | 0.5 GB (A) | 0.29 |
 | **Subtotal** | | | **13.38** |
 
 **Budgets, Bedrock user, CI roles** (`AcademorixBudgets` in us-east-1, `AcademorixBedrockAccess`,
@@ -196,7 +199,7 @@ only says "Encore provisions its own AWS resources"). So the inventory below com
   `cache.m6g.large`" with Multi-AZ replication; SNS + SQS for Pub/Sub; S3; ECR; Secrets Manager; Fargate or
   EKS) and `https://encore.dev/docs/platform/infrastructure/kubernetes` ("Encore gives each service
   container a request of 1 vCPU and 2 GiB").
-- **The app's own declarations in `services/`** (counted on this branch): 42 `SQLDatabase` declarations (one
+- **The app's own declarations in `services/`** (counted on this branch): 41 `SQLDatabase` declarations (one
   server, one logical database each), 2 cache clusters (`academorix`, `academorix-strict`), 3 buckets
   (`care-files`, `account-exports`, `brand-assets`), 264 Pub/Sub subscriptions, 86 `secret("…")` names,
   89 cron jobs (no infrastructure: Encore calls them).
@@ -215,18 +218,20 @@ Per environment, **at Encore's documented defaults**:
 | RDS PostgreSQL `db.m5.large`, Multi-AZ (Encore default) | 0.434 per hour | 730 h | 316.82 |
 | RDS gp2 storage, Multi-AZ, 10 GB (default) | 0.2783 per GB-month | 10 GB | 2.78 |
 | ElastiCache: 2 cache clusters × primary + replica = 4 nodes, `cache.m7g.large` Redis (A: replacement for `m6g.large`; one replica each) | 0.1912 per node-hour | 2,920 node-h | 558.30 |
-| Fargate x86 vCPU: one task of 1 vCPU (A: all services in one process, one task) | 0.0526 per vCPU-hour | 730 h | 38.40 |
-| Fargate x86 memory: 2 GB | 0.0058 per GB-hour | 1,460 GB-h | 8.47 |
+| Fargate x86 vCPU: one task of 1 vCPU (A: x86, all services in one process, one task) | 0.0526 per vCPU-hour | 730 h | 38.40 |
+| Fargate x86 memory: 2 GB (A: x86) | 0.0058 per GB-hour | 1,460 GB-h | 8.47 |
 | Application Load Balancer | 0.028224 per hour | 730 h | 20.60 |
 | ALB capacity units | 0.00896 per LCU-hour | 0.5 LCU average (A) | 3.27 |
-| Public IPv4: ALB in 2 AZs + NAT | 0.005 per hour | 3 × 730 h | 10.95 |
+| Public IPv4: ALB in 2 AZs (A: two addresses) + NAT | 0.005 per hour | 3 × 730 h | 10.95 |
 | NAT gateway, 1 (A: the docs say "a NAT Gateway") | 0.0528 per hour | 730 h | 38.54 |
 | NAT data processed | 0.0528 per GB | 20 GB (A) | 1.06 |
 | SQS receive calls: 264 subscriptions long-polling (20 s), about 3 calls a minute each (A) | 0.44 per million | 34.7 million | 15.26 |
 | Secrets Manager: one entry per declared secret (A) | 0.40 per secret | 86 | 34.40 |
 | CloudWatch Logs ingest | 0.63 per GB | 5 GB (A) | 3.15 |
 | ECR storage (app images) | 0.10 per GB-month | 2 GB (A) | 0.20 |
-| **Per environment, Encore defaults** | | | **1,052.21** |
+| Route 53 private hosted zone (service discovery) | 0.50 per zone | 1 (A) | 0.50 |
+| CloudFront for the public `brand-assets` bucket: data out 0.11 per GB, HTTPS requests 0.012 per 10,000 | | 5 GB and 500,000 requests (A) | 1.15 |
+| **Per environment, Encore defaults** | | | **1,053.86** |
 
 Per environment, **right-sized** on the environment's Infrastructure page in the Encore dashboard (Encore's
 docs say the instance class and Multi-AZ can be changed there): `db.t4g.medium` Single-AZ, one
@@ -237,13 +242,13 @@ docs say the instance class and Multi-AZ can be changed there): `db.t4g.medium` 
 | RDS PostgreSQL `db.t4g.medium`, Single-AZ | 0.076 per hour | 730 h | 55.48 |
 | RDS gp2 storage, 10 GB | 0.1397 per GB-month | 10 GB | 1.40 |
 | ElastiCache `cache.t3.micro` Redis, 2 nodes (one per cache cluster) | 0.0198 per node-hour | 1,460 node-h | 28.91 |
-| Fargate, load balancer, public IPv4, NAT, SQS, secrets, logs, ECR (the same rows as above) | | | 174.30 |
-| **Per environment, right-sized** | | | **260.09** |
+| Fargate, load balancer, public IPv4, NAT, SQS, secrets, logs, ECR, Route 53, CloudFront (the same rows as above) | | | 175.95 |
+| **Per environment, right-sized** | | | **261.74** |
 
 | (b) Total, both environments | Month (US$) |
 | --- | --- |
-| `staging-aws` + `prod-aws` at Encore's defaults | **about 2,104** |
-| `staging-aws` + `prod-aws` right-sized as above | **about 520** |
+| `staging-aws` + `prod-aws` at Encore's defaults | **about 2,108** |
+| `staging-aws` + `prod-aws` right-sized as above | **about 523** |
 
 Biggest items at the defaults: the four ElastiCache nodes per environment (558), the Multi-AZ `db.m5.large`
 (317) and the NAT gateways (about 39 each plus addresses). Right-sizing the database and caches is the
@@ -257,7 +262,7 @@ single largest saving: decide it before or right after the first deploy (step 12
 - **"About US$127 at the first deploy": not right for Encore.** US$127 is the runbook's figure for the
   production ops stacks with **zero tasks** (`infra-platform.md` §3, "about US$127 a month idle"; read
   today: 130.29). It is not what Encore starts. The first Encore deploys of `staging-aws` and `prod-aws`
-  add about **US$520 a month** if you right-size the database and caches, and about **US$2,100** at
+  add about **US$523 a month** if you right-size the database and caches, and about **US$2,108** at
   Encore's defaults, because each environment gets its own Multi-AZ database server, replicated caches,
   load balancer and NAT gateway.
 
@@ -842,7 +847,7 @@ cost table (b). Two things first:
 
 - **Right-size before you deploy, or right after.** Encore → `academorix-xt52` → **Environments** →
   `staging-aws` → **Infrastructure**: database instance class and Multi-AZ, cache node type. Encore's
-  defaults cost about US$1,050 a month per environment here; the right-sized choice in cost (b) about US$260.
+  defaults cost about US$1,054 a month per environment here; the right-sized choice in cost (b) about US$262.
   Also note whether the environment uses Fargate or EKS, and RDS or Aurora (fixed at creation).
 - **Every declared secret needs a value in the environment.** Encore refuses to provision while one is
   undefined. An empty value in Infisical means "provider off" and is synced too.

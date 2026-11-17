@@ -6,7 +6,6 @@
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
-import { VIDEO_EVENT_KINDS } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
@@ -21,6 +20,7 @@ import {
   type VideoMatch,
 } from "./entities";
 import { getOrm } from "./orm";
+import { kindReason, trackIsOurs, trackShapeReason, whenReason, whereReason } from "./events-rules";
 import { isOurs } from "./pipeline";
 import type { VideoEventWire, VideoEventsWire } from "./wire";
 
@@ -68,35 +68,30 @@ async function ourTracks(em: Em, m: VideoMatch) {
 }
 
 function checkWhen(m: VideoMatch, tMs: unknown): number {
-  if (!Number.isInteger(tMs) || (tMs as number) < 0)
-    throw APIError.invalidArgument("tMs must be a whole number of milliseconds, 0 or more");
-  if (m.durationS != null && (tMs as number) > m.durationS * 1000)
-    throw APIError.invalidArgument("The time is after the end of the video");
+  const why = whenReason(m.durationS, tMs);
+  if (why) throw APIError.invalidArgument(why);
   return tMs as number;
 }
 
 function checkWhere(m: VideoMatch, v: unknown, axis: "xM" | "yM"): number {
-  if (typeof v !== "number" || !Number.isFinite(v))
-    throw APIError.invalidArgument(`${axis} must be a number of metres`);
-  const max = axis === "xM" ? m.pitchLengthM : m.pitchWidthM;
-  if (v < 0 || (max != null && v > max))
-    throw APIError.invalidArgument("The position is outside the pitch");
-  return v;
+  const why = whereReason(v, axis, axis === "xM" ? m.pitchLengthM : m.pitchWidthM);
+  if (why) throw APIError.invalidArgument(why);
+  return v as number;
 }
 
 function checkKind(kind: unknown): string {
-  if (typeof kind !== "string" || !(VIDEO_EVENT_KINDS as readonly string[]).includes(kind))
-    throw APIError.invalidArgument(`kind must be one of ${VIDEO_EVENT_KINDS.join(", ")}`);
-  return kind;
+  const why = kindReason(kind);
+  if (why) throw APIError.invalidArgument(why);
+  return kind as string;
 }
 
 async function checkTrack(em: Em, m: VideoMatch, trackId: unknown): Promise<string | null> {
   if (trackId === null || trackId === undefined) return null;
-  if (typeof trackId !== "string") throw APIError.invalidArgument("trackId must be text or null");
-  const ours = await ourTracks(em, m);
-  if (!ours.some((t) => t.trackId === trackId))
+  const shape = trackShapeReason(trackId);
+  if (shape) throw APIError.invalidArgument(shape);
+  if (!trackIsOurs(trackId as string, await ourTracks(em, m)))
     throw APIError.failedPrecondition("An event can only name a track of our side");
-  return trackId;
+  return trackId as string;
 }
 
 /** Inside the write's transaction: still in review (an approval may have committed since the check). */

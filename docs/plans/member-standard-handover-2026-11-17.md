@@ -1,4 +1,4 @@
-QUEUE: 3 ready steps
+QUEUE: 2 ready steps
 
 ## READY QUEUE (the lead's list of 17 Nov, in order; a check finding is item 0 and a BLOCK is fixed first; never wait for a check; at most three steps without an answer, then own tests / type and lint errors / boundary crossings / documentation)
 0. **Check findings**: my request is filed at `286e51a0b` (checks run in the order video-day1, mobile-revamp, oversight, venue-build, sites-revamp, encore-gen, member-standard).
@@ -6,7 +6,7 @@ QUEUE: 3 ready steps
 2. DONE (`unit-check.mjs` scores `packages/<product>/<name>`: 21 packages, 55%; a tsconfig on the shared base is `pending` for platform-foundations' role presets; declared difference `packages`; test added). The backend typecheck over the seven kit-less moves: the same 5 known base errors, none in a moved service.
 3. DONE (`pnpm units:readmes`: 33 module READMEs for the eight non-carve-out kit services and the seven kit-less ones, from the map and the files, one commit per service; the four carve-out services (structure, attendance, front-desk, documents) are NOT done: writing there would edit services I may not touch; they wait for the move window).
 4. DONE (report below: "Dry run of every reviewed map, 17 Nov").
-5. The list of services where the unit shape and the product move would touch the same files, for the move window: from the product map's crossings and the engine's plans.
+5. DONE (list below: "Where the unit shape and the product move touch the same files").
 6. Contract headers on the hand-written root files of the seven kit-less services (extend `headers-wave.mjs` with `--kitless`: the client byte-identical is the gate); one commit per service.
 BLOCKED (not counted): the next kit wave from encore-gen (never the fourteen carve-out services); `academy/facilities` (platform-foundations' kit conversion first); maps for the 13 services without one (need two agents each); the product move window (lead announces).
 
@@ -24,6 +24,11 @@ The product restructure (lane `product-boundaries`, branch `chore/product-bounda
 - the fourteen themselves (maps exist, not movable): marketing, finance. 12 services have no map: people, scheduling, safety, development, assistant, commerce, ai, audit, identity, notifications, settings, tenancy.
 - readers in other lanes found by the maps: console reads front-desk `station.ts`, `wire.ts`, `reception.ts` and community `settings-definitions.ts` as text by path (kept at the root); the infra stack test reads files `scan.ts` (kept at the root); shard weights (`--rename-weights`) are renamed for moved tests; `services/lib/read-only.test.ts` held a label built from a messaging path (rewritten by `--rewrite-paths`).
 **To move any of the blocked ones:** the move window (the lead announces it), or the owner's word to edit the importing services.
+
+## Where the unit shape and the product move touch the same files (lead's step 5; from the product map's `splitEdges` at `0f0c33126`, files the product move cuts)
+17 services have such files. **Eleven are in the fourteen** (tenancy 48 files, notifications 19, video-analysis 15, commerce 14, development 5, marketing 5, identity 5, ai 2, finance 1, plus front-desk 2, structure 2, attendance 1). **Not in the fourteen and NOT moved by me: `platform/files` (6 files), `platform/iam` (3), `platform/support` (3), `lib/seed` (2), `lib/contracts` (1):** do not move them before the move window (files, iam and support are blocked by the fourteen anyway).
+**Moved by me BEFORE the limit, so their cut files changed path:** `academy/front-desk` (2 files), `academy/structure` (2), `academy/attendance` (1). The product map's paths for those files are the OLD ones: the product move script must read the post-move layout (`src/modules/...`) or my maps (`docs/plans/member-standard-maps/`, whose `moves` give old -> new paths). Everything else I moved (the other sixteen services) has no file the product move cuts.
+**For the window:** one pass per service (the product folder and the unit standard in the same pass, as the plan says) would repeat what is already done for the nineteen moved services; the product move should take them as they are.
 
 ## Boundary crossings of the proposed product map in my area (read from `tools/scripts/data/product-map.json` on `chore/product-boundaries-2026-11-17` at `0f0c33126`; status "proposed, the owner has not answered the final product list")
 **Product assigned to each service I moved:** academorix: structure, wallet, onboarding, wearables, attendance; platform: forms, webhooks, verification, ocr; id: person-registry; care: documents; desk: front-desk.

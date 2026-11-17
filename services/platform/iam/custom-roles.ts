@@ -178,7 +178,7 @@ export const updateCustomRole = api(
           const { r, before, count } = await withTenant(orm, a, async (em) => {
             const r = await em.findOne(CustomRoleRow, { id: req.id as never });
             if (!r) throw coded.notFound("iam_role_not_found", "role not found");
-            const before = { name: r.name, groups: { ...r.groups }, n: r.permissions.length };
+            const beforeInner = { name: r.name, groups: { ...r.groups }, n: r.permissions.length };
             const next: CustomRoleInput = {
               name: req.name ?? r.name,
               description: req.description !== undefined ? req.description : r.description,
@@ -219,7 +219,7 @@ export const updateCustomRole = api(
               [fromPublicId("tenant", a.tenantID), customRoleKey(r.id)],
             );
             for (const h of holders) await bumpVersion(em, fromPublicId("tenant", a.tenantID), h.u);
-            return { r, before, count: holders.length };
+            return { r, before: beforeInner, count: holders.length };
           });
           await recordAudit(a, a.tenantID, {
             action: "custom_role.changed",

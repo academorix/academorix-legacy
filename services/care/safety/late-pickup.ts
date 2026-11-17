@@ -148,16 +148,16 @@ export async function latePickupsFor(tenantId: string, now: Date): Promise<numbe
           to,
         )
       : [];
-    const late = [
+    const lateInner = [
       ...waitingBySession(plain([...ended, ...picked]), from, to),
       ...unended.filter((u) => !eventIds.includes(u.eventId)),
     ];
-    if (!late.length) return { late, leads: [] as string[] };
+    if (!lateInner.length) return { late: lateInner, leads: [] as string[] };
     const policy = (await loadSettings(em, tenantId)).pickupPolicy;
-    const leads = policy.alertUserId
+    const leadsInner = policy.alertUserId
       ? [policy.alertUserId as string]
       : (await dslRota(em)).map((r) => r.userId);
-    return { late, leads };
+    return { late: lateInner, leads: leadsInner };
   });
   const intents = late.flatMap((s) =>
     latePickupIntents({

@@ -327,8 +327,12 @@ export const updateLead = api(
           const { l, view, changes } = await withScope(orm, a, async (em) => {
             const l = await leadOr404(em, req.id);
             requirePermission(a, "leads.manage", l.scopePath);
-            const changes: { field: string; before?: unknown; after?: unknown; class: string }[] =
-              [];
+            const changesInner: {
+              field: string;
+              before?: unknown;
+              after?: unknown;
+              class: string;
+            }[] = [];
             if (p.contact) {
               const errors = validateLeadDraft({
                 source: l.source as LeadDraft["source"],
@@ -342,7 +346,12 @@ export const updateLead = api(
                   APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
                   "people_invalid_argument",
                 );
-              changes.push({ field: "contact", before: l.contact, after: p.contact, class: "pii" });
+              changesInner.push({
+                field: "contact",
+                before: l.contact,
+                after: p.contact,
+                class: "pii",
+              });
               l.contact = {
                 firstName: p.contact.firstName.trim(),
                 lastName: p.contact.lastName.trim(),
@@ -351,7 +360,7 @@ export const updateLead = api(
               };
             }
             if (p.ownerUserId !== undefined) {
-              changes.push({
+              changesInner.push({
                 field: "ownerUserId",
                 before: l.ownerUserId,
                 after: p.ownerUserId,
@@ -362,7 +371,7 @@ export const updateLead = api(
                 p.ownerUserId === a.userID ? a.displayName : p.ownerUserId ? l.ownerName : null;
             }
             if (p.followUpOn !== undefined) {
-              changes.push({
+              changesInner.push({
                 field: "followUpOn",
                 before: l.followUpOn,
                 after: p.followUpOn,
@@ -373,7 +382,7 @@ export const updateLead = api(
             if (p.sourceDetail !== undefined) l.sourceDetail = p.sourceDetail?.trim() || null;
             if (p.sportKey !== undefined) l.sportKey = p.sportKey;
             if (p.marketingConsent !== undefined && p.marketingConsent !== l.consent.marketing) {
-              changes.push({
+              changesInner.push({
                 field: "marketingConsent",
                 before: l.consent.marketing,
                 after: p.marketingConsent,
@@ -395,7 +404,7 @@ export const updateLead = api(
             }
             l.updatedAt = new Date();
             await em.flush();
-            return { l, view: await oneView(em, l, a), changes };
+            return { l, view: await oneView(em, l, a), changes: changesInner };
           });
           await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
@@ -601,7 +610,7 @@ export const messageLeads = api(
           const { sent, skipped, recipients, scopePath } = await withScope(orm, a, async (em) => {
             const sent: string[] = [];
             const skipped: { leadId: string; name: string; reason: string }[] = [];
-            const recipients: {
+            const recipientsInner: {
               leadId: string;
               name: string;
               email: string | null;
@@ -629,7 +638,7 @@ export const messageLeads = api(
               if (l.stage === "new") setStage(em, l, "contacted", by);
               l.updatedAt = new Date();
               sent.push(l.id);
-              recipients.push({
+              recipientsInner.push({
                 leadId: l.id,
                 name: leadName(l),
                 email: l.contact.email,
@@ -641,7 +650,7 @@ export const messageLeads = api(
               });
             }
             await em.flush();
-            return { sent, skipped, recipients, scopePath };
+            return { sent, skipped, recipients: recipientsInner, scopePath };
           });
           if (recipients.length)
             await leadMessageRequested.publish({

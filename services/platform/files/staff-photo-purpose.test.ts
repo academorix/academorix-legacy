@@ -22,7 +22,7 @@ let uploader: AuthData;
 let colleague: AuthData;
 let owner: AuthData;
 
-async function photo(variants: string[], purpose = "staff_official_photo", owner = STAFF_ID) {
+async function photo(variants: string[], purpose = "staff_official_photo", ownerInner = STAFF_ID) {
   const r = await files.requestUpload(
     {
       idempotencyKey: idem(),
@@ -38,7 +38,7 @@ async function photo(variants: string[], purpose = "staff_official_photo", owner
     row.status = "clean";
     row.variants = variants;
   });
-  await files.attachFiles({ fileIds: [r.file.id], ownerId: owner, readers: [] }, as(uploader));
+  await files.attachFiles({ fileIds: [r.file.id], ownerId: ownerInner, readers: [] }, as(uploader));
   return r.file.id;
 }
 

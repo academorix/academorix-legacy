@@ -143,7 +143,7 @@ export const publicTeamLabel = (t: Pick<TeamRef, "ageGroup" | "level">, fallback
 
 async function options(
   em: EntityManager,
-  academyName: string,
+  academyNameInner: string,
   form: RegistrationFormWire | null,
   /**
    * Whether the caller may see this team as staff do (real name, however small). The public link
@@ -179,7 +179,7 @@ async function options(
       teams: rows,
     });
   }
-  return { academyName, programmes, form };
+  return { academyName: academyNameInner, programmes, form };
 }
 
 async function academyName(tenantId: string): Promise<string> {

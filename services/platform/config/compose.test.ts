@@ -220,19 +220,19 @@ describe("member payload shape", () => {
       defaultMode: "dark",
       allowUserMode: true,
     };
-    const appearance = { mode: "light", preset: "academy", textSize: "md", updatedAt: "x" };
+    const appearanceInner = { mode: "light", preset: "academy", textSize: "md", updatedAt: "x" };
     const m = await composeMember(
       { tenantID, userID },
       {
         ...sources(),
         academyProfile: async () => ({ ...profile, theme }),
-        appearance: async () => appearance,
+        appearance: async () => appearanceInner,
       },
     );
     expect(m.academy).toMatchObject({ timezone: "Asia/Dubai", currency: "AED", theme });
     // The theme's logo wins over the legacy column (the logo URL path fix).
     expect(m.academy?.branding?.logo).toEqual({ light: "fil_abcdef12", dark: null });
-    expect(m.appearance).toEqual(appearance);
+    expect(m.appearance).toEqual(appearanceInner);
   });
 
   it("an identity failure leaves appearance null, the academy sections untouched", async () => {

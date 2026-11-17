@@ -69,7 +69,7 @@ export async function publishSessionChanges(
     await getOrm(),
     { tenantID: tenantId },
     async (em) => {
-      const teams = new Map(
+      const teamsInner = new Map(
         (
           await em.find(
             TeamRow,
@@ -82,8 +82,8 @@ export async function publishSessionChanges(
       const res = ids.length
         ? await em.find(ResourceRow, { id: { $in: ids as never[] } }, { filters: { scope: false } })
         : [];
-      const capacity = new Map(res.map((r) => [r.id as string, r.capacity ?? null]));
-      return { teams, capacity };
+      const capacityInner = new Map(res.map((r) => [r.id as string, r.capacity ?? null]));
+      return { teams: teamsInner, capacity: capacityInner };
     },
   );
   for (const e of trials) {

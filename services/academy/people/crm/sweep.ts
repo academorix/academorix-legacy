@@ -40,13 +40,16 @@ async function sweepTenant(
   for (const t0 of due) {
     try {
       const { t, res } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-        const t = await em.findOneOrFail(
+        const tInner = await em.findOneOrFail(
           TransferRow,
           { id: t0.id as never },
           { filters: { scope: false } },
         );
-        const res = await completeTransferIn(em, t, { userId: null, name: "Transfer sweep" });
-        return { t, res };
+        const resInner = await completeTransferIn(em, tInner, {
+          userId: null,
+          name: "Transfer sweep",
+        });
+        return { t: tInner, res: resInner };
       });
       await afterTransferCompleted(tenantId, null, t, res, null);
       completed++;

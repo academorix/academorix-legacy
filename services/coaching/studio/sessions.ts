@@ -254,11 +254,11 @@ export const attachToSession = api(
               }))
                 if (other.id !== row.id) other.eventId = null;
             }
-            const from = row.eventId ?? null;
+            const fromInner = row.eventId ?? null;
             row.eventId = req.eventId;
             row.updatedAt = new Date();
             await em.flush();
-            return { from, teamId: t.id };
+            return { from: fromInner, teamId: t.id };
           });
           await linkEvent(kind, req.id, from, req.eventId, teamId);
           await recordAudit(a, a.tenantID, {

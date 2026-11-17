@@ -278,7 +278,9 @@ describe("review, links and the audit", () => {
     expect(actions).toEqual(
       expect.arrayContaining(["staff_photo.approved", "staff_photo.submitted"]),
     );
-    for (const [m] of audits.mock.calls.filter(([m]) => m.action.startsWith("staff_photo.")))
+    for (const [m] of audits.mock.calls.filter(([mInner]) =>
+      mInner.action.startsWith("staff_photo."),
+    ))
       expect(JSON.stringify(m.changes)).not.toMatch(/fil_/);
     const approve = audits.mock.calls.find(([m]) => m.action === "staff_photo.approved")![0];
     expect(approve.changes).toContainEqual(

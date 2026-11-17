@@ -439,8 +439,8 @@ async function notUsedElsewhere(id: string, staffId: string) {
 
 async function myView(a: Caller): Promise<MyStaffPhotoWire> {
   const { staffId, row } = await withTenant(await getOrm(), a, async (em) => {
-    const staffId = await ownStaffId(em, a);
-    return { staffId, row: staffId ? await rowOf(em, staffId) : null };
+    const staffIdInner = await ownStaffId(em, a);
+    return { staffId: staffIdInner, row: staffIdInner ? await rowOf(em, staffIdInner) : null };
   });
   const [mode, eligible] = await Promise.all([modeOf(a.tenantID), isStaffNow(a)]);
   const { status } = statusOf(row);

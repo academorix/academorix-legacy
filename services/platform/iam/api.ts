@@ -275,24 +275,24 @@ export const updateGrant = api(
         async () => {
           const orm = await getOrm();
           const { g, before } = await withScope(orm, a, async (em) => {
-            const g = await em.findOne(GrantRow, { id: req.id as never, revokedAt: null });
-            if (!g) throw coded.notFound("iam_grant_not_found", "grant not found");
-            requirePermission(a, "iam.grants.manage", g.scopePath);
-            const before = grantWire(g);
+            const gInner2 = await em.findOne(GrantRow, { id: req.id as never, revokedAt: null });
+            if (!gInner2) throw coded.notFound("iam_grant_not_found", "grant not found");
+            requirePermission(a, "iam.grants.manage", gInner2.scopePath);
+            const beforeInner = grantWire(gInner2);
             if (req.expiresAt !== undefined)
-              g.expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;
-            if (req.note !== undefined) g.note = req.note;
-            if (req.conditions !== undefined) g.conditions = req.conditions;
-            const problems = validateGrant(grantWire(g));
+              gInner2.expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;
+            if (req.note !== undefined) gInner2.note = req.note;
+            if (req.conditions !== undefined) gInner2.conditions = req.conditions;
+            const problems = validateGrant(grantWire(gInner2));
             if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
-            g.updatedAt = new Date();
+            gInner2.updatedAt = new Date();
             await em.flush();
             await bumpVersion(
               em,
               fromPublicId("tenant", a.tenantID),
-              fromPublicId("user", g.subjectUserId),
+              fromPublicId("user", gInner2.subjectUserId),
             );
-            return { g, before };
+            return { g: gInner2, before: beforeInner };
           });
           await recordAudit(a, a.tenantID, {
             action: "grant.changed",
@@ -353,20 +353,20 @@ export const revokeGrant = api(
       const a = tenantCaller();
       const orm = await getOrm();
       const { g, changed } = await withScope(orm, a, async (em) => {
-        const g = await em.findOne(GrantRow, { id: id as never });
-        if (!g) throw coded.notFound("iam_grant_not_found", "grant not found");
-        requirePermission(a, "iam.grants.manage", g.scopePath);
-        if (g.revokedAt) return { g, changed: false };
-        g.revokedAt = new Date();
-        g.revokedBy = a.userID as never;
-        g.updatedAt = g.revokedAt;
+        const gInner = await em.findOne(GrantRow, { id: id as never });
+        if (!gInner) throw coded.notFound("iam_grant_not_found", "grant not found");
+        requirePermission(a, "iam.grants.manage", gInner.scopePath);
+        if (gInner.revokedAt) return { g: gInner, changed: false };
+        gInner.revokedAt = new Date();
+        gInner.revokedBy = a.userID as never;
+        gInner.updatedAt = gInner.revokedAt;
         await em.flush();
         await bumpVersion(
           em,
           fromPublicId("tenant", a.tenantID),
-          fromPublicId("user", g.subjectUserId),
+          fromPublicId("user", gInner.subjectUserId),
         );
-        return { g, changed: true };
+        return { g: gInner, changed: true };
       });
       if (changed)
         await recordAudit(a, a.tenantID, {

@@ -444,10 +444,10 @@ describe("announcements", () => {
     await expect(notifications.adminAudienceOptions({ authData: W.family })).rejects.toMatchObject({
       code: "permission_denied",
     });
-    const settings = await notifications.adminNotificationSettings({ authData: W.owner });
-    const failed = settings.templates.find((t) => t.key === "payments.payment_failed");
+    const settingsInner = await notifications.adminNotificationSettings({ authData: W.owner });
+    const failed = settingsInner.templates.find((t) => t.key === "payments.payment_failed");
     expect(failed).toMatchObject({ mandatory: true });
-    expect(settings.templates.every((t) => typeof t.sent30d === "number")).toBe(true);
+    expect(settingsInner.templates.every((t) => typeof t.sent30d === "number")).toBe(true);
     const prefs = await notifications.notificationPreferences({ authData: W.family });
     expect(Array.isArray(prefs.children)).toBe(true);
   });

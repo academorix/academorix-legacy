@@ -242,7 +242,7 @@ export const createCalendarFeed = api(
               revokedAt: null,
             });
             for (const f of old) f.revokedAt = now;
-            const feed = em.create(FeedRow, {
+            const feedInner = em.create(FeedRow, {
               id: newPublicId("calendarFeed"),
               tenantId: a.tenantID as never,
               ownerKind: owner.kind,
@@ -255,7 +255,7 @@ export const createCalendarFeed = api(
               lastFetchedAt: null,
             });
             await em.flush();
-            return { feed, name: opt.name };
+            return { feed: feedInner, name: opt.name };
           });
           await withGlobal(orm, async (em) => {
             em.create(FeedTokenRow, {

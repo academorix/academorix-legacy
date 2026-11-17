@@ -10,7 +10,7 @@
     "preview": "vite preview --port 3400 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --test src/lib/*.test.ts worker/*.test.ts",
-    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-no-fixtures.mjs && node scripts/check-strings.mjs && node scripts/check-pressables.mjs && node ../console/scripts/check-pickers.mjs --root src && node scripts/check-console-rules.mjs && node ../console/scripts/check-cursors.mjs --root src && node ../console/scripts/check-ai-mark.mjs --root src && node ../../ci/scripts/check-rtl.mjs src && node ../../ci/scripts/check-query-keys.mjs src && node ../../ci/scripts/check-illustrations.mjs src",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node scripts/check-no-fixtures.mjs && node scripts/check-strings.mjs && node scripts/check-pressables.mjs && node ../console/scripts/check-pickers.mjs --root src && node scripts/check-console-rules.mjs && node ../console/scripts/check-cursors.mjs --root src && node ../console/scripts/check-ai-mark.mjs --root src && node ../../ci/scripts/check-rtl.mjs src && node ../../ci/scripts/check-query-keys.mjs src && node ../../ci/scripts/check-illustrations.mjs src",
     "format": "oxfmt -c ../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"

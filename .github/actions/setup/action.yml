@@ -28,7 +28,7 @@ runs:
         path: |
           ~/.heroui/cache
           ~/.uniwind/cache/pro
-        key: pro-payloads-${{ runner.os }}-${{ hashFiles('pnpm-workspace.yaml') }}
+        key: pro-payloads-${{ runner.environment }}-${{ runner.os }}-${{ hashFiles('pnpm-workspace.yaml') }}
     # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release
     # when the Actions cache missed. The installer still checks the file against Uniwind's published
     # checksum, and a cache hit spends none of the licence's monthly downloads.

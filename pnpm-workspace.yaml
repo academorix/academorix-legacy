@@ -39,9 +39,16 @@ catalog:
   "@formatjs/icu-messageformat-parser": 3.5.23
   "@gorhom/bottom-sheet": 5.2.14
   "@gravity-ui/icons": 2.23.1
-  "@heroui-pro/react": 1.0.0-beta.11
-  "@heroui/react": 3.2.7
-  "@heroui/styles": 3.2.7
+  # Held at beta.10: the beta.11 payload has no ./sheet export (console and oversight use Sheet in 13 files).
+  # Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
+  # Follow-up: port Sheet to beta.11, after the pilot.
+  "@heroui-pro/react": 1.0.0-beta.10
+  # Held at 3.2.6 (react and styles move together): 3.2.7's stylesheet has corner selectors the theming radius map
+  # (packages/figentra/theming/src/build/radius-role-map.ts, a design role per corner) was never written for.
+  # Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
+  # Follow-up: port the radius map to 3.2.7, after the pilot.
+  "@heroui/react": 3.2.6
+  "@heroui/styles": 3.2.6
   "@intercom/intercom-react-native": 10.10.0
   "@internationalized/date": 3.12.4
   "@internationalized/number": 3.6.9
@@ -79,7 +86,9 @@ catalog:
   "@types/geojson": 7946.0.16
   "@types/jsonwebtoken": 9.0.10
   "@types/mdx": 2.0.14
-  "@types/node": 24.19.2
+  # The version the repository had before the 16 Nov upgrade (70d0e4e22). 24.19.x added a setKeepAlive overload that
+  # encore.dev 1.58.x (its .ts sources are its types) does not match.
+  "@types/node": 20.19.43
   "@types/pg": 8.23.1
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
@@ -136,7 +145,10 @@ catalog:
   fumadocs-ui: 16.19.3
   heic-decode: 2.1.0
   heroui-native: 1.0.11
-  heroui-native-pro: 1.0.0-beta.13
+  # Held at beta.11: beta.13's charts are a different API (dataKey / colorClassName parts, no render prop; 3 mobile
+  # chart files use the old one). Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
+  # Follow-up: port the three charts to beta.13.
+  heroui-native-pro: 1.0.0-beta.11
   intl-messageformat: 12.1.5
   jiti: 2.7.0
   jose: 6.2.17

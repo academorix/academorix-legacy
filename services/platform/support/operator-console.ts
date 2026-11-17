@@ -315,6 +315,8 @@ export const addOperatorNote = api(
               kind: "note",
               action: null,
               body,
+              before: null,
+              after: null,
               createdAt: at,
             });
             await em.flush();

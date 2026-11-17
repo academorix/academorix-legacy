@@ -17,11 +17,7 @@ import type {
 /* Searching and flattening                                                                   */
 /* ------------------------------------------------------------------------------------------ */
 
-const fold = (s: string): string =>
-  s
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+const fold = (s: string): string => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export const pageMatches = (p: WebsiteStructurePage, query: string): boolean => {
   const q = fold(query.trim());

@@ -29,11 +29,7 @@ const ALWAYS = "\u0001";
 const MIN_TYPED = 2;
 const DEBOUNCE_MS = 200;
 
-const fold = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLocaleLowerCase();
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase();
 
 function matches(text: string, input: string): boolean {
   if (text.startsWith(ALWAYS)) return true;

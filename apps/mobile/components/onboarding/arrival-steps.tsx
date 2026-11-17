@@ -22,6 +22,7 @@ import {
   BadgeCheck,
   CalendarCheck,
   ClipboardCheck,
+  ChevronRight,
   CircleCheck,
   DoorOpen,
   FileText,
@@ -43,9 +44,12 @@ import { StepShell, type Nav, type StepCtx } from "@/components/onboarding/journ
 import { QrScanner } from "@/components/safety/qr-scanner";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { Face } from "@/components/ui/staff-avatar";
 import { FootbarCard } from "@/components/wearables/footbar-card";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
+import { programmeOf } from "@/lib/programme";
 import { useSession } from "@/lib/session";
 
 /*
@@ -157,7 +161,8 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       onContinue={continueStep}
     >
       <View
-        className="flex-row items-center gap-4 rounded-lg bg-surface p-4"
+        testID="arrival.profile.card"
+        className="flex-row items-center gap-4 rounded-lg border border-border bg-surface p-4"
         accessible
         accessibilityLabel={t("mobile.arrival.profile.a11y", {
           name: `${u.firstName} ${u.lastName}`,
@@ -251,27 +256,26 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           const params = { athleteId: a.id };
           const ok = confirmed.includes(a.id);
           const teams = c.enrollments.map((e) => e.team.name).join(" · ");
+          const first = c.enrollments[0];
           return (
             <View key={a.id} className="gap-3">
-              <View className="flex-row items-center gap-3 px-1">
-                <Avatar
-                  role="athlete"
-                  firstName={a.firstName}
-                  lastName={a.lastName}
-                  seed={a.id}
-                  avatar={a.avatar}
-                  size="md"
-                />
-                <View className="flex-1">
-                  <Text className="font-body-semibold text-base text-foreground">
-                    {a.firstName} {a.lastName}
-                  </Text>
-                  <Text className="font-body text-sm text-muted">
-                    {t("mobile.arrival.children.age", { age: c.age })}
-                    {teams ? ` · ${teams}` : ""}
-                  </Text>
-                </View>
-              </View>
+              <StripeRow
+                testID={`arrival.children.row.${a.id}`}
+                programme={first ? programmeOf(first.team.sportKey) : undefined}
+                title={`${a.firstName} ${a.lastName}`}
+                subtitle={`${t("mobile.arrival.children.age", { age: c.age })}${teams ? ` · ${teams}` : ""}`}
+                leading={
+                  <Face
+                    kind="athlete"
+                    size="base"
+                    firstName={a.firstName}
+                    lastName={a.lastName}
+                    seed={a.id}
+                    avatar={a.avatar}
+                    sportKey={first?.team.sportKey}
+                  />
+                }
+              />
               {ok ? (
                 <View className="flex-row items-center gap-2 px-1" accessibilityLiveRegion="polite">
                   <Icon as={UserCheck} size={18} color="success" />
@@ -432,20 +436,26 @@ function RosterStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       onContinue={() => ctx.complete({ teams: teams.data?.length ?? 0 })}
     >
       {teams.data?.length ? (
-        <ListGroup className="rounded-md">
+        <View className="gap-2">
           {teams.data.map((s) => (
-            <LinkRow
+            <StripeRow
               key={s.team.id}
-              icon={Users}
+              testID={`arrival.roster.team.${s.team.id}`}
+              programme={programmeOf(s.team.sportKey)}
               title={s.team.name}
-              description={t("mobile.arrival.roster.teamLine", {
+              subtitle={t("mobile.arrival.roster.teamLine", {
                 count: s.athleteCount,
                 branch: s.branchName,
               })}
-              href={{ pathname: "/teams/[id]", params: { id: s.team.id } }}
+              leading={<Icon as={Users} size={22} color="muted" />}
+              trailing={<Icon as={ChevronRight} mirror size={18} color="muted" />}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                router.push({ pathname: "/teams/[id]", params: { id: s.team.id } });
+              }}
             />
           ))}
-        </ListGroup>
+        </View>
       ) : teams.isPending ? null : (
         <Note>{t("mobile.arrival.roster.none")}</Note>
       )}

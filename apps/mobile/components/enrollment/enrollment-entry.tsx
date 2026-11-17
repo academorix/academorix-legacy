@@ -1,40 +1,56 @@
 import { useFamilyEnrollment } from "@academorix/api/react";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { AlertTriangle, ChevronRight, ClipboardList } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { Eyebrow } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Family home entry to "Places & waitlists": loud when an offer waits for an answer (with the
  * time left), quiet with the waitlist position otherwise, and a plain "Request a place" link
- * when nothing is pending.
+ * when nothing is pending. Words from the catalogue; the card gives the same press feedback as
+ * every other pressable card.
  */
 export function EnrollmentEntry() {
+  const { t } = useI18n();
   const q = useFamilyEnrollment();
   const d = q.data;
   if (!d) return null;
   const open = d.offers.filter((o) => o.state === "sent" && o.can.respond);
   const waiting = d.waitlist.filter((w) => w.status === "waiting");
   const first = open[0];
+  const firstWaiting = waiting[0];
   const title = first
-    ? `Place offered for ${first.child.firstName}`
-    : waiting[0]
-      ? `${waiting[0].childName.split(" ")[0]} is #${waiting[0].position} on the ${waiting[0].teamName} waitlist`
-      : "Request a place";
+    ? t("mobile.enrollment.entry.offerTitle", { name: first.child.firstName })
+    : firstWaiting
+      ? t("mobile.enrollment.entry.waitlistTitle", {
+          name: firstWaiting.childName.split(" ")[0] ?? firstWaiting.childName,
+          position: firstWaiting.position ?? 0,
+          team: firstWaiting.teamName,
+        })
+      : t("mobile.enrollment.requestPlace");
   const detail = first
-    ? `${first.teamName} · ${first.countdown?.label ?? ""} left to answer`
+    ? t("mobile.enrollment.entry.offerDetail", {
+        team: first.teamName,
+        left: first.countdown?.label ?? "",
+      })
     : waiting.length
-      ? "We'll tell you the moment a place frees up."
-      : "Ask the academy for a place for a child.";
+      ? t("mobile.enrollment.entry.waitlistDetail")
+      : t("mobile.enrollment.entry.requestDetail");
   return (
-    <PressableFeedback
+    <PressableScale
+      testID="enrollment.entry"
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${detail}`}
-      onPress={() => router.push(first ? `/enrollment/offer/${first.id}` : "/enrollment")}
-      className={`flex-row items-center gap-3 rounded-md border p-4 ${first ? "border-warning bg-warning-soft" : "border-border bg-surface"}`}
+      onPress={() => {
+        void Haptics.selectionAsync();
+        router.push(first ? `/enrollment/offer/${first.id}` : "/enrollment");
+      }}
+      className={`min-h-11 flex-row items-center gap-3 rounded-md border p-4 ${first ? "border-warning bg-warning-soft" : "border-border bg-surface"}`}
     >
       <View className="size-11 items-center justify-center rounded-md bg-surface-secondary">
         <Icon
@@ -44,11 +60,13 @@ export function EnrollmentEntry() {
         />
       </View>
       <View className="flex-1 gap-0.5">
-        <Eyebrow>{first ? "Answer needed" : "Places & waitlists"}</Eyebrow>
+        <Eyebrow>
+          {first ? t("mobile.enrollment.entry.answerNeeded") : t("mobile.header.enrollment")}
+        </Eyebrow>
         <Text className="font-body-semibold text-base text-foreground">{title}</Text>
         <Text className="font-body text-sm text-muted">{detail}</Text>
       </View>
       <Icon as={ChevronRight} mirror size={20} color="muted" />
-    </PressableFeedback>
+    </PressableScale>
   );
 }

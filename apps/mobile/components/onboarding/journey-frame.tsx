@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from "react-native";
+import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut, SlideInLeft, SlideInRight } from "react-native-reanimated";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -12,6 +12,8 @@ import { useToast } from "@/lib/toast";
 import { Illustration, type SpotName } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -78,17 +80,18 @@ export function Progress({ nav }: { nav: Nav }) {
         >
           {t("mobile.onb.stepOf", { step: nav.index + 1, total: nav.total })}
         </Text>
-        <Pressable
+        <PressableScale
           testID={`${nav.testID ?? "onboarding"}.finishLater`}
           accessibilityRole="button"
           accessibilityLabel={t("mobile.onb.finishLater")}
+          className="min-h-11 justify-center px-1"
           hitSlop={12}
           onPress={() => void nav.finishLater()}
         >
           <Text className="font-body-semibold text-sm text-accent">
             {t("mobile.onb.finishLater")}
           </Text>
-        </Pressable>
+        </PressableScale>
       </View>
       <View
         className="flex-row gap-1.5"
@@ -111,7 +114,11 @@ export function Progress({ nav }: { nav: Nav }) {
   );
 }
 
-/** One step: illustration, a title that takes accessibility focus, the body, the actions. */
+/**
+ * One step: the accent tone pool behind the top (the first screen of a flow opens on one; the slide
+ * between steps is the journey's own transition, so the blocks do not also rise), the illustration,
+ * a title that takes accessibility focus, the body, the actions.
+ */
 export function StepShell({
   nav,
   title,
@@ -158,6 +165,7 @@ export function StepShell({
 
   return (
     <View className="flex-1">
+      <ToneGlow testID={nav.testID ? `${nav.testID}.glow` : "onboarding.glow"} height={240} />
       <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-6 pt-4">
         <View className="items-center">
           <Illustration name={illustration} width={168} />
@@ -187,6 +195,8 @@ export function StepShell({
             <Button
               className="flex-1"
               variant="ghost"
+              testID={nav.testID ? `${nav.testID}.back` : "onboarding.back"}
+              accessibilityLabel={t("mobile.onb.back")}
               isDisabled={Boolean(busy)}
               onPress={nav.back}
             >

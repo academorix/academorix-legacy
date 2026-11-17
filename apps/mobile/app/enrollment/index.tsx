@@ -2,18 +2,20 @@ import { type RegistrationStatus } from "@academorix/domain";
 import { useFamilyEnrollment } from "@academorix/api/react";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { ClipboardList } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { OfferCard } from "@/components/enrollment/offer-card";
+import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { DataNum, Heading } from "@/components/ui/typography";
+import { Section } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { programmeOf } from "@/lib/programme";
 
 const REG_TONE: Record<string, Tone> = {
   submitted: "info",
@@ -54,7 +56,7 @@ export default function Enrollment() {
             <View className="gap-6">
               {empty ? (
                 <Empty
-                  icon={ClipboardList}
+                  illustration="empty-week"
                   title={t("mobile.enrollment.noRequests.title")}
                   description={t("mobile.enrollment.noRequests.description")}
                 />
@@ -69,63 +71,83 @@ export default function Enrollment() {
               {d.waitlist.length ? (
                 <Section title={t("mobile.enrollment.waitlists")}>
                   {d.waitlist.map((w) => (
-                    <Card key={w.entryId} className="gap-1.5">
-                      <Heading className="text-base">{w.childName}</Heading>
-                      <Text className="font-body text-sm text-muted">
-                        {w.teamName} · {localizedSport(t, w.sportKey).name}
-                      </Text>
-                      {w.status === "offered" ? (
-                        <Pill label={t("mobile.enrollment.offered")} tone="warning" />
-                      ) : w.position ? (
-                        <View className="flex-row items-baseline gap-1.5">
-                          <DataNum className="text-2xl">#{w.position}</DataNum>
-                          <Text className="font-body text-sm text-muted">
-                            {t(
-                              w.position === 1
-                                ? "mobile.enrollment.waitingNext"
-                                : "mobile.enrollment.waitingCount",
-                              { count: w.waitingCount },
-                            )}
-                          </Text>
-                        </View>
+                    <View
+                      key={w.entryId}
+                      className="gap-2"
+                      testID={`enrollment.waitlist.${w.entryId}`}
+                    >
+                      <StripeRow
+                        testID={`enrollment.waitlist.row.${w.entryId}`}
+                        programme={programmeOf(w.sportKey)}
+                        title={w.childName}
+                        subtitle={`${w.teamName} · ${localizedSport(t, w.sportKey).name}`}
+                        trailing={
+                          w.status === "offered" ? (
+                            <Pill label={t("mobile.enrollment.offered")} tone="warning" />
+                          ) : w.position ? (
+                            <View
+                              accessible
+                              accessibilityLabel={`#${w.position}`}
+                              className="flex-row items-baseline"
+                            >
+                              <DataNum className="text-2xl">#</DataNum>
+                              <CountUp value={w.position} className="text-2xl text-foreground" />
+                            </View>
+                          ) : null
+                        }
+                      />
+                      {w.status !== "offered" && w.position ? (
+                        <Text className="px-1 font-body text-sm text-muted">
+                          {t(
+                            w.position === 1
+                              ? "mobile.enrollment.waitingNext"
+                              : "mobile.enrollment.waitingCount",
+                            { count: w.waitingCount },
+                          )}
+                        </Text>
                       ) : null}
-                      <Text className="font-body text-xs text-muted">
+                      <Text className="px-1 font-body text-xs text-muted">
                         {t("mobile.enrollment.waitlistNote", {
                           sibling: w.priority === "sibling" ? "yes" : "no",
                         })}
                       </Text>
-                    </Card>
+                    </View>
                   ))}
                 </Section>
               ) : null}
               {d.registrations.length ? (
                 <Section title={t("mobile.enrollment.requests")}>
-                  <Card className="gap-3">
-                    {d.registrations.map((r) => (
-                      <View key={r.id} className="flex-row items-start justify-between gap-3">
-                        <View className="flex-1">
-                          <Text className="font-body-semibold text-foreground">
-                            {r.child.firstName} {r.child.lastName}
-                          </Text>
-                          <Text className="font-body text-sm text-muted">
-                            {localizedSport(t, r.sportKey).name}
-                            {(r.resultTeamName ?? r.preferredTeamName)
-                              ? ` · ${r.resultTeamName ?? r.preferredTeamName}`
-                              : ""}
-                          </Text>
-                          {r.status === "declined" && r.declineReason ? (
-                            <Text className="font-body text-sm text-foreground">
-                              {r.declineReason}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Pill
-                          label={t(REG_LABEL[r.status])}
-                          tone={REG_TONE[r.status] ?? "neutral"}
+                  {d.registrations.map((r) => {
+                    const team = r.resultTeamName ?? r.preferredTeamName;
+                    return (
+                      <View key={r.id} className="gap-2" testID={`enrollment.request.${r.id}`}>
+                        <StripeRow
+                          testID={`enrollment.request.row.${r.id}`}
+                          programme={programmeOf(r.sportKey)}
+                          title={`${r.child.firstName} ${r.child.lastName}`}
+                          subtitle={`${localizedSport(t, r.sportKey).name}${team ? ` · ${team}` : ""}`}
+                          trailing={
+                            <Pill
+                              label={t(REG_LABEL[r.status])}
+                              tone={REG_TONE[r.status] ?? "neutral"}
+                            />
+                          }
                         />
+                        {r.status === "declined" ? (
+                          <View
+                            testID={`enrollment.request.note.${r.id}`}
+                            accessibilityLiveRegion="polite"
+                            className="gap-1 rounded-lg border border-border bg-surface-secondary p-3"
+                          >
+                            <Eyebrow>{t("mobile.enrollment.declinedNote.title")}</Eyebrow>
+                            <Text className="font-body text-sm text-foreground">
+                              {r.declineReason ?? t("mobile.enrollment.declinedNote.none")}
+                            </Text>
+                          </View>
+                        ) : null}
                       </View>
-                    ))}
-                  </Card>
+                    );
+                  })}
                 </Section>
               ) : null}
               {past.length ? (
@@ -135,7 +157,12 @@ export default function Enrollment() {
                   ))}
                 </Section>
               ) : null}
-              <Button size="lg" onPress={() => router.push("/enrollment/register")}>
+              <Button
+                size="lg"
+                testID="enrollment.requestPlace"
+                accessibilityLabel={t("mobile.enrollment.requestPlace")}
+                onPress={() => router.push("/enrollment/register")}
+              >
                 <Button.Label className="font-body-semibold">
                   {t("mobile.enrollment.requestPlace")}
                 </Button.Label>

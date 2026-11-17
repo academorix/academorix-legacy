@@ -35,7 +35,6 @@ import { SafeAreaView } from "@/components/ui/styled";
 import { storedAppearance, type Appearance } from "@/lib/appearance";
 import { useAppTheme } from "@/lib/theme-runtime";
 import { PushPrimer } from "@/components/notifications/push-primer";
-import { Illustration } from "@/components/brand/illustration";
 import { ArrivalStep } from "@/components/onboarding/arrival-steps";
 import {
   bool,
@@ -53,6 +52,8 @@ import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
@@ -217,7 +218,7 @@ export default function OnboardingScreen() {
   const step = view.step;
   const body =
     step === "celebrate" ? (
-      <Celebration j={j} journey={journey} />
+      <Celebration j={j} journey={journey} steps={steps} />
     ) : journey === "arrival" ? (
       <ArrivalStep step={step as ArrivalStepId} ctx={ctx(step)} nav={nav} />
     ) : step === "language" ? (
@@ -601,7 +602,20 @@ function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   );
 }
 
-function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arrival" }) {
+/**
+ * The "ready" frame (mobile revamp B3, `MobileArrivalInvite` frame 11): the tone pool, the success
+ * tick drawing itself once, the welcome, and how many steps are done (the rest wait on the home
+ * checklist). The count is words as well as a number; nothing here is a score.
+ */
+function Celebration({
+  j,
+  journey,
+  steps,
+}: {
+  j: UseJourney;
+  journey: "personal" | "arrival";
+  steps: readonly StepId[];
+}) {
   const { t } = useI18n();
   const { me } = useSession();
   const titleRef = useRef<View>(null);
@@ -611,13 +625,19 @@ function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arr
   }, []);
   const later = journey === "personal" && j.run?.answers.security?.later === true;
   const arrival = journey === "arrival";
+  const done = (j.run?.completed ?? []).filter((s) => steps.includes(s)).length;
   return (
     <View className="flex-1">
+      <ToneGlow testID={arrival ? "arrival.glow" : "onboarding.glow"} height={280} />
       <ScrollView
         {...verticalScrollProps()}
         contentContainerClassName="items-center gap-6 px-5 pb-6 pt-10"
       >
-        <Illustration name="team-pennant" width={200} />
+        <SuccessTick
+          size={72}
+          label={t("mobile.onb.celebrate.tick")}
+          testID={arrival ? "arrival.tick" : "onboarding.tick"}
+        />
         <View className="items-center gap-2">
           <View ref={titleRef} accessible accessibilityRole="header">
             <Title className="text-center">
@@ -635,9 +655,20 @@ function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arr
             </Text>
           ) : null}
         </View>
+        {steps.length > 0 ? (
+          <Pill
+            label={t("mobile.onb.celebrate.summary", { done, total: steps.length })}
+            tone={done === steps.length ? "success" : "neutral"}
+          />
+        ) : null}
       </ScrollView>
       <View className="px-5 pb-2 pt-3">
-        <Button size="lg" onPress={leave} testID={arrival ? "arrival.done" : undefined}>
+        <Button
+          size="lg"
+          onPress={leave}
+          testID={arrival ? "arrival.done" : "onboarding.done"}
+          accessibilityLabel={t("mobile.onb.celebrate.done")}
+        >
           <Button.Label className="font-body-semibold">
             {t("mobile.onb.celebrate.done")}
           </Button.Label>

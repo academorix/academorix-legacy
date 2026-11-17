@@ -63,13 +63,16 @@ export function withHeader(text, rel, purpose) {
   return `${header}\n${text}`;
 }
 
-function main(service) {
+function main(service, kitless = false) {
   if (!/^[a-z-]+\/[a-z-]+$/.test(service))
     throw new Error("usage: headers-wave.mjs <domain>/<service>");
   const unit = `services/${service}`;
   const unitDir = join(repo, unit);
-  if (!existsSync(join(unitDir, "service.declaration.ts")))
-    throw new Error(`${service} has no service.declaration.ts: the kit has not reached it`);
+  const hasKit = existsSync(join(unitDir, "service.declaration.ts"));
+  if (!hasKit && !kitless)
+    throw new Error(
+      `${service} has no service.declaration.ts: the kit has not reached it (--kitless: the typed client is the only gate)`,
+    );
   if (run("git", ["status", "--porcelain", "--untracked-files=no"]).out.trim())
     throw new Error("the working tree has uncommitted changes");
   const targets = filesNeedingHeader(unitDir);
@@ -91,7 +94,10 @@ function main(service) {
     };
     if (snap("client", before.client).status)
       throw new Error("could not snapshot the typed client before");
-    if (run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, before.surface]).status)
+    if (
+      hasKit &&
+      run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, before.surface]).status
+    )
       throw new Error("could not read the surface before");
     for (const n of targets) {
       const file = join(unitDir, n);
@@ -99,16 +105,20 @@ function main(service) {
       writeFileSync(file, withHeader(text, n, leadingPurpose(text)));
     }
     run("pnpm", ["exec", "oxfmt", ...targets.map((n) => `${unit}/${n}`)]);
-    if (run("node", ["tools/scripts/gen-service.mjs", service, "--check"]).status)
+    if (hasKit && run("node", ["tools/scripts/gen-service.mjs", service, "--check"]).status)
       fail("gen-service --check fails after the headers");
     const after = {
       client: join(work, "client.after.ts"),
       surface: join(work, "surface.after.txt"),
     };
-    if (run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, after.surface]).status)
-      fail("could not read the surface after");
-    if (readFileSync(before.surface, "utf8") !== readFileSync(after.surface, "utf8"))
-      fail("the generated surface changed");
+    if (hasKit) {
+      if (
+        run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, after.surface]).status
+      )
+        fail("could not read the surface after");
+      if (readFileSync(before.surface, "utf8") !== readFileSync(after.surface, "utf8"))
+        fail("the generated surface changed");
+    }
     if (snap("client", after.client).status) fail("could not snapshot the typed client after");
     if (readFileSync(before.client, "utf8") !== readFileSync(after.client, "utf8"))
       fail("the typed client changed");
@@ -134,7 +144,7 @@ function main(service) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    main(process.argv[2]);
+    main(process.argv[2], process.argv.includes("--kitless"));
   } catch (error) {
     console.error(error.message);
     process.exit(1);

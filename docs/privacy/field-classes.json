@@ -10,18 +10,18 @@
  ],
  "summary": {
   "services": 40,
-  "servicesWithClasses": 13,
+  "servicesWithClasses": 19,
   "entities": 349,
   "fields": 4001,
-  "classed": 1929,
+  "classed": 2863,
   "missing": 19,
   "unknown": 0,
   "byClass": {
-   "public": 4,
-   "internal": 1702,
-   "personal": 173,
-   "special": 42,
-   "secret": 8
+   "public": 18,
+   "internal": 2480,
+   "personal": 267,
+   "special": 76,
+   "secret": 22
   }
  },
  "services": {
@@ -142,14 +142,293 @@
    "unknownEntities": []
   },
   "academy/calendar-sync": {
-   "file": null,
-   "entities": 5,
-   "fields": 37
+   "file": "services/academy/calendar-sync/field-classes.ts",
+   "entities": {
+    "BusyItemRow": {
+     "table": "busy_items",
+     "fields": {
+      "connectionId": "internal",
+      "endsAt": "internal",
+      "itemKey": "internal",
+      "startsAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CalendarConnectionRow": {
+     "table": "calendar_connections",
+     "fields": {
+      "channelExpiresAt": "internal",
+      "channelId": "internal",
+      "channelResourceId": "internal",
+      "createdAt": "internal",
+      "freeBusyEnabled": "internal",
+      "id": "internal",
+      "lastSyncAt": "internal",
+      "provider": "internal",
+      "pushEnabled": "internal",
+      "status": "internal",
+      "statusReason": "internal",
+      "syncToken": "secret",
+      "tenantId": "internal",
+      "tokenBlob": "secret",
+      "tokenExpiresAt": "internal",
+      "tokenKeyId": "secret",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CalendarPrefRow": {
+     "table": "calendar_prefs",
+     "fields": {
+      "overlayEnabled": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PushedEventRow": {
+     "table": "pushed_events",
+     "fields": {
+      "connectionId": "internal",
+      "eventId": "internal",
+      "externalId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StaffLinkRow": {
+     "table": "staff_links",
+     "fields": {
+      "staffId": "internal",
+      "staffName": "personal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "academy/competition": {
-   "file": null,
-   "entities": 11,
-   "fields": 128
+   "file": "services/academy/competition/field-classes.ts",
+   "entities": {
+    "CompAthleteRow": {
+     "table": "comp_athletes",
+     "fields": {
+      "firstName": "personal",
+      "id": "internal",
+      "lastName": "personal",
+      "selfUserId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CompGuardianRow": {
+     "table": "comp_guardians",
+     "fields": {
+      "athleteId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CompSquadRow": {
+     "table": "comp_squads",
+     "fields": {
+      "active": "internal",
+      "athleteId": "internal",
+      "enrollmentId": "internal",
+      "jersey": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CompTeamRow": {
+     "table": "comp_teams",
+     "fields": {
+      "ageGroup": "internal",
+      "id": "internal",
+      "level": "internal",
+      "name": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "seasonId": "internal",
+      "sportKey": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CompetitionRow": {
+     "table": "competitions",
+     "fields": {
+      "ageGroup": "internal",
+      "createdBy": "internal",
+      "doubleRoundRobin": "internal",
+      "durationMin": "internal",
+      "endsOn": "internal",
+      "format": "internal",
+      "galaEvents": "internal",
+      "id": "internal",
+      "intervalDays": "internal",
+      "name": "internal",
+      "organiser": "internal",
+      "seasonId": "internal",
+      "sportKey": "internal",
+      "startsOn": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venue": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "EntryRow": {
+     "table": "competition_entries",
+     "fields": {
+      "competitionId": "internal",
+      "groupName": "internal",
+      "id": "internal",
+      "name": "public",
+      "seed": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "withdrawnAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FixtureRow": {
+     "table": "fixtures",
+     "fields": {
+      "awayEntryId": "internal",
+      "competitionId": "internal",
+      "endsAt": "internal",
+      "eventId": "internal",
+      "galaFed": "internal",
+      "homeEntryId": "internal",
+      "id": "internal",
+      "lineupId": "internal",
+      "pbKeys": "internal",
+      "result": "internal",
+      "resultEnteredAt": "internal",
+      "resultEnteredBy": "internal",
+      "round": "internal",
+      "roundLabel": "internal",
+      "scorers": "personal",
+      "startsAt": "internal",
+      "status": "internal",
+      "swims": "personal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "venue": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LadderChallengeRow": {
+     "table": "ladder_challenges",
+     "fields": {
+      "challengerId": "internal",
+      "challengerPosition": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "defenderId": "internal",
+      "defenderPosition": "internal",
+      "id": "internal",
+      "ladderId": "internal",
+      "playBy": "internal",
+      "result": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "version": "internal",
+      "winner": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LadderPlayerRow": {
+     "table": "ladder_players",
+     "fields": {
+      "active": "internal",
+      "athleteId": "internal",
+      "id": "internal",
+      "joinedAt": "internal",
+      "ladderId": "internal",
+      "leftAt": "internal",
+      "position": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LadderRow": {
+     "table": "ladders",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "name": "internal",
+      "rules": "internal",
+      "sportKey": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "MatchEventRow": {
+     "table": "match_events",
+     "fields": {
+      "assistAthleteId": "internal",
+      "athleteId": "internal",
+      "card": "internal",
+      "clientEventId": "internal",
+      "fixtureId": "internal",
+      "id": "internal",
+      "inAthleteId": "internal",
+      "kind": "internal",
+      "minute": "internal",
+      "noteText": "personal",
+      "onPitch": "internal",
+      "outAthleteId": "internal",
+      "period": "internal",
+      "recordedAt": "internal",
+      "recordedBy": "internal",
+      "side": "internal",
+      "tenantId": "internal",
+      "voidedAt": "internal",
+      "voidedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "academy/facilities": {
    "file": "services/academy/facilities/field-classes.ts",
@@ -300,19 +579,886 @@
    "fields": 118
   },
   "academy/people": {
-   "file": null,
-   "entities": 21,
-   "fields": 313
+   "file": "services/academy/people/field-classes.ts",
+   "entities": {
+    "AthleteRow": {
+     "table": "athletes",
+     "fields": {
+      "avatar": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "dateOfBirth": "personal",
+      "firstName": "personal",
+      "gender": "personal",
+      "id": "internal",
+      "lastName": "personal",
+      "medicalClearance": "special",
+      "medicalNotes": "special",
+      "payerUserId": "internal",
+      "personId": "internal",
+      "photoUrl": "personal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "DocumentRow": {
+     "table": "athlete_documents",
+     "fields": {
+      "archivedAt": "internal",
+      "athleteId": "internal",
+      "expiresOn": "personal",
+      "fileId": "internal",
+      "id": "internal",
+      "issuedOn": "personal",
+      "label": "personal",
+      "number": "personal",
+      "rejectedAt": "internal",
+      "rejectedBy": "internal",
+      "rejectionReason": "personal",
+      "replacedById": "internal",
+      "tenantId": "internal",
+      "type": "personal",
+      "updatedAt": "internal",
+      "uploadedAt": "internal",
+      "uploadedBy": "internal",
+      "uploadedByName": "personal",
+      "verifiedAt": "internal",
+      "verifiedBy": "internal",
+      "verifiedByName": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "EnrollmentRow": {
+     "table": "enrollments",
+     "fields": {
+      "athleteId": "internal",
+      "attributeSetVersion": "internal",
+      "attributes": "personal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "endReason": "personal",
+      "endedOn": "internal",
+      "id": "internal",
+      "jerseyNumber": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "seasonId": "internal",
+      "sportKey": "internal",
+      "squadRole": "internal",
+      "startedOn": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "transferId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FamilyInviteInboxRow": {
+     "table": "family_invite_inbox",
+     "fields": {
+      "inviteId": "internal",
+      "tenantId": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FamilyInviteRow": {
+     "table": "family_invites",
+     "fields": {
+      "acceptedAt": "internal",
+      "athleteIds": "internal",
+      "channel": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "expiresAt": "internal",
+      "guardianEmail": "personal",
+      "guardianUserId": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "paperReason": "personal",
+      "resendCount": "internal",
+      "resendDay": "internal",
+      "revokedAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "tokenHash": "secret",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "GuardianLinkRow": {
+     "table": "guardian_links",
+     "fields": {
+      "athleteId": "internal",
+      "canPickUp": "internal",
+      "communication": "personal",
+      "consentLog": "special",
+      "consents": "special",
+      "createdAt": "internal",
+      "custodyNote": "special",
+      "isPrimary": "internal",
+      "order": "internal",
+      "relationship": "personal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "GuardianRow": {
+     "table": "guardians",
+     "fields": {
+      "createdAt": "internal",
+      "email": "personal",
+      "firstName": "personal",
+      "lastName": "personal",
+      "phone": "personal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LeadActivityRow": {
+     "table": "lead_activities",
+     "fields": {
+      "at": "internal",
+      "body": "personal",
+      "byName": "personal",
+      "byUserId": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "leadId": "internal",
+      "purpose": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LeadRow": {
+     "table": "leads",
+     "fields": {
+      "branchScopeId": "internal",
+      "child": "personal",
+      "consent": "personal",
+      "contact": "personal",
+      "createdAt": "internal",
+      "followUpOn": "internal",
+      "id": "internal",
+      "lostReason": "personal",
+      "ownerName": "personal",
+      "ownerUserId": "internal",
+      "referredByName": "personal",
+      "referredByUserId": "internal",
+      "registrationId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "source": "internal",
+      "sourceDetail": "personal",
+      "sportKey": "internal",
+      "stage": "internal",
+      "stageChangedAt": "internal",
+      "tenantId": "internal",
+      "trialBookingId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OfferRow": {
+     "table": "offers",
+     "fields": {
+      "athleteId": "internal",
+      "child": "personal",
+      "decidedAt": "internal",
+      "decidedByUserId": "internal",
+      "enrollmentId": "internal",
+      "expiresAt": "internal",
+      "guardianName": "personal",
+      "guardianUserId": "internal",
+      "id": "internal",
+      "invoiceId": "internal",
+      "origin": "internal",
+      "payLink": "secret",
+      "planId": "internal",
+      "reason": "personal",
+      "registrationId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "sentAt": "internal",
+      "status": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "waitlistEntryId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RegistrationRow": {
+     "table": "registrations",
+     "fields": {
+      "athleteId": "internal",
+      "channel": "internal",
+      "child": "personal",
+      "decidedAt": "internal",
+      "decidedByUserId": "internal",
+      "declineReason": "personal",
+      "formAnswers": "special",
+      "formKey": "internal",
+      "formVersion": "internal",
+      "guardian": "personal",
+      "id": "internal",
+      "leadId": "internal",
+      "marketingConsent": "personal",
+      "message": "personal",
+      "preferredTeamId": "internal",
+      "referralCode": "internal",
+      "result": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "sportKey": "internal",
+      "status": "internal",
+      "submittedAt": "internal",
+      "tenantId": "internal",
+      "windowId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StatusChangeRow": {
+     "table": "athlete_status_changes",
+     "fields": {
+      "action": "internal",
+      "at": "internal",
+      "athleteId": "internal",
+      "byName": "personal",
+      "byUserId": "internal",
+      "fromStatus": "internal",
+      "id": "internal",
+      "reason": "special",
+      "tenantId": "internal",
+      "toStatus": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SweepScheduleRow": {
+     "table": "sweep_schedule",
+     "fields": {
+      "dueAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TeamRefRow": {
+     "table": "team_refs",
+     "fields": {
+      "ageGroup": "internal",
+      "ageRule": "internal",
+      "branchName": "internal",
+      "branchPath": "internal",
+      "branchScopeId": "internal",
+      "capacity": "internal",
+      "coachUserIds": "internal",
+      "id": "internal",
+      "level": "internal",
+      "name": "internal",
+      "plan": "internal",
+      "registrationWindow": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "seasonId": "internal",
+      "seasonName": "internal",
+      "seasonStatus": "internal",
+      "sportKey": "internal",
+      "status": "internal",
+      "structureRevision": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TenantRootRow": {
+     "table": "tenant_roots",
+     "fields": {
+      "path": "internal",
+      "scopeId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TransferRow": {
+     "table": "transfers",
+     "fields": {
+      "athleteId": "internal",
+      "carryOver": "internal",
+      "completedAt": "internal",
+      "completedBy": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decidedByName": "personal",
+      "decisionNote": "personal",
+      "effectiveOn": "internal",
+      "fromBranchScopeId": "internal",
+      "fromEnrollmentId": "internal",
+      "fromTeamId": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "reason": "personal",
+      "requestedAt": "internal",
+      "requestedBy": "internal",
+      "requestedByName": "personal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "toBranchScopeId": "internal",
+      "toEnrollmentId": "internal",
+      "toTeamId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TrialBookingRow": {
+     "table": "trial_bookings",
+     "fields": {
+      "bookedAt": "internal",
+      "bookedByUserId": "internal",
+      "childName": "personal",
+      "eventId": "internal",
+      "id": "internal",
+      "leadId": "internal",
+      "note": "personal",
+      "outcome": "internal",
+      "registrationId": "internal",
+      "status": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TrialCandidateRow": {
+     "table": "trial_candidates",
+     "fields": {
+      "child": "personal",
+      "decision": "internal",
+      "guardian": "personal",
+      "id": "internal",
+      "invitedAt": "internal",
+      "note": "personal",
+      "registrationId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "slotId": "internal",
+      "source": "internal",
+      "status": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "videoConsent": "special"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TrialSessionRow": {
+     "table": "trial_sessions",
+     "fields": {
+      "branchName": "internal",
+      "capacity": "internal",
+      "endsAt": "internal",
+      "id": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "sportKey": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "title": "internal",
+      "updatedAt": "internal",
+      "venue": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TrialSlotRow": {
+     "table": "trial_slots",
+     "fields": {
+      "capacity": "internal",
+      "createdAt": "internal",
+      "createdByUserId": "internal",
+      "endsAt": "internal",
+      "id": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "startsAt": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "venue": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "WaitlistEntryRow": {
+     "table": "waitlist_entries",
+     "fields": {
+      "athleteId": "internal",
+      "child": "personal",
+      "guardianName": "personal",
+      "guardianUserId": "internal",
+      "id": "internal",
+      "joinedAt": "internal",
+      "note": "personal",
+      "offerId": "internal",
+      "priority": "internal",
+      "registrationId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "status": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "windowId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "academy/scheduling": {
-   "file": null,
-   "entities": 16,
-   "fields": 203
+   "file": "services/academy/scheduling/field-classes.ts",
+   "entities": {
+    "BusyRow": {
+     "table": "busy_blocks",
+     "fields": {
+      "endsAt": "internal",
+      "id": "internal",
+      "provider": "internal",
+      "reason": "personal",
+      "staffId": "internal",
+      "startsAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "EventRow": {
+     "table": "events",
+     "fields": {
+      "autoRemindedAt": "internal",
+      "bookable": "internal",
+      "branchScopeId": "internal",
+      "cancelReason": "personal",
+      "capacity": "internal",
+      "coachStaffIds": "internal",
+      "createdAt": "internal",
+      "endsAt": "internal",
+      "externalId": "internal",
+      "fixtureId": "internal",
+      "homeAway": "internal",
+      "id": "internal",
+      "importedAt": "internal",
+      "kind": "internal",
+      "lastChasedAt": "internal",
+      "lineupId": "internal",
+      "meetAt": "internal",
+      "notes": "personal",
+      "occurrenceKey": "internal",
+      "resourceIds": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "seriesId": "internal",
+      "sessionPlanId": "internal",
+      "sportKey": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "title": "internal",
+      "updatedAt": "internal",
+      "venue": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FacilitySlotRow": {
+     "table": "facility_slots",
+     "fields": {
+      "endsAt": "internal",
+      "headcount": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "live": "internal",
+      "resourceId": "internal",
+      "startsAt": "internal",
+      "tenantId": "internal",
+      "title": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FeedRow": {
+     "table": "calendar_feeds",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "label": "internal",
+      "lastFetchedAt": "internal",
+      "ownerId": "internal",
+      "ownerKind": "internal",
+      "revokedAt": "internal",
+      "tenantId": "internal",
+      "tokenHint": "secret"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FeedTokenRow": {
+     "table": "feed_tokens",
+     "fields": {
+      "feedId": "internal",
+      "revokedAt": "internal",
+      "tenantId": "internal",
+      "tokenHash": "secret"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PersonLinkRow": {
+     "table": "person_links",
+     "fields": {
+      "relation": "internal",
+      "targetId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PrivateBookingRow": {
+     "table": "private_bookings",
+     "fields": {
+      "athleteIds": "internal",
+      "cancelReason": "personal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "currency": "internal",
+      "endsAt": "internal",
+      "id": "internal",
+      "idempotencyKey": "secret",
+      "lateCancel": "internal",
+      "noShowBy": "internal",
+      "note": "personal",
+      "orders": "internal",
+      "preferredSlots": "internal",
+      "priceMinor": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "staffId": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venue": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PrivateCoachRow": {
+     "table": "private_coach_profiles",
+     "fields": {
+      "availability": "internal",
+      "currency": "internal",
+      "hourlyRateMinor": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RatioRulesRow": {
+     "table": "ratio_rules",
+     "fields": {
+      "rules": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ResourceRow": {
+     "table": "resources",
+     "fields": {
+      "archivedAt": "internal",
+      "capacity": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "location": "internal",
+      "name": "internal",
+      "parentId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "shared": "internal",
+      "sortOrder": "internal",
+      "sportKeys": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RosterRow": {
+     "table": "roster_members",
+     "fields": {
+      "athleteId": "internal",
+      "dateOfBirth": "personal",
+      "eligibility": "special",
+      "enrollmentId": "internal",
+      "firstName": "personal",
+      "jerseyNumber": "internal",
+      "lastName": "personal",
+      "position": "internal",
+      "role": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RsvpRow": {
+     "table": "rsvps",
+     "fields": {
+      "athleteId": "internal",
+      "eventId": "internal",
+      "note": "personal",
+      "respondedAt": "internal",
+      "respondedBy": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SeriesRow": {
+     "table": "series",
+     "fields": {
+      "coachStaffIds": "internal",
+      "createdAt": "internal",
+      "durationMinutes": "internal",
+      "exceptions": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "resourceIds": "internal",
+      "rrule": "internal",
+      "rsvp": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "skipBreaks": "internal",
+      "startLocal": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "timeZone": "internal",
+      "title": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SessionBookingRow": {
+     "table": "session_bookings",
+     "fields": {
+      "athleteId": "internal",
+      "bookedBy": "internal",
+      "cancelReason": "personal",
+      "cancelledAt": "internal",
+      "cancelledBy": "internal",
+      "createdAt": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "idempotencyKey": "secret",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "status": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SessionWaitlistRow": {
+     "table": "session_waitlist",
+     "fields": {
+      "athleteId": "internal",
+      "bookingId": "internal",
+      "createdAt": "internal",
+      "eventId": "internal",
+      "heldBookingId": "internal",
+      "id": "internal",
+      "idempotencyKey": "secret",
+      "joinedBy": "internal",
+      "offerExpiresAt": "internal",
+      "paygAuthorized": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TeamRow": {
+     "table": "teams",
+     "fields": {
+      "ageGroup": "internal",
+      "branchName": "internal",
+      "branchScopeId": "internal",
+      "capacity": "internal",
+      "coachStaffIds": "internal",
+      "coaches": "personal",
+      "id": "internal",
+      "level": "internal",
+      "name": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "sportKey": "internal",
+      "status": "internal",
+      "structureRevision": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "academy/structure": {
-   "file": null,
-   "entities": 5,
-   "fields": 54
+   "file": "services/academy/structure/field-classes.ts",
+   "entities": {
+    "BranchRow": {
+     "table": "structure_branches",
+     "fields": {
+      "address": "public",
+      "capacity": "internal",
+      "city": "public",
+      "createdAt": "internal",
+      "facilities": "public",
+      "name": "public",
+      "organizationScopeId": "internal",
+      "regionId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "sports": "public",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CustomAttributeRow": {
+     "table": "structure_custom_attributes",
+     "fields": {
+      "archivedAt": "internal",
+      "createdAt": "internal",
+      "entityType": "internal",
+      "id": "internal",
+      "key": "internal",
+      "label": "internal",
+      "sportKey": "internal",
+      "tenantId": "internal",
+      "type": "internal",
+      "updatedAt": "internal",
+      "validation": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OrganizationRow": {
+     "table": "structure_organizations",
+     "fields": {
+      "createdAt": "internal",
+      "isDefault": "internal",
+      "name": "public",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RegionRow": {
+     "table": "structure_regions",
+     "fields": {
+      "countries": "public",
+      "createdAt": "internal",
+      "currency": "public",
+      "id": "internal",
+      "name": "public",
+      "taxRate": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TeamProfileRow": {
+     "table": "structure_team_profiles",
+     "fields": {
+      "ageGroup": "public",
+      "capacity": "internal",
+      "coaches": "personal",
+      "createdAt": "internal",
+      "level": "public",
+      "name": "public",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "seasonId": "internal",
+      "sportKey": "public",
+      "status": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "care/documents": {
    "file": null,
@@ -448,9 +1594,342 @@
    "unknownEntities": []
   },
   "care/safety": {
-   "file": null,
-   "entities": 19,
-   "fields": 199
+   "file": "services/care/safety/field-classes.ts",
+   "entities": {
+    "AccessRow": {
+     "table": "access_log",
+     "fields": {
+      "action": "internal",
+      "actorName": "personal",
+      "actorRole": "internal",
+      "actorUserId": "internal",
+      "at": "internal",
+      "athleteId": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "reason": "personal",
+      "resource": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AthleteRow": {
+     "table": "athletes",
+     "fields": {
+      "athleteUserId": "internal",
+      "dateOfBirth": "personal",
+      "firstName": "personal",
+      "id": "internal",
+      "lastName": "personal",
+      "medicalAlert": "special",
+      "photoUrl": "personal",
+      "scopePath": "internal",
+      "sourceSeq": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AthleteTeamRow": {
+     "table": "athlete_teams",
+     "fields": {
+      "athleteId": "internal",
+      "teamId": "internal",
+      "teamName": "internal",
+      "teamPath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AuthorisationRow": {
+     "table": "pickup_authorisations",
+     "fields": {
+      "addedAt": "internal",
+      "addedBy": "internal",
+      "athleteId": "internal",
+      "days": "internal",
+      "guardianUserId": "internal",
+      "id": "internal",
+      "isGuardian": "internal",
+      "name": "special",
+      "phone": "special",
+      "photoRef": "special",
+      "relationship": "special",
+      "revokedAt": "internal",
+      "tenantId": "internal",
+      "validFrom": "internal",
+      "validUntil": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "BroadcastRow": {
+     "table": "emergency_broadcasts",
+     "fields": {
+      "cancelClaimedAt": "internal",
+      "cancelResult": "internal",
+      "cancelSessions": "internal",
+      "closedAt": "internal",
+      "discardedAt": "internal",
+      "eventIds": "internal",
+      "handedOff": "internal",
+      "handoffCompletedAt": "internal",
+      "handoffRunning": "internal",
+      "handoffStartedAt": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "message": "special",
+      "notifiedAt": "internal",
+      "requestKey": "secret",
+      "sentAt": "internal",
+      "sentBy": "internal",
+      "sentByName": "personal",
+      "sentRecordedAt": "internal",
+      "sessions": "personal",
+      "tenantId": "internal",
+      "title": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CaseRow": {
+     "table": "safeguarding_cases",
+     "fields": {
+      "assignedTo": "internal",
+      "assignedToName": "personal",
+      "athleteDateOfBirth": "personal",
+      "athleteId": "internal",
+      "category": "special",
+      "closedAt": "internal",
+      "evidenceFileIds": "special",
+      "id": "internal",
+      "notes": "special",
+      "raisedAt": "internal",
+      "raisedBy": "internal",
+      "raisedByName": "personal",
+      "readerNames": "special",
+      "reference": "internal",
+      "restrictedTo": "internal",
+      "severity": "special",
+      "status": "internal",
+      "summary": "special",
+      "tenantId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CodeRow": {
+     "table": "pickup_codes",
+     "fields": {
+      "athleteId": "internal",
+      "authorisationId": "internal",
+      "cancelledAt": "internal",
+      "codeHash": "secret",
+      "codeHint": "secret",
+      "expiresAt": "internal",
+      "id": "internal",
+      "issuedAt": "internal",
+      "issuedBy": "internal",
+      "tenantId": "internal",
+      "usedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ConsentRow": {
+     "table": "consents",
+     "fields": {
+      "at": "internal",
+      "athleteId": "internal",
+      "byName": "personal",
+      "byUser": "internal",
+      "granted": "special",
+      "id": "internal",
+      "kind": "special",
+      "note": "special",
+      "tenantId": "internal",
+      "textVersion": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CounterRow": {
+     "table": "case_counters",
+     "fields": {
+      "seq": "internal",
+      "tenantId": "internal",
+      "year": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CredentialRow": {
+     "table": "credentials",
+     "fields": {
+      "expiresOn": "internal",
+      "id": "internal",
+      "issuedOn": "internal",
+      "issuer": "internal",
+      "kind": "internal",
+      "recordedAt": "internal",
+      "referenceLast4": "personal",
+      "remindedDays": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "verifiedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "DirectoryRow": {
+     "table": "directory",
+     "fields": {
+      "kind": "internal",
+      "name": "personal",
+      "office": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "DslRow": {
+     "table": "dsl_rota",
+     "fields": {
+      "name": "personal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "GuardianRow": {
+     "table": "athlete_guardians",
+     "fields": {
+      "athleteId": "internal",
+      "isPrimary": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "IncidentRow": {
+     "table": "incidents",
+     "fields": {
+      "athleteId": "internal",
+      "attachmentFileIds": "special",
+      "bodyPart": "special",
+      "description": "special",
+      "eventId": "internal",
+      "eventTitle": "internal",
+      "firstAidGiven": "special",
+      "id": "internal",
+      "kind": "special",
+      "location": "internal",
+      "occurredAt": "internal",
+      "outcome": "special",
+      "reportedAt": "internal",
+      "reportedBy": "internal",
+      "reportedByName": "personal",
+      "rtp": "special",
+      "signOff": "special",
+      "status": "internal",
+      "suspectedConcussion": "special",
+      "tenantId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "MarkRow": {
+     "table": "timeline_marks",
+     "fields": {
+      "at": "internal",
+      "athleteId": "internal",
+      "byUser": "internal",
+      "eventId": "internal",
+      "note": "personal",
+      "stage": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PickupEventRow": {
+     "table": "pickup_events",
+     "fields": {
+      "at": "internal",
+      "athleteId": "internal",
+      "authorisationId": "internal",
+      "codeHint": "secret",
+      "collectorName": "special",
+      "eventId": "internal",
+      "eventTitle": "internal",
+      "id": "internal",
+      "method": "internal",
+      "outcome": "internal",
+      "reason": "personal",
+      "tenantId": "internal",
+      "verifiedBy": "internal",
+      "verifiedByName": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RecipientRow": {
+     "table": "emergency_recipients",
+     "fields": {
+      "ackAt": "internal",
+      "ackNote": "personal",
+      "ackStatus": "internal",
+      "athleteIds": "internal",
+      "broadcastId": "internal",
+      "name": "personal",
+      "role": "internal",
+      "tenantId": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StaffRow": {
+     "table": "staff",
+     "fields": {
+      "assignmentBlocked": "internal",
+      "id": "internal",
+      "name": "personal",
+      "teamIds": "internal",
+      "tenantId": "internal",
+      "title": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StartRow": {
+     "table": "session_starts",
+     "fields": {
+      "eventId": "internal",
+      "startedAt": "internal",
+      "startedBy": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "coaching/development": {
    "file": "services/coaching/development/field-classes.ts",

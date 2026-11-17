@@ -15,6 +15,8 @@ import { useMemo, useState } from "react";
 
 import { SHOW_QA_LOCALES, useI18n } from "@/lib/i18n";
 
+import { saveWithUndo, useUndoCopy } from "./settings-window/undoable-save";
+
 import {
   filterLanguages,
   languageRows,
@@ -46,8 +48,11 @@ export function LanguageMenu({
   className,
   variant = "ghost",
   isDisabled,
+  withUndo = false,
 }: {
   className?: string;
+  /** A You page: the change saves with a "Saved" toast and Undo (R1-06). */
+  withUndo?: boolean;
   /** `secondary` gives the trigger a field look (Preferences); `ghost` suits a header or frame. */
   variant?: "ghost" | "secondary";
   isDisabled?: boolean;
@@ -57,9 +62,14 @@ export function LanguageMenu({
   const rows = useMemo(() => languageRows(languages), [languages]);
   const current = rows.find((r) => r.id === locale);
   const name = t("console.shell.languageOf", { language: current?.label ?? locale });
+  const undoCopy = useUndoCopy();
   const choose = (key: Key | null) => {
     const next = key === null ? null : String(key);
-    if (next && ACADEMORIX_LOCALES.isLocale(next)) setLocale(next as AcademorixLocale);
+    if (next && ACADEMORIX_LOCALES.isLocale(next)) {
+      if (withUndo && next !== locale)
+        saveWithUndo((v) => setLocale(v), locale, next as AcademorixLocale, undoCopy);
+      else setLocale(next as AcademorixLocale);
+    }
   };
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");

@@ -16,6 +16,7 @@ import { useEffect } from "react";
 import { AudienceNote } from "@/components/platform/audience-note";
 import { OPEN_ACCOUNT_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
+import { useUndoCopy } from "@/components/platform/settings-window/undoable-save";
 import { useCanOpen } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
@@ -42,7 +43,8 @@ export function MyNotificationsPanel({
   const save = useUpdateNotificationPreferences();
   const title = t("console.me.notifications.title");
 
-  const toggle = async (c: NotificationCategory, ch: NotificationChannel, on: boolean) => {
+  const undoCopy = useUndoCopy();
+  const write = async (c: NotificationCategory, ch: NotificationChannel, on: boolean) => {
     try {
       await save.mutateAsync({
         patch: {
@@ -51,9 +53,23 @@ export function MyNotificationsPanel({
           >,
         },
       });
+      return true;
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("console.me.notifications.saveFailed"));
+      return false;
     }
+  };
+  // Saved at once; the toast offers Undo, which writes the previous cell back (R1-06).
+  const toggle = async (
+    c: NotificationCategory,
+    ch: NotificationChannel,
+    on: boolean,
+    previous: boolean,
+  ) => {
+    if (on === previous || !(await write(c, ch, on))) return;
+    notify.success(undoCopy.saved, {
+      action: { label: undoCopy.undo, onPress: () => void write(c, ch, previous) },
+    });
   };
 
   let body;
@@ -115,7 +131,14 @@ export function MyNotificationsPanel({
                               locked || channelEnabled(v.preference, cat.category, ch.channel)
                             }
                             size="sm"
-                            onChange={(on) => void toggle(cat.category, ch.channel, on)}
+                            onChange={(on) =>
+                              void toggle(
+                                cat.category,
+                                ch.channel,
+                                on,
+                                channelEnabled(v.preference, cat.category, ch.channel),
+                              )
+                            }
                           >
                             <Switch.Content>
                               <Switch.Control>

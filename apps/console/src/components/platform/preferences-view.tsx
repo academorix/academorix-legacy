@@ -54,7 +54,7 @@ import {
 import { LanguageMenu } from "./language-menu";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
-import { useUndoablePreference } from "./settings-window/undoable-save";
+import { saveWithUndo, useUndoablePreference, useUndoCopy } from "./settings-window/undoable-save";
 
 import {
   AUTO_CLOSE_OPTIONS,
@@ -172,6 +172,7 @@ export function PreferencesView({
   const { prefs } = usePreferences();
   const setPreference = useUndoablePreference();
   const { setAppearance, modeLocked, output, theme } = useTheme();
+  const undoCopy = useUndoCopy();
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   // Phones always get the full-height sheet, so the choice is not offered there.
   const sidePanelFits = useMediaQuery("(min-width: 900px)");
@@ -254,7 +255,11 @@ export function PreferencesView({
               preview: <ModePreview mode={id} />,
             }))}
             value={output.mode}
-            onChange={(mode) => setAppearance({ mode })}
+            onChange={(mode) =>
+              mode === output.mode
+                ? undefined
+                : saveWithUndo((m) => setAppearance({ mode: m }), output.mode, mode, undoCopy)
+            }
           />
         </Row>
         <Row icon={Palette} label={t("console.prefs.appearance")}>
@@ -339,7 +344,7 @@ export function PreferencesView({
           </Row>
         ) : null}
         <Row icon={Globe} label={t("setting.appearance.locale")}>
-          <LanguageMenu className="w-full justify-between" variant="secondary" />
+          <LanguageMenu className="w-full justify-between" variant="secondary" withUndo />
         </Row>
         <Row icon={Hashtag} label={t("setting.appearance.digits")}>
           <ViewSegment<"latn" | "arab">
@@ -350,7 +355,9 @@ export function PreferencesView({
             ]}
             size="sm"
             value={digits}
-            onChange={(v) => setDigits(v)}
+            onChange={(v) =>
+              v === digits ? undefined : saveWithUndo(setDigits, digits, v, undoCopy)
+            }
           />
         </Row>
         <Row

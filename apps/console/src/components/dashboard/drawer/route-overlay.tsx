@@ -10,7 +10,14 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate, useResolvedPath, useSearchParams, type To } from "react-router";
+import {
+  useBlocker,
+  useLocation,
+  useNavigate,
+  useResolvedPath,
+  useSearchParams,
+  type To,
+} from "react-router";
 
 import { useHoldPageOutlet, usePageOutlet } from "@/components/platform/shell/page-outlet";
 import { usePreferences } from "@/components/platform/preferences";
@@ -23,7 +30,8 @@ import {
   wantsPageView,
   type RouteLayout,
 } from "./drawer-model";
-import { LayerProvider, useLayerController, useOverlayLayer } from "./layer";
+import { ConfirmDialog } from "../crud/confirm-dialog";
+import { LayerProvider, useDiscardSpec, useLayerController, useOverlayLayer } from "./layer";
 import { OverlaySheet } from "./overlay-sheet";
 import { StackedOverlayProvider } from "./stacked-context";
 import { useOverlayPlacement, type OverlaySize } from "./sizes";
@@ -123,6 +131,40 @@ function PageBar({
 }
 
 /**
+ * The inline record page's leave guard (R1-116): while the page's layer is dirty, Back, the rail
+ * links and any in-app navigation away ask the same "Discard unsaved changes?" first. A save
+ * (`handleSuccess`) navigates with `isSubmitSuccessful`, which passes. Only a pathname change asks.
+ */
+function InlinePageLeaveGuard() {
+  const layer = useOverlayLayer();
+  const discard = useDiscardSpec();
+  const proceeding = useRef(false);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const ok = (l: { state: unknown }) =>
+      Boolean((l.state as { isSubmitSuccessful?: boolean } | null)?.isSubmitSuccessful);
+    if (ok(nextLocation) || ok(currentLocation)) return false;
+    if (!layer.isDirtyNow()) return false;
+    return currentLocation.pathname !== nextLocation.pathname;
+  });
+  return (
+    <ConfirmDialog
+      isOpen={blocker.state === "blocked"}
+      spec={discard}
+      onConfirm={() => {
+        proceeding.current = true;
+        layer.setDirty(false);
+        blocker.proceed?.();
+      }}
+      onOpenChange={(open) => {
+        if (open) return;
+        if (!proceeding.current) blocker.reset?.();
+        proceeding.current = false;
+      }}
+    />
+  );
+}
+
+/**
  * A record drawn as a page inside the new shell (R1-116): portalled into the frame's page outlet,
  * so the rail and the top bar stay. Close and Back go to the parent route; the layer carries the
  * dirty flag and the discard prompt like a drawer does.
@@ -168,6 +210,7 @@ function InlinePage({
       <LayerProvider layer={layer}>
         <StackedOverlayProvider depth={1} onAnyOpenChange={() => {}}>
           <SuccessBridge prev={prev} setTarget={setTarget}>
+            <InlinePageLeaveGuard />
             <PageBar className="shrink-0 pb-2" prev={prev} title={title} />
             {children}
           </SuccessBridge>

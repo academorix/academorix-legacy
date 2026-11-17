@@ -25,6 +25,12 @@ export function saveWithUndo<V>(
   });
 }
 
+/** The "Saved" / "Undo" words, for a page that saves a value of its own with `saveWithUndo`. */
+export function useUndoCopy() {
+  const t = useT();
+  return { saved: t("console.prefs.savedToast"), undo: t("console.prefs.undo") };
+}
+
 /** `setPreference` with the Undo toast; same signature, so a page swaps one line. */
 export function useUndoablePreference() {
   const t = useT();

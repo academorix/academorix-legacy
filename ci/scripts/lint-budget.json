@@ -8,8 +8,8 @@
   "apps/sites": 1,
   "apps/studio": 5,
   "apps/web": 108,
-  "infra/platform": 36,
-  "infra/video-analysis": 7,
+  "infra/platform": 11,
+  "infra/video-analysis": 0,
   "packages/academorix/api": 24,
   "packages/academorix/brand": 0,
   "packages/academorix/domain": 64,
@@ -31,6 +31,6 @@
   "packages/figentra/tenancy": 0,
   "packages/figentra/theming": 3,
   "packages/figentra/workflows": 8,
-  "services": 256,
+  "services": 254,
   "tests/e2e": 3
 }

@@ -4,11 +4,17 @@
 // Runtime: node
 // Governing contract: Stackra ADR 0007, our prefix `Academorix file contract:`
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { filesNeedingHeader, leadingPurpose, withHeader } from "../headers-wave.mjs";
+import {
+  actionFilesNeedingHeader,
+  actionPurpose,
+  filesNeedingHeader,
+  leadingPurpose,
+  withHeader,
+} from "../headers-wave.mjs";
 
 test("the purpose is the first sentence of the file's own leading comment", () => {
   assert.equal(
@@ -55,6 +61,31 @@ test("only hand-written root source files without a header are chosen", () => {
     writeFileSync(join(dir, "encore.service.ts"), "export {};\n");
     writeFileSync(join(dir, "service.declaration.ts"), "export {};\n");
     assert.deepEqual(filesNeedingHeader(dir), ["wire.ts"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a per-action file without a header is chosen, and its Purpose is the endpoint's own sentence", () => {
+  const dir = mkdtempSync(join(tmpdir(), "headers-"));
+  try {
+    const folder = join(dir, "src/modules/wallet/actions");
+    mkdirSync(folder, { recursive: true });
+    const text =
+      'import { defineAction } from "x";\n\nexport const revokePass = defineAction({\n  key: "pass.revoke",\n  doc: null,\n  endpoint: { method: "PUT", path: "/wallet/passes/:id/revoke" },\n});\n';
+    writeFileSync(join(folder, "revoke-pass.action.ts"), text);
+    writeFileSync(
+      join(folder, "done.action.ts"),
+      "// Academorix file contract:\nexport const a = defineAction({});\n",
+    );
+    assert.deepEqual(actionFilesNeedingHeader(dir), [
+      "src/modules/wallet/actions/revoke-pass.action.ts",
+    ]);
+    assert.equal(
+      actionPurpose(text),
+      "The `PUT /wallet/passes/:id/revoke` action (key `pass.revoke`).",
+    );
+    assert.equal(actionPurpose("export const a = 1;\n"), undefined);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

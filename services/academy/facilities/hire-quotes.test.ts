@@ -11,7 +11,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, facilities, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { at, opsWorld, TZ, type OpsWorld } from "../scheduling/test-world";
 import { HireQuoteRow } from "./entities";
@@ -861,6 +861,59 @@ describe("hire income: quotes", () => {
       FREE_LINES[1]!.name,
     ])
       expect(text).not.toContain(secret);
+  });
+
+  it("a manager of another branch cannot read, settle, change or replace this branch's quotes, sponsorships included", async () => {
+    const outsider = {
+      authData: authAs({
+        tenantID: w.tenantId,
+        grants: [grant("branch_manager", `${w.rootPath}.elsewhere`)],
+      }),
+    };
+    // a sent hire quote on pitch 1 (this branch) and a sponsorship (manageable only at academy level)
+    const hire = await makeSent();
+    const sponsorship = await facilities.createHireQuote(otherBody(), owner());
+    // the hire quote's validity has passed: a read by the owner would settle it, a read by the outsider must not
+    await withTenant(await getOrm(), w.owner, (em) =>
+      em.nativeUpdate(
+        HireQuoteRow,
+        { id: hire.id },
+        { validUntil: new Date(Date.now() - 3_600_000) },
+      ),
+    );
+
+    // a reader with no facilities access is refused (nothing listed); one with access still sees none of these
+    const listed = await facilities.hireQuotes({}, outsider).then(
+      (r) => r.quotes.map((q) => q.id),
+      () => [] as string[],
+    );
+    expect(listed).not.toContain(hire.id);
+    expect(listed).not.toContain(sponsorship.id);
+    for (const id of [hire.id, sponsorship.id])
+      await expect(facilities.hireQuote({ quoteId: id }, outsider)).rejects.toMatchObject({
+        code: expect.stringMatching(/not_found|permission_denied/),
+      });
+    await expect(
+      facilities.setHireQuoteStatus(
+        { idempotencyKey: idem(), quoteId: hire.id, version: hire.version, to: "declined" },
+        outsider,
+      ),
+    ).rejects.toMatchObject({ code: expect.stringMatching(/not_found|permission_denied/) });
+    await expect(
+      facilities.replaceHireQuote(
+        { ...hireBody({ extras: [] }), quoteId: hire.id, version: hire.version } as never,
+        outsider,
+      ),
+    ).rejects.toMatchObject({ code: expect.stringMatching(/not_found|permission_denied/) });
+
+    // the outsider's reads moved nothing: still "sent" at the same version
+    const row = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOneOrFail(HireQuoteRow, { id: hire.id }),
+    );
+    expect(row).toMatchObject({ status: "sent", version: hire.version });
+    // the owner's own read does settle it (one version up, one audit line)
+    const mine = await facilities.hireQuote({ quoteId: hire.id }, owner());
+    expect(mine).toMatchObject({ status: "expired", version: hire.version + 1 });
   });
 
   it("flag off again: the same academy is not_found once more, and what was stored stays untouched", async () => {

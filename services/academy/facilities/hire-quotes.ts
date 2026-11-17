@@ -514,15 +514,19 @@ export const hireQuotes = api(
             : req.status
               ? [req.status]
               : null;
-        const find = () =>
-          em.find(
-            HireQuoteRow,
-            {
-              ...(req.kind ? { kind: req.kind } : {}),
-              ...(statuses ? { status: { $in: statuses } } : {}),
-            },
-            { orderBy: { createdAt: "desc", id: "desc" }, limit: LIST_SCAN },
-          );
+        // only the quotes the caller manages are ever read further, and so only those can be settled by this read: a
+        // reader of a branch must not move the version of a quote they cannot manage
+        const find = async () =>
+          (
+            await em.find(
+              HireQuoteRow,
+              {
+                ...(req.kind ? { kind: req.kind } : {}),
+                ...(statuses ? { status: { $in: statuses } } : {}),
+              },
+              { orderBy: { createdAt: "desc", id: "desc" }, limit: LIST_SCAN },
+            )
+          ).filter((r) => quoteManageable(a, r));
         const first = await find();
         const settled = await settleExpired(em, a, first, now);
         const latest = settled.length ? await find() : first;

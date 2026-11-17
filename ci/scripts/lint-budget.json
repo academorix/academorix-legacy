@@ -12,10 +12,10 @@
   "infra/video-analysis": 7,
   "packages/academorix/api": 24,
   "packages/academorix/brand": 0,
-  "packages/academorix/domain": 67,
+  "packages/academorix/domain": 66,
   "packages/academorix/emails": 2,
   "packages/academorix/footbar": 1,
-  "packages/academorix/oversight-api": 153,
+  "packages/academorix/oversight-api": 148,
   "packages/academorix/venue": 0,
   "packages/figentra/analytics": 1,
   "packages/figentra/audit": 0,
@@ -31,6 +31,6 @@
   "packages/figentra/tenancy": 0,
   "packages/figentra/theming": 3,
   "packages/figentra/workflows": 8,
-  "services": 317,
+  "services": 288,
   "tests/e2e": 8
 }

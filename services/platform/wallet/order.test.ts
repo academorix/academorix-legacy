@@ -144,8 +144,14 @@ async function world(): Promise<World> {
 describe("order of the wallet revoke write and list read", () => {
   const audits = vi.spyOn(auditRecorded, "publish");
 
-  beforeAll(() => audits.mockClear());
-  afterAll(() => audits.mockRestore());
+  // Block bodies on purpose: vitest runs a function RETURNED by a hook as its teardown, and the
+  // spy (which mockClear() returns) forwards to the real Topic.publish with no `this`.
+  beforeAll(() => {
+    audits.mockClear();
+  });
+  afterAll(() => {
+    audits.mockRestore();
+  });
 
   /** The wallet audit lines this tenant published, oldest first. */
   const lines = (tenantId: string, action?: string) =>

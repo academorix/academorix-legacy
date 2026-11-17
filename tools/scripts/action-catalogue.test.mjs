@@ -667,9 +667,9 @@ test("declaration read problems become warn findings that never block", () => {
     },
   });
   const f = declarationReadFindings(read, ["things.create"]);
+  // encore-gen's reader refuses the whole service once (G8, a non-literal value): one finding
   assert.deepEqual(f.map((x) => x.rule).sort(), [
     "declaration-duplicate",
-    "declaration-unreadable",
     "declaration-unreadable",
   ]);
   assert.ok(f.every((x) => x.severity === "warn" && x.blocking === false));
@@ -680,7 +680,10 @@ test("declaration read problems become warn findings that never block", () => {
 
 test("the committed catalogue: every declared endpoint of the repository is a declared row", () => {
   const { index } = declaredIndex(readDeclarations(root, ts));
-  assert.ok(index.size >= 33, "the seven converted services declare 33 endpoints");
+  assert.ok(
+    index.size >= 33,
+    "the converted services declare at least 33 endpoints (80 in 15 services on 17 Nov)",
+  );
   const committed = JSON.parse(readFileSync(resolve(root, "docs/api/actions.json"), "utf8"));
   const rows = byKey(committed);
   for (const [key, decl] of index) {

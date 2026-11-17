@@ -139,14 +139,4 @@ export const WebhookEventRow = defineEntity({
   },
 });
 
-export const ENTITIES = [
-  VerificationCaseRow,
-  VerificationAttemptRow,
-  VerificationEvidenceRow,
-  VerificationConsentRow,
-  VerificationReviewRow,
-  VerificationPartyRow,
-  WebhookEventRow,
-];
-
 export type VerificationCaseEntity = InferEntity<typeof VerificationCaseRow>;

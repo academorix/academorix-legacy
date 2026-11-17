@@ -2,7 +2,7 @@
  * The end of a capability page: one row of plain related cards (no previous / next, owner 16 Nov)
  * and the light closing band (kit LandCtaBand). Server components.
  *
- * `moduleSiblings` draws the shared related cards (`RelatedFor`, from the product bar's data, so
+ * `moduleSiblings` draws the shared related cards (`relatedFor`, from the product bar's data, so
  * every page of a group agrees); the section's own words are the fallback for a page the product
  * bar does not list.
  */
@@ -13,7 +13,7 @@ import type { ModuleClosingSection, ModuleSiblingsSection } from "@/lib/marketin
 import { Bars, Eyebrow, More } from "../../kit/base";
 import { Cta, type CtaVariant } from "../../kit/cta";
 import { motion, PRESS, Wipe } from "../../kit/motion";
-import { RelatedFor } from "../../util/related-products";
+import { relatedFor } from "../../util/related-products";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { MarkTitle } from "./parts";
@@ -21,7 +21,7 @@ import { MarkTitle } from "./parts";
 export async function ModuleSiblings({ section, doc, site }: SectionProps<ModuleSiblingsSection>) {
   const path = "path" in doc && typeof doc.path === "string" ? doc.path : undefined;
   const shared = path
-    ? await RelatedFor({ path, locale: site.locale, id: section.anchor ?? "keep-exploring" })
+    ? await relatedFor({ path, locale: site.locale, id: section.anchor ?? "keep-exploring" })
     : null;
   if (shared) return shared;
   const id = section.anchor ?? section._key;
@@ -77,7 +77,7 @@ export function ModuleClosing({ section }: SectionProps<ModuleClosingSection>) {
         <Wipe also={["mark"]} bg="var(--volt)" className="flex flex-col items-start gap-5">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <h2 className="ld-h1" id={`${id}-heading`}>
-            <MarkTitle mark={section.titleMark} style="slab" title={section.title} />
+            <MarkTitle look="slab" mark={section.titleMark} title={section.title} />
           </h2>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
         </Wipe>

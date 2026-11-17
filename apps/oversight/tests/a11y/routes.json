@@ -30,12 +30,17 @@
     { "path": "/safeguarding", "name": "safeguarding" },
     { "path": "/participation", "name": "participation" },
     { "path": "/reports", "name": "reports" },
+    { "path": "/reports?view=runs", "name": "sent reports" },
+    { "path": "/approvals", "name": "approvals inbox" },
+    { "path": "/calls", "name": "call desk" },
+    { "path": "/academies/applications", "name": "applications" },
     { "path": "/pilot/setup/academies", "name": "pilot set-up" },
     { "path": "/wall", "name": "wall" },
     { "path": "/?settings=officials", "name": "settings window" },
     { "path": "/?settings=sign-in", "name": "settings sign-in and directory" },
     { "path": "/?settings=connections", "name": "settings connections" },
     { "path": "/?settings=api-keys", "name": "settings api keys" },
+    { "path": "/?settings=approvals", "name": "settings approvals" },
     { "path": "/?settings=security", "name": "settings security log" },
     { "path": "/?settings=devices", "name": "settings devices" }
   ]

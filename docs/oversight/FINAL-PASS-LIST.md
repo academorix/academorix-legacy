@@ -149,8 +149,8 @@ write failure, `worker/headers.test.ts`, `worker/worker.test.ts`), and 23 files 
 members, approvals on lists, document links, export figures, call desk, deliveries, directory, field, files, quick notes,
 reports, the adapter, the parity inputs, platform identity, calls, live and withheld). The privacy test in
 `contract.test.ts` that can time out at 5 s under load: raise its timeout. Also run `node --test
-ci/scripts/oversight-bundle-budget.test.mjs`, both builds, the a11y scan (the route list lacks `/approvals`, `/calls`,
-`/academies/applications`, `/reports?view=runs`, `/?settings=approvals` unless added) and the authority-host journeys
+ci/scripts/oversight-bundle-budget.test.mjs`, both builds, the a11y scan (the route list gained `/approvals`, `/calls`,
+`/academies/applications`, `/reports?view=runs` and `/?settings=approvals` in this run, never run) and the authority-host journeys
 (mock, then live).
 
 ## N. Gaps recorded by the agents (do not paper over)
@@ -172,5 +172,5 @@ backend.
 - The crest is a path under `/crests`, not a signed file; the schedule sheet, reminder and invitation screens show no
   delivery state or retry (the sent reports do).
 - Chart summary sentences and "Show as table" exist on the Bands chart and a few others; confirm each chart.
-- The a11y route list and the mobile board's tab set (Today, Visits, Notes, More against Visits, Findings, Outbox, Account)
-  are open questions for the design lane.
+- The mobile board's tab set (Today, Visits, Notes, More against Visits, Findings, Outbox, Account) is an open question for
+  the design lane.

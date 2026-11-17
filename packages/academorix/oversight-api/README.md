@@ -33,8 +33,9 @@ what a 401 does: `docs/specs/oversight-api.md` 7.7 and 7.9.
 ## Calls that need no official's session
 
 `searchRegister`, `getRegisterEntry` and `getRegisterContext` are the public register: anyone may
-call them. `getPortalHome`, `getPortalReportForm` and `submitPortalReport` belong to the academy
-portal, whose own sign-in is not in this contract yet; the demo adapter answers them as the owner
+call them. The academy portal's calls (`getPortalHome`, `getPortalReportForm`, `submitPortalReport`, the portal's
+cases and appeals) read the portal's own session (`getPortalSession`; its sign-in is the identity provider's
+hand-off, `beginPortalSignIn` / `completePortalSignIn`, `providerSide`); the demo adapter answers them as the owner
 of the sample academy that reports through the portal. Neither group reads the official's session.
 
 ## A named record is never kept

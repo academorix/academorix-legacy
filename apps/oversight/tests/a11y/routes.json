@@ -26,6 +26,12 @@
     { "path": "/evidence", "name": "evidence" },
     { "path": "/inspections", "name": "inspections" },
     { "path": "/inspections/route", "name": "inspection routes with lock states", "wait": 4500 },
+    { "path": "/inspections/exceptions", "name": "visit exceptions inbox", "wait": 2500 },
+    {
+      "path": "/inspections/exceptions?state=all",
+      "name": "visit exceptions inbox, all",
+      "wait": 2500
+    },
     {
       "path": "/inspections?sheet=plan-inspection&academy=aca_karate",
       "name": "plan sheet with the kinds, the pack and the conflict warnings"
@@ -60,6 +66,7 @@
     { "path": "/participation", "name": "participation" },
     { "path": "/reports", "name": "reports" },
     { "path": "/reports?view=runs", "name": "sent reports" },
+    { "path": "/reports?view=exceptions", "name": "visit exceptions counted", "wait": 2500 },
     { "path": "/approvals", "name": "approvals inbox" },
     { "path": "/calls", "name": "call desk" },
     { "path": "/academies/applications", "name": "applications" },
@@ -71,6 +78,11 @@
     { "path": "/?settings=api-keys", "name": "settings api keys" },
     { "path": "/?settings=approvals", "name": "settings approvals" },
     { "path": "/?settings=security", "name": "settings security log" },
-    { "path": "/?settings=devices", "name": "settings devices" }
+    { "path": "/?settings=visit-rules", "name": "settings visits, presence lock", "wait": 2500 },
+    {
+      "path": "/?settings=devices",
+      "name": "settings devices with the bound devices",
+      "wait": 2500
+    }
   ]
 }

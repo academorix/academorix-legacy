@@ -581,6 +581,40 @@ beta behaves today, so a reader is not surprised.
   (`components/checklist/severity-pick.tsx`); only a raise is sent, with `packVersionId`, and the reason is written under the
   finding's own words (`composeWhat`) because the contract has no field for it yet. The ten owner answers are assumed
   (`INSPECTION_ASSUMPTIONS`): nothing on these screens says they are final.
+- **The presence lock and the sixteen ways through** (inspection spine, wave 4; `docs/oversight/INSPECTION-WAVE-4.md`).
+  With the authority's lock off (`VisitRules.presenceLock`, off until an administrator turns it on, Settings, Visits) the Start is
+  the plain arrival it was. With it on (`components/presence/start-visit.tsx`, in the tablet's and the phone's visit) the visit starts
+  at the place: "Check my place" reads the position ONCE (`lib/device-place.ts`: never watched, never kept, a refusal says why
+  and flags the stamp) and says in words how far the phone is and whether that is the place (the server's `checkPlace` online, the
+  outline in the visit's pack offline: `lib/presence.ts` `localPlaceCheck`); "Start visit" reads again, makes the stamp (a one-time
+  challenge signed by the bound device, `useStamper`, `stampVisit`) and starts only with a stamp that says `startAllowed`. The
+  device's proof is the ONE seam `lib/passkey.ts` (`signChallenge`, `makeBinding`): SIMULATED in this build with `demoAssertionOf`;
+  nothing of a face or a finger exists anywhere, and the assertion is made when a stamp is made or SENT and is never stored.
+  With no signal the stamp is an outbox item of kind `stamp` (`lib/outbox.ts` `StampPayload`) written with a challenge from
+  the pack's pre-issued ones (`pickPackChallenge`: purpose `start` only, unused, not about to run out), in the visit's lane BEFORE the
+  start, which names the stamp's outcome (`stampKey`); the stamp keeps its device time (`capturedAt`) and local `seq`; a stamp sent
+  late says `offline`; a failed stamp is kept with its word (`challenge_used`, `challenge_expired`, `device_not_bound`,
+  `assertion_invalid`, `place_not_confirmed`) and holds the lane, never dropped. A picture put on an item as evidence and the close
+  take the same stamp step online (`useProofStep`, kinds `evidence` and `close`): location never blocks them, a stamp that cannot be
+  made is said ("Kept without proof of place") and the call goes on. The `silent` flag is the server's to derive and is never sent.
+  "I can't start here" (`components/presence/cant-start-sheet.tsx`) lists the sixteen cases in the document's order (`lib/presence.ts`
+  `WAYS`: one entry per `PRESENCE_CASES`, so none can be left out) and opens the form of each: the licence code on the academy's
+  screen, the supervisor's one-time code (ask, then enter), "It is not here" (place and a photo of the sign), nobody there (what was
+  found and a photo of the gate), permanently closed (photo; a licensing officer decides), entry refused (a ROLE, and a name as given that is optional and an adult's only),
+  help and "I can't make it" after the safety prompt (the authority's own emergency numbers from its profile), a conflict of interest,
+  an interrupted visit moved; the other cases are explained. A way that gives the visit up asks first. The office's side: Visit
+  exceptions (`/inspections/exceptions`, `screens/visit-exceptions.tsx`, a tab of Inspections for `can.reviewVisits`): a cursor-paged
+  list, open first, the decision a sheet named in the address (`?decide=`): a place proposal accepted or rejected
+  (`decideVisitPlace`), a start approved with a required reason (`approveVisitStart`, step-up, the one-time code shown ONCE in the
+  shared secret dialog and kept nowhere), a closure confirmed or dismissed by a licensing officer, an immediate measure confirmed by
+  a first and a second person or lifted, the rest acknowledged; `canDecide` is the server's, never worked out. Bound devices
+  (Settings, Devices: `components/presence/bound-devices.tsx`): yours with "This browser" marked (the id is kept per official in
+  the browser's storage, an id and nothing else), binding this browser (two step-up calls), asking to be bound again, and for a
+  reviewer the rebinds waiting and the devices of the officials their reach meets. Settings, Visits: the lock and the numbers
+  (`lib/visit-rules.ts`, the ranges are the contract's `VISIT_RULES_LIMITS`), saved with the revision read. Reports, "Visit
+  exceptions": the exceptions counted by kind (`getVisitExceptionCounts`) and the starts off site. Not built: an evidence or a close
+  stamp with no signal (the pack's challenges are of purpose `start` only), the ways through with no signal (they are live calls),
+  a way to decline a start approval (the contract has none).
 - **Beta pages and the academy's side.** The invitation-code page (`/beta`, demo build only), request access
   (`/request-access`, `/request-access/invitation`, both modes; `/beta/request` and `/beta/invitation` redirect to them), the pilot set-up
   (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,

@@ -124,6 +124,10 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    as "assumed, owner to confirm"; flipping one is changing that constant or one fixture rule, never a shape. A mystery visit is in
    no list of visits and no academy-side call before the reveal; no spine call takes or returns a child (counts are of adults or
    equipment, an incident is kinds and roles, a worry about a child takes no text), and a biometric is never sent or stored.
+   Wave 4 (`docs/oversight/INSPECTION-WAVE-4.md`): a bound device is read only within reach (`fixture/presence-reach.ts`
+   `officialInReach`; an authority-wide `listBoundDevices` lists the officials whose reach meets the caller's, and `approveRebind`
+   of one outside it is `not_found`), `getVisitExceptionCounts` counts exceptions by kind, `VisitException.detail` carries
+   `proposalId` and the asked-for `reason`, and `VISIT_RULES_LIMITS` is the range of every number of `VisitRules`.
 
 ## Known gaps
 

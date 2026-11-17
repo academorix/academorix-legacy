@@ -62,6 +62,7 @@ import {
   TeamList,
 } from "./coach-tabs";
 import { EXPIRY_ICON, EXPIRY_TONE, useStaffLabels } from "./staff-labels";
+import { StaffAssignmentsTab } from "./staff-assignments-tab";
 import { StaffPhoto } from "./staff-photo";
 import { useRequestVerificationAction } from "../people/verification";
 import { AttentionChip, Notice } from "@/components/platform";
@@ -79,6 +80,7 @@ import { AttentionChip, Notice } from "@/components/platform";
 
 const STAFF_TABS = [
   "overview",
+  "branches",
   "documents",
   "certifications",
   "experience",
@@ -91,6 +93,7 @@ const STAFF_TABS = [
 ] as const;
 const COACH_TABS = [
   "overview",
+  "branches",
   "teams",
   "schedule",
   "matches",
@@ -180,6 +183,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const alerts = f.expiries.filter((x) => x.status === "expiring" || x.status === "expired").length;
   const all: Record<TabId, PersonTab & { id: TabId; show: boolean }> = {
     overview: { id: "overview", label: t("console.staff.tab.overview"), show: true },
+    branches: { id: "branches", label: t("console.staff.tab.branches"), show: true },
     teams: {
       id: "teams",
       label: t("console.staff.tab.teams"),
@@ -294,6 +298,9 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
         ) : (
           <StaffOverviewTab file={f} row={row} />
         )}
+      </Tabs.Panel>
+      <Tabs.Panel id="branches">
+        {staffId ? <StaffAssignmentsTab base={base} name={name} staffId={staffId} /> : null}
       </Tabs.Panel>
       <Tabs.Panel id="teams">
         <CoachTeamsTab row={row} />

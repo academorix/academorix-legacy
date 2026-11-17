@@ -530,6 +530,7 @@ export * from "./regions";
 export * from "./custom-attributes";
 export * from "./rosters";
 export * from "./staff";
+export * from "./staff-assignments";
 export * from "./trials";
 export * from "./invites";
 export * from "./private-sessions";

@@ -80,6 +80,14 @@ const StaffFileEntry = named(
   () => import("@/components/dashboard/staff/staff-file-forms"),
   "StaffFileEntryRoute",
 );
+const StaffAssign = named(
+  () => import("@/components/dashboard/staff/staff-assignment-flows"),
+  "StaffAssignRoute",
+);
+const StaffTransfer = named(
+  () => import("@/components/dashboard/staff/staff-assignment-flows"),
+  "StaffTransferRoute",
+);
 const StaffEdit = named(
   () => import("@/components/dashboard/staff/staff-edit-flow"),
   "StaffEditRoute",
@@ -911,6 +919,8 @@ export const routes: RouteObject[] = [
                 element: <StaffProfile />,
                 children: [
                   { path: "edit", element: <StaffEdit /> },
+                  { path: "assign", element: <StaffAssign /> },
+                  { path: "transfer", element: <StaffTransfer /> },
                   { path: "certifications/new", element: <StaffCredential /> },
                   { path: ":section/:entryId", element: <StaffFileEntry /> },
                 ],
@@ -1059,6 +1069,8 @@ export const routes: RouteObject[] = [
                 element: <StaffProfile coaches />,
                 children: [
                   { path: "edit", element: <StaffEdit coaches /> },
+                  { path: "assign", element: <StaffAssign coaches /> },
+                  { path: "transfer", element: <StaffTransfer coaches /> },
                   { path: "certifications/new", element: <StaffCredential /> },
                   { path: ":section/:entryId", element: <StaffFileEntry /> },
                 ],

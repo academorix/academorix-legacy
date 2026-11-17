@@ -393,6 +393,50 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  staffAssignments: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff/:staffId/assignments",
+    impl: (c) => (i) => wire(c.enc.tenancy.staffAssignments(i.staffId)),
+  },
+  assignStaff: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/staff/:staffId/assignments",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.assignStaff(i.staffId, {
+          idempotencyKey: i.idempotencyKey,
+          branchScopeId: i.branchScopeId,
+          role: i.role,
+          effectiveFrom: i.effectiveFrom,
+        }),
+      ),
+  },
+  requestStaffTransfer: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/staff/:staffId/transfers",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.requestStaffTransfer(i.staffId, {
+          idempotencyKey: i.idempotencyKey,
+          toBranchScopeId: i.toBranchScopeId,
+          role: i.role,
+          effectiveOn: i.effectiveOn,
+          reason: i.reason,
+        }),
+      ),
+  },
+  decideStaffTransfer: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/staff-transfers/:transferId/decision",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.decideStaffTransfer(i.transferId, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
   staffPhotoLinks: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff/photos/links",

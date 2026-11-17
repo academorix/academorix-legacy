@@ -2,6 +2,7 @@ import { SettingsBanner } from "../settings-banner";
 import { bannerFor } from "../settings-banner/registry";
 import { picturesShown } from "../settings-banner/model";
 import { usePreferences } from "../preferences";
+import { useSettingsPictures } from "../settings-banner/use-settings-pictures";
 import type { AcademyPageId, YouPageId } from "./model";
 
 /**
@@ -13,7 +14,7 @@ import type { AcademyPageId, YouPageId } from "./model";
 export function SettingsBannerSlot({ page }: { page: AcademyPageId | YouPageId | null }) {
   const { prefs } = usePreferences();
   const entry = bannerFor(page);
-  const setting = (prefs as { settingsPictures?: "on" | "off" }).settingsPictures;
+  const setting = useSettingsPictures().value;
   return (
     <div className="empty:hidden" data-settings-banner={page ?? "none"}>
       {entry ? (

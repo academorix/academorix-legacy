@@ -12,6 +12,7 @@ import {
   LayoutRows,
   LayoutSideContentLeft,
   Palette,
+  Picture,
   Stopwatch,
   Sun,
 } from "@gravity-ui/icons";
@@ -54,6 +55,7 @@ import {
 import { LanguageMenu } from "./language-menu";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
+import { useSettingsPictures } from "./settings-banner/use-settings-pictures";
 import { saveWithUndo, useUndoablePreference, useUndoCopy } from "./settings-window/undoable-save";
 
 import {
@@ -170,6 +172,7 @@ export function PreferencesView({
   // The academy's week start (the value the person would inherit), for the "auto" label.
   const academyWeekStart = entryOf("locale.weekStart")?.inherited;
   const { prefs } = usePreferences();
+  const pictures = useSettingsPictures();
   const setPreference = useUndoablePreference();
   const { setAppearance, modeLocked, output, theme } = useTheme();
   const undoCopy = useUndoCopy();
@@ -502,6 +505,24 @@ export function PreferencesView({
             aria-label={t("console.prefs.singleKey")}
             isSelected={prefs.singleKeyShortcuts === "on"}
             onChange={(on) => setPreference("singleKeyShortcuts", on ? "on" : "off")}
+          >
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
+          </Switch>
+        </Row>
+        <Row
+          hint={t("setting.appearance.settingsPictures.description")}
+          icon={Picture}
+          label={t("setting.appearance.settingsPictures")}
+        >
+          <Switch
+            aria-label={t("setting.appearance.settingsPictures")}
+            isDisabled={pictures.locked}
+            isSelected={pictures.value === "on"}
+            onChange={pictures.set}
           >
             <Switch.Content>
               <Switch.Control>

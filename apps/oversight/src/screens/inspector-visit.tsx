@@ -24,6 +24,7 @@ import { IconButton } from "@/components/kit-console/icon-button";
 import { Loading, PersonAvatar, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { StartVisit } from "@/components/presence/start-visit";
+import { VisitModeBar } from "@/components/visit-mode/mode-bar";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -151,6 +152,7 @@ function DuringVisit({
   const left = items - answered;
   return (
     <div className="space-y-4">
+      <VisitModeBar checklist={checklist} />
       <HandshakeFacts handshake={checklist.handshake} />
       <ProgressBar
         aria-label={t("oversight.field.progress.label")}

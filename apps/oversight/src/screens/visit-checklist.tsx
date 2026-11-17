@@ -35,6 +35,7 @@ import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice";
 import { HandshakeFacts } from "@/components/handshake/handshake-facts";
 import { HandshakeCard } from "@/components/handshake/inspector-handshake";
+import { VisitModeBar } from "@/components/visit-mode/mode-bar";
 import { StartVisit } from "@/components/presence/start-visit";
 import { OverlaySheet } from "@/components/overlay";
 import { Pressable } from "@/components/pressable";
@@ -336,6 +337,7 @@ function DuringVisit({
 
   return (
     <div className="space-y-4">
+      {canAnswer ? <VisitModeBar checklist={checklist} /> : null}
       <HandshakeFacts handshake={checklist.handshake} />
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-surface bg-surface p-4 shadow-surface">
         <div className="min-w-0 space-y-2">

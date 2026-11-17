@@ -1,4 +1,4 @@
-import type { VideoRun, VideoRunsAcademy } from "@academorix/api";
+import type { VideoRun, VideoRunsAcademy, VideoRunsMonth } from "@academorix/api";
 import { useVideoOperatorRuns } from "@academorix/api/react";
 import { Chip } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
@@ -30,6 +30,16 @@ import {
 type Days = "7" | "30" | "90";
 
 const hours = (seconds: number) => Math.round((seconds / 3600) * 10) / 10;
+/** Micro-US$ → integer US cents for the money formatter (an estimate, shown as US$). */
+const cents = (micros: number) => Math.round(micros / 10_000);
+
+/** How a run reads: a failed run that timed out or was cancelled says so. */
+const statusWord = (r: VideoRun) =>
+  r.status === "failed" && r.errorCode === "timeout"
+    ? "timedOut"
+    : r.status === "failed" && r.errorCode === "cancelled"
+      ? "cancelled"
+      : r.status;
 
 export function VideoRunsScreen() {
   const { t } = useI18n();
@@ -63,6 +73,7 @@ export function VideoRunsScreen() {
         <RunsBody
           academies={q.data.academies}
           failures={q.data.failures}
+          month={q.data.month}
           recent={q.data.recent}
           search={search}
         />
@@ -74,15 +85,18 @@ export function VideoRunsScreen() {
 function RunsBody({
   academies,
   failures,
+  month,
   recent,
   search,
 }: {
   academies: readonly VideoRunsAcademy[];
+  month: VideoRunsMonth;
   failures: readonly { errorCode: string; count: number }[];
   recent: readonly VideoRun[];
   search: string;
 }) {
   const { t, format } = useI18n();
+  const usd = (micros: number) => format.money({ amountMinor: cents(micros), currency: "USD" });
   const shown = academies.filter((r) => matchesAcademy(search, { name: r.name, slug: r.tenantId }));
   const sum = (pick: (r: VideoRunsAcademy) => number) => academies.reduce((n, r) => n + pick(r), 0);
   const tiles = [
@@ -102,7 +116,15 @@ function RunsBody({
       label: t("ops.video.runs.tile.videos"),
       value: format.number(sum((r) => r.videosUsed)),
     },
+    {
+      id: "cost",
+      label: t("ops.video.runs.tile.cost"),
+      value: usd(sum((r) => r.estimatedCostMicros)),
+    },
   ];
+  const share =
+    month.budgetMicros > 0 ? Math.min(100, (month.spendMicros / month.budgetMicros) * 100) : 0;
+  const peak = Math.max(1, ...month.perDay.map((d) => d.runs));
   const academyColumns: DataGridColumn<VideoRunsAcademy>[] = [
     {
       id: "academy",
@@ -145,6 +167,12 @@ function RunsBody({
       cell: (r) => <span className="tabular-nums">{format.number(hours(r.gpuSeconds))}</span>,
     },
     {
+      id: "cost",
+      header: t("ops.video.runs.col.cost"),
+      align: "end",
+      cell: (r) => <span className="tabular-nums">{usd(r.estimatedCostMicros)}</span>,
+    },
+    {
       id: "videos",
       header: t("ops.video.runs.col.videos"),
       align: "end",
@@ -179,7 +207,7 @@ function RunsBody({
       header: t("ops.video.runs.col.status"),
       cell: (r) => (
         <Chip size="sm" variant={r.status === "failed" ? "primary" : "soft"}>
-          <Chip.Label>{t(`ops.video.runs.status.${r.status}`)}</Chip.Label>
+          <Chip.Label>{t(`ops.video.runs.status.${statusWord(r)}`)}</Chip.Label>
         </Chip>
       ),
     },
@@ -193,6 +221,12 @@ function RunsBody({
       header: t("ops.video.runs.col.gpuSeconds"),
       align: "end",
       cell: (r) => <span className="tabular-nums">{format.number(r.gpuSeconds)}</span>,
+    },
+    {
+      id: "cost",
+      header: t("ops.video.runs.col.cost"),
+      align: "end",
+      cell: (r) => <span className="tabular-nums">{usd(r.estimatedCostMicros)}</span>,
     },
   ];
   return (
@@ -209,6 +243,45 @@ function RunsBody({
           </KPI>
         ))}
       </div>
+      <section
+        aria-label={t("ops.video.runs.monthTitle")}
+        className="space-y-2 rounded-lg border border-border p-4"
+      >
+        <h2 className="text-sm font-semibold">{t("ops.video.runs.monthTitle")}</h2>
+        <p className="tabular-nums">
+          {t("ops.video.runs.monthSpend", {
+            spend: usd(month.spendMicros),
+            budget: usd(month.budgetMicros),
+          })}
+        </p>
+        <div
+          aria-label={t("ops.video.runs.monthBar", { percent: Math.round(share) })}
+          aria-valuemax={100}
+          aria-valuemin={0}
+          aria-valuenow={Math.round(share)}
+          className="h-2 overflow-hidden rounded-full bg-surface-secondary"
+          role="progressbar"
+        >
+          <div className="h-full bg-accent" style={{ width: `${share}%` }} />
+        </div>
+        <p className="text-xs text-muted">{t("ops.video.runs.monthAlerts")}</p>
+        <div
+          aria-label={t("ops.video.runs.perDayTitle")}
+          className="flex h-16 items-end gap-1"
+          dir="ltr"
+          role="img"
+        >
+          {month.perDay.map((d) => (
+            <div
+              key={d.day}
+              className="min-h-px flex-1 rounded-t bg-foreground/40"
+              style={{ height: `${(d.runs / peak) * 100}%` }}
+              title={`${d.day}: ${d.runs}`}
+            />
+          ))}
+        </div>
+        <p className="text-xs text-muted">{t("ops.video.runs.perDayTitle")}</p>
+      </section>
       <p className="text-xs text-muted">{t("ops.video.runs.note")}</p>
       {failures.length ? (
         <section aria-label={t("ops.video.runs.failuresTitle")} className="space-y-2">

@@ -22,6 +22,8 @@ export interface VideoRunsAcademyWire {
   videosUsed: number;
   /** Videos held now for runs still open (reserved, settled or given back when the run ends). */
   videosHeld: number;
+  /** GPU seconds x the GPU's hourly price, in micro-US$ (an estimate, not a bill). */
+  estimatedCostMicros: number;
 }
 
 /** One run, newest first: what ran, how it ended, how long the GPU held it. */
@@ -37,6 +39,8 @@ export interface VideoRunWire {
   errorCode: string | null;
   attempts: number;
   gpuSeconds: number;
+  /** An estimate in micro-US$ from the GPU seconds. */
+  estimatedCostMicros: number;
   createdAt: string;
   finishedAt: string | null;
 }
@@ -47,7 +51,18 @@ export interface VideoRunFailureWire {
   count: number;
 }
 
+/** The GPU spend of the current month (UTC) against the worker's budget, and runs per day. */
+export interface VideoRunsMonthWire {
+  /** YYYY-MM. */
+  month: string;
+  spendMicros: number;
+  budgetMicros: number;
+  /** The last 14 days, oldest first: `YYYY-MM-DD` and the runs started that day. */
+  perDay: { day: string; runs: number }[];
+}
+
 export interface VideoOperatorRunsWire {
+  month: VideoRunsMonthWire;
   /** The window in days. */
   days: number;
   academies: VideoRunsAcademyWire[];

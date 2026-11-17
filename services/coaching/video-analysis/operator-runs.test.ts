@@ -77,6 +77,11 @@ describe("the operator's video runs", () => {
     expect(r.days).toBe(7);
     const mine = r.academies.find((x) => x.tenantId === w.tenantId)!;
     expect(mine).toMatchObject({ runs: 2, succeeded: 1, failed: 1, open: 0 });
+    // 120 GPU seconds at the GPU's hourly price: an estimate in micro-US$, never a bill.
+    expect(mine.estimatedCostMicros).toBeGreaterThan(0);
+    expect(r.month.budgetMicros).toBe(150_000_000);
+    expect(r.month.perDay).toHaveLength(14);
+    expect(r.month.spendMicros).toBeGreaterThanOrEqual(mine.estimatedCostMicros);
     // The fake runner is never metered: no video used, none held, no credits.
     expect(mine).toMatchObject({ videosUsed: 0, videosHeld: 0, credits: 0 });
     expect(mine.gpuSeconds).toBeGreaterThanOrEqual(120);

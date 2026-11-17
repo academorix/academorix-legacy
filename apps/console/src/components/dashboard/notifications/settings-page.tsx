@@ -23,6 +23,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useCategoryOffered, useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
+import { WeeklyDigestsCard } from "./weekly-digests-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -342,6 +343,8 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
           </div>
         </div>
       </SettingsCard>
+
+      <WeeklyDigestsCard />
 
       {/* FOLLOWUP-B and NS11: academy switches kept in the settings framework. */}
       <FrameworkCards

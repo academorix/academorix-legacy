@@ -27,6 +27,7 @@ const sum = (
 export function academyRow(
   tenantId: string,
   groups: readonly RunGroup[],
+  microsPerHour = 0,
 ): VideoRunsAcademyWire | null {
   const runs = sum(groups, () => true);
   if (!runs) return null;
@@ -42,6 +43,10 @@ export function academyRow(
     // The fake runner is never metered (allowance.ts `allowanceFor`).
     videosUsed: sum(groups, (g) => g.runner !== "fake" && g.status === "succeeded"),
     videosHeld: sum(groups, (g) => g.runner !== "fake" && isOpen(g)),
+    estimatedCostMicros: estimatedCostMicros(
+      sum(groups, () => true, "gpu_seconds"),
+      microsPerHour,
+    ),
   };
 }
 
@@ -52,4 +57,29 @@ export function tallyFailures(into: Map<string, number>, groups: readonly RunGro
       const code = g.error_code ?? "unknown";
       into.set(code, (into.get(code) ?? 0) + Number(g.runs));
     }
+}
+
+/** GPU seconds as an estimated cost in micro-US$ (whole micro-dollars). */
+export const estimatedCostMicros = (gpuSeconds: number, microsPerHour: number): number =>
+  Math.round((Math.max(0, gpuSeconds) / 3600) * microsPerHour);
+
+/** The UTC month `YYYY-MM` of a time. */
+export const monthOf = (d: Date): string => d.toISOString().slice(0, 7);
+
+/** The first instant of that UTC month. */
+export const monthStart = (d: Date): Date =>
+  new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+
+/** The last `n` UTC days up to and including `now`, oldest first, each with its runs (0 when none). */
+export function perDaySeries(
+  counts: ReadonlyMap<string, number>,
+  now: Date,
+  n = 14,
+): { day: string; runs: number }[] {
+  const out: { day: string; runs: number }[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const day = new Date(now.getTime() - i * 86_400_000).toISOString().slice(0, 10);
+    out.push({ day, runs: counts.get(day) ?? 0 });
+  }
+  return out;
 }

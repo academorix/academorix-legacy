@@ -37,6 +37,8 @@ export interface VideoRunsAcademy {
   credits: number;
   videosUsed: number;
   videosHeld: number;
+  /** GPU seconds x the GPU's hourly price, micro-US$ (an estimate, not a bill). */
+  estimatedCostMicros: number;
 }
 
 /** One run: what ran, how it ended, how long the GPU held it. */
@@ -50,13 +52,24 @@ export interface VideoRun {
   errorCode: string | null;
   attempts: number;
   gpuSeconds: number;
+  /** An estimate in micro-US$ from the GPU seconds. */
+  estimatedCostMicros: number;
   createdAt: Iso;
   finishedAt: Iso | null;
 }
 
 /** The Ops app's view of video runs (platform operators only). */
+/** The current month's estimated GPU spend against the worker's budget, and runs per day. */
+export interface VideoRunsMonth {
+  month: string;
+  spendMicros: number;
+  budgetMicros: number;
+  perDay: readonly { day: string; runs: number }[];
+}
+
 export interface VideoOperatorRuns {
   days: number;
+  month: VideoRunsMonth;
   academies: readonly VideoRunsAcademy[];
   failures: readonly { errorCode: string; count: number }[];
   recent: readonly VideoRun[];

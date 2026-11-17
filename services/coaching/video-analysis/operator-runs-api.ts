@@ -13,7 +13,15 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { VideoJobRow } from "./entities";
-import { academyRow, tallyFailures } from "./operator-runs-rules";
+import { VIDEO_GPU_MICROS_PER_HOUR, VIDEO_GPU_MONTHLY_BUDGET_MICROS } from "./batch-config";
+import {
+  academyRow,
+  estimatedCostMicros,
+  monthOf,
+  monthStart,
+  perDaySeries,
+  tallyFailures,
+} from "./operator-runs-rules";
 import { getOrm } from "./orm";
 import { inTenant } from "./pipeline";
 import type {
@@ -64,10 +72,23 @@ export const videoOperatorRuns = api(
       const academies: VideoRunsAcademyWire[] = [];
       const failures = new Map<string, number>();
       const recent: VideoRunWire[] = [];
+      const now = new Date();
+      const monthGpuSeconds = { total: 0 };
+      const perDay = new Map<string, number>();
       for (const tenantId of await knownTenants()) {
         // Counted in SQL (RLS scopes it to this academy), so a busy academy is never loaded whole;
         // only its newest runs come back as rows.
-        const { groups, latest } = await inTenant(tenantId, async (em) => ({
+        const { groups, latest, month, days14 } = await inTenant(tenantId, async (em) => ({
+          // This UTC month's GPU seconds, and the runs of each of the last 14 days (the month card).
+          month: await em.execute<{ gpu_seconds: string }[]>(
+            `SELECT COALESCE(SUM(gpu_seconds), 0)::text AS gpu_seconds FROM video_jobs WHERE created_at >= ?`,
+            [monthStart(now)],
+          ),
+          days14: await em.execute<{ day: string; runs: string }[]>(
+            `SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, COUNT(*)::text AS runs
+               FROM video_jobs WHERE created_at >= ? GROUP BY 1`,
+            [new Date(now.getTime() - 14 * 86_400_000)],
+          ),
           groups: await em.execute<
             {
               status: string;
@@ -90,7 +111,9 @@ export const videoOperatorRuns = api(
             { orderBy: { createdAt: "desc" }, limit: RECENT_RUNS },
           ),
         }));
-        const row = academyRow(tenantId, groups);
+        monthGpuSeconds.total += Number(month[0]?.gpu_seconds ?? 0);
+        for (const d of days14) perDay.set(d.day, (perDay.get(d.day) ?? 0) + Number(d.runs));
+        const row = academyRow(tenantId, groups, VIDEO_GPU_MICROS_PER_HOUR);
         if (!row) continue;
         academies.push(row);
         tallyFailures(failures, groups);
@@ -104,6 +127,7 @@ export const videoOperatorRuns = api(
             errorCode: j.status === "failed" ? (j.errorCode ?? null) : null,
             attempts: j.attempts ?? 0,
             gpuSeconds: j.gpuSeconds ?? 0,
+            estimatedCostMicros: estimatedCostMicros(j.gpuSeconds ?? 0, VIDEO_GPU_MICROS_PER_HOUR),
             createdAt: j.createdAt.toISOString(),
             finishedAt: j.finishedAt?.toISOString() ?? null,
           });
@@ -126,6 +150,17 @@ export const videoOperatorRuns = api(
       const failureList: VideoRunFailureWire[] = [...failures]
         .map(([errorCode, count]) => ({ errorCode, count }))
         .sort((x, y) => y.count - x.count);
-      return { days, academies, failures: failureList, recent: top };
+      return {
+        days,
+        month: {
+          month: monthOf(now),
+          spendMicros: estimatedCostMicros(monthGpuSeconds.total, VIDEO_GPU_MICROS_PER_HOUR),
+          budgetMicros: VIDEO_GPU_MONTHLY_BUDGET_MICROS,
+          perDay: perDaySeries(perDay, now),
+        },
+        academies,
+        failures: failureList,
+        recent: top,
+      };
     }),
 );

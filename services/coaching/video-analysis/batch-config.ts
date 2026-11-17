@@ -31,6 +31,17 @@ const callbackSecret = secret("VideoWorkerCallbackSecret");
 /** The GPU region (stack parameter `region` in infra/video-analysis; ADR 0045 §1). */
 export const VIDEO_GPU_REGION = "me-central-1";
 
+/**
+ * What a GPU hour costs us, in micro-US$ (the Ops view's estimate: GPU seconds x this). g6.xlarge on
+ * demand in me-central-1 with its 100 GB disk and public address, read with the AWS CLI in the KS
+ * account on 17 Nov 2026 (the owner's one-pager, part b): US$1.0065 an hour. An estimate, not a bill:
+ * change it here when the real instance type or price is known (spot is not read).
+ */
+export const VIDEO_GPU_MICROS_PER_HOUR = 1_006_500;
+
+/** The video worker's monthly budget in the platform budgets stack (alerts at 50, 80 and 100%): US$150. */
+export const VIDEO_GPU_MONTHLY_BUDGET_MICROS = 150_000_000;
+
 export const batchTargetFor = (env: EnvName): BatchTarget | null =>
   env === "staging" || env === "production"
     ? {

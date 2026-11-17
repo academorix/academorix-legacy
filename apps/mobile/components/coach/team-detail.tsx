@@ -2,33 +2,31 @@ import type { RosterEntry, TeamDetail } from "@academorix/api";
 import { useTeam } from "@academorix/api/react";
 import { type Id } from "@academorix/domain";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
-import { ChevronRight, MapPin } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
+import { useCSSVariable } from "uniwind";
 
+import { programmeTone } from "@/components/brand/programme-tone";
+import { TeamPoster, TeamVenue } from "@/components/athlete-profile/team-poster";
 import { CapacityBar } from "@/components/coach/capacity-bar";
-import {
-  COACH_ROLE_KEY,
-  LEVEL_KEY,
-  SQUAD_ROLE,
-  percent,
-  rateTone,
-} from "@/components/coach/labels";
-import { SportIcon } from "@/components/coach/sport-icon";
+import { COACH_ROLE_KEY, SQUAD_ROLE, percent, rateTone } from "@/components/coach/labels";
 import { EventCard } from "@/components/event-card";
 import { TeamGoalsLink } from "@/components/goals/team-goals-link";
-import { Avatar } from "@/components/ui/avatar";
-import { StaffAvatar } from "@/components/ui/staff-avatar";
+import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { Rise } from "@/components/ui/rise";
 import { ListScreen, QueryState } from "@/components/ui/screen";
-import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { localizedSport } from "@/lib/domain-labels";
 import { useT } from "@/lib/i18n";
-import { AttendanceRing } from "@/components/viz/attendance-ring";
+import { programmeOf } from "@/lib/programme";
 import { SpeedMeter } from "@/components/viz/speed-meter";
 import { TeamLoadPanel } from "@/components/wearables/team-load-panel";
 
@@ -55,8 +53,18 @@ export function TeamDetailList({
       onRefresh={onRefresh}
       header={
         <>
-          <Header d={d} />
-          <Coaches d={d} />
+          <TeamPoster d={d} index={0} />
+          <Rise index={1} className="gap-6">
+            <TeamVenue
+              branchName={d.branchName}
+              seasonName={d.seasonName}
+              sportKey={d.team.sportKey}
+            />
+            {d.canManage ? <Capacity d={d} /> : null}
+          </Rise>
+          <Rise index={2}>
+            <Coaches d={d} />
+          </Rise>
           {d.canManage ? <SquadAttendance d={d} /> : null}
           {d.canManage ? (
             <Section title={`${cfg.terminology.squad} · ${d.roster.length}`} pictogram="athlete">
@@ -97,44 +105,19 @@ export function TeamDetailPane({ id }: { id: Id<"team"> }) {
   return <QueryState query={q}>{(d) => <TeamDetailList d={d} onRefresh={q.refetch} />}</QueryState>;
 }
 
-function Header({ d }: { d: TeamDetail }) {
+/** Places taken against the team's capacity, for staff only (the server's `canManage`). */
+function Capacity({ d }: { d: TeamDetail }) {
   const t = useT();
-  const { team } = d;
-  const cfg = localizedSport(t, team.sportKey);
+  const cfg = localizedSport(t, d.team.sportKey);
   return (
-    <Card className="gap-4">
-      <View className="flex-row items-center gap-3">
-        <SportIcon sportKey={team.sportKey} size={32} />
-        <View className="flex-1">
-          <Title className="text-2xl leading-7">{team.name}</Title>
-          <Text className="font-body text-sm text-muted">
-            {cfg.name} · {team.ageGroup} · {t(LEVEL_KEY[team.level])}
-          </Text>
-        </View>
+    <Card className="gap-1.5">
+      <View className="flex-row justify-between">
+        <Text className="font-body-semibold text-sm text-foreground">{cfg.terminology.squad}</Text>
+        <DataNum className="text-sm text-muted">
+          {t("mobile.coach.team.places", { count: d.roster.length, capacity: d.team.capacity })}
+        </DataNum>
       </View>
-      <ProgrammeTag sportKey={team.sportKey} />
-      <View className="flex-row flex-wrap gap-x-4 gap-y-1">
-        <View className="flex-row items-center gap-1">
-          <Icon as={MapPin} size={14} color="muted" />
-          <Text className="font-body text-sm text-muted">{d.branchName}</Text>
-        </View>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.coach.team.season", { name: d.seasonName })}
-        </Text>
-      </View>
-      {d.canManage ? (
-        <View className="gap-1.5">
-          <View className="flex-row justify-between">
-            <Text className="font-body-semibold text-sm text-foreground">
-              {cfg.terminology.squad}
-            </Text>
-            <DataNum className="text-sm text-muted">
-              {t("mobile.coach.team.places", { count: d.roster.length, capacity: team.capacity })}
-            </DataNum>
-          </View>
-          <CapacityBar count={d.roster.length} capacity={team.capacity} />
-        </View>
-      ) : null}
+      <CapacityBar count={d.roster.length} capacity={d.team.capacity} />
     </Card>
   );
 }
@@ -155,26 +138,24 @@ function Coaches({ d }: { d: TeamDetail }) {
         {sorted.map((c) => {
           const [first = "", ...rest] = c.displayName.split(" ");
           return (
-            <View
+            <StripeRow
               key={c.id}
-              accessible
+              testID={`team.coach.${c.id}`}
+              programme={programmeOf(d.team.sportKey)}
+              title={c.displayName}
+              subtitle={t(COACH_ROLE_KEY[c.role])}
               accessibilityLabel={`${c.displayName}, ${t(COACH_ROLE_KEY[c.role])}`}
-              className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-3"
-            >
-              <StaffAvatar
-                userId={c.userId || null}
-                role="coach"
-                firstName={first}
-                lastName={rest.join(" ")}
-                seed={c.id}
-              />
-              <View className="flex-1">
-                <Text className="font-body-semibold text-base text-foreground">
-                  {c.displayName}
-                </Text>
-                <Text className="font-body text-sm text-muted">{t(COACH_ROLE_KEY[c.role])}</Text>
-              </View>
-            </View>
+              leading={
+                <Face
+                  kind="staff"
+                  size="base"
+                  userId={c.userId || null}
+                  firstName={first}
+                  lastName={rest.join(" ")}
+                  seed={c.id}
+                />
+              }
+            />
           );
         })}
       </View>
@@ -188,42 +169,60 @@ function Coaches({ d }: { d: TeamDetail }) {
  */
 function SquadAttendance({ d }: { d: TeamDetail }) {
   const t = useT();
+  const toneColour = useCSSVariable(programmeTone(d.team.sportKey).colorVar);
+  const accent = useCSSVariable("--color-accent");
+  const ringColour =
+    typeof toneColour === "string" ? toneColour : typeof accent === "string" ? accent : "";
   const rated = d.roster.filter((r) => r.attendanceRate !== null);
   if (rated.length === 0) return null;
   const avg = rated.reduce((n, r) => n + (r.attendanceRate ?? 0), 0) / rated.length;
   const sorted = [...rated].sort((a, b) => (a.attendanceRate ?? 0) - (b.attendanceRate ?? 0));
+  const avgPct = Math.round(avg);
   return (
-    <Section title={t("mobile.viz.squadAttendance")} pictogram="attendance">
-      <Card className="gap-4">
-        <View className="flex-row items-center gap-4">
-          <AttendanceRing rate={avg} size={72} label={t("mobile.viz.squadAttendance")} />
-          <View className="flex-1 gap-1">
-            <Eyebrow>{t("mobile.coach.team.squadAverage")}</Eyebrow>
-            <Text className="font-body text-sm text-muted">
-              {t("mobile.coach.team.acrossAthletes", { count: rated.length })}
-            </Text>
-          </View>
-        </View>
-        <View className="gap-2.5">
-          {sorted.map((r) => (
-            <View
-              key={r.athlete.id}
-              accessible
-              accessibilityLabel={`${r.athlete.firstName} ${r.athlete.lastName}: ${percent(r.attendanceRate)}`}
-              className="flex-row items-center gap-3"
+    <Rise index={3}>
+      <Section title={t("mobile.viz.squadAttendance")} pictogram="attendance">
+        <Card className="gap-4">
+          <View className="flex-row items-center gap-4">
+            <ProgressRing
+              testID="team.attendance.ring"
+              value={avgPct}
+              color={ringColour}
+              size={64}
+              label={t("mobile.viz.squadAttendance")}
             >
-              <Text numberOfLines={1} className="w-24 font-body text-sm text-foreground">
-                {r.athlete.firstName} {r.athlete.lastName.charAt(0)}.
-              </Text>
-              <View className="flex-1">
-                <SpeedMeter value={(r.attendanceRate ?? 0) / 100} height={8} />
+              <View className="flex-row items-baseline">
+                <CountUp value={avgPct} className="text-xl leading-6" />
+                <Text className="font-body-bold text-xs text-muted">%</Text>
               </View>
-              <DataNum className="w-11 text-right text-sm">{percent(r.attendanceRate)}</DataNum>
+            </ProgressRing>
+            <View className="flex-1 gap-1">
+              <Eyebrow>{t("mobile.coach.team.squadAverage")}</Eyebrow>
+              <Text className="font-body text-sm text-muted">
+                {t("mobile.coach.team.acrossAthletes", { count: rated.length })}
+              </Text>
             </View>
-          ))}
-        </View>
-      </Card>
-    </Section>
+          </View>
+          <View className="gap-2.5">
+            {sorted.map((r) => (
+              <View
+                key={r.athlete.id}
+                accessible
+                accessibilityLabel={`${r.athlete.firstName} ${r.athlete.lastName}: ${percent(r.attendanceRate)}`}
+                className="flex-row items-center gap-3"
+              >
+                <Text numberOfLines={1} className="w-24 font-body text-sm text-foreground">
+                  {r.athlete.firstName} {r.athlete.lastName.charAt(0)}.
+                </Text>
+                <View className="flex-1">
+                  <SpeedMeter value={(r.attendanceRate ?? 0) / 100} height={8} />
+                </View>
+                <DataNum className="w-11 text-right text-sm">{percent(r.attendanceRate)}</DataNum>
+              </View>
+            ))}
+          </View>
+        </Card>
+      </Section>
+    </Rise>
   );
 }
 
@@ -232,7 +231,8 @@ function RosterRow({ r, first, sportKey }: { r: RosterEntry; first: boolean; spo
   const role = SQUAD_ROLE[r.enrollment.squadRole];
   const name = `${r.athlete.firstName} ${r.athlete.lastName}`;
   return (
-    <PressableFeedback
+    <PressableScale
+      testID={`team.roster.${r.athlete.id}`}
       accessibilityRole="button"
       accessibilityLabel={t(
         role ? "mobile.coach.team.rowLabelWithRole" : "mobile.coach.team.rowLabel",
@@ -246,8 +246,9 @@ function RosterRow({ r, first, sportKey }: { r: RosterEntry; first: boolean; spo
       onPress={() => router.push({ pathname: "/players/[id]", params: { id: r.athlete.id } })}
       className={`flex-row items-center gap-3 px-3 py-3 ${first ? "" : "border-t border-border"}`}
     >
-      <Avatar
-        role="athlete"
+      <Face
+        kind="athlete"
+        size="base"
         firstName={r.athlete.firstName}
         lastName={r.athlete.lastName}
         photoUrl={r.athlete.photoUrl}
@@ -284,6 +285,6 @@ function RosterRow({ r, first, sportKey }: { r: RosterEntry; first: boolean; spo
         ) : null}
       </View>
       <Icon as={ChevronRight} mirror size={16} color="muted" />
-    </PressableFeedback>
+    </PressableScale>
   );
 }

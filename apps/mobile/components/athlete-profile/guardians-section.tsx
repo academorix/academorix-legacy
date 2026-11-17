@@ -5,10 +5,10 @@ import { Mail, Phone } from "lucide-react-native";
 import { Fragment } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 
-import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 
 import { channelLabel, RELATIONSHIP_KEY } from "./labels";
 import { useI18n } from "@/lib/i18n";
@@ -75,8 +75,9 @@ function GuardianRow({
   return (
     <View className="gap-2 px-4 py-3">
       <View className="flex-row items-center gap-3">
-        <Avatar
-          role="guardian"
+        <Face
+          kind="guardian"
+          size="base"
           firstName={g.user.firstName}
           lastName={g.user.lastName}
           seed={g.userId}
@@ -90,6 +91,7 @@ function GuardianRow({
         </View>
         {!isMe && g.user.phone ? (
           <ContactButton
+            testID={`player.guardian.${g.userId}.call`}
             icon={Phone}
             label={t("mobile.athleteProfile.guardians.call", { name })}
             onPress={() => void Linking.openURL(`tel:${g.user.phone!.replace(/\s+/g, "")}`)}
@@ -97,6 +99,7 @@ function GuardianRow({
         ) : null}
         {!isMe ? (
           <ContactButton
+            testID={`player.guardian.${g.userId}.email`}
             icon={Mail}
             label={t("mobile.athleteProfile.guardians.email", { name })}
             onPress={() => void Linking.openURL(`mailto:${g.user.email}`)}
@@ -123,6 +126,7 @@ function GuardianRow({
           </Text>
           {canEditPreferences ? (
             <Pressable
+              testID={`player.guardian.${athleteId}.editPrefs`}
               accessibilityRole="button"
               accessibilityLabel={t("mobile.athleteProfile.guardians.editPrefs")}
               hitSlop={8}
@@ -145,18 +149,21 @@ function ContactButton({
   icon,
   label,
   onPress,
+  testID,
 }: {
   icon: typeof Phone;
   label: string;
   onPress: () => void;
+  testID: string;
 }) {
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
       onPress={onPress}
-      className="size-10 items-center justify-center rounded-full border border-border bg-surface-secondary"
+      className="size-11 items-center justify-center rounded-full border border-border bg-surface-secondary"
     >
       <Icon as={icon} size={18} color="foreground" />
     </Pressable>

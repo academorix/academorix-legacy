@@ -109,6 +109,7 @@ export function ConsentsSection({
           return (
             <ListGroup.Item
               key={c.kind}
+              testID={`player.consent.${c.kind}`}
               accessibilityRole={editable ? "switch" : undefined}
               accessibilityLabel={t("mobile.athleteProfile.consents.stateLabel", { title, state })}
               accessibilityHint={
@@ -131,6 +132,7 @@ export function ConsentsSection({
               <ListGroup.ItemSuffix>
                 {editable ? (
                   <Switch
+                    testID={`player.consent.${c.kind}.switch`}
                     isSelected={v.granted}
                     isDisabled={set.isPending}
                     onSelectedChange={(next) => change(c.kind, title, next)}

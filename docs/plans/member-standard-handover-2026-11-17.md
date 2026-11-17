@@ -1,10 +1,10 @@
-QUEUE: 4 ready steps
+QUEUE: 3 ready steps
 
 ## READY QUEUE (owner's working rule: keep busy, never wait for a check; a check's findings become item 1, a BLOCK is fixed first; at most three steps without a check answer, then own tests / type and lint errors / boundary crossings of the map in my area / documentation)
 1. **Check findings** (the request filed at `286e51a0b` is in the queue after video-day1, mobile-revamp, oversight, venue-build, sites-revamp, encore-gen): fix a BLOCK first, anything else in order.
 2. DONE (see the section "Boundary crossings of the proposed product map in my area" below).
 3. `box-heavy -- pnpm --filter @academorix/backend typecheck > file 2>&1` after the eight splits and the key renames: expect only the five known base errors, none in a moved service.
-4. Refresh `docs/plans/member-standard-inventory-2026-11.md` tables (`pnpm units:inventory --doc`) and its "what the reading changed" list with what the moves taught (client namespace rule, test-helper names, per-action files); keep the audit section.
+4. DONE (inventory refreshed after the twelve moves: endpoints 1970, topics 121, subscriptions 260, cron jobs 87, databases 41, secrets 99, migrations 371, all identical to the start; tests outside `__tests__` 777 -> 691).
 5. Maps for the 13 services without one (people, scheduling, safety, development, assistant, commerce, ai, audit, identity, notifications, settings, tenancy, and the unmapped rest): try the map workflow (proposer + reviewer, 4 to 6 at a time); where no second agent is available, draft with `pnpm units:propose-map` and review as the lane lead, labelled in `reviewed`. Not before encore-gen converts them; useful now only to have them ready.
 DONE since the check was filed (4 steps, then own tests): unit check root-clean/migrations (`6739f753f`), root `AGENTS.md` rules (`28a2ca966` area), tools page `docs/plans/member-standard-tools.md`, KEY_FIXES taken (`e4bc6e2aa`) and the five keys renamed in webhooks and wearables (`cabcfb810`), own tests: 49 pass, lint and format clean on every file I own.
 BLOCKED (not counted): the next kit wave from encore-gen (never the fourteen carve-out services); `academy/facilities` (platform-foundations' kit conversion first); maps for the 13 services without one (need two agents each); the product move window (lead announces).

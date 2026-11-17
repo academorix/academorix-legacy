@@ -20,6 +20,9 @@ File counts include the 45 service `CHANGELOG.md` files that step 3 added: befor
 10. **The worker is Python** (`workers/video-analysis`: `pyproject.toml`, no `package.json`), so it has no `tsconfig.json` or `turbo.jsonc`; this is a declared difference.
 11. **The console is another lane's** (`console-revamp`); the unit check lists it as owned and does not score it.
 
+12. **What the moves taught (17 Nov, after twelve services moved):** Encore names a typed-client type by the directory that declares it, so a file declaring a type used in an endpoint signature (including an unexported request interface), `entities.ts` and everything the generator writes stay in the service's root directory; the services lint rule exempts test helpers by file name, so they keep their names; a file another lane reads as text by path stays; a wave must write its output to a file, never a pipe. The rules are in `docs/plans/member-standard-tools.md` and the root `AGENTS.md`.
+13. **Counts below were regenerated on 17 Nov after the twelve moves** (endpoints still 1970, topics 121, subscriptions 260, cron jobs 87, databases 41: the repo-wide proof that no wire name changed); the file counts per service reflect the moved layout.
+
 ## Tools that read the service layout (read-only audit, 17 Nov)
 
 Four read-only worker agents audited 61 tools, scripts, workflows and cross-folder readers for one question: after files move under `src/modules`, does it still find everything and answer the same? Result: **25 are safe, 21 partly break, 15 break.** I re-read the source for three of the most serious claims (`guard-queries`, `rls-audit` and `restore-check`, `event-catalogue`) and all three are true; every other verdict below is the agents' reading and is not yet confirmed by a run. The full per-item findings (assumption with file:line, failure mode, smallest fix) are in the workflow journal of the lane session, not in git.
@@ -82,22 +85,22 @@ Four read-only worker agents audited 61 tools, scripts, workflows and cross-fold
 
 | Service | Files | Source | At root | Tests | Tests outside `__tests__` | Migrations | Endpoints | Topics | Subs | Crons | DBs | Secrets | Docs |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| academy/attendance | 51 | 22 | 46 | 21 | 21 | 5 | 24 | 8 | 2 | 0 | 1 | 0 | 3/3 |
+| academy/attendance | 54 | 24 | 16 | 22 | 0 | 5 | 24 | 8 | 2 | 0 | 1 | 0 | 3/3 |
 | academy/calendar-sync | 33 | 21 | 30 | 6 | 6 | 3 | 17 | 1 | 4 | 1 | 1 | 4 | 3/3 |
 | academy/competition | 34 | 20 | 30 | 7 | 7 | 4 | 35 | 2 | 6 | 0 | 1 | 0 | 3/3 |
 | academy/facilities | 37 | 22 | 34 | 9 | 9 | 3 | 37 | 3 | 1 | 0 | 1 | 0 | 3/3 |
-| academy/front-desk | 48 | 22 | 43 | 18 | 18 | 5 | 33 | 0 | 7 | 1 | 1 | 0 | 3/3 |
+| academy/front-desk | 55 | 28 | 20 | 19 | 0 | 5 | 33 | 0 | 7 | 1 | 1 | 0 | 3/3 |
 | academy/people | 124 | 65 | 89 | 37 | 37 | 19 | 129 | 12 | 14 | 2 | 1 | 2 | 3/3 |
 | academy/scheduling | 75 | 33 | 60 | 24 | 24 | 15 | 77 | 6 | 12 | 3 | 1 | 1 | 3/3 |
-| academy/structure | 27 | 15 | 24 | 6 | 6 | 3 | 10 | 1 | 1 | 0 | 1 | 0 | 3/3 |
-| care/documents | 27 | 12 | 22 | 7 | 7 | 5 | 20 | 0 | 2 | 1 | 1 | 0 | 3/3 |
+| academy/structure | 30 | 17 | 15 | 7 | 0 | 3 | 10 | 1 | 1 | 0 | 1 | 0 | 3/3 |
+| care/documents | 39 | 23 | 16 | 8 | 0 | 5 | 20 | 0 | 2 | 1 | 1 | 0 | 3/3 |
 | care/medical | 38 | 19 | 32 | 10 | 10 | 6 | 19 | 2 | 1 | 1 | 1 | 0 | 3/3 |
 | care/safety | 78 | 33 | 70 | 34 | 34 | 8 | 76 | 3 | 14 | 4 | 1 | 1 | 3/3 |
 | coaching/development | 88 | 44 | 66 | 21 | 21 | 20 | 96 | 9 | 12 | 2 | 1 | 1 | 3/3 |
 | coaching/studio | 53 | 31 | 47 | 13 | 13 | 6 | 46 | 1 | 2 | 1 | 1 | 0 | 3/3 |
 | coaching/studio-sync | 11 | 6 | 11 | 2 | 2 | 0 | 1 | 1 | 1 | 0 | 0 | 0 | 3/3 |
 | coaching/video-analysis | 77 | 48 | 69 | 18 | 18 | 8 | 55 | 0 | 6 | 5 | 1 | 1 | 3/3 |
-| coaching/wearables | 33 | 25 | 32 | 4 | 4 | 1 | 19 | 5 | 5 | 0 | 1 | 4 | 3/3 |
+| coaching/wearables | 47 | 38 | 23 | 5 | 0 | 1 | 19 | 5 | 5 | 0 | 1 | 4 | 3/3 |
 | comms/community | 81 | 45 | 55 | 18 | 18 | 15 | 42 | 1 | 9 | 2 | 1 | 1 | 3/3 |
 | comms/marketing | 71 | 37 | 58 | 18 | 18 | 13 | 68 | 3 | 14 | 3 | 1 | 10 | 3/3 |
 | comms/messaging | 47 | 26 | 40 | 11 | 11 | 7 | 29 | 2 | 6 | 1 | 1 | 0 | 3/3 |
@@ -111,23 +114,23 @@ Four read-only worker agents audited 61 tools, scripts, workflows and cross-fold
 | platform/audit | 26 | 15 | 24 | 6 | 6 | 2 | 10 | 1 | 2 | 1 | 1 | 0 | 3/3 |
 | platform/config | 40 | 19 | 38 | 16 | 16 | 2 | 16 | 1 | 1 | 0 | 1 | 2 | 3/3 |
 | platform/files | 62 | 30 | 54 | 19 | 19 | 8 | 35 | 3 | 3 | 2 | 1 | 2 | 3/3 |
-| platform/forms | 18 | 9 | 16 | 4 | 4 | 2 | 9 | 0 | 1 | 0 | 1 | 0 | 3/3 |
+| platform/forms | 30 | 20 | 13 | 5 | 0 | 2 | 9 | 0 | 1 | 0 | 1 | 0 | 3/3 |
 | platform/iam | 52 | 25 | 46 | 18 | 18 | 6 | 33 | 2 | 7 | 1 | 1 | 0 | 3/3 |
 | platform/identity | 174 | 83 | 142 | 56 | 56 | 32 | 102 | 4 | 4 | 6 | 1 | 16 | 3/3 |
 | platform/live | 12 | 7 | 12 | 2 | 2 | 0 | 1 | 1 | 1 | 0 | 0 | 0 | 3/3 |
 | platform/notifications | 144 | 76 | 108 | 46 | 46 | 19 | 72 | 5 | 42 | 5 | 1 | 16 | 3/3 |
-| platform/ocr | 22 | 14 | 21 | 4 | 4 | 1 | 8 | 2 | 2 | 1 | 1 | 2 | 3/3 |
-| platform/onboarding | 21 | 12 | 19 | 4 | 4 | 2 | 13 | 1 | 2 | 0 | 1 | 0 | 3/3 |
-| platform/person-registry | 18 | 10 | 17 | 4 | 4 | 1 | 13 | 0 | 1 | 1 | 1 | 0 | 3/3 |
+| platform/ocr | 32 | 23 | 14 | 5 | 0 | 1 | 8 | 2 | 2 | 1 | 1 | 2 | 3/3 |
+| platform/onboarding | 36 | 26 | 18 | 5 | 0 | 2 | 13 | 1 | 2 | 0 | 1 | 0 | 3/3 |
+| platform/person-registry | 29 | 20 | 17 | 5 | 0 | 1 | 13 | 0 | 1 | 1 | 1 | 0 | 3/3 |
 | platform/presence | 14 | 7 | 14 | 4 | 4 | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 3/3 |
 | platform/settings | 38 | 21 | 35 | 11 | 11 | 3 | 21 | 1 | 1 | 0 | 1 | 1 | 3/3 |
 | platform/support | 76 | 43 | 68 | 22 | 22 | 8 | 83 | 0 | 3 | 2 | 1 | 3 | 3/3 |
 | platform/tenancy | 228 | 111 | 183 | 69 | 69 | 45 | 223 | 18 | 15 | 11 | 1 | 6 | 3/3 |
-| platform/verification | 34 | 18 | 27 | 8 | 8 | 5 | 19 | 1 | 1 | 1 | 1 | 4 | 3/3 |
-| platform/wallet | 21 | 12 | 20 | 4 | 4 | 1 | 4 | 0 | 1 | 0 | 1 | 8 | 3/3 |
-| platform/webhooks | 23 | 15 | 22 | 4 | 4 | 1 | 9 | 1 | 5 | 1 | 1 | 1 | 3/3 |
+| platform/verification | 45 | 28 | 23 | 9 | 1 | 5 | 19 | 1 | 1 | 1 | 1 | 4 | 3/3 |
+| platform/wallet | 29 | 19 | 18 | 5 | 0 | 1 | 4 | 0 | 1 | 0 | 1 | 8 | 3/3 |
+| platform/webhooks | 34 | 25 | 17 | 5 | 1 | 1 | 9 | 1 | 5 | 1 | 1 | 1 | 3/3 |
 | platform/website | 61 | 40 | 56 | 13 | 13 | 5 | 64 | 0 | 0 | 2 | 1 | 2 | 3/3 |
-| **Total (45)** | 2755 | 1450 | 2195 | 777 | 777 | 371 | 1970 | 121 | 260 | 87 | 41 | 99 | |
+| **Total (45)** | 2872 | 1555 | 2096 | 789 | 691 | 371 | 1970 | 121 | 260 | 87 | 41 | 99 | |
 
 ## Wave order from the facts
 
@@ -185,31 +188,31 @@ Imported by another service's files: platform/audit (39), platform/live (15), pl
 
 ## Cross-service imports (what a move must rewrite)
 
-783 import or re-export statements reach into another service's folder (28 are type-only), naming 117 distinct files. They are the de facto surface of each service today; after the move they go through `src/contracts/`.
+812 import or re-export statements reach into another service's folder (32 are type-only), naming 116 distinct files. They are the de facto surface of each service today; after the move they go through `src/contracts/`.
 
 | Kind | Statements | Distinct files |
 |---|---:|---:|
-| test support (test files importing another service's files) | 458 | 75 |
-| events (Pub/Sub topics) | 288 | 22 |
-| settings definitions | 22 | 22 |
-| other source | 11 | 9 |
+| test support (test files importing another service's files) | 477 | 75 |
+| events (Pub/Sub topics) | 285 | 20 |
+| other source | 26 | 12 |
+| settings definitions | 20 | 20 |
 | wire types | 4 | 4 |
 
 Source (non-test) targets other than events:
 
-coaching/development/test-world (2), insights/assistant/checks (2), academy/attendance/settings-definitions (1), academy/calendar-sync/settings-definitions (1), academy/competition/test-world (1), academy/facilities/settings-definitions (1), academy/front-desk/settings-definitions (1), academy/people/settings-definitions (1), academy/people/testing (1), academy/people/wire (1), academy/scheduling/settings-definitions (1), academy/scheduling/test-world (1), academy/scheduling/wire (1), care/safety/settings-definitions (1), care/safety/test-world (1), care/safety/testing (1), coaching/development/settings-definitions (1), coaching/studio/settings-definitions (1), coaching/video-analysis/settings-definitions (1), comms/community/settings-definitions (1), comms/marketing/settings-definitions (1), comms/messaging/settings-definitions (1), insights/assistant/operator-feedback-wire (1), insights/assistant/settings (1), money/commerce/pdf (1), money/commerce/settings-definitions (1), money/finance/settings-definitions (1), platform/ai/credits-wire (1), platform/ai/settings-definitions (1), platform/config/settings (1), platform/identity/settings (1), platform/notifications/settings-definitions (1), platform/support/settings (1), platform/support/test-world (1), platform/tenancy/settings (1)
+academy/attendance/src (10), coaching/wearables/src (4), coaching/development/test-world (2), insights/assistant/checks (2), academy/calendar-sync/settings-definitions (1), academy/competition/test-world (1), academy/facilities/settings-definitions (1), academy/front-desk/src (1), academy/people/settings-definitions (1), academy/people/testing (1), academy/people/wire (1), academy/scheduling/settings-definitions (1), academy/scheduling/test-world (1), academy/scheduling/wire (1), care/safety/settings-definitions (1), care/safety/test-world (1), care/safety/testing (1), coaching/development/settings-definitions (1), coaching/studio/settings-definitions (1), coaching/video-analysis/settings-definitions (1), comms/community/settings-definitions (1), comms/marketing/settings-definitions (1), comms/messaging/settings-definitions (1), insights/assistant/operator-feedback-wire (1), insights/assistant/settings (1), money/commerce/pdf (1), money/commerce/settings-definitions (1), money/finance/settings-definitions (1), platform/ai/credits-wire (1), platform/ai/settings-definitions (1), platform/config/settings (1), platform/identity/settings (1), platform/notifications/settings-definitions (1), platform/support/settings (1), platform/support/test-world (1), platform/tenancy/settings (1)
 
 ## What each service holds
 
 ### academy/attendance
 
-- Files 51, source 22, at the root 46; folders: migrations; migrations 5.
-- Endpoints 24 in 6 files (api.ts, credentials.ts, demo-data.ts, demo-purge.ts, history-import.ts, missed.ts).
+- Files 54, source 24, at the root 16; folders: migrations, src; migrations 5.
+- Endpoints 24 in 6 files (api.ts, credentials.ts, history-import.ts, src/database/seeders/demo-data.seeder.ts, src/database/seeders/demo-purge.seeder.ts, src/modules/attendance/actions/missed.action.ts).
 - Topics: attendance-submitted, member-checked-in, attendance-rejected, consecutive-absence-detected, attendance-recorded, attendance-corrected, attendance-history-imported, attendance-conflict-detected.
 - Subscriptions: attendance-tenant-erasure, attendance-settings-cache.
 - Cron jobs: none.
 - Databases: attendance. Secrets (names only): none.
-- Candidate modules by file stem (heuristic, files incl. tests): missed (3), outcomes (3), absence (2), credential (2), credentials (2), demo (2), erasure (2), history (2), settings (2); single files: 22.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 12.
 - Endpoint path groups: /attendance/credentials (6), /internal/attendance (5), /attendance (2), /attendance/gates (2), /attendance/marks (2), /attendance/athletes (1), /attendance/check-in (1), /attendance/history (1), /attendance/lock (1), /attendance/registers (1).
 
 ### academy/calendar-sync
@@ -247,13 +250,13 @@ coaching/development/test-world (2), insights/assistant/checks (2), academy/atte
 
 ### academy/front-desk
 
-- Files 48, source 22, at the root 43; folders: migrations; migrations 5.
-- Endpoints 33 in 9 files (approvals.ts, demo-data.ts, demo-purge.ts, passes.ts, reception.ts, station.ts, till.ts, today.ts, visitors.ts).
+- Files 55, source 28, at the root 20; folders: migrations, src; migrations 5.
+- Endpoints 33 in 10 files (api.ts, approvals.ts, reception.ts, src/database/seeders/demo-data.seeder.ts, src/database/seeders/demo-purge.seeder.ts, src/modules/front_desk/actions/passes.action.ts, src/modules/front_desk/actions/till.action.ts, src/modules/front_desk/queries/today.query.ts, station.ts, visitors.ts).
 - Topics: none.
-- Subscriptions: frontdesk-approvals-refunds, frontdesk-approvals-extra-sessions, frontdesk-approvals-transfers, frontdesk-approvals-documents, frontdesk-invoices, front-desk-tenant-erasure, frontdesk-settings-cache.
+- Subscriptions: front-desk-tenant-erasure, frontdesk-approvals-refunds, frontdesk-approvals-extra-sessions, frontdesk-approvals-transfers, frontdesk-approvals-documents, frontdesk-invoices, frontdesk-settings-cache.
 - Cron jobs: frontdesk-visitor-retention.
 - Databases: frontdesk. Secrets (names only): none.
-- Candidate modules by file stem (heuristic, files incl. tests): settings (4), station (3), approval (2), approvals (2), demo (2), erasure (2), till (2), today (2); single files: 20.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 16.
 - Endpoint path groups: /front-desk/till (8), /front-desk/visitors (4), /internal/frontdesk (4), /front-desk/approvals (3), /front-desk/day-passes (3), /front-desk/station (3), /front-desk/day-pass-venues (2), /front-desk/board (1), /front-desk/check-in (1), /front-desk/pickup (1).
 
 ### academy/people
@@ -280,24 +283,24 @@ coaching/development/test-world (2), insights/assistant/checks (2), academy/atte
 
 ### academy/structure
 
-- Files 27, source 15, at the root 24; folders: migrations; migrations 3.
-- Endpoints 10 in 4 files (api.ts, custom-attributes.ts, demo-data.ts, demo-purge.ts).
+- Files 30, source 17, at the root 15; folders: migrations, src; migrations 3.
+- Endpoints 10 in 3 files (api.ts, src/modules/structure/actions/demo-data.action.ts, src/modules/structure/actions/demo-purge.action.ts).
 - Topics: structure-changed.
 - Subscriptions: structure-tenant-erasure.
 - Cron jobs: none.
 - Databases: structure. Secrets (names only): none.
-- Candidate modules by file stem (heuristic, files incl. tests): api (2), custom (2), demo (2), erasure (2); single files: 12.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 11.
 - Endpoint path groups: /internal/structure (5), /structure/custom-attributes (4), /admin/structure (1).
 
 ### care/documents
 
-- Files 27, source 12, at the root 22; folders: migrations; migrations 5.
-- Endpoints 20 in 3 files (api.ts, demo-data.ts, demo-purge.ts).
+- Files 39, source 23, at the root 16; folders: migrations, src; migrations 5.
+- Endpoints 20 in 8 files (api.ts, src/database/seeders/demo-data.seeder.ts, src/database/seeders/demo-purge.seeder.ts, src/modules/documents/actions/family.action.ts, src/modules/documents/actions/queue.action.ts, src/modules/documents/actions/reminders.action.ts, src/modules/documents/actions/signatures.action.ts, src/modules/documents/actions/templates.action.ts).
 - Topics: none.
-- Subscriptions: documents-records, documents-tenant-erasure.
+- Subscriptions: documents-tenant-erasure, documents-records.
 - Cron jobs: documents-expiry-reminders.
 - Databases: documents. Secrets (names only): none.
-- Candidate modules by file stem (heuristic, files incl. tests): demo (2), erasure (2), update (2); single files: 12.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 12.
 - Endpoint path groups: /documents/signature-requests (6), /internal/documents (6), /documents/templates (3), /documents/file (1), /documents/mine (1), /documents/queue (1), /documents/reject (1), /documents/reminders (1).
 
 ### care/medical
@@ -368,13 +371,13 @@ coaching/development/test-world (2), insights/assistant/checks (2), academy/atte
 
 ### coaching/wearables
 
-- Files 33, source 25, at the root 32; folders: migrations; migrations 1.
-- Endpoints 19 in 7 files (connect.ts, demo-data.ts, demo-purge.ts, epts.ts, integration.ts, sessions.ts, webhook.ts).
+- Files 47, source 38, at the root 23; folders: migrations, src; migrations 1.
+- Endpoints 19 in 6 files (api.ts, connect.ts, demo-data.ts, epts.ts, src/modules/wearables/actions/demo-purge.action.ts, src/modules/wearables/actions/footbar-webhook.action.ts).
 - Topics: wearable-connection-changed, wearable-session-imported, wearable-cost-incurred, footbar-webhook-received, epts-job-requested.
-- Subscriptions: wearables-epts-job, wearables-tenant-erasure, wearables-placements, wearables-rewrite-scope-paths, wearables-webhook-worker.
+- Subscriptions: wearables-tenant-erasure, wearables-placements, wearables-rewrite-scope-paths, wearables-epts-job, wearables-webhook-worker.
 - Cron jobs: none.
-- Databases: wearables. Secrets (names only): FootbarClientSecret, FootbarTokenEncryptionKey, FootbarWebhookPathToken, EdgeWorkerSharedSecret.
-- Candidate modules by file stem (heuristic, files incl. tests): demo (2), epts (2), erasure (2); single files: 22.
+- Databases: wearables. Secrets (names only): EdgeWorkerSharedSecret, FootbarClientSecret, FootbarTokenEncryptionKey, FootbarWebhookPathToken.
+- Candidate modules by file stem (heuristic, files incl. tests): epts (2); single files: 17.
 - Endpoint path groups: /internal/wearables (5), /wearables/footbar (4), /wearables/epts (3), /integrations/footbar (2), /wearables/sessions (2), /wearables/events (1), /wearables/footbar-integration (1), /wearables/teams (1).
 
 ### comms/community
@@ -522,13 +525,13 @@ coaching/development/test-world (2), insights/assistant/checks (2), academy/atte
 
 ### platform/forms
 
-- Files 18, source 9, at the root 16; folders: migrations; migrations 2.
-- Endpoints 9 in 1 files (api.ts).
+- Files 30, source 20, at the root 13; folders: migrations, src; migrations 2.
+- Endpoints 9 in 2 files (api.ts, src/modules/forms/actions/forms-internal.action.ts).
 - Topics: none.
 - Subscriptions: forms-tenant-erasure.
 - Cron jobs: none.
 - Databases: forms. Secrets (names only): none.
-- Candidate modules by file stem (heuristic, files incl. tests): domain (2), erasure (2); single files: 8.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 9.
 - Endpoint path groups: /forms/draft (3), /forms (2), /internal/forms (2), /forms/publish (1), /forms/targets (1).
 
 ### platform/iam
@@ -577,35 +580,35 @@ coaching/development/test-world (2), insights/assistant/checks (2), academy/atte
 
 ### platform/ocr
 
-- Files 22, source 14, at the root 21; folders: migrations; migrations 1.
-- Endpoints 8 in 2 files (api.ts, retention.ts).
+- Files 32, source 23, at the root 14; folders: migrations, src; migrations 1.
+- Endpoints 8 in 5 files (api.ts, src/modules/ocr/actions/confirmed-fields.action.ts, src/modules/ocr/actions/ocr-sweep.action.ts, src/modules/ocr/actions/review-job.action.ts, submit.ts).
 - Topics: ocr-job-queued, ocr-extraction-confirmed.
 - Subscriptions: ocr-tenant-erasure, ocr-extract.
 - Cron jobs: ocr-sweep.
 - Databases: ocr. Secrets (names only): OcrAwsAccessKeyId, OcrAwsSecretAccessKey.
-- Candidate modules by file stem (heuristic, files incl. tests): erasure (2), textract (2); single files: 13.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 10.
 - Endpoint path groups: /ocr/jobs (6), /internal/ocr (2).
 
 ### platform/onboarding
 
-- Files 21, source 12, at the root 19; folders: migrations; migrations 2.
-- Endpoints 13 in 3 files (api.ts, internal.ts, sample.ts).
+- Files 36, source 26, at the root 18; folders: migrations, src; migrations 2.
+- Endpoints 13 in 5 files (api.ts, internal.ts, sample.ts, start.ts, summary.ts).
 - Topics: sample-load-requested.
 - Subscriptions: onboarding-tenant-erasure, onboarding-sample-load.
 - Cron jobs: none.
 - Databases: onboarding. Secrets (names only): none.
-- Candidate modules by file stem (heuristic, files incl. tests): erasure (2), runs (2); single files: 11.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 14.
 - Endpoint path groups: /onboarding/runs (7), /onboarding/sample (3), /internal/onboarding (1), /onboarding/analytics (1), /onboarding/summary (1).
 
 ### platform/person-registry
 
-- Files 18, source 10, at the root 17; folders: migrations; migrations 1.
-- Endpoints 13 in 3 files (demo-purge.ts, registry.ts, views.ts).
+- Files 29, source 20, at the root 17; folders: migrations, src; migrations 1.
+- Endpoints 13 in 4 files (api.ts, registry.ts, src/database/seeders/demo-purge.seeder.ts, views.ts).
 - Topics: none.
 - Subscriptions: person-registry-tenant-erasure.
 - Cron jobs: person-registry-link-expiry.
 - Databases: person_registry. Secrets (names only): none.
-- Candidate modules by file stem (heuristic, files incl. tests): erasure (2); single files: 11.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 13.
 - Endpoint path groups: /person-registry/link-requests (6), /internal/person-registry (3), /person-registry/lookup (1), /person-registry/my-ids (1), /person-registry/overview (1), /person-registry/persons (1).
 
 ### platform/presence
@@ -654,35 +657,35 @@ coaching/development/test-world (2), insights/assistant/checks (2), academy/atte
 
 ### platform/verification
 
-- Files 34, source 18, at the root 27; folders: migrations, providers; migrations 5.
-- Endpoints 19 in 5 files (api.ts, kyb.ts, retention.ts, review.ts, webhook.ts).
+- Files 45, source 28, at the root 23; folders: migrations, src; migrations 5.
+- Endpoints 19 in 8 files (api.ts, badges.ts, kyb.ts, open.ts, review.ts, session.ts, src/modules/cases/actions/evidence-retention.action.ts, webhook.ts).
 - Topics: verification-case-decided.
 - Subscriptions: verification-tenant-erasure.
 - Cron jobs: verification-evidence-retention.
 - Databases: verification. Secrets (names only): DiditApiKey, DiditWebhookSecret, DiditKycWorkflowId, DiditKybWorkflowId.
-- Candidate modules by file stem (heuristic, files incl. tests): review (3), domain (2), erasure (2), kyb (2), retention (2); single files: 12.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 19.
 - Endpoint path groups: /verification/cases (5), /verification/business (4), /verification/review (4), /internal/verification (2), /verification/badges (1), /verification/mine (1), /verification/requests (1), /verification/webhooks (1).
 
 ### platform/wallet
 
-- Files 21, source 12, at the root 20; folders: migrations; migrations 1.
-- Endpoints 4 in 1 files (api.ts).
+- Files 29, source 19, at the root 18; folders: migrations, src; migrations 1.
+- Endpoints 4 in 3 files (api.ts, issue.ts, resolve.ts).
 - Topics: none.
 - Subscriptions: wallet-tenant-erasure.
 - Cron jobs: none.
 - Databases: wallet. Secrets (names only): AppleWalletPassTypeId, AppleWalletTeamId, AppleWalletCertificate, AppleWalletPrivateKey, AppleWalletWwdrCertificate, GoogleWalletIssuerId, GoogleWalletServiceAccountEmail, GoogleWalletPrivateKey.
-- Candidate modules by file stem (heuristic, files incl. tests): domain (2), erasure (2); single files: 11.
+- Candidate modules by file stem (heuristic, files incl. tests): none; single files: 13.
 - Endpoint path groups: /wallet/passes (3), /internal/wallet (1).
 
 ### platform/webhooks
 
-- Files 23, source 15, at the root 22; folders: migrations; migrations 1.
-- Endpoints 9 in 2 files (api.ts, retention.ts).
+- Files 34, source 25, at the root 17; folders: migrations, src; migrations 1.
+- Endpoints 9 in 3 files (api.ts, src/modules/webhooks/actions/endpoint-secrets.action.ts, src/modules/webhooks/actions/purge-deliveries.action.ts).
 - Topics: webhook-delivery-requested.
 - Subscriptions: webhook-delivery-worker, webhooks-athlete-registered, webhooks-invoice-changed, webhooks-attendance-submitted, webhooks-tenant-erasure.
 - Cron jobs: webhooks-purge-deliveries.
 - Databases: webhooks. Secrets (names only): WebhookSecretKeyring.
-- Candidate modules by file stem (heuristic, files incl. tests): domain (2), erasure (2); single files: 14.
+- Candidate modules by file stem (heuristic, files incl. tests): domain (2); single files: 11.
 - Endpoint path groups: /webhooks/endpoints (5), /webhooks/deliveries (2), /internal/webhooks (1), /webhooks/catalog (1).
 
 ### platform/website

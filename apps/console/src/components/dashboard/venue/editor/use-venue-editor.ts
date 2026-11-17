@@ -1,6 +1,7 @@
 import { isApiError } from "@academorix/api";
 import type { VenueShape, VenueSummary } from "@academorix/api";
 import {
+  useMe,
   usePublishVenue,
   useSaveVenueDraft,
   useVenueModel,
@@ -15,6 +16,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { mirrorClear, mirrorKeyOf, mirrorRead, mirrorWrite, offersMirror } from "./draft-mirror";
+import { useVenueLocalDataHygiene } from "./local-data";
 
 /*
  * The editor's draft: the model being drawn with its undo history, the autosave (1.5 s after a change, one
@@ -83,7 +85,9 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
   const save = useSaveVenueDraft();
   const publishMutation = usePublishVenue();
   const { tenant } = useTenant();
-  const mirrorKey = mirrorKeyOf(tenant?.id, venueId);
+  const me = useMe();
+  useVenueLocalDataHygiene();
+  const mirrorKey = mirrorKeyOf(tenant?.id, me.data?.user.id, venueId);
 
   const [history, setHistory] = useState<History | null>(null);
   const historyRef = useRef<History | null>(null);
@@ -211,14 +215,15 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
 
   const flush = useCallback(async (): Promise<boolean> => {
     for (let i = 0; i < 4; i++) {
-      if (inFlight.current) await inFlight.current;
+      // a loop, not an if: every caller that waited on one save re-checks, so two never start a save on the same version
+      while (inFlight.current) await inFlight.current;
       if (conflictRef.current) return false;
       const h = historyRef.current;
       if (!h || h.present === savedRef.current) return true;
       const run = saveOnce(h.present);
       inFlight.current = run;
       const ok = await run;
-      inFlight.current = null;
+      if (inFlight.current === run) inFlight.current = null;
       if (!ok) return false;
     }
     return historyRef.current?.present === savedRef.current;

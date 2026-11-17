@@ -88,3 +88,14 @@ export function saveUnderlay(key: string, record: unknown): Promise<boolean> {
 export async function deleteUnderlay(key: string): Promise<void> {
   await run<boolean>("readwrite", (s) => void s.delete(key), false, true);
 }
+
+/** Every stored key (empty when nothing is stored or the store is not available). */
+export async function listUnderlayKeys(): Promise<string[]> {
+  const keys = await run<IDBValidKey[]>("readonly", (st) => st.getAllKeys(), []);
+  return keys.filter((k): k is string => typeof k === "string");
+}
+
+/** Removes every stored picture (sign-out, a change of person). */
+export async function clearAllUnderlays(): Promise<void> {
+  await run<boolean>("readwrite", (s) => void s.clear(), false, true);
+}

@@ -545,7 +545,8 @@ export function VenueBenchView() {
                   if (k === "copy" && model) {
                     void navigator.clipboard
                       .writeText(JSON.stringify(model, null, 2))
-                      .then(() => notify.success(t("console.venueBench.copied")));
+                      .then(() => notify.success(t("console.venueBench.copied")))
+                      .catch(() => notify.warning(t("console.venueBench.copyFailed")));
                   }
                   if (k === "paste") {
                     setTab("model");

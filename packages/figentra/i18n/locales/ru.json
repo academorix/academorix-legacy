@@ -12437,6 +12437,7 @@
   "console.venueEditor.underlay.kept": "Хранится только на этом компьютере. Вместе с площадкой не сохраняется.",
   "console.venueEditor.underlay.keepFailed": "Не удалось сохранить это на компьютере, поэтому оно останется, пока вы не закроете или не перезагрузите страницу.",
   "console.venueBench.edit": "Редактировать площадку",
+  "console.venueBench.copyFailed": "Браузер не разрешил копирование.",
   "console.venue.spacesCount": "{n, plural, one {# пространство} few {# пространства} many {# пространств} other {# пространства}}",
   "console.venue.group.clash": "Конфликты",
   "console.venue.group.live": "Идёт сейчас",

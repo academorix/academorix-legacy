@@ -78,6 +78,9 @@ export function UnderlayPanel(p: {
           img.onload = () => ok([img.naturalWidth, img.naturalHeight]);
           img.onerror = () => fail(new Error("image"));
           img.src = src;
+        }).catch((e: unknown) => {
+          URL.revokeObjectURL(src); // a picture that cannot be read leaves no object URL behind
+          throw e;
         });
         p.onChange({
           kind: "image",

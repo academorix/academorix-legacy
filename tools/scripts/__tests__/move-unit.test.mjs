@@ -55,7 +55,7 @@ test("a service without a module-map block is refused", () => {
   const dir = mkdtempSync(join(tmpdir(), "move-unit-"));
   try {
     writeFileSync(join(dir, "README.md"), "# a service\n\nno map here\n");
-    assert.throws(() => loadMap(dir), /no ```module-map block/);
+    assert.throws(() => loadMap(dir, undefined, join(dir, "maps")), /no ```module-map block/);
     writeFileSync(
       join(dir, "README.md"),
       '# a service\n\n```module-map\n{"reviewed":{"by":"x"},"moves":[],"keep":[]}\n```\n',

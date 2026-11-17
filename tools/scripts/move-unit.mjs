@@ -12,22 +12,30 @@
 // The map is a ```module-map JSON block in the service README.md: { "reviewed": { "by", "on" }, "moves": [{ "from", "to", "purpose"? }],
 // "keep": [paths that stay], "stubs": [moved files that keep a re-export at the old path for a reader another lane owns] }.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyPlan, planMove, verifyResolves } from "./lib/move-engine.mjs";
 import { inspect } from "./unit-inventory.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
-/** The module map of a service: from a file, or from the fenced `module-map` block of its README.md. */
-export function loadMap(unitDir, file) {
+/**
+ * The module map of a service: from a file, from the fenced `module-map` block of its README.md, or from
+ * docs/plans/member-standard-maps/<domain>-<service>.json (where reviewed maps are kept until a wave embeds them).
+ */
+export function loadMap(unitDir, file, mapsDir = join(repo, "docs/plans/member-standard-maps")) {
   if (file) return JSON.parse(readFileSync(resolve(file), "utf8"));
-  const text = readFileSync(join(unitDir, "README.md"), "utf8");
-  const block = text.match(/```module-map\n([\s\S]*?)\n```/);
-  if (!block)
-    throw new Error(`no \`\`\`module-map block in ${relative(repo, join(unitDir, "README.md"))}`);
-  return JSON.parse(block[1]);
+  const readme = join(unitDir, "README.md");
+  const block = existsSync(readme)
+    ? readFileSync(readme, "utf8").match(/```module-map\n([\s\S]*?)\n```/)
+    : null;
+  if (block) return JSON.parse(block[1]);
+  const stored = join(mapsDir, `${basename(dirname(unitDir))}-${basename(unitDir)}.json`);
+  if (existsSync(stored)) return JSON.parse(readFileSync(stored, "utf8"));
+  throw new Error(
+    `no \`\`\`module-map block in ${relative(repo, readme)} and no ${relative(repo, stored)}`,
+  );
 }
 
 /** What the wire and the runtime see of a service, without file paths: the proof that a move changed nothing they depend on. */

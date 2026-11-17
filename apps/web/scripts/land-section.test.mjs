@@ -390,3 +390,104 @@ describe("Section: the hand-built sections replaced in batch 1 draw the markup t
     );
   });
 });
+
+// Batch 2 of the sweep: HomeCapabilities (two sections), HomeDataBand, library related, apps hub
+// devices, template how and use, coach-studio Kinds. The expected strings are what each hand-built
+// `<section>` drew (attribute order included); the props are the ones the call sites now pass.
+// HomeCapabilities and HomeDataBand are on no page document yet, so this test is their only proof.
+describe("Section: the hand-built sections replaced in batch 2 draw the markup they drew", () => {
+  it("home capabilities: a plain section, then a night section with a wrap class", () => {
+    assert.equal(
+      draw({ ...PLAIN, id: "cap", labelledBy: "cap-heading" }),
+      '<section aria-labelledby="cap-heading" class="ld-sec" id="cap"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "os",
+        labelledBy: "os-heading",
+        tight: true,
+        tone: "night",
+        wrapClassName: "home-cap-os",
+      }),
+      '<section aria-labelledby="os-heading" class="ld-sec tight dark ld-band" id="os"><div class="ld-wrap home-cap-os">X</div></section>',
+    );
+  });
+
+  it("home data band: muted gives `alt`, any other tone gives nothing", () => {
+    const band = (tone) => ({
+      ...PLAIN,
+      id: "d",
+      labelledBy: "d-heading",
+      tight: true,
+      tone: tone === "muted" ? "muted" : undefined,
+    });
+    assert.equal(
+      draw(band("muted")),
+      '<section aria-labelledby="d-heading" class="ld-sec tight alt" id="d"><div class="ld-wrap">X</div></section>',
+    );
+    for (const tone of [undefined, "default", "night"]) {
+      assert.equal(
+        draw(band(tone)),
+        '<section aria-labelledby="d-heading" class="ld-sec tight" id="d"><div class="ld-wrap">X</div></section>',
+      );
+    }
+  });
+
+  it("library related, apps hub devices, template how and use", () => {
+    assert.equal(
+      draw({ ...PLAIN, id: "related", labelledBy: "rs-rl", tight: true }),
+      '<section aria-labelledby="rs-rl" class="ld-sec tight" id="related"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "all",
+        labelledBy: "all-heading",
+        tight: true,
+        wrapClassName: "flex flex-col gap-8",
+      }),
+      '<section aria-labelledby="all-heading" class="ld-sec tight" id="all"><div class="ld-wrap flex flex-col gap-8">X</div></section>',
+    );
+    assert.equal(
+      draw({ ...PLAIN, className: "pt-0!", id: "how", labelledBy: "how-heading", tight: true }),
+      '<section aria-labelledby="how-heading" class="ld-sec tight pt-0!" id="how"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({
+        ...PLAIN,
+        className: "overflow-hidden",
+        id: "use",
+        labelledBy: "use-heading",
+        tone: "muted",
+        wrapClassName: "rs-useit",
+      }),
+      '<section aria-labelledby="use-heading" class="ld-sec alt overflow-hidden" id="use"><div class="ld-wrap rs-useit">X</div></section>',
+    );
+  });
+
+  it("coach-studio kinds: the tone class stays after the area class, for every tone", () => {
+    const TONE = { default: "", muted: "alt", night: "dark ld-band" };
+    const kinds = (tone) => ({
+      ...PLAIN,
+      className: ["csl-kinds-sec", TONE[tone]].filter(Boolean).join(" "),
+      id: "k",
+      labelledBy: "k-heading",
+      tight: true,
+      wrapClassName: "flex flex-col gap-12 max-[899px]:gap-8",
+    });
+    const wrap = '<div class="ld-wrap flex flex-col gap-12 max-[899px]:gap-8">X</div></section>';
+    assert.equal(
+      draw(kinds("default")),
+      `<section aria-labelledby="k-heading" class="ld-sec tight csl-kinds-sec" id="k">${wrap}`,
+    );
+    assert.equal(
+      draw(kinds("muted")),
+      `<section aria-labelledby="k-heading" class="ld-sec tight csl-kinds-sec alt" id="k">${wrap}`,
+    );
+    assert.equal(
+      draw(kinds("night")),
+      `<section aria-labelledby="k-heading" class="ld-sec tight csl-kinds-sec dark ld-band" id="k">${wrap}`,
+    );
+  });
+});

@@ -136,7 +136,7 @@ export function configFromContext(ctx: Ctx): WorkerStackConfig {
  * The repository's GitHub OIDC `sub` prefix. The repository uses GitHub's IMMUTABLE subject (owner
  * and repository ids: `use_immutable_subject: true`); `gh api
  * repos/academorix/academorix-legacy/actions/oidc/customization/sub` shows it. The old
- * `repo:academorix/academorix-legacy` form matches nothing.
+ * name-based `repo:academorix/academorix-legacy` form matches nothing.
  */
 export const DEFAULT_GITHUB_SUB_PREFIX = "repo:academorix@298895523/academorix-legacy@1394036842";
 /** The only workflow that may use the video CI roles (pinned on `main` in their trust). */

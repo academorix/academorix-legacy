@@ -27,7 +27,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { MoreLabel, More, Picto, Status } from "../../kit/base";
+import { MoreLabel, More, Picto, Section, Status } from "../../kit/base";
 import { InverseStage } from "../../kit/inverse-stage";
 import { Faq } from "../../kit/faq";
 import { motion, PRESS, Roll, Wipe } from "../../kit/motion";
@@ -59,41 +59,23 @@ function HeadWipe({
   );
 }
 
-/** The frame of a template section: anchor (offset for the header and the product bar), tone. */
-function Band({
-  section,
-  className,
-  wrapClassName,
-  children,
-  label,
-}: {
-  section: SectionBase & { look?: ModuleLook };
-  className?: string;
-  wrapClassName?: string;
-  children: ReactNode;
-  /** Accessible name when the section has no title. */
-  label?: string;
-}) {
-  const id = section.anchor ?? section._key;
-  // the page's one night section is its product stage: the inverse of the page (PAGE-TYPES 18)
-  const Frame = section.tone === "night" ? InverseStage : "section";
-  return (
-    <Frame
-      aria-label={section.title ? undefined : label}
-      aria-labelledby={section.title ? `${id}-heading` : undefined}
-      className={cn(
-        "ld-sec mod-sec",
-        ANCHOR_CLASS,
-        section.tone !== "night" && TONE[section.tone ?? "default"],
-        section.look === "bold" && "is-bold",
-        className,
-      )}
-      id={id}
-    >
-      <div className={cn("ld-wrap relative", wrapClassName)}>{children}</div>
-    </Frame>
-  );
-}
+/**
+ * The frame of a template section (a kit `Section` with its own head): anchor (offset for the header
+ * and the product bar), tone; the page's one night section is its product stage, the inverse of the
+ * page (PAGE-TYPES 18). Named by its title or, without one, by `label`.
+ */
+const BAND = {
+  bare: true,
+  head: false,
+  kind: `mod-sec ${ANCHOR_CLASS}`,
+  nightFrame: InverseStage,
+  ownHead: true,
+  wrapKind: "relative",
+} as const;
+
+/** The bold look's class, before the section's own (the order of the class list is part of the markup). */
+const boldOf = (section: SectionBase & { look?: ModuleLook }) =>
+  section.look === "bold" && "is-bold";
 
 /** Words the phone board shortens: the phone version where the section has one. */
 type PhoneWords = { phoneTitle?: string; phoneLede?: string };
@@ -196,7 +178,7 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
       </>
     ) : null;
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead after={after} layout={section.headLayout} section={section} />
       <div className={cn("mod-figs", `is-${layout}`, section.panel && "is-panel")}>
         {section.figures.map((f, i) => (
@@ -217,7 +199,7 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
         ))}
       </div>
       {section.footnote ? <p className="ld-cap mt-7">{section.footnote}</p> : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -237,7 +219,7 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
   // the head at the start, the cards stacked beside it (the board's `lm-duo`, 5 to 7)
   if (section.headLayout === "duo")
     return (
-      <Band section={section}>
+      <Section {...BAND} className={boldOf(section) || undefined} section={section}>
         <div className="mod-duo">
           <HeadWipe className="mod-duo-t">
             {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
@@ -250,13 +232,13 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
           </HeadWipe>
           {cards}
         </div>
-      </Band>
+      </Section>
     );
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead layout={section.headLayout} section={section} />
       {cards}
-    </Band>
+    </Section>
   );
 }
 
@@ -399,7 +381,12 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
 
 export function ModuleSays({ section }: SectionProps<ModuleSaysSection>) {
   return (
-    <Band className="tight" label={section.items.map((i) => i.title).join(", ")} section={section}>
+    <Section
+      {...BAND}
+      className={cn(boldOf(section), "tight")}
+      label={section.items.map((i) => i.title).join(", ")}
+      section={section}
+    >
       {section.note ? <p className="ld-cap mb-8">{section.note}</p> : null}
       <ul className="mod-says" {...motion("stagger")}>
         {section.items.map((it) => (
@@ -409,7 +396,7 @@ export function ModuleSays({ section }: SectionProps<ModuleSaysSection>) {
           </li>
         ))}
       </ul>
-    </Band>
+    </Section>
   );
 }
 
@@ -418,7 +405,7 @@ export function ModuleSays({ section }: SectionProps<ModuleSaysSection>) {
 export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>) {
   const extra = section.extra;
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead layout="stack" section={section} />
       <ul className="mod-plans" {...motion("stagger")}>
         {section.plans.map((p) => (
@@ -447,7 +434,7 @@ export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>)
           ) : null}
         </div>
       ) : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -458,7 +445,7 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
   const marker = section.marker ?? "slash";
   if (rows)
     return (
-      <Band section={section}>
+      <Section {...BAND} className={boldOf(section) || undefined} section={section}>
         <HeadWipe as="header" className="mod-head is-stack">
           {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
           <H2 section={section} />
@@ -484,10 +471,10 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
             </div>
           ))}
         </div>
-      </Band>
+      </Section>
     );
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <div className="mod-ck">
         <HeadWipe className="flex flex-col gap-4">
           {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
@@ -507,7 +494,7 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
           ))}
         </div>
       </div>
-    </Band>
+    </Section>
   );
 }
 
@@ -517,7 +504,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
   const id = section.anchor ?? section._key;
   const phone = section.phoneShot;
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <HeadWipe as="header" className="mod-stage-h">
         {section.eyebrow ? <Label note={section.eyebrowNote}>{section.eyebrow}</Label> : null}
         <H2 section={section} />
@@ -589,7 +576,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
         </div>
       </article>
       {section.footnote ? <p className="ld-cap mod-stage-cap">{section.footnote}</p> : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -597,7 +584,12 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
 
 export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
   return (
-    <Band section={section} wrapClassName="mod-faq">
+    <Section
+      {...BAND}
+      className={boldOf(section) || undefined}
+      section={section}
+      wrapClassName="mod-faq"
+    >
       <HeadWipe as="header" className="flex flex-col gap-4">
         {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
         <H2 section={section} />
@@ -608,7 +600,7 @@ export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
         />
       </HeadWipe>
       <Faq group={section._key} items={section.items} />
-    </Band>
+    </Section>
   );
 }
 
@@ -630,7 +622,7 @@ export function ModuleRelated({ section }: SectionProps<ModuleRelatedSection>) {
   ));
   const sideways = section.previousLabel && section.nextLabel;
   return (
-    <Band className="tight" section={section}>
+    <Section {...BAND} className={cn(boldOf(section), "tight")} section={section}>
       {sideways ? (
         <Rail
           bleed
@@ -667,6 +659,6 @@ export function ModuleRelated({ section }: SectionProps<ModuleRelatedSection>) {
           </ul>
         </>
       )}
-    </Band>
+    </Section>
   );
 }

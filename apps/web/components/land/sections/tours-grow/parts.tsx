@@ -15,8 +15,6 @@ import { providerMarkFor } from "../../kit/provider";
 import { ProviderTile } from "../integrations/provider-mark";
 import { ANCHOR_CLASS, MarkTitle, Pic } from "../modules/parts";
 
-const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
-
 /** A chip in the page's words, or nothing for a shipped part. */
 export function Chip({
   status,
@@ -38,38 +36,17 @@ export function Chip({
 /** The section's id: its product-bar anchor, or its key. */
 export const sectionId = (section: SectionBase) => section.anchor ?? section._key;
 
-/** The template's band: anchor offset under the header and the product bar, tone, hairline above. */
-export function Band({
-  section,
-  className,
-  wrapClassName,
-  label,
-  children,
-}: {
-  section: SectionBase;
-  className?: string;
-  wrapClassName?: string;
-  /** Accessible name when the section has no title. */
-  label?: string;
-  children: ReactNode;
-}) {
-  const id = sectionId(section);
-  return (
-    <section
-      aria-label={section.title ? undefined : label}
-      aria-labelledby={section.title ? `${id}-heading` : undefined}
-      className={cn(
-        "ld-sec mod-sec tg-sec",
-        ANCHOR_CLASS,
-        TONE[section.tone ?? "default"],
-        className,
-      )}
-      id={id}
-    >
-      <div className={cn("ld-wrap relative", wrapClassName)}>{children}</div>
-    </section>
-  );
-}
+/**
+ * The template's frame (a kit `Section` with its own head): anchor offset under the header and the
+ * product bar, tone, hairline above; named by its title or, without one, by `label`.
+ */
+export const BAND = {
+  bare: true,
+  head: false,
+  kind: `mod-sec tg-sec ${ANCHOR_CLASS}`,
+  ownHead: true,
+  wrapKind: "relative",
+} as const;
 
 /** The slashed label, with a chip after it when the part is not shipped. */
 export function GrowLabel({

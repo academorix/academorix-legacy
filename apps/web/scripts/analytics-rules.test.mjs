@@ -493,6 +493,39 @@ describe("analytics only after consent", () => {
   });
 });
 
+/* ------------------------------------------------------------ 2b. private routes are noindex */
+
+describe("every private route is noindex, nofollow", () => {
+  /** Page file under `app/[locale]` for each credential-in-the-address route. */
+  const PRIVATE_ROUTES = [
+    "pay/[token]/page.tsx",
+    "join/[token]/page.tsx",
+    "documents/sign/[id]/page.tsx",
+    "s/[token]/page.tsx",
+    "c/[token]/page.tsx",
+    "check/[number]/page.tsx",
+    "auth/magic/page.tsx",
+  ];
+  const NOINDEX = /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}|noIndex:\s*true/;
+
+  for (const page of PRIVATE_ROUTES) {
+    it(`${page}: its metadata says index false, follow false`, () => {
+      const src = readFileSync(join(WEB, "app", "[locale]", ...page.split("/")), "utf8");
+      assert.match(src, /export const generateMetadata = \w+\.generateMetadata;/, "no metadata");
+      const imp = /from "@\/(components\/[^"]+)"/.exec(src);
+      assert.ok(imp, `${page} imports its route module from components/`);
+      const route = readFileSync(join(WEB, `${imp[1]}.tsx`), "utf8");
+      assert.match(route, NOINDEX, `${imp[1]} sets noindex, nofollow`);
+      assert.equal(/robots:\s*\{[^}]*index:\s*true/.test(route), false, "never index true");
+    });
+  }
+
+  it("the shared helper turns noIndex into index false, follow false", () => {
+    const src = readFileSync(join(WEB, "lib/marketing/share-meta.ts"), "utf8");
+    assert.match(src, /i\.noIndex \? \{ index: false, follow: false \}/);
+  });
+});
+
 /* ------------------------------------------------------------------------- 3. data-cta targets */
 
 describe("click targets carry no personal data", () => {

@@ -36,8 +36,14 @@ export interface IdempotentWriteOptions<K extends keyof AcademorixClient> {
   roots: readonly string[] | ((input: Arg<K>) => readonly string[]);
   /** `0` for a write whose answer must never be kept once unused. */
   gcTime?: number;
-  /** Extra mutation options passed through as they are (optimistic `onMutate` and `onError`). */
-  options?: Record<string, unknown>;
+  /**
+   * Extra mutation options passed through (optimistic `onMutate` and `onError`). An `onSettled` here
+   * runs after the roots are refreshed, never instead of it; `mutationFn` is the hook's own.
+   */
+  options?: Record<string, unknown> & {
+    mutationFn?: never;
+    onSettled?: (data: unknown, error: unknown, input: never, context: unknown) => unknown;
+  };
 }
 
 /** Pure: the mutation options of an idempotent write, given the client and the query client. */
@@ -54,9 +60,11 @@ export function idempotentWriteOptions<K extends keyof AcademorixClient>(
       const full = { ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() };
       return (api[method] as unknown as (a: Arg<K>) => Promise<Result<K>>)(full as Arg<K>);
     },
-    onSettled: (_data: unknown, _error: unknown, input: WriteInput<K>) => {
+    onSettled: async (data: unknown, error: unknown, input: WriteInput<K>, context?: unknown) => {
       const list = typeof roots === "function" ? roots(input as Arg<K>) : roots;
-      return Promise.all(list.map((r) => qc.invalidateQueries({ queryKey: [r] })));
+      await Promise.all(list.map((r) => qc.invalidateQueries({ queryKey: [r] })));
+      // a caller's own onSettled runs after the refresh (check-3 note: it was silently replaced)
+      await options?.onSettled?.(data, error, input as never, context);
     },
   };
 }

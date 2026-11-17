@@ -328,6 +328,9 @@ export function useWorkSurfacePanels({
     docked,
     start: {
       shown: isShown("start"),
+      /** The person's own choice (open or not), which stays when the 640 px rule hides it. */
+      chosen: start.open,
+      setChosen: start.setOpen,
       width: start.width,
       max: maxFor("start", rowWidth, shown.end ? end.width : 0),
       setWidth: start.setWidth,
@@ -337,6 +340,8 @@ export function useWorkSurfacePanels({
     },
     end: {
       shown: isShown("end"),
+      chosen: end.open,
+      setChosen: end.setOpen,
       width: end.width,
       max: maxFor("end", rowWidth, shown.start ? start.width : 0),
       setWidth: end.setWidth,

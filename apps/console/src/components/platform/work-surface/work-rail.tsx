@@ -34,6 +34,32 @@ function writePinned(key: string, value: boolean): void {
   }
 }
 
+/*
+ * A work surface may keep the pin on the server too (the Website editor does, per person): it asks
+ * for a pin with `requestWorkRailPin` and hears every change through `onWorkRailPinned`. Plain
+ * window events, so the shell and a page never import each other.
+ */
+const PIN_REQUEST = "academorix:work-rail-pin";
+const PIN_CHANGED = "academorix:work-rail-pinned";
+let lastPinned: boolean | null = null;
+
+/** Ask the shell to pin (true) or unpin (false) the rail on work surfaces. */
+export function requestWorkRailPin(on: boolean): void {
+  window.dispatchEvent(new CustomEvent<boolean>(PIN_REQUEST, { detail: on }));
+}
+
+/** The pin as the shell last reported it (null before the shell has said). */
+export function getWorkRailPinned(): boolean | null {
+  return lastPinned;
+}
+
+/** Hear the pin change (by the person, or by `requestWorkRailPin`); returns the unsubscribe. */
+export function onWorkRailPinned(listener: (pinned: boolean) => void): () => void {
+  const handler = (e: Event) => listener((e as CustomEvent<boolean>).detail === true);
+  window.addEventListener(PIN_CHANGED, handler);
+  return () => window.removeEventListener(PIN_CHANGED, handler);
+}
+
 export interface WorkRail {
   /** A work surface is on screen at a width that has the rail (so the work-surface rail rules apply). */
   active: boolean;
@@ -75,6 +101,11 @@ export function useWorkRail({
   useEffect(() => clear, [clear]);
   // A different person on this browser: read their pin.
   useEffect(() => setPinnedState(readPinned(key)), [key]);
+  // Tell a page that keeps the pin elsewhere (and hear its request to set it).
+  useEffect(() => {
+    lastPinned = pinned;
+    window.dispatchEvent(new CustomEvent<boolean>(PIN_CHANGED, { detail: pinned }));
+  }, [pinned]);
   // Leaving the work surface, or going to another page from the menu, closes it.
   const { pathname } = useLocation();
   useEffect(() => {
@@ -111,6 +142,11 @@ export function useWorkRail({
     },
     [key],
   );
+  useEffect(() => {
+    const onRequest = (e: Event) => setPinned((e as CustomEvent<boolean>).detail === true);
+    window.addEventListener(PIN_REQUEST, onRequest);
+    return () => window.removeEventListener(PIN_REQUEST, onRequest);
+  }, [setPinned]);
   const toggle = useCallback(() => {
     clear();
     if (pinned) {

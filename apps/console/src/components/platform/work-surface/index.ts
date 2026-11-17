@@ -48,4 +48,11 @@ export {
   WorkSurfaceBreadcrumb,
   type TopBarSlotsDeclaration,
 } from "./top-bar-slots";
-export { useWorkRail, WorkRailOverlay, type WorkRail } from "./work-rail";
+export {
+  getWorkRailPinned,
+  onWorkRailPinned,
+  requestWorkRailPin,
+  useWorkRail,
+  WorkRailOverlay,
+  type WorkRail,
+} from "./work-rail";

@@ -260,7 +260,7 @@ export const STRINGS: Record<string, string> = {
     "شاهد Academorix بقوائمك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
   "Martial arts academy software": "برنامج أكاديميات الفنون القتالية",
   "Classes, belts and stripes, gradings and technique ratings — karate first. Academorix speaks martial arts: gradings, dojo and class.":
-    "فصول وأحزمة وأشرطة واختبارات ترقية وتقييمات للتقنيات — الكاراتيه أولاً. Academorix يتحدّث لغة الفنون القتالية: اختبارات الترقية والدوجو والفصل.",
+    "فصول وأحزمة وأشرطة واختبارات ترقية وتقييمات للتقنيات — الكاراتيه أولاً. Academorix يتحدّث لغة الفنون القتالية: اختبارات الأحزمة والدوجو والمجموعة.",
   "Martial arts · in the sport registry": "الفنون القتالية · ضمن سجل الرياضات",
   "Earn every stripe": "استحق كل شريط",
   "Classes in the dojo, belt and stripe progression, grading days with results on the record, and kihon, kata and kumite rated along the way. Karate is coded today; other martial arts share the same belt model.":
@@ -365,7 +365,7 @@ export const STRINGS: Record<string, string> = {
   "Levels and apparatus skills on a dedicated level card.":
     "المستويات ومهارات الأجهزة على بطاقة مستوى مخصّصة.",
   "Events, marks and personal bests on a PB board. Academorix speaks athletics: meets, track and squad.":
-    "المسابقات والنتائج والأرقام الشخصية على لوحة الأرقام الشخصية. Academorix يتحدّث لغة ألعاب القوى: اللقاءات والمضمار والفريق.",
+    "المسابقات والنتائج والأرقام الشخصية على لوحة الأرقام الشخصية. Academorix يتحدّث لغة ألعاب القوى: بطولات ومضمار وفريق.",
   "Athletics · in the sport registry": "ألعاب القوى · ضمن سجل الرياضات",
   "Sessions, attendance, progress notes and payments, plus a PB board per athlete — track times and field marks, built on the same time-trial model swimming uses.":
     "الحصص والحضور وملاحظات التقدّم والمدفوعات، ولوحة أرقام شخصية لكل رياضي — أزمنة المضمار ونتائج الميدان، مبنية على نموذج التجارب الزمنية نفسه الذي تستخدمه السباحة.",

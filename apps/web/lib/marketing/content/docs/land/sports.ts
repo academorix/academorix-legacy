@@ -150,6 +150,8 @@ const PROVIDERS = {
 } as const;
 
 function toDoc(p: SportPage): SportDoc {
+  // English words; the Arabic and Russian descriptions are exact-text dictionary entries that use the
+  // words of `lib/marketing/sport-terms.ts` (`scripts/sport-terms.test.mjs` checks it).
   const words = sport(p.slug).terminology;
   const sections: Section[] = [
     {

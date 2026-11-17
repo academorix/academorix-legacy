@@ -27,5 +27,14 @@ integer minor units), `AnalyzeDocument` queries for certificates. It runs only w
 log names the secrets. Numeric dates are read day-first and a reinterpreted date or a currency-less
 amount is always sent to review.
 
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the three
+generated endpoints). `node tools/scripts/gen-service.mjs platform/ocr` turns it into `encore.service.ts`, `db.ts`,
+`orm.ts`, `cache.ts`, `audit-publish.ts`, `erasure.ts` and `api.ts`; add `--check` to verify them (exit 1 if one is
+stale, missing or edited by hand). These seven files are generated: edit the declaration, never them. The handlers
+of `getJob`, `editField` and `discardJob` are in `scans.ts`, the wire types in `wire.ts`; `submitJob` (`submit.ts`),
+`confirmJob` / `retryJob` (`review.ts`) and `confirmedFields` (`internal.ts`) are written by hand.
+
 Not built yet: the review sheets (console + app), and the owner integrations (finance receipts,
 documents, staff credentials, athlete identity).

@@ -19,7 +19,7 @@ import {
 } from "@academorix/domain";
 import { useThemeColor } from "heroui-native";
 import { useId, useMemo, useState } from "react";
-import { I18nManager, View } from "react-native";
+import { I18nManager, Text, View } from "react-native";
 import Svg, {
   Circle,
   ClipPath,
@@ -32,6 +32,7 @@ import Svg, {
   Text as SvgText,
 } from "react-native-svg";
 
+import { programmeTone } from "@/components/brand/programme-tone";
 import { useAvatarPage } from "@/lib/avatar-page";
 
 const BOX = ROLE_AVATAR_BOX;
@@ -191,6 +192,71 @@ export function RoleAvatar({
           )}
         </Svg>
       )}
+    </View>
+  );
+}
+
+/** Up to two letters for a tile: the first letter of the first two words (never a hash, never stored). */
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = words[0] ? [...words[0]][0] : "";
+  const second = words.length > 1 && words[1] ? [...words[1]][0] : "";
+  return `${first ?? ""}${second ?? ""}`.toLocaleUpperCase();
+}
+
+export interface InitialsTileProps {
+  /** The person's name: the accessible name, and the source of the letters unless `initials` is given. */
+  name: string;
+  /** Up to two letters; default from the name. */
+  initials?: string | null;
+  /** A sport key or a programme name for the tone; none = the accent (academy-wide). */
+  programme?: string | null | undefined;
+  /** Round by default (a household member); `squircle` is the athlete's kit tile. */
+  shape?: AvatarShape;
+  /** The rendered size in points (24, 32, 40, 64 ...): sets the tile and the letters. */
+  size: number;
+  /** Pass when it sits inside a labelled avatar or row. */
+  decorative?: boolean;
+}
+
+/**
+ * Initials on a programme-toned tile: a household member, or an athlete whose character is not
+ * shown. The tone's soft fill with its own foreground for the letters (contrast pair from the
+ * tokens), so colour is never the only signal: the letters and the name are. Not a likeness and
+ * not drawn from anything but the name the screen already shows.
+ */
+export function InitialsTile({
+  name,
+  initials,
+  programme,
+  shape = "circle",
+  size,
+  decorative = false,
+}: InitialsTileProps) {
+  const tone = programmeTone(programme);
+  const letters = [...(initials ?? initialsOf(name)).trim()].slice(0, 2).join("");
+  return (
+    <View
+      accessible={!decorative}
+      accessibilityRole={decorative ? undefined : "image"}
+      accessibilityLabel={decorative ? undefined : name}
+      accessibilityElementsHidden={decorative}
+      importantForAccessibility={decorative ? "no-hide-descendants" : "yes"}
+      className={`items-center justify-center overflow-hidden ${tone.soft}`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: shape === "circle" ? size / 2 : (size * ROLE_AVATAR_RADIUS) / BOX,
+      }}
+    >
+      <Text
+        className={`font-heading-bold ${tone.onSoft}`}
+        style={{ fontSize: Math.round(size * 0.4), lineHeight: Math.round(size * 0.5) }}
+        maxFontSizeMultiplier={1}
+        numberOfLines={1}
+      >
+        {letters}
+      </Text>
     </View>
   );
 }

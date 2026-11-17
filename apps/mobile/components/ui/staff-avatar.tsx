@@ -1,9 +1,11 @@
 import { useStaffPhoto } from "@academorix/api/react";
-import { staffPhotoShownFor } from "@academorix/domain";
+import { staffPhotoShownFor, type AvatarRole } from "@academorix/domain";
+import { Text, View } from "react-native";
 
+import { useT } from "@/lib/i18n";
 import { staffAvatarSource, staffPhotoWanted } from "@/lib/staff-photo";
 
-import { Avatar, type AvatarProps } from "./avatar";
+import { Avatar, type AvatarProps, type FaceSize } from "./avatar";
 
 /**
  * A person shown in a staff role (coach on a session or team, the staff member who released a
@@ -48,5 +50,123 @@ export function StaffAvatar({
       size={size}
       shape={staffPhotoShownFor(role) ? "circle" : undefined}
     />
+  );
+}
+
+/** Which face a person wears: the four kinds the app shows. */
+export type FaceKind = "staff" | "athlete" | "guardian" | "household";
+
+export type FaceProps = Omit<
+  AvatarProps,
+  "role" | "photoUrl" | "verified" | "photoCachePolicy" | "size"
+> & {
+  kind: FaceKind;
+  /** 24, 32, 40 or 64 points (`xs`, `sm`, `base`, `lg`). Default `base`. */
+  size?: FaceSize;
+  /** `staff` only: their login (`usr_...`), so the approved official photo can be asked for. */
+  userId?: string | null | undefined;
+  /** `staff` only: the staff role's character (`coach`, `admin` ...). Default `coach`. */
+  role?: AvatarRole;
+  /** `athlete` only, and only where the screen may already show it (photo consent). */
+  photoUrl?: string | null;
+};
+
+/**
+ * One call for the right face (docs/standards/ui.md "Avatars"), in the kit's four sizes:
+ * - `staff`: the approved official photo, round, with the verified mark; else their character.
+ * - `athlete`: their drawn character on the kit tile (initials on a programme tile with
+ *   `face="initials"`); a photo only where the caller already may show one.
+ * - `guardian`: their drawn avatar, never a photo.
+ * - `household`: initials on a round tile (a household member, a person with no character).
+ * Pass `programme` for a thin ring in the programme's tone. No second avatar: this is `Avatar`.
+ */
+export function Face({ kind, size = "base", userId, role, photoUrl, ...rest }: FaceProps) {
+  if (kind === "staff")
+    return <StaffAvatar {...rest} userId={userId} role={role ?? "coach"} size={size} />;
+  if (kind === "athlete") {
+    return (
+      <Avatar
+        {...rest}
+        role="athlete"
+        size={size}
+        photoUrl={photoUrl}
+        programme={rest.programme ?? rest.sportKey}
+      />
+    );
+  }
+  if (kind === "guardian") return <Avatar {...rest} role="guardian" size={size} />;
+  return <Avatar {...rest} role="guardian" size={size} face="initials" shape="circle" />;
+}
+
+export interface AvatarGroupPerson extends Omit<FaceProps, "size" | "kind"> {
+  /** A stable key for the list. */
+  id: string;
+  kind?: FaceKind;
+}
+
+/**
+ * Overlapping faces with a "+N" tile for the rest. The group is one image to assistive tech and
+ * its label names every person, shown or not (the overflow count is never the only signal).
+ * Faces overlap on the start side, so the group mirrors in right-to-left layouts.
+ */
+export function AvatarGroup({
+  people,
+  max = 3,
+  size = "sm",
+  testID,
+}: {
+  people: readonly AvatarGroupPerson[];
+  /** Faces shown before the "+N" tile (at least 1). */
+  max?: number;
+  size?: FaceSize;
+  testID?: string;
+}) {
+  const t = useT();
+  const px = { xs: 24, sm: 32, base: 40, lg: 64 }[size];
+  const shown = people.slice(0, Math.max(1, max));
+  const rest = people.length - shown.length;
+  const names = people
+    .map((p) => `${p.firstName} ${p.lastName}`.trim())
+    .join(t("mobile.kit.face.separator"));
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={t("mobile.kit.face.group", { names })}
+      importantForAccessibility="yes"
+      className="flex-row items-center"
+    >
+      {shown.map((p, i) => {
+        const { id, kind = "athlete", ...face } = p;
+        return (
+          <View
+            key={id}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="rounded-full bg-background p-px"
+            style={i === 0 ? undefined : { marginStart: -Math.round(px / 4) }}
+          >
+            <Face {...face} kind={kind} size={size} />
+          </View>
+        );
+      })}
+      {rest > 0 ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="items-center justify-center rounded-full border border-border bg-surface-secondary"
+          style={{ width: px, height: px, marginStart: -Math.round(px / 4) }}
+        >
+          <Text
+            className="font-body-semibold text-foreground"
+            style={{ fontSize: Math.max(10, Math.round(px * 0.35)), fontVariant: ["tabular-nums"] }}
+            maxFontSizeMultiplier={1}
+          >
+            {`+${rest}`}
+          </Text>
+        </View>
+      ) : null}
+    </View>
   );
 }

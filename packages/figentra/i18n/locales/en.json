@@ -2660,6 +2660,8 @@
   "mobile.kit.code.shown": "{label}: {digits}",
   "mobile.kit.code.wrong": "That code is not right. Check it and try again.",
   "mobile.kit.external.opens": "{label}, opens outside the app",
+  "mobile.kit.face.group": "People: {names}",
+  "mobile.kit.face.separator": ", ",
   "mobile.kit.progress.valueText": "{value} percent",
   "mobile.kit.tick.done": "Done",
   "nav.desc.pricing": "Plan, pack and pay-as-you-go prices by effective date",

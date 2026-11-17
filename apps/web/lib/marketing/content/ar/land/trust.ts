@@ -348,13 +348,13 @@ export const STRINGS: Record<string, string> = {
     "فحص خلفية ورخصة تدريب وإسعافات أولية بتواريخ انتهاء",
   "Assignment warns or blocks when a credential lapses":
     "التكليف ينبه أو يمنع عند انتهاء صلاحية مستند",
-  "Identity checks for adults are coming as an add-on, {{price:meter.checks.identity}} a check":
-    "فحوص هوية البالغين قادمة كإضافة، بسعر {{price:meter.checks.identity}} للفحص",
-  "UAE background checks follow as an add-on, {{price:meter.checks.background}} a check":
-    "فحوص الخلفية في الإمارات تأتي لاحقا كإضافة، بسعر {{price:meter.checks.background}} للفحص",
+  "Identity checks for adults are an add-on, {{price:meter.checks.identity}} a check":
+    "فحوص هوية البالغين إضافة، بسعر {{price:meter.checks.identity}} للفحص",
+  "UAE background checks are an add-on, {{price:meter.checks.background}} a check":
+    "فحوص الخلفية في الإمارات إضافة، بسعر {{price:meter.checks.background}} للفحص",
   "Staff record of Omar Haddad, head coach at Downtown Sports Park, with his official photo approved, a valid background check and coaching licence, and first aid expiring on 22 November.":
     "سجل الموظف عمر حداد، المدرب الرئيسي في Downtown Sports Park، بصورته الرسمية المعتمدة، وفحص خلفية ساري، ورخصة تدريب، وإسعافات أولية تنتهي في 22 نوفمبر.",
-  "Identity and background checks are Coming.": "فحوص الهوية والخلفية قريبا.",
+  "Identity and background checks are an add-on.": "فحوص الهوية والخلفية متاحة كإضافة.",
   "Sample staff record.": "نموذج لسجل موظف.",
   "Every opening is on the record": "كل اطلاع مسجل",
   "The audit log is tamper-evident and written by the server. Personal and special-category values stay masked until someone with permission gives a reason, and that reveal is logged too.":

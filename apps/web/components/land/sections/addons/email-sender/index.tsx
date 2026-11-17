@@ -12,8 +12,8 @@
  *   EmailSafe   "A test first, and a safe fallback": the test card and the fallback card.
  *
  * "What you need", price by plan, questions, related and the closing band are the shared ones.
- * CSS: `styles/land/addons-email-sender.css`, every class `.ao-em-`. Coming add-on: its action is
- * the shell's "Tell me when it is ready"; nothing here claims it is live.
+ * CSS: `styles/land/addons-email-sender.css`, every class `.ao-em-`. Live add-on (day one): its action is
+ * the shell's "Book a demo".
  */
 import { Check, Magnifier } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";

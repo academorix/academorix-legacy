@@ -1,6 +1,6 @@
 /**
- * Shop (`/pricing/add-ons/shop`, boards LandAddOnShopP1 / P2 and the three phone parts). A Coming
- * add-on. Its own parts:
+ * Shop (`/pricing/add-ons/shop`, boards LandAddOnShopP1 / P2 and the three phone parts). Live on day one.
+ * Its own parts:
  *
  *   ShopHero    paper stage. The headline, then a shelf in an invented academy's own green and gold
  *               (the training top, the kit bag, the water bottle), the price capsule tucked under it

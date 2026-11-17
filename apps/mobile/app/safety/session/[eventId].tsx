@@ -22,6 +22,7 @@ import { Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
 import { moduleOn } from "@/lib/config";
+import { useIsOnline } from "@/lib/connectivity";
 import { errorText, splitName } from "@/components/safety/labels";
 import { CheckField } from "@/components/ui/check-field";
 import { Icon } from "@/components/ui/icon";
@@ -32,6 +33,7 @@ import { Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { timeRange } from "@/lib/format";
+import { memberText } from "@/lib/member-text";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -64,7 +66,7 @@ export default function SessionSafetyScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.header.sessionSafety") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.session")}>
         {(d) => <Body d={d} eventId={eventId} refetch={q.refetch} />}
       </QueryState>
     </>
@@ -82,6 +84,7 @@ function Body({
 }) {
   const { t } = useI18n();
   const advance = useAdvanceSession();
+  const online = useIsOnline();
   const { toast } = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pendingStage, setPendingStage] = useState<Step | null>(null);
@@ -130,7 +133,8 @@ function Body({
   const scopeLabel = selected.size
     ? t("mobile.safety.session.selectedCount", { count: selected.size })
     : t("mobile.safety.session.everyone");
-  const busy = advance.isPending;
+  // Stage changes are never queued: offline the buttons are off and the line below says why.
+  const busy = advance.isPending || !online;
 
   return (
     <Screen onRefresh={refetch}>
@@ -187,6 +191,14 @@ function Body({
           testID="sessionSafety.staff"
           className="overflow-hidden rounded-md border border-border bg-surface"
         >
+          {d.staff.length === 0 ? (
+            <Text
+              testID="sessionSafety.staff.empty"
+              className="px-4 py-3 font-body text-sm text-muted"
+            >
+              {t("mobile.safety.state.noStaff")}
+            </Text>
+          ) : null}
           {d.staff.map((s, i) => (
             <View
               key={s.staffId}
@@ -224,7 +236,7 @@ function Body({
                 />
               </View>
               {s.blockedReason ? (
-                <Text className="font-body text-xs text-danger">{s.blockedReason}</Text>
+                <Text className="font-body text-xs text-danger">{memberText(s.blockedReason)}</Text>
               ) : null}
             </View>
           ))}
@@ -253,6 +265,14 @@ function Body({
           testID="sessionSafety.roster"
           className="overflow-hidden rounded-md border border-border bg-surface"
         >
+          {d.roster.length === 0 ? (
+            <Text
+              testID="sessionSafety.roster.empty"
+              className="px-4 py-3 font-body text-sm text-muted"
+            >
+              {t("mobile.safety.state.noRoster")}
+            </Text>
+          ) : null}
           {d.roster.map((r, i) => (
             <RosterRow
               key={r.athleteId}
@@ -328,6 +348,11 @@ function Body({
             </Button.Label>
           </Button>
         )}
+        {!online ? (
+          <Text testID="sessionSafety.offline" className="px-1 font-body text-sm text-muted">
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
       </View>
 
       <Section title={t("mobile.safety.session.actions")}>

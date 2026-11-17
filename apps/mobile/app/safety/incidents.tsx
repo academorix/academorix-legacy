@@ -47,7 +47,11 @@ export default function IncidentsScreen() {
           )
         }
         onRefresh={() => q.refetch()}
-        pending={<QueryState query={q}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={q} title={t("mobile.queryState.title.incidents")}>
+            {() => null}
+          </QueryState>
+        }
         empty={
           <Empty
             calm

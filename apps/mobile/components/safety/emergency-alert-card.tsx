@@ -10,6 +10,7 @@ import { useToast } from "@/lib/toast";
 import { errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { useIsOnline } from "@/lib/connectivity";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -26,6 +27,7 @@ const KIND_KEYS: Record<EmergencyKind, AcademorixMessageKey> = {
 export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) {
   const { t } = useI18n();
   const ack = useAcknowledgeEmergency();
+  const online = useIsOnline();
   const { toast } = useToast();
   const open = !a.closedAt;
   const needsAnswer = open && !a.myAck;
@@ -141,7 +143,7 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
               testID={`alerts.safe.${a.id}`}
               className="flex-1"
               variant={a.myAck?.status === "safe" ? "secondary" : "primary"}
-              isDisabled={ack.isPending || a.myAck?.status === "safe"}
+              isDisabled={ack.isPending || !online || a.myAck?.status === "safe"}
               onPress={() => answer("safe")}
               accessibilityLabel={t("mobile.safety.alerts.imSafe")}
             >
@@ -162,7 +164,7 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
               testID={`alerts.needHelp.${a.id}`}
               className="flex-1"
               variant="danger"
-              isDisabled={ack.isPending || a.myAck?.status === "need_help"}
+              isDisabled={ack.isPending || !online || a.myAck?.status === "need_help"}
               onPress={() => answer("need_help")}
               accessibilityLabel={t("mobile.safety.alerts.needHelp")}
             >
@@ -171,6 +173,11 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
               </Button.Label>
             </Button>
           </View>
+          {!online ? (
+            <Text testID={`alerts.offline.${a.id}`} className="font-body text-sm text-muted">
+              {t("mobile.offline.answerNeedsConnection")}
+            </Text>
+          ) : null}
         </View>
       ) : null}
     </View>

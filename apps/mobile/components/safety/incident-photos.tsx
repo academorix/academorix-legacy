@@ -1,7 +1,11 @@
 import { useIncidentAttachmentUrl } from "@academorix/api/react";
 import { Image } from "expo-image";
-import { View } from "react-native";
+import { Spinner } from "heroui-native";
+import { ImageOff } from "lucide-react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
 
+import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
 
 /** The photos on an incident report, each signed per read by safety (never cached). */
@@ -33,16 +37,39 @@ function IncidentPhoto({
 }) {
   const { t } = useI18n();
   const q = useIncidentAttachmentUrl(incidentId, fileId);
+  const [failed, setFailed] = useState(false);
+  // A square never stays empty: a spinner while the signed link loads, then the picture, or a caption.
+  const loading = !q.data && q.isPending && q.fetchStatus === "fetching";
+  const unavailable = failed || (!q.data && !loading);
   return (
-    <View className="size-24 overflow-hidden rounded-md border border-border bg-surface-secondary">
-      {q.data ? (
+    <View className="size-24 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-secondary">
+      {q.data && !failed ? (
         <Image
           source={{ uri: q.data.url }}
           style={{ width: "100%", height: "100%" }}
           contentFit="cover"
           cachePolicy="none"
           accessibilityLabel={t("mobile.safety.incident.photoA11y", { n })}
+          onError={() => setFailed(true)}
         />
+      ) : null}
+      {loading ? (
+        <View accessible accessibilityLabel={t("mobile.safety.state.photoLoading")}>
+          <Spinner size="sm" />
+        </View>
+      ) : null}
+      {unavailable ? (
+        <View
+          testID={`incident.photo.unavailable.${n}`}
+          accessible
+          accessibilityLabel={t("mobile.safety.state.photoUnavailable")}
+          className="items-center gap-1 px-1"
+        >
+          <Icon as={ImageOff} size={18} color="muted" />
+          <Text className="text-center font-body text-xs text-muted">
+            {t("mobile.safety.state.photoUnavailable")}
+          </Text>
+        </View>
       ) : null}
     </View>
   );

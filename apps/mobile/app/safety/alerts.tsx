@@ -15,7 +15,7 @@ export default function AlertsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.alerts.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.alerts")}>
         {(alerts) => {
           if (alerts.length === 0)
             return (

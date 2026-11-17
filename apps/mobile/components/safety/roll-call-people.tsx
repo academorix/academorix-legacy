@@ -12,6 +12,7 @@ import { splitName } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { Face } from "@/components/ui/staff-avatar";
 import { time } from "@/lib/format";
+import { memberText } from "@/lib/member-text";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -78,7 +79,7 @@ export function RollCallPeople({
               <Text className="font-body text-xs text-muted">
                 {t(ROLE[p.role])}
                 {p.ack ? ` · ${time(p.ack.at)}` : ""}
-                {p.ack?.note ? ` · “${p.ack.note}”` : ""}
+                {p.ack?.note ? ` · “${memberText(p.ack.note)}”` : ""}
               </Text>
             </View>
             <View className="items-center gap-0.5">

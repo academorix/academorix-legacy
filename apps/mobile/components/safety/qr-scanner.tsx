@@ -84,7 +84,10 @@ export function QrScanner({
         {permission?.granted ? (
           <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
             <View className="size-64 rounded-md border-4 border-white/90" />
-            <Text className="mt-6 px-8 text-center font-body-semibold text-base text-white">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="mt-6 px-8 text-center font-body-semibold text-base text-white"
+            >
               {hint ?? pointText ?? t("mobile.safety.qr.point")}
             </Text>
           </View>

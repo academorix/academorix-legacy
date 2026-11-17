@@ -26,6 +26,7 @@ import { Eyebrow, Title } from "@/components/ui/typography";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { useI18n } from "@/lib/i18n";
@@ -72,6 +73,7 @@ export default function ReportIncidentSheet() {
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
   const report = useReportIncident();
+  const online = useIsOnline();
   const upload = useFileUpload({ purpose: "incident_attachment" });
   const [uploading, setUploading] = useState(false);
   // One photo per report from the phone (the server takes up to 5): local until sent.
@@ -439,10 +441,16 @@ export default function ReportIncidentSheet() {
             ]}
           />
           {error}
+          {!online ? (
+            <Text testID="incidentReport.offline" className="px-1 font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
           <StepFooter
             testIDPrefix="incidentReport"
             onBack={back}
             onNext={() => void submit()}
+            disabled={!online}
             nextLabel={pending ? t("mobile.safety.report.sending") : t("mobile.safety.report.send")}
             nextA11yLabel={t("mobile.safety.report.sendA11y")}
             pending={pending}

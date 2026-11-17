@@ -35,7 +35,7 @@ export default function SafetyHub() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.hub.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.safety")}>
         {(d) => (
           <Screen onRefresh={() => q.refetch()}>
             {d.openAlerts > 0 ? (

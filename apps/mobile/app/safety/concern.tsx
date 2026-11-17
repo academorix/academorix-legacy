@@ -23,6 +23,7 @@ import { FormScreen } from "@/components/ui/form-screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
+import { useIsOnline } from "@/lib/connectivity";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { useI18n } from "@/lib/i18n";
@@ -55,6 +56,7 @@ export default function ConcernSheet() {
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
   const raise = useRaiseConcern();
+  const online = useIsOnline();
   const upload = useFileUpload({ purpose: "safeguarding_evidence" });
   const [uploading, setUploading] = useState(false);
   // One optional photo as evidence: sealed to the DSL once sent (the sender can't open it again).
@@ -292,10 +294,16 @@ export default function ConcernSheet() {
             />
           </View>
           {error}
+          {!online ? (
+            <Text testID="concern.offline" className="px-1 font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
           <StepFooter
             testIDPrefix="concern"
             onBack={back}
             onNext={() => void submit()}
+            disabled={!online}
             nextLabel={pending ? t("common.sending") : t("mobile.safety.concern.send")}
             nextA11yLabel={t("mobile.safety.concern.sendA11y")}
             pending={pending}

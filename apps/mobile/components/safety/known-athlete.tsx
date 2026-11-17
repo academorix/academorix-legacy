@@ -46,7 +46,7 @@ export function KnownAthlete({ athleteId }: { athleteId: Id<"athlete"> }) {
         <Button
           size="sm"
           variant="secondary"
-          className="self-start"
+          className="min-h-11 self-start"
           onPress={() => void q.refetch()}
           accessibilityLabel={t("mobile.safety.athleteName.retryA11y")}
         >

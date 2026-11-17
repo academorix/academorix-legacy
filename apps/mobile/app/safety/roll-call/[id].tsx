@@ -10,6 +10,7 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -30,10 +31,13 @@ export default function RollCallScreen() {
   const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useEmergencyBroadcast(id);
+  const online = useIsOnline();
+  // The figures on screen are the last good read: say so when the poll fails or the phone is offline.
+  const stale = (q.isRefetchError || !online) && q.dataUpdatedAt > 0;
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.header.rollCall") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.rollCall")}>
         {(b) => {
           const rc = b.rollCall;
           const needHelp = b.recipients.filter((r) => r.ack?.status === "need_help");
@@ -62,6 +66,18 @@ export default function RollCallScreen() {
                     .join(" · ")}
                 </Text>
               </View>
+
+              {stale ? (
+                <Text
+                  testID="rollCall.stale"
+                  accessibilityLiveRegion="polite"
+                  className="px-1 font-body text-sm text-muted"
+                >
+                  {t("mobile.safety.state.updatedRetrying", {
+                    time: time(new Date(q.dataUpdatedAt).toISOString()),
+                  })}
+                </Text>
+              ) : null}
 
               <RollCallSummary rollCall={rc} safeCount={safe.length} live={!b.closedAt} />
 

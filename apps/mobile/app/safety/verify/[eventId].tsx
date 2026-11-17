@@ -31,6 +31,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Face } from "@/components/ui/staff-avatar";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
@@ -47,6 +48,7 @@ export default function VerifyPickupScreen() {
   const { eventId } = useLocalSearchParams<{ eventId: Id<"event"> }>();
   const q = useSessionSafety(eventId);
   const verify = useVerifyPickup();
+  const online = useIsOnline();
   const { toast } = useToast();
   const [mode, setMode] = useState<Mode>("code");
   const [code, setCode] = useState("");
@@ -59,7 +61,8 @@ export default function VerifyPickupScreen() {
   const [codeStatus, setCodeStatus] = useState<CodeStatus>("idle");
   const [codeError, setCodeError] = useState<string | undefined>(undefined);
 
-  if (!q.data) return <QueryPending query={q} rows={3} />;
+  if (!q.data)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.session")} />;
   const waiting = q.data.roster.filter((r) => !r.declined && !r.pickedUpBy && r.stage !== null);
   const athlete = q.data.roster.find((r) => r.athleteId === athleteId) ?? null;
 
@@ -146,6 +149,13 @@ export default function VerifyPickupScreen() {
         </Segment.Group>
       </Segment>
 
+      {!online ? (
+        // Releasing a child is never queued: offline every way to verify is off.
+        <Text testID="verifyPickup.offline" className="px-1 font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
+
       {mode === "code" ? (
         <View className="gap-4">
           <View className="gap-2">
@@ -171,7 +181,7 @@ export default function VerifyPickupScreen() {
           <Button
             testID="verifyPickup.verify"
             size="lg"
-            isDisabled={!codeReady || verify.isPending}
+            isDisabled={!codeReady || verify.isPending || !online}
             onPress={() => submit({ kind: "code", code })}
           >
             {verify.isPending ? <ButtonSpinner /> : null}
@@ -182,6 +192,7 @@ export default function VerifyPickupScreen() {
           <Button
             testID="verifyPickup.scan"
             variant="tertiary"
+            isDisabled={!online}
             onPress={() => setScanning(true)}
             accessibilityLabel={t("mobile.safety.verify.scanA11y")}
           >
@@ -300,7 +311,7 @@ export default function VerifyPickupScreen() {
           <Button
             testID="verifyPickup.release"
             size="lg"
-            isDisabled={!athleteId || !personId || verify.isPending}
+            isDisabled={!athleteId || !personId || verify.isPending || !online}
             onPress={() =>
               athleteId &&
               personId &&
@@ -338,7 +349,7 @@ export default function VerifyPickupScreen() {
             testID="verifyPickup.block"
             size="lg"
             variant="danger"
-            isDisabled={!athleteId || description.trim().length < 3 || verify.isPending}
+            isDisabled={!athleteId || description.trim().length < 3 || verify.isPending || !online}
             onPress={() =>
               athleteId && submit({ kind: "unknown", description: description.trim() }, athleteId)
             }

@@ -15,6 +15,8 @@ import geistMono400 from "@fontsource/geist-mono/files/geist-mono-latin-400-norm
 import tajawal400 from "@fontsource/tajawal/files/tajawal-arabic-400-normal.woff2";
 import tajawal700 from "@fontsource/tajawal/files/tajawal-arabic-700-normal.woff2";
 
+import { GeistPreload } from "./geist-preload";
+
 /** A bundled font file's URL (the asset import gives a string or `{ src }`). */
 const url = (f: string | { src: string }) => (typeof f === "string" ? f : f.src);
 
@@ -28,30 +30,21 @@ const NON_LATIN: readonly Locale[] = ["hi", "ur", "bn", "ml", "fa", "zh-hans"];
 /**
  * Preloads the faces the first screen draws (headline + body), so the browser has them before
  * its first paint and the headline does not reflow when a late font swaps in (CLS). Latin faces
- * for en, ru (its display line stays Latin), fil, fr, es, pt-br, de and tr (with the Geist 500, 700 and
- * Mono 400 faces the hero frames' captions, labels and figures are drawn in: a product page's first
- * screen holds a frame, and a late Geist moved its lines, /product/marketing 0.0258); the Arabic display +
- * text faces on /ar; nothing for the other scripts (hi, ur, bn, ml, fa, zh-hans). The rest still
- * load on demand.
+ * for en, ru (its display line stays Latin), fil, fr, es, pt-br, de and tr: the six Barlow files on
+ * every page, plus the Geist 500, 700 and Mono 400 files only on the routes listed in
+ * `GEIST_ROUTES` (`geist-preload.tsx`), whose hero frame draws its captions, labels and figures in
+ * them; the Arabic display + text faces on /ar; nothing for the other scripts (hi, ur, bn, ml, fa,
+ * zh-hans). The rest still load on demand.
  */
 export function FontPreload({ locale }: { locale: Locale }) {
   if (NON_LATIN.includes(locale)) return null;
   const files =
     locale === "ar"
       ? [tajawal400, tajawal700, changa800]
-      : [
-          condensed900i,
-          condensed800i,
-          barlow400,
-          barlow500,
-          barlow600,
-          barlow700,
-          geist500,
-          geist700,
-          geistMono400,
-        ];
+      : [condensed900i, condensed800i, barlow400, barlow500, barlow600, barlow700];
   for (const f of files) {
     preload(url(f), { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   }
-  return null;
+  if (locale === "ar") return null;
+  return <GeistPreload files={[geist500, geist700, geistMono400].map(url)} />;
 }

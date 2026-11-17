@@ -117,8 +117,14 @@ export const VideoEventRow = defineEntity({
     xM: num().fieldName("x_m"),
     yM: num().fieldName("y_m"),
     confidence: num(),
+    /** detected | coach_corrected | coach_added (migration 9). */
+    source: p.text(),
+    editedBy: publicIdRef("user").nullable(),
+    editedAt: ts().nullable(),
   },
 });
+
+export type VideoEvent = InferEntity<typeof VideoEventRow>;
 
 /** One per-player metric from a job; `athleteId` only while the track is linked and consented. */
 export const VideoPlayerMetricRow = defineEntity({

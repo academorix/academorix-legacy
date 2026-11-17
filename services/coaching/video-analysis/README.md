@@ -24,6 +24,10 @@ Coach Studio moments (`video.studioMoment`) have their own flags, on in staging,
 | `POST /video/matches/:id/uploaded` | coach | completes the upload, starts the workflow with the runner the global flag names (`fake`, `rfdetr` on a developer machine, `batch` only where its GPU stack, secret and allowance exist) |
 | `GET /video/matches/:id/identities` | coach | tracks, suggestions, metrics with confidence, roster with consent |
 | `PUT /video/matches/:id/identities/:trackId` | coach | link / clear a track (consented roster athletes only) |
+| `GET /video/matches/:id/events` | coach | the review timeline: events in time order, our side's tracks, whether edits are open |
+| `POST /video/matches/:id/events` | coach | add an event the run missed (review only; kind, time, position, optional track of our side) |
+| `PATCH /video/matches/:id/events/:eventId` | coach | correct an event's kind, time, track or position (review only) |
+| `DELETE /video/matches/:id/events/:eventId` | coach | remove an event that was not real (review only) |
 | `POST /video/matches/:id/retry` | coach | try a failed analysis again (raw video still kept; at most three jobs per match) |
 | `POST /video/matches/:id/approve` | coach | "Review and share": confident numbers to development |
 | `DELETE /video/matches/:id` | coach | delete the analysis and its raw video |

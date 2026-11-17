@@ -222,3 +222,31 @@ export interface VideoMatchEventsWire {
     eventsLeftOut: number;
   } | null;
 }
+
+/** One event on the review timeline (a coach may correct, remove or add events in review). */
+export interface VideoEventWire {
+  id: string;
+  /** sprint | pass | shot | possession | press */
+  kind: string;
+  tMs: number;
+  /** A track of our side, or null (team level). Never an athlete id. */
+  trackId: string | null;
+  xM: number;
+  yM: number;
+  /** 1 for an event a coach added or corrected. */
+  confidence: number;
+  /** detected | coach_corrected | coach_added */
+  source: string;
+  editedAt: string | null;
+}
+
+export interface VideoEventsWire {
+  matchId: string;
+  durationS: number | null;
+  pitch: { lengthM: number; widthM: number } | null;
+  /** Our side's tracks an event may be tied to. */
+  tracks: { trackId: string; shirtNumber: number | null }[];
+  events: VideoEventWire[];
+  /** Whether the match is in review (the only state that accepts edits). */
+  editable: boolean;
+}

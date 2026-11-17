@@ -1072,7 +1072,7 @@ Taken from the "Server gap" column. Wave A first.
 | R1-115, R1-116, R1-117 | user keys `appearance.recordsOpenIn`, `appearance.settingsPictures`, `locale.numberFormat`; `locale.dateFormat` gains the month as a word; `locale.timezone` gains "device"; academy defaults for the time zone, date and number keys (P7) |
 | R1-04a, R1-24 | settings keys `appearance.navigation`, `appearance.layout`, `appearance.layout.roleDefaults`; pinned pages (`appearance.pinned`) |
 | R1-17, R1-19, R1-35 | M1 to M5 of the plan |
-| R1-33, R1-44 | sharing a dashboard by role; a default dashboard per role |
+| R1-33, R1-44 | sharing a dashboard by role; a default dashboard per role (client interface `RoleDefaultsStore` in `dashboard/studio/role-home-model.ts`: read / write / clear per console role, versioned, gated on settings.tenant.edit); "collected today" in the finance stats (months only today) |
 | R1-47 | one import workbook with tabs; a bulk update call |
 | R1-48, R1-61 | own email sender and DNS states; SMS sender ID request; brand kit store; the Full white label entitlement |
 | R1-70 | Shop: collections, stock per branch, kit order windows, fulfilment |

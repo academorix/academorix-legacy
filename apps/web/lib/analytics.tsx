@@ -115,6 +115,7 @@ function buildAnalytics() {
 function PrivatePathGuard({ guards }: { guards: readonly GuardedDestination[] }) {
   const path = usePathname();
   useEffect(() => {
+    if (path === undefined) return; // `path` is the trigger: every navigation re-evaluates
     for (const g of guards) g.sync();
     if (onPrivatePath() && guards.some((g) => g.started)) window.location.reload();
   }, [guards, path]);

@@ -1,6 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { resourceAncestors, type Id, type SchedulingResource } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { checkVenue, parseVenueModel, type VenueModel } from "@academorix/venue";
+import { UniqueConstraintViolationException } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Query } from "encore.dev/api";
 import { scheduling } from "~encore/clients";
@@ -215,6 +218,56 @@ export const venueModel = api(
     }),
 );
 
+/** The schedule spaces under a venue in the shape `checkVenue` takes (the same list the model endpoint shows). */
+function scheduleOf(all: Resource[], venueId: string) {
+  return spacesUnder(all, venueId).map((r) => ({ id: r.id as string, name: r.name, kind: r.kind }));
+}
+
+/**
+ * What stops a publish: the model's own fails, and a shape linked to a schedule space that is no longer
+ * under this venue (archived, moved out). `checkVenue` reports the second as a `warn` with a space id;
+ * "not placed yet" is a `warn` with no space id and never blocks (D8).
+ */
+function blockingChecks(model: VenueModel, all: Resource[], venueId: string): string[] {
+  return checkVenue(model, scheduleOf(all, venueId))
+    .filter((c) => c.level === "fail" || (c.topic === "link" && c.level === "warn" && c.spaceId))
+    .map((c) => c.message);
+}
+
+const staleDraft = () =>
+  coded.aborted(
+    "facilities_this_venue_changed_while_you_were",
+    "this venue changed while you were editing",
+  );
+
+/** How long one actor's autosaves share a single `venue.draft_saved` audit record. */
+export const DRAFT_AUDIT_WINDOW_MS = 10 * MINUTE;
+
+const NOTE_MAX = 160;
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
+const PHONE_RUN = /\+?\d[\d\s().-]{5,}\d/g;
+
+/**
+ * A publish note is a short remark about the change, never a contact (the table promises no personal
+ * data). Trimmed and cut to 160 characters; refused when it holds an email address or a phone number:
+ * `x@y.z`, or a run of digits with spaces, dashes, dots or brackets that has 8 or more digits (ISO dates
+ * are not numbers). Best effort, not proof; a person still shouldn't type one.
+ */
+export function cleanVersionNote(raw: string | undefined): string | null {
+  const text = raw?.trim() ?? "";
+  if (!text) return null;
+  const phone = (text.replace(ISO_DATE, " ").match(PHONE_RUN) ?? []).some(
+    (run) => run.replace(/\D/g, "").length >= 8,
+  );
+  if (EMAIL.test(text) || phone)
+    throw coded.invalidArgument(
+      "facilities_venue_model_invalid",
+      "the note holds an email address or phone number: say what changed, without contact details",
+    );
+  return text.slice(0, NOTE_MAX).trim() || null;
+}
+
 function modelWire(
   all: Resource[],
   v: Resource,
@@ -235,11 +288,7 @@ function modelWire(
     draftVersion: row?.draftVersion ?? 0,
     scheduleSpaces: under.map(scheduleWire),
     unplaced: under.filter((r) => !linked.has(r.id)).map((r) => r.id),
-    failing: model
-      ? checkVenue(model)
-          .filter((c) => c.level === "fail")
-          .map((c) => c.message)
-      : [],
+    failing: model ? blockingChecks(model, all, v.id) : [],
     canManage,
     updatedAt: row?.updatedAt.toISOString() ?? null,
   };
@@ -324,22 +373,34 @@ export const saveVenueDraft = api(
             );
           checkLinks(all, v.id, parsed.model);
           const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
+          const { out, writeAudit } = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(VenueModelRow, { venueId: v.id });
-            if ((row?.draftVersion ?? 0) !== req.draftVersion)
-              throw coded.aborted(
-                "facilities_this_venue_changed_while_you_were",
-                "this venue changed while you were editing",
-              );
+            if ((row?.draftVersion ?? 0) !== req.draftVersion) throw staleDraft();
             const now = new Date();
+            // Autosave runs about every 1.5 s: one audit record per actor and venue per 10 minutes.
+            // Judged from the row as it was before this write (its updated_by / updated_at).
+            const shouldAudit =
+              !row ||
+              Boolean(a.actingFor) ||
+              row.updatedBy !== a.userID ||
+              now.getTime() - row.updatedAt.getTime() >= DRAFT_AUDIT_WINDOW_MS;
             let saved: VenueModelRecord;
             if (row) {
-              row.draft = parsed.model;
-              row.draftVersion += 1;
-              row.updatedBy = a.userID;
-              row.updatedAt = now;
-              saved = row;
-            } else
+              // The UPDATE itself carries the version the person edited on: two saves on the same
+              // version cannot both win, whatever the timing (the loser updates zero rows).
+              const n = await em.nativeUpdate(
+                VenueModelRow,
+                { venueId: v.id, draftVersion: req.draftVersion },
+                {
+                  draft: parsed.model,
+                  draftVersion: req.draftVersion + 1,
+                  updatedBy: a.userID,
+                  updatedAt: now,
+                },
+              );
+              if (n === 0) throw staleDraft();
+              saved = await em.findOneOrFail(VenueModelRow, { venueId: v.id }, { refresh: true });
+            } else {
               saved = em.create(VenueModelRow, {
                 venueId: v.id,
                 tenantId: a.tenantID,
@@ -351,23 +412,34 @@ export const saveVenueDraft = api(
                 updatedBy: a.userID,
                 updatedAt: now,
               });
-            await em.flush();
-            return modelWire(all, v, saved, saved.draft, "draft", true);
+              try {
+                await em.flush();
+              } catch (e) {
+                // Two first saves at once: the second meets the first's row.
+                if (e instanceof UniqueConstraintViolationException) throw staleDraft();
+                throw e;
+              }
+            }
+            return {
+              out: modelWire(all, v, saved, saved.draft, "draft", true),
+              writeAudit: shouldAudit,
+            };
           });
-          await recordAudit(a, a.tenantID, {
-            action: "venue.draft_saved",
-            scopePath: v.scopePath,
-            target: { type: "venue", id: v.id, label: v.name },
-            changes: [
-              { field: "draftVersion", after: out.draftVersion, class: "public" },
-              {
-                field: "spaces",
-                after: (out.model as VenueModel | null)?.spaces.length ?? 0,
-                class: "public",
-              },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
+          if (writeAudit)
+            await recordAudit(a, a.tenantID, {
+              action: "venue.draft_saved",
+              scopePath: v.scopePath,
+              target: { type: "venue", id: v.id, label: v.name },
+              changes: [
+                { field: "draftVersion", after: out.draftVersion, class: "public" },
+                {
+                  field: "spaces",
+                  after: (out.model as VenueModel | null)?.spaces.length ?? 0,
+                  class: "public",
+                },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
           return out;
         },
       );
@@ -399,7 +471,7 @@ export const publishVenue = api(
           const all = await resourcesOf();
           const v = venueOr404(all, a, req.venueId);
           requirePermission(a, "facilities.manage", v.scopePath);
-          const note = req.note?.trim().slice(0, 160) || null;
+          const note = cleanVersionNote(req.note);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(VenueModelRow, { venueId: v.id });
@@ -408,21 +480,25 @@ export const publishVenue = api(
                 "facilities_venue_has_no_draft",
                 "draw the venue before publishing it",
               );
-            if (row.draftVersion !== req.draftVersion)
-              throw coded.aborted(
-                "facilities_this_venue_changed_while_you_were",
-                "this venue changed while you were editing",
-              );
-            const failing = checkVenue(row.draft).filter((c) => c.level === "fail");
+            if (row.draftVersion !== req.draftVersion) throw staleDraft();
+            const failing = blockingChecks(row.draft, all, v.id);
             if (failing.length)
               throw coded.failedPrecondition(
                 "facilities_venue_checks_fail",
-                `fix first: ${failing
-                  .map((c) => c.message)
-                  .slice(0, 5)
-                  .join("; ")}`,
+                `fix first: ${failing.slice(0, 5).join("; ")}`,
               );
             const version = (row.publishedVersion ?? 0) + 1;
+            // Claim the version on the row first, on the draft version the person saw.
+            const n = await em.nativeUpdate(
+              VenueModelRow,
+              {
+                venueId: v.id,
+                draftVersion: req.draftVersion,
+                publishedVersion: row.publishedVersion ?? null,
+              },
+              { publishedVersion: version },
+            );
+            if (n === 0) throw staleDraft();
             em.create(VenueVersionRow, {
               venueId: v.id,
               version,
@@ -435,8 +511,8 @@ export const publishVenue = api(
               publishedBy: a.userID,
               publishedAt: new Date(),
             });
-            row.publishedVersion = version;
             await em.flush();
+            await em.refresh(row);
             return modelWire(all, v, row, row.draft, "published", true);
           });
           await recordAudit(a, a.tenantID, {
@@ -459,6 +535,12 @@ export interface RestoreVenueVersionRequest {
   idempotencyKey: string;
   venueId: string;
   version: number;
+  /**
+   * The draft version the person saw. When given it must still be the current one (else the draft changed
+   * and nothing is lost silently). When left out, the restore is refused unless the draft equals the live
+   * published shape (nothing unpublished to lose).
+   */
+  draftVersion?: number;
 }
 
 export const restoreVenueVersion = api(
@@ -497,7 +579,39 @@ export const restoreVenueVersion = api(
                 s.resourceId && !known.has(s.resourceId) ? { ...s, resourceId: null } : s,
               ),
             };
+            if (req.draftVersion !== undefined) {
+              if (row.draftVersion !== req.draftVersion) throw staleDraft();
+            } else {
+              const live =
+                row.publishedVersion != null
+                  ? await em.findOne(VenueVersionRow, {
+                      venueId: v.id,
+                      version: row.publishedVersion,
+                    })
+                  : null;
+              if (!live || !isDeepStrictEqual(live.model, row.draft))
+                throw coded.aborted(
+                  "facilities_this_venue_changed_while_you_were",
+                  "this venue has unpublished changes: publish or reload before restoring an older version",
+                );
+            }
             const version = (row.publishedVersion ?? 0) + 1;
+            const n = await em.nativeUpdate(
+              VenueModelRow,
+              {
+                venueId: v.id,
+                draftVersion: row.draftVersion,
+                publishedVersion: row.publishedVersion ?? null,
+              },
+              {
+                publishedVersion: version,
+                draft: model,
+                draftVersion: row.draftVersion + 1,
+                updatedBy: a.userID,
+                updatedAt: new Date(),
+              },
+            );
+            if (n === 0) throw staleDraft();
             em.create(VenueVersionRow, {
               venueId: v.id,
               version,
@@ -510,12 +624,8 @@ export const restoreVenueVersion = api(
               publishedBy: a.userID,
               publishedAt: new Date(),
             });
-            row.publishedVersion = version;
-            row.draft = model;
-            row.draftVersion += 1;
-            row.updatedBy = a.userID;
-            row.updatedAt = new Date();
             await em.flush();
+            await em.refresh(row);
             return modelWire(all, v, row, model, "published", true);
           });
           await recordAudit(a, a.tenantID, {

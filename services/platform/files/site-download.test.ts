@@ -6,6 +6,9 @@ import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
+import { onFileUploaded } from "./scan";
+import { hasPdfMagic, NOT_A_PDF_CODE } from "./pdf-magic";
+import { storeUpload } from "./upload";
 
 /*
  * Academy website downloads (`site_download`, sites revamp wave 3f): a PDF only, at most 10 MB,
@@ -96,5 +99,89 @@ describe("site_download uploads", () => {
         ),
       ),
     ).toBe("invalid_argument");
+  });
+});
+
+/*
+ * Finding 47: a declared `application/pdf` is only a claim; the bytes must start with `%PDF-`.
+ */
+describe("site_download content check (%PDF- magic)", () => {
+  const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(200, 0x20)]);
+  const HTML = Buffer.from("<html><script>alert(1)</script></html>" + " ".repeat(100));
+  const tokenOf = (url: string | null) => {
+    if (!url) throw new Error("expected an upload URL for a fresh upload");
+    return url.split("/").pop()!;
+  };
+  const send = async (bytes: Buffer) => {
+    const r = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "site_download",
+        name: "timetable.pdf",
+        mime: "application/pdf",
+        sizeBytes: bytes.length,
+      },
+      { authData: w.owner },
+    );
+    expect((await storeUpload(tokenOf(r.uploadUrl), "application/pdf", bytes)).status).toBe(200);
+    return r;
+  };
+
+  it("recognises the marker, allowing a little junk before it", () => {
+    expect(hasPdfMagic(PDF)).toBe(true);
+    expect(hasPdfMagic(Buffer.concat([Buffer.from("\n\n"), PDF]))).toBe(true);
+    expect(hasPdfMagic(HTML)).toBe(false);
+    expect(hasPdfMagic(Buffer.from("PK\u0003\u0004zip"))).toBe(false);
+    expect(hasPdfMagic(Buffer.alloc(0))).toBe(false);
+    // The marker deep inside a file does not count.
+    expect(hasPdfMagic(Buffer.concat([Buffer.alloc(2000, 0x20), PDF]))).toBe(false);
+  });
+
+  it("completes a real PDF and refuses an HTML file labelled as a PDF, with the catalogue code", async () => {
+    const good = await send(PDF);
+    const done = await files.completeUpload(
+      { idempotencyKey: idem(), fileId: good.file.id },
+      { authData: w.owner },
+    );
+    expect(done.status).toBe("scanning");
+
+    const bad = await send(HTML);
+    let refused: { code?: string; message?: string } = {};
+    try {
+      await files.completeUpload(
+        { idempotencyKey: idem(), fileId: bad.file.id },
+        { authData: w.owner },
+      );
+    } catch (e) {
+      refused = e as { code?: string; message?: string };
+    }
+    expect(refused.code).toBe("invalid_argument");
+    expect(refused.message).toMatch(/isn't a PDF/);
+    expect(NOT_A_PDF_CODE).toBe("files_website_download_is_not_a_pdf");
+  });
+
+  it("the scan layer quarantines a download whose bytes are not a PDF, whatever the provider says", async () => {
+    const r = await send(HTML);
+    // Skip the completeUpload refusal: put the row straight into the scan, as a redelivered message would.
+    await withTenant(await getOrm(), w.owner, async (em) => {
+      const f = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+      f.status = "scanning";
+      f.uploadedAt = new Date();
+    });
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: `pdf:${r.file.id}`,
+      tenantId: w.tenantId,
+      fileId: r.file.id,
+      purpose: "site_download",
+      ownerId: null,
+      mime: "application/pdf",
+      sizeBytes: HTML.length,
+      occurredAt: new Date().toISOString(),
+    });
+    const row = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOneOrFail(FileRow, { id: r.file.id as never }),
+    );
+    expect(row.status).toBe("unscannable");
   });
 });

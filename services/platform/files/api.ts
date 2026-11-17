@@ -28,6 +28,7 @@ import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
+import { hasPdfMagic, needsPdfMagic, NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE } from "./pdf-magic";
 import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
@@ -539,6 +540,11 @@ export const completeUpload = api(
             "files_uploaded_file_does_not_match_what",
             "The uploaded file doesn't match what was declared",
           );
+        }
+        if (needsPdfMagic(f.purpose) && !hasPdfMagic(await careFiles.download(f.objectKey))) {
+          // Finding 47: a website download declared as a PDF must start like one (size is checked above).
+          await careFiles.remove(f.objectKey).catch(() => undefined);
+          throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
         }
         f.status = "scanning";
         f.uploadedAt = new Date();

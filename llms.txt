@@ -18,6 +18,7 @@ Rules that cannot bend: tenant and scope come from the session, never from clien
 - [docs/standards/package.md](docs/standards/package.md): how a package is shaped
 - [docs/standards/repository.md](docs/standards/repository.md): how the repository is laid out
 - [docs/standards/backend-events.md](docs/standards/backend-events.md): how events are named, versioned and delivered
+- [docs/standards/modules.md](docs/standards/modules.md): how a service declares its endpoints (one file per action, the generator, ActionMeta)
 
 ## Decisions
 
@@ -31,6 +32,8 @@ Rules that cannot bend: tenant and scope come from the session, never from clien
 - [docs/api/addons.json](docs/api/addons.json): the facts about each add-on's code
 - [docs/api/measures.json](docs/api/measures.json): size and ceremony counts per service
 - [docs/privacy/field-classes.json](docs/privacy/field-classes.json): which fields are public, internal, personal or special
+
+- [docs/runbooks/platform-generators.md](docs/runbooks/platform-generators.md): every generator, its check and the order to regenerate in
 
 ## Optional
 

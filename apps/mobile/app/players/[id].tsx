@@ -29,6 +29,7 @@ import { AiCard } from "@/components/ai/ai-card";
 import { AthleteNotesSection } from "@/components/coach-notes/coach-notes";
 import { ProfileGoalsSection } from "@/components/goals/goals-list";
 import { EnrollmentCard } from "@/components/player-card/enrollment-card";
+import { AddToWalletEntry } from "@/components/wallet/add-to-wallet-entry";
 import { ATTENDANCE } from "@/components/status";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -116,6 +117,9 @@ export default function PlayerDetail() {
                 ) : null}
               </View>
             </Section>
+
+            {/* Wallet pass (guardian or the athlete themself; the entry hides itself otherwise). */}
+            <AddToWalletEntry detail={d} />
 
             {/* Goals: a guardian cheers (and proposes for under-12s); a coach decides. */}
             <ProfileGoalsSection athleteId={d.athlete.id} />

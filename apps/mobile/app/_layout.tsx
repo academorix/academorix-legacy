@@ -338,6 +338,17 @@ function RootStack() {
               headerShown: false,
             }}
           />
+          {/* The Wallet pass sheet for one child (C-wallet-pass). */}
+          <Stack.Screen
+            name="wallet-pass/[athleteId]"
+            options={{
+              title: t("mobile.walletPass.header"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="rsvp-reason"
             options={{

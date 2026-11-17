@@ -20,6 +20,7 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
+import { CheckInPassEntry } from "@/components/wallet/check-in-pass";
 import { Heading } from "@/components/ui/typography";
 import { AUTONOMY_KEYS, SESSION_STAGE_KEYS } from "@/components/safety/domain-labels";
 import { splitName } from "@/components/safety/labels";
@@ -65,6 +66,8 @@ export default function SafetyHub() {
             {d.children.map((c) => (
               <ChildSafety key={c.athleteId} child={c} />
             ))}
+
+            <CheckInPassEntry variant="gate" />
 
             <Section title={t("mobile.safety.hub.academyAlerts")}>
               <RowGroup>

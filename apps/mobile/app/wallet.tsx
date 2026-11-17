@@ -18,6 +18,7 @@ import { Rise } from "@/components/ui/rise";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { CheckInPassEntry } from "@/components/wallet/check-in-pass";
 import { DisplayNum, Eyebrow } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -126,6 +127,9 @@ function WalletHead({ w }: { w: WalletView }) {
 
         {/* Spec 058 E.25: extra sessions to agree to, and buying more sessions. */}
         <ExtrasWaiting />
+
+        {/* The check-in pass (C-wallet-pass): one row per child, opens the Wallet pass sheet. */}
+        <CheckInPassEntry />
 
         {/* Academorix AI explains balances and charges (spec 058 E.42); it changes nothing. */}
         <AiCard

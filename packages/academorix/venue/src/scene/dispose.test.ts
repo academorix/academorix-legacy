@@ -68,7 +68,9 @@ function inventory(scene: VenueScene) {
         const t = v as THREE.Texture | null;
         if (!t || !t.isTexture) continue;
         watch(t);
-        (isShared(t) ? sharedTextures : isShared(m) ? libraryTextures : venueTextures).add(t);
+        // a clone of a library material is the venue's, but its maps are the library's
+        const borrowed = isShared(m) || m.userData.borrowsTextures === true;
+        (isShared(t) ? sharedTextures : borrowed ? libraryTextures : venueTextures).add(t);
       }
     }
   });

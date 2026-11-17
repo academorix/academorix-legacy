@@ -39,6 +39,22 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    `POST /identity/me/step-up`, which verifies it and upgrades the session; a passkey is a sign-in with it);
    set-up is offered only when the account has none.
 9. The dashboard shows only what the operator API returns; a number it does not give is not invented.
+10. Website screens (`screens/website/**`), what differs from the other Ops screens and why:
+    - A finished write raises a success toast (`toastDone`). A failed write shows the server's reason in
+      place (`WriteError`: under the form or in the dialog body) and raises the danger toast once per
+      failure (`toastFailed`), so a failure under a long form is not missed. This is the one place a
+      result is shown twice: the toast says it, the inline text keeps it.
+    - A link out of Ops is `ExternalLink` (`content-parts.tsx`): new tab, `rel="noopener noreferrer"`, the
+      arrow mark and "(opens in a new tab)" in the name. Never a bare `target="_blank"` or `window.open`
+      without the words (`lib/website/screen-rules.test.ts` holds this).
+    - A notice in a page, section or dialog is `StatusNote` (or HeroUI `Alert` when it must be a
+      `role="alert"` with a list or an action inside); never a div tinted with a `-soft` background. A
+      `-soft` tint is for chips and for the removed and added lines of a diff only.
+    - Loading, empty, error and confirm dialogs use the shared `Loading`, `Empty`, `LoadError` and
+      `ReasonDialog` (`@/ui`) where they fit. `FrameEmpty`, `FrameError`, `QueryGate` and `ActionDialog`
+      (`screens/website/ui.tsx`) stay for what the shared ones cannot say (a title with a sentence, "what
+      did not load", the server's line, a Health link, an optional or absent reason, a step-up note, the
+      Website words). A new Website screen uses them and does not add a third set.
 
 ## PII
 

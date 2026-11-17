@@ -59,3 +59,23 @@ const STRIPE_LOCALE: Record<string, string> = {
 
 /** Stripe's own choice (`auto`, the browser's language) for a language it has no words for. */
 export const stripeLocale = (locale: string): string => STRIPE_LOCALE[locale] ?? "auto";
+
+/**
+ * What the card step of a live link shows, from four facts the form knows. Pure, so the node test reads it.
+ * - `notSetUp`   this build has no Stripe key: nothing a retry can fix, so no retry.
+ * - `loadFailed` Stripe.js or the intent did not arrive (offline, blocked, the service is down): a retry.
+ * - `loading`    the card form is on its way: the skeleton, the pay button disabled.
+ * - `ready`      the Payment Element is mounted: the pay button works.
+ * `notSetUp` wins over `loadFailed`, which wins over the rest.
+ */
+export type CardStep = "notSetUp" | "loadFailed" | "loading" | "ready";
+
+export function cardStep(facts: {
+  configured: boolean;
+  failed: boolean;
+  mounted: boolean;
+}): CardStep {
+  if (!facts.configured) return "notSetUp";
+  if (facts.failed) return "loadFailed";
+  return facts.mounted ? "ready" : "loading";
+}

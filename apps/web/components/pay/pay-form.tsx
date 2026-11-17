@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { FieldNote } from "@/components/land/kit/form-states";
 import type { Locale } from "@/lib/i18n/locale";
-import { stripeLocale } from "@/lib/pay/state";
+import { cardStep, stripeLocale } from "@/lib/pay/state";
 
 import { PayNotice } from "./pay-notice";
 
@@ -26,6 +26,10 @@ export interface PayFormLabels {
   notSetUpTitle: string;
   notSetUpBody: string;
   failed: string;
+  /** Stripe.js or the intent did not arrive (offline, blocked, service down): said with a retry. */
+  loadFailedTitle: string;
+  loadFailedBody: string;
+  retry: string;
   secure: string;
 }
 
@@ -80,7 +84,7 @@ export function PayForm({
   const mountRef = useRef<HTMLDivElement>(null);
   const [scriptReady, setScriptReady] = useState(false);
   const [ready, setReady] = useState<{ stripe: StripeJs; elements: StripeElements } | null>(null);
-  const [unavailable, setUnavailable] = useState(!PUBLISHABLE_KEY);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(declined ? labels.failed : null);
   const [pending, setPending] = useState(false);
 
@@ -97,7 +101,7 @@ export function PayForm({
         : null;
       if (cancelled || !mountRef.current || !window.Stripe) return;
       if (!intent) {
-        setUnavailable(true);
+        setLoadFailed(true);
         return;
       }
       const stripe = window.Stripe(
@@ -137,19 +141,49 @@ export function PayForm({
     setPending(true);
     setError(null);
     // On success Stripe redirects back here with `redirect_status`; it returns only on failure.
-    const { error: failure } = await ready.stripe.confirmPayment({
-      elements: ready.elements,
-      confirmParams: { return_url: `${window.location.origin}${window.location.pathname}` },
-    });
-    setPending(false);
-    if (failure) setError(failure.message ?? labels.failed);
+    try {
+      const { error: failure } = await ready.stripe.confirmPayment({
+        elements: ready.elements,
+        confirmParams: { return_url: `${window.location.origin}${window.location.pathname}` },
+      });
+      if (failure) setError(failure.message ?? labels.failed);
+    } catch {
+      // Offline or a script error: the button must not stay pending, and the payer is told.
+      setError(labels.failed);
+    } finally {
+      setPending(false);
+    }
   }
 
-  if (unavailable)
+  const step = cardStep({
+    configured: Boolean(PUBLISHABLE_KEY),
+    failed: loadFailed,
+    mounted: ready !== null,
+  });
+
+  if (step === "notSetUp")
     return (
       <PayNotice tone="notSetUp" title={labels.notSetUpTitle}>
         {labels.notSetUpBody}
       </PayNotice>
+    );
+
+  if (step === "loadFailed")
+    return (
+      <div className="pay-form">
+        <PayNotice tone="error" title={labels.loadFailedTitle}>
+          {labels.loadFailedBody}
+        </PayNotice>
+        {/* A reload asks for a fresh intent and loads Stripe.js again: the same path as the first visit. */}
+        <Button
+          className="self-start rounded-(--radius)"
+          size="md"
+          variant="outline"
+          onPress={() => window.location.reload()}
+        >
+          {labels.retry}
+        </Button>
+      </div>
     );
 
   return (
@@ -157,9 +191,10 @@ export function PayForm({
       <Script
         src="https://js.stripe.com/v3/"
         strategy="afterInteractive"
+        onError={() => setLoadFailed(true)}
         onReady={() => setScriptReady(true)}
       />
-      {ready ? null : (
+      {step === "ready" ? null : (
         <div aria-busy="true" aria-label={labels.loading} className="pay-load" role="status">
           <Skeleton className="h-11 rounded-(--radius)" />
           <Skeleton className="h-11 rounded-(--radius)" />
@@ -173,7 +208,7 @@ export function PayForm({
       <Button
         className="pay-go h-12 w-full rounded-(--radius) text-base shadow-[0_0_0_1.5px_var(--keyline)]"
         data-volt=""
-        isDisabled={!ready}
+        isDisabled={step !== "ready"}
         isPending={pending}
         size="lg"
         onPress={() => void pay()}

@@ -53,6 +53,17 @@ describe("presignV4", () => {
     expect(other.split("X-Amz-Signature=")[1]).not.toBe(q.split("X-Amz-Signature=")[1]);
   });
 
+  it("can sign the Content-Length too, so a link takes only a body of that size", () => {
+    const base = { ...EXAMPLE, method: "PUT", query: { uploadId: "u", partNumber: "1" } };
+    const withLength = presignV4({ ...base, contentLength: 100 });
+    expect(withLength).toContain("X-Amz-SignedHeaders=content-length%3Bhost");
+    // Another length or none gives another signature; the host-only form is unchanged.
+    const sig = (q: string) => q.split("X-Amz-Signature=")[1];
+    expect(sig(presignV4({ ...base, contentLength: 101 }))).not.toBe(sig(withLength));
+    expect(sig(presignV4(base))).not.toBe(sig(withLength));
+    expect(presignV4(base)).toContain("X-Amz-SignedHeaders=host&");
+  });
+
   it("refuses a lifetime outside 1 second to 7 days", () => {
     for (const bad of [0, -1, 604801, 1.5, Number.NaN])
       expect(() => presignV4({ ...EXAMPLE, expiresSeconds: bad })).toThrow(/expiresSeconds/);

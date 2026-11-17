@@ -331,7 +331,7 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
       if (have.get(i) === size) continue;
       parts.push({
         partNumber: i,
-        url: presignUploadPart(env, slot.objectKey, upload.uploadId, i, S3_PART_URL_TTL_S),
+        url: presignUploadPart(env, slot.objectKey, upload.uploadId, i, S3_PART_URL_TTL_S, size),
         sizeBytes: size,
       });
     }

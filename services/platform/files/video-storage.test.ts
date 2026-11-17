@@ -247,6 +247,20 @@ describe("the real bucket's seam over an in-memory S3", () => {
     expect(JSON.stringify(fake.calls)).not.toContain(KEY_SECRET);
   });
 
+  it("a part link takes only a body of the declared size (Content-Length is signed)", async () => {
+    const fake = newFake();
+    const s = storageOver(fake);
+    const up = await s.createUpload({
+      objectKey: keyFor(tenantUuid()),
+      mime: "video/mp4",
+      sizeBytes: 10,
+    });
+    const p = up.parts[0]!;
+    expect(p.url).toContain("X-Amz-SignedHeaders=content-length%3Bhost");
+    expect(await fake.putPart(p.url, p.sizeBytes + 1)).toBe(403);
+    expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
+  });
+
   it("a link expires after 60 minutes", async () => {
     const fake = newFake();
     const s = storageOver(fake);

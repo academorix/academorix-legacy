@@ -69,7 +69,11 @@ export class FakeS3 {
 
   /** What the browser does with a presigned UploadPart link: send `sizeBytes` bytes to it. */
   async putPart(url: string, sizeBytes: number): Promise<number> {
-    const r = await this.handle(url, { method: "PUT" }, sizeBytes);
+    const r = await this.handle(
+      url,
+      { method: "PUT", headers: { "content-length": String(sizeBytes) } },
+      sizeBytes,
+    );
     return r.status;
   }
 
@@ -119,6 +123,10 @@ export class FakeS3 {
       );
       if (!(this.clock >= issued && this.clock <= issued + expires * 1000)) return "denied";
       if (!rest["X-Amz-Credential"]?.startsWith(`${o.accessKeyId}/`)) return "denied";
+      // A signed Content-Length binds the link to the body's real size (what the browser sends).
+      const signedNames = (rest["X-Amz-SignedHeaders"] ?? "").split(";");
+      if (signedNames.some((n) => n !== "host" && n !== "content-length")) return "denied";
+      const withLength = signedNames.includes("content-length");
       const want = presignV4({
         method,
         host: s3Host(o),
@@ -129,6 +137,7 @@ export class FakeS3 {
         region: o.region,
         accessKeyId: o.accessKeyId,
         secretAccessKey: o.secretAccessKey,
+        ...(withLength ? { contentLength: Number(headers["content-length"] ?? NaN) } : {}),
       }).split("X-Amz-Signature=")[1];
       return want === sig ? "ok" : "denied";
     }

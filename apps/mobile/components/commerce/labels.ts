@@ -12,10 +12,10 @@ import type {
   ReturnStatus,
 } from "@academorix/domain";
 
-import type { Tone } from "@/components/ui/pill";
+import type { StatusSpec } from "@/components/status";
 import type { AcademorixMessageKey } from "@/lib/message";
 
-type Labelled = { labelKey: AcademorixMessageKey; tone: Tone };
+type Labelled = StatusSpec;
 
 /**
  * Family-facing wording + tone for commerce statuses, so every screen says the same thing.

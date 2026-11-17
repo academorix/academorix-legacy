@@ -14,7 +14,10 @@ import type { Tone } from "./ui/pill";
  * One place for status wording + tone, so every screen says the same thing. Wording is a
  * catalog key (`labelKey`): render it with `t(entry.labelKey)`.
  */
-export const RSVP: Record<RsvpStatus, { labelKey: AcademorixMessageKey; tone: Tone }> = {
+/** A status's wording (a catalog key) and its pill tone. */
+export type StatusSpec = { labelKey: AcademorixMessageKey; tone: Tone };
+
+export const RSVP: Record<RsvpStatus, StatusSpec> = {
   pending: { labelKey: "mobile.labels.rsvp.pending", tone: "warning" },
   confirmed: { labelKey: "mobile.labels.rsvp.confirmed", tone: "success" },
   declined: { labelKey: "mobile.labels.rsvp.declined", tone: "neutral" },
@@ -47,7 +50,7 @@ export const ATTENDANCE: Record<
   },
 };
 
-export const INVOICE: Record<InvoiceStatus, { labelKey: AcademorixMessageKey; tone: Tone }> = {
+export const INVOICE: Record<InvoiceStatus, StatusSpec> = {
   draft: { labelKey: "mobile.labels.state.draft", tone: "neutral" },
   issued: { labelKey: "mobile.labels.invoice.issued", tone: "warning" },
   partially_paid: { labelKey: "mobile.labels.invoice.partiallyPaid", tone: "warning" },
@@ -56,19 +59,15 @@ export const INVOICE: Record<InvoiceStatus, { labelKey: AcademorixMessageKey; to
   void: { labelKey: "mobile.labels.invoice.void", tone: "neutral" },
 };
 
-export const MEMBERSHIP: Record<MembershipStatus, { labelKey: AcademorixMessageKey; tone: Tone }> =
-  {
-    trialing: { labelKey: "mobile.labels.membership.trialing", tone: "info" },
-    active: { labelKey: "mobile.labels.state.active", tone: "success" },
-    past_due: { labelKey: "mobile.labels.membership.pastDue", tone: "danger" },
-    paused: { labelKey: "mobile.labels.membership.paused", tone: "neutral" },
-    cancelled: { labelKey: "mobile.labels.state.cancelled", tone: "neutral" },
-  };
+export const MEMBERSHIP: Record<MembershipStatus, StatusSpec> = {
+  trialing: { labelKey: "mobile.labels.membership.trialing", tone: "info" },
+  active: { labelKey: "mobile.labels.state.active", tone: "success" },
+  past_due: { labelKey: "mobile.labels.membership.pastDue", tone: "danger" },
+  paused: { labelKey: "mobile.labels.membership.paused", tone: "neutral" },
+  cancelled: { labelKey: "mobile.labels.state.cancelled", tone: "neutral" },
+};
 
-export const PRIVATE_BOOKING: Record<
-  PrivateBookingStatus,
-  { labelKey: AcademorixMessageKey; tone: Tone }
-> = {
+export const PRIVATE_BOOKING: Record<PrivateBookingStatus, StatusSpec> = {
   requested: { labelKey: "mobile.privateSessions.status.requested", tone: "info" },
   proposed: { labelKey: "mobile.privateSessions.status.proposed", tone: "warning" },
   booked: { labelKey: "mobile.privateSessions.status.booked", tone: "success" },

@@ -3,14 +3,14 @@ import { formatMoney } from "@academorix/domain";
 import { router } from "expo-router";
 import { Text, View } from "react-native";
 
-import { Pill, type Tone } from "@/components/ui/pill";
+import type { StatusSpec } from "@/components/status";
+import { Pill } from "@/components/ui/pill";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
 import { programmeOf } from "@/lib/programme";
 
-const STATE: Record<OfferView["state"], { labelKey: AcademorixMessageKey; tone: Tone }> = {
+const STATE: Record<OfferView["state"], StatusSpec> = {
   sent: { labelKey: "mobile.enrollment.offer.state.sent", tone: "warning" },
   accepted: { labelKey: "mobile.enrollment.offer.state.accepted", tone: "success" },
   declined: { labelKey: "mobile.labels.state.declined", tone: "neutral" },

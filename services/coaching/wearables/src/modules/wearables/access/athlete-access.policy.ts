@@ -1,14 +1,19 @@
+// Academorix file contract:
+// Purpose: Decides from AuthData and the placements read model who may see, connect or pay for an athlete's wearable data (coaches by team, guardians by child, athletes themselves).
+// Boundary: what athlete-access.policy declares and nothing the rest of the wearables module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import type { AcademorixPermission } from "@academorix/iam";
-import { coded } from "../../lib/errors";
+import { coded } from "../../../../../../lib/errors";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { people } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
-import { allowedOn, type Relations } from "../../lib/relations";
-import { isTest } from "./config";
-import { PlacementRow, type Placement } from "./entities";
+import type { AuthData } from "../../../../../../lib/auth-data";
+import { can } from "../../../../../../lib/authz";
+import { allowedOn, type Relations } from "../../../../../../lib/relations";
+import { isTest } from "../services/footbar-config.service";
+import { PlacementRow, type Placement } from "../../../../entities";
 
 /*
  * Who may see / connect / pay for what. Everything is decided server-side from AuthData and

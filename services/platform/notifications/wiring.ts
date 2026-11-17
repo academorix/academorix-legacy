@@ -19,7 +19,7 @@ import {
 import {
   wearableConnectionChanged,
   type WearableConnectionChangedV1,
-} from "../../coaching/wearables/events";
+} from "../../coaching/wearables/src/modules/wearables/events/wearable-events.event";
 import { sendEmail, type SendOutcome } from "./channels";
 import {
   APP_URL,

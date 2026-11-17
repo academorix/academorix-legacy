@@ -1,10 +1,19 @@
+// Academorix file contract:
+// Purpose: Reads the Footbar client config and the three secrets by name (client secret, token keyring, webhook path token) and chooses the real, recorded or test-injected fetch per environment.
+// Boundary: what footbar-config.service declares and nothing the rest of the wearables module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
-import { readAppSecret } from "../../lib/secrets";
+import { readAppSecret } from "../../../../../../lib/secrets";
 
-import { envConfig, type EnvConfig } from "../../lib/env-config";
-import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
-import { previewFootbarFetch } from "./recorded-footbar";
+import { envConfig, type EnvConfig } from "../../../../../../lib/env-config";
+import {
+  assertFakesAllowed,
+  fakeProviders,
+  PREVIEW_SIGNING,
+} from "../../../../../../lib/provider-mode";
+import { previewFootbarFetch } from "../drivers/recorded-footbar.driver";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
 /*

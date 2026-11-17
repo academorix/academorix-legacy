@@ -37,11 +37,6 @@
       "purpose": "Seals and opens tokens at rest, holds the cross-instance refresh lock, builds the per-tenant token manager and API client, and keeps the weekly request meter."
     },
     {
-      "from": "names.ts",
-      "to": "src/modules/wearables/services/display-names.service.ts",
-      "purpose": "Resolves user, academy and scheduled-session display names from identity, tenancy and scheduling at read time, degrading to neutral labels and storing nothing."
-    },
-    {
       "from": "readmodel.ts",
       "to": "src/modules/wearables/listeners/placements-read-model.listener.ts",
       "purpose": "Handles enrollment-changed and scope-changed messages to keep the athlete-to-team placements read model current, ignoring out-of-order redeliveries."
@@ -112,7 +107,9 @@
     "epts-view.ts",
     "integration.ts",
     "demo-data.ts",
-    "migrations/1_wearables.up.sql"
+    "migrations/1_wearables.up.sql",
+    "names.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": ["names.ts"]
 }

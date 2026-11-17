@@ -3,15 +3,18 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { wearables } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem } from "../../lib/testing";
-import { auditRecorded } from "../../platform/audit/events";
-import { setFootbarFetchForTests } from "./config";
-import { handleFootbarCallback } from "./connect";
-import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "./entities";
-import { eptsJobRequested, wearableConnectionChanged } from "./events";
-import { getOrm } from "./orm";
-import { fakeFootbar, wearablesWorld, type WearablesWorld } from "./test-world";
+import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem } from "../../../../lib/testing";
+import { auditRecorded } from "../../../../platform/audit/events";
+import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
+import { handleFootbarCallback } from "../../connect";
+import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../../entities";
+import {
+  eptsJobRequested,
+  wearableConnectionChanged,
+} from "../modules/wearables/events/wearable-events.event";
+import { getOrm } from "../../orm";
+import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 /*
  * The order of the two writes (`POST /wearables/epts/fetch`, `POST /wearables/footbar/disconnect`)

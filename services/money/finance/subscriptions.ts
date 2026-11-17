@@ -5,7 +5,10 @@ import { warn } from "encore.dev/log";
 
 import { attendanceSubmitted } from "../../academy/attendance/events";
 import { authAs } from "../../lib/synthetic-auth";
-import { wearableCostIncurred, type WearableCostIncurredV1 } from "../../coaching/wearables/events";
+import {
+  wearableCostIncurred,
+  type WearableCostIncurredV1,
+} from "../../coaching/wearables/src/modules/wearables/events/wearable-events.event";
 import { VendorRow } from "./entities";
 import { writeOp, type Caller } from "./op";
 import { getOrm } from "./orm";

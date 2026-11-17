@@ -1,14 +1,23 @@
+// Academorix file contract:
+// Purpose: Test world for wearables tests: a tenant with a team, a placed athlete, an owner, a coach and a scripted recorded Footbar.
+// Boundary: what test-world declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { newPublicId } from "@academorix/db";
 import { createFootbarClient, type FootbarClient } from "@academorix/footbar";
 
 import {
   SESSION_DETAIL,
   TOKEN_RESPONSE,
-} from "../../../packages/academorix/footbar/src/__recorded__/recorded";
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, testSlug } from "../../lib/testing";
-import { applyEnrollment } from "./readmodel";
-import { footbarJson, recordedFootbar, type FakeFootbar } from "./recorded-footbar";
+} from "../../../../../../packages/academorix/footbar/src/__recorded__/recorded";
+import type { AuthData } from "../../../../../lib/auth-data";
+import { authAs, grant, testSlug } from "../../../../../lib/testing";
+import { applyEnrollment } from "../../modules/wearables/listeners/placements-read-model.listener";
+import {
+  footbarJson,
+  recordedFootbar,
+  type FakeFootbar,
+} from "../../modules/wearables/drivers/recorded-footbar.driver";
 
 /*
  * Test world for wearables: a tenant with one football team, an athlete placed on it, an

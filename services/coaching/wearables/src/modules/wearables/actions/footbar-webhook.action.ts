@@ -1,21 +1,26 @@
+// Academorix file contract:
+// Purpose: The raw unsigned Footbar webhook endpoint (path token, dedupe, queue, ack) and the worker that re-fetches the session through the API and imports it.
+// Boundary: what footbar-webhook.action declares and nothing the rest of the wearables module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { parseWebhook, type FootbarClient } from "@academorix/footbar";
 import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
-import { recordSystemAudit } from "./audit-publish";
-import { footbarWebhookToken } from "./config";
-import { purgeConnection } from "./connect";
-import { ConnectionRow, EptsRow, SessionRow } from "./entities";
+import { recordSystemAudit } from "../../../../audit-publish";
+import { footbarWebhookToken } from "../services/footbar-config.service";
+import { purgeConnection } from "../../../../connect";
+import { ConnectionRow, EptsRow, SessionRow } from "../../../../entities";
 import {
   footbarWebhookReceived,
   wearableConnectionChanged,
   type FootbarWebhookReceived,
-} from "./events";
-import { budget, clientFor } from "./footbar";
-import { getOrm } from "./orm";
-import { importSession, schedulingEvents, type EventSource } from "./sessions";
+} from "../events/wearable-events.event";
+import { budget, clientFor } from "../services/footbar-client.service";
+import { getOrm } from "../../../../orm";
+import { importSession, schedulingEvents, type EventSource } from "../../../../sessions";
 
 /*
  * Footbar webhooks. Deliveries are UNSIGNED, so:

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import {
   copyLocale,
@@ -66,6 +66,20 @@ const NOT_FOUND: Record<CopyLocale, { title: string; body: string }> = {
   },
 };
 
+const subscribe = () => () => {};
+
+/**
+ * The address says which language; the server render (and the hydrating one) uses English until
+ * the client knows.
+ */
+function useAddressLocale(): Locale {
+  return useSyncExternalStore(
+    subscribe,
+    () => localeOfPath(window.location.pathname),
+    () => "en",
+  );
+}
+
 export function LastResort({
   kind,
   digest,
@@ -75,9 +89,7 @@ export function LastResort({
   digest?: string;
   onRetry?: () => void;
 }) {
-  // The address says which language; the server render uses English until the client knows.
-  const [locale, setLocale] = useState<Locale>("en");
-  useEffect(() => setLocale(localeOfPath(window.location.pathname)), []);
+  const locale = useAddressLocale();
   const w = WORDS[copyLocale(locale)];
   const nf = NOT_FOUND[copyLocale(locale)];
   const title = kind === "404" ? nf.title : w.title;

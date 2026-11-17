@@ -35642,9 +35642,9 @@
      "standards",
      "inspections",
      "cases",
+     "approvals",
      "reports",
      "safeguarding_by_academy",
-     "approvals",
      "audit_log",
      "record_requests",
      "sign_in_settings"
@@ -39909,7 +39909,8 @@
        "alerts",
        "evidence",
        "cases",
-       "requests"
+       "requests",
+       "approvals"
       ],
       "description": "For `count.changed`: which counter of the rail moved."
      }
@@ -49031,8 +49032,8 @@
      "evidence",
      "cases",
      "requests",
-     "calls",
      "approvals",
+     "calls",
      "rail_counts"
     ]
    },
@@ -51468,6 +51469,7 @@
      "inspections",
      "cases",
      "requests",
+     "approvals",
      "safeguarding",
      "participation",
      "reports",
@@ -51593,13 +51595,25 @@
           "type": "null"
          }
         ]
+       },
+       "approvals": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "Approvals waiting for this official's decision now (`listApprovals` scope `mine`)."
        }
       },
       "required": [
        "alerts",
        "evidence",
        "cases",
-       "requests"
+       "requests",
+       "approvals"
       ],
       "additionalProperties": false,
       "description": "Open counts for the rail's badges. `null` where the official may not see the queue."

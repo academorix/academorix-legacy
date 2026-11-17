@@ -408,6 +408,11 @@ function viewOf(rt: FixtureRuntime, caller: Caller, a: StoredApproval): PendingA
   };
 }
 
+/** How many approvals wait for the caller's decision now: the rail badge's count (`counts.approvals`). */
+export function approvalsWaitingFor(rt: FixtureRuntime, caller: Caller): number {
+  return itemsOf(rt).filter((a) => canSee(caller, a) && canDecide(rt, caller, a)).length;
+}
+
 /** A view for the caller the engine already holds: used by the domains that show pending steps. */
 export function approvalView(rt: FixtureRuntime, caller: Caller, a: StoredApproval): PendingAction {
   return viewOf(rt, caller, a);

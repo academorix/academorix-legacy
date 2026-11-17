@@ -9,7 +9,7 @@ import { callAlerts } from "./calls-data";
 import { caseFigures } from "./cases-data";
 import { evidenceWaiting } from "./evidence-data";
 import { academyViewers, signInAsAcademy } from "./academy-side";
-import { approvalsEnforced, setApprovalsEnforced } from "./approvals";
+import { approvalsEnforced, approvalsWaitingFor, setApprovalsEnforced } from "./approvals";
 import { requireOpenGate } from "./onboarding";
 import { simulateKeyRequest } from "./api-keys";
 import { opsOf } from "./ops-state";
@@ -57,6 +57,7 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
                 evidence: has("evidence") ? 0 : null,
                 cases: has("cases") ? 0 : null,
                 requests: has("requests") ? 0 : null,
+                approvals: has("approvals") ? 0 : null,
               }
             : {
                 alerts: has("alerts")
@@ -77,6 +78,8 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
                       inReach({ world, official }, world.academy(r.academy)),
                     ).length
                   : null,
+                // Waiting for this official's decision: a decided one leaves the badge.
+                approvals: has("approvals") ? approvalsWaitingFor(rt, { world, official }) : null,
               },
         };
       }),

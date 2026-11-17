@@ -125,6 +125,15 @@ export function useDemo() {
   const setShow = useDemoWrite<{ show: DemoShow; on: boolean }>((i) =>
     demo ? demo.setDemoShow(i) : unavailable(),
   );
+  // Whether the approvals engine is holding governed actions (a demo switch: a real server has it on).
+  const approvals = useQuery({
+    queryKey: oversightKey("demo", "getDemoApprovals"),
+    queryFn: () => demo!.getDemoApprovals(),
+    enabled: demo !== null,
+  });
+  const setApprovals = useDemoWrite<{ enforced: boolean }>((i) =>
+    demo ? demo.setDemoApprovals(i) : unavailable(),
+  );
   return {
     available: demo !== null,
     authorities: authorities.data ?? [],
@@ -132,6 +141,9 @@ export function useDemo() {
     /** The states of the product the demo is showing (`null` until known). */
     shows: shows.data ?? null,
     setShow,
+    /** Whether governed actions are held for approval (`null` until known). */
+    approvals: approvals.data ?? null,
+    setApprovals,
     signInAs,
     switchAuthority,
     reset,

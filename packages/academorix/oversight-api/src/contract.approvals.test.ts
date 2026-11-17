@@ -543,6 +543,48 @@ describe.each(AUTHORITIES)("approvals engine (%s)", (authorityId) => {
     });
   });
 
+  it("counts the approvals waiting for an official in the session, for the rail's badge", async () => {
+    const t = make(authorityId);
+    await t.signInAs("head_of_licensing");
+    const chairman = await t.idOf("chairman");
+    const id = await caseWhere(t.api, "measure");
+    held(await t.api.issueCaseStep({ ...measure(id, chairman), idempotencyKey: key() }));
+    // The asker holds the section but waits for nobody; the named approver has one waiting.
+    const asker = await t.api.getSession();
+    expect(asker.can.sections).toContain("approvals");
+    expect(asker.counts.approvals).toBe(0);
+    await t.signInAs("chairman");
+    const approver = await t.api.getSession();
+    expect(approver.can.sections).toContain("approvals");
+    expect(approver.counts.approvals).toBe((await t.api.listApprovals()).counts.mine);
+    expect(approver.counts.approvals).toBe(1);
+    // A role with no part in any chain has no section and no count.
+    await t.signInAs("safeguarding_lead");
+    const outside = await t.api.getSession();
+    expect(outside.can.sections).not.toContain("approvals");
+    expect(outside.counts.approvals).toBeNull();
+  });
+
+  it("tells the approvals section of a change in the feed, and a decision moves the badge", async () => {
+    const t = make(authorityId);
+    await t.signInAs("chairman");
+    const head = await t.api.listChanges();
+    await t.signInAs("head_of_licensing");
+    const chairman = await t.idOf("chairman");
+    const id = await caseWhere(t.api, "measure");
+    held(await t.api.issueCaseStep({ ...measure(id, chairman), idempotencyKey: key() }));
+    await t.signInAs("chairman");
+    const kinds = (await t.api.listChanges({ sinceCursor: head.cursor })).changes.map(
+      (c) => c.kind,
+    );
+    expect(kinds).toContain("approval.requested");
+    // The call centre has no approvals section: it never hears of one.
+    await t.signInAs("call_centre");
+    expect(
+      (await t.api.listChanges({ sinceCursor: head.cursor })).changes.map((c) => c.kind),
+    ).not.toContain("approval.requested");
+  });
+
   it("pages the approvals with a cursor", async () => {
     const t = make(authorityId);
     await t.signInAs("head_of_licensing");

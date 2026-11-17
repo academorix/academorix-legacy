@@ -200,6 +200,12 @@ export type OversightSection =
   | "inspections"
   | "cases"
   | "requests"
+  /**
+   * The approvals engine's inbox (`contracts/approvals.ts`): for an official who asks for a governed
+   * action, decides a step of its chain or reads every approval. The server grants it; a screen never
+   * works it out from a role.
+   */
+  | "approvals"
   | "safeguarding"
   | "participation"
   | "reports"
@@ -292,6 +298,8 @@ export interface OversightSession {
     evidence: number | null;
     cases: number | null;
     requests: number | null;
+    /** Approvals waiting for this official's decision now (`listApprovals` scope `mine`). */
+    approvals: number | null;
   };
 }
 

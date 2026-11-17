@@ -57,7 +57,7 @@ export type ChangeKind =
   | "count.changed";
 
 /** The counters of the rail that `count.changed` names. */
-export type LiveCounter = "alerts" | "evidence" | "cases" | "requests";
+export type LiveCounter = "alerts" | "evidence" | "cases" | "requests" | "approvals";
 
 export interface Change {
   /** Opaque: the position of this change. */

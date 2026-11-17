@@ -44,6 +44,7 @@ import { BrandProvider, useMode } from "./lib/brand";
 import { useDemoGateLocked } from "./lib/demo-gate";
 import { DRAWER_PARAM } from "./lib/drawer";
 import { failureBus } from "./lib/failure-bus";
+import { InspectorOutboxProvider } from "./lib/inspector-outbox";
 import { OversightI18n } from "./lib/i18n";
 import { isDemo } from "./lib/mode";
 import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./lib/network";
@@ -447,7 +448,13 @@ function Gate() {
         <DemoSignInScreen context={context.data} />
       </Suspense>
     );
-  return <Outlet context={session.data} />;
+  // An official who makes visits keeps an outbox on this device for as long as the app is open: what they do
+  // in a visit is written here first and sent in order (lib/inspector-outbox.tsx).
+  return (
+    <InspectorOutboxProvider session={session.data}>
+      <Outlet context={session.data} />
+    </InspectorOutboxProvider>
+  );
 }
 
 // The record drawers (and the charts and figures inside them) load when an address first names a

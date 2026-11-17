@@ -1,8 +1,8 @@
 import type { VisitChecklist } from "@academorix/oversight-api";
-import { useStartVisit, useVisitChecklist } from "@academorix/oversight-api/react";
-import { ArrowLeft, TriangleExclamation } from "@gravity-ui/icons";
+import { useIntentKey } from "@academorix/oversight-api/react";
+import { ArrowLeft, CloudSlash, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import {
@@ -12,7 +12,6 @@ import {
   ItemCard,
   PhotoStep,
   useAddItemPhoto,
-  useFieldError,
   useFieldWords,
 } from "@/components/field-kit";
 import { IconButton } from "@/components/kit-console/icon-button";
@@ -20,6 +19,7 @@ import { PersonAvatar, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useVisitView, useVisitWrites, type VisitView } from "@/lib/inspector-outbox";
 import { notify } from "@/lib/notify";
 
 /*
@@ -69,8 +69,10 @@ function formFrame(body: ReactNode, footer: ReactNode) {
 function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
   const { t, text } = useI18n();
   const { n } = useFmt();
-  const message = useFieldError();
-  const start = useStartVisit();
+  const writes = useVisitWrites();
+  const [saving, setSaving] = useState(false);
+  // One key for the arrival: a press repeated before the page changes is the same arrival.
+  const intent = useIntentKey();
   const { items, fromRecords } = checklist.totals;
   const contact = checklist.contact;
   return (
@@ -114,15 +116,21 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
           ) : null}
           <Button
             fullWidth
-            isDisabled={checklist.startBlocked !== undefined}
-            isPending={start.isPending}
+            isDisabled={checklist.startBlocked !== undefined || writes === null}
+            isPending={saving}
             variant="primary"
-            onPress={() =>
-              start.mutate(
-                { inspectionId: checklist.inspection.id },
-                { onError: (e) => notify.error(message(e, t("oversight.field.start.failed"))) },
-              )
-            }
+            onPress={() => {
+              if (!writes || saving) return;
+              setSaving(true);
+              // The arrival is written on this device and sent at once, or when the connection is back.
+              void writes
+                .start(checklist, intent.key)
+                .then(
+                  () => intent.renew(),
+                  () => notify.error(t("oversight.field.start.failed")),
+                )
+                .finally(() => setSaving(false));
+            }}
           >
             {t("oversight.field.start")}
           </Button>
@@ -134,7 +142,13 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
   );
 }
 
-function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
+function DuringVisit({
+  checklist,
+  pendingItems,
+}: {
+  checklist: VisitChecklist;
+  pendingItems: ReadonlySet<string>;
+}) {
   const { t } = useI18n();
   const { n } = useFmt();
   const navigate = useNavigate();
@@ -179,8 +193,9 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
                 key={item.id}
                 compact
                 canAnswer={checklist.canAnswer}
-                inspectionId={id}
+                checklist={checklist}
                 item={item}
+                pending={pendingItems.has(item.id)}
                 onAddPhoto={(itemId) =>
                   void navigate(`/inspector/visits/${id}/photo?item=${itemId}`)
                 }
@@ -222,12 +237,28 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
   );
 }
 
+/** Where the visit on screen comes from, when it is not the server's own answer of a moment ago. */
+function Provenance({ view }: { view: VisitView }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  if (view.source !== "device" || view.age === null) return null;
+  return (
+    <ToneChip
+      icon={CloudSlash}
+      label={t(view.age.stale ? "oversight.field.pack.old" : "oversight.field.pack.fromPhone", {
+        hours: n(view.age.hours),
+      })}
+      tone={view.age.stale ? "warning" : "default"}
+    />
+  );
+}
+
 export function InspectorVisitScreen() {
   const { t, text } = useI18n();
   const words = useFieldWords();
   const { inspectionId = "" } = useParams();
-  const checklist = useVisitChecklist(inspectionId || null);
-  const data = checklist.data;
+  const view = useVisitView(inspectionId);
+  const data = view.data;
   return (
     <>
       <PhoneBar
@@ -235,22 +266,26 @@ export function InspectorVisitScreen() {
         kicker={data ? words.kind(data.inspection.kind) : undefined}
         title={data ? text(data.inspection.academy.name) : t("oversight.field.title")}
       />
-      <QueryState query={checklist} rows={8}>
+      <QueryState query={view} rows={8}>
         {(visit) => (
           <div className="space-y-4">
-            {visit.device.offline ? (
+            <Provenance view={view} />
+            {view.overlay && view.overlay.unsent > 0 ? (
               <ToneChip
                 icon={TriangleExclamation}
-                label={t("oversight.field.offline.pending", { count: visit.device.pending })}
-                tone="warning"
+                label={t("oversight.field.waiting", { count: view.overlay.unsent })}
+                tone={view.overlay.attention > 0 ? "danger" : "warning"}
               />
             ) : null}
             {visit.state === "not_started" ? (
               <BeforeVisit checklist={visit} />
             ) : visit.state === "in_progress" ? (
-              <DuringVisit checklist={visit} />
+              <DuringVisit
+                checklist={visit}
+                pendingItems={view.overlay?.pendingItems ?? new Set()}
+              />
             ) : (
-              <ClosedReport checklist={visit} />
+              <ClosedReport checklist={visit} pending={view.overlay?.closePending ?? false} />
             )}
           </div>
         )}
@@ -263,7 +298,7 @@ export function InspectorVisitScreen() {
 function useVisitPage() {
   const { inspectionId = "" } = useParams();
   const navigate = useNavigate();
-  const checklist = useVisitChecklist(inspectionId || null);
+  const checklist = useVisitView(inspectionId);
   const back = `/inspector/visits/${inspectionId}`;
   return { inspectionId, checklist, back, done: () => void navigate(back) };
 }
@@ -294,30 +329,35 @@ export function InspectorFindingScreen() {
   );
 }
 
+function PhotoPage({
+  visit,
+  itemId,
+  done,
+}: {
+  visit: VisitChecklist;
+  itemId: string | null;
+  done: () => void;
+}) {
+  const words = useFieldWords();
+  const addPhoto = useAddItemPhoto(visit);
+  const item = visit.sections.flatMap((s) => s.items).find((i) => i.id === itemId);
+  return (
+    <div className="space-y-3">
+      {item ? <p className="font-semibold">{words.item(item.textKey)}</p> : null}
+      <PhotoStep onBack={done} onSaved={(file) => (item ? addPhoto(item, file, done) : done())} />
+    </div>
+  );
+}
+
 export function InspectorPhotoScreen() {
   const { t } = useI18n();
-  const words = useFieldWords();
   const [params] = useSearchParams();
-  const { inspectionId, checklist, back, done } = useVisitPage();
-  const addPhoto = useAddItemPhoto(inspectionId);
+  const { checklist, back, done } = useVisitPage();
   return (
     <>
       <PhoneBar back={back} title={t("oversight.field.photo.add")} />
       <QueryState query={checklist} rows={4}>
-        {(visit) => {
-          const item = visit.sections
-            .flatMap((s) => s.items)
-            .find((i) => i.id === params.get("item"));
-          return (
-            <div className="space-y-3">
-              {item ? <p className="font-semibold">{words.item(item.textKey)}</p> : null}
-              <PhotoStep
-                onBack={done}
-                onSaved={(file) => (item ? addPhoto(item, file, done) : done())}
-              />
-            </div>
-          );
-        }}
+        {(visit) => <PhotoPage done={done} itemId={params.get("item")} visit={visit} />}
       </QueryState>
     </>
   );
@@ -332,7 +372,7 @@ export function InspectorSignOffScreen() {
       <QueryState query={checklist} rows={6}>
         {(visit) =>
           visit.state === "closed" ? (
-            <ClosedReport checklist={visit} />
+            <ClosedReport checklist={visit} pending={checklist.overlay?.closePending ?? false} />
           ) : (
             <CloseForm checklist={visit} frame={formFrame} onCancel={done} onDone={done} />
           )

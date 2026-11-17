@@ -1,5 +1,5 @@
 import type { OversightSession, VisitChecklist } from "@academorix/oversight-api";
-import { useStartVisit, useVisitChecklist } from "@academorix/oversight-api/react";
+import { useIntentKey } from "@academorix/oversight-api/react";
 import { ListCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
@@ -10,18 +10,18 @@ import {
   CloseForm,
   FindingForm,
   ItemCard,
-  OfflineStrip,
   PhotoStep,
   SeverityChip,
   useAddItemPhoto,
-  useFieldError,
   useFieldWords,
 } from "@/components/field-kit";
+import { InspectorNotices } from "@/components/inspector-status";
 import {
   BandChip,
   LicenceChip,
   OrgTile,
   Panel,
+  Loading,
   PersonAvatar,
   QueryState,
   ToneChip,
@@ -33,6 +33,7 @@ import { OverlaySheet } from "@/components/overlay";
 import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useOutbox, useVisitView, useVisitWrites, type VisitView } from "@/lib/inspector-outbox";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { Code } from "@/components/public-layout";
@@ -54,27 +55,33 @@ const initialsOf = (name: string) =>
     .join("")
     .toUpperCase();
 
-/** The device's own panel: what it holds while there is no connection. */
-function DevicePanel({ checklist }: { checklist: VisitChecklist }) {
+/** The device's own panel: what it holds of this visit while there is no connection, and how old it is. */
+function DevicePanel({ view }: { view: VisitView }) {
   const { t } = useI18n();
-  const { n } = useFmt();
-  const d = checklist.device;
+  const { n, time } = useFmt();
+  const checklist = view.data;
+  if (!checklist) return null;
+  const readAt = view.dataUpdatedAt > 0 ? time(new Date(view.dataUpdatedAt).toISOString()) : null;
   return (
     <Panel
       aside={
-        <span className="text-xs text-muted">
-          {t("oversight.field.device.downloaded", { time: d.downloadedAt })}
-        </span>
+        readAt ? (
+          <span className="text-xs text-muted">
+            {t("oversight.field.device.downloaded", { time: readAt })}
+          </span>
+        ) : undefined
       }
-      title={t("oversight.field.device.ready")}
+      title={t(
+        view.source === "device"
+          ? "oversight.field.pack.fromPhoneTitle"
+          : "oversight.field.device.ready",
+      )}
     >
       <div className="space-y-2 text-sm">
         <p>
-          {t("oversight.field.device.holds", {
-            visits: n(d.visits),
-            items: n(d.items),
-            findings: n(d.openFindings),
-            documents: n(d.documents),
+          {t("oversight.field.device.holdsVisit", {
+            items: n(checklist.totals.items),
+            findings: n(checklist.totals.openFindings),
           })}
         </p>
         <p className="flex items-start gap-1.5 text-muted">
@@ -118,12 +125,14 @@ function VisitHead({ checklist }: { checklist: VisitChecklist }) {
 }
 
 /** Before the visit starts (board CcTabletChecklist, the first screen). */
-function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
+function BeforeVisit({ view, checklist }: { view: VisitView; checklist: VisitChecklist }) {
   const { t, text } = useI18n();
   const { date, longDate, n } = useFmt();
   const words = useFieldWords();
-  const message = useFieldError();
-  const start = useStartVisit();
+  const writes = useVisitWrites();
+  const [saving, setSaving] = useState(false);
+  // One key for the arrival: a press repeated before the page changes is the same arrival.
+  const intent = useIntentKey();
   const visit = checklist.inspection;
   const rechecks = checklist.sections
     .flatMap((s) => s.items)
@@ -133,7 +142,7 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <DevicePanel checklist={checklist} />
+      <DevicePanel view={view} />
       <section className="space-y-5 rounded-surface bg-surface p-4 shadow-surface sm:p-5">
         <VisitHead checklist={checklist} />
 
@@ -246,18 +255,21 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
             ) : null}
             <Button
               fullWidth
-              isDisabled={checklist.startBlocked !== undefined}
-              isPending={start.isPending}
+              isDisabled={checklist.startBlocked !== undefined || writes === null}
+              isPending={saving}
               variant="primary"
-              onPress={() =>
-                start.mutate(
-                  { inspectionId: visit.id },
-                  {
-                    onError: (error) =>
-                      notify.error(message(error, t("oversight.field.start.failed"))),
-                  },
-                )
-              }
+              onPress={() => {
+                if (!writes || saving) return;
+                setSaving(true);
+                // The arrival is written on this device and sent at once, or when the connection is back.
+                void writes
+                  .start(checklist, intent.key)
+                  .then(
+                    () => intent.renew(),
+                    () => notify.error(t("oversight.field.start.failed")),
+                  )
+                  .finally(() => setSaving(false));
+              }}
             >
               {t("oversight.field.start")}
             </Button>
@@ -282,14 +294,20 @@ type Open =
   | null;
 
 /** The checklist during the visit (board CcTabletChecklist, the second screen). */
-function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
+function DuringVisit({
+  checklist,
+  pendingItems,
+}: {
+  checklist: VisitChecklist;
+  pendingItems: ReadonlySet<string>;
+}) {
   const { t, text } = useI18n();
   const { n, pct } = useFmt();
   const words = useFieldWords();
   const visit = checklist.inspection;
   const [open, setOpen] = useState<Open>(null);
   const [dirty, setDirty] = useState(false);
-  const addPhoto = useAddItemPhoto(visit.id);
+  const addPhoto = useAddItemPhoto(checklist);
   const { items, answered } = checklist.totals;
   const left = items - answered;
   const canAnswer = checklist.canAnswer;
@@ -302,7 +320,6 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
 
   return (
     <div className="space-y-4">
-      <OfflineStrip device={checklist.device} />
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-surface bg-surface p-4 shadow-surface">
         <div className="min-w-0 space-y-2">
           <p className="text-sm text-muted">
@@ -395,8 +412,9 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
                   <ItemCard
                     key={item.id}
                     canAnswer={canAnswer}
-                    inspectionId={visit.id}
+                    checklist={checklist}
                     item={item}
+                    pending={pendingItems.has(item.id)}
                     onAddPhoto={(itemId) => setOpen({ kind: "photo", itemId })}
                     onRecordFinding={(itemId) => setOpen({ kind: "finding", itemId })}
                   />
@@ -472,14 +490,13 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
   );
 }
 
-function AfterVisit({ checklist }: { checklist: VisitChecklist }) {
+function AfterVisit({ checklist, pending }: { checklist: VisitChecklist; pending: boolean }) {
   const { t } = useI18n();
   return (
     <div className="space-y-4">
-      <OfflineStrip device={checklist.device} />
       <section className="space-y-5 rounded-surface bg-surface p-4 shadow-surface sm:p-5">
         <VisitHead checklist={checklist} />
-        <ClosedReport checklist={checklist} />
+        <ClosedReport checklist={checklist} pending={pending} />
       </section>
       <Panel title={t("oversight.field.title")}>
         <ul className="divide-y divide-separator">
@@ -489,7 +506,7 @@ function AfterVisit({ checklist }: { checklist: VisitChecklist }) {
               <ItemCard
                 key={item.id}
                 canAnswer={false}
-                inspectionId={checklist.inspection.id}
+                checklist={checklist}
                 item={item}
                 onAddPhoto={() => {}}
                 onRecordFinding={() => {}}
@@ -501,29 +518,40 @@ function AfterVisit({ checklist }: { checklist: VisitChecklist }) {
   );
 }
 
-export function VisitChecklistScreen(_props: { session: OversightSession }) {
+export function VisitChecklistScreen({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const { inspectionId = "" } = useParams();
-  const checklist = useVisitChecklist(inspectionId || null);
+  const view = useVisitView(inspectionId);
+  const outbox = useOutbox();
+  // An inspector's writes go through the outbox: the page waits until it has read the device's storage.
+  const waiting = session.can.conductInspections && !outbox.ready;
   return (
     <PageShell variant="list">
       <SubPageHeader
         fallback="/inspections/route"
-        title={
-          checklist.data ? text(checklist.data.inspection.academy.name) : t("oversight.field.title")
-        }
+        title={view.data ? text(view.data.inspection.academy.name) : t("oversight.field.title")}
       />
-      <QueryState query={checklist} rows={8}>
-        {(data) =>
-          data.state === "not_started" ? (
-            <BeforeVisit checklist={data} />
-          ) : data.state === "in_progress" ? (
-            <DuringVisit checklist={data} />
-          ) : (
-            <AfterVisit checklist={data} />
-          )
-        }
-      </QueryState>
+      {waiting ? (
+        <Loading rows={8} />
+      ) : (
+        <QueryState query={view} rows={8}>
+          {(data) => (
+            <div className="space-y-4">
+              {session.can.conductInspections ? <InspectorNotices /> : null}
+              {data.state === "not_started" ? (
+                <BeforeVisit checklist={data} view={view} />
+              ) : data.state === "in_progress" ? (
+                <DuringVisit
+                  checklist={data}
+                  pendingItems={view.overlay?.pendingItems ?? new Set()}
+                />
+              ) : (
+                <AfterVisit checklist={data} pending={view.overlay?.closePending ?? false} />
+              )}
+            </div>
+          )}
+        </QueryState>
+      )}
     </PageShell>
   );
 }

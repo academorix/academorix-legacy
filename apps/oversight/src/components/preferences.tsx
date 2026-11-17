@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 
 import { PersonAvatar } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
+import { useGuardedSignOut } from "@/components/inspector-status";
 import { MenuButton } from "@/components/menu-button";
 import { dataMode } from "@/lib/backend";
 import { useMode } from "@/lib/brand";
@@ -32,6 +33,8 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
   const { density, setDensity } = useDensity();
   const navigate = useNavigate();
   const { signOut } = useSignOut();
+  // A sign-out is held while anything waits on this phone (the inspector's outbox).
+  const guarded = useGuardedSignOut();
   const { official } = session;
   const settings = useSettingsWindow();
   const settingsSections = settingsSectionsFor(session.can);
@@ -39,107 +42,113 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
   const role = td(`oversight.role.${official.role}`, official.role);
 
   return (
-    <MenuButton
-      className="min-w-60"
-      label={t("oversight.shell.account")}
-      placement="top start"
-      renderTrigger={(open) => (
-        <Button
-          aria-label={rail ? `${t("oversight.shell.account")}: ${name}, ${role}` : undefined}
-          data-testid="account-menu"
-          className={
-            rail
-              ? "h-auto w-full justify-center px-0 py-1.5"
-              : "h-auto w-full justify-start gap-2.5 px-2 py-1.5 text-start"
-          }
-          variant="ghost"
-          onPress={open}
-        >
-          <PersonAvatar person={official} />
-          {rail ? null : (
-            <>
-              <span className="min-w-0 flex-1 leading-tight">
-                <span className="block truncate text-sm font-semibold">{name}</span>
-                <span className="block truncate text-xs font-normal text-muted">{role}</span>
-              </span>
-              <ChevronsExpandVertical aria-hidden className="size-4 shrink-0 text-muted" />
-            </>
-          )}
-        </Button>
-      )}
-    >
-      <Dropdown.Section
-        selectedKeys={new Set([mode])}
-        selectionMode="single"
-        onSelectionChange={(keys) => {
-          const next = keys === "all" ? null : [...keys][0];
-          const found = MODES.find((m) => m === next);
-          if (found) setMode(found);
-        }}
+    <>
+      <MenuButton
+        className="min-w-60"
+        label={t("oversight.shell.account")}
+        placement="top start"
+        renderTrigger={(open) => (
+          <Button
+            aria-label={rail ? `${t("oversight.shell.account")}: ${name}, ${role}` : undefined}
+            data-testid="account-menu"
+            className={
+              rail
+                ? "h-auto w-full justify-center px-0 py-1.5"
+                : "h-auto w-full justify-start gap-2.5 px-2 py-1.5 text-start"
+            }
+            variant="ghost"
+            onPress={open}
+          >
+            <PersonAvatar person={official} />
+            {rail ? null : (
+              <>
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-sm font-semibold">{name}</span>
+                  <span className="block truncate text-xs font-normal text-muted">{role}</span>
+                </span>
+                <ChevronsExpandVertical aria-hidden className="size-4 shrink-0 text-muted" />
+              </>
+            )}
+          </Button>
+        )}
       >
-        <Header>{t("oversight.prefs.theme")}</Header>
-        {MODES.map((m) => {
-          const word = t(m === "light" ? "oversight.prefs.light" : "oversight.prefs.dark");
-          return (
-            <Dropdown.Item key={m} id={m} textValue={word}>
-              <Dropdown.ItemIndicator />
-              <Label>{word}</Label>
-            </Dropdown.Item>
-          );
-        })}
-      </Dropdown.Section>
-      <Separator />
-      <Dropdown.Section
-        selectedKeys={new Set([density])}
-        selectionMode="single"
-        onSelectionChange={(keys) => {
-          const next = keys === "all" ? null : [...keys][0];
-          const found = DENSITY_ORDER.find((d) => d === next);
-          if (found) setDensity(found);
-        }}
-      >
-        <Header>{t("oversight.prefs.density")}</Header>
-        {DENSITY_ORDER.map((d) => {
-          const word = t(`oversight.prefs.density.${d}`);
-          return (
-            <Dropdown.Item key={d} id={d} textValue={word}>
-              <Dropdown.ItemIndicator />
-              <Label>{word}</Label>
-            </Dropdown.Item>
-          );
-        })}
-      </Dropdown.Section>
-      <LanguageSection separated />
-      {settingsSections.length > 0 ? (
-        <>
-          <Separator />
-          <Dropdown.Section>
-            <Dropdown.Item
-              id="settings"
-              textValue={t("oversight.settings.title")}
-              onAction={() => settings.open(settingsSections[0]!)}
-            >
-              <Gear aria-hidden className="size-4" />
-              <Label>{t("oversight.settings.title")}</Label>
-            </Dropdown.Item>
-          </Dropdown.Section>
-        </>
-      ) : null}
-      <Separator />
-      <Dropdown.Section>
-        <Dropdown.Item
-          id="sign-out"
-          textValue={t("oversight.shell.signOut")}
-          variant="danger"
-          onAction={() =>
-            void signOut().then(() => navigate(dataMode === "http" ? "/signed-out" : "/"))
-          }
+        <Dropdown.Section
+          selectedKeys={new Set([mode])}
+          selectionMode="single"
+          onSelectionChange={(keys) => {
+            const next = keys === "all" ? null : [...keys][0];
+            const found = MODES.find((m) => m === next);
+            if (found) setMode(found);
+          }}
         >
-          <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-          <Label>{t("oversight.shell.signOut")}</Label>
-        </Dropdown.Item>
-      </Dropdown.Section>
-    </MenuButton>
+          <Header>{t("oversight.prefs.theme")}</Header>
+          {MODES.map((m) => {
+            const word = t(m === "light" ? "oversight.prefs.light" : "oversight.prefs.dark");
+            return (
+              <Dropdown.Item key={m} id={m} textValue={word}>
+                <Dropdown.ItemIndicator />
+                <Label>{word}</Label>
+              </Dropdown.Item>
+            );
+          })}
+        </Dropdown.Section>
+        <Separator />
+        <Dropdown.Section
+          selectedKeys={new Set([density])}
+          selectionMode="single"
+          onSelectionChange={(keys) => {
+            const next = keys === "all" ? null : [...keys][0];
+            const found = DENSITY_ORDER.find((d) => d === next);
+            if (found) setDensity(found);
+          }}
+        >
+          <Header>{t("oversight.prefs.density")}</Header>
+          {DENSITY_ORDER.map((d) => {
+            const word = t(`oversight.prefs.density.${d}`);
+            return (
+              <Dropdown.Item key={d} id={d} textValue={word}>
+                <Dropdown.ItemIndicator />
+                <Label>{word}</Label>
+              </Dropdown.Item>
+            );
+          })}
+        </Dropdown.Section>
+        <LanguageSection separated />
+        {settingsSections.length > 0 ? (
+          <>
+            <Separator />
+            <Dropdown.Section>
+              <Dropdown.Item
+                id="settings"
+                textValue={t("oversight.settings.title")}
+                onAction={() => settings.open(settingsSections[0]!)}
+              >
+                <Gear aria-hidden className="size-4" />
+                <Label>{t("oversight.settings.title")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Section>
+          </>
+        ) : null}
+        <Separator />
+        <Dropdown.Section>
+          <Dropdown.Item
+            id="sign-out"
+            textValue={t("oversight.shell.signOut")}
+            variant="danger"
+            onAction={() =>
+              guarded.request(
+                signOut,
+                () => void navigate(dataMode === "http" ? "/signed-out" : "/"),
+              )
+            }
+          >
+            <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+            <Label>{t("oversight.shell.signOut")}</Label>
+          </Dropdown.Item>
+        </Dropdown.Section>
+      </MenuButton>
+      {guarded.hold}
+    </>
   );
 }
 

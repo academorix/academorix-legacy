@@ -1,10 +1,6 @@
-import type { FileRef, QuickNoteTarget } from "@academorix/oversight-api";
-import {
-  useIntentKey,
-  useQuickNotes,
-  useSaveQuickNote,
-  useSession,
-} from "@academorix/oversight-api/react";
+import type { QuickNoteTarget } from "@academorix/oversight-api";
+import { holdsAPerson } from "@academorix/oversight-api/privacy";
+import { useIntentKey, useSession } from "@academorix/oversight-api/react";
 import { Camera, CircleCheck, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -17,8 +13,8 @@ import { QueryState, ToneChip } from "@/components/kit";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { pickedPhoto, useOutbox, useQuickNotesView, useVisitWrites } from "@/lib/inspector-outbox";
 import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
 
 import { PhoneBar } from "./inspector-visit";
 
@@ -44,7 +40,9 @@ function NoteForm({
   const { t, text } = useI18n();
   const { n, day } = useFmt();
   const navigate = useNavigate();
-  const save = useSaveQuickNote();
+  const writes = useVisitWrites();
+  const outbox = useOutbox();
+  const [saving, setSaving] = useState(false);
   const session = useSession();
   const [visit, setVisit] = useState<string | null>(
     start && targets.some((x) => x.inspectionId === start)
@@ -52,7 +50,7 @@ function NoteForm({
       : ((targets.find((x) => x.onSite) ?? targets[0])?.inspectionId ?? null),
   );
   const [body, setBody] = useState("");
-  const [photo, setPhoto] = useState<FileRef | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
   // One key for this note: a press after a failure nobody saw replays the first, never saves twice.
   const intent = useIntentKey();
   const [taking, setTaking] = useState(false);
@@ -93,24 +91,35 @@ function NoteForm({
     setErrors(missing);
     setPerson(false);
     if (missing.size || !visit) return;
-    save.mutate(
-      { inspectionId: visit, text: body.trim(), ...(photo ? { photoFileId: photo.fileId } : {}) },
-      {
-        intentKey: intent,
-        onSuccess: (note) => {
+    if (holdsAPerson(body)) {
+      setPerson(true);
+      return;
+    }
+    const target = targets.find((x) => x.inspectionId === visit);
+    if (!target || !writes || saving) return;
+    setSaving(true);
+    // The note is written on this device and sent in order, its photo after it (the outbox).
+    void (photo ? pickedPhoto(photo) : Promise.resolve(undefined))
+      .then((picked) =>
+        writes.note(target, {
+          text: body.trim(),
+          ...(picked ? { photo: picked } : {}),
+          key: intent.key,
+        }),
+      )
+      .then(
+        () => {
+          intent.renew();
           notify.success(
-            note.pending
-              ? t("oversight.inspector.note.savedOffline")
-              : t("oversight.inspector.note.saved"),
+            outbox.online
+              ? t("oversight.inspector.note.saved")
+              : t("oversight.inspector.note.savedOffline"),
           );
           void navigate("/inspector");
         },
-        onError: (error) =>
-          isPersonRefusal(error)
-            ? setPerson(true)
-            : notify.error(t("oversight.inspector.note.failed")),
-      },
-    );
+        () => notify.error(t("oversight.inspector.note.failed")),
+      )
+      .finally(() => setSaving(false));
   };
 
   return (
@@ -193,7 +202,13 @@ function NoteForm({
       </section>
 
       <div className="space-y-2">
-        <Button fullWidth isPending={save.isPending} variant="primary" onPress={submit}>
+        <Button
+          fullWidth
+          isDisabled={writes === null}
+          isPending={saving}
+          variant="primary"
+          onPress={submit}
+        >
           {t("oversight.inspector.note.save")}
         </Button>
         <p className="text-center text-xs text-muted">
@@ -209,7 +224,7 @@ function NoteForm({
 export function InspectorNoteScreen() {
   const { t } = useI18n();
   const [params] = useSearchParams();
-  const notes = useQuickNotes();
+  const notes = useQuickNotesView();
   return (
     <>
       <PhoneBar back="/inspector" title={t("oversight.inspector.note.title")} />

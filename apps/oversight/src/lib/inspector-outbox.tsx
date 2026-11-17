@@ -1,0 +1,615 @@
+import {
+  createIntentKey,
+  isApiError,
+  sha256OfBlob,
+  type ChecklistAnswer,
+  type ChecklistItem,
+  type FindingSeverity,
+  type InspectorHome,
+  type OversightApi,
+  type QuickNotes,
+  type VisitChecklist,
+} from "@academorix/oversight-api";
+import {
+  oversightKey,
+  refreshOversight,
+  runUpload,
+  useInspectorHome,
+  useOversightApi,
+  useQuickNotes,
+  useVisitChecklist,
+} from "@academorix/oversight-api/react";
+import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+import {
+  answerDraft,
+  closeDraft,
+  findingDraft,
+  noteDraft,
+  startDraft,
+  type DraftEnv,
+  type DraftSet,
+  type PickedPhoto,
+} from "./outbox-draft.ts";
+import { createOutboxEngine, type EngineSnapshot, type OutboxEngine } from "./outbox-engine.ts";
+import { openOutboxStore } from "./outbox-idb.ts";
+import { createSender } from "./outbox-send.ts";
+import { META, type OutboxStore } from "./outbox-store.ts";
+import { countsOf, type OutboxItem } from "./outbox.ts";
+import { readKeptHome, syncDay, targetsFromHome, type KeptHome } from "./inspector-sync.ts";
+import { isNetworkLike } from "./error-view.ts";
+import { overlayHome, overlayVisit, type VisitOverlay } from "./visit-overlay.ts";
+import { makePack, packAge, SYNC_EVERY_MS, type PackRecord } from "./visit-pack.ts";
+
+/*
+ * The inspector's outbox in the app: one engine per signed-in official who makes visits, kept for as long as the
+ * signed-in app is open, over the browser's own storage (IndexedDB; the in-memory store where a browser refuses
+ * it, and the app says so). The pure parts are `outbox*.ts`, `visit-overlay.ts`, `inspector-sync.ts`; this file
+ * is the React and browser side of them:
+ *
+ *   engine     sends the outbox through the contract's own calls (`outbox-send.ts`), a photo through the
+ *              shared upload run (`runUpload`: hash, ticket, bytes, scan), with `getSession` as the small
+ *              question that asks "is the server there?" after a send that got no answer
+ *   sync       while open and online, reads the day and each visit and keeps them for offline (`syncDay`)
+ *   reads      a screen asks `useInspectorHomeView` / `useVisitView` / `useQuickNotesView`: the server's answer
+ *              when there is one, the pack kept on the device when there is not, and the unsent items laid
+ *              over it; the screens are the same either way
+ *   lock       the app can be locked (a cover the person lifts with their second factor) while items go on
+ *              being sent; sign-out is held while anything waits (`useSignOutGuard`)
+ *
+ * Nothing here knows an address or a status code: the sender calls the contract.
+ */
+
+/* ------------------------------------------------------------------------------------ the host */
+
+export interface SyncState {
+  /** The last good sync (ms), or `null`. */
+  at: number | null;
+  running: boolean;
+  /** The last try did not get through. */
+  failed: boolean;
+  run: () => Promise<void>;
+}
+
+export interface InspectorHost {
+  ownerId: string;
+  engine: OutboxEngine;
+  store: OutboxStore;
+  persistent: boolean;
+  sync: SyncState;
+  locked: boolean;
+  lock: () => void;
+  unlock: () => void;
+}
+
+const HostContext = createContext<InspectorHost | null>(null);
+
+/** The host, or `null` while it opens (and for an official who makes no visits). */
+export const useInspectorHost = (): InspectorHost | null => useContext(HostContext);
+
+interface SessionLike {
+  official: { id: string };
+  can: { conductInspections: boolean };
+}
+
+/** Provides the host to the signed-in app. An official who makes no visits gets no engine at all. */
+export function InspectorOutboxProvider({
+  session,
+  children,
+}: {
+  session: SessionLike;
+  children: ReactNode;
+}) {
+  if (!session.can.conductInspections) return children;
+  return <Host ownerId={session.official.id}>{children}</Host>;
+}
+
+const SYNC_FAILED_RETRY_MS = 30_000;
+
+function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
+  const api = useOversightApi();
+  const qc = useQueryClient();
+  const [opened, setOpened] = useState<{
+    engine: OutboxEngine;
+    store: OutboxStore;
+    persistent: boolean;
+  } | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [sync, setSync] = useState<Omit<SyncState, "run">>({
+    at: null,
+    running: false,
+    failed: false,
+  });
+  const running = useRef(false);
+
+  // Opens the store and starts the engine; closes it when the official or the app goes away.
+  useEffect(() => {
+    let cancelled = false;
+    let engine: OutboxEngine | null = null;
+    let detach: (() => void) | null = null;
+    void (async () => {
+      const { store, persistent } = await openOutboxStore();
+      if (cancelled) return;
+      engine = createOutboxEngine({
+        store,
+        ownerId,
+        persistent,
+        send: createSender({
+          api,
+          store,
+          upload: (blob, item, signal) => {
+            if (item.payload.kind !== "photo") throw new Error("Not a photo.");
+            const key = item.key;
+            return runUpload(
+              api,
+              {
+                purpose: item.payload.purpose,
+                file: blob,
+                fileName: item.payload.name,
+                contentType: item.payload.type,
+                // The item's own key: an upload repeated after a lost answer replays the same ticket.
+                intent: { key, renew: () => key },
+              },
+              { dispatch: () => undefined, signal },
+            );
+          },
+        }),
+        probe: () => probe(api),
+        browserOnline: () => (typeof navigator === "undefined" ? true : navigator.onLine),
+        onEvent: (event) => {
+          if (event.type === "sent")
+            void refreshOversight(qc, ["inspections", "academies", "entities", "overview", "map"]);
+          if (event.type === "paused" && event.why === "session")
+            void refreshOversight(qc, ["session"]);
+        },
+      });
+      await engine.init();
+      if (cancelled) {
+        engine.dispose();
+        return;
+      }
+      const wasLocked = await store.getMeta<boolean>(META.locked(ownerId)).catch(() => undefined);
+      if (cancelled) return;
+      if (wasLocked) setLocked(true);
+      const changed = () => engine?.browserChanged();
+      window.addEventListener("online", changed);
+      window.addEventListener("offline", changed);
+      const visible = () => {
+        if (document.visibilityState === "visible") engine?.browserChanged();
+      };
+      document.addEventListener("visibilitychange", visible);
+      detach = () => {
+        window.removeEventListener("online", changed);
+        window.removeEventListener("offline", changed);
+        document.removeEventListener("visibilitychange", visible);
+      };
+      setOpened({ engine, store, persistent });
+    })();
+    return () => {
+      cancelled = true;
+      detach?.();
+      engine?.dispose();
+      setOpened(null);
+    };
+  }, [api, ownerId, qc]);
+
+  const runSync = useCallback(async () => {
+    if (!opened || running.current) return;
+    if (!opened.engine.getSnapshot().online) return;
+    running.current = true;
+    setSync((s) => ({ ...s, running: true }));
+    try {
+      const keep = new Set(
+        opened.engine
+          .getSnapshot()
+          .items.filter((i) => i.state !== "sent")
+          .map((i) => i.inspectionId),
+      );
+      const result = await syncDay({
+        api,
+        store: opened.store,
+        ownerId,
+        now: Date.now(),
+        keep,
+      });
+      opened.engine.applySync(result.gone);
+      qc.setQueryData(oversightKey("inspections", "getInspectorHome"), result.home);
+      setSync({ at: Date.now(), running: false, failed: false });
+    } catch {
+      setSync((s) => ({ ...s, running: false, failed: true }));
+    } finally {
+      running.current = false;
+    }
+  }, [api, opened, ownerId, qc]);
+
+  // The day is read when the engine is ready, every ten minutes, soon after a failure, and when the
+  // connection comes back.
+  const online = useSyncExternalStore(
+    (listener) => (opened ? opened.engine.subscribe(listener) : () => undefined),
+    () => (opened ? opened.engine.getSnapshot().online : true),
+    () => true,
+  );
+  useEffect(() => {
+    if (!opened || !online) return;
+    void runSync();
+    const id = window.setInterval(() => void runSync(), SYNC_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [opened, online, runSync]);
+  useEffect(() => {
+    if (!sync.failed || !online) return;
+    const id = window.setTimeout(() => void runSync(), SYNC_FAILED_RETRY_MS);
+    return () => window.clearTimeout(id);
+  }, [sync.failed, online, runSync]);
+
+  const lock = useCallback(() => {
+    setLocked(true);
+    void opened?.store.setMeta(META.locked(ownerId), true).catch(() => undefined);
+  }, [opened, ownerId]);
+  const unlock = useCallback(() => {
+    setLocked(false);
+    void opened?.store.deleteMeta(META.locked(ownerId)).catch(() => undefined);
+  }, [opened, ownerId]);
+
+  const host = useMemo<InspectorHost | null>(
+    () =>
+      opened ? { ownerId, ...opened, sync: { ...sync, run: runSync }, locked, lock, unlock } : null,
+    [opened, ownerId, sync, runSync, locked, lock, unlock],
+  );
+  return <HostContext.Provider value={host}>{children}</HostContext.Provider>;
+}
+
+/** "Is the server there?": any answer, even a refusal, is yes; no answer is no. */
+async function probe(api: OversightApi): Promise<void> {
+  try {
+    await api.getSession();
+  } catch (error) {
+    if (isNetworkLike(error)) throw error;
+    // An answer (a refusal, an ended session) proves the server is reachable.
+    if (isApiError(error)) return;
+    throw error;
+  }
+}
+
+/* ------------------------------------------------------------------------------------ the outbox */
+
+const EMPTY: EngineSnapshot = {
+  ready: false,
+  ownerId: "",
+  items: [],
+  counts: countsOf([]),
+  online: true,
+  paused: null,
+  sending: false,
+  nextAttemptAt: null,
+  persistent: true,
+};
+
+/** What the engine says now; `ready` is false until the device's storage was read. */
+export function useOutbox(): EngineSnapshot {
+  const host = useInspectorHost();
+  return useSyncExternalStore(
+    (listener) => (host ? host.engine.subscribe(listener) : () => undefined),
+    () => (host ? host.engine.getSnapshot() : EMPTY),
+    () => EMPTY,
+  );
+}
+
+export interface OutboxActions {
+  retry: (id: string) => void;
+  retryAll: () => void;
+  discard: (id: string) => Promise<void>;
+  sendNow: () => void;
+  resume: () => void;
+}
+
+const NONE: OutboxActions = {
+  retry: () => undefined,
+  retryAll: () => undefined,
+  discard: async () => undefined,
+  sendNow: () => undefined,
+  resume: () => undefined,
+};
+
+export function useOutboxActions(): OutboxActions {
+  const host = useInspectorHost();
+  return useMemo(
+    () =>
+      host
+        ? {
+            retry: (id) => host.engine.retry(id),
+            retryAll: () => host.engine.retryAll(),
+            discard: (id) => host.engine.discard(id),
+            sendNow: () => host.engine.sendNow(),
+            resume: () => host.engine.resume(),
+          }
+        : NONE,
+    [host],
+  );
+}
+
+/* ------------------------------------------------------------------------------------ the writes */
+
+/** A new key for a new intent: an id for an item, the key of a tap on an answer. */
+const freshKey = (): string => createIntentKey().key;
+
+/** The photo as the outbox keeps it: the bytes, their type and their SHA-256. */
+export async function pickedPhoto(file: File): Promise<PickedPhoto> {
+  return {
+    blob: file,
+    name: file.name || "photo.jpg",
+    type: file.type || "image/jpeg",
+    size: file.size,
+    sha256: await sha256OfBlob(file),
+  };
+}
+
+export interface VisitWrites {
+  start(checklist: VisitChecklist, key?: string): Promise<OutboxItem[]>;
+  answer(
+    checklist: VisitChecklist,
+    item: ChecklistItem,
+    input: {
+      answer: ChecklistAnswer;
+      note?: string;
+      photos?: readonly PickedPhoto[];
+      key?: string;
+    },
+  ): Promise<OutboxItem[]>;
+  finding(
+    checklist: VisitChecklist,
+    item: ChecklistItem,
+    input: {
+      severity: FindingSeverity;
+      what: string;
+      photos?: readonly PickedPhoto[];
+      key: string;
+    },
+  ): Promise<OutboxItem[]>;
+  close(
+    checklist: VisitChecklist,
+    input: { signature: "signed" | "declined"; representativeNote?: string; key: string },
+  ): Promise<OutboxItem[]>;
+  note(
+    target: Parameters<typeof noteDraft>[1],
+    input: { text: string; photo?: PickedPhoto; key: string },
+  ): Promise<OutboxItem[]>;
+}
+
+/** The writes of a visit, as drafts the engine keeps and sends. `null` until the outbox is ready. */
+export function useVisitWrites(): VisitWrites | null {
+  const host = useInspectorHost();
+  return useMemo(() => {
+    if (!host) return null;
+    const env: DraftEnv = { ownerId: host.ownerId, newId: freshKey };
+    const put = (set: DraftSet) => host.engine.enqueue(set);
+    return {
+      start: (c, key = freshKey()) => put(startDraft(env, c, key)),
+      answer: (c, item, input) =>
+        put(answerDraft(env, c, item, { ...input, key: input.key ?? freshKey() })),
+      finding: (c, item, input) => put(findingDraft(env, c, item, input)),
+      close: (c, input) => put(closeDraft(env, c, input)),
+      note: (target, input) => put(noteDraft(env, target, input)),
+    };
+  }, [host]);
+}
+
+/* ------------------------------------------------------------------------------------ the reads */
+
+/** The part of a query the screens' `QueryState` reads. */
+export interface KeptQuery<T> {
+  data: T | undefined;
+  isPending: boolean;
+  isError: boolean;
+  error: unknown;
+  refetch: () => unknown;
+  fetchStatus: "fetching" | "paused" | "idle";
+  isRefetchError: boolean;
+  dataUpdatedAt: number;
+}
+
+/** The server's read with what the device kept as the answer when there is none. */
+function kept<T>(
+  live: Pick<
+    UseQueryResult<T>,
+    | "data"
+    | "isPending"
+    | "isError"
+    | "error"
+    | "refetch"
+    | "fetchStatus"
+    | "isRefetchError"
+    | "dataUpdatedAt"
+  >,
+  keptData: { data: T; at: number } | null | undefined,
+): KeptQuery<T> & { source: "live" | "device" } {
+  const fromDevice = live.data === undefined && keptData ? keptData : null;
+  const data = live.data ?? fromDevice?.data;
+  return {
+    data,
+    // `keptData === undefined` is "the device has not been asked yet".
+    isPending: data === undefined && (live.isPending || keptData === undefined),
+    isError: live.isError,
+    error: live.error,
+    refetch: live.refetch,
+    fetchStatus: live.fetchStatus,
+    isRefetchError: live.isRefetchError || (fromDevice !== null && live.isError),
+    dataUpdatedAt: live.data !== undefined ? live.dataUpdatedAt : (fromDevice?.at ?? 0),
+    source: fromDevice ? "device" : "live",
+  };
+}
+
+export type HomeView = KeptQuery<InspectorHome> & { source: "live" | "device" };
+
+/** The inspector's day: the server's, or the one kept on the device, with the phone's own work laid over it. */
+export function useInspectorHomeView(enabled = true): HomeView {
+  const host = useInspectorHost();
+  const live = useInspectorHome(enabled);
+  const outbox = useOutbox();
+  const [keptHome, setKept] = useState<KeptHome | null | undefined>(undefined);
+  useEffect(() => {
+    let off = false;
+    if (!host) return;
+    void readKeptHome(host.store, host.ownerId).then(
+      (value) => !off && setKept(value ?? null),
+      () => !off && setKept(null),
+    );
+    return () => {
+      off = true;
+    };
+  }, [host]);
+  // A good live read is kept too, so a reload with no connection still has the day.
+  useEffect(() => {
+    if (!host || !live.data) return;
+    void host.store
+      .setMeta(META.home(host.ownerId), {
+        home: live.data,
+        at: live.dataUpdatedAt,
+      } satisfies KeptHome)
+      .catch(() => undefined);
+  }, [host, live.data, live.dataUpdatedAt]);
+  const base = kept(
+    live,
+    !host
+      ? null
+      : keptHome === undefined
+        ? undefined
+        : keptHome
+          ? { data: keptHome.home, at: keptHome.at }
+          : null,
+  );
+  return useMemo(
+    () =>
+      base.data
+        ? {
+            ...base,
+            data: overlayHome(base.data, outbox.items, { readAt: base.dataUpdatedAt }),
+          }
+        : base,
+    // `base` is rebuilt on every render; its parts are what changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base.data, base.dataUpdatedAt, base.isPending, base.isError, base.fetchStatus, outbox.items],
+  );
+}
+
+export interface VisitView extends KeptQuery<VisitChecklist> {
+  source: "live" | "device";
+  overlay: VisitOverlay | null;
+  /** The pack's age, when the visit is drawn from the device. */
+  age: { stale: boolean; hours: number } | null;
+}
+
+/** A visit's checklist: the server's, or the pack on the device, with the visit's unsent items laid over it. */
+export function useVisitView(inspectionId: string): VisitView {
+  const host = useInspectorHost();
+  const live = useVisitChecklist(inspectionId || null);
+  const outbox = useOutbox();
+  const [pack, setPack] = useState<PackRecord | null | undefined>(undefined);
+  useEffect(() => {
+    let off = false;
+    if (!host || !inspectionId) return;
+    void host.store.getPack(host.ownerId, inspectionId).then(
+      (value) => !off && setPack(value ?? null),
+      () => !off && setPack(null),
+    );
+    return () => {
+      off = true;
+    };
+  }, [host, inspectionId]);
+  // A good live read is kept as the visit's pack.
+  useEffect(() => {
+    if (!host || !live.data) return;
+    const checklist = live.data;
+    void host.store
+      .getPack(host.ownerId, inspectionId)
+      .then((before) =>
+        host.store.putPack(makePack(host.ownerId, checklist, live.dataUpdatedAt, before)),
+      )
+      .catch(() => undefined);
+  }, [host, inspectionId, live.data, live.dataUpdatedAt]);
+  const base = kept(
+    live,
+    host
+      ? pack === undefined
+        ? undefined
+        : pack
+          ? { data: pack.checklist, at: pack.downloadedAt }
+          : null
+      : null,
+  );
+  return useMemo(() => {
+    const overlay = base.data
+      ? overlayVisit(base.data, outbox.items, { readAt: base.dataUpdatedAt })
+      : null;
+    return {
+      ...base,
+      data: overlay?.checklist ?? base.data,
+      overlay,
+      age:
+        base.source === "device" && base.dataUpdatedAt
+          ? packAge({ downloadedAt: base.dataUpdatedAt }, Date.now())
+          : null,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    base.data,
+    base.dataUpdatedAt,
+    base.isPending,
+    base.isError,
+    base.fetchStatus,
+    base.source,
+    outbox.items,
+  ]);
+}
+
+/** The visits a note can go on and the caller's notes: the server's, or drawn from the day kept on the device. */
+export function useQuickNotesView(): KeptQuery<QuickNotes> {
+  const live = useQuickNotes();
+  const home = useInspectorHomeView();
+  const derived = home.data
+    ? { data: { targets: targetsFromHome(home.data), notes: [] }, at: home.dataUpdatedAt }
+    : null;
+  return kept(live, home.isPending ? undefined : derived);
+}
+
+/** The unsent items of the person, newest last: what the Outbox lists and what blocks a sign-out. */
+export function useUnsent(): OutboxItem[] {
+  return useOutbox().items.filter((i) => i.state !== "sent");
+}
+
+/* ----------------------------------------------------------------------------------- sign-out */
+
+/**
+ * Sign-out and "sign out everywhere" are held while anything waits on the phone (the guard says how many).
+ * `run` forgets what this device holds once nothing waits (the packs, the day) and then calls the sign-out.
+ */
+export function useSignOutGuard(): {
+  waiting: number;
+  run: (signOut: () => Promise<unknown>) => Promise<boolean>;
+} {
+  const host = useInspectorHost();
+  const outbox = useOutbox();
+  const waiting = outbox.items.filter((i) => i.state !== "sent").length;
+  const run = useCallback(
+    async (signOut: () => Promise<unknown>) => {
+      if (host) {
+        if (host.engine.getSnapshot().items.some((i) => i.state !== "sent")) return false;
+        await host.engine.purgeDevice();
+      }
+      await signOut();
+      return true;
+    },
+    [host],
+  );
+  return { waiting, run };
+}

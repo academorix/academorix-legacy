@@ -45,7 +45,17 @@ export type PhotoPurpose = "visit_photo" | "quick_note_photo";
 
 export type OutboxPayload =
   | { kind: "start" }
-  | { kind: "answer"; itemId: string; answer: ChecklistAnswer; note?: string }
+  | {
+      kind: "answer";
+      itemId: string;
+      answer: ChecklistAnswer;
+      note?: string;
+      /**
+       * The photos the item held when the person made this answer (an uploaded file by id, a name with
+       * no file by name). Photos taken since follow as child items. Absent: the photos stay as they are.
+       */
+      keep?: { fileIds: string[]; names: string[] };
+    }
   | { kind: "finding"; itemId: string; severity: FindingSeverity; what: string }
   | { kind: "close"; signature: "signed" | "declined"; representativeNote?: string }
   | { kind: "note"; text: string }
@@ -106,6 +116,8 @@ export const PHOTO_REFUSALS: readonly string[] = [
   "rejected",
   "too_large",
   "unsupported_type",
+  /** The bytes are no longer on the device (storage was cleared): nothing to send, nothing to retry. */
+  "photo_missing",
 ];
 
 /* ------------------------------------------------------------------------------ ordering */

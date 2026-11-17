@@ -1,17 +1,7 @@
-import type {
-  InspectorHome,
-  OutboxEntry,
-  OversightSession,
-  RouteStop,
-} from "@academorix/oversight-api";
-import {
-  useInspectorHome,
-  useQuickNotes,
-  useSetInspectorDeviceOffline,
-} from "@academorix/oversight-api/react";
+import type { InspectorHome, OversightSession, RouteStop } from "@academorix/oversight-api";
+import { useSignOut } from "@academorix/oversight-api/react";
 import {
   ArrowRightFromSquare,
-  ArrowUpFromLine,
   ChevronRight,
   CircleCheck,
   CloudSlash,
@@ -22,20 +12,30 @@ import {
   Tray,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Label, Switch } from "@heroui/react";
-import { Suspense, type ReactNode } from "react";
+import { Button } from "@heroui/react";
+import { Suspense, useMemo, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit";
 import { EnvironmentChip } from "@/components/environment-strip";
+import { InspectorLock, InspectorNotices, useGuardedSignOut } from "@/components/inspector-status";
 import { Loading, PersonAvatar, QueryState, ToneChip, VisitChip } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PhoneFrame } from "@/components/phone-frame";
 import { Pressable } from "@/components/pressable";
+import { dataMode } from "@/lib/backend";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import {
+  useInspectorHost,
+  useInspectorHomeView,
+  useOutbox,
+  useQuickNotesView,
+} from "@/lib/inspector-outbox";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
+import { visitsToPack } from "@/lib/visit-pack";
+
+import { OutboxView } from "./inspector-outbox";
 
 /*
  * The inspector app (design canvas, board CcInspectorApp; CcInspectorPhone is the earlier,
@@ -78,11 +78,21 @@ function activeTab(pathname: string) {
 export function InspectorLayout({ session }: { session: OversightSession }) {
   const { t, dir } = useI18n();
   const location = useLocation();
-  const home = useInspectorHome(session.can.conductInspections);
+  const host = useInspectorHost();
+  const outbox = useOutbox();
   const bare = BARE.test(location.pathname);
   const current = activeTab(location.pathname);
-  const waiting = home.data?.outbox.length ?? 0;
-  const offline = home.data?.device.offline ?? false;
+  // What waits on this phone: the Outbox tab says how many, and counts what needs the person.
+  const waiting = outbox.counts.unsent;
+  const offline = outbox.ready && !outbox.online;
+
+  // The app is covered while locked; what is waiting keeps being sent behind the cover.
+  if (host?.locked)
+    return (
+      <PhoneFrame label={t("oversight.inspector.frame.label")} dir={dir}>
+        <InspectorLock />
+      </PhoneFrame>
+    );
 
   return (
     <PhoneFrame label={t("oversight.inspector.frame.label")} dir={dir}>
@@ -97,8 +107,17 @@ export function InspectorLayout({ session }: { session: OversightSession }) {
             />
           ) : null}
         </div>
+        <div className="mb-3">
+          <InspectorNotices />
+        </div>
         <Suspense fallback={<Loading rows={6} />}>
-          {session.can.conductInspections ? <Outlet context={session} /> : <NotForRole />}
+          {!session.can.conductInspections ? (
+            <NotForRole />
+          ) : outbox.ready ? (
+            <Outlet context={session} />
+          ) : (
+            <Loading rows={6} />
+          )}
         </Suspense>
       </div>
       {bare ? null : (
@@ -109,7 +128,9 @@ export function InspectorLayout({ session }: { session: OversightSession }) {
               href={tab.to}
               isSelected={current === tab.id}
               label={
-                tab.id === "outbox" && waiting > 0 ? `${t(tab.label)}, ${waiting}` : t(tab.label)
+                tab.id === "outbox" && waiting > 0
+                  ? `${t(tab.label)}, ${waiting}${outbox.counts.attention > 0 ? `, ${t("oversight.inspector.tab.outbox.attention", { count: outbox.counts.attention })}` : ""}`
+                  : t(tab.label)
               }
             >
               <tab.icon aria-hidden className="size-5" />
@@ -197,11 +218,13 @@ function VisitRow({ stop }: { stop: RouteStop }) {
 
 function Visits({ home }: { home: InspectorHome }) {
   const { t, text } = useI18n();
-  const { longDate, n, day } = useFmt();
+  const { longDate, n, day, time } = useFmt();
   const navigate = useNavigate();
   const names = useNames();
   const words = useFieldWords();
-  const d = home.device;
+  const host = useInspectorHost();
+  const packed = visitsToPack(home).length;
+  const readAt = host?.sync.at ?? null;
   const onSite = home.visits.find((s) => s.inspection.status === "on_site");
   return (
     <div className="space-y-5">
@@ -228,10 +251,12 @@ function Visits({ home }: { home: InspectorHome }) {
           {t("oversight.field.device.ready")}
         </p>
         <p className="text-muted">
-          {t("oversight.inspector.device.downloaded", {
-            count: n(d.visits),
-            time: d.downloadedAt,
-          })}
+          {readAt !== null
+            ? t("oversight.inspector.device.downloaded", {
+                count: n(packed),
+                time: time(new Date(readAt).toISOString()),
+              })
+            : t("oversight.inspector.device.notYet")}
         </p>
         <p className="text-muted">{t("oversight.inspector.device.body")}</p>
       </section>
@@ -305,15 +330,68 @@ function Visits({ home }: { home: InspectorHome }) {
 }
 
 export function InspectorVisitsScreen() {
-  const home = useInspectorHome();
+  const home = useInspectorHomeView();
   return <QueryState query={home}>{(data) => <Visits home={data} />}</QueryState>;
+}
+
+/** What was written on this phone and has not been sent yet, listed above what the server holds. */
+function WaitingHere({ kind }: { kind: "finding" | "note" }) {
+  const { t, text } = useI18n();
+  const outbox = useOutbox();
+  const words = useFieldWords();
+  const mine = outbox.items.filter(
+    (i) => i.kind === kind && !i.parentId && i.state !== "sent" && i.state !== "failed",
+  );
+  const failed = outbox.items.filter((i) => i.kind === kind && i.state === "failed");
+  const rows = [...mine, ...failed];
+  if (rows.length === 0) return null;
+  return (
+    <ul aria-label={t("oversight.inspector.waitingHere.label")} className="space-y-2">
+      {rows.map((item) => (
+        <li
+          key={item.id}
+          className="space-y-1.5 rounded-surface bg-surface p-3.5 text-sm shadow-surface"
+        >
+          <p className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold">
+              {item.payload.kind === "finding" && item.subject.textKey
+                ? words.item(item.subject.textKey)
+                : text(item.subject.academyName)}
+            </span>
+            <ToneChip
+              icon={item.state === "failed" ? TriangleExclamation : CloudSlash}
+              label={
+                item.state === "failed"
+                  ? t("oversight.outbox.state.failed")
+                  : t("oversight.inspector.findings.waiting")
+              }
+              tone={item.state === "failed" ? "danger" : "warning"}
+            />
+          </p>
+          {item.payload.kind === "finding" ? (
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <SeverityChip severity={item.payload.severity} />
+              <span>{text(item.subject.academyName)}</span>
+            </p>
+          ) : null}
+          <p className="whitespace-pre-wrap">
+            {item.payload.kind === "finding"
+              ? item.payload.what
+              : item.payload.kind === "note"
+                ? item.payload.text
+                : ""}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** The notes the inspector left on the record of their visits (the quick note). */
 function Notes() {
   const { t, text } = useI18n();
   const navigate = useNavigate();
-  const notes = useQuickNotes();
+  const notes = useQuickNotesView();
   return (
     <section aria-labelledby="inspector-notes" className="space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -325,6 +403,7 @@ function Notes() {
           {t("oversight.inspector.note.open")}
         </Button>
       </div>
+      <WaitingHere kind="note" />
       <QueryState query={notes} rows={2}>
         {(data) =>
           data.notes.length ? (
@@ -337,13 +416,9 @@ function Notes() {
                   <p className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold">{text(note.academy.name)}</span>
                     <ToneChip
-                      icon={note.pending ? CloudSlash : CircleCheck}
-                      label={
-                        note.pending
-                          ? t("oversight.inspector.findings.waiting")
-                          : t("oversight.inspector.findings.sent")
-                      }
-                      tone={note.pending ? "warning" : "success"}
+                      icon={CircleCheck}
+                      label={t("oversight.inspector.findings.sent")}
+                      tone="success"
                     />
                   </p>
                   <p className="whitespace-pre-wrap">{note.text}</p>
@@ -378,11 +453,14 @@ function Findings({ home }: { home: InspectorHome }) {
   const { t, text } = useI18n();
   const { date } = useFmt();
   const words = useFieldWords();
+  const outbox = useOutbox();
+  const hereWaiting = outbox.items.some((i) => i.kind === "finding" && i.state !== "sent");
   return (
     <div className="space-y-5">
       <PageTitle sub={t("oversight.inspector.findings.sub")}>
         {t("oversight.inspector.findings.title")}
       </PageTitle>
+      <WaitingHere kind="finding" />
       {home.findings.length ? (
         <ul className="space-y-2">
           {home.findings.map((f) => (
@@ -393,13 +471,9 @@ function Findings({ home }: { home: InspectorHome }) {
               <p className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{words.item(f.textKey)}</span>
                 <ToneChip
-                  icon={f.pending ? CloudSlash : CircleCheck}
-                  label={
-                    f.pending
-                      ? t("oversight.inspector.findings.waiting")
-                      : t("oversight.inspector.findings.sent")
-                  }
-                  tone={f.pending ? "warning" : "success"}
+                  icon={CircleCheck}
+                  label={t("oversight.inspector.findings.sent")}
+                  tone="success"
                 />
               </p>
               <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
@@ -413,7 +487,7 @@ function Findings({ home }: { home: InspectorHome }) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : hereWaiting ? null : (
         <EmptyState
           className="py-8"
           title={t("oversight.inspector.findings.empty.title")}
@@ -426,149 +500,24 @@ function Findings({ home }: { home: InspectorHome }) {
 }
 
 export function InspectorFindingsScreen() {
-  const home = useInspectorHome();
+  const home = useInspectorHomeView();
   return <QueryState query={home}>{(data) => <Findings home={data} />}</QueryState>;
 }
 
-function useOutboxLine() {
-  const { t } = useI18n();
-  const words = useFieldWords();
-  return (entry: OutboxEntry) => {
-    if (entry.kind === "answers")
-      return t("oversight.inspector.outbox.kind.answers", { count: entry.count });
-    if (entry.kind === "photo")
-      return t("oversight.inspector.outbox.kind.photo", { count: entry.count });
-    if (entry.kind === "note") return t("oversight.inspector.outbox.kind.note");
-    if (entry.kind === "finding")
-      return t("oversight.inspector.outbox.kind.finding", {
-        item: entry.textKey ? words.item(entry.textKey) : "",
-      });
-    return t("oversight.inspector.outbox.kind.report");
-  };
-}
-
-function Outbox({ home }: { home: InspectorHome }) {
-  const { t, text } = useI18n();
-  const setOffline = useSetInspectorDeviceOffline();
-  const line = useOutboxLine();
-  const offline = home.device.offline;
-  const byAcademy = new Map<string, { name: string; entries: OutboxEntry[] }>();
-  for (const e of home.outbox) {
-    const hit = byAcademy.get(e.academy.id) ?? { name: text(e.academy.name), entries: [] };
-    hit.entries.push(e);
-    byAcademy.set(e.academy.id, hit);
-  }
-  const sendNow = () =>
-    setOffline.mutate(
-      { offline: false },
-      {
-        onSuccess: (r) =>
-          notify.success(t("oversight.inspector.account.backOnline", { count: r.sent })),
-        onError: () => notify.error(t("oversight.inspector.account.failed")),
-      },
-    );
-  return (
-    <div className="space-y-4">
-      <PageTitle>{t("oversight.inspector.outbox.title")}</PageTitle>
-      {offline ? (
-        <section
-          className="space-y-1 rounded-surface bg-surface p-3.5 text-sm shadow-surface"
-          role="status"
-        >
-          <p className="flex items-center gap-1.5 font-semibold">
-            <CloudSlash aria-hidden className="size-4" />
-            {t("oversight.inspector.outbox.offline.title")}
-          </p>
-          <p className="text-muted">
-            {t("oversight.inspector.outbox.offline.body", { count: home.outbox.length })}
-          </p>
-        </section>
-      ) : null}
-
-      {home.outbox.length ? (
-        <div className="space-y-3">
-          <h2 className="type-section-title">{t("oversight.inspector.outbox.waiting")}</h2>
-          {[...byAcademy.entries()].map(([id, group]) => (
-            <section key={id} className="space-y-1 rounded-surface bg-surface p-3.5 shadow-surface">
-              <h3 className="text-sm font-semibold">
-                {t("oversight.inspector.outbox.waitingFor", { academy: group.name })}
-              </h3>
-              <ul className="divide-y divide-separator text-sm">
-                {group.entries.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between gap-2 py-2">
-                    <span className="min-w-0">{line(e)}</span>
-                    <ToneChip
-                      icon={ArrowUpFromLine}
-                      label={t("oversight.inspector.outbox.waiting")}
-                      tone="warning"
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          className="py-6"
-          title={t("oversight.inspector.outbox.empty.title")}
-          why={t("oversight.inspector.outbox.empty.body")}
-        />
-      )}
-
-      {home.sent.length ? (
-        <section className="space-y-2">
-          <h2 className="type-section-title">{t("oversight.inspector.outbox.sentToday")}</h2>
-          <ul className="space-y-2">
-            {home.sent.map((s) => (
-              <li
-                key={s.inspectionId}
-                className="space-y-0.5 rounded-surface bg-surface p-3.5 text-sm shadow-surface"
-              >
-                <p className="font-semibold">{text(s.academy.name)}</p>
-                <p className="text-xs text-muted">
-                  {t("oversight.inspector.outbox.sentLine", {
-                    findings:
-                      s.findings === 0
-                        ? t("oversight.finding.none")
-                        : t("oversight.inspector.findings.count", { count: s.findings }),
-                  })}{" "}
-                  · {t("oversight.inspector.outbox.sentAt", { time: s.at })}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {offline ? (
-        <div className="space-y-1.5">
-          <Button
-            fullWidth
-            isDisabled={home.outbox.length === 0}
-            isPending={setOffline.isPending}
-            variant="secondary"
-            onPress={sendNow}
-          >
-            {t("oversight.inspector.outbox.sendNow")}
-          </Button>
-          <p className="text-xs text-muted">{t("oversight.inspector.outbox.needs")}</p>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export function InspectorOutboxScreen() {
-  const home = useInspectorHome();
-  return <QueryState query={home}>{(data) => <Outbox home={data} />}</QueryState>;
+  return <OutboxView />;
 }
 
 function Account({ home }: { home: InspectorHome }) {
   const { t, text } = useI18n();
+  const { n, time } = useFmt();
   const navigate = useNavigate();
-  const setOffline = useSetInspectorDeviceOffline();
-  const offline = home.device.offline;
+  const host = useInspectorHost();
+  const outbox = useOutbox();
+  const guarded = useGuardedSignOut();
+  const { signOut } = useSignOut();
+  const packed = useMemo(() => visitsToPack(home).length, [home]);
+  const readAt = host?.sync.at ?? null;
   return (
     <div className="space-y-4">
       <PageTitle>{t("oversight.inspector.account.title")}</PageTitle>
@@ -579,43 +528,75 @@ function Account({ home }: { home: InspectorHome }) {
 
       <section className="space-y-2 rounded-surface bg-surface p-3.5 shadow-surface">
         <h2 className="type-section-title">{t("oversight.inspector.account.device")}</h2>
-        <Switch
-          isDisabled={setOffline.isPending}
-          isSelected={offline}
-          onChange={(next) =>
-            setOffline.mutate(
-              { offline: next },
-              {
-                onSuccess: (r) =>
-                  next
-                    ? notify.success(t("oversight.inspector.account.nowOffline"))
-                    : notify.success(
-                        t("oversight.inspector.account.backOnline", { count: r.sent }),
-                      ),
-                onError: () => notify.error(t("oversight.inspector.account.failed")),
-              },
-            )
-          }
-        >
-          <Switch.Content className="flex w-full items-center justify-between gap-4">
-            <Label>{t("oversight.inspector.account.offline")}</Label>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Content>
-        </Switch>
-        <p className="text-xs text-muted">{t("oversight.inspector.account.offlineHint")}</p>
+        <p className="text-sm">
+          {outbox.online
+            ? t("oversight.inspector.account.online")
+            : t("oversight.inspector.account.offlineNow")}
+        </p>
+        <p className="text-sm text-muted">
+          {readAt !== null
+            ? t("oversight.inspector.account.kept", {
+                count: n(packed),
+                time: time(new Date(readAt).toISOString()),
+              })
+            : t("oversight.inspector.device.notYet")}
+        </p>
+        <p className="text-sm text-muted">
+          {t("oversight.inspector.account.waiting", { count: n(outbox.counts.unsent) })}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            isDisabled={!outbox.online || host?.sync.running === true}
+            isPending={host?.sync.running === true}
+            size="sm"
+            variant="secondary"
+            onPress={() => void host?.sync.run()}
+          >
+            {t("oversight.inspector.account.readNow")}
+          </Button>
+        </div>
+        {host?.sync.failed ? (
+          <p className="text-xs text-muted" role="status">
+            {t("oversight.inspector.account.readFailed")}
+          </p>
+        ) : null}
       </section>
 
-      <Button fullWidth variant="secondary" onPress={() => void navigate("/")}>
-        <ArrowRightFromSquare aria-hidden className="size-4 rtl:rotate-180" />
-        {t("oversight.inspector.account.backToOversight")}
-      </Button>
+      <section className="space-y-2 rounded-surface bg-surface p-3.5 shadow-surface">
+        <h2 className="type-section-title">{t("oversight.inspector.lock.action")}</h2>
+        <p className="text-sm text-muted">{t("oversight.inspector.lock.hint")}</p>
+        <Button size="sm" variant="secondary" onPress={() => host?.lock()}>
+          <Lock aria-hidden className="size-4" />
+          {t("oversight.inspector.lock.action")}
+        </Button>
+      </section>
+
+      <div className="space-y-2">
+        <Button fullWidth variant="secondary" onPress={() => void navigate("/")}>
+          <ArrowRightFromSquare aria-hidden className="size-4 rtl:rotate-180" />
+          {t("oversight.inspector.account.backToOversight")}
+        </Button>
+        <Button
+          fullWidth
+          variant="ghost"
+          onPress={() =>
+            guarded.request(signOut, () => void navigate(dataMode === "http" ? "/signed-out" : "/"))
+          }
+        >
+          {t("oversight.shell.signOut")}
+        </Button>
+        {outbox.counts.unsent > 0 ? (
+          <p className="text-xs text-muted">
+            {t("oversight.inspector.account.signOutHeld", { count: outbox.counts.unsent })}
+          </p>
+        ) : null}
+        {guarded.hold}
+      </div>
     </div>
   );
 }
 
 export function InspectorAccountScreen() {
-  const home = useInspectorHome();
+  const home = useInspectorHomeView();
   return <QueryState query={home}>{(data) => <Account home={data} />}</QueryState>;
 }

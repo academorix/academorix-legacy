@@ -12,6 +12,7 @@ import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useGuardedSignOut } from "@/components/inspector-status";
 import { Loading } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { OverlayConfirm } from "@/components/overlay";
@@ -132,6 +133,8 @@ export function DevicesSection({ session }: { session: OversightSession }) {
   const revokeKey = useIntentKey();
   const othersKey = useIntentKey();
   const { signOut } = useSignOut();
+  // A sign-out is held while anything waits on this phone (the inspector's outbox).
+  const guarded = useGuardedSignOut();
   const [confirm, setConfirm] = useState(false);
   const [ending, setEnding] = useState<string | null>(null);
   const now = session.auth.serverNow;
@@ -177,14 +180,15 @@ export function DevicesSection({ session }: { session: OversightSession }) {
               size="sm"
               variant="secondary"
               onPress={() =>
-                void signOut().then(
-                  () => navigate(dataMode === "http" ? "/signed-out" : "/"),
-                  failed,
+                guarded.request(
+                  () => signOut().catch((error: unknown) => (failed(), Promise.reject(error))),
+                  () => void navigate(dataMode === "http" ? "/signed-out" : "/"),
                 )
               }
             >
               {t("oversight.auth.devices.signOut")}
             </Button>
+            {guarded.hold}
           </div>
           <section aria-labelledby="devices-others" className="space-y-2">
             <h3 className="text-sm font-semibold" id="devices-others">

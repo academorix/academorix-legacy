@@ -3,19 +3,13 @@ import {
   type ChecklistAnswer,
   type ChecklistItem,
   type ChecklistSectionKey,
-  type FieldDevice,
-  type FileRef,
   type FindingSeverity,
   type SeverityRule,
   type TextRef,
   type VisitChecklist,
 } from "@academorix/oversight-api";
-import {
-  useAnswerChecklistItem,
-  useCloseVisit,
-  useIntentKey,
-  useRecordFinding,
-} from "@academorix/oversight-api/react";
+import { holdsAPerson } from "@academorix/oversight-api/privacy";
+import { useIntentKey } from "@academorix/oversight-api/react";
 import {
   Camera,
   Check,
@@ -43,10 +37,11 @@ import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { pickedPhoto, useOutbox, useVisitWrites } from "@/lib/inspector-outbox";
 import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
-import { photoNames, photoWrite } from "@/lib/visit-photos";
+import { replyByDay } from "@/lib/visit-overlay";
+import { photoNames } from "@/lib/visit-photos";
 
 /*
  * Inspections in the field (design canvas, boards CcTabletChecklist, CcTabletFindingP1 / P2 and
@@ -137,27 +132,6 @@ export function AnswerChip({ answer }: { answer: ChecklistAnswer | null }) {
   );
 }
 
-/** The strip of a device that is offline: what waits on it. */
-export function OfflineStrip({ device, strip = false }: { device: FieldDevice; strip?: boolean }) {
-  const { t } = useI18n();
-  if (!device.offline) return null;
-  return (
-    <Notice
-      strip={strip}
-      kind="warning"
-      role="status"
-      title={
-        <span className="inline-flex items-center gap-1.5">
-          <CloudSlash aria-hidden className="size-3.5" />
-          {device.pending > 0
-            ? t("oversight.field.offline.pending", { count: device.pending })
-            : t("oversight.field.offline.none")}
-        </span>
-      }
-    />
-  );
-}
-
 /** How long the academy has to reply to a finding of a severity, from the pack's rules. */
 function useRuleLines(rules: readonly SeverityRule[]) {
   const { t } = useI18n();
@@ -194,13 +168,7 @@ function useRuleLines(rules: readonly SeverityRule[]) {
       return "";
     },
     /** The day a reply is due when the finding is recorded on `day`. */
-    replyBy: (severity: FindingSeverity, day: string) => {
-      const r = of(severity);
-      const days = r?.replyDays ?? (r?.replyHours !== undefined ? Math.ceil(r.replyHours / 24) : 0);
-      const d = new Date(`${day}T00:00:00Z`);
-      d.setUTCDate(d.getUTCDate() + days);
-      return d.toISOString().slice(0, 10);
-    },
+    replyBy: (severity: FindingSeverity, day: string) => replyByDay(rules, severity, day),
   };
 }
 
@@ -223,11 +191,12 @@ export function PhotoList({ photos, label }: { photos: readonly string[]; label:
 }
 
 /**
- * Taking a photo (board CcTabletFinding, "Check the photo before you save it" and "Photo deleted").
- * The photo is sent through the one upload control (`FileUpload`, camera first): the server's check
- * (`photo_refused`) deletes a photo a person may be in and the sheet says so in the board's words; the
- * inspector also confirms that no person is in it before choosing one. A kept photo comes back as the
- * clean file (`FileRef`), which the answer or the finding names by its `fileId`.
+ * Taking a photo (board CcTabletFinding, "Check the photo before you save it"). The photo goes through the
+ * one upload control (`FileUpload`, camera first) in its kept form: the file is checked against the
+ * purpose's limits and stays on this device, and goes up (hash, signed ticket, bytes, scan) after the answer
+ * or finding it belongs to, with or without a connection (the outbox, `lib/inspector-outbox.tsx`). The server's
+ * check deletes a photo a person may be in; the Outbox then says so in the board's words ("Photo deleted")
+ * and the item goes without it. The inspector also confirms that no person is in it before choosing one.
  */
 export function PhotoStep({
   purpose = "visit_photo",
@@ -236,46 +205,13 @@ export function PhotoStep({
 }: {
   /** A photo of a visit, or of a quick note. */
   purpose?: "visit_photo" | "quick_note_photo";
-  /** The photo was kept: the clean file. */
-  onSaved: (file: FileRef) => void;
+  /** The photo was kept on this device: the bytes, as chosen. */
+  onSaved: (file: File) => void;
   onBack: () => void;
 }) {
   const { t } = useI18n();
   const [noPerson, setNoPerson] = useState(false);
-  const [file, setFile] = useState<FileRef | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [deleted, setDeleted] = useState(false);
-  // A new control after a refusal: the refused file's row is gone and the picture is chosen again.
-  const [attempt, setAttempt] = useState(0);
-
-  if (deleted)
-    return (
-      <div className="space-y-4">
-        <Notice kind="danger" role="alert" title={t("oversight.field.photo.deleted.title")}>
-          {t("oversight.field.photo.deleted.body")}
-        </Notice>
-        <p className="text-sm">{t("oversight.field.photo.deleted.why")}</p>
-        <p className="text-sm text-muted">{t("oversight.field.photo.deleted.tip")}</p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button size="sm" variant="secondary" onPress={onBack}>
-            {t("oversight.field.photo.back")}
-          </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            onPress={() => {
-              setDeleted(false);
-              setFile(null);
-              setNoPerson(false);
-              setAttempt((v) => v + 1);
-            }}
-          >
-            <Camera aria-hidden className="size-4" />
-            {t("oversight.field.photo.again")}
-          </Button>
-        </div>
-      </div>
-    );
+  const [file, setFile] = useState<File | null>(null);
 
   return (
     <div className="space-y-4">
@@ -301,23 +237,19 @@ export function PhotoStep({
         </Checkbox.Content>
       </Checkbox>
       <FileUpload
-        key={attempt}
+        deferred
         isDisabled={!noPerson}
         label={t("oversight.field.photo.name.label")}
         purpose={purpose}
-        onBusyChange={setBusy}
-        onChange={setFile}
-        onFailed={(reason) => {
-          if (reason === "photo_refused") setDeleted(true);
-        }}
+        onPicked={setFile}
       />
       <p className="text-xs text-muted">{t("oversight.field.photo.rule")}</p>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button isDisabled={busy} size="sm" variant="secondary" onPress={onBack}>
+        <Button size="sm" variant="secondary" onPress={onBack}>
           {t("oversight.field.photo.back")}
         </Button>
         <Button
-          isDisabled={!noPerson || file === null || busy}
+          isDisabled={!noPerson || file === null}
           size="sm"
           variant="primary"
           onPress={() => file && onSaved(file)}
@@ -334,15 +266,18 @@ export function PhotoStep({
  * answered) a note, photos of the place and a finding.
  */
 export function ItemCard({
-  inspectionId,
+  checklist,
   item,
+  pending = false,
   canAnswer,
   compact = false,
   onRecordFinding,
   onAddPhoto,
 }: {
-  inspectionId: string;
+  checklist: VisitChecklist;
   item: ChecklistItem;
+  /** The answer, note or a photo of this item waits on this device. */
+  pending?: boolean;
   /** The caller is the visit's inspector and the visit is under way. */
   canAnswer: boolean;
   /** The phone: short answer words, everything in one column. */
@@ -353,31 +288,33 @@ export function ItemCard({
   const { t } = useI18n();
   const { date, n } = useFmt();
   const words = useFieldWords();
-  const message = useFieldError();
-  const answer = useAnswerChecklistItem();
+  const writes = useVisitWrites();
+  const [saving, setSaving] = useState(false);
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState(item.note ?? "");
   const [notePerson, setNotePerson] = useState(false);
   const name = words.item(item.textKey);
 
+  // An answer is written on this device first and sent in order (the outbox): it shows at once and says
+  // "On this device, not sent yet" until the server has it.
   const send = (next: ChecklistAnswer, withNote?: string) => {
+    if (!writes || saving) return;
     setNotePerson(false);
-    answer.mutate(
-      {
-        inspectionId,
-        itemId: item.id,
+    if (withNote && holdsAPerson(withNote)) {
+      setNotePerson(true);
+      return;
+    }
+    setSaving(true);
+    writes
+      .answer(checklist, item, {
         answer: next,
-        note: withNote ?? item.note,
-        ...photoWrite(item.photoList),
-      },
-      {
-        onSuccess: () => setNoting(false),
-        onError: (error) =>
-          isPersonRefusal(error)
-            ? setNotePerson(true)
-            : notify.error(message(error, t("oversight.field.answer.failed"))),
-      },
-    );
+        ...(withNote !== undefined ? { note: withNote } : {}),
+      })
+      .then(
+        () => setNoting(false),
+        () => notify.error(t("oversight.field.answer.failed")),
+      )
+      .finally(() => setSaving(false));
   };
 
   return (
@@ -419,7 +356,7 @@ export function ItemCard({
               tone="warning"
             />
           ) : null}
-          {item.pending ? (
+          {pending ? (
             <ToneChip
               icon={CloudSlash}
               label={t("oversight.field.answer.pending")}
@@ -434,7 +371,7 @@ export function ItemCard({
         <Segment
           aria-label={t("oversight.field.answer.label", { item: name })}
           className={compact ? "w-full" : undefined}
-          isDisabled={answer.isPending}
+          isDisabled={saving || writes === null}
           selectedKey={item.answer}
           size="sm"
           onSelectionChange={(key) => {
@@ -488,7 +425,7 @@ export function ItemCard({
           />
           <div className="flex flex-wrap justify-end gap-2">
             <Button
-              isDisabled={answer.isPending}
+              isDisabled={saving}
               size="sm"
               variant="secondary"
               onPress={() => {
@@ -499,7 +436,7 @@ export function ItemCard({
               {t("oversight.overlay.cancel")}
             </Button>
             <Button
-              isPending={answer.isPending}
+              isPending={saving}
               size="sm"
               variant="secondary"
               onPress={() => item.answer && send(item.answer, note.trim())}
@@ -540,31 +477,25 @@ export function ItemCard({
 }
 
 /**
- * Keeps a photo on an item: the answer is sent again with the uploaded file added. The item's photos
- * are read one by one (`photoList`): each goes back by its file id, or by its name when it has no file
- * (`photoWrite`), so nothing depends on the order of the list.
+ * Keeps a photo on an item: the answer is written again with the photo beside it, in the outbox. The photo
+ * goes up after the answer's turn comes (hash, ticket, bytes, scan) and the answer then names the clean file;
+ * the item's other photos go back by their file id, or by name when they have no file (`photoWrite`), so
+ * nothing depends on the order of the list.
  */
-export function useAddItemPhoto(inspectionId: string) {
+export function useAddItemPhoto(checklist: VisitChecklist) {
   const { t } = useI18n();
-  const message = useFieldError();
-  const answer = useAnswerChecklistItem();
-  const intent = useIntentKey();
-  return (item: ChecklistItem, file: FileRef, onDone: () => void) => {
-    if (item.answer === null) return onDone();
-    answer.mutate(
-      {
-        inspectionId,
-        itemId: item.id,
-        answer: item.answer,
-        note: item.note,
-        ...photoWrite(item.photoList, [file.fileId]),
-      },
-      {
-        intentKey: intent,
-        onSuccess: onDone,
-        onError: (error) => notify.error(message(error, t("oversight.field.answer.failed"))),
-      },
-    );
+  const writes = useVisitWrites();
+  return (item: ChecklistItem, file: File, onDone: () => void) => {
+    if (item.answer === null || !writes) return onDone();
+    void pickedPhoto(file)
+      .then((photo) => writes.answer(checklist, item, { answer: item.answer!, photos: [photo] }))
+      .then(
+        () => {
+          notify.success(t("oversight.field.photo.queued"));
+          onDone();
+        },
+        () => notify.error(t("oversight.field.answer.failed")),
+      );
   };
 }
 
@@ -592,16 +523,16 @@ export function FindingForm({
   const { t, td } = useI18n();
   const { n, longDate } = useFmt();
   const words = useFieldWords();
-  const message = useFieldError();
-  const record = useRecordFinding();
-  // One key for this finding: a press after a failure nobody saw replays the first, never records twice.
+  const writes = useVisitWrites();
+  const [saving, setSaving] = useState(false);
+  // One key for this finding: a press repeated before the page closes is the same finding, never two.
   const intent = useIntentKey();
   const rules = useRuleLines(checklist.severityRules);
   const items = checklist.sections.flatMap((s) => s.items).filter((i) => !i.findingId);
   const [chosen, setChosen] = useState<string | null>(itemId);
   const [what, setWhat] = useState("");
   const [severity, setSeverity] = useState<FindingSeverity>("major");
-  const [photos, setPhotos] = useState<FileRef[]>([]);
+  const [photos, setPhotos] = useState<File[]>([]);
   const [taking, setTaking] = useState(false);
   const [errors, setErrors] = useState<ReadonlySet<"item" | "what">>(new Set());
   const [whatPerson, setWhatPerson] = useState(false);
@@ -629,27 +560,33 @@ export function FindingForm({
     setErrors(missing);
     setWhatPerson(false);
     if (missing.size || !chosen) return;
-    record.mutate(
-      {
-        inspectionId: checklist.inspection.id,
-        itemId: chosen,
-        severity,
-        what: what.trim(),
-        photoFileIds: photos.map((f) => f.fileId),
-      },
-      {
-        intentKey: intent,
-        onSuccess: () => {
-          notify.success(t("oversight.field.finding.saved"));
+    if (holdsAPerson(what)) {
+      setWhatPerson(true);
+      return;
+    }
+    const target = checklist.sections.flatMap((x) => x.items).find((i) => i.id === chosen);
+    if (!target || !writes || saving) return;
+    setSaving(true);
+    // The finding is written on this device and sent in order, its photos after it (the outbox).
+    void Promise.all(photos.map(pickedPhoto))
+      .then((picked) =>
+        writes.finding(checklist, target, {
+          severity,
+          what: what.trim(),
+          photos: picked,
+          key: intent.key,
+        }),
+      )
+      .then(
+        () => {
+          intent.renew();
+          notify.success(t("oversight.field.finding.queued"));
           onDirty?.(false);
           onDone();
         },
-        onError: (error) =>
-          isPersonRefusal(error)
-            ? setWhatPerson(true)
-            : notify.error(message(error, t("oversight.field.finding.failed"))),
-      },
-    );
+        () => notify.error(t("oversight.field.finding.failed")),
+      )
+      .finally(() => setSaving(false));
   };
 
   const body = (
@@ -752,10 +689,16 @@ export function FindingForm({
 
   const footer = (
     <>
-      <Button isDisabled={record.isPending} size="sm" variant="secondary" onPress={onCancel}>
+      <Button isDisabled={saving} size="sm" variant="secondary" onPress={onCancel}>
         {t("oversight.field.finding.cancel")}
       </Button>
-      <Button isPending={record.isPending} size="sm" variant="primary" onPress={save}>
+      <Button
+        isDisabled={writes === null}
+        isPending={saving}
+        size="sm"
+        variant="primary"
+        onPress={save}
+      >
         {t("oversight.field.finding.save")}
       </Button>
     </>
@@ -783,41 +726,53 @@ export function CloseForm({
   const { t, text } = useI18n();
   const { n, date } = useFmt();
   const words = useFieldWords();
-  const message = useFieldError();
-  const close = useCloseVisit();
+  const writes = useVisitWrites();
+  const outbox = useOutbox();
+  const [saving, setSaving] = useState(false);
+  // One key for this sign-off: a press repeated before the page closes is the same sign-off, never two.
+  const intent = useIntentKey();
   const [signature, setSignature] = useState<"signed" | "declined">("signed");
   const [note, setNote] = useState("");
   const [notePerson, setNotePerson] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const all = checklist.sections.flatMap((s) => s.items);
   const counts = (a: ChecklistAnswer) => all.filter((i) => i.answer === a).length;
-  const offline = checklist.device.offline;
+  const offline = outbox.ready && !outbox.online;
   const academy = text(checklist.inspection.academy.name);
 
   const send = () => {
     setNotePerson(false);
-    close.mutate(
-      {
-        inspectionId: checklist.inspection.id,
+    setRefusal(null);
+    // What the server would refuse is told here at once: every item has an answer before a visit is closed.
+    if (all.some((i) => i.answer === null)) {
+      setRefusal(t("oversight.field.close.error.items_unanswered"));
+      return;
+    }
+    if (note.trim() && holdsAPerson(note)) {
+      setNotePerson(true);
+      return;
+    }
+    if (!writes || saving) return;
+    setSaving(true);
+    // The sign-off is written on this device and sent in order, after everything it closes (the outbox).
+    writes
+      .close(checklist, {
         signature,
-        representativeNote: note.trim() || undefined,
-      },
-      {
-        onSuccess: () => {
+        ...(note.trim() ? { representativeNote: note.trim() } : {}),
+        key: intent.key,
+      })
+      .then(
+        () => {
+          intent.renew();
           notify.success(
-            offline ? t("oversight.field.close.savedOffline") : t("oversight.field.close.sent"),
+            offline ? t("oversight.field.close.savedOffline") : t("oversight.field.close.queued"),
           );
           onDirty?.(false);
           onDone();
         },
-        onError: (error) => {
-          if (isPersonRefusal(error)) setNotePerson(true);
-          else if (isApiError(error, "failed_precondition") && error.reason === "items_unanswered")
-            setRefusal(t("oversight.field.close.error.items_unanswered"));
-          else setRefusal(message(error, t("oversight.field.close.failed")));
-        },
-      },
-    );
+        () => setRefusal(t("oversight.field.close.failed")),
+      )
+      .finally(() => setSaving(false));
   };
 
   const body = (
@@ -950,10 +905,16 @@ export function CloseForm({
 
   const footer = (
     <>
-      <Button isDisabled={close.isPending} size="sm" variant="secondary" onPress={onCancel}>
+      <Button isDisabled={saving} size="sm" variant="secondary" onPress={onCancel}>
         {t("oversight.field.close.cancel")}
       </Button>
-      <Button isPending={close.isPending} size="sm" variant="primary" onPress={send}>
+      <Button
+        isDisabled={writes === null}
+        isPending={saving}
+        size="sm"
+        variant="primary"
+        onPress={send}
+      >
         {offline ? t("oversight.field.close.sendOffline") : t("oversight.field.close.send")}
       </Button>
     </>
@@ -962,7 +923,14 @@ export function CloseForm({
 }
 
 /** A closed visit's report: when, the counts, the findings and the signature. */
-export function ClosedReport({ checklist }: { checklist: VisitChecklist }) {
+export function ClosedReport({
+  checklist,
+  pending = false,
+}: {
+  checklist: VisitChecklist;
+  /** The sign-off is on this device and has not been sent yet. */
+  pending?: boolean;
+}) {
   const { t } = useI18n();
   const { n, date } = useFmt();
   const words = useFieldWords();
@@ -971,11 +939,11 @@ export function ClosedReport({ checklist }: { checklist: VisitChecklist }) {
   return (
     <div className="space-y-4">
       <Notice
-        kind={report.pending ? "warning" : "success"}
+        kind={pending ? "warning" : "success"}
         role="status"
         title={t("oversight.field.closed.title", { time: report.closedAt })}
       >
-        {report.pending ? t("oversight.field.closed.pending") : null}
+        {pending ? t("oversight.field.closed.pending") : null}
       </Notice>
       <KpiTiles
         className="grid-cols-2 @min-[560px]:grid-cols-4"

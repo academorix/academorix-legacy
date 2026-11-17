@@ -45,6 +45,16 @@ const subscribe = (l: () => void) => {
 /** Opens the step-up sheet (an inline "Confirm now" button does too). */
 export const openStepUp = (why: StepUpWhy = "second_factor") => set(why);
 
+/**
+ * Told when a step-up was completed (the second factor was right): the inspector's lock lifts on it.
+ * The listener lives as long as the caller keeps it; the returned function removes it.
+ */
+const doneListeners = new Set<() => void>();
+export const onStepUpDone = (listener: () => void) => {
+  doneListeners.add(listener);
+  return () => void doneListeners.delete(listener);
+};
+
 type Outcome =
   | { kind: "wrong"; left: number }
   | { kind: "locked"; until: string }
@@ -79,6 +89,7 @@ function StepUpSheet({ why, onClose }: { why: StepUpWhy; onClose: () => void }) 
               Math.round((session?.auth.lifetimes.stepUpSeconds ?? 600) / 60),
             );
             notify.success(t("oversight.auth.stepUp.done", { minutes }));
+            for (const listener of doneListeners) listener();
             // Everything the refusal left empty is asked again.
             void refreshOversight(qc, "all");
             window.setTimeout(onClose, 450);

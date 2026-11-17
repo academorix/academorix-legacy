@@ -2,8 +2,10 @@ import { publicIdPk, publicIdRef, scopedColumns, scopedFilters } from "@academor
 import type {
   FacilityPricing,
   FacilityQuote,
+  HireQuoteLine,
   HireSeriesRule,
   PublicBookingRules,
+  QuoteTotals,
   WeeklyHours,
 } from "@academorix/domain";
 import type { VenueModel } from "@academorix/venue";
@@ -202,6 +204,50 @@ export const HireExtraRow = defineEntity({
   },
 });
 
+/** A line of a stored quote: the pure line plus a free name for every kind but a hire (never a hirer's detail). */
+export type HireQuoteLineRecord = HireQuoteLine & { name?: string };
+
+/**
+ * Venue income, slice 3 (wave 6; flag `facilities.hireIncome`): one quote (a hire, a sponsorship, a group deal or another
+ * one-off), numbered QT-<year>-NNNN per academy and year (`hire_quote_counters`, written with SQL in the insert's
+ * transaction, so it has no entity). Integer minor units. The hirer's name, organisation, email and phone are personal data.
+ */
+export const HireQuoteRow = defineEntity({
+  name: "HireQuoteRow",
+  tableName: "hire_quotes",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("hireQuote"),
+    ...scopedColumns(),
+    number: p.text(),
+    year: p.integer(),
+    kind: p.text(),
+    status: p.text(),
+    spaceId: publicIdRef("resource").nullable(),
+    startsAt: ts().nullable(),
+    endsAt: ts().nullable(),
+    lines: p.json<HireQuoteLineRecord[]>(),
+    vatMode: p.text(),
+    vatRateBps: p.integer(),
+    depositMinor: p.integer(),
+    payToConfirmBps: p.integer(),
+    totals: p.json<QuoteTotals>(),
+    currency: p.text(),
+    validUntil: ts(),
+    hirerName: p.text(),
+    hirerOrganisation: p.text().nullable(),
+    hirerEmail: p.text(),
+    hirerPhone: p.text().nullable(),
+    minorsTakePart: p.boolean(),
+    replacedBy: publicIdRef("hireQuote").nullable(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    updatedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
 export const ENTITIES = [
@@ -213,6 +259,7 @@ export const ENTITIES = [
   VenueVersionRow,
   HireTermsRow,
   HireExtraRow,
+  HireQuoteRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -222,3 +269,4 @@ export type VenueModelRecord = InferEntity<typeof VenueModelRow>;
 export type VenueVersion = InferEntity<typeof VenueVersionRow>;
 export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
 export type HireExtraRecord = InferEntity<typeof HireExtraRow>;
+export type HireQuoteRecord = InferEntity<typeof HireQuoteRow>;

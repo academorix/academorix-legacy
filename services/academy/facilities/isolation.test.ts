@@ -11,6 +11,7 @@ import {
   BlockRow,
   BookingRow,
   HireExtraRow,
+  HireQuoteRow,
   HireTermsRow,
   ProfileRow,
   VenueModelRow,
@@ -424,5 +425,71 @@ describe("facilities isolation", () => {
     expect(
       (await facilities.hireExtras({ authData: A.owner })).extras.find((e) => e.id === extra.id),
     ).toMatchObject({ name: "Goals", active: true, version: 1 });
+  });
+
+  it("hire quotes (wave 6, flag on for both): B can never list, read, change, replace or count A's quotes", async () => {
+    const operator: AuthData = {
+      ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+      secondFactor: "totp",
+    };
+    for (const w of [A, B])
+      await config.setFlagOverride(
+        {
+          idempotencyKey: idem(),
+          layer: "tenant",
+          tenantId: w.tenantId,
+          key: "facilities.hireIncome",
+          value: true,
+          reason: "test",
+        },
+        { authData: operator },
+      );
+    const body = {
+      kind: "sponsorship",
+      lines: [{ name: "Banner", quantity: 1, unitMinor: 100_000 }],
+      vatRateBps: 500,
+      validUntil: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      minorsTakePart: false,
+      hirerName: "Invented Sponsor",
+      hirerEmail: "invented.sponsor@example.test",
+    };
+    const quote = await facilities.createHireQuote(
+      { idempotencyKey: idem(), ...body },
+      { authData: A.owner },
+    );
+    const sent = await facilities.setHireQuoteStatus(
+      { idempotencyKey: idem(), quoteId: quote.id, version: quote.version, to: "sent" },
+      { authData: A.owner },
+    );
+    expect((await facilities.hireQuotes({}, { authData: B.owner })).quotes).toEqual([]);
+    for (const call of [
+      () => facilities.hireQuote({ quoteId: quote.id }, { authData: B.owner }),
+      () =>
+        facilities.setHireQuoteStatus(
+          { idempotencyKey: idem(), quoteId: quote.id, version: sent.version, to: "declined" },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.replaceHireQuote(
+          { idempotencyKey: idem(), quoteId: quote.id, version: sent.version, ...body },
+          { authData: B.owner },
+        ),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "not_found" });
+    const orm = await getOrm();
+    const count = (w: OpsWorld) => withTenant(orm, w.owner, (em) => em.count(HireQuoteRow, {}));
+    expect(await count(A)).toBe(1);
+    expect(await count(B)).toBe(0);
+    expect(await facilities.hireQuote({ quoteId: quote.id }, { authData: A.owner })).toMatchObject({
+      status: "sent",
+      version: sent.version,
+      replacedBy: null,
+    });
+    // B's own series starts at 1, not after A's
+    const mine = await facilities.createHireQuote(
+      { idempotencyKey: idem(), ...body },
+      { authData: B.owner },
+    );
+    expect(mine.number).toBe(quote.number);
   });
 });

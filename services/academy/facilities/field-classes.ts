@@ -4,7 +4,9 @@ import { defineFieldClasses } from "@academorix/audit";
  * The data class of every field of facilities' entities (platform foundations F7, wave 1: data
  * and a report; nothing reads it at run time). Read by `tools/scripts/field-classes.mjs` into
  * `docs/privacy/field-classes.json`. Keys: the `name` of the entity in `entities.ts`, then the
- * property name. Customer name, email and phone of a hire are the personal data here.
+ * property name. Customer name, email and phone of a hire are the personal data here. A venue's shape
+ * holds places only, never a person (ADR 0058, D7), so its model is internal; the free-text note on
+ * a published version is personal as the stricter choice.
  */
 export const FIELD_CLASSES = defineFieldClasses({
   ProfileRow: {
@@ -90,5 +92,28 @@ export const FIELD_CLASSES = defineFieldClasses({
     cancelledAt: "internal",
     cancelReason: "internal",
     version: "internal",
+  },
+  VenueModelRow: {
+    venueId: "internal",
+    tenantId: "internal",
+    scopeId: "internal",
+    scopePath: "internal",
+    draft: "internal",
+    draftVersion: "internal",
+    publishedVersion: "internal",
+    updatedBy: "internal",
+    updatedAt: "internal",
+  },
+  VenueVersionRow: {
+    venueId: "internal",
+    version: "internal",
+    tenantId: "internal",
+    scopeId: "internal",
+    scopePath: "internal",
+    model: "internal",
+    note: "personal",
+    restoredFrom: "internal",
+    publishedBy: "internal",
+    publishedAt: "internal",
   },
 });

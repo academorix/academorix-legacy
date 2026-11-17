@@ -10,18 +10,18 @@
  ],
  "summary": {
   "services": 40,
-  "servicesWithClasses": 36,
+  "servicesWithClasses": 40,
   "entities": 360,
   "fields": 4137,
-  "classed": 3840,
-  "missing": 19,
+  "classed": 4137,
+  "missing": 0,
   "unknown": 0,
   "byClass": {
-   "public": 57,
-   "internal": 3348,
-   "personal": 328,
-   "special": 81,
-   "secret": 26
+   "public": 59,
+   "internal": 3589,
+   "personal": 375,
+   "special": 82,
+   "secret": 32
   }
  },
  "services": {
@@ -539,44 +539,226 @@
     },
     "VenueModelRow": {
      "table": "venue_models",
-     "fields": {},
-     "missing": [
-      "draft",
-      "draftVersion",
-      "publishedVersion",
-      "scopeId",
-      "scopePath",
-      "tenantId",
-      "updatedAt",
-      "updatedBy",
-      "venueId"
-     ],
+     "fields": {
+      "draft": "internal",
+      "draftVersion": "internal",
+      "publishedVersion": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "venueId": "internal"
+     },
+     "missing": [],
      "unknown": []
     },
     "VenueVersionRow": {
      "table": "venue_versions",
-     "fields": {},
-     "missing": [
-      "model",
-      "note",
-      "publishedAt",
-      "publishedBy",
-      "restoredFrom",
-      "scopeId",
-      "scopePath",
-      "tenantId",
-      "venueId",
-      "version"
-     ],
+     "fields": {
+      "model": "internal",
+      "note": "personal",
+      "publishedAt": "internal",
+      "publishedBy": "internal",
+      "restoredFrom": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
      "unknown": []
     }
    },
    "unknownEntities": []
   },
   "academy/front-desk": {
-   "file": null,
-   "entities": 9,
-   "fields": 118
+   "file": "services/academy/front-desk/field-classes.ts",
+   "entities": {
+    "ApprovalRow": {
+     "table": "approvals",
+     "fields": {
+      "amount": "internal",
+      "athlete": "personal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "href": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "note": "personal",
+      "origin": "internal",
+      "payload": "personal",
+      "priority": "internal",
+      "requestedAt": "internal",
+      "requestedBy": "internal",
+      "requestedByName": "personal",
+      "scopePath": "internal",
+      "sourceId": "internal",
+      "status": "internal",
+      "summary": "personal",
+      "tenantId": "internal",
+      "title": "personal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ArrivalRow": {
+     "table": "desk_arrivals",
+     "fields": {
+      "athleteId": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "recordedAt": "internal",
+      "recordedBy": "internal",
+      "recordedByName": "personal",
+      "scopePath": "internal",
+      "source": "internal",
+      "stage": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CashierSessionRow": {
+     "table": "cashier_sessions",
+     "fields": {
+      "cashierName": "personal",
+      "cashierUserId": "internal",
+      "closedAt": "internal",
+      "countedMinor": "internal",
+      "currency": "internal",
+      "expectedMinor": "internal",
+      "floatMinor": "internal",
+      "id": "internal",
+      "openedAt": "internal",
+      "reviewNote": "personal",
+      "reviewedAt": "internal",
+      "reviewedBy": "internal",
+      "reviewedByName": "personal",
+      "status": "internal",
+      "tenantId": "internal",
+      "varianceMinor": "internal",
+      "varianceReason": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "InvoiceRefRow": {
+     "table": "desk_invoices",
+     "fields": {
+      "amountDueMinor": "internal",
+      "currency": "internal",
+      "dueOn": "internal",
+      "invoiceId": "internal",
+      "open": "internal",
+      "payerUserId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PassRow": {
+     "table": "day_passes",
+     "fields": {
+      "holderName": "personal",
+      "id": "internal",
+      "orderId": "internal",
+      "orderNumber": "internal",
+      "soldAt": "internal",
+      "soldBy": "internal",
+      "soldByName": "personal",
+      "status": "internal",
+      "tenantId": "internal",
+      "usedAt": "internal",
+      "validOn": "internal",
+      "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SettingsRow": {
+     "table": "desk_settings",
+     "fields": {
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "walkInPayerUserId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TillMovementRow": {
+     "table": "till_movements",
+     "fields": {
+      "amountMinor": "internal",
+      "at": "internal",
+      "byName": "personal",
+      "byUserId": "internal",
+      "currency": "internal",
+      "id": "internal",
+      "invoiceNumber": "internal",
+      "kind": "internal",
+      "method": "internal",
+      "note": "personal",
+      "orderId": "internal",
+      "orderNumber": "internal",
+      "payerName": "personal",
+      "receiptNumber": "internal",
+      "receiptSeq": "internal",
+      "reference": "internal",
+      "sessionId": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VenueRow": {
+     "table": "day_pass_venues",
+     "fields": {
+      "active": "internal",
+      "branchName": "internal",
+      "branchPath": "internal",
+      "branchScopeId": "internal",
+      "createdAt": "internal",
+      "currency": "internal",
+      "dailyCapacity": "internal",
+      "id": "internal",
+      "minUnaccompaniedAge": "internal",
+      "name": "internal",
+      "priceMinor": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VisitorRow": {
+     "table": "visitors",
+     "fields": {
+      "area": "internal",
+      "badge": "internal",
+      "checkedInBy": "internal",
+      "checkedInByName": "personal",
+      "company": "personal",
+      "escortName": "personal",
+      "escortUserId": "internal",
+      "hostName": "personal",
+      "hostUserId": "internal",
+      "id": "internal",
+      "inAt": "internal",
+      "name": "personal",
+      "nearMinors": "internal",
+      "outAt": "internal",
+      "purpose": "internal",
+      "redactedAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "academy/people": {
    "file": "services/academy/people/field-classes.ts",
@@ -1461,9 +1643,110 @@
    "unknownEntities": []
   },
   "care/documents": {
-   "file": null,
-   "entities": 5,
-   "fields": 65
+   "file": "services/care/documents/field-classes.ts",
+   "entities": {
+    "DocRow": {
+     "table": "doc_records",
+     "fields": {
+      "athleteId": "internal",
+      "athleteName": "personal",
+      "expiresOn": "personal",
+      "fileId": "internal",
+      "id": "internal",
+      "issuedOn": "personal",
+      "label": "personal",
+      "numberMasked": "personal",
+      "rejection": "personal",
+      "remindersSent": "internal",
+      "replacedById": "internal",
+      "scopePath": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "type": "personal",
+      "updatedAt": "internal",
+      "uploadedAt": "internal",
+      "uploadedBy": "internal",
+      "uploadedByName": "personal",
+      "verifiedAt": "internal",
+      "verifiedBy": "internal",
+      "verifiedByName": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RequestRow": {
+     "table": "signature_requests",
+     "fields": {
+      "athleteId": "internal",
+      "athleteName": "personal",
+      "declineReason": "special",
+      "dueOn": "internal",
+      "id": "internal",
+      "requestedAt": "internal",
+      "requestedBy": "internal",
+      "requestedByName": "personal",
+      "signerUserIds": "internal",
+      "status": "internal",
+      "templateId": "internal",
+      "templateVersion": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "validUntil": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SignatureRow": {
+     "table": "signatures",
+     "fields": {
+      "deviceHash": "internal",
+      "documentHash": "internal",
+      "drawnSvgPath": "personal",
+      "fileId": "internal",
+      "requestId": "internal",
+      "signKey": "secret",
+      "signedAt": "internal",
+      "signerName": "personal",
+      "signerUserId": "internal",
+      "tenantId": "internal",
+      "typedName": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TemplateRow": {
+     "table": "templates",
+     "fields": {
+      "currentVersion": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "updatedByName": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VersionRow": {
+     "table": "template_versions",
+     "fields": {
+      "body": "public",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "requiredForRegistration": "internal",
+      "templateId": "internal",
+      "tenantId": "internal",
+      "title": "public",
+      "validForMonths": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "care/medical": {
    "file": "services/care/medical/field-classes.ts",
@@ -3129,9 +3412,113 @@
    "unknownEntities": []
   },
   "coaching/wearables": {
-   "file": null,
-   "entities": 5,
-   "fields": 68
+   "file": "services/coaching/wearables/field-classes.ts",
+   "entities": {
+    "ConnectionRow": {
+     "table": "connections",
+     "fields": {
+      "athleteId": "internal",
+      "connectedAt": "internal",
+      "connectedBy": "internal",
+      "consentId": "internal",
+      "createdAt": "internal",
+      "externalUserId": "internal",
+      "id": "internal",
+      "lastSyncAt": "internal",
+      "provider": "internal",
+      "scope": "internal",
+      "status": "internal",
+      "statusReason": "internal",
+      "tenantId": "internal",
+      "tokenBlob": "secret",
+      "tokenExpiresAt": "internal",
+      "tokenKeyId": "secret",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ConsentRow": {
+     "table": "data_consents",
+     "fields": {
+      "athleteId": "internal",
+      "grantedAt": "personal",
+      "grantedBy": "internal",
+      "id": "internal",
+      "provider": "personal",
+      "revokedAt": "personal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "EptsRow": {
+     "table": "epts_requests",
+     "fields": {
+      "attempts": "internal",
+      "costRecordedAt": "internal",
+      "createdAt": "internal",
+      "currency": "internal",
+      "error": "internal",
+      "id": "internal",
+      "nextAttemptAt": "internal",
+      "priceMinor": "internal",
+      "quoteExpiresAt": "internal",
+      "requestedBy": "internal",
+      "requestedByName": "personal",
+      "retryAfterS": "internal",
+      "status": "internal",
+      "summary": "personal",
+      "tenantId": "internal",
+      "tier": "internal",
+      "tokenHash": "secret",
+      "updatedAt": "internal",
+      "wearableSessionId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PlacementRow": {
+     "table": "athlete_placements",
+     "fields": {
+      "active": "internal",
+      "athleteId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "sportKey": "internal",
+      "teamId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SessionRow": {
+     "table": "wearable_sessions",
+     "fields": {
+      "activity": "personal",
+      "athleteId": "internal",
+      "connectionId": "internal",
+      "endsAt": "internal",
+      "externalId": "internal",
+      "id": "internal",
+      "importedAt": "internal",
+      "match": "personal",
+      "matchEventId": "internal",
+      "matchTeamId": "internal",
+      "metrics": "personal",
+      "position": "personal",
+      "provider": "internal",
+      "startsAt": "internal",
+      "tenantId": "internal",
+      "title": "personal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "comms/community": {
    "file": "services/comms/community/field-classes.ts",
@@ -6333,9 +6720,51 @@
    "unknownEntities": []
   },
   "platform/webhooks": {
-   "file": null,
-   "entities": 2,
-   "fields": 27
+   "file": "services/platform/webhooks/field-classes.ts",
+   "entities": {
+    "WebhookDeliveryRow": {
+     "table": "webhook_deliveries",
+     "fields": {
+      "attempts": "internal",
+      "createdAt": "internal",
+      "durationMs": "internal",
+      "endpointId": "internal",
+      "eventKey": "internal",
+      "eventType": "internal",
+      "id": "internal",
+      "lastAttemptAt": "internal",
+      "lastError": "internal",
+      "lastStatusCode": "internal",
+      "messageId": "internal",
+      "payload": "internal",
+      "replayOf": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "WebhookEndpointRow": {
+     "table": "webhook_endpoints",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "description": "internal",
+      "events": "internal",
+      "id": "internal",
+      "secretBlob": "secret",
+      "secretKeyId": "secret",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "url": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/website": {
    "file": "services/platform/website/field-classes.ts",

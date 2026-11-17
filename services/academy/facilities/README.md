@@ -46,7 +46,8 @@ or block change is published so scheduling sees it in return.
 Audit: `venue.draft_saved`, `venue.published`, `venue.restored` (versions and counts only). Autosave runs about every
 1.5 s, so a `venue.draft_saved` record is written at most once per person and venue per 10 minutes (and at once for a
 new row, another person's save, or any save inside a support session); publish and restore always record. Inside an
-Impersonation Session the actor is the operator and the record's reason names the support session and grant ids.
+Impersonation Session the actor is the operator and the record's reason names the support session and grant ids; the
+rows' `updated_by` / `published_by` name the operator too, so the history and the audit agree.
 
 Write rules (`venues.ts`):
 
@@ -57,6 +58,11 @@ Write rules (`venues.ts`):
   without it, restore is refused unless the draft equals the live published model.
 - **Publish re-checks links.** `checkVenue` runs with the venue's current schedule spaces; a shape linked to a space
   that is archived or moved out blocks the publish ("not placed yet" never does).
+- **Audit after commit (known, accepted).** A write's audit record is published after the database commit. If that
+  publish fails, the person's retry (same key) runs the write again: a publish then makes a second version with the same
+  content. History is append-only and nothing is lost; the duplicate is harmless and visible in the version list.
+- **The version list** reads up to 100 full models to count each one's spaces (manage-only, history of one venue): a
+  column with the count would need a migration; left until a venue has a long history.
 - **Version note** (publish): trimmed, 160 characters, refused when it holds an email address or a phone number.
 
 Live state (`venue-live.ts`, `venue-live-state.ts`, pure): `venueLive` (`GET /facilities/venues/:venueId/live`,

@@ -501,3 +501,127 @@ test("renderers accept an empty matrix", () => {
   assert.match(renderText(m), /matrix: empty \(any=false\)/);
   assert.match(renderMarkdown(m), /The matrix is empty/);
 });
+
+// ---------------------------------------------------------------------------------------------
+// reached: the change reached at least one unit of the workflow, with or without an environment for the ref
+
+const pushOn = (dir, ref, workflow = "frontends.yml") =>
+  json(run(dir, "--workflow", workflow, "--event", "push", "--ref", ref, ...diff));
+
+test("reached is true when a unit is reached and has an environment (any is true too)", () => {
+  const m = pushOn(repo({ change: { "apps/a/x.ts": "1" } }), "main");
+  assert.equal(m.reached, "true");
+  assert.equal(m.any, "true");
+});
+
+test("reached is false when the change reaches no unit of the workflow (empty skipped)", () => {
+  const m = pushOn(repo({ change: { "README.md": "1" } }), "main");
+  assert.equal(m.reached, "false");
+  assert.equal(m.any, "false");
+  assert.deepEqual(m.skipped, []);
+});
+
+test("reached is true on a push to an integrate/** branch with no environment, where any is false", () => {
+  const m = pushOn(repo({ change: { "apps/a/x.ts": "1" } }), "integrate/other");
+  assert.equal(m.any, "false");
+  assert.equal(m.env, null);
+  assert.notDeepEqual(m.skipped, []);
+  assert.equal(m.reached, "true");
+});
+
+test("reached is false on a push to a branch with no environment when nothing is reached", () => {
+  const m = pushOn(repo({ change: { "README.md": "1" } }), "integrate/other");
+  assert.equal(m.reached, "false");
+});
+
+test("reached is true when the only reached unit is left out for lack of the environment", () => {
+  const m = pushOn(repo({ change: { "apps/c/x.ts": "1" } }), "integrate/launch");
+  assert.equal(m.any, "false");
+  assert.deepEqual(m.skipped, [{ unit: "c", why: "no dev environment" }]);
+  assert.equal(m.reached, "true");
+});
+
+test("reached equals any == true or skipped != [] across the cases above", () => {
+  const cases = [
+    [{ "apps/a/x.ts": "1" }, "main"],
+    [{ "README.md": "1" }, "main"],
+    [{ "apps/a/x.ts": "1" }, "feat/x"],
+    [{ "apps/c/x.ts": "1" }, "integrate/launch"],
+  ];
+  for (const [change, ref] of cases) {
+    const m = pushOn(repo({ change }), ref);
+    assert.equal(m.reached, m.any === "true" || m.skipped.length > 0 ? "true" : "false", ref);
+  }
+});
+
+test("a manual run is always reached, with target all or one target word", () => {
+  const dir = repo();
+  assert.equal(json(dispatch(dir, "--env", "staging")).reached, "true");
+  assert.equal(json(dispatch(dir, "--env", "dev", "--target", "b")).reached, "true");
+});
+
+test("a pull_request that reaches a unit of previews.yml has reached true; one that reaches none, false", () => {
+  const hit = json(
+    run(
+      repo({ change: { "apps/a/x.ts": "1" } }),
+      "--workflow",
+      "previews.yml",
+      "--event",
+      "pull_request",
+      ...diff,
+    ),
+  );
+  assert.equal(hit.reached, "true");
+  const miss = json(
+    run(
+      repo({ change: { "README.md": "1" } }),
+      "--workflow",
+      "previews.yml",
+      "--event",
+      "pull_request",
+      ...diff,
+    ),
+  );
+  assert.equal(miss.reached, "false");
+});
+
+test("computeMatrix returns reached, and the renderers print it", () => {
+  const args = { units: [unit("a")], project: { doc: { version: 2 } }, workflow: "frontends.yml" };
+  const yes = computeMatrix({ ...args, event: "push", ref: "main", changed: ["apps/a/x.ts"] });
+  const no = computeMatrix({ ...args, event: "push", ref: "main", changed: ["README.md"] });
+  assert.equal(yes.reached, "true");
+  assert.equal(no.reached, "false");
+  assert.match(renderMarkdown(yes), /Reached: true\./);
+  assert.match(renderMarkdown(no), /Reached: false\./);
+  assert.match(renderText(yes), /^reached: true$/m);
+  assert.match(renderText(no), /^reached: false$/m);
+});
+
+test("--github-output writes reached next to any, and keeps every earlier key", () => {
+  const dir = repo({ change: { "apps/a/x.ts": "1" } });
+  const file = join(dir, "gh-output-reached.txt");
+  const r = spawnSync(
+    process.execPath,
+    [
+      script,
+      "--root",
+      dir,
+      "--workflow",
+      "frontends.yml",
+      "--event",
+      "push",
+      "--ref",
+      "integrate/other",
+      ...diff,
+      "--github-output",
+    ],
+    { encoding: "utf8", env: { ...process.env, GITHUB_OUTPUT: file } },
+  );
+  assert.equal(r.status, 0, r.stderr);
+  const text = readFileSync(file, "utf8");
+  const value = (name) => new RegExp(`${name}<<(EOF_\\w+)\\n([^\\n]*)\\n\\1\\n`).exec(text)?.[2];
+  assert.equal(value("any"), "false");
+  assert.equal(value("reached"), "true");
+  for (const key of ["matrix", "targets", "units", "count", "summary", "reason", "skipped"])
+    assert.notEqual(value(key), undefined, key);
+});

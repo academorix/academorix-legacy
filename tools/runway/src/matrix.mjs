@@ -26,7 +26,12 @@
 //
 // Output (--format json, stable, version 1; the --github-output keys are the same names, each value one line):
 //   { version, workflow, event, env, matrix: { include: [{ unit, target, env, driver, order }] },
-//     targets: [words], units: [keys], any: "true"|"false", count, summary, reason, skipped: [{ unit, why }] }
+//     targets: [words], units: [keys], any: "true"|"false", reached: "true"|"false", count, summary, reason,
+//     skipped: [{ unit, why }] }
+//   reached is "true" when the change (or a manual run) reached at least one unit of the workflow, whether or not
+//   that unit has an environment for this ref: `any` is false for a push to an integrate/** branch other than
+//   integrate/launch (every reached unit is in `skipped`) while `reached` stays true, so a workflow that must still
+//   TEST on such a push reads `reached`, not `any`. Equal to `any == "true" or skipped != []`.
 //   env is the environment word the deploy script takes (staging, dev, preview, production), never staging-aws;
 //   driver is the root file's `drivers` entry for the unit's kind (null when it has none); order may be null.
 // Exit codes: 0 for every result, even an empty matrix (any=false); 2 for a usage error; 1 for any internal error
@@ -81,7 +86,7 @@ const byOrderThenKey = (a, b) =>
  * @param {string} [p.env] explicit environment (required for workflow_dispatch)
  * @param {string} [p.target] workflow_dispatch only: "all" (default) or a target word
  * @param {string[]|null} [p.changed] changed paths (null = the diff could not be read); push and pull_request only
- * @returns {{ version, workflow, event, env, matrix, targets, units, any, count, summary, reason, skipped }}
+ * @returns {{ version, workflow, event, env, matrix, targets, units, any, reached, count, summary, reason, skipped }}
  */
 export function computeMatrix({
   units = [],
@@ -195,6 +200,8 @@ export function computeMatrix({
     targets: rows.map((r) => r.target).filter(Boolean),
     units: rows.map((r) => r.unit),
     any: rows.length > 0 ? "true" : "false",
+    // Every unit the plan reached is either a row or in `skipped`; a target-narrowed manual run has its row.
+    reached: rows.length > 0 || skipped.length > 0 ? "true" : "false",
     count: rows.length,
     summary: rows.length ? rows.map((r) => `${r.unit} (${r.env})`).join(", ") : "none",
     reason: oneLine(reason),
@@ -212,6 +219,7 @@ export function renderText(m) {
     `runway matrix (report only, nothing is deployed): ${m.workflow}, event ${m.event}${m.env ? `, environment ${m.env}` : ""}`,
     `reason: ${m.reason}`,
   ];
+  lines.push(`reached: ${m.reached}`);
   if (m.count === 0) lines.push("matrix: empty (any=false)");
   else {
     const rows = [["unit", "target", "env", "driver", "order"]];
@@ -236,7 +244,7 @@ export function renderMarkdown(m) {
   const lines = [
     "## Deploy matrix",
     "",
-    `Report only, nothing is deployed here. \`${m.workflow}\`, event ${m.event}${m.env ? `, environment ${m.env}` : ""}. ${cell(m.reason)}.`,
+    `Report only, nothing is deployed here. \`${m.workflow}\`, event ${m.event}${m.env ? `, environment ${m.env}` : ""}. ${cell(m.reason)}. Reached: ${m.reached}.`,
     "",
   ];
   if (m.count === 0) lines.push("The matrix is empty: nothing to deploy.");
@@ -260,6 +268,7 @@ export const githubOutputs = (m) => ({
   targets: JSON.stringify(m.targets),
   units: JSON.stringify(m.units),
   any: m.any,
+  reached: m.reached,
   count: m.count,
   summary: m.summary,
   reason: m.reason,

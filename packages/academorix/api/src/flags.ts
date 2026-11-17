@@ -1073,7 +1073,7 @@ export const CAPABILITY_FLAGS = {
   /**
    * Where a match video's bytes are stored (`services/platform/files/video-storage.ts`): "fake"
    * (the local fake: parts in the private `care-files` bucket) or "s3" (the video bucket in
-   * me-central-1, 3 GB browser uploads in parts). "fake" in every environment. "s3" alone does
+   * me-central-1, browser uploads in parts; the cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for). "fake" in every environment. "s3" alone does
    * nothing: it still refuses until `video.privacy.assessmentSigned` is on and the environment has
    * its bucket and keys (docs/runbooks/video-storage.md). Global.
    */

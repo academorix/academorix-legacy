@@ -168,6 +168,33 @@ const sizeWords = (bytes: number) =>
         maximumFractionDigits: 0,
       });
 
+/*
+ * The idempotency key of an upload stays in this browser per match and file (name, size, date), so
+ * reloading the page and choosing the same file again resumes it: the server replays the request
+ * and signs links for the missing parts only. Wrapped in try/catch: storage can be blocked.
+ */
+const uploadKeyName = (matchId: string, f: File) =>
+  `academorix:video-upload:${matchId}:${f.name}:${f.size}:${f.lastModified}`;
+function savedUploadKey(matchId: string, f: File): string {
+  const name = uploadKeyName(matchId, f);
+  try {
+    const saved = globalThis.localStorage?.getItem(name);
+    if (saved) return saved;
+    const fresh = newIdempotencyKey();
+    globalThis.localStorage?.setItem(name, fresh);
+    return fresh;
+  } catch {
+    return newIdempotencyKey();
+  }
+}
+function forgetUploadKey(matchId: string, f: File): void {
+  try {
+    globalThis.localStorage?.removeItem(uploadKeyName(matchId, f));
+  } catch {
+    // nothing to forget
+  }
+}
+
 function UploadPanel({ match: m }: { match: VideoMatchView }) {
   const t = useT();
   const upload = useUploadMatchVideo();
@@ -189,10 +216,12 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
         onProgress: setProgress,
         onStatus: setStatus,
       });
+      forgetUploadKey(m.id, file);
       setAttempt(null);
       notify.success(t("console.video.uploaded"));
     } catch (e) {
       if (isVideoUploadRefusal(e)) {
+        forgetUploadKey(m.id, file);
         setAttempt(null);
         notify.danger(
           t(`console.video.upload.refused.${e.reason}`, {
@@ -210,7 +239,7 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
   };
   const pick = (file: File | undefined) => {
     if (!file) return;
-    void run(file, newIdempotencyKey());
+    void run(file, savedUploadKey(m.id, file));
   };
   const again = () => {
     if (attempt) void run(attempt.file, attempt.key);

@@ -206,5 +206,12 @@ runner flag `video.analysis.runner` (`docs/runbooks/video-worker.md`).
 - Part size is `max(64 MiB, size / 9000)` rounded up to a whole MiB: at most 9000 parts (S3 allows
   10 000), each between 5 MiB (except the last) and 5 GiB. A part link works for 60 minutes; the
   app asks for fresh links for the missing parts when an upload is resumed.
+- Resume survives a page reload: the console keeps the upload's idempotency key in the browser per
+  match and file (name, size, date); choosing the same file again continues with the missing parts.
+  Another browser or a cleared one starts the upload again (the old pending upload is replaced).
+- Known follow-ups (check lane notes): a part's PUT is signed for the host only, so a client can send
+  more bytes than declared (completion refuses it; stray bytes go with the 7-day abort rule); the
+  create calls run inside the open database transaction (a failed commit leaves an in-flight upload
+  for the 7-day rule to abort).
 - Storage: US$ per GB-month for S3 Standard in me-central-1 (read the price in the AWS console or
   with the CLI, never from memory); videos are kept 30 days.

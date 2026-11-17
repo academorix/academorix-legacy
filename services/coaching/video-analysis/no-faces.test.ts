@@ -33,7 +33,33 @@ const wordsOf = (name: string): string[] =>
     .map((w) => w.toLowerCase());
 
 /** True when any word of the name is a forbidden one (a face, crop, embedding, image or frame). */
-const FORBIDDEN = { test: (name: string) => wordsOf(name).some((w) => FORBIDDEN_WORDS.has(w)) };
+/** Stems caught even inside a joined lower-case name (`faceembedding`, `trackimage`, `playercrop`). */
+const FORBIDDEN_STEMS = [
+  "embedding",
+  "thumbnail",
+  "portrait",
+  "biometric",
+  "facial",
+  "crop",
+  "image",
+  "pixel",
+  "snapshot",
+];
+/** Ordinary words that end in "face". */
+const SAFE_FACE_WORDS = ["surface", "interface", "preface"];
+
+const forbiddenName = (name: string): boolean => {
+  if (wordsOf(name).some((w) => FORBIDDEN_WORDS.has(w))) return true;
+  const lower = name.toLowerCase();
+  if (FORBIDDEN_STEMS.some((stem) => lower.includes(stem))) return true;
+  // "face" at the start or the end of a joined name, but not in surface / interface / preface.
+  return (
+    lower.startsWith("face") ||
+    (lower.endsWith("face") && !SAFE_FACE_WORDS.some((w) => lower.endsWith(w)))
+  );
+};
+
+const FORBIDDEN = { test: forbiddenName };
 
 /** `file: [names allowed in it]`, each with its reason. */
 const ALLOWED: Record<string, string[]> = {
@@ -149,6 +175,9 @@ describe("no face, crop, embedding, image or frame is stored or sent", () => {
     ])
       expect({ name, caught: caught(name) }).toEqual({ name, caught: true });
     // Ordinary names pass ("surface" and "interface" are not "face").
+    // Joined lower-case names are caught too.
+    for (const name of ["faceembedding", "trackimage", "playercrop", "faceid", "playerface"])
+      expect({ name, caught: caught(name) }).toEqual({ name, caught: true });
     for (const name of ["surface", "interface", "analysisFps", "shirt_number", "tMs", "created_at"])
       expect({ name, caught: caught(name) }).toEqual({ name, caught: false });
   });

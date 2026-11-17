@@ -18,7 +18,7 @@ import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { ListGroup, Switch, TextField, Input, Label, FieldError } from "heroui-native";
 import { Segment } from "heroui-native-pro";
-import { Check, Lock } from "lucide-react-native";
+import { Check, Lock, Moon } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -27,7 +27,10 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { CATEGORY_ICON, CHANNEL_SHORT } from "@/components/notifications/labels";
 import { MarketingConsentSection } from "@/components/notifications/marketing-consent";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow } from "@/components/ui/typography";
 import { useNotificationCategoryOffered } from "@/lib/modules";
 import { useI18n } from "@/lib/i18n";
@@ -43,6 +46,10 @@ export default function NotificationPreferences() {
   const q = useNotificationPreferences();
   return (
     <Screen onRefresh={() => q.refetch()} contentClassName="gap-8">
+      {/* The tone pool behind the top of the body (academy-wide, so the accent). */}
+      <View pointerEvents="none" className="absolute -inset-x-4 -top-2">
+        <ToneGlow testID="notificationsPrefs.glow" height={240} />
+      </View>
       <QueryState query={q}>{(view) => <Editor view={view} />}</QueryState>
     </Screen>
   );
@@ -99,7 +106,7 @@ function Editor({ view }: { view: PreferencesView }) {
   return (
     <>
       {view.children.length > 0 ? (
-        <View className="gap-3">
+        <Rise index={0} className="gap-3">
           <Eyebrow className="px-1">{t("mobile.notifications.prefs.settingsFor")}</Eyebrow>
           <View className="flex-row flex-wrap gap-2">
             <FilterChip
@@ -119,6 +126,7 @@ function Editor({ view }: { view: PreferencesView }) {
           {child ? (
             <ListGroup className="rounded-md">
               <ListGroup.Item
+                testID="notificationsPrefs.pause"
                 accessibilityRole="switch"
                 accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
                   name: childName ?? "",
@@ -154,6 +162,7 @@ function Editor({ view }: { view: PreferencesView }) {
               </ListGroup.Item>
               {childPref ? (
                 <ListGroup.Item
+                  testID="notificationsPrefs.useDefaults"
                   accessibilityRole="button"
                   accessibilityLabel={t("mobile.notifications.prefs.resetA11y", {
                     name: childName ?? "",
@@ -173,10 +182,10 @@ function Editor({ view }: { view: PreferencesView }) {
               ) : null}
             </ListGroup>
           ) : null}
-        </View>
+        </Rise>
       ) : null}
 
-      <View className="gap-3">
+      <Rise index={1} className="gap-3">
         <Eyebrow className="px-1">{t("mobile.notifications.prefs.whatYouGet")}</Eyebrow>
         {/* Marketing is governed by consent (below), not the matrix (spec 048). */}
         {/* shortcut: staff tasks hidden for everyone until the staff persona's Me screen (spec 054 6.6) shows them. */}
@@ -185,15 +194,18 @@ function Editor({ view }: { view: PreferencesView }) {
             (cat) =>
               cat.category !== "marketing" && cat.category !== "staff" && offered(cat.category),
           )
-          .map((cat) => {
+          .map((cat, i) => {
             const paused = !!childPref?.paused && !cat.mandatory;
             return (
-              <View
+              <Rise
                 key={cat.category}
-                className={`gap-3 rounded-md border border-border bg-surface p-4 ${paused ? "opacity-50" : ""}`}
+                index={Math.min(i + 2, 6)}
+                className={`gap-3 rounded-lg border border-border bg-surface p-4 ${paused ? "opacity-50" : ""}`}
               >
                 <View className="flex-row gap-3">
-                  <Icon as={CATEGORY_ICON[cat.category]} size={20} color="muted" />
+                  <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
+                    <Icon as={CATEGORY_ICON[cat.category]} size={20} />
+                  </View>
                   <View className="flex-1 gap-0.5">
                     <View className="flex-row items-center gap-1.5">
                       <Text className="font-body-semibold text-base text-foreground">
@@ -211,8 +223,9 @@ function Editor({ view }: { view: PreferencesView }) {
                     const locked = cat.locked.includes(c.channel);
                     const on = locked || channelEnabled(pref, cat.category, c.channel, child);
                     return (
-                      <Pressable
+                      <PressableScale
                         key={c.channel}
+                        testID={`notificationsPrefs.cell.${cat.category}.${c.channel}`}
                         accessibilityRole="switch"
                         accessibilityLabel={`${cat.label}, ${c.label}`}
                         accessibilityState={{ checked: on, disabled: locked || paused }}
@@ -221,7 +234,7 @@ function Editor({ view }: { view: PreferencesView }) {
                         }
                         disabled={locked || paused || save.isPending}
                         onPress={() => toggleCell(cat, c.channel, !on)}
-                        className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${
+                        className={`min-h-11 flex-row items-center gap-1.5 rounded-full border px-4 ${
                           on
                             ? "border-foreground bg-foreground"
                             : "border-border bg-surface-secondary"
@@ -237,7 +250,7 @@ function Editor({ view }: { view: PreferencesView }) {
                         >
                           {t(CHANNEL_SHORT[c.channel])}
                         </Text>
-                      </Pressable>
+                      </PressableScale>
                     );
                   })}
                 </View>
@@ -277,7 +290,7 @@ function Editor({ view }: { view: PreferencesView }) {
                     </Segment.Group>
                   </Segment>
                 ) : null}
-              </View>
+              </Rise>
             );
           })}
         {later.length ? (
@@ -287,20 +300,29 @@ function Editor({ view }: { view: PreferencesView }) {
             })}
           </Text>
         ) : null}
-      </View>
+      </Rise>
 
-      {!child ? <MarketingConsentSection /> : null}
+      {!child ? (
+        <Rise index={6}>
+          <MarketingConsentSection />
+        </Rise>
+      ) : null}
 
-      {!child ? <Timing pref={pref} onCommit={commit} /> : null}
+      {!child ? (
+        <Rise index={6}>
+          <Timing pref={pref} onCommit={commit} />
+        </Rise>
+      ) : null}
 
-      <Pressable
+      <PressableScale
+        testID="notificationsPrefs.push"
         accessibilityRole="button"
         accessibilityLabel={pushLabel}
         onPress={() => router.push("/notifications/push")}
-        className="px-1"
+        className="min-h-11 justify-center px-1"
       >
         <Text className="font-body-semibold text-sm text-link">{pushLabel}</Text>
-      </Pressable>
+      </PressableScale>
     </>
   );
 }
@@ -337,6 +359,7 @@ function Timing({
       <Eyebrow className="px-1">{t("mobile.notifications.prefs.timing")}</Eyebrow>
       <ListGroup className="rounded-md">
         <ListGroup.Item
+          testID="notificationsPrefs.quietHours"
           accessibilityRole="switch"
           accessibilityLabel={t("mobile.notifications.prefs.quietHours")}
           accessibilityState={{ checked: pref.quietHours.enabled }}
@@ -360,8 +383,23 @@ function Timing({
         </ListGroup.Item>
       </ListGroup>
       {pref.quietHours.enabled ? (
+        <View className="flex-row items-center gap-2 px-1">
+          <Icon as={Moon} size={16} color="muted" />
+          <Text
+            testID="notificationsPrefs.quietWindow"
+            className="font-body-medium text-sm text-muted"
+          >
+            {t("mobile.notifications.prefs.quietWindow", {
+              start: pref.quietHours.start,
+              end: pref.quietHours.end,
+            })}
+          </Text>
+        </View>
+      ) : null}
+      {pref.quietHours.enabled ? (
         <View className="flex-row gap-3">
           <ClockField
+            id="from"
             label={t("mobile.notifications.prefs.from")}
             value={start}
             onChange={setStart}
@@ -369,6 +407,7 @@ function Timing({
             valid={valid(start)}
           />
           <ClockField
+            id="until"
             label={t("mobile.notifications.prefs.until")}
             value={end}
             onChange={setEnd}
@@ -378,6 +417,7 @@ function Timing({
         </View>
       ) : null}
       <ClockField
+        id="digestAt"
         label={t("mobile.notifications.prefs.digestAt")}
         value={digestAt}
         onChange={setDigestAt}
@@ -395,6 +435,8 @@ function Timing({
             accessibilityRole="button"
             accessibilityLabel={t("mobile.notifications.prefs.useZoneA11y", { zone })}
             onPress={() => void onCommit({ timezone: zone }, { ...pref, timezone: zone })}
+            hitSlop={12}
+            testID="notificationsPrefs.useZone"
           >
             <Text className="font-body-semibold text-xs text-link">
               {t("mobile.notifications.prefs.useZone", { zone: zone.replace("_", " ") })}
@@ -407,12 +449,14 @@ function Timing({
 }
 
 function ClockField({
+  id,
   label,
   value,
   onChange,
   onDone,
   valid,
 }: {
+  id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -424,6 +468,7 @@ function ClockField({
     <TextField isInvalid={!valid} className="flex-1">
       <Label className="font-body-semibold">{label}</Label>
       <Input
+        testID={`notificationsPrefs.clock.${id}`}
         value={value}
         onChangeText={onChange}
         onEndEditing={onDone}

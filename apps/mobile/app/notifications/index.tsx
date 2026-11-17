@@ -12,7 +12,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
-import { Archive, BellOff, Inbox, SearchX, Settings2 } from "lucide-react-native";
+import { Archive, SearchX, Settings2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 
@@ -23,6 +23,8 @@ import { NotificationRow } from "@/components/notifications/notification-row";
 import { PushPrimerCard } from "@/components/notifications/push-primer-card";
 import { headerAction, headerTextAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { useNotificationCategoryOffered } from "@/lib/modules";
 import { useI18n } from "@/lib/i18n";
@@ -152,8 +154,9 @@ export default function NotificationsInbox() {
       <ListScreen
         data={items}
         keyExtractor={(n) => n.id}
-        renderItem={(n) => (
-          <>
+        renderItem={(n, i) => (
+          // Rows arrive in order once; a recycled row is already settled (Rise plays on mount only).
+          <Rise index={Math.min(i, 6)}>
             <NotificationRow
               n={n}
               childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
@@ -163,7 +166,7 @@ export default function NotificationsInbox() {
                 <AiHint hint={n.ai} place="inbox" />
               </View>
             ) : null}
-          </>
+          </Rise>
         )}
         onRefresh={() => q.refetch()}
         pending={<QueryState query={q}>{() => null}</QueryState>}
@@ -172,7 +175,8 @@ export default function NotificationsInbox() {
             <Empty compact icon={SearchX} title={t("mobile.notifications.inbox.noMatch")} />
           ) : (
             <Empty
-              icon={folder === "archived" ? Archive : folder === "unread" ? BellOff : Inbox}
+              {...(folder === "archived" ? { icon: Archive } : { illustration: "empty-inbox" })}
+              testID="notifications.empty"
               title={
                 folder === "unread"
                   ? t("mobile.notifications.inbox.emptyUnread")
@@ -199,6 +203,10 @@ export default function NotificationsInbox() {
         }
         header={
           <View className="gap-4">
+            {/* The tone pool behind the top of the body (academy-wide, so the accent). */}
+            <View pointerEvents="none" className="absolute -inset-x-4 -top-2">
+              <ToneGlow testID="notifications.glow" height={240} />
+            </View>
             <PushPrimerCard />
             {bottomToolbar ? null : (
               <>

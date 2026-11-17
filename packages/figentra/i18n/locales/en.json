@@ -2738,6 +2738,8 @@
   "mobile.marketing.offer.dismiss": "Dismiss this offer",
   "mobile.marketing.offer.picture": "Picture for the offer {title}",
   "mobile.marketing.offer.tag": "Offer",
+  "mobile.notifications.bell.unread": "Notifications, {count} unread",
+  "mobile.notifications.prefs.quietWindow": "Quiet from {start} to {end}",
   "mobile.onb.celebrate.summary": "{done} of {total} steps done",
   "mobile.onb.celebrate.tick": "Setup done",
   "mobile.pay.receipt.date": "Date",

@@ -2738,6 +2738,8 @@
   "mobile.marketing.offer.dismiss": "Скрыть это предложение",
   "mobile.marketing.offer.picture": "Картинка к предложению {title}",
   "mobile.marketing.offer.tag": "Предложение",
+  "mobile.notifications.bell.unread": "Уведомления, непрочитанных: {count}",
+  "mobile.notifications.prefs.quietWindow": "Тишина с {start} до {end}",
   "mobile.onb.celebrate.summary": "Выполнено шагов: {done} из {total}",
   "mobile.onb.celebrate.tick": "Настройка завершена",
   "mobile.pay.receipt.date": "Дата",

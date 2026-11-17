@@ -60,6 +60,7 @@ export function MarketingConsentSection() {
           return (
             <ListGroup.Item
               key={c.channel}
+              testID={`notificationsPrefs.consent.${c.channel}`}
               accessibilityRole="switch"
               accessibilityLabel={t("mobile.marketing.toggle", { channel: label })}
               accessibilityState={{ checked: on, disabled: save.isPending }}

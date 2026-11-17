@@ -8,7 +8,7 @@
  * The stripe mirrors to the right edge in right-to-left layouts, and its lean flips with it.
  */
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, type PressableProps } from "react-native";
 
 import { leanSkew } from "@/components/ui/lean";
 import { PROGRAMMES, type Programme } from "@/lib/programme";
@@ -31,6 +31,20 @@ export interface StripeRowProps {
   className?: string;
   /** More under the row, inside the same stripe (a card's body). Not with `onPress`: a pressable row holds no controls. */
   children?: ReactNode;
+  /**
+   * More under a pressable row, inside the same card and stripe but outside the press target
+   * (a meta line, inline action buttons). The row above it is still the one target.
+   */
+  footer?: ReactNode;
+  /** Draw the stripe (default). A row that belongs to nothing in particular passes `false`. */
+  stripe?: boolean;
+  /** Lines of the subtitle before it is cut (default 1). */
+  subtitleLines?: number;
+  /** Long press and custom accessibility actions of the pressable row (an inbox row's archive). */
+  pressableProps?: Pick<
+    PressableProps,
+    "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
+  >;
 }
 
 export function StripeRow({
@@ -45,60 +59,89 @@ export function StripeRow({
   testID,
   className = "",
   children,
+  footer,
+  stripe: showStripe = true,
+  subtitleLines = 1,
+  pressableProps,
 }: StripeRowProps) {
   const stripe = programme ? PROGRAMMES[programme].solid : "bg-accent";
-  const body = (
-    <>
-      <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className={`absolute inset-y-0 start-1.5 w-1.5 ${stripe}`}
-        style={{ transform: [{ skewX: leanSkew() }] }}
-      />
-      <View className="min-h-14 flex-row items-center gap-3 py-2.5 pe-3 ps-5">
-        {leading}
-        <View className="min-w-0 flex-1 gap-0.5">
+  const mark = showStripe ? (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className={`absolute inset-y-0 start-1.5 w-1.5 ${stripe}`}
+      style={{ transform: [{ skewX: leanSkew() }] }}
+    />
+  ) : null;
+  const head = (
+    <View className="min-h-14 flex-row items-center gap-3 py-2.5 pe-3 ps-5">
+      {leading}
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text
+          numberOfLines={2}
+          maxFontSizeMultiplier={1.4}
+          className="font-body-semibold text-base text-foreground"
+        >
+          {title}
+        </Text>
+        {subtitle ? (
           <Text
-            numberOfLines={2}
+            numberOfLines={subtitleLines}
             maxFontSizeMultiplier={1.4}
-            className="font-body-semibold text-base text-foreground"
+            className="font-body text-sm text-muted"
           >
-            {title}
+            {subtitle}
           </Text>
-          {subtitle ? (
-            <Text
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.4}
-              className="font-body text-sm text-muted"
-            >
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        {trailing}
+        ) : null}
       </View>
-      {children ? <View className="gap-3 pb-3 pe-3 ps-5">{children}</View> : null}
-    </>
+      {trailing}
+    </View>
   );
+  const under = children ? <View className="gap-3 pb-3 pe-3 ps-5">{children}</View> : null;
+  const foot = footer ? <View className="gap-3 pb-3 pe-3 ps-5">{footer}</View> : null;
   const shell = `overflow-hidden rounded-lg border border-border bg-surface ${className}`;
   if (!onPress)
     return (
       <View testID={testID} className={shell}>
-        {body}
+        {mark}
+        {head}
+        {under}
+        {foot}
+      </View>
+    );
+  const pressProps = {
+    accessibilityRole: "button" as const,
+    accessibilityLabel: accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title),
+    accessibilityHint,
+    onPress,
+    ...pressableProps,
+  };
+  // With a footer the card is a plain shell: only the row above the footer takes the press.
+  if (footer)
+    return (
+      <View className={shell}>
+        {mark}
+        <Pressable
+          testID={testID}
+          {...pressProps}
+          style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+        >
+          {head}
+        </Pressable>
+        {foot}
       </View>
     );
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
-      accessibilityHint={accessibilityHint}
-      onPress={onPress}
+      {...pressProps}
       className={shell}
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
-      {body}
+      {mark}
+      {head}
+      {under}
     </Pressable>
   );
 }

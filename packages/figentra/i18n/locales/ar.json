@@ -2738,6 +2738,8 @@
   "mobile.marketing.offer.dismiss": "إخفاء هذا العرض",
   "mobile.marketing.offer.picture": "صورة العرض {title}",
   "mobile.marketing.offer.tag": "عرض",
+  "mobile.notifications.bell.unread": "الإشعارات، {count} غير مقروءة",
+  "mobile.notifications.prefs.quietWindow": "هادئ من {start} إلى {end}",
   "mobile.onb.celebrate.summary": "تم إنجاز {done} من {total} خطوات",
   "mobile.onb.celebrate.tick": "اكتمل الإعداد",
   "mobile.pay.receipt.date": "التاريخ",

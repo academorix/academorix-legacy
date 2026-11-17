@@ -1,0 +1,5683 @@
+{
+  "form": "beta",
+  "note": "Recorded by scripts/land-form-behaviour.mjs against a local dev server with a stubbed endpoint; fake test values only. HTML is stored as sha256 and length.",
+  "source": {
+    "main": "old code (before the move to useLandForm)",
+    "ref": "old code (before the move to useLandForm)",
+    "already": "old code (before the move to useLandForm)",
+    "e400": "old code (before the move to useLandForm)",
+    "e429": "old code (before the move to useLandForm)",
+    "e500": "old code (before the move to useLandForm)",
+    "e503": "old code (before the move to useLandForm)",
+    "e404": "old code (before the move to useLandForm)",
+    "e413": "old code (before the move to useLandForm)",
+    "e415": "old code (before the move to useLandForm)",
+    "abort": "old code (before the move to useLandForm)",
+    "offline": "old code (before the move to useLandForm)",
+    "sync": "old code (before the move to useLandForm)",
+    "event": "old code (before the move to useLandForm)"
+  },
+  "expected": {
+    "sync": {
+      "fields": ["requests", "held"],
+      "reason": "intended: two submit events before a render sent two requests on the old code, the hook's submit gate sends one"
+    }
+  },
+  "flows": {
+    "main": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "submit-empty",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\n5 fields need attention.\nName\nEnter your name.\nWork email\nEnter a work email, like name@academy.com.\nYou are\nChoose one\nChoose who you are.\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nChoose at least one device.\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nWe need your permission to email you.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": "#4",
+          "name": "name",
+          "type": "text",
+          "dataField": "name",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": "5 fields need attention."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "d512f2fea5df590190877f8dae37da03a682b19b96cd43e2e7f28a17d66d0e14",
+        "htmlLength": 9383
+      },
+      {
+        "name": "invalid-email-typed",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\n5 fields need attention.\nName\nEnter your name.\nWork email\nEnter a work email, like name@academy.com.\nYou are\nChoose one\nChoose who you are.\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nChoose at least one device.\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nWe need your permission to email you.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": "#6",
+          "name": "email",
+          "type": "email",
+          "dataField": "email",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": "5 fields need attention."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "not-an-email",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "8e333d3cac72fd8ae28dcd522c60ad49271e68a8d986a078ab09143089e17dde",
+        "htmlLength": 9421
+      },
+      {
+        "name": "filled-valid",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": null,
+          "name": null,
+          "type": "checkbox",
+          "dataField": "consent",
+          "role": null,
+          "cls": "",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "4d1fc2eeba6f42cf925ef097aa1e61d8ce77222c0914ced22dad15d1e4b0e83f",
+        "htmlLength": 8724
+      },
+      {
+        "name": "pending",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "button",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          },
+          {
+            "tag": "span",
+            "live": null,
+            "role": "status",
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": "true",
+            "busy": null,
+            "pending": "true",
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "held": 1,
+        "htmlSha256": "14191d7317872a8cb2e3f8cf75f22814192ef8f0425bfb71a4fa76ef25dcadfa",
+        "htmlLength": 9532
+      },
+      {
+        "name": "pending-after-double-click",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "button",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          },
+          {
+            "tag": "span",
+            "live": null,
+            "role": "status",
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": "true",
+            "busy": null,
+            "pending": "true",
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "held": 1,
+        "htmlSha256": "14191d7317872a8cb2e3f8cf75f22814192ef8f0425bfb71a4fa76ef25dcadfa",
+        "htmlLength": 9532
+      },
+      {
+        "name": "sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "send-another",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "683be42d1e478bb7b7f3b9cd103b8a9c56e15155ea851cacfac54f019977c0b9",
+        "htmlLength": 8384
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "ref": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-ref",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "already": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-already",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e400": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-e400",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nSome details need another look.\n3 fields need attention.\nName\nEnter your name.\nWork email\nEnter a work email, like name@academy.com.\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nChoose at least one device.\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": "#6",
+          "name": "email",
+          "type": "email",
+          "dataField": "email",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Some details need another look."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": "3 fields need attention."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "f1d882cd07b2806bb6ae749d88cb906cbf6aecd85329198e8f2fb55dcb2bcce3",
+        "htmlLength": 9672
+      },
+      {
+        "name": "e400-email-fixed",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nSome details need another look.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": "#4",
+          "name": "email",
+          "type": "email",
+          "dataField": "email",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Some details need another look."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "fixed@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "76dd0d19ff8644c56dbd36cdcb7625c60e3f26590e5b68bdfbbf49c858f0ef5c",
+        "htmlLength": 8806
+      },
+      {
+        "name": "e400-name-cleared",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nSome details need another look.\n1 field needs attention.\nName\nEnter your name.\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": "#3",
+          "name": "name",
+          "type": "text",
+          "dataField": "name",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Some details need another look."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": "1 field needs attention."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "fixed@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "dc6adb044080d911015b29449454da396f168be1c4adc956041db7c5cfa1ec6c",
+        "htmlLength": 9053
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e429": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-e429",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nToo many requests from this connection. Please try again in a few minutes.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "4198d3070bda39544eb057d5b4036a3dd5575898619352ae9741a51e77039aa3",
+        "htmlLength": 8870
+      },
+      {
+        "name": "countdown-1s",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nToo many requests from this connection. Please try again in a few minutes.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "4198d3070bda39544eb057d5b4036a3dd5575898619352ae9741a51e77039aa3",
+        "htmlLength": 8870
+      },
+      {
+        "name": "countdown-2s",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nToo many requests from this connection. Please try again in a few minutes.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "4198d3070bda39544eb057d5b4036a3dd5575898619352ae9741a51e77039aa3",
+        "htmlLength": 8870
+      },
+      {
+        "name": "countdown-3s",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nToo many requests from this connection. Please try again in a few minutes.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "4198d3070bda39544eb057d5b4036a3dd5575898619352ae9741a51e77039aa3",
+        "htmlLength": 8870
+      },
+      {
+        "name": "countdown-4s",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nToo many requests from this connection. Please try again in a few minutes.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "4198d3070bda39544eb057d5b4036a3dd5575898619352ae9741a51e77039aa3",
+        "htmlLength": 8870
+      },
+      {
+        "name": "sent-after-countdown",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e500": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-e500",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nWe couldn't send that just now. Please try again in a moment.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "We couldn't send that just now. Please try again in a moment."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "e76ee4e004efa668bc9c59290c6575eabc2a20e85cba5b78f7d29c462d2530f8",
+        "htmlLength": 8857
+      },
+      {
+        "name": "retry-sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e503": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-e503",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nThis form is temporarily unavailable. Please email hello@academorix.com instead.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "This form is temporarily unavailable. Please email hello@academorix.com instead."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "eb56ca037441153218add2c3004c7f119b84792a47ce5180a44b7c2139d2be8e",
+        "htmlLength": 8876
+      },
+      {
+        "name": "retry-sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e404": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-e404",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nSome details need another look.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Some details need another look."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "d8f060bf28a386a07ab850fa1dc0678d84b8609e6605fc63c18d686cae105e3c",
+        "htmlLength": 8827
+      },
+      {
+        "name": "retry-sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e413": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-e413",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nSome details need another look.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Some details need another look."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "d8f060bf28a386a07ab850fa1dc0678d84b8609e6605fc63c18d686cae105e3c",
+        "htmlLength": 8827
+      },
+      {
+        "name": "retry-sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e415": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-e415",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nSome details need another look.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Some details need another look."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "d8f060bf28a386a07ab850fa1dc0678d84b8609e6605fc63c18d686cae105e3c",
+        "htmlLength": 8827
+      },
+      {
+        "name": "retry-sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "abort": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-abort",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nYou seem to be offline. Check your connection and try again.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "You seem to be offline. Check your connection and try again."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "d00765784c88086ca58c4e043d1cc71f49f1bb1e66a265555f61d163ea920b69",
+        "htmlLength": 8856
+      },
+      {
+        "name": "retry-sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "offline": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "answer-offline",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nYou seem to be offline. Check your connection and try again.\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "button",
+          "id": "#8",
+          "name": null,
+          "type": "submit",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-bas",
+          "inRegion": true,
+          "text": "Join the beta"
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "You seem to be offline. Check your connection and try again."
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "d00765784c88086ca58c4e043d1cc71f49f1bb1e66a265555f61d163ea920b69",
+        "htmlLength": 8856
+      },
+      {
+        "name": "retry-sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "sync": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "pending-after-two-submit-events",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.",
+        "active": {
+          "tag": "input",
+          "id": null,
+          "name": null,
+          "type": "checkbox",
+          "dataField": "consent",
+          "role": null,
+          "cls": "",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          },
+          {
+            "tag": "span",
+            "live": null,
+            "role": "status",
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": "true",
+            "busy": null,
+            "pending": "true",
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 2,
+        "held": 2,
+        "htmlSha256": "6e9d41d57c7ea74038ce25693c80db0d93504ffbdbe089103c2720ab20f4bd0a",
+        "htmlLength": 9552
+      },
+      {
+        "name": "sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 2,
+        "htmlSha256": "05770f8cc25e57aca79c2467841087c1418de58e6a0775f5615de146c57115b6",
+        "htmlLength": 705
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          },
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "event": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "145406a08038f00e2005567bc371ebe637c87c1a011176fccce1d4023d936563",
+        "htmlLength": 8166
+      },
+      {
+        "name": "event-first",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nChoose one\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "e77c9032455105e5b3344de0518b9b423bf241ca9d752d7063fa06dc101bfe97",
+        "htmlLength": 8208
+      },
+      {
+        "name": "submit-with-one-device",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\n4 fields need attention.\nName\nEnter your name.\nWork email\nEnter a work email, like name@academy.com.\nYou are\nChoose one\nChoose who you are.\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nWe need your permission to email you.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": "#4",
+          "name": "name",
+          "type": "text",
+          "dataField": "name",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": "4 fields need attention."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "28944c2f7d5ed011fa28ee44e723446dc86c286e5e5037f1c775bbfb6bb6d894",
+        "htmlLength": 9021
+      },
+      {
+        "name": "event-second-with-errors",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\n4 fields need attention.\nName\nEnter your name.\nWork email\nEnter a work email, like name@academy.com.\nYou are\nChoose one\nChoose who you are.\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nWe need your permission to email you.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": "#4",
+          "name": "name",
+          "type": "text",
+          "dataField": "name",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": "4 fields need attention."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "7e304a4452c1abb48e35815e3f01692b0c1aa97e3d7afc50c78116b891f2f704",
+        "htmlLength": 9063
+      },
+      {
+        "name": "event-unknown-id",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\n4 fields need attention.\nName\nEnter your name.\nWork email\nEnter a work email, like name@academy.com.\nYou are\nChoose one\nChoose who you are.\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nWe need your permission to email you.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": "#4",
+          "name": "name",
+          "type": "text",
+          "dataField": "name",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": "4 fields need attention."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "7e304a4452c1abb48e35815e3f01692b0c1aa97e3d7afc50c78116b891f2f704",
+        "htmlLength": 9063
+      },
+      {
+        "name": "filled",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "input",
+          "id": null,
+          "name": null,
+          "type": "checkbox",
+          "dataField": "consent",
+          "role": null,
+          "cls": "",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "326cd633a77b1841f130109b5d1192ad8031ebcadb8785d75d597215f25f5add",
+        "htmlLength": 8766
+      },
+      {
+        "name": "sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "You're on the list, Khalid\nWe'll email khalid@example.com about iPhone or iPad (TestFlight), Android (Google Play testing). Open the email on that device to install the app.\nStart again",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "ld-form gap-5! focus:outline-none",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "polite",
+            "role": "status",
+            "text": "You're on the list, KhalidWe'll email khalid@example.com about iPhone or iPad (TestFlight), Android (Google Play testing). Open the email on that device to install the app.Start again"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Start again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--ghost self-start rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "0b5b8d5ecd2d82eabb5de76875db1429869cc06498b34eb582addc9edd5071d5",
+        "htmlLength": 736
+      },
+      {
+        "name": "event-after-sent",
+        "exists": true,
+        "tag": "form",
+        "ariaBusy": null,
+        "ariaLabelledby": "beta-heading",
+        "text": "Leave this empty\nName\nWork email\nYou are\nA guardian or family member\n \nA guardian or family member\nAn athlete\nA coach\nAcademy staff\nSomeone else\nYour devices (choose all that apply)\niPhone or iPad (TestFlight)\nAndroid (Google Play testing)\nMac (email me when it's ready)\nWindows (email me when it's ready)\nAcademorix may email me the invitation or the download link, and ask for feedback on the app.\nAll fields are required.\nJoin the beta",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": ""
+          },
+          {
+            "tag": "p",
+            "live": "polite",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Join the beta",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--outline relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "6e9e05d2b61086c5873cc064beee154037765b16c5ded94aa673d8eac353a10c",
+        "htmlLength": 8977
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/beta",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/download",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"role\":\"parent\",\"consent\":true,\"platforms\":[\"ios\",\"android\"],\"website\":\"\"}"
+          }
+        ]
+      }
+    ]
+  }
+}

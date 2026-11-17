@@ -1,6 +1,6 @@
 /**
  * HIGH RISK (forms): the fixtures of the behaviour harness (`land-form-behaviour.mjs`) are checked
- * WITHOUT a browser: all three forms are there with every flow, every flow has steps and the
+ * WITHOUT a browser: all five forms are there with every flow, every flow has steps and the
  * recorded requests, no recorded request leaves localhost, the text holds no real data (only the
  * fake test values and the published contact address), and the compare function flags a changed
  * step, a missing flow and a changed request while it lets the documented difference through.
@@ -16,11 +16,19 @@ import { fileURLToPath } from "node:url";
 import { compareForms, reduceResult } from "./land-form-behaviour.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const FORMS = ["contact", "enterprise", "briefing"];
+const FORMS = ["contact", "enterprise", "briefing", "beta", "dpa"];
+/** Flows only some forms have (the beta form reacts to a button elsewhere on the page). */
+const EXTRA = { beta: ["event"] };
 const FLOWS = "main,ref,already,e400,e429,e500,e503,e404,e413,e415,abort,offline,sync".split(",");
 const fixture = (n) =>
   JSON.parse(readFileSync(resolve(here, "fixtures/land-form-behaviour", `${n}.json`), "utf8"));
-const kindOf = { contact: "contact", enterprise: "enterprise", briefing: "oversight" };
+const kindOf = {
+  contact: "contact",
+  enterprise: "enterprise",
+  briefing: "oversight",
+  beta: "beta",
+  dpa: "dpa",
+};
 
 describe("land form behaviour fixtures", () => {
   for (const name of FORMS) {
@@ -28,8 +36,8 @@ describe("land form behaviour fixtures", () => {
 
     it(`${name}: every flow is there, with steps`, () => {
       assert.equal(fx.form, name);
-      assert.deepEqual(Object.keys(fx.flows), FLOWS);
-      for (const flow of FLOWS) {
+      assert.deepEqual(Object.keys(fx.flows), [...FLOWS, ...(EXTRA[name] ?? [])]);
+      for (const flow of Object.keys(fx.flows)) {
         const steps = fx.flows[flow];
         assert.ok(steps.length > 2, `${name} ${flow} has steps`);
         assert.equal(steps[0].name, "initial");
@@ -46,7 +54,7 @@ describe("land form behaviour fixtures", () => {
 
     it(`${name}: the recorded requests stay on localhost, to the form's endpoint, with the same body shape`, () => {
       let seen = 0;
-      for (const flow of FLOWS) {
+      for (const flow of Object.keys(fx.flows)) {
         for (const r of fx.flows[flow].at(-1).requests) {
           seen++;
           assert.equal(r.method, "POST");

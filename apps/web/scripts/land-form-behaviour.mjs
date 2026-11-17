@@ -95,7 +95,41 @@ const FORMS = {
       await p.locator("[data-field=consent] label").first().click();
     },
   },
+  beta: {
+    path: "/download",
+    kind: "beta",
+    region: ".ld-form",
+    // The server may name the choices field `platforms` (the form calls it `assistants`).
+    e400Extra: { platforms: "Server: choose a platform" },
+    // A "notify me" button elsewhere on the page ticks a device in the form (an event).
+    eventName: "academorix:beta-platform",
+    extraFlows: ["event"],
+    fill: async (p, page, opts) => {
+      await p.locator("[data-field=name] input").fill("Khalid Al Mansoori");
+      await p.locator("[data-field=email] input").fill("khalid@example.com");
+      await pickSelect(page, p, "role");
+      if (!opts?.skipChoices) await p.locator("[data-field=assistants] label").first().click();
+      await p.locator("[data-field=consent] label").first().click();
+    },
+  },
+  dpa: {
+    path: "/trust",
+    kind: "dpa",
+    region: ".ld-form",
+    fill: async (p, page) => {
+      await p.locator("[data-field=name] input").fill("Khalid Al Mansoori");
+      await p.locator("[data-field=email] input").fill("khalid@example.com");
+      await p.locator("[data-field=organisation] input").fill("Oryx Sports Group");
+      await pickSelect(page, p, "country");
+      await p.locator("[data-field=consent] label").first().click();
+    },
+  },
 };
+
+/** The flows a form is recorded with: the common ones, then its own. */
+export function flowsFor(name) {
+  return [...ALL_FLOWS.split(","), ...(FORMS[name].extraFlows ?? [])];
+}
 
 /**
  * Let the fake clock run a little and the page settle: react-aria restores focus to the Select's
@@ -308,10 +342,10 @@ async function main() {
   if (!/^http:\/\/localhost:\d+$/.test(base))
     throw new Error("local servers only: http://localhost:<port>");
   const out = get("out");
-  const flows = get("flows", ALL_FLOWS).split(",");
+  const flowsArg = get("flows");
   let failed = 0;
   for (const name of names) {
-    const result = await runForm(name, base, flows);
+    const result = await runForm(name, base, flowsArg ? flowsArg.split(",") : flowsFor(name));
     if (!check) {
       const body = JSON.stringify(
         args.includes("--record") ? reduceResult(result) : result,
@@ -488,6 +522,41 @@ async function runForm(formName, base, flows) {
       await another.click();
       await tick();
       await step("send-another");
+    } else if (flow === "event") {
+      // A button elsewhere on the page ticks a device: before a submit, with errors showing (no
+      // re-check), and after the form was sent (the form comes back with the text kept).
+      const ids = await page.evaluate(
+        (r) =>
+          [...document.querySelectorAll(`${r} [data-field=assistants] input[type=checkbox]`)].map(
+            (i) => i.value,
+          ),
+        form.region,
+      );
+      const fire = async (id) => {
+        await page.evaluate(
+          ([n, i]) => window.dispatchEvent(new CustomEvent(n, { detail: i })),
+          [form.eventName, id],
+        );
+        await tick();
+      };
+      await fire(ids[0]);
+      await step("event-first");
+      await clickSubmit();
+      await tick();
+      await step("submit-with-one-device");
+      await fire(ids[1]);
+      await step("event-second-with-errors");
+      await fire("not-a-device");
+      await step("event-unknown-id");
+      await form.fill(root(), page, { skipChoices: true });
+      await tick();
+      await step("filled");
+      await clickSubmit();
+      await real(300);
+      await tick(200);
+      await step("sent");
+      await fire(ids[0]);
+      await step("event-after-sent");
     } else if (flow === "sync") {
       // Two submit events before React renders again: one request.
       await form.fill(root(), page);
@@ -522,6 +591,12 @@ async function runForm(formName, base, flows) {
         offline: "ok",
       }[flow];
       answer = ANSWERS[key];
+      if (flow === "e400" && form.e400Extra) {
+        answer = {
+          ...answer,
+          json: { ...answer.json, errors: { ...answer.json.errors, ...form.e400Extra } },
+        };
+      }
       if (flow === "abort") abort = true;
       if (flow === "offline") {
         await context.setOffline(true);

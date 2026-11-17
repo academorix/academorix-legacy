@@ -221,13 +221,20 @@
 /* ── shadows never cut (owner review 16 Nov, W2) ───────────────────────────────────────────────────
    A clipping box that holds a framed element gives the shadow its room: `--ld-shadow-safe` is the
    safe space around a framed element (the largest shadow spread + half blur the kit paints). The
-   box clips with a clip-path that is open by the safe space on the sides and the top and straight
-   at the bottom (a stage's bottom edge is a design cut), so nothing is cut that should not be and
-   no layout box changes. `.ld-page` clips the sideways overflow of the page itself. */
+   box clips with a clip-path that is open by the safe space on every side, so nothing is cut that
+   should not be and no layout box changes. `.ld-page` clips the sideways overflow of the page itself.
+   A screen's own root (`.axl`, generated) still clips at its box where the board's content continues
+   past it (a table cut mid-row): that is a crop on purpose, and what shows past a root that is open
+   is checked by scripts/shadow-sweep.mjs ("spills"). */
 :root {
   --ld-shadow-safe: 80px;
 }
-[data-ld-frame],
+[data-ld-frame] {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* a scene (a hero stage, the home day scene) is open at the sides and the top and straight at the
+   foot: its bottom edge is where the section's content goes on */
 .mod-hero-scene,
 .hd-scene {
   overflow: visible;
@@ -270,5 +277,43 @@
   }
 }
 .mod-hero-scene [data-ld-frame] > .axl.ld-phone {
+  overflow: visible;
+}
+
+/* A screen that stands bare on the page (a window or cards lifted on the page ground, nothing of the
+   board continuing past its box) must not clip the shadows of what it holds, so its root is open (the
+   frame's clip-path is open by the safe space already). A screen whose board does continue past its
+   box (a table cut mid-row) keeps the root's clip: that edge is a crop on purpose. The list is the
+   shots `scripts/shadow-sweep.mjs` found cut by their own root (`data-shot` is set by `LiveShot`); a
+   new bare screen is added here when the sweep says so, and the sweep reports a "spill" when a shot
+   listed here lets board content out. A phone stage (`.ld-phone`) is always open. */
+[data-ld-frame] > .axl.ld-phone,
+[data-ld-frame]:is(
+    [data-shot="modules/branches-extra"],
+    [data-shot="modules/branches-hero"],
+    [data-shot="modules/branches-structure"],
+    [data-shot="sports/athletics-hero"],
+    [data-shot="sports/basketball-hero"],
+    [data-shot="sports/gymnastics-hero"],
+    [data-shot="sports/handball-hero"],
+    [data-shot="sports/index-hero"],
+    [data-shot="sports/karate-hero"],
+    [data-shot="sports/padel-hero"],
+    [data-shot="sports/tennis-hero"],
+    [data-shot="sports/volleyball-hero"],
+    [data-shot="tours-grow/reports-hero"],
+    [data-shot="tours-grow/setup-assistant"],
+    [data-shot="tours-grow/setup-golive"],
+    [data-shot="tours-grow/setup-mode-3"],
+    [data-shot="tours-grow/shop-windows-asked"],
+    [data-shot="tours-grow/shop-hero"],
+    [data-shot="tours-grow/websites-domain"],
+    [data-shot="tours-grow/websites-editor-2"],
+    [data-shot="tours-run/fin-month-3"],
+    [data-shot="tours-run/fin-spend-1"],
+    [data-shot="tours-run/fin-spend-2"],
+    [data-shot="tours-run/msg-hero"]
+  )
+  > .axl {
   overflow: visible;
 }

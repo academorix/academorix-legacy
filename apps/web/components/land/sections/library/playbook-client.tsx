@@ -11,12 +11,13 @@ import { ArrowRight, Check, CircleCheck, Clock, Printer, ArrowRotateLeft } from 
 import { buttonVariants, cn } from "@heroui/styles";
 import {
   useCallback,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from "react";
+
+import { browserTicks, NO_TICKS, parseTicks, type Ticks } from "./tick-store";
 
 export interface PlaybookStepView {
   id: string;
@@ -59,15 +60,6 @@ const btnCls = (variant: "secondary" | "ghost" | "outline") =>
     "h-12 gap-2 rounded-(--radius) px-5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   );
 
-function read(key: string): Record<string, true> {
-  try {
-    const v = JSON.parse(window.localStorage.getItem(key) ?? "{}") as unknown;
-    return v && typeof v === "object" ? (v as Record<string, true>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export function Playbook({
   slug,
   steps,
@@ -84,23 +76,18 @@ export function Playbook({
   facts: ReactNode;
 }) {
   const key = `academorix.playbook.${slug}`;
-  const [ticks, setTicks] = useState<Record<string, true>>({});
-
-  useEffect(() => {
-    setTicks(read(key));
-  }, [key]);
-
-  const save = useCallback(
-    (next: Record<string, true>) => {
-      setTicks(next);
-      try {
-        window.localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        // storage blocked: the ticks live until the page closes
-      }
-    },
+  const subscribe = useCallback(
+    (listener: () => void) => browserTicks.subscribe(key, listener),
     [key],
   );
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => browserTicks.getSnapshot(key),
+    () => NO_TICKS,
+  );
+  const ticks = useMemo(() => parseTicks(raw), [raw]);
+
+  const save = useCallback((next: Ticks) => browserTicks.save(key, next), [key]);
 
   const toggle = (task: string, on: boolean) => {
     const next = { ...ticks };

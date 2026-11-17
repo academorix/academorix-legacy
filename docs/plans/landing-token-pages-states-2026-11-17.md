@@ -33,14 +33,22 @@ Checked on the local server: `/join/abc12345` and `/documents/sign/x1` (one h1, 
 | Share | `4ed33a0e9` | page and metadata read the `[locale]` segment. |
 | Certificate check | `17f032195` | `useTransition` pending state on the Check button; a second submit is ignored. |
 
-Tests extended: `pay-route.test.mjs` (cardStep, form states, new label keys), `join-route.test.mjs` (nine `missing` lines, magic link same state), `share-preview.test.mjs` (locale read, one h1), `recognition-client.test.mjs` (pending, retry views, one h1). `check-states`, `check-words`, `check-rtl` and the `apps/web` typecheck are green. `join-route`, `share-preview` and `recognition-client` ran green here; `pay-route.test.mjs` cannot import `@academorix/domain` on this box (its `dist` is not built), so its new tests were run on a copy with the money import stubbed (green) and the file goes to the check lane. No new `scripts/token-page-states.test.mjs` was added: the route tests above already pin each state next to its file.
+Review fixes (after a reviewer read the commits; money logic untouched, no double charge possible), hashes in the commit list below:
+
+- A `confirmPayment` that throws no longer says "didn't go through": it may have reached Stripe, so the catch shows a neutral line (en: "We could not confirm the payment. Check your connection, then reload this page to see its status.", plus ar and ru) and the Pay button stays usable.
+- The loader that reads the intent is wrapped whole: any throw or bad JSON ends in the retry notice, never a skeleton that stays.
+- The retry button takes focus when the load-failed notice shows; the alert region (`tabIndex=-1`, `role=alert`) takes focus when an error appears after a press of Pay.
+- The certificate check form has a synchronous in-flight ref beside the transition state.
+- New `scripts/pay-state.test.mjs` (only `lib/pay/state.ts` and source reads, wired into the second chain of `test`) holds the card-step, copy-key and form-state tests; `pay-route.test.mjs` imports `money.ts` and needs the domain package built, so it stays for the check lane.
+
+Tests extended: `pay-state.test.mjs` (cardStep, copy keys, form states), `join-route.test.mjs` (nine `missing` lines, magic link same state), `share-preview.test.mjs` (locale read, one h1), `recognition-client.test.mjs` (pending, retry views, one h1). `check-states`, `check-words`, `check-rtl` and the `apps/web` typecheck are green. `join-route`, `share-preview` and `recognition-client` ran green here; `pay-route.test.mjs` cannot import `@academorix/domain` on this box (its `dist` is not built), so it goes to the check lane; the new pay tests moved to `pay-state.test.mjs`, which runs here. No new `scripts/token-page-states.test.mjs` was added: the route tests above already pin each state next to its file.
 
 ## 3. Owed
 
 | To | What |
 | --- | --- |
-| Check lane | Run `pay-route.test.mjs` with the domain package built; browser look at the pay card step with a Stripe test key, including Stripe.js blocked (retry button) and offline during confirm; look at `/check` pending. |
-| Owner | Should join, magic link, share and sign pages use the plain public shell (logo, language, footer) like pay and the certificate check? Today they carry the marketing header. Not changed: ui.md does not decide it for these. |
+| Check lane | Run `pay-route.test.mjs` with the domain package built (it is the only pay test that needs it); browser look at the pay card step with a Stripe test key, including Stripe.js blocked (retry button) and offline during confirm; look at `/check` pending. |
+| Owner | Should join, magic link, share and sign pages use the plain public shell (logo, language, footer) like pay and the certificate check? Today they carry the marketing header. Not changed: ui.md does not decide it for these. This is owner checklist item 22. |
 | Lead | An offline banner on the pay page (a state strip when `navigator.onLine` is false) is not built: new copy and a small client part, normal risk but outside "states only" for the money page. The pay page has no `loading.tsx`; it is opened by a full load from an email, so the wait is the browser's own. |
 | Lead | Document signing in the browser is only the open-in-app page (the sign itself is the mobile app); no states of its own to audit. |
 

@@ -626,6 +626,12 @@ export function validateDeclaration(d, ctx) {
           ["name", "export", "payload"],
         );
         checkTypeImports(`generated.topics.${i}.typeImports`, t.typeImports ?? []);
+        if (t.delivery !== undefined && !["at-least-once", "exactly-once"].includes(t.delivery))
+          no(
+            "shape",
+            `generated.topics.${i}.delivery`,
+            `delivery must be "at-least-once" or "exactly-once" (Encore's two guarantees)`,
+          );
       });
       (g.subscriptions ?? []).forEach((s, i) => {
         const p = `generated.subscriptions.${i}`;
@@ -646,6 +652,20 @@ export function validateDeclaration(d, ctx) {
         if (!isStr(s.name) || !isStr(s.export)) no("shape", p, "name and export are required");
         checkRef(`${p}.topic`, s.topic, ["export", "file"], ["export", "file"]);
         checkRef(`${p}.handler`, s.handler, ["export", "file"], ["export", "file"]);
+        if (
+          s.ackDeadline !== undefined &&
+          !(typeof s.ackDeadline === "string" && DURATION.test(s.ackDeadline))
+        )
+          no(
+            "shape",
+            `${p}.ackDeadline`,
+            `ackDeadline must be a duration such as "60s", "10m" or "1h"`,
+          );
+        if (
+          s.maxConcurrency !== undefined &&
+          !(Number.isInteger(s.maxConcurrency) && s.maxConcurrency >= 1)
+        )
+          no("shape", `${p}.maxConcurrency`, "maxConcurrency must be a whole number, 1 or more");
         // `retryPolicy: { minBackoff?, maxBackoff?, maxRetries }`: written as `new Subscription(...,
         // { retryPolicy })` in that order; the surface reads it, so a subscription that sets it today
         // must declare it. The backoffs are durations of one unit ("30s", "10m", "1h").
@@ -684,8 +704,40 @@ export function validateDeclaration(d, ctx) {
           no("shape", p, "name, export and title are required");
         if (isStr(c.every) === isStr(c.schedule))
           no("shape", p, "a cron job has exactly one of every and schedule");
+        if (isStr(c.every) && !DURATION.test(c.every))
+          no("shape", `${p}.every`, `every must be a duration such as "30m" or "1h"`);
+        if (isStr(c.schedule) && c.schedule.trim().split(/\s+/).length !== 5)
+          no("shape", `${p}.schedule`, "schedule is a cron expression of exactly five fields");
         checkRef(`${p}.endpoint`, c.endpoint, ["export", "file"], ["export", "file"]);
       });
+      // Names that must be unique: each export (one file per kind, one namespace per service folder)
+      // and each resource name inside its kind (Encore refuses a duplicate topic, subscription or cron).
+      const seenExport = new Map();
+      for (const kind of ["topics", "subscriptions", "crons"])
+        (g[kind] ?? []).forEach((x, i) => {
+          if (!isObj(x) || !isStr(x.export)) return;
+          const at = `generated.${kind}.${i}`;
+          if (seenExport.has(x.export))
+            no(
+              "G5",
+              `${at}.export`,
+              `export ${x.export} is already used by ${seenExport.get(x.export)}`,
+            );
+          else seenExport.set(x.export, at);
+        });
+      for (const kind of ["topics", "subscriptions", "crons"]) {
+        const names = new Map();
+        (g[kind] ?? []).forEach((x, i) => {
+          if (!isObj(x) || !isStr(x.name)) return;
+          if (names.has(x.name))
+            no(
+              "G5",
+              `generated.${kind}.${i}.name`,
+              `${kind.slice(0, -1)} name ${x.name} is declared twice`,
+            );
+          else names.set(x.name, i);
+        });
+      }
     }
   }
   function checkTypeImports(path, list) {

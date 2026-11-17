@@ -32,7 +32,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { Bars, Eyebrow, More, Status } from "../../kit/base";
+import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { FamilyLockup } from "../../kit/family";
 import { Roll, WipeBars, motion } from "../../kit/motion";
@@ -83,31 +83,13 @@ function H2({ section }: { section: SectionBase & PhoneWords }) {
   );
 }
 
-/** The template's band: anchor offset under the header and the product bar, tone, guides. */
-function Band({
-  section,
-  className,
-  guides,
-  children,
-}: {
-  section: SectionBase;
-  className?: string;
-  guides?: boolean;
-  children: ReactNode;
-}) {
-  const id = section.anchor ?? section._key;
-  return (
-    <section
-      aria-label={section.title ? undefined : section.eyebrow}
-      aria-labelledby={section.title ? `${id}-heading` : undefined}
-      className={cn("ld-sec mod-sec", ANCHOR_CLASS, TONE[section.tone ?? "default"], className)}
-      id={id}
-    >
-      {guides ? <Guides /> : null}
-      <div className="ld-wrap relative">{children}</div>
-    </section>
-  );
-}
+/** The template's frame: anchor offset under the header and the product bar, tone; named by its title or, without one, its eyebrow. */
+const BAND = {
+  head: false,
+  kind: `mod-sec ${ANCHOR_CLASS}`,
+  ownHead: true,
+  wrapKind: "relative",
+} as const;
 
 /** Label and title on the start side, the lede on the far side (the boards' head in halves). */
 function Head({ section, after }: { section: SectionBase & PhoneWords; after?: ReactNode }) {
@@ -419,7 +401,7 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
 
 export function RunFees({ section }: SectionProps<RunFeesSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} label={section.eyebrow} section={section}>
       <Head section={section} />
       <dl className="run-fees">
         {section.items.map((it, i) => (
@@ -432,7 +414,7 @@ export function RunFees({ section }: SectionProps<RunFeesSection>) {
           </div>
         ))}
       </dl>
-    </Band>
+    </Section>
   );
 }
 
@@ -440,7 +422,7 @@ export function RunFees({ section }: SectionProps<RunFeesSection>) {
 
 export function RunList({ section, site }: SectionProps<RunListSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} label={section.eyebrow} section={section}>
       <Head section={section} />
       <Stores className="run-stores-list" settings={site.settings} stores={section.stores} />
       <ul className="run-list" {...motion("stagger", "live")}>
@@ -459,7 +441,7 @@ export function RunList({ section, site }: SectionProps<RunListSection>) {
           );
         })}
       </ul>
-    </Band>
+    </Section>
   );
 }
 

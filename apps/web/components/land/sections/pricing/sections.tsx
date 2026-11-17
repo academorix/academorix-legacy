@@ -157,29 +157,33 @@ function Included({ section, site }: SectionProps<PricingIncludedSection>) {
 function Band({ section, site }: SectionProps<PricingBandSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="ld-sec" id={id}>
-      <div className="ld-wrap flex flex-col items-center gap-5 text-center">
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          <ShipChip settings={site.settings} status={section.status} />
-        </div>
-        <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
-          {section.title}
-        </Title>
-        <p className="ld-lead max-w-[56ch] text-muted">{section.body}</p>
-        {section.chips?.length ? (
-          <ul className="flex flex-wrap justify-center gap-2">
-            {section.chips.map((c) => (
-              <li key={c} className="ld-chip">
-                <Check aria-hidden="true" className="text-mark" />
-                {c}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {section.note ? <p className="ld-small max-w-[56ch] text-muted">{section.note}</p> : null}
+    <Section
+      bare
+      head={false}
+      id={id}
+      labelledBy={`${id}-heading`}
+      wrapClassName="flex flex-col items-center gap-5 text-center"
+    >
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+        <ShipChip settings={site.settings} status={section.status} />
       </div>
-    </section>
+      <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
+        {section.title}
+      </Title>
+      <p className="ld-lead max-w-[56ch] text-muted">{section.body}</p>
+      {section.chips?.length ? (
+        <ul className="flex flex-wrap justify-center gap-2">
+          {section.chips.map((c) => (
+            <li key={c} className="ld-chip">
+              <Check aria-hidden="true" className="text-mark" />
+              {c}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {section.note ? <p className="ld-small max-w-[56ch] text-muted">{section.note}</p> : null}
+    </Section>
   );
 }
 

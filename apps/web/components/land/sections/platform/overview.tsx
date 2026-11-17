@@ -23,37 +23,11 @@ import type {
   PlatformWideCard,
 } from "@/lib/marketing/content";
 
-import { MoreLabel } from "../../kit/base";
+import { MoreLabel, Section } from "../../kit/base";
 import { motion } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { Chip, ShopStrip, Tile } from "./parts";
-
-/** The band every overview section sits in. */
-function Band({
-  id,
-  label,
-  tight,
-  className,
-  children,
-}: {
-  id: string;
-  label?: string;
-  tight?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={label}
-      aria-labelledby={label ? undefined : `${id}-heading`}
-      className={cn("ld-sec pf-sec", tight && "tight", className)}
-      id={id}
-    >
-      <div className="ld-wrap">{children}</div>
-    </section>
-  );
-}
 
 /** The numbered label over a group's title ("01 · Run the academy"), behind the lime slash. */
 function Label({ children }: { children: ReactNode }) {
@@ -94,9 +68,12 @@ function SplitHead({
 export function PlatformSays({ section }: SectionProps<PlatformSaysSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Band
+    <Section
+      bare
       className="pf-says-sec"
+      head={false}
       id={id}
+      kind="pf-sec"
       label={section.title ?? section.items.map((i) => i.title).join(", ")}
       tight
     >
@@ -109,7 +86,7 @@ export function PlatformSays({ section }: SectionProps<PlatformSaysSection>) {
           </li>
         ))}
       </ul>
-    </Band>
+    </Section>
   );
 }
 
@@ -163,7 +140,7 @@ function Wide({ card, more }: { card: PlatformWideCard; more: string }) {
 export function PlatformGroup({ section }: SectionProps<PlatformGroupSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Band id={id}>
+    <Section bare head={false} id={id} kind="pf-sec" labelledBy={`${id}-heading`}>
       <SplitHead eyebrow={section.eyebrow} id={id} lede={section.lede} title={section.title} />
       <ul className="pf-grid" {...motion("stagger")}>
         {section.cards.map((c) => (
@@ -171,7 +148,7 @@ export function PlatformGroup({ section }: SectionProps<PlatformGroupSection>) {
         ))}
         {section.wide ? <Wide card={section.wide} more={section.moreLabel} /> : null}
       </ul>
-    </Band>
+    </Section>
   );
 }
 
@@ -181,7 +158,7 @@ export function PlatformChecklist({ section }: SectionProps<PlatformChecklistSec
   const id = section.anchor ?? section._key;
   const Mark = section.mark === "coming" ? Clock : Check;
   return (
-    <Band id={id}>
+    <Section bare head={false} id={id} kind="pf-sec" labelledBy={`${id}-heading`}>
       {section.lede ? (
         <SplitHead eyebrow={section.eyebrow} id={id} lede={section.lede} title={section.title} />
       ) : (
@@ -210,6 +187,6 @@ export function PlatformChecklist({ section }: SectionProps<PlatformChecklistSec
           </div>
         ))}
       </div>
-    </Band>
+    </Section>
   );
 }

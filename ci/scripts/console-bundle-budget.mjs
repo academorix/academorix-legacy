@@ -13,6 +13,10 @@
 //   - total: every JS + CSS asset, including route chunks that load on demand. A growth
 //     tripwire only: route-level lazy() cannot lower it, so it does not ratchet.
 //   - largest: the single biggest JS chunk.
+//   - venue3d: the gzip size of the JS chunks that hold three.js (any chunk whose text contains
+//     `WebGLRenderer`), the lazy 3D of the Venue pages (ADR 0058, G12). It has its own limit
+//     (`venue3dGzip`) and a hard rule beside it: no file of the first load (the entry, its
+//     modulepreloads) may hold three.js, so the console's first page never pays for 3D.
 // The numbers live in console-bundle-budget.json (with their history). Owner decision 2026-10-18
 // (row 3.8): the initial budget is locked at the current size and goes down 5% per console release.
 // `pnpm version-packages` runs --ratchet, so the "Version Packages" PR carries the new, lower
@@ -53,6 +57,22 @@ export function lock(budget, measuredInitialGzip, date) {
   };
 }
 
+/** The marker of three.js in a built chunk: its error and log strings name the renderer even when minified. */
+export const THREE_MARKER = "WebGLRenderer";
+
+/**
+ * The 3D guard over measured files: `{ name, gzip, initial, three }` each. The first-load files that hold
+ * three.js (must be none) and the gzip size of every JS chunk that holds it (the `venue3d` number).
+ */
+export function venue3d(files) {
+  const withThree = files.filter((f) => f.three && f.name.endsWith(".js"));
+  return {
+    entryLeaks: withThree.filter((f) => f.initial).map((f) => f.name),
+    names: withThree.map((f) => f.name),
+    gzip: withThree.reduce((n, f) => n + f.gzip, 0),
+  };
+}
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const budgetFile = join(root, "ci", "scripts", "console-bundle-budget.json");
 const today = () => new Date().toISOString().slice(0, 10);
@@ -71,14 +91,22 @@ function measure() {
   );
   const m = { files: files.length, initialNames, totalRaw: 0, totalGzip: 0, initialGzip: 0 };
   m.largest = { name: "", gzip: 0 };
+  const measured = [];
   for (const name of files) {
     const buf = readFileSync(join(assets, name));
     const gz = gzipSync(buf, { level: 9 }).length;
+    measured.push({
+      name,
+      gzip: gz,
+      initial: initialNames.has(name),
+      three: name.endsWith(".js") && buf.includes(THREE_MARKER),
+    });
     m.totalRaw += buf.length;
     m.totalGzip += gz;
     if (initialNames.has(name)) m.initialGzip += gz;
     if (name.endsWith(".js") && gz > m.largest.gzip) m.largest = { name, gzip: gz };
   }
+  m.venue3d = venue3d(measured);
   return m;
 }
 
@@ -109,6 +137,13 @@ function main() {
     `  largest    ${m.largest.name}  gzip ${kib(m.largest.gzip)}  (budget ${kib(BUDGET.largestChunkGzip)})`,
   );
 
+  const three = m.venue3d;
+  const budget3d = BUDGET.venue3dGzip;
+  console.log(
+    `  venue3d    ${three.names.length} chunk(s) hold three.js  gzip ${kib(three.gzip)}  (budget ${budget3d === undefined ? "none" : kib(budget3d)})`,
+  );
+  if (three.names.length) console.log(`             ${three.names.join(", ")}`);
+
   if (process.argv.includes("--report")) return 0;
   if (process.argv.includes("--lock")) {
     if (m.initialNames.size === 0) {
@@ -131,6 +166,12 @@ function main() {
     failures.push(
       `largest chunk ${m.largest.name} ${kib(m.largest.gzip)} > ${kib(BUDGET.largestChunkGzip)}`,
     );
+  if (three.entryLeaks.length)
+    failures.push(
+      `three.js is in the first load (${three.entryLeaks.join(", ")}): the 3D must stay in its lazy chunk (ADR 0058, G12)`,
+    );
+  if (budget3d !== undefined && three.gzip > budget3d)
+    failures.push(`venue3d gzip ${kib(three.gzip)} > ${kib(budget3d)}`);
   if (failures.length) {
     console.error(`Over budget:\n  - ${failures.join("\n  - ")}`);
     return 1;

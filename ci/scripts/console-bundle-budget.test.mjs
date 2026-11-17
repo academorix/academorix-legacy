@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* Tests for the ratchet / lock rules in console-bundle-budget.mjs (node:test). */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { lock, ratchet } from "./console-bundle-budget.mjs";
+import { lock, ratchet, venue3d } from "./console-bundle-budget.mjs";
 
 const base = {
   version: "0.0.1",
@@ -39,4 +40,45 @@ test("lock tightens to the measured size rounded up to a whole KiB", () => {
 
 test("lock never raises the budget", () => {
   assert.equal(lock(base, 1_200_000, "d"), base);
+});
+
+test("venue3d sums the gzip of the JS chunks that hold three.js and finds none in the first load", () => {
+  const files = [
+    { name: "index-a.js", gzip: 500_000, initial: true, three: false },
+    { name: "index-a.css", gzip: 10_000, initial: true, three: false },
+    { name: "live-3d-pane-b.js", gzip: 90_000, initial: false, three: true },
+    { name: "three-c.js", gzip: 150_000, initial: false, three: true },
+    { name: "map-d.js", gzip: 200_000, initial: false, three: false },
+  ];
+  const r = venue3d(files);
+  assert.deepEqual(r.entryLeaks, []);
+  assert.deepEqual(r.names, ["live-3d-pane-b.js", "three-c.js"]);
+  assert.equal(r.gzip, 240_000);
+});
+
+test("venue3d names every first-load file that holds three.js", () => {
+  const files = [
+    { name: "index-a.js", gzip: 700_000, initial: true, three: true },
+    { name: "preload-b.js", gzip: 5_000, initial: true, three: false },
+    { name: "three-c.js", gzip: 150_000, initial: false, three: true },
+  ];
+  const r = venue3d(files);
+  assert.deepEqual(r.entryLeaks, ["index-a.js"]);
+  assert.equal(r.gzip, 850_000);
+});
+
+test("venue3d ignores a stylesheet and reports nothing when no chunk holds three.js", () => {
+  const r = venue3d([
+    { name: "a.js", gzip: 1, initial: true, three: false },
+    { name: "a.css", gzip: 1, initial: true, three: true },
+  ]);
+  assert.deepEqual(r, { entryLeaks: [], names: [], gzip: 0 });
+});
+
+test("the budget file carries a venue3d limit", () => {
+  const budget = JSON.parse(
+    readFileSync(new URL("./console-bundle-budget.json", import.meta.url), "utf8"),
+  );
+  assert.equal(typeof budget.venue3dGzip, "number");
+  assert.ok(budget.venue3dGzip > 0);
 });

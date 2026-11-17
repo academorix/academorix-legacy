@@ -16,11 +16,13 @@ import {
 import { useEffect, useRef } from "react";
 import { Text, View } from "react-native";
 
+import { ReadFailed } from "@/components/ai/read-failed";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { NavRow } from "@/components/ui/nav-row";
 import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { presentSupportChat } from "@/lib/support-chat-runtime";
 import * as Haptics from "@/lib/haptics";
@@ -43,6 +45,7 @@ export default function Help() {
     params.entry === "settings" || params.entry === "profile" ? params.entry : "panel";
   const help = useHelpForRoute(route, locale);
   const grants = useSupportGrants();
+  const online = useIsOnline();
   const track = useTrack();
 
   // `help_opened` once per visit, with the normalised path and where it was opened from (7.3).
@@ -88,12 +91,19 @@ export default function Help() {
       />
       <Rise index={1} className="gap-2">
         <Eyebrow className="px-1">{t("support.help.articles")}</Eyebrow>
-        {help.isPending ? (
-          <Skeleton className="h-28 w-full rounded-md" />
-        ) : help.isError ? (
-          <Text className="px-1 font-body text-sm text-muted">
-            {t("support.mobile.help.loadFailed")}
-          </Text>
+        {help.data === undefined ? (
+          help.isError || !online ? (
+            // A failed read is not "no articles": say what did not load, with Try again.
+            <ReadFailed
+              testID="help.articles.error"
+              title={t("mobile.ai.state.articlesFailedTitle")}
+              error={help.error}
+              online={online}
+              onRetry={() => void help.refetch()}
+            />
+          ) : (
+            <Skeleton className="h-28 w-full rounded-md" />
+          )
         ) : articles.length > 0 ? (
           <ListGroup className="rounded-md">
             {articles.map((a) => (

@@ -7,13 +7,21 @@ import { useState } from "react";
 import { ScrollView, Share, Text, View } from "react-native";
 
 import { AiPoster } from "@/components/ai/ai-poster";
+import { NeedsConnection } from "@/components/ai/read-failed";
+import { toastFailure } from "@/components/commerce/feedback";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CodeDisplay } from "@/components/ui/code-field";
+import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY } from "@/components/ui/error-kind";
 import { Rise } from "@/components/ui/rise";
+import { QueryPending } from "@/components/ui/screen";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { Eyebrow } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 
@@ -37,6 +45,7 @@ export default function ConnectAssistantSheet() {
   const consent = useConnectorConsent(client, params.name, !!client);
   const create = useCreateConnectorGrant();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [picked, setPicked] = useState<ReadonlySet<AiConnectorScope>>(new Set(["billing.read"]));
   const [token, setToken] = useState<string | null>(null);
   const c = consent.data;
@@ -51,14 +60,7 @@ export default function ConnectAssistantSheet() {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           setToken(r.token);
         },
-        onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.ai.settings.saveFailed"),
-            ...(e instanceof Error ? { description: e.message } : {}),
-          });
-        },
+        onError: (e) => toastFailure(toast, t("mobile.ai.settings.saveFailed"), e),
       },
     );
   };
@@ -79,7 +81,9 @@ export default function ConnectAssistantSheet() {
             <SuccessTick size={48} label={t(key("tokenTitle"))} testID="ai-connect-tick" />
             <Eyebrow>{t(key("tokenTitle"))}</Eyebrow>
           </View>
-          <Text className="font-body text-sm text-foreground">{t(key("tokenBody"), { name })}</Text>
+          <Text className="font-body text-sm text-foreground">
+            {t(key("tokenBody"), { name: memberText(name) })}
+          </Text>
           {/* Shown once and never in a test id or a log; settled at once (a long token). */}
           <CodeDisplay code={token} label={t(key("tokenTitle"))} calm />
           <Button
@@ -140,20 +144,26 @@ export default function ConnectAssistantSheet() {
               {t(key("expiry"), { days: c.expiresInDays })}
             </Text>
             {c.connected ? (
-              <Text className="font-body text-sm text-muted">{t(key("replaces"), { name })}</Text>
+              <Text className="font-body text-sm text-muted">
+                {t(key("replaces"), { name: memberText(name) })}
+              </Text>
             ) : null}
           </Rise>
           <View className="gap-3">
             <Button
-              isDisabled={!picked.size || create.isPending}
+              className="min-h-11"
+              isDisabled={!picked.size || create.isPending || !online}
               accessibilityLabel={t(key("allow"))}
               testID="ai-connect-allow"
               onPress={allow}
             >
+              {create.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">{t(key("allow"))}</Button.Label>
             </Button>
+            {!online ? <NeedsConnection testID="ai-connect-offline" /> : null}
             <Button
               variant="secondary"
+              className="min-h-11"
               accessibilityLabel={t(key("cancel"))}
               testID="ai-connect-cancel"
               onPress={() => router.back()}
@@ -162,13 +172,20 @@ export default function ConnectAssistantSheet() {
             </Button>
           </View>
         </>
+      ) : !client ? (
+        // No assistant to connect (a link without `client`): nothing to retry, a way back.
+        <Empty
+          compact
+          testID="ai-connect-missing"
+          title={t("mobile.queryState.title.connector")}
+          description={t(ERROR_COPY.notFound.descriptionKey)}
+          actionLabel={t("mobile.queryState.back")}
+          actionTestID="ai-connect-missing.back"
+          onAction={() => router.back()}
+        />
       ) : (
-        <Text
-          accessibilityLiveRegion="polite"
-          className={`font-body text-sm ${consent.isError ? "text-danger" : "text-muted"}`}
-        >
-          {consent.isError || !client ? t(key("loadError")) : t("mobile.ai.settings.loading")}
-        </Text>
+        // Loading, offline or failed: the shared state names what did not load and offers Try again.
+        <QueryPending query={consent} rows={2} title={t("mobile.queryState.title.connector")} />
       )}
     </ScrollView>
   );

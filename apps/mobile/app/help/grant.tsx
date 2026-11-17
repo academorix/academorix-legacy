@@ -19,6 +19,7 @@ import { Alert, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Illustration } from "@/components/brand/illustration";
+import { NeedsConnection } from "@/components/ai/read-failed";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -26,6 +27,7 @@ import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSignedIn } from "@/lib/session";
@@ -44,6 +46,7 @@ export default function GrantSupportAccess() {
   const { me } = useSignedIn();
   const create = useCreateSupportGrant();
   const revoke = useRevokeSupportGrant();
+  const online = useIsOnline();
   const track = useTrack();
   const { toast } = useToast();
   // Presentation only: an owner is offered the academy; the server decides (1.4).
@@ -127,13 +130,16 @@ export default function GrantSupportAccess() {
           <Button
             size="lg"
             variant="danger-soft"
-            isDisabled={revoke.isPending}
+            isDisabled={revoke.isPending || !online}
             onPress={() => confirmRevoke(created)}
             accessibilityLabel={t("support.grants.revoke")}
           >
             {revoke.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{t("support.grants.revoke")}</Button.Label>
           </Button>
+        ) : null}
+        {created.canRevoke && !online ? (
+          <NeedsConnection testID="help-grant-revoke-offline" />
         ) : null}
         <Button
           size="lg"
@@ -213,13 +219,14 @@ export default function GrantSupportAccess() {
 
       <Button
         size="lg"
-        isDisabled={create.isPending}
+        isDisabled={create.isPending || !online}
         onPress={() => void submit()}
         accessibilityLabel={t("support.grant.submit")}
       >
         {create.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t("support.grant.submit")}</Button.Label>
       </Button>
+      {!online ? <NeedsConnection testID="help-grant-offline" /> : null}
     </FormScreen>
   );
 }

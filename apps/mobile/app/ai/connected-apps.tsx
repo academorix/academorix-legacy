@@ -6,13 +6,19 @@ import { Plug } from "lucide-react-native";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 
 import { AiPoster } from "@/components/ai/ai-poster";
+import { NeedsConnection } from "@/components/ai/read-failed";
+import { toastFailure } from "@/components/commerce/feedback";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Rise } from "@/components/ui/rise";
+import { QueryPending } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { formatDate, relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 
@@ -47,14 +53,9 @@ export default function ConnectedAppsSheet() {
         title={t(key("appsTitle"))}
         body={t(key("appsIntro"))}
       />
-      {q.isError ? (
-        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-danger">
-          {t(key("loadError"))}
-        </Text>
-      ) : !q.data ? (
-        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-muted">
-          {t("mobile.ai.settings.loading")}
-        </Text>
+      {!q.data ? (
+        // Loading, offline or failed: the shared state names what did not load and offers Try again.
+        <QueryPending query={q} rows={2} title={t("mobile.queryState.title.connectedApps")} />
       ) : grants.length ? (
         <>
           <Eyebrow>{t(key("appsCount"), { count: grants.length })}</Eyebrow>
@@ -65,7 +66,13 @@ export default function ConnectedAppsSheet() {
           ))}
         </>
       ) : (
-        <Empty compact icon={Plug} testID="ai-apps-empty" title={t(key("appsEmpty"))} />
+        <Empty
+          compact
+          icon={Plug}
+          testID="ai-apps-empty"
+          title={t(key("appsEmpty"))}
+          description={t("mobile.ai.state.connectedAppsEmptyBody")}
+        />
       )}
     </ScrollView>
   );
@@ -75,6 +82,7 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const revoke = useRevokeConnectorGrant();
+  const online = useIsOnline();
   const name = grant.clientName;
 
   const confirm = () => {
@@ -90,14 +98,7 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               toast.show({ variant: "success", label: t(key("revoked")) });
             },
-            onError: (e) => {
-              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-              toast.show({
-                variant: "danger",
-                label: t("mobile.ai.settings.saveFailed"),
-                ...(e instanceof Error ? { description: e.message } : {}),
-              });
-            },
+            onError: (e) => toastFailure(toast, t("mobile.ai.settings.saveFailed"), e),
           }),
       },
     ]);
@@ -109,7 +110,9 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
         <View className="size-10 items-center justify-center rounded-xl bg-surface-secondary">
           <Icon as={Plug} size={20} color="muted" />
         </View>
-        <Text className="flex-1 font-heading-semibold text-base text-foreground">{name}</Text>
+        <Text className="flex-1 font-heading-semibold text-base text-foreground">
+          {memberText(name)}
+        </Text>
       </View>
       {grant.scopes.map((s) => (
         <Text key={s} className="font-body text-sm text-foreground">
@@ -127,14 +130,16 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
       <Button
         variant="danger"
         size="sm"
-        className="mt-1 self-start"
-        isDisabled={revoke.isPending}
+        className="mt-1 min-h-11 self-start"
+        isDisabled={revoke.isPending || !online}
         accessibilityLabel={t(key("revokeA11y"), { name })}
         testID={`ai-grant-revoke-${grant.id}`}
         onPress={confirm}
       >
+        {revoke.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t(key("revoke"))}</Button.Label>
       </Button>
+      {!online ? <NeedsConnection testID={`ai-grant-offline-${grant.id}`} /> : null}
     </View>
   );
 }

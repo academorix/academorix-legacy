@@ -75,6 +75,7 @@ export function AiHint({ hint, place }: { hint: AiHintValue; place: AiHintPlace 
       <Button
         size="sm"
         variant="ghost"
+        className="min-h-11"
         accessibilityLabel={t("mobile.ai.hint.dismissA11y")}
         onPress={() => {
           void Haptics.selectionAsync();

@@ -137,6 +137,7 @@ export function AnswerBlocks({
               accessibilityRole="link"
               accessibilityLabel={t("mobile.ai.web.source", { label: p.label })}
               testID="ai-source-web"
+              className="min-h-11 justify-center"
               hitSlop={8}
               onPress={() => void Linking.openURL(p.url)}
             >
@@ -415,7 +416,7 @@ function ActionBlock({
         accessibilityLabel={label}
         accessibilityHint={t("mobile.ai.sheet.payInvoiceHint")}
         testID="ai-block-pay-invoice"
-        className="self-start"
+        className="min-h-11 self-start"
         onPress={() => onOpen(route)}
       >
         <Icon as={CreditCard} size={16} />
@@ -438,7 +439,7 @@ function ActionBlock({
         accessibilityLabel={label}
         accessibilityHint={t("mobile.ai.studio.openHint")}
         testID="ai-block-studio"
-        className="self-start"
+        className="min-h-11 self-start"
         onPress={() => {
           // In memory, never in the route: only this hand-off is labelled "from the assistant".
           handOffStudioInstruction(board, instruction);
@@ -459,7 +460,7 @@ function ActionBlock({
       variant="secondary"
       accessibilityLabel={label}
       testID="ai-block-open"
-      className="self-start"
+      className="min-h-11 self-start"
       onPress={() => onOpen(route)}
     >
       <Icon as={ChevronRight} mirror size={16} />
@@ -489,6 +490,7 @@ function GuideBlock({ guide, onStart }: { guide: AssistantGuide; onStart: () => 
         accessibilityLabel={t("mobile.guides.start")}
         testID="ai-guide-start"
         size="sm"
+        className="min-h-11"
         onPress={onStart}
       >
         <AiMark size={14} />

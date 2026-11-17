@@ -4,11 +4,16 @@ import { Check, ChevronLeft, MessageSquare, Pencil, Plus, Trash2, X } from "luci
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
+
+import { NeedsConnection, ReadFailed } from "../read-failed";
 import { FormField } from "@/components/ui/form-field";
 
 /*
@@ -30,6 +35,7 @@ export function ThreadList({
   onOpen: (id: string) => void;
 }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const threads = useAssistantThreads();
   const list = threads.data?.threads ?? [];
   return (
@@ -38,6 +44,7 @@ export function ThreadList({
         <Button
           size="sm"
           variant="ghost"
+          className="min-h-11"
           accessibilityLabel={t("mobile.ai.threads.back")}
           onPress={onBack}
         >
@@ -47,6 +54,7 @@ export function ThreadList({
         <Button
           size="sm"
           variant="secondary"
+          className="min-h-11"
           accessibilityLabel={t("mobile.ai.threads.new")}
           onPress={() => {
             void Haptics.selectionAsync();
@@ -58,28 +66,31 @@ export function ThreadList({
         </Button>
       </View>
       <Eyebrow>{t("mobile.ai.threads.saved")}</Eyebrow>
-      {threads.isPending ? (
-        <View accessibilityLiveRegion="polite" className="flex-row items-center gap-2 py-2">
-          <Spinner size="sm" />
-          <Text className="font-body text-sm text-muted">{t("mobile.ai.threads.loading")}</Text>
-        </View>
-      ) : threads.isError ? (
-        <View className="gap-2">
-          <Text className="font-body text-sm text-foreground">
-            {t("mobile.ai.threads.listFailed")}
-          </Text>
-          <Button
-            size="sm"
-            variant="secondary"
-            accessibilityLabel={t("mobile.ai.retry")}
-            className="self-start"
-            onPress={() => void threads.refetch()}
-          >
-            <Button.Label className="font-body-semibold">{t("mobile.ai.retry")}</Button.Label>
-          </Button>
-        </View>
+      {threads.data === undefined ? (
+        threads.isError || !online ? (
+          <ReadFailed
+            testID="ai-threads-error"
+            title={t("mobile.ai.state.conversationsFailedTitle")}
+            error={threads.error}
+            online={online}
+            onRetry={() => void threads.refetch()}
+          />
+        ) : (
+          <View accessibilityLiveRegion="polite" className="flex-row items-center gap-2 py-2">
+            <Spinner size="sm" />
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.ai.state.conversationsLoading")}
+            </Text>
+          </View>
+        )
       ) : list.length === 0 ? (
-        <Text className="font-body text-sm text-muted">{t("mobile.ai.threads.empty")}</Text>
+        <Empty
+          compact
+          icon={MessageSquare}
+          testID="ai-threads-empty"
+          title={t("mobile.ai.threads.empty")}
+          description={t("mobile.ai.state.conversationsEmptyBody")}
+        />
       ) : (
         <View className="gap-2">
           {list.map((th) => {
@@ -101,7 +112,7 @@ export function ThreadList({
                 <Icon as={MessageSquare} size={18} color="muted" />
                 <View className="flex-1">
                   <Text numberOfLines={1} className="font-body-medium text-base text-foreground">
-                    {th.title}
+                    {memberText(th.title)}
                   </Text>
                   <Text className="font-body text-xs text-muted">{meta}</Text>
                 </View>
@@ -127,6 +138,7 @@ export function ThreadTitle({
   onDelete: () => void;
 }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
   const [saving, setSaving] = useState(false);
@@ -134,7 +146,7 @@ export function ThreadTitle({
   const valid = clean.length >= 1 && clean.length <= 80;
 
   const save = async () => {
-    if (!valid || saving) return;
+    if (!valid || saving || !online) return;
     if (clean === title) return setEditing(false);
     setSaving(true);
     try {
@@ -162,76 +174,87 @@ export function ThreadTitle({
 
   if (editing)
     return (
-      <View className="flex-row items-center gap-2">
-        <FormField
-          label={t("mobile.ai.threads.renameLabel")}
-          hideLabel
-          className="flex-1"
-          invalid={!valid}
-          value={draft}
-          onChangeText={setDraft}
-          inputClassName="font-body"
-          inputProps={{
-            maxLength: 80,
-            autoFocus: true,
-            returnKeyType: "done",
-            onSubmitEditing: () => void save(),
-          }}
-        />
+      <View className="gap-2">
+        <View className="flex-row items-center gap-2">
+          <FormField
+            label={t("mobile.ai.threads.renameLabel")}
+            hideLabel
+            className="flex-1"
+            invalid={!valid}
+            value={draft}
+            onChangeText={setDraft}
+            inputClassName="font-body"
+            inputProps={{
+              maxLength: 80,
+              autoFocus: true,
+              returnKeyType: "done",
+              onSubmitEditing: () => void save(),
+            }}
+          />
+          <Button
+            isIconOnly
+            size="sm"
+            className="size-11"
+            isDisabled={!valid || saving || !online}
+            accessibilityLabel={t("mobile.ai.threads.save")}
+            onPress={() => void save()}
+          >
+            <Icon as={Check} size={16} color="accent-foreground" />
+          </Button>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            className="size-11"
+            accessibilityLabel={t("mobile.ai.threads.cancel")}
+            onPress={() => {
+              setDraft(title);
+              setEditing(false);
+            }}
+          >
+            <Icon as={X} size={16} />
+          </Button>
+        </View>
+        {!online ? <NeedsConnection testID="ai-thread-rename-offline" /> : null}
+      </View>
+    );
+
+  return (
+    <View className="gap-1">
+      <View className="flex-row items-center gap-1">
+        <Text
+          numberOfLines={1}
+          accessibilityRole="header"
+          className="flex-1 font-body-semibold text-sm text-foreground"
+        >
+          {memberText(title)}
+        </Text>
         <Button
           isIconOnly
           size="sm"
-          isDisabled={!valid || saving}
-          accessibilityLabel={t("mobile.ai.threads.save")}
-          onPress={() => void save()}
+          variant="ghost"
+          className="size-11"
+          accessibilityLabel={t("mobile.ai.threads.rename")}
+          onPress={() => {
+            setDraft(title);
+            setEditing(true);
+          }}
         >
-          <Icon as={Check} size={16} color="accent-foreground" />
+          <Icon as={Pencil} size={16} color="muted" />
         </Button>
         <Button
           isIconOnly
           size="sm"
           variant="ghost"
-          accessibilityLabel={t("mobile.ai.threads.cancel")}
-          onPress={() => {
-            setDraft(title);
-            setEditing(false);
-          }}
+          className="size-11"
+          isDisabled={!online}
+          accessibilityLabel={t("mobile.ai.threads.delete")}
+          onPress={confirmDelete}
         >
-          <Icon as={X} size={16} />
+          <Icon as={Trash2} size={16} color="danger" />
         </Button>
       </View>
-    );
-
-  return (
-    <View className="flex-row items-center gap-1">
-      <Text
-        numberOfLines={1}
-        accessibilityRole="header"
-        className="flex-1 font-body-semibold text-sm text-foreground"
-      >
-        {title}
-      </Text>
-      <Button
-        isIconOnly
-        size="sm"
-        variant="ghost"
-        accessibilityLabel={t("mobile.ai.threads.rename")}
-        onPress={() => {
-          setDraft(title);
-          setEditing(true);
-        }}
-      >
-        <Icon as={Pencil} size={16} color="muted" />
-      </Button>
-      <Button
-        isIconOnly
-        size="sm"
-        variant="ghost"
-        accessibilityLabel={t("mobile.ai.threads.delete")}
-        onPress={confirmDelete}
-      >
-        <Icon as={Trash2} size={16} color="danger" />
-      </Button>
+      {!online ? <NeedsConnection testID="ai-thread-delete-offline" /> : null}
     </View>
   );
 }

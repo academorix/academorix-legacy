@@ -14,10 +14,12 @@ import { Alert, Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure } from "@/components/commerce/feedback";
+import { NeedsConnection } from "@/components/ai/read-failed";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { FormField } from "@/components/ui/form-field";
 
@@ -41,6 +43,7 @@ export default function ContactSupport() {
   const params = useLocalSearchParams<{ route?: string }>();
   const route = params.route && params.route.startsWith("/") ? params.route : "/help";
   const create = useCreateSupportTicket();
+  const online = useIsOnline();
   const track = useTrack();
   const { toast } = useToast();
   const [category, setCategory] = useState<SupportTicketCategory>("question");
@@ -116,13 +119,14 @@ export default function ContactSupport() {
 
       <Button
         size="lg"
-        isDisabled={create.isPending}
+        isDisabled={create.isPending || !online}
         onPress={() => void submit()}
         accessibilityLabel={t("support.ticket.send")}
       >
         {create.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t("support.ticket.send")}</Button.Label>
       </Button>
+      {!online ? <NeedsConnection testID="help-contact-offline" /> : null}
     </FormScreen>
   );
 }

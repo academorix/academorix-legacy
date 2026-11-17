@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type ComponentType, type RefAttributes } f
 import { Text, TurboModuleRegistry, View } from "react-native";
 import type { WebView as WebViewType, WebViewProps } from "react-native-webview";
 import { Skeleton } from "heroui-native";
+import { CloudOff } from "lucide-react-native";
 import { useUniwind } from "uniwind";
 
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, type ErrorKind } from "@/components/ui/error-kind";
 import { SheetHeader } from "@/components/ui/sheet-header";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -68,6 +70,14 @@ export default function SupportChat() {
   const [opened, setOpened] = useState(false);
   // The widget page has not finished loading: a skeleton and a line say so instead of a blank frame.
   const [loaded, setLoaded] = useState(false);
+  // The page could not load (no connection, or the server answered with an error): the sheet says
+  // so with Try again, which loads the widget afresh, instead of a blank or half-drawn frame.
+  const [failed, setFailed] = useState<ErrorKind | null>(null);
+  const retry = () => {
+    identified.current = false;
+    setLoaded(false);
+    setFailed(null);
+  };
   useEffect(() => {
     if (cw) setOpened(true);
     else if (opened && router.canGoBack()) router.back();
@@ -99,7 +109,17 @@ export default function SupportChat() {
         title={t("support.mobile.chat.title")}
         subtitle={t("support.mobile.chat.rowHint")}
       />
-      {cw && WebView ? (
+      {cw && WebView && failed ? (
+        <Empty
+          icon={CloudOff}
+          testID="help.chat.error"
+          title={t("mobile.ai.state.chatFailedTitle")}
+          description={`${t(ERROR_COPY[failed].descriptionKey)} ${t("mobile.ai.state.chatUnavailableBody")}`}
+          actionLabel={t("mobile.queryState.retry")}
+          actionTestID="help.chat.retry"
+          onAction={retry}
+        />
+      ) : cw && WebView ? (
         <View className="flex-1 overflow-hidden rounded-xl bg-surface">
           <WebView
             ref={ref}
@@ -115,6 +135,8 @@ export default function SupportChat() {
               return where === "load";
             }}
             onLoadEnd={() => setLoaded(true)}
+            onError={() => setFailed("network")}
+            onHttpError={() => setFailed("server")}
             setSupportMultipleWindows={false}
             incognito
             allowFileAccess={false}
@@ -149,6 +171,7 @@ export default function SupportChat() {
         <Empty
           pictogram="message"
           title={t(cw ? "support.mobile.chat.updateApp" : "support.mobile.chat.unavailable")}
+          description={t("mobile.ai.state.chatUnavailableBody")}
           testID="help.chat.unavailable"
         />
       )}

@@ -10,11 +10,14 @@ import { ScrollView, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
 import { AiPoster } from "@/components/ai/ai-poster";
+import { ReadFailed } from "@/components/ai/read-failed";
 import { CountUp } from "@/components/ui/count-up";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Rise } from "@/components/ui/rise";
+import { QueryPending } from "@/components/ui/screen";
 import { SpeedBars } from "@/components/ui/speed-bars";
 import { DataNum, Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { formatNumber, longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -83,9 +86,8 @@ export default function AiUsageSheet() {
           </View>
         </Rise>
       ) : (
-        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-muted">
-          {t("mobile.ai.usage.loading")}
-        </Text>
+        // Loading, offline or failed: the state says which and offers Try again (never "Loading" forever).
+        <QueryPending query={me} rows={2} title={t("mobile.ai.state.usageFailedTitle")} />
       )}
       {academy ? (
         <Rise index={2}>
@@ -119,9 +121,19 @@ function UsageRing({ used, allowance }: { used: number; allowance: number }) {
 
 function Academy() {
   const { t } = useI18n();
+  const online = useIsOnline();
   const q = useAcademyAiCredits();
   const a = q.data;
-  if (!a) return null;
+  if (!a)
+    return q.isError || !online ? (
+      <ReadFailed
+        testID="ai-usage-academy-error"
+        title={t("mobile.ai.state.academyFailedTitle")}
+        error={q.error}
+        online={online}
+        onRetry={() => void q.refetch()}
+      />
+    ) : null;
   return (
     <View className="gap-4" testID="ai-usage-academy">
       <View className="gap-1">
@@ -186,10 +198,21 @@ function toneOf(used: number, limit: number | null): "default" | "warning" | "da
 
 function Allowances() {
   const { t } = useI18n();
+  const online = useIsOnline();
   const q = useAiAllowances();
   const billing = useAcademyBilling();
   const a = q.data;
-  if (!a || (!a.sidekick && !a.video)) return null;
+  if (!a)
+    return q.isError || !online ? (
+      <ReadFailed
+        testID="ai-usage-allowances-error"
+        title={t("mobile.ai.state.allowancesFailedTitle")}
+        error={q.error}
+        online={online}
+        onRetry={() => void q.refetch()}
+      />
+    ) : null;
+  if (!a.sidekick && !a.video) return null;
   const b = billing.data;
   return (
     <View className="gap-4" testID="ai-usage-allowances">

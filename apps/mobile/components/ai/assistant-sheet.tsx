@@ -28,7 +28,9 @@ import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
 import { Eyebrow } from "@/components/ui/typography";
 import { capabilities, suggestedPrompts, type AssistantContext } from "@/lib/assistant-context";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 import { AiPoster } from "./ai-poster";
 import { AiResult } from "./ai-result";
@@ -37,6 +39,7 @@ import type { BlockRoute } from "./chat/blocks-model";
 import { ChatTurn } from "./chat/chat-turn";
 import { DictationButton, useDictationAvailable } from "./dictation/dictation-button";
 import { ThreadList, ThreadTitle } from "./chat/thread-list";
+import { NeedsConnection } from "./read-failed";
 import { chatMode } from "./chat/mode";
 import { useChatTurns } from "./chat/use-chat-turns";
 import { WebToggle } from "./chat/web-toggle";
@@ -75,6 +78,7 @@ export function AssistantSheet({
   openedAt: number;
 }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const prompts = suggestedPrompts(t, context);
   const can = capabilities(t, context.persona);
   // Billing answers carry next steps from the records (spec 058 E.42); each opens the app's own
@@ -204,6 +208,7 @@ export function AssistantSheet({
                   <Button
                     isIconOnly
                     size="sm"
+                    className="size-11"
                     variant="ghost"
                     accessibilityLabel={t("mobile.ai.settings.open")}
                     testID="ai-settings-open"
@@ -220,6 +225,7 @@ export function AssistantSheet({
                   <Button
                     isIconOnly
                     size="sm"
+                    className="size-11"
                     variant={view === "threads" ? "secondary" : "ghost"}
                     accessibilityLabel={t("mobile.ai.threads.menu")}
                     testID="ai-threads-open"
@@ -305,7 +311,7 @@ export function AssistantSheet({
                     <>
                       {asked ? (
                         <Text className="font-body-semibold text-base text-foreground">
-                          {asked}
+                          {memberText(asked)}
                         </Text>
                       ) : null}
                       <AiResult state={ai.state} onRetry={ai.retry} />
@@ -437,7 +443,10 @@ export function AssistantSheet({
                           inputClassName="font-body"
                           inputProps={{
                             returnKeyType: "send",
-                            onSubmitEditing: () => ask(question),
+                            // Offline the Send button is off; the keyboard's send does nothing either.
+                            onSubmitEditing: () => {
+                              if (online) ask(question);
+                            },
                           }}
                         />
                         {dictation ? (
@@ -451,6 +460,7 @@ export function AssistantSheet({
                           <Button
                             isIconOnly
                             variant="secondary"
+                            className="size-11"
                             accessibilityLabel={t("mobile.ai.stop")}
                             testID="ai-stop"
                             onPress={() => {
@@ -463,9 +473,11 @@ export function AssistantSheet({
                         ) : (
                           <Button
                             isIconOnly
+                            className="size-11"
                             accessibilityLabel={t("mobile.ai.sheet.send")}
                             testID="ai-send"
                             isDisabled={
+                              !online ||
                               !question.trim() ||
                               (agent ? turns.busy : ai.state.status === "running")
                             }
@@ -475,6 +487,7 @@ export function AssistantSheet({
                           </Button>
                         )}
                       </View>
+                      {!online ? <NeedsConnection testID="ai-composer-offline" /> : null}
                       {webOn && web ? (
                         <Text className="font-body text-xs text-muted">
                           {t("mobile.ai.web.hint")}

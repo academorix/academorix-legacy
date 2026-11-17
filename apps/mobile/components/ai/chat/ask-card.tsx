@@ -79,7 +79,7 @@ export function AskCard({
                 isDisabled={sending}
                 accessibilityLabel={label}
                 testID={`ai-ask-${v}`}
-                className="min-w-24"
+                className="min-h-11 min-w-24"
                 onPress={() => answer({ values: [v] }, label)}
               >
                 <Button.Label className="font-body-semibold">{label}</Button.Label>
@@ -164,6 +164,7 @@ export function AskCard({
         {ask.mode === "yes_no" ? null : (
           <Button
             size="sm"
+            className="min-h-11"
             isDisabled={!canSend}
             accessibilityLabel={t("mobile.ai.ask.send")}
             testID="ai-ask-send"
@@ -176,6 +177,7 @@ export function AskCard({
         <Button
           size="sm"
           variant="ghost"
+          className="min-h-11"
           isDisabled={sending}
           accessibilityLabel={t("mobile.ai.ask.skip")}
           testID="ai-ask-skip"

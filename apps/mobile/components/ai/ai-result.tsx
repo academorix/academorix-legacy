@@ -57,7 +57,7 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
             variant="secondary"
             accessibilityLabel={t("mobile.ai.retry")}
             onPress={onRetry}
-            className="self-start"
+            className="min-h-11 self-start"
           >
             <Icon as={RotateCcw} size={14} />
             <Button.Label className="font-body-semibold">{t("mobile.ai.retry")}</Button.Label>
@@ -96,7 +96,7 @@ function Draft({ text, credits }: { text: string; credits?: number }) {
         size="sm"
         variant="secondary"
         accessibilityLabel={t("mobile.ai.share")}
-        className="self-start"
+        className="min-h-11 self-start"
         onPress={() => {
           void Haptics.selectionAsync();
           void Share.share({ message: draft });

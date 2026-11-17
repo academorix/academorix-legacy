@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { formatNumber } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
@@ -68,7 +69,7 @@ export function ChatTurn({
     <View className="gap-3">
       <View className="max-w-[88%] self-end rounded-2xl rounded-ee-md bg-surface-secondary px-3.5 py-2.5">
         <Text selectable className="font-body-semibold text-base text-foreground">
-          {turn.prompt}
+          {memberText(turn.prompt)}
         </Text>
       </View>
       {turn.web ? (
@@ -102,6 +103,7 @@ export function ChatTurn({
                 testID="ai-ui-undo"
                 size="sm"
                 variant="ghost"
+                className="min-h-11"
                 onPress={() => onUndo(e.uiId)}
               >
                 <Button.Label>{t("mobile.ai.ui.undo")}</Button.Label>
@@ -112,8 +114,8 @@ export function ChatTurn({
           <Text key={i} className="font-body text-sm text-muted">
             {e.kind === "ask"
               ? e.answer
-                ? t("mobile.ai.ask.answered", { answer: e.answer })
-                : t("mobile.ai.ask.skipped", { question: e.question })
+                ? t("mobile.ai.ask.answered", { answer: memberText(e.answer) })
+                : t("mobile.ai.ask.skipped", { question: memberText(e.question) })
               : e.approved
                 ? t("mobile.ai.approval.approved", { title: e.title })
                 : t("mobile.ai.approval.declined", { title: e.title })}
@@ -216,6 +218,7 @@ export function ChatTurn({
             <Button
               size="sm"
               variant="ghost"
+              className="min-h-11"
               isDisabled={busy}
               testID="ai-regenerate"
               accessibilityLabel={
@@ -237,6 +240,7 @@ export function ChatTurn({
               <Button
                 isIconOnly
                 size="sm"
+                className="size-11"
                 variant={turn.feedback === "useful" ? "secondary" : "ghost"}
                 testID="ai-feedback-up"
                 accessibilityLabel={t("mobile.ai.feedback.up")}
@@ -253,6 +257,7 @@ export function ChatTurn({
               <Button
                 isIconOnly
                 size="sm"
+                className="size-11"
                 variant={turn.feedback === "wrong" ? "secondary" : "ghost"}
                 testID="ai-feedback-down"
                 accessibilityLabel={t("mobile.ai.feedback.down")}
@@ -272,6 +277,7 @@ export function ChatTurn({
             <Button
               isIconOnly
               size="sm"
+              className="size-11"
               variant="ghost"
               testID="ai-share"
               accessibilityLabel={t("mobile.ai.share")}

@@ -89,7 +89,7 @@ export function AiAssessSuggest({
                 key={s.key}
                 size="sm"
                 variant={done ? "tertiary" : "secondary"}
-                className="self-start"
+                className="min-h-11 self-start"
                 accessibilityLabel={t("mobile.coach.assess.applyLabel", {
                   attribute: s.label,
                   value: String(s.value),

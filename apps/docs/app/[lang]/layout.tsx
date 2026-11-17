@@ -81,6 +81,7 @@ export default async function LangLayout({ children, params }: Props) {
               title: <Logo label={copy.title} lang={lang} />,
               url: langPath("/", lang),
             }}
+            themeSwitch={{ mode: "light-dark-system" }}
             tree={source.getPageTree(lang)}
           >
             {children}

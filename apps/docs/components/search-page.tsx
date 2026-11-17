@@ -46,7 +46,7 @@ export function SearchPage({ lang, copy }: { lang: Lang; copy: HelpCopy }) {
       </label>
       <input
         autoFocus
-        className="w-full rounded-(--field-radius) border border-fd-border bg-fd-card px-4 py-3 text-base text-fd-foreground placeholder:text-fd-muted-foreground focus-visible:outline-2 focus-visible:outline-fd-ring"
+        className="w-full rounded-(--field-radius) border border-(--field-border) bg-(--field-background) px-4 py-3 text-base text-(--field-foreground) placeholder:text-(--field-placeholder) focus-visible:outline-2 focus-visible:outline-fd-ring"
         id={inputId}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder={copy.searchPlaceholder}

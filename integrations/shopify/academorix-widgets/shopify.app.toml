@@ -6,16 +6,20 @@
 #     (it asks which app in the Partner Dashboard this folder belongs to and writes the real client
 #     id into this file locally; do not commit that change, do not paste it anywhere).
 #   - application_url and redirect_urls are the app's public page. This app has no server and does
-#     no sign-in (it only ships a theme app extension), so they point at a page Academorix
-#     publishes; the owner sets the final address before the listing is submitted.
+#     no sign-in of its own, so they point at the app's address; the owner sets the final address
+#     before the listing is submitted.
 #
-# See README.md ("Owner steps" and "What the app can and cannot do").
+# SUPERSEDED for deploys: the app's configuration now lives in ../academorix-app/shopify.app.toml
+# (embedded app, privacy webhooks, and this extension through extension_directories). Link and
+# deploy from there. This file stays so `app dev` in this folder still works for the extension alone.
+#
+# See README.md ("Owner steps" and "Connecting a shop").
 
 client_id = "REPLACE_WITH_CLIENT_ID_FROM_app_config_link"
 name = "Academorix widgets"
 handle = "academorix-widgets"
 application_url = "https://www.academorix.com/shopify"
-embedded = false
+embedded = true
 
 [build]
 include_config_on_deploy = true

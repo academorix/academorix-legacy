@@ -2,6 +2,9 @@
   One Academorix widget, as the pasted HTML code of the console prints it: the element for the
   widget with a plain link inside (what a visitor without scripts sees).
 
+  Where the address and key come from: the Academorix app's connection when the shop has one,
+  else the block's own two text settings (the by-hand route).
+
   Parameters: widget (the widget's name: timetable, open-day ...), settings (block.settings),
   block_id, attributes (block.shopify_attributes), banner (true for the app embed).
 
@@ -18,6 +21,17 @@
   assign origin = ''
   assign site_ok = false
   assign key_ok = false
+
+  comment
+    The Academorix app (integrations/shopify/academorix-app) stores the approved connection in the
+    app installation's metafield, public values only. When it holds both, the block uses them and
+    the by-hand settings below are ignored; otherwise the settings stand, as before.
+  endcomment
+  assign connected = app.metafields.academorix.connection.value
+  if connected.site != blank and connected.key != blank
+    assign site = connected.site | strip
+    assign key = connected.key | strip
+  endif
 
   if site != blank
     unless site contains '://'

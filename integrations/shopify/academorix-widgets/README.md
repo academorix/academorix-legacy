@@ -4,9 +4,10 @@ The academy's booking form, timetable, programmes, branches map, open day, fixtu
 enquiry form and registration start, as **theme app blocks** for an academy's own Shopify shop (the
 shop that sells kit). Boards: `EmbedShopify`, `EmbedUsage`, `EmbedSetup` (sites canvas).
 
-This is a **theme app extension and nothing else**: no server, no app proxy, no storefront data
-access, **no scopes** (`[access_scopes] scopes = ""`). The widgets are publishable-key embeds, so the
-app never reads a shop's orders, customers or products and holds no secret. The only value a block
+This folder is the **theme app extension**: no server, no app proxy, no storefront data access, **no
+scopes** (`[access_scopes] scopes = ""`). The widgets are publishable-key embeds, so the app never reads
+a shop's orders, customers or products and holds no secret. The one-click connect screen lives in the
+sibling `../academorix-app/` (see "Connecting a shop"). The only value a block
 stores is the academy's public key (`pk_live_…`, safe in page source) and the academy's site address.
 
 ```
@@ -69,20 +70,23 @@ English, Arabic and Russian, with the site address ready to copy.
 - The block never loads anything itself except the loader the academy chose to add. A shop's own CSP, if it
   has one, must allow the academy's site address for scripts and frames.
 
-## Connecting a shop (decision)
+## Connecting a shop
 
-`integrations/CONNECT-CONTRACT.md` describes the WordPress plugin's handshake: the plugin asks Academorix,
-an admin says yes in the console, a new key is made and handed to the plugin by polling. That needs code
-that runs outside the browser (to hold the one-time `poll` value and, for Shopify, to hear the
-`app/uninstalled` webhook). The owner scoped this app as a **theme extension with no server**, so for
-Shopify the connection is made in the console in two plain steps the admin already has: copy the key and the
-site address from the widget set-up, and add the shop's address under **Allowed sites** (audited like every
-key change). Nothing about the shop reaches Academorix, and nothing is approved on a public host.
+Two ways, and a shop can use either:
 
-If the owner later wants the one-click handshake and the "uninstalled, remove the address" webhook, the
-extra piece is a small embedded app that implements contract addresses 1 to 4 (start, poll, still
-connected, left) with its session storage for `code` and `poll`; the blocks do not change. The contract
-reserves `<console>/connect/shopify` for that day.
+1. **One click (the Academorix app).** `integrations/shopify/academorix-app/` is a small embedded app (a
+   Cloudflare Worker, no database, no scopes). The merchant opens **Apps, Academorix** in Shopify admin,
+   presses **Connect to Academorix**, an admin of the academy says yes in the console (the handshake of
+   `integrations/CONNECT-CONTRACT.md`), and the approved site address and publishable key are stored in
+   one metafield on the app's own installation. The blocks read it, so nothing is pasted. **Leave** and
+   uninstalling tell Academorix the shop left.
+2. **By hand (the fallback, unchanged).** Copy the key and the site address from the widget set-up and
+   paste them into the block's settings, then add the shop's address under **Allowed sites** (audited like
+   every key change). Nothing about the shop reaches Academorix.
+
+The blocks use the app's connection when the shop has one (`app.metafields.academorix.connection`, both
+values present) and the block's own settings otherwise (`snippets/academorix-widget.liquid`). Nothing else
+about the extension changed: still no server of its own, no scopes, no secret.
 
 ## Checks (no install needed)
 

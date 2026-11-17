@@ -40,6 +40,7 @@ import {
   hireIdempotency,
   QUOTE_EXTRAS_MAX,
   QUOTE_STATUSES,
+  academyRootPath,
   quoteManageable,
   quoteNotFound,
   quoteStale,
@@ -293,7 +294,8 @@ async function priceOther(
     anchor = spaceOr404(all, a, String(input.spaceId));
     requirePermission(a, "facilities.manage", anchor.scopePath);
   } else {
-    requirePermission(a, "facilities.manage", null);
+    // a quote with no space is managed at the academy's root, never at a `null` scope (which any one branch's manager passes)
+    requirePermission(a, "facilities.manage", await academyRootPath());
     anchor = anchorWithoutSpace(all, a);
   }
   const lines = c.freeLines!;
@@ -501,6 +503,7 @@ export const hireQuotes = api(
       const a = tenantCaller();
       await requireHireOn(a);
       await requireQuoteManager(a);
+      const root = await academyRootPath();
       if (req.status && !QUOTE_STATUSES.includes(req.status as QuoteStatus))
         throw coded.invalidArgument(
           "facilities_hire_quote_invalid",
@@ -533,7 +536,7 @@ export const hireQuotes = api(
               },
               { orderBy: { createdAt: "desc", id: "desc" }, limit: LIST_SCAN },
             )
-          ).filter((r) => quoteManageable(a, r));
+          ).filter((r) => quoteManageable(a, r, root));
         const first = await find();
         const settled = await settleExpired(em, a, first, now);
         const latest = settled.length ? await find() : first;
@@ -542,7 +545,7 @@ export const hireQuotes = api(
       await auditExpired(a, changed);
       return {
         quotes: rows
-          .filter((r) => quoteManageable(a, r) && (!req.status || r.status === req.status))
+          .filter((r) => quoteManageable(a, r, root) && (!req.status || r.status === req.status))
           .slice(0, LIST_LIMIT)
           .map((r) => quoteWire(r)),
       };
@@ -561,11 +564,12 @@ export const hireQuote = api(
       const a = tenantCaller();
       await requireHireOn(a);
       await requireQuoteManager(a);
+      const root = await academyRootPath();
       const orm = await getOrm();
       const now = new Date();
       const { out, changed } = await withTenant(orm, a, async (em) => {
         const row = await em.findOne(HireQuoteRow, { id: req.quoteId });
-        if (!row || !quoteManageable(a, row)) throw quoteNotFound();
+        if (!row || !quoteManageable(a, row, root)) throw quoteNotFound();
         const settled = await settleExpired(em, a, [row], now);
         const saved = settled.length
           ? await em.findOneOrFail(HireQuoteRow, { id: req.quoteId }, { refresh: true })
@@ -594,6 +598,7 @@ export const setHireQuoteStatus = api(
       const a = tenantCaller();
       await requireHireOn(a);
       await requireQuoteManager(a);
+      const root = await academyRootPath();
       return idempotent(
         idempotencyStore,
         hireIdempotency(a, "setHireQuoteStatus", req.idempotencyKey),
@@ -615,7 +620,7 @@ export const setHireQuoteStatus = api(
           const now = new Date();
           const { out, scopePath, from } = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(HireQuoteRow, { id: req.quoteId });
-            if (!row || !quoteManageable(a, row)) throw quoteNotFound();
+            if (!row || !quoteManageable(a, row, root)) throw quoteNotFound();
             if (row.version !== req.version) throw quoteStale();
             const was = row.status as QuoteStatus;
             if (!canMoveQuote(was, to))
@@ -681,6 +686,7 @@ export const replaceHireQuote = api(
       const a = tenantCaller();
       await requireHireOn(a);
       const all = await requireQuoteManager(a);
+      const root = await academyRootPath();
       return idempotent(
         idempotencyStore,
         hireIdempotency(a, "replaceHireQuote", req.idempotencyKey),
@@ -690,7 +696,7 @@ export const replaceHireQuote = api(
           const orm = await getOrm();
           const { out, was, total } = await withTenant(orm, a, async (em) => {
             const old = await em.findOne(HireQuoteRow, { id: req.quoteId });
-            if (!old || !quoteManageable(a, old)) throw quoteNotFound();
+            if (!old || !quoteManageable(a, old, root)) throw quoteNotFound();
             if (old.version !== req.version) throw quoteStale();
             if (!canMoveQuote(old.status as QuoteStatus, "replaced"))
               throw coded.failedPrecondition(

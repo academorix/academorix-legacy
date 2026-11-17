@@ -7,7 +7,7 @@ import {
   type QuoteTotals,
   type SchedulingResource,
 } from "@academorix/domain";
-import { config } from "~encore/clients";
+import { config, tenancy } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
@@ -247,9 +247,21 @@ export async function requireQuoteManager(a: AuthData): Promise<Resource[]> {
   return all;
 }
 
-/** A quote of a space is managed at that space's scope; one without a space (a sponsorship) at the academy level. */
-export const quoteManageable = (a: AuthData, row: Pick<HireQuoteRecord, "spaceId" | "scopePath">) =>
-  can(a, "facilities.manage", row.spaceId ? row.scopePath : null);
+/**
+ * The academy's root scope path: "at the academy level" means at this path. A `null` scope is NOT the academy level: in
+ * the permission check it means "no scope filter" (true when any grant anywhere carries the permission), so a manager of
+ * one branch would pass it. Read once per request.
+ */
+export async function academyRootPath(): Promise<string> {
+  return (await tenancy.rootScope()).path;
+}
+
+/** A quote of a space is managed at that space's scope; one without a space (a sponsorship) at the academy's root. */
+export const quoteManageable = (
+  a: AuthData,
+  row: Pick<HireQuoteRecord, "spaceId" | "scopePath">,
+  rootPath: string,
+) => can(a, "facilities.manage", row.spaceId ? row.scopePath : rootPath);
 
 export const quoteNotFound = () =>
   coded.notFound("facilities_hire_quote_not_found", "quote not found");

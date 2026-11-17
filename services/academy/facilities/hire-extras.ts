@@ -129,6 +129,8 @@ export const hireExtras = api(
       );
       return {
         extras: rows.flatMap((row) => {
+          // the `null` gate above only asks "may this caller see hire anything"; each extra is seen at its own scope
+          if (!can(a, "facilities.view", row.scopePath)) return [];
           const canManage = can(a, "facilities.manage", row.scopePath);
           return row.active || canManage ? [extraWire(row, canManage)] : [];
         }),

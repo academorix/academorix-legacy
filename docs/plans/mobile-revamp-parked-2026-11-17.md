@@ -1,3 +1,5 @@
+NEXT EXACT STEP (usage checkpoint 17 Nov, tree clean at 37698f546): NIGHT BATCH item 1, C-25.01 part 1: swap the bare Pressable for PressableScale in components/header-toolbar.tsx (3 Android branches) and components/tab-stack.tsx ProfileAvatarButton; then notification-row; then items 2 to 6. toastFailure batch 2 stays held (HIGH RISK).
+
 QUEUE: 6 ready steps (FRONT-END SWEEP item 1, one piece per step; the revamp itself is done and checked)
 ## SWEEP QUEUE (17 Nov; lead's FRONT-END SWEEP item 1: the native kit pieces; nothing moves a screen; each piece has its tests and its own check request; none blocks the pilot path)
 Each step: build the piece once in apps/mobile/components/ui, replace the hand-written copies without any visible or behavioural change, a pure model with a vitest file (written, not run), one gallery example in app/kit.tsx, typecheck 0 errors, then a check request. Never wait for the answer.

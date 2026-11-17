@@ -47,7 +47,9 @@ describe("defineStories", () => {
   it("rejects duplicate ids, bad slide counts, versions and roles", () => {
     expect(bad([story("a"), story("a")])).toThrow(StoryCatalogueError);
     expect(bad([story("a", { slides: [] })])).toThrow(/slides/);
-    expect(bad([story("a", { slides: Array(6).fill(slide) })])).toThrow(/slides/);
+    expect(bad([story("a", { slides: Array.from({ length: 6 }, () => ({ ...slide })) })])).toThrow(
+      /slides/,
+    );
     expect(bad([story("a", { version: 0 })])).toThrow(/version/);
     expect(bad([story("a", { audience: ["x" as R] })])).toThrow(/roleOrder/);
   });

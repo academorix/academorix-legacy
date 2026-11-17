@@ -18,7 +18,7 @@ import type {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
-import { Checks, More, Picto, Title } from "../../kit/base";
+import { Checks, More, Picto, Section, Title } from "../../kit/base";
 import { SiteLink } from "../../kit/link";
 import { TemplateCard } from "./cards";
 import { CutShot, Picture } from "./cover";
@@ -247,66 +247,67 @@ export function TemplatePage({
         </header>
 
         {pageShots.length ? (
-          <section aria-labelledby="preview-heading" className="ld-sec tight pt-4!" id="preview">
-            <div className="ld-wrap">
-              <div className="rs-sh">
-                <div>
-                  <p className="ld-eyebrow">{t.previewEyebrow}</p>
-                  <Title id="preview-heading" mark={t.previewMark}>
-                    {t.previewTitle}
-                  </Title>
-                  <p className="ld-body">{t.previewBody}</p>
-                </div>
-                <PrintButton className="flex-none" label={t.print} />
+          <Section
+            bare
+            className="pt-4!"
+            head={false}
+            id="preview"
+            labelledBy="preview-heading"
+            tight
+          >
+            <div className="rs-sh">
+              <div>
+                <p className="ld-eyebrow">{t.previewEyebrow}</p>
+                <Title id="preview-heading" mark={t.previewMark}>
+                  {t.previewTitle}
+                </Title>
+                <p className="ld-body">{t.previewBody}</p>
               </div>
-              <div className="rs-desk">
-                <ol className={pageShots.length === 1 ? "rs-pages c1" : "rs-pages"}>
-                  {pageShots.map((p, i) => (
-                    <li key={p._key} className="rs-pg">
-                      <Picture shot={p.shot} sizes="(max-width: 767px) 280px, 360px" />
-                      <small>{fill(t.pageCaption, { n: i + 1, title: p.title })}</small>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+              <PrintButton className="flex-none" label={t.print} />
             </div>
-          </section>
+            <div className="rs-desk">
+              <ol className={pageShots.length === 1 ? "rs-pages c1" : "rs-pages"}>
+                {pageShots.map((p, i) => (
+                  <li key={p._key} className="rs-pg">
+                    <Picture shot={p.shot} sizes="(max-width: 767px) 280px, 360px" />
+                    <small>{fill(t.pageCaption, { n: i + 1, title: p.title })}</small>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </Section>
         ) : null}
 
         {downloads.length ? null : (
           // Until the files are uploaded, the template's own text is the template (the note above
           // says it is below).
-          <section aria-label={doc.title} className="ld-sec tight pt-0!" id="text">
-            <div className="ld-wrap">
-              <div className="rs-text">
-                <RichText locale={locale} newTabLabel={labels.opensInNewTab} value={doc.body} />
-              </div>
+          <Section bare className="pt-0!" head={false} id="text" label={doc.title} tight>
+            <div className="rs-text">
+              <RichText locale={locale} newTabLabel={labels.opensInNewTab} value={doc.body} />
             </div>
-          </section>
+          </Section>
         )}
 
         {inside.items.length ? (
-          <section aria-labelledby="inside-heading" className="ld-sec tight" id="inside">
-            <div className="ld-wrap">
-              <div className="rs-sh">
-                <div>
-                  <p className="ld-eyebrow">{t.insideEyebrow}</p>
-                  <Title id="inside-heading" mark={inside.titleMark}>
-                    {inside.title}
-                  </Title>
-                </div>
+          <Section bare head={false} id="inside" labelledBy="inside-heading" tight>
+            <div className="rs-sh">
+              <div>
+                <p className="ld-eyebrow">{t.insideEyebrow}</p>
+                <Title id="inside-heading" mark={inside.titleMark}>
+                  {inside.title}
+                </Title>
               </div>
-              <ul className="rs-inside">
-                {inside.items.map((item) => (
-                  <li key={item._key} className="rs-in-i">
-                    <Picto icon={item.icon} />
-                    <b>{item.title}</b>
-                    <p>{item.body}</p>
-                  </li>
-                ))}
-              </ul>
             </div>
-          </section>
+            <ul className="rs-inside">
+              {inside.items.map((item) => (
+                <li key={item._key} className="rs-in-i">
+                  <Picto icon={item.icon} />
+                  <b>{item.title}</b>
+                  <p>{item.body}</p>
+                </li>
+              ))}
+            </ul>
+          </Section>
         ) : null}
 
         {extra?.how ? (
@@ -357,26 +358,24 @@ export function TemplatePage({
       </article>
 
       {more.length ? (
-        <section aria-labelledby="more-heading" className="ld-sec tight" id="more">
-          <div className="ld-wrap">
-            <div className="rs-sh">
-              <div>
-                <p className="ld-eyebrow">{t.moreEyebrow}</p>
-                <Title id="more-heading" mark={t.moreMark}>
-                  {t.moreTitle}
-                </Title>
-              </div>
-              <More className="flex-none" href={localePath(t.allTemplates.href, locale)}>
-                {t.allTemplates.label}
-              </More>
+        <Section bare head={false} id="more" labelledBy="more-heading" tight>
+          <div className="rs-sh">
+            <div>
+              <p className="ld-eyebrow">{t.moreEyebrow}</p>
+              <Title id="more-heading" mark={t.moreMark}>
+                {t.moreTitle}
+              </Title>
             </div>
-            <div className="rs-shelf rs-more3">
-              {more.map((m) => (
-                <TemplateCard key={m._id} doc={m} kit={kit} locale={locale} />
-              ))}
-            </div>
+            <More className="flex-none" href={localePath(t.allTemplates.href, locale)}>
+              {t.allTemplates.label}
+            </More>
           </div>
-        </section>
+          <div className="rs-shelf rs-more3">
+            {more.map((m) => (
+              <TemplateCard key={m._id} doc={m} kit={kit} locale={locale} />
+            ))}
+          </div>
+        </Section>
       ) : null}
       <Band band={extra?.band} doc={hub} fallback={hubBand ?? fallbackBand} site={site} />
     </>

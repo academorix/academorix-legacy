@@ -22,7 +22,8 @@ gender column, `example.test` addresses, amounts in two decimals.
 | 6 | One bad row | 2 good rows import, the bad row is reported by line 3 and field `guardian_email`, nothing is lost |
 | 7 | Photos and consent | no imported child has a photo and no guardian link has photo consent |
 | 8 | Tenant isolation | another academy sees no athlete and no guardian; its guardian import is refused (`permission_denied`) |
-| 9 | Opening balances | amounts parse to whole minor units (450.00 → 45000, 1200.5 → 120050, −75.25 → −7525); 10.005 is refused (too many decimals); **no row can post yet: see G3** |
+| 9 | Opening balances | amounts parse to whole minor units (450.00 → 45000, 1200.5 → 120050, −75.25 → −7525); 10.005 is refused (too many decimals); **no row can post: see G3** |
+| 10 | Opening balances after the family has accepted | the row still answers `import.payer`: accepting an invite does not make a payer (G3) |
 
 No personal data in logs: the rehearsal's whole captured log was searched for the made-up addresses and names:
 0 hits. Analytics: the importers publish no analytics event (not asserted by a test).
@@ -33,7 +34,7 @@ No personal data in logs: the rehearsal's whole captured log was searched for th
 | --- | --- | --- | --- |
 | G1 | The athletes file **requires gender** (male / female). The Oryx data has none. | Every athlete row is refused until a gender is filled in. | Owner: how to fill it (from the team name, from the families, a stand-in). Making it optional changes the athlete model: HIGH RISK, not done here. |
 | G2 | **First and last name** are both required; Oryx has one-word names. | Every row is refused ("Last name is required"). | Owner: which stand-in goes in the last name (the family name, the guardian's). |
-| G3 | **Opening balances need a payer.** An imported athlete has no payer until a family accepts its invite. In the rehearsal every balance row answered `import.payer` ("This athlete has no payer yet"). | Run opening balances **after** the families have signed in, or the rows are refused. Not yet proved: that a row posts once a family has accepted (to verify on the practice academy). | Owner: accept the order; build lane: verify after a claim. Money logic is not changed here. |
+| G3 | **Opening balances need a payer, and an imported athlete never has one.** The athletes import creates every athlete with no payer (`payerUserId: null`); a payer is set only when a membership with a plan is created. **Proved in the rehearsal (step 10): even after the family has accepted its invite, every balance row still answers `import.payer` ("This athlete has no payer yet").** The amounts themselves parse correctly. | **As the code stands, opening balances cannot be imported for imported athletes.** | HIGH RISK, build-box / lead decision (billing semantics, not changed here): either the athletes import sets the primary guardian as payer, or the balance import falls back to the primary guardian, or the payer is set another way before the balances. Needs the owner's word before the import on Thu 26 Nov. |
 | G4 | **Upcoming sessions have no bulk importer.** `POST /schedule/sessions` creates sessions (one, or a repeating series per team) and refuses the past. The file importer `importSessionHistory` is for past sessions only. | The upcoming schedule is created in the console, team by team (repeating rules). | Scheduling owners to confirm the practical path; a bulk importer would be new work. |
 | G5 | **Past matches with scores: no importer and no endpoint found.** | Not part of Thursday unless one is built. | HIGH RISK / build-box note: competition service, new endpoint. |
 | G6 | Medical details are confirmed by the families at first sign-in; nothing is imported. | None. | Decision P-2 stands. |
@@ -71,11 +72,10 @@ rehearsal files are **not** used on the day. Never send the export to anyone, ne
 6. **More guardians.** Open **Families, then Import guardians**. Columns: `athlete` (the athlete's ID shown in the
    list, ATH-…), `first_name`, `last_name`, `email`, `phone`, `relationship`, `primary`, `can_pick_up`. **Check**, then
    **Import**.
-7. **Families sign in.** Each family receives its invite and accepts it. Do not run step 8 before the families you
-   want balances for have accepted (G3).
+7. **Families sign in.** Each family receives its invite and accepts it. (This does not make anyone a payer: see G3.)
 8. **Opening balances.** Open **Finance, then Invoices, then Import balances**. Columns: `athlete` (ATH-… ID),
    `amount` (two decimals; a minus sign is a credit for the family), `due_on`, `note`. **Check**: rows saying "no
-   payer yet" mean that family has not accepted: leave those rows for later. **Import**. You should see one unpaid
+   payer yet" are refused (G3: this is expected until the payer question is decided; do not import yet). **Import**. You should see one unpaid
    "Opening balance" invoice per positive row, and wallet credit for each negative row.
 9. **Look.** Open three families at random and compare with the old system: names, team, guardians, balance.
 10. **Upcoming sessions** are created in **Schedule** per team (G4). Past matches are not imported (G5).

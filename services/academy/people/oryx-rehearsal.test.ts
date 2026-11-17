@@ -11,6 +11,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { GuardianLinkRow, GuardianRow } from "./entities";
 import { getOrm } from "./orm";
+import { claimFamilyInvites } from "./testing";
 
 /*
  * The order an owner runs on the day: staff invites, teams (into the current season), athletes with
@@ -140,6 +141,7 @@ interface Academy {
   owner: AuthData;
   branchId: string;
   branchPath: string;
+  rootPath: string;
 }
 
 /** A fresh academy: one branch, football on, and (optionally) the current season active. */
@@ -170,7 +172,13 @@ async function academy(label: string, withSeason: boolean): Promise<Academy> {
       { name: "2026/27", status: "active", startsOn: "2026-09-01", endsOn: "2027-06-30" },
       { authData: owner },
     );
-  return { tenantId: t.tenantId, owner, branchId: branch.id, branchPath: branch.path };
+  return {
+    tenantId: t.tenantId,
+    owner,
+    branchId: branch.id,
+    branchPath: branch.path,
+    rootPath: t.rootPath,
+  };
 }
 
 /**
@@ -509,6 +517,27 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
       { line: 4, kind: "credit", minor: -7525, errors: ["import.payer"] },
       { line: 5, kind: null, minor: null, errors: ["import.payer", "import.amount"] },
     ]);
+    expect(dry.valid).toBe(0);
+  });
+  it("10. even after a family has accepted its invite an imported athlete still has no payer (G3)", async () => {
+    const page = await people.listAthletes({ status: "all" }, { authData: A.owner });
+    const row = page.items.find((x) => x.athlete.id === ids[0])!;
+    const guardian = row.guardians.find((g) => g.isPrimary) ?? row.guardians[0]!;
+    await claimFamilyInvites(A.tenantId, A.rootPath, guardian.userId);
+    const csv = `athlete,amount,due_on,note\n${ids[0]},450.00,2026-12-01,Term 1`;
+    const dry = await commerce.importOpeningBalances(
+      { idempotencyKey: idem(), csv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(
+      dry.rows.map((r) => ({
+        kind: r.kind,
+        minor: r.amount?.amountMinor ?? null,
+        errors: r.errors.map((e) => e.code),
+      })),
+    ).toEqual([{ kind: "invoice", minor: 45000, errors: ["import.payer"] }]);
+    // The athletes import creates every athlete with no payer (people/athletes.ts, `payerUserId: null`); a
+    // payer is set only when a membership with a plan is created. Accepting the invite does not set one.
     expect(dry.valid).toBe(0);
   });
 });

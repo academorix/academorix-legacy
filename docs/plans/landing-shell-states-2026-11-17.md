@@ -18,9 +18,22 @@ was rejected: it would hide the hero until JavaScript loads (LCP) and needs a fa
 (AGENTS.md rule 15). Rules kept: no script shows the settled page, reduced motion shows the settled state (the runtime never starts),
 an entrance plays once per page load, only opacity, translate, scale and stroke offset move, no layout shift.
 
-Cost to know: the hero's own load-time entrance (speed-bar wipe, the line landing) no longer plays for what is in the first window; it
-now shows settled at once. That is what the review asked for ("never visible, hidden, visible"); a hero that must still play on load
-would need the server-hidden variant above, an owner choice.
+**Hero wipe restored** (commit `cca272428`, supersedes the first version of this fix). The first version settled everything in the first
+window, which dropped the hero's brand entrances. A page's hero (`section#hero`) now plays its wipe, headline lines, button and card rows
+and fan as CSS animations from the first paint (`motion.css`, block "First window"): the same keyframes, delays and `backwards` fill as the
+`[data-in]` rules, so when the script later marks the hero `data-in` the running animation carries on (nothing restarts). Reduced motion
+shows the settled state (the block is inside `no-preference`), no script plays and ends settled. Still settled instead of played in a
+hero: the marker sweep on a `.ld-hl` word, the scoreboard roll, rises, the runner line and codes (they need script-set markup); the
+add-on heroes' own sequences keyed on `[data-in]` in `addons-*.css`; and the first-window enter-runtime parts (frame rows, count-ups,
+card entrances).
+
+Two facts for the reader of this rule: (1) a tall element settles as a whole when even one pixel of it is in the first view, its
+below-fold parts do not animate later; (2) a first-window entrance now plays zero times by script on a direct load (the hero plays by CSS
+only), and it still plays on client (SPA) navigation, where the page is inserted and marked before its first paint.
+
+Sentence for AGENTS.md "The enter runtime", replacing "an entrance plays **once per page load**": "An entrance plays at most once per page
+load: what is in the first window when the runtime starts was painted settled and is marked entered without playing (a hero plays its own
+entrance from first paint in CSS, `motion.css` section 'First window'); only what comes into view later plays, once."
 
 **Measurement** (dev server, port 4081, Chromium; a per-frame requestAnimationFrame sampler records opacity, transform, translate, scale
 and clip-path of 14 to 26 above-the-fold elements from navigation to 3 s after `data-motion-ready`; a screenshot every 20 to 50 ms

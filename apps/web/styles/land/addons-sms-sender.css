@@ -102,9 +102,11 @@
   grid-row: 4;
   position: relative;
   z-index: 2;
-  inline-size: 318px;
-  /* the whole phone at true proportions (about 1 : 2.17), never cut by the stage (owner, 16 Nov, A1) */
-  block-size: 690px;
+  inline-size: min(318px, 100%);
+  /* the whole phone at true proportions (1 : 2.17) and never wider than its column (owner, 16 Nov, A1) */
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
   margin-inline: auto;
   padding: 9px;
   border-radius: 46px;
@@ -569,6 +571,7 @@
     inset-inline-start: 50%;
     inline-size: 372px;
     block-size: 800px;
+    aspect-ratio: auto;
     margin: 0;
     margin-inline-start: -186px;
     padding: 11px;
@@ -1593,8 +1596,10 @@
 .ao-sa-phone {
   grid-row: 5;
   position: relative;
-  inline-size: 304px;
-  block-size: 640px;
+  inline-size: min(304px, 100%);
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
   box-sizing: border-box;
   padding: 12px;
   border-radius: 50px;
@@ -1607,7 +1612,7 @@
 }
 .ao-sa-scr {
   position: relative;
-  block-size: 640px;
+  block-size: 100%;
   overflow: hidden;
   border-radius: 40px;
   background: linear-gradient(172deg, var(--graphite), var(--ink));
@@ -2180,6 +2185,9 @@
     font-size: 40px;
   }
   .ao-sa-phone {
+    inline-size: 304px;
+    block-size: 640px;
+    aspect-ratio: auto;
     position: absolute;
     inset-block-start: 332px;
     inset-inline-start: calc(50% - 200px);

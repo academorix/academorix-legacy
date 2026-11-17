@@ -12,6 +12,10 @@
 
 @layer components {
   /* ── the hero shell ───────────────────────────────────────────────────────────────────────────── */
+  /* the three add-on phones share one proportion (1 : 2.17) and are never wider than their column */
+  :root {
+    --ao-phone-ratio: 100 / 217;
+  }
   .ao-hero {
     position: relative;
     overflow: clip;

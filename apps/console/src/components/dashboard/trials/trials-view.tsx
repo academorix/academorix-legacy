@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { Notice } from "@/components/platform";
 import {
   trialStage,
   type TrialBoard,
@@ -6,7 +7,6 @@ import {
   type TrialDecision,
   type TrialSlotId,
   type TrialSlotView,
-  type TrialStage,
 } from "@academorix/api";
 import {
   useConvertTrialCandidate,
@@ -17,16 +17,7 @@ import {
   useTrialBoard,
 } from "@academorix/api/react";
 import { sport, type Gender, type Id } from "@academorix/domain";
-import {
-  Ban,
-  Calendar,
-  CircleCheck,
-  CircleXmark,
-  Clock,
-  Envelope,
-  Flag,
-  type CircleInfo,
-} from "@gravity-ui/icons";
+import { Ban, Calendar, CircleCheck, CircleXmark, Flag, type CircleInfo } from "@gravity-ui/icons";
 import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -53,6 +44,8 @@ import { ToneChip, type ChipTone } from "../tone-chip";
 import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
+import { STAGE_STYLE, TrialList } from "./trial-list";
+import { trialAccess } from "./trial-list-model";
 import { fieldHelp } from "../help/registry";
 import { useEnrollmentLabels } from "../enrollment/kit";
 import { useAllOfLevel } from "@academorix/tenancy";
@@ -65,13 +58,6 @@ const BOOKING_STYLE: Record<TrialBookingView["status"], ChipStyle> = {
   attended: { tone: "success", icon: CircleCheck },
   no_show: { tone: "warning", icon: CircleXmark },
   cancelled: { tone: "default", icon: Ban },
-};
-const STAGE_STYLE: Record<TrialStage, ChipStyle> = {
-  invited: { tone: "default", icon: Envelope },
-  attended: { tone: "default", icon: Flag },
-  offer: { tone: "success", icon: CircleCheck },
-  waitlist: { tone: "default", icon: Clock },
-  decline: { tone: "danger", icon: CircleXmark },
 };
 
 /*
@@ -102,7 +88,11 @@ export function TrialsView() {
   const teamScoped = useIsTeamScoped();
   const q = useTrialBoard();
   const board = q.data;
-  const [view, setView] = useUrlView<"board" | "sessions">("view", ["board", "sessions"], "board");
+  const [view, setView] = useUrlView<"board" | "list" | "sessions">(
+    "view",
+    ["board", "list", "sessions"],
+    "board",
+  );
   const [team, setTeam] = useState<string>(ALL);
   const [text, setText] = useState("");
   const [stage, setStage] = useState<string>(ALL);
@@ -194,6 +184,7 @@ export function TrialsView() {
           ariaLabel={t("console.enrollment.trials.view")}
           options={[
             { id: "board", label: t("console.enrollment.trials.viewBoard") },
+            { id: "list", label: t("console.enrollment.trials.viewList") },
             { id: "sessions", label: t("console.enrollment.trials.viewSessions") },
           ]}
           value={view}
@@ -202,6 +193,7 @@ export function TrialsView() {
       }
     >
       <div className="flex h-full min-h-0 flex-col gap-3">
+        {board ? <AccessNote access={trialAccess(board.can, teamScoped)} /> : null}
         {board ? (
           <KpiStrip label={t("console.analytics.list.trials")}>
             <MetricKpi
@@ -237,6 +229,13 @@ export function TrialsView() {
             <RowsSkeleton label={t("console.enrollment.trials.loading")} />
           ) : q.isError ? (
             <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+          ) : view === "list" ? (
+            <TrialList
+              board={board!}
+              candidates={candidates}
+              teamScoped={teamScoped}
+              onOpen={(c) => void navigate(c.id)}
+            />
           ) : view === "board" ? (
             candidates.length ? (
               <TrialStageBoard
@@ -267,6 +266,19 @@ export function TrialsView() {
         </div>
       </div>
     </PageShell>
+  );
+}
+
+/** How this role meets trials, from the flags the server returned; nothing is guessed here. */
+function AccessNote({ access }: { access: "frontDesk" | "coach" | "viewOnly" }) {
+  const t = useT();
+  if (access === "frontDesk") return null;
+  return (
+    <Notice kind="info">
+      {access === "coach"
+        ? t("console.enrollment.trials.access.coach")
+        : t("console.enrollment.trials.access.viewOnly")}
+    </Notice>
   );
 }
 

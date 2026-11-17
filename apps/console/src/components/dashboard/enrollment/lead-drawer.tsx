@@ -54,6 +54,11 @@ import {
   useEnrollmentLabels,
 } from "./kit";
 import { fieldHelp } from "../help/registry";
+import {
+  RecordTimeline,
+  type RecordTimelineItem,
+} from "@/components/platform/records/record-timeline";
+import { nextStepFor, timelineKindOf } from "./lead-record-model";
 
 /*
  * The lead drawer (/enrollment/leads/:id): who, where they came from, consent, the trial,
@@ -108,6 +113,27 @@ function LeadDetail({ id }: { id: LeadId }) {
   };
   const activityKinds = ACTIVITY_KINDS.map((k) => ({ id: k, label: kindLabels[k]! }));
   const kindLabel = (k: string) => kindLabels[k] ?? k.charAt(0).toUpperCase() + k.slice(1);
+  const timeline: RecordTimelineItem[] = activities.map((a) => ({
+    id: a.id,
+    at: a.at,
+    kind: timelineKindOf(a.kind),
+    actor: {
+      name: a.byName ?? t("console.enrollment.leads.activityKind.system"),
+      userId: a.byUserId,
+      role: "staff",
+    },
+    content: (
+      <>
+        <span className="type-small font-medium">
+          {kindLabel(a.kind)}
+          {a.purpose
+            ? ` · ${a.purpose === "marketing" ? t("console.enrollment.leads.purposeMarketing") : t("console.enrollment.leads.purposeService")}`
+            : ""}
+        </span>
+        <span className="type-small block [overflow-wrap:anywhere]">{a.body}</span>
+      </>
+    ),
+  }));
 
   return (
     <ResourceDrawer
@@ -191,6 +217,7 @@ function LeadDetail({ id }: { id: LeadId }) {
               : []),
           ]}
         />
+        <NextStepSection lead={l} />
         <StageSection lead={l} />
         <TrialSection lead={l} />
         <ConsentSection lead={l} />
@@ -262,23 +289,45 @@ function LeadDetail({ id }: { id: LeadId }) {
           </DrawerSection>
         ) : null}
         <DrawerSection title={t("console.enrollment.leads.activity")}>
-          <ol className="space-y-3">
-            {activities.map((a) => (
-              <li key={a.id} className="border-s-2 border-separator ps-3">
-                <p className="type-small text-muted">
-                  {formatDateTime(a.at)} · {kindLabel(a.kind)}
-                  {a.byName ? ` · ${a.byName}` : ""}
-                  {a.purpose
-                    ? ` · ${a.purpose === "marketing" ? t("console.enrollment.leads.purposeMarketing") : t("console.enrollment.leads.purposeService")}`
-                    : ""}
-                </p>
-                <p className="type-small [overflow-wrap:anywhere]">{a.body}</p>
-              </li>
-            ))}
-          </ol>
+          <RecordTimeline
+            empty={
+              <p className="type-small text-muted">{t("console.enrollment.leads.noActivity")}</p>
+            }
+            items={timeline}
+            label={t("console.enrollment.leads.activity")}
+          />
         </DrawerSection>
       </div>
     </ResourceDrawer>
+  );
+}
+
+/** What the lead is waiting on, and the follow-up date in words, from the lead's own record. */
+function NextStepSection({ lead: l }: { lead: LeadView }) {
+  const { t, format } = useI18n();
+  const step = nextStepFor(l.stage);
+  const words = {
+    firstContact: t("console.enrollment.leads.next.firstContact"),
+    bookTrial: t("console.enrollment.leads.next.bookTrial"),
+    recordTrial: t("console.enrollment.leads.next.recordTrial"),
+    makeOffer: t("console.enrollment.leads.next.makeOffer"),
+    chaseOffer: t("console.enrollment.leads.next.chaseOffer"),
+  };
+  if (!step && !l.followUpOn) return null;
+  return (
+    <DrawerSection title={t("console.enrollment.leads.nextStep")}>
+      <div className="flex flex-wrap items-center gap-2">
+        {step ? <p className="type-small font-medium">{words[step]}</p> : null}
+        <FollowUpChip state={l.followUp} />
+      </div>
+      {l.followUpOn ? (
+        <p className="type-small text-muted">
+          {t("console.enrollment.leads.followUpDate", {
+            date: format.dateTime(`${l.followUpOn}T12:00:00`, { dateStyle: "full" }),
+          })}
+        </p>
+      ) : null}
+    </DrawerSection>
   );
 }
 

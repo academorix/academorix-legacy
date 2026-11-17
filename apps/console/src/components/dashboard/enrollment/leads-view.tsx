@@ -261,6 +261,7 @@ export function LeadsView() {
             allLeads={board?.leads ?? []}
             leads={leads}
             query={q}
+            onLose={setLosing}
             onOpen={(l) => void navigate(l.id)}
           />
         </div>

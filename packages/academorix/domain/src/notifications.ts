@@ -1614,6 +1614,197 @@ export function inlineActionsFor(n: {
   return [];
 }
 
+// ───────────────────────────── "needs you" (console Activity, R1-08) ─────────────────────────────
+
+/**
+ * Does a notice of this kind wait on the person? `true`: it asks them to act (an answer, a
+ * decision, a document, a fix). `{ deadline }`: the same, and `data[deadline]` (an ISO time or a
+ * `YYYY-MM-DD` day) is the time limit. `false`: news only (the console's Updates tab, never
+ * counted). Reviewed table: a new kind in `NotificationPayloads` fails the typecheck until it
+ * chooses. Nothing here is acted on from the list by a swipe or a key: acting opens the item.
+ */
+export type NeedsYouRule = boolean | { deadline: string };
+
+export const NEEDS_YOU: {
+  [C in NotificationCategory]: Record<keyof NotificationPayloads[C] & string, NeedsYouRule>;
+} = {
+  schedule: {
+    session_created: false,
+    session_changed: true, // the family answers Going / Can't go
+    session_cancelled: false,
+    fixture_result: false,
+    coach_session_reminder: false,
+    session_waitlist_offer: { deadline: "offerExpiresAt" },
+    booking_changed: false,
+    fixture_moved: false,
+    private_session_update: false,
+    booking_confirmed: false,
+    booking_cancelled: false,
+    ai_brief_ready: true, // an Assistant draft waits for review
+    ai_weekly_ready: true,
+    ai_term_drafts_ready: true,
+    match_goal: false,
+    match_goal_own_child: false,
+    match_full_time: false,
+  },
+  rsvp: { rsvp_reminder: { deadline: "respondBy" }, rsvp_summary: false },
+  attendance: {
+    marked_absent: false,
+    marked_late: false,
+    checked_in: false,
+    register_rejected: true,
+    absence_streak: false,
+    session_update: false,
+  },
+  progress: {
+    match_injury_flag: false,
+    match_report_ready: false,
+    story_posted: false,
+    assessment_published: false,
+    goal_updated: false,
+    note_shared: false,
+    highlight_reel_ready: false,
+    report_ready: false,
+    award_issued: false,
+    wearable_reconnect: true,
+    return_to_play_update: false,
+    injury_status: false,
+  },
+  payments: {
+    invoice_issued: { deadline: "dueOn" },
+    payment_due: { deadline: "dueOn" },
+    payment_failed: true,
+    payment_received: false,
+    refund_issued: false,
+    refund_requested: true, // the academy decides
+    refund_decided: false,
+    refund_failed: true,
+    wallet_credit_added: false,
+    session_units_expiring: false,
+    session_units_low: false,
+    session_allowance_renewed: false,
+    extra_session_approval: true,
+    extra_session_charged: false,
+    order_updated: false,
+    return_updated: false,
+    case_updated: false,
+    dispute_opened: { deadline: "dueBy" },
+    invoice_voided: false,
+    plan_cancelled: false,
+    membership_paused: false,
+    membership_suspended: true,
+  },
+  announcements: {
+    announcement: false,
+    place_offer: { deadline: "expiresAt" },
+    registration_decided: false,
+    transfer_update: false,
+    family_invite: false,
+  },
+  documents: {
+    document_expiring: { deadline: "expiresOn" },
+    clearance_expiring: { deadline: "expiresOn" },
+    document_rejected: true,
+    signature_requested: { deadline: "dueOn" },
+    document_update: false,
+  },
+  messages: { message: false, mention: false },
+  community: {
+    post_published: false,
+    story_published: false,
+    live_started: false,
+    comment_on_post: false,
+    reply_to_comment: false,
+    post_held: true,
+    post_approved: false,
+    post_removed: false,
+    consent_withdrawn: true,
+    moderation_needed: true,
+    safety_review: true,
+    readiness_missing: true,
+    external_consent_withdrawn: true,
+    external_take_down: true,
+  },
+  staff: {
+    approval_requested: true,
+    expense_submitted: true,
+    registration_submitted: true,
+    clearance_due: true,
+    incident_reported_staff: true,
+    approval_decided: false,
+    expense_decided: false,
+    expense_paid: false,
+    card_suggestion_proposed: true,
+    message_reported: true,
+  },
+  safeguarding: {
+    pickup_notice: true, // Acknowledge
+    incident_reported: true,
+    concern_update: false,
+    welfare_check: true,
+    pickup_blocked: true,
+    late_pickup: true,
+    emergency_alert: true,
+    concern_raised: true,
+  },
+  account: {
+    new_sign_in: false,
+    password_changed: false,
+    access_changed: true, // a credential lapses: renew it
+    trial_reminder: { deadline: "trialEndsAt" },
+    subscription_unpaid: true,
+    provider_paused: true,
+    file_quarantined: true,
+    support_ticket_replied: false,
+    trial_ended: true,
+    subscription_payment_failed: true,
+    operator_action: false,
+    closure_update: false,
+    role_changed: false,
+    invite_accepted: false,
+    invite_expiring: { deadline: "expiresAt" },
+    organization_member_changed: false,
+    ai_credits_low: false,
+    ai_credits_used_up: false,
+    ai_video_low: false,
+    ai_video_used_up: false,
+    no_safeguarding_lead: true,
+  },
+  marketing: { promotion: false },
+};
+
+/** The rule for a stored notice; a kind outside the typed table (digest, legacy) is news. */
+export function needsYouRule(category: string, kind: string): NeedsYouRule {
+  const rules = (NEEDS_YOU as Record<string, Record<string, NeedsYouRule> | undefined>)[category];
+  return rules?.[kind] ?? false;
+}
+
+/** Whether a stored notice waits on the person. */
+export const needsYou = (category: string, kind: string): boolean =>
+  needsYouRule(category, kind) !== false;
+
+/** The notice's time limit as an ISO time (a bare day means the end of that day, UTC), or null. */
+export function needsYouDeadline(
+  category: string,
+  kind: string,
+  data: Record<string, unknown>,
+): string | null {
+  const rule = needsYouRule(category, kind);
+  if (typeof rule !== "object") return null;
+  const v = data[rule.deadline];
+  if (typeof v !== "string" || v === "") return null;
+  const at = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T23:59:59.999Z` : v;
+  const t = Date.parse(at);
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
+
+/** Every `category.kind` that needs the person (for the server's count query). */
+export const NEEDS_YOU_KEYS: readonly string[] = Object.entries(NEEDS_YOU).flatMap(([c, kinds]) =>
+  Object.entries(kinds as Record<string, NeedsYouRule>)
+    .filter(([, rule]) => rule !== false)
+    .map(([k]) => `${c}.${k}`),
+);
+
 /** Materialise the inbox row for an intent (in-app is the record of truth). */
 export function toNotification(intent: NotificationIntent, id: string): Notification {
   const data = intent.data as unknown as Record<

@@ -4,6 +4,9 @@ import {
   describeAudience,
   inFolder,
   isLockedCell,
+  NEEDS_YOU_KEYS,
+  needsYou,
+  needsYouDeadline,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_MODULES,
   NOTIFICATION_CHANNELS,
@@ -117,6 +120,10 @@ export interface NotificationWire {
   deepLink: { mobile: string; console: string } | null;
   actions: { kind: string; label: string; navigates: boolean }[];
   actedWith: string | null;
+  /** Waits on the reader (R1-08 "Needs you"): derived from the kind (`NEEDS_YOU` in domain). */
+  needsYou: boolean;
+  /** The time limit of a needs-you notice whose kind has one (ISO time), else null. */
+  deadline: string | null;
   data: Record<string, string | number | boolean | null>;
   /**
    * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
@@ -154,6 +161,8 @@ const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
   deepLink: n.deepLink ?? null,
   actions: n.actions,
   actedWith: n.actedWith ?? null,
+  needsYou: needsYou(n.category, n.kind),
+  deadline: needsYouDeadline(n.category, n.kind, n.data),
   data: n.data,
   ai: hints && n.ai ? n.ai : null,
 });
@@ -163,6 +172,11 @@ export interface NotificationCountsWire {
   read: number;
   archived: number;
   unreadByCategory: Record<string, number>;
+  /**
+   * Notices waiting on the caller in the active academy: a needs-you kind not yet archived and
+   * not yet answered by an inline action. The only count the console's Activity badge shows.
+   */
+  needsYou: number;
 }
 
 /**
@@ -182,6 +196,9 @@ const isSafetyNotice = (n: { category: string; kind: string }) =>
   n.category === "safeguarding" ||
   (n.category === "staff" && SUSPENDED_STAFF_KINDS.includes(n.kind));
 
+/** The console's Updates tab keeps news this long; it is never counted. */
+const UPDATES_KEPT_DAYS = 30;
+
 async function counts(
   em: EntityManager,
   userId: string,
@@ -189,17 +206,24 @@ async function counts(
   suspended = false,
 ): Promise<NotificationCountsWire> {
   const rows = await em.execute<
-    { category: string; unread: string; read: string; archived: string }[]
+    { category: string; unread: string; read: string; archived: string; needs_you: string }[]
   >(
     `SELECT category,
+            COUNT(*) FILTER (WHERE archived_at IS NULL AND acted_with IS NULL
+                               AND category || '.' || kind = ANY(?::text[]))::text AS needs_you,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NULL)::text AS unread,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NOT NULL)::text AS read,
             COUNT(*) FILTER (WHERE archived_at IS NOT NULL)::text AS archived
        FROM notifications WHERE tenant_id = ?::uuid AND recipient_user_id = ? AND in_inbox
         ${suspended ? `AND ${SUSPENDED_SQL}` : ""} GROUP BY category`,
     suspended
-      ? [tenantUuid, fromPublicId("user", userId), `{${SUSPENDED_STAFF_KINDS.join(",")}}`]
-      : [tenantUuid, fromPublicId("user", userId)],
+      ? [
+          `{${NEEDS_YOU_KEYS.join(",")}}`,
+          tenantUuid,
+          fromPublicId("user", userId),
+          `{${SUSPENDED_STAFF_KINDS.join(",")}}`,
+        ]
+      : [`{${NEEDS_YOU_KEYS.join(",")}}`, tenantUuid, fromPublicId("user", userId)],
   );
   const by = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, 0])) as Record<
     string,
@@ -208,13 +232,15 @@ async function counts(
   let unread = 0;
   let readN = 0;
   let archived = 0;
+  let needs = 0;
   for (const r of rows) {
     by[r.category] = Number(r.unread);
     unread += Number(r.unread);
     readN += Number(r.read);
     archived += Number(r.archived);
+    needs += Number(r.needs_you);
   }
-  return { unread, read: readN, archived, unreadByCategory: by };
+  return { unread, read: readN, archived, unreadByCategory: by, needsYou: needs };
 }
 
 /** `GET /notifications` — the caller's inbox (All / Unread / Read / Archived), newest first. */
@@ -223,6 +249,8 @@ export const notifications = api(
   async (req: {
     folder?: Query<"folder">;
     category?: Query<"category">;
+    /** `needs-you`: waiting on the caller (unanswered); `updates`: everything else. */
+    tab?: Query<"tab">;
     athleteId?: Query<"athleteId">;
     cursor?: Query<"cursor">;
     limit?: Query<number, "limit">;
@@ -241,8 +269,34 @@ export const notifications = api(
         if (req.category) where.category = req.category;
         // Suspended: the child-safety notices only (see SUSPENDED_SQL).
         if (isSuspended(a)) Object.assign(where, suspendedFilter());
+        if (req.tab !== undefined && req.tab !== "needs-you" && req.tab !== "updates")
+          throw coded.invalidArgument(
+            "notifications_unknown_tab",
+            'tab must be "needs-you" or "updates"',
+          );
+        if (req.tab) {
+          const byCategory = new Map<string, string[]>();
+          for (const key of NEEDS_YOU_KEYS) {
+            const [c, k] = key.split(".") as [string, string];
+            byCategory.set(c, [...(byCategory.get(c) ?? []), k]);
+          }
+          const pending = {
+            $or: [...byCategory].map(([category, kinds]) => ({ category, kind: { $in: kinds } })),
+          };
+          const waiting = { $and: [pending, { actedWith: null }] };
+          if (req.tab === "needs-you") where.$and = waiting.$and;
+          else {
+            // Updates: everything not waiting on the caller, kept 30 days.
+            where.$not = waiting;
+            where.createdAt = { $gte: new Date(Date.now() - UPDATES_KEPT_DAYS * 86_400_000) };
+          }
+        }
         if (req.athleteId) where.athleteId = req.athleteId;
-        if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
+        if (req.cursor)
+          where.createdAt = {
+            ...(where.createdAt as object | undefined),
+            $lt: new Date(parseIsoDateTime(req.cursor, "cursor")),
+          };
         const rows = (
           await em.find(NotificationRow, where, {
             orderBy: { createdAt: "desc" },

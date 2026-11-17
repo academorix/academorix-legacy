@@ -257,6 +257,7 @@ export const PLATFORM_ERROR_CODES = [
   "notifications_unknown_fallback_channel",
   "notifications_unknown_job_kind",
   "notifications_unknown_persona",
+  "notifications_unknown_tab",
   "notifications_unknown_timezone",
   "notifications_unknown_variable",
   "notifications_unsupported_channel",

@@ -23,6 +23,14 @@ pnpm --filter @academorix/backend test  # includes structure.*
 | `structure_team_profiles` | no | local read model; `season_id` is tenancy's season |
 | `structure_custom_attributes` | no | academy-defined enrollment fields (row 2.52b); values live in people's enrollment `attributes`; archived, never deleted |
 
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the five
+exposed endpoints). `node tools/scripts/gen-service.mjs academy/structure` turns it into `encore.service.ts`,
+`db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and `api.ts`; add
+`--check` to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated:
+edit the declaration, never them. Endpoint bodies are the handlers in `tree.ts` and `custom-attributes.ts`.
+
 ## Events
 
 - `structure-changed` (organization/branch/team created/moved)

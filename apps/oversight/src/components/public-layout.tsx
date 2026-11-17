@@ -12,6 +12,7 @@ import { PersonAvatar, Loading, LoadError } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
+import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
 import { PoweredBy } from "@/components/powered-by";
 import { Pressable } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
@@ -301,6 +302,7 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
   const { t } = useI18n();
   const { preferMode } = useMode();
   const context = useRegisterContext();
+  const offline = useOfflineBanner() !== null;
   const { pathname } = useLocation();
 
   // Public pages open light unless the person chose a mode on this browser.
@@ -326,10 +328,10 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
   if (!data)
     return (
       <div className="flex min-h-screen flex-col">
-        <BetaStrip />
+        {offline ? <OfflineStrip /> : <BetaStrip />}
         <div className="mx-auto w-full max-w-xl flex-1 px-4 py-16">
           {context.isError ? (
-            <LoadError onRetry={() => void context.refetch()} />
+            <LoadError error={context.error} onRetry={() => void context.refetch()} />
           ) : (
             <Loading rows={4} />
           )}
@@ -339,7 +341,12 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      {kind === "portal" && data.environment === "beta" ? <BetaStrip /> : null}
+      {/* The register already carries its safety strip (one strip per screen); the portal says no connection. */}
+      {kind === "portal" && offline ? (
+        <OfflineStrip />
+      ) : kind === "portal" && data.environment === "beta" ? (
+        <BetaStrip />
+      ) : null}
       {kind === "register" ? (
         <Notice strip kind="danger" role="note" title={<DangerLine context={data} />} />
       ) : null}

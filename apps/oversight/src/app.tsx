@@ -14,7 +14,7 @@ import {
   useSignInContext,
 } from "@academorix/oversight-api/react";
 import { RouterProvider as AriaRouter, Toast } from "@heroui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createBrowserRouter,
@@ -30,6 +30,8 @@ import { LocalizedAriaDefaults } from "./components/aria-defaults";
 import { AppShell } from "./components/app-shell";
 import { LiveProvider } from "./components/live-feed";
 import { BetaStrip } from "./components/beta-strip";
+import { FailureHost } from "./components/failure-host";
+import { OfflineStrip, useOfflineBanner } from "./components/offline-strip";
 import { LoadError, Loading } from "./components/kit";
 import { PublicLayout } from "./components/public-layout";
 import { RouteError } from "./components/route-error";
@@ -39,7 +41,9 @@ import { dataMode, setUnauthenticatedHandler } from "./lib/backend";
 import { endedKey } from "./lib/auth-errors";
 import { BrandProvider, useMode } from "./lib/brand";
 import { DRAWER_PARAM } from "./lib/drawer";
+import { failureBus } from "./lib/failure-bus";
 import { OversightI18n } from "./lib/i18n";
+import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./lib/network";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
 import { useSessionContext } from "./lib/session";
 import { NotInBetaScreen } from "./screens/not-in-beta";
@@ -272,8 +276,21 @@ const OverviewScreen = lazy(async () => ({
  * their own layout and open light, while the officials' screens open dark.
  */
 
+/*
+ * One behaviour offline and for a refused write, for every screen (`lib/network.ts`, `lib/failure-bus.ts`):
+ *   reads    pause while the browser is offline and run again by themselves when it returns; the screens
+ *            say "waiting for a connection" or show how old their rows are
+ *   writes   are never queued: a write with no network fails at once and says so (`FailureHost`), the
+ *            person presses again, with the form's own idempotency key, when they are back
+ *   a refused write reaches the failure bus before the screen's own `onError`: the app says what every
+ *            screen says the same way (no connection, wait, not available) and hushes the screen's toast
+ */
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+  mutationCache: new MutationCache({ onError: (error) => failureBus.failed(error) }),
+  defaultOptions: {
+    queries: { refetchOnWindowFocus: false, networkMode: QUERY_NETWORK_MODE },
+    mutations: { networkMode: MUTATION_NETWORK_MODE },
+  },
 });
 
 /**
@@ -340,9 +357,10 @@ function Links() {
 }
 
 function Splash({ children }: { children: ReactNode }) {
+  const offline = useOfflineBanner() !== null;
   return (
     <div className="flex min-h-screen flex-col">
-      <BetaStrip />
+      {offline ? <OfflineStrip /> : <BetaStrip />}
       <div className="mx-auto w-full max-w-xl flex-1 px-6 py-16">{children}</div>
     </div>
   );
@@ -366,6 +384,8 @@ function Gate() {
     return (
       <Splash>
         <LoadError
+          // The session's own failure is the one that says why (not available, no connection, a wait).
+          error={session.error ?? context.error}
           onRetry={() => {
             void context.refetch();
             void session.refetch();
@@ -867,6 +887,7 @@ export function App({ api }: { api: OversightApi }) {
         <Host>
           <RouterProvider router={router} />
           <StepUpHost />
+          <FailureHost />
           <SessionEndingNotice />
           <Toast.Provider placement="bottom" />
         </Host>

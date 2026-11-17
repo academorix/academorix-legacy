@@ -5,6 +5,9 @@ import {
   type SessionEndReason,
 } from "@academorix/oversight-api";
 
+import { failureBus } from "./failure-bus";
+import { observeReplays } from "./replay";
+
 /*
  * The one place the app builds its client, and the only file allowed to import an adapter
  * (scripts/check-no-fixtures.mjs). Screens use the hooks of `@academorix/oversight-api/react` and
@@ -71,8 +74,21 @@ const language = () => document.documentElement.lang || undefined;
 const loadHttp = async () =>
   (await import("@academorix/oversight-api/http")).createHttpOversightApi;
 
+/**
+ * A `fetch` that also tells the app when the server answers a write with `Idempotency-Replayed: true`
+ * (the same intent sent twice, done once: the app says "Already done", `lib/replay.ts`). No screen sees a
+ * header: the response is returned untouched.
+ */
+const watched = (inner: typeof globalThis.fetch): typeof globalThis.fetch =>
+  observeReplays(inner, () => failureBus.replayed());
+
+/** The browser's own `fetch`, looked up at each call (a test may replace it). */
+const browserFetch: typeof globalThis.fetch = (...args) =>
+  Reflect.apply(globalThis.fetch, globalThis, args) as ReturnType<typeof globalThis.fetch>;
+
 const httpOptions = {
   baseUrl: apiUrl,
+  fetch: watched(browserFetch),
 
   language,
   onUnauthenticated: (reason: SessionEndReason | undefined) => unauthenticated(reason),
@@ -100,7 +116,7 @@ export async function loadApi(): Promise<OversightApi> {
       // A handle for the developer's console: `__oversightMock.cookies.clear()` ends the session as a
       // cookie that expired would, `__oversightMock.server.inject(method, error)` makes a call fail.
       Object.assign(window, { __oversightMock: mock });
-      return createHttpOversightApi({ ...httpOptions, fetch: mock });
+      return createHttpOversightApi({ ...httpOptions, fetch: watched(mock) });
     }
     if (import.meta.env.VITE_OVERSIGHT_MOCK_SERVICES === "oversight") {
       const { createMockFetch } = await import("@academorix/oversight-api/http/mock-server");
@@ -117,7 +133,10 @@ export async function loadApi(): Promise<OversightApi> {
         });
       const [name = "", value = ""] = mock.server.issueSession("official").split("=");
       mock.cookies.set(name, value);
-      return createHttpOversightApi({ ...realOptions, services: { oversight: mock } });
+      return createHttpOversightApi({
+        ...realOptions,
+        services: { oversight: watched(mock) },
+      });
     }
     return createHttpOversightApi(realOptions);
   }

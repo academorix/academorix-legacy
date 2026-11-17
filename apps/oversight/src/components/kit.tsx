@@ -7,6 +7,7 @@ import type {
   FindingSeverity,
   InspectionStatus,
   LicenceStatus,
+  LiveSurface,
   PillarScore,
   Rate,
 } from "@academorix/oversight-api";
@@ -37,6 +38,7 @@ import { useDensity } from "@/lib/density";
 import { useFmt } from "@/lib/format";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { StatusChip } from "@/components/kit-console/status-chip";
+import { OfflineState, QueryStale } from "@/components/stale-line";
 import { useI18n, useT } from "@/lib/i18n";
 
 /*
@@ -532,9 +534,15 @@ export function Loading({ rows = 6 }: { rows?: number }) {
   );
 }
 
-/** A read that failed, with a retry (ui.md §3: HeroUI Pro EmptyState for empty and error). */
-export function LoadError({ onRetry }: { onRetry: () => void }) {
+/**
+ * A read that failed, with a retry (ui.md §3: HeroUI Pro EmptyState for empty and error). Given the
+ * `error` it failed with, it is the shared `ErrorState`: classed by what the server answered (no access,
+ * not available, no connection, a wait to count down, a step-up to confirm) with the request id. Without
+ * one it is the plain "This didn't load".
+ */
+export function LoadError({ onRetry, error }: { onRetry: () => void; error?: unknown }) {
   const t = useT();
+  if (error !== undefined && error !== null) return <ErrorState error={error} onRetry={onRetry} />;
   return (
     <EmptyState role="alert">
       <EmptyState.Header>
@@ -554,11 +562,23 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Loading, failed or ready: every screen's read goes through this. */
+/**
+ * Loading, failed or ready: every screen's read goes through this (ui.md 5g.7).
+ *
+ *   rows        shown, with a stale line above them when they may be old (no network, a refresh that
+ *               failed, or older than the surface allows: `surface`, `staleAfterSeconds`)
+ *   failed      the shared `ErrorState`, classed by the error, with its request id and next step
+ *   paused      no network and nothing to show: "Waiting for a connection", never a skeleton that
+ *               does not end
+ *   otherwise   the skeleton
+ */
 export function QueryState<T>({
   query,
   rows,
   children,
+  surface,
+  staleAfterSeconds,
+  compact = false,
 }: {
   query: {
     data: T | undefined;
@@ -567,11 +587,33 @@ export function QueryState<T>({
     /** What the server answered: the state is classed by it (not found, no access, no connection). */
     error?: unknown;
     refetch: () => unknown;
+    /** `paused` while the read waits for the network. */
+    fetchStatus?: "fetching" | "paused" | "idle";
+    /** A refresh failed while rows were on screen. */
+    isRefetchError?: boolean;
+    /** When the rows were last answered (ms since the epoch). */
+    dataUpdatedAt?: number;
   };
   rows?: number;
   children: (data: T) => ReactNode;
+  /** The live surface these rows belong to: the line reads the server's own word that it is old. */
+  surface?: LiveSurface;
+  /** How old the rows may get before the line says so, for a view with no live surface. */
+  staleAfterSeconds?: number;
+  /** A part of a page with its own read: its error is drawn at the size of the part. */
+  compact?: boolean;
 }) {
-  if (query.data !== undefined) return <>{children(query.data)}</>;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.data !== undefined)
+    return (
+      <>
+        <QueryStale query={query} staleAfterSeconds={staleAfterSeconds} surface={surface} />
+        {children(query.data)}
+      </>
+    );
+  if (query.isError)
+    return (
+      <ErrorState compact={compact} error={query.error} onRetry={() => void query.refetch()} />
+    );
+  if (query.fetchStatus === "paused") return <OfflineState onRetry={() => void query.refetch()} />;
   return <Loading rows={rows} />;
 }

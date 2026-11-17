@@ -44,6 +44,7 @@ import { OverviewFirstRun } from "@/screens/overview-first-run";
 import { Clock, House } from "@gravity-ui/icons";
 import { Code } from "@/components/public-layout";
 import { Notice } from "@/components/notice";
+import { Widget } from "@/components/widget";
 
 /*
  * The national overview (design canvas, board CcOverview): the standing picture for the head of
@@ -886,20 +887,41 @@ function OverviewFigures({ session }: { session: OversightSession }) {
       />
       <QueryState query={overview} rows={10}>
         {(d) => (
+          // Each figure is its own widget: one that cannot draw says so by itself and the page stays.
           <div className="space-y-4">
-            <Kpis data={d} />
-            {d.brief ? <Brief brief={d.brief} /> : null}
+            <Widget>
+              <Kpis data={d} />
+            </Widget>
+            {d.brief ? (
+              <Widget>
+                <Brief brief={d.brief} />
+              </Widget>
+            ) : null}
             <div className="grid gap-4 lg:grid-cols-2">
-              <Bands data={d} session={session} />
-              <Expiring data={d} />
+              <Widget>
+                <Bands data={d} session={session} />
+              </Widget>
+              <Widget>
+                <Expiring data={d} />
+              </Widget>
             </div>
-            <ScoresByOffice data={d} session={session} />
-            <Participation data={d} />
+            <Widget>
+              <ScoresByOffice data={d} session={session} />
+            </Widget>
+            <Widget>
+              <Participation data={d} />
+            </Widget>
             <div className="grid gap-4 lg:grid-cols-2">
-              <Safety data={d} />
-              <Work data={d} />
+              <Widget>
+                <Safety data={d} />
+              </Widget>
+              <Widget>
+                <Work data={d} />
+              </Widget>
             </div>
-            <Trend data={d} session={session} />
+            <Widget>
+              <Trend data={d} session={session} />
+            </Widget>
           </div>
         )}
       </QueryState>

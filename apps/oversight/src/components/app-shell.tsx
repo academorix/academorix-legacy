@@ -46,6 +46,7 @@ import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
 import { SetupStrip } from "@/components/first-run";
 import { LiveIndicatorChip } from "@/components/live-feed";
+import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
 import { PoweredBy } from "@/components/powered-by";
 import { AccountMenu } from "@/components/preferences";
 import {
@@ -259,6 +260,7 @@ function TopBar({
 }) {
   const { t } = useI18n();
   const assistant = useAssistantPanel();
+  const offline = useOfflineBanner() !== null;
   const { pathname } = useLocation();
   const { isOpen, isMobile, toggleSidebar } = useSidebar();
   const found = locate(pathname);
@@ -278,8 +280,11 @@ function TopBar({
       ref={barRef}
       className="shell-bar bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur"
     >
-      {/* Never two strips: while the set-up strip shows, the beta notice is a chip in the bar. */}
-      {session.setup ? (
+      {/* Never two strips: no connection is the most severe and takes the place; while the set-up strip
+          or that one shows, the beta notice is a chip in the bar. */}
+      {offline ? (
+        <OfflineStrip />
+      ) : session.setup ? (
         <SetupStrip setup={session.setup} />
       ) : session.environment === "beta" ? (
         <BetaStrip />
@@ -310,7 +315,7 @@ function TopBar({
         <span aria-hidden className="min-w-0 flex-1" />
         {/* The quiet slot: live, delayed or offline, from the shell's one change feed. */}
         <LiveIndicatorChip />
-        {session.setup && session.environment === "beta" ? <BetaChip /> : null}
+        {(session.setup || offline) && session.environment === "beta" ? <BetaChip /> : null}
         {/* On a phone the search is an icon here; elsewhere it is the field at the head of the rail. */}
         {isMobile ? <BarSearchIcon /> : null}
         {/* Where the Assistant is off the top bar has no entry for it (board CcAiOff). */}

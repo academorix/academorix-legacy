@@ -1,20 +1,17 @@
 import { isApiError, isNetworkError, type LiveSurface } from "@academorix/oversight-api";
 import { useChanges, useLiveStatus } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleExclamation, Clock, CloudSlash } from "@gravity-ui/icons";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ToneChip } from "@/components/kit";
 import { useFmt } from "@/lib/format";
+import { LiveContext, useLiveSurface, type LiveValue } from "@/lib/live-context";
 import { useI18n } from "@/lib/i18n";
+import { useOnline } from "@/lib/use-online";
 import { useTick } from "@/lib/use-tick";
-import {
-  feedEnabled,
-  freshnessOf,
-  liveIndicator,
-  type Freshness,
-  type LiveFailure,
-  type LiveIndicator,
-} from "@/lib/live";
+import { feedEnabled, freshnessOf, liveIndicator, type LiveFailure } from "@/lib/live";
+
+export { useLiveIndicator, useLiveSurface } from "@/lib/live-context";
 
 /*
  * The live feed, mounted once in the officials' shell (spec section 4, SESSION: `listChanges`, `getLiveStatus`).
@@ -30,13 +27,6 @@ import {
  * A screen never starts a second feed: it reads `useLiveSurface(surface)`.
  */
 
-interface LiveValue {
-  indicator: LiveIndicator | null;
-  freshness: (surface: LiveSurface) => Freshness | null;
-}
-
-const LiveContext = createContext<LiveValue | null>(null);
-
 /** Whether the tab is shown. The feed is paused while it is hidden. */
 function usePageVisible(): boolean {
   const [visible, setVisible] = useState(() =>
@@ -48,24 +38,6 @@ function usePageVisible(): boolean {
     return () => document.removeEventListener("visibilitychange", on);
   }, []);
   return visible;
-}
-
-/** Whether the device has a network (the browser's word; a failed call says the rest). */
-function useOnline(): boolean {
-  const [online, setOnline] = useState(() =>
-    typeof navigator === "undefined" ? true : navigator.onLine,
-  );
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener("online", up);
-    window.addEventListener("offline", down);
-    return () => {
-      window.removeEventListener("online", up);
-      window.removeEventListener("offline", down);
-    };
-  }, []);
-  return online;
 }
 
 const failureOf = (error: unknown): LiveFailure =>
@@ -95,12 +67,6 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     [data, error, online, nowMs],
   );
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
-}
-
-/** A surface's "as of" and whether it is old, or `null` where the shell does not follow it. */
-export function useLiveSurface(surface: LiveSurface): Freshness | null {
-  const live = useContext(LiveContext);
-  return live ? live.freshness(surface) : null;
 }
 
 const INDICATOR = {

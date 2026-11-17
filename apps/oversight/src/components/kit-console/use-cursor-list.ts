@@ -96,6 +96,7 @@ export function useCursorList<K extends PagedCall>(
       isError: q.isError && !nextFailed,
       error: q.error,
       isFetching: q.isFetching && !q.isFetchingNextPage,
+      isPaused: q.fetchStatus === "paused",
       refetch: () => void refetch(),
     },
     rows: q.data ? snap.rows : undefined,
@@ -113,6 +114,9 @@ export function useCursorList<K extends PagedCall>(
     isError: resource.query.isError,
     error: q.error,
     refetch: resource.query.refetch,
+    // A read that waits for the network says so; a refresh that failed is the foot's to say.
+    fetchStatus: q.fetchStatus,
+    dataUpdatedAt: q.dataUpdatedAt,
   };
   return { query: q, resource, paging, first, state };
 }

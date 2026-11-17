@@ -25,6 +25,8 @@ import {
 import { EntityLink } from "@/components/entity-link";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
+import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
+import { Widget } from "@/components/widget";
 import { ActionLink } from "@/components/pressable";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
 import { OfficeBandKey } from "@/components/map/office-key";
@@ -647,37 +649,55 @@ function WallBody({
       // The wall is one fixed picture on a large screen; on a narrower one it becomes a page that scrolls.
       <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)_auto]">
         <div className="grid gap-4 xl:min-h-0 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,32rem)]">
-          <Counters data={data} wall />
-          {map}
+          <Widget>
+            <Counters data={data} wall />
+          </Widget>
+          <Widget>{map}</Widget>
           <div className="flex flex-col gap-4 xl:min-h-0">
-            <AlertsFeed data={data} now={session.now} wall />
-            <InspectionsToday data={data} wall />
+            <Widget>
+              <AlertsFeed data={data} now={session.now} wall />
+            </Widget>
+            <Widget>
+              <InspectionsToday data={data} wall />
+            </Widget>
           </div>
         </div>
-        <Headline data={data} wall />
+        <Widget>
+          <Headline data={data} wall />
+        </Widget>
       </div>
     );
   }
   return (
     <div className="space-y-4">
-      <Trouble data={data} />
+      <Widget>
+        <Trouble data={data} />
+      </Widget>
       <div className="flex items-center justify-end">
         <AsOfLine at={data.asOf.at}>{updated}</AsOfLine>
       </div>
-      <Counters data={data} wall={false} />
+      <Widget>
+        <Counters data={data} wall={false} />
+      </Widget>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {map}
+        <Widget>{map}</Widget>
         <div className="space-y-4">
-          <AlertsFeed
-            data={data}
-            now={session.now}
-            seeAll={session.can.sections.includes("alerts")}
-            wall={false}
-          />
-          <InspectionsToday data={data} wall={false} />
+          <Widget>
+            <AlertsFeed
+              data={data}
+              now={session.now}
+              seeAll={session.can.sections.includes("alerts")}
+              wall={false}
+            />
+          </Widget>
+          <Widget>
+            <InspectionsToday data={data} wall={false} />
+          </Widget>
         </div>
       </div>
-      <Headline data={data} wall={false} />
+      <Widget>
+        <Headline data={data} wall={false} />
+      </Widget>
     </div>
   );
 }
@@ -691,9 +711,15 @@ export function WallScreen({ session }: { session: OversightSession }) {
   const { longDate, time, ago } = useFmt();
   const navigate = useNavigate();
   const wall = useWall();
+  const offline = useOfflineBanner() !== null;
   return (
     <div className="wall flex min-h-screen flex-col xl:h-screen xl:min-h-[67.5rem] xl:max-[1699px]:min-h-[78rem]">
-      {session.environment === "beta" ? <BetaStrip large /> : null}
+      {/* One strip: no connection is the more severe and takes the place of the beta notice. */}
+      {offline ? (
+        <OfflineStrip large />
+      ) : session.environment === "beta" ? (
+        <BetaStrip large />
+      ) : null}
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5 xl:min-h-0">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">

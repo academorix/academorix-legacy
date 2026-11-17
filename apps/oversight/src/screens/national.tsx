@@ -16,6 +16,7 @@ import { ExportMenu } from "@/components/export-menu";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { AsOfLine, BandsBar, Panel, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { Widget } from "@/components/widget";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -326,10 +327,16 @@ export function NationalScreen({ session }: { session: OversightSession }) {
         {(data) => (
           <div className="space-y-4">
             <Notice kind="info" role="note" title={t("oversight.national.notice")} />
-            <Offices data={data} session={session} />
+            <Widget>
+              <Offices data={data} session={session} />
+            </Widget>
             <div className="grid gap-4 xl:grid-cols-2">
-              <Organisation data={data} session={session} />
-              <Differences data={data} />
+              <Widget>
+                <Organisation data={data} session={session} />
+              </Widget>
+              <Widget>
+                <Differences data={data} />
+              </Widget>
             </div>
           </div>
         )}

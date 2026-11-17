@@ -1536,6 +1536,39 @@ describe.each(AUTHORITIES)("the handshake and the receipt (%s)", (authorityId) =
     expect(locked.reason).toBe("too_many_attempts");
   });
 
+  it("opens the locked public page again with a new code asked after the wait, and not before", async () => {
+    const t = make(authorityId);
+    const { seed } = await begin(t);
+    const ask = () =>
+      t.api.requestPublicHandshakeCode({ token: seed.publicToken, idempotencyKey: key() });
+    const wrong = () =>
+      failure(() =>
+        t.api.completePublicHandshake({
+          token: seed.publicToken,
+          code: "000000",
+          representative,
+          idempotencyKey: key(),
+        }),
+      );
+    const right = () =>
+      t.api.completePublicHandshake({
+        token: seed.publicToken,
+        code: publicCodeOf(seed.handshakeId),
+        representative,
+        idempotencyKey: key(),
+      });
+    await ask();
+    for (let n = 0; n < 5; n += 1) await wrong();
+    expect((await failure(right)).reason).toBe("too_many_attempts");
+    // Asked again at once: the same answer as ever, and still locked (asking in a loop gains nothing).
+    expect((await ask()).sent).toBe(true);
+    expect((await failure(right)).reason).toBe("too_many_attempts");
+    // Asked after the wait: the five tries start again, and the right code is taken.
+    t.advance(31_000);
+    expect((await ask()).sent).toBe(true);
+    expect((await right()).confirmedAt).toBeTruthy();
+  });
+
   it("shows the academy the visit's receipt and lets it sign Received once, with its assurance", async () => {
     const t = make(authorityId);
     await t.academy("aca_karate");
@@ -1618,6 +1651,24 @@ describe.each(AUTHORITIES)("the mystery visit (%s)", (authorityId) => {
     for (const kind of ["start", "close"] as const)
       await t.stamp(id, kind, { placeDeclined: { reason: "indoors" }, silent: true });
   }
+
+  it("is never given a handshake: asking for one answers as for a visit that does not exist", async () => {
+    const t = make(authorityId);
+    const visit = await planned(t);
+    await t.official("inspector");
+    for (const phase of ["start", "close"] as const)
+      expect(
+        (
+          await failure(() =>
+            t.api.beginHandshake({ inspectionId: visit.id, phase, idempotencyKey: key() }),
+          )
+        ).code,
+      ).toBe("not_found");
+    const none = await failure(() =>
+      t.api.beginHandshake({ inspectionId: "ins_none", phase: "start", idempotencyKey: key() }),
+    );
+    expect(none.code).toBe("not_found");
+  });
 
   it("is for those with the restricted right only", async () => {
     const t = make(authorityId);

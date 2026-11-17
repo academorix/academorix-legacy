@@ -187,6 +187,9 @@ export function handshakeFixture(rt: FixtureRuntime): HandshakeApi {
   return {
     beginHandshake: (input) =>
       rt.write("beginHandshake", input.idempotencyKey, (): HandshakeSeed => {
+        // Never for a mystery visit: the academy must not learn that it is one. The answer is the one for any
+        // visit that does not exist for the caller, not a refusal that names the kind (the real server copies this).
+        if (rt.state.spine.mystery.some((m) => m.id === input.inspectionId)) throw notFound();
         const { caller, visit } = myVisit(rt, input.inspectionId);
         if (input.phase !== "start" && input.phase !== "close")
           invalid("phase", "Choose start or close.");
@@ -310,7 +313,14 @@ export function handshakeFixture(rt: FixtureRuntime): HandshakeApi {
               x.state === "open" &&
               rt.nowMs() <= x.expiresMs,
           );
-          if (h) h.otp = { asked: (h.otp?.asked ?? 0) + 1, attempts: h.otp?.attempts ?? 0 };
+          // A new code, asked after the wait the page announces (`retryAfterSeconds`), starts the five tries again.
+          // Asked inside the wait nothing changes, so a guesser cannot reset the count by asking in a loop; the
+          // answer is the same either way (and for every token).
+          if (h) {
+            const cooled =
+              !h.otp || (h.otp.lastMs ?? 0) + PUBLIC_RETRY_SECONDS * 1000 <= rt.nowMs();
+            if (cooled) h.otp = { asked: (h.otp?.asked ?? 0) + 1, attempts: 0, lastMs: rt.nowMs() };
+          }
           return { sent: true, retryAfterSeconds: PUBLIC_RETRY_SECONDS };
         },
       ),

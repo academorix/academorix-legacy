@@ -2904,7 +2904,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
   is recorded as obstruction and the visit goes on; a skip (`skipHandshake`) says "not confirmed by the academy". Never for a mystery visit.
 - An academy off Academorix confirms on the public page: `requestPublicHandshakeCode` answers the same for every token (nothing is revealed
   before the code); `completePublicHandshake` answers only the inspector's name and photo, the authority and the kind, and one
-  `code_invalid` for every failure, `too_many_attempts` after five. Nothing is sent in the demo (the code is derived from the handshake's id).
+  `code_invalid` for every failure, `too_many_attempts` after five. A new code asked AFTER the wait (`retryAfterSeconds`, 30 s) starts the five tries again; asked inside the wait nothing changes, so asking in a loop gains nothing. A real server also makes the new code a different one (the demo's code is derived from the handshake's id and does not change) and counts tries per token. Nothing is sent in the demo.
 - The academy signs **"Received"** (`signReceived`, never "agreed"; `already_answered`); on the inspector's phone it is `closeVisit`
   with `handPhone: true`, assurance `hand_phone`, flagged.
 

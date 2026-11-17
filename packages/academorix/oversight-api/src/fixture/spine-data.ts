@@ -244,7 +244,7 @@ export interface StoredHandshake {
   representative?: Representative;
   decidedAt?: IsoDateTime;
   /** The public page's one-time code was asked for: the attempts made with it. */
-  otp?: { asked: number; attempts: number };
+  otp?: { asked: number; attempts: number; lastMs?: number };
 }
 
 export interface StoredIncident {

@@ -127,8 +127,11 @@ const minutesOfDay = (time: string) => Number(time.slice(0, 2)) * 60 + Number(ti
 
 const isIso = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
 
-/** A pause or resume made on the phone carries the device's time: not in the future (a minute of skew) and not older than a day. */
-const SKEW_MS = 60_000;
+/**
+ * A pause or resume made on the phone carries the device's time. A time more than a day old is refused. A time
+ * ahead of the server's clock (a phone that runs fast) is NOT refused, because a refusal would stop every item
+ * behind it, the close included: it is taken at the moment it arrives.
+ */
 const DAY_MS = 86_400_000;
 function pressTime(
   rt: FixtureRuntime,
@@ -138,10 +141,10 @@ function pressTime(
   if (at === undefined) return { ms: rt.nowMs(), iso: new Date(rt.nowMs()).toISOString() };
   if (!isIso(at)) invalid("at", "The device's time of the press is expected.");
   const ms = Date.parse(at);
-  if (ms > rt.nowMs() + SKEW_MS || ms < rt.nowMs() - DAY_MS)
-    invalid("at", "The time of the press is not in the future or more than a day old.");
+  if (ms < rt.nowMs() - DAY_MS) invalid("at", "The time of the press is more than a day old.");
+  const received = Math.min(ms, rt.nowMs());
   // A press cannot come before the one it follows.
-  const at_ = notBeforeMs !== undefined ? Math.max(ms, notBeforeMs) : ms;
+  const at_ = notBeforeMs !== undefined ? Math.max(received, notBeforeMs) : received;
   return { ms: at_, iso: new Date(at_).toISOString() };
 }
 

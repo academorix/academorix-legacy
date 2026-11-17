@@ -73,7 +73,7 @@ export interface PauseVisitInput extends Idempotent {
   reason: PauseReason;
   /**
    * The device's own time of the press, for a pause that waited on the phone for a connection (the outbox sends it
-   * later). Absent: the server's time. A time in the future or more than a day old is `invalid_argument`.
+   * later). Absent: the server's time. A time ahead of the server's clock (a phone that runs fast) is taken at the moment it arrives, never refused, so it cannot stop the items behind it; one more than a day old is `invalid_argument`.
    */
   at?: IsoDateTime;
 }

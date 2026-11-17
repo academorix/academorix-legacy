@@ -47,18 +47,19 @@ describe.each(AUTHORITIES)("visit mode on the phone (%s)", (authorityId) => {
     expect(after.onSiteSeconds).toBe(before.onSiteSeconds - 600);
   });
 
-  it("refuses a press in the future or more than a day old, and one that comes before the pause it follows is clamped to it", async () => {
+  it("takes a press ahead of the server's clock at the moment it arrives, refuses one more than a day old, and clamps one that comes before the pause it follows", async () => {
     const t = make(authorityId);
     await t.official("inspector");
-    const future = await failure(() =>
-      t.api.pauseVisit({
-        inspectionId: ON_SITE,
-        reason: "other",
-        at: new Date(t.clock.at + 3_600_000).toISOString(),
-        idempotencyKey: key(),
-      }),
-    );
-    expect(future.code).toBe("invalid_argument");
+    // A phone that runs an hour fast: not refused (a refusal would hold up the close), taken as of now.
+    const future = await t.api.pauseVisit({
+      inspectionId: ON_SITE,
+      reason: "other",
+      at: new Date(t.clock.at + 3_600_000).toISOString(),
+      idempotencyKey: key(),
+    });
+    expect(future.mode).toBe("paused");
+    expect(Date.parse(future.since!)).toBeLessThanOrEqual(t.clock.at);
+    await t.api.resumeVisit({ inspectionId: ON_SITE, idempotencyKey: key() });
     const old = await failure(() =>
       t.api.pauseVisit({
         inspectionId: ON_SITE,

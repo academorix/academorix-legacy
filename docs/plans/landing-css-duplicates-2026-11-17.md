@@ -27,13 +27,21 @@ The listing rates what sits between members; it does not check the members again
 - `.rs-card:hover h2/h3` with `.rs-tpl:hover h3, .rs-rel:hover h3` (`library.css`): exit 1, a shorthand `text-decoration` would move
   ahead of `text-decoration-thickness` on an h3 that sits inside both a card and a template. Real only if such nesting exists.
 
-## Safe, not yet merged (time ran out; each is a one-line merge with `scratchpad/merge.mjs` style edits)
+## Safe, merged in the continuation (17 Nov, late)
+
+- `company.css:61 [lang="ar"] .co-hx-quote` with `:260 [lang="ar"] .ld-co-pull q`: 6 lines out. Cascade proof exit 0 (0 edited), computed-style
+  comparison of `/about`, `/ar/about`, `/ru/about`, `/careers`, `/contact`, `/ar`, `/pricing` at 1440 and 390 identical (34,026 elements).
+
+## Safe, not merged (files other agents were editing or that this task was told not to touch)
+
+Each is a one-line merge with the same method; a later pass does them once the files are free.
 
 - `addons-developer-tools.css:1312 .ao-ls-facts li` with `:1928 .ao-ad-card li span:last-child`.
 - `addons-developer-tools.css:67 :root:not(.dark, [data-theme="dark"]) .ao-night` with `:77 .ao-panel` (move the comment above `.ao-panel`).
 - `addons-sms-sender.css:3418 .ao-va-ln .n` with `:3436 .ao-va-mk .t`.
 - `home.css:2492 .h3l-d3n .b` with `:2540 .h3l-d4c .cc b`.
-- `company.css:61 [lang="ar"] .co-hx-quote` with `:260 [lang="ar"] .ld-co-pull q`.
+
+Lines saved so far: 56 + 6 = 62. The 45 unproven groups below are left for a human decision.
 
 ## Unproven groups (only different class names in the way: the markup decides)
 

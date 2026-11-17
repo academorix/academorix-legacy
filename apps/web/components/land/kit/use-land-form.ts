@@ -16,6 +16,7 @@ import { HONEYPOT } from "@/lib/forms/schemas";
 
 import { useCountdown } from "./form-states";
 import {
+  createSubmitGate,
   initLandForm,
   landFormReducer,
   type LandFormErrors,
@@ -102,6 +103,8 @@ export function useLandForm<V, F extends string>(opts: UseLandFormOptions<V, F>)
     initLandForm<V, F>(v),
   );
   const successRef = useRef<HTMLDivElement>(null);
+  // Not the render-time `resting`: two submit events before the next render must still send one request.
+  const gate = useRef(createSubmitGate()).current;
   const left = useCountdown(state.limit?.seconds ?? null, state.limit?.key);
   const limited = state.limit !== null && left > 0;
   // The wait is over: the form is ready again (the visitor's text was never lost).
@@ -122,10 +125,7 @@ export function useLandForm<V, F extends string>(opts: UseLandFormOptions<V, F>)
     return true;
   };
 
-  const submit = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    if (resting) return;
-    const form = ev.currentTarget;
+  const send = async (form: HTMLFormElement) => {
     const values = state.values;
     const errors = validate(values);
     if (Object.keys(errors).length) {
@@ -140,6 +140,16 @@ export function useLandForm<V, F extends string>(opts: UseLandFormOptions<V, F>)
       requestAnimationFrame(() => successRef.current?.focus());
     } else if (result.kind === "failed" && result.errors) {
       focusFirst(form, result.errors);
+    }
+  };
+
+  const submit = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    if (resting || !gate.enter()) return;
+    try {
+      await send(ev.currentTarget);
+    } finally {
+      gate.leave();
     }
   };
 

@@ -157,3 +157,31 @@ export function landFormReducer<V, F extends string>(
       };
   }
 }
+
+/**
+ * A submit gate that does not wait for a render: two submit events dispatched before React re-renders
+ * (the reducer's `pending` is only visible on the next render) must send ONE request. `enter()` answers
+ * false while a submit is in flight; `leave()` opens it again. Pure, so a node test can drive it.
+ */
+export interface SubmitGate {
+  enter: () => boolean;
+  leave: () => void;
+  readonly busy: boolean;
+}
+
+export function createSubmitGate(): SubmitGate {
+  let busy = false;
+  return {
+    enter() {
+      if (busy) return false;
+      busy = true;
+      return true;
+    },
+    leave() {
+      busy = false;
+    },
+    get busy() {
+      return busy;
+    },
+  };
+}

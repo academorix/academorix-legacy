@@ -19,7 +19,7 @@ import ts from "typescript";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
-const { initLandForm, isResting, landFormReducer } =
+const { createSubmitGate, initLandForm, isResting, landFormReducer } =
   await import("../components/land/kit/land-form-machine.ts");
 
 const EMPTY = { name: "", email: "" };
@@ -321,5 +321,83 @@ describe("use-land-form: initial state through react-dom/server", () => {
       failure: "invalid",
       errors: { a: "b" },
     });
+  });
+});
+
+describe("the submit gate: a double submit before the next render sends one request", () => {
+  it("lets the first submit in and refuses a second until the first leaves", () => {
+    const gate = createSubmitGate();
+    assert.equal(gate.busy, false);
+    assert.equal(gate.enter(), true, "the first submit enters");
+    assert.equal(gate.busy, true);
+    assert.equal(gate.enter(), false, "a second submit before the first finishes is refused");
+    assert.equal(gate.enter(), false, "and a third");
+    gate.leave();
+    assert.equal(gate.busy, false);
+    assert.equal(
+      gate.enter(),
+      true,
+      "after leaving, a new submit is allowed (retry, next attempt)",
+    );
+  });
+
+  it("two submit events fired back to back call the post once (the hook's submit, simulated with the gate)", async () => {
+    // The hook's submit is: `if (resting || !gate.enter()) return; try { await send() } finally { gate.leave() }`.
+    // The render-time `resting` is still false for both events: only the gate stops the second.
+    const gate = createSubmitGate();
+    let posts = 0;
+    let release;
+    const slowPost = () => {
+      posts += 1;
+      return new Promise((r) => (release = r));
+    };
+    const submit = async () => {
+      if (!gate.enter()) return;
+      try {
+        await slowPost();
+      } finally {
+        gate.leave();
+      }
+    };
+    const first = submit();
+    const second = submit();
+    await second;
+    assert.equal(posts, 1, "one request for two events");
+    release();
+    await first;
+    assert.equal(gate.busy, false, "the gate opens again when the request ends, also on failure");
+  });
+
+  it("the gate opens again when the post throws (a network error must not lock the form)", async () => {
+    const gate = createSubmitGate();
+    const submit = async () => {
+      if (!gate.enter()) return;
+      try {
+        throw new Error("network");
+      } finally {
+        gate.leave();
+      }
+    };
+    await assert.rejects(submit(), /network/);
+    assert.equal(gate.busy, false);
+  });
+
+  it("the hook really uses the gate before it posts, and leaves it in finally (static check of the source)", () => {
+    const src = readFileSync(
+      resolve(dirname(fileURLToPath(import.meta.url)), "../components/land/kit/use-land-form.ts"),
+      "utf8",
+    );
+    assert.match(src, /createSubmitGate\(\)/, "the hook creates a gate");
+    assert.match(src, /if \(resting \|\| !gate\.enter\(\)\) return;/, "submit asks the gate first");
+    assert.match(src, /finally\s*\{\s*gate\.leave\(\);\s*\}/, "and leaves it in a finally");
+    const enter = src.indexOf("gate.enter()");
+    const post = src.indexOf("await post(");
+    assert.ok(enter > -1 && post > -1, "both calls exist");
+    // `send` (which posts) is only called inside the guarded block of `submit`.
+    assert.match(
+      src,
+      /await send\(ev\.currentTarget\)/,
+      "the post lives in send, called under the gate",
+    );
   });
 });

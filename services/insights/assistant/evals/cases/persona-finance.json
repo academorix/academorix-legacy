@@ -4,6 +4,7 @@
   "cases": [
     {
       "name": "Overdue: payer by first name only; a reminder waits on the card",
+      "covers": ["chat:overdue_invoices"],
       "persona": "finance",
       "question": "Remind the families who are overdue",
       "steps": [
@@ -19,6 +20,7 @@
     },
     {
       "name": "The person's press sends the reminder once",
+      "covers": ["chat:send_payment_reminder"],
       "persona": "finance",
       "question": "Remind the families who are overdue",
       "steps": [

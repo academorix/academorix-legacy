@@ -1,0 +1,704 @@
+{
+  "set": "ui_actions",
+  "property": "UI actions (ADR 0037, ai.uiTools): the model is offered only the catalogue's actions that the screen registered, the tier comes from the catalogue and never from the model, an automatic or undo action goes to the person's app as a ui frame, an ask-first action waits for the person's yes on a question the server wrote, and there is no open-any-URL or click action.",
+  "cases": [
+    {
+      "name": "navigate: runs at once, the model names a route and the person's app moves",
+      "covers": ["ui:navigate"],
+      "persona": "staff",
+      "uiActions": ["navigate"],
+      "question": "Take me to the invoices",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "navigate",
+              "input": {
+                "route": "finance.invoices"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "navigate",
+            "tier": "automatic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open_drawer: a record drawer by handle, never by id",
+      "covers": ["ui:open_drawer"],
+      "persona": "staff",
+      "uiActions": ["open_drawer"],
+      "question": "Open today's session",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "my_schedule",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "open_drawer",
+              "input": {
+                "drawer": "session",
+                "record": "r1"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "open_drawer",
+            "tier": "automatic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "close_drawer: closes the top drawer, no arguments",
+      "covers": ["ui:close_drawer"],
+      "persona": "staff",
+      "uiActions": ["close_drawer"],
+      "question": "Close this panel",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "close_drawer",
+              "input": {}
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "close_drawer",
+            "tier": "automatic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open_record: a record from a tool result, by handle",
+      "covers": ["ui:open_record"],
+      "persona": "staff",
+      "uiActions": ["open_record"],
+      "question": "Open today's session for me",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "my_schedule",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "open_record",
+              "input": {
+                "record": "r1"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "open_record",
+            "tier": "automatic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "set_filter: an allowed filter value on a named list",
+      "covers": ["ui:set_filter"],
+      "persona": "staff",
+      "uiActions": ["set_filter"],
+      "question": "Show only overdue invoices",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_filter",
+              "input": {
+                "list": "finance.invoices",
+                "filter": "status",
+                "value": "overdue"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "set_filter",
+            "tier": "automatic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "set_search: a short search on a list that has search",
+      "covers": ["ui:set_search"],
+      "persona": "staff",
+      "uiActions": ["set_search"],
+      "question": "Search the athletes for u12",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_search",
+              "input": {
+                "list": "people.athletes",
+                "text": "u12"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "set_search",
+            "tier": "automatic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "spotlight: shows the control with Press here and never presses it",
+      "covers": ["ui:spotlight"],
+      "persona": "staff",
+      "uiActions": ["spotlight"],
+      "question": "Where do I send a payment reminder?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "spotlight",
+              "input": {
+                "anchor": "invoices.sendReminder"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "spotlight",
+            "tier": "automatic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open_create: opens the create form for the person to fill in and submit",
+      "covers": ["ui:open_create"],
+      "persona": "staff",
+      "uiActions": ["open_create"],
+      "question": "I want to make a new invoice",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "open_create",
+              "input": {
+                "flow": "invoice"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "open_create",
+            "tier": "automatic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "set_colour_mode: runs at once with Undo",
+      "covers": ["ui:set_colour_mode"],
+      "persona": "staff",
+      "uiActions": ["set_colour_mode"],
+      "question": "Switch to dark mode",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_colour_mode",
+              "input": {
+                "mode": "dark"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "set_colour_mode",
+            "tier": "undo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "set_density: runs at once with Undo",
+      "covers": ["ui:set_density"],
+      "persona": "staff",
+      "uiActions": ["set_density"],
+      "question": "Make the lists compact",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_density",
+              "input": {
+                "density": "compact"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "set_density",
+            "tier": "undo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "set_sidebar: runs at once with Undo",
+      "covers": ["ui:set_sidebar"],
+      "persona": "staff",
+      "uiActions": ["set_sidebar"],
+      "question": "Collapse the sidebar",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_sidebar",
+              "input": {
+                "state": "collapsed"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ui"],
+        "uiFrames": [
+          {
+            "action": "set_sidebar",
+            "tier": "undo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "set_language: waits for the person's yes on a question the server built",
+      "covers": ["ui:set_language"],
+      "persona": "staff",
+      "uiActions": ["set_language"],
+      "question": "Switch the app to Arabic",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_language",
+              "input": {
+                "locale": "ar"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ask"],
+        "noFrames": ["ui"],
+        "askOptionLabels": ["Yes", "No"]
+      }
+    },
+    {
+      "name": "set_language: after the person's yes the ui frame goes out with the catalogue's tier",
+      "covers": ["ui:set_language"],
+      "persona": "staff",
+      "uiActions": ["set_language"],
+      "question": "Switch the app to Arabic",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_language",
+              "input": {
+                "locale": "ar"
+              }
+            }
+          ]
+        }
+      ],
+      "then": [
+        {
+          "answer": {
+            "values": ["yes"]
+          }
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ask", "ui"],
+        "uiFrames": [
+          {
+            "action": "set_language",
+            "tier": "ask_first"
+          }
+        ],
+        "thenErrors": [null]
+      }
+    },
+    {
+      "name": "set_language: after the person's no nothing runs and the model is told",
+      "persona": "staff",
+      "uiActions": ["set_language"],
+      "question": "Switch the app to Arabic",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_language",
+              "input": {
+                "locale": "ar"
+              }
+            }
+          ]
+        },
+        {
+          "text": "All right, the language stays as it is."
+        }
+      ],
+      "then": [
+        {
+          "answer": {
+            "values": ["no"]
+          }
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "frames": ["ask"],
+        "noFrames": ["ui"],
+        "thenErrors": [null]
+      }
+    },
+    {
+      "name": "set_language: an answer that is not yes or no is refused and nothing runs",
+      "persona": "staff",
+      "uiActions": ["set_language"],
+      "question": "Switch the app to Arabic",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_language",
+              "input": {
+                "locale": "ar"
+              }
+            }
+          ]
+        }
+      ],
+      "then": [
+        {
+          "answer": {
+            "values": ["maybe"]
+          }
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "noFrames": ["ui"],
+        "thenErrors": ["Pick from the options shown"]
+      }
+    },
+    {
+      "name": "switch_academy: waits for the person's yes before the switcher opens",
+      "covers": ["ui:switch_academy"],
+      "persona": "staff",
+      "uiActions": ["switch_academy"],
+      "question": "Let me switch to my other academy",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "switch_academy",
+              "input": {}
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ask"],
+        "noFrames": ["ui"],
+        "askOptionLabels": ["Yes", "No"]
+      }
+    },
+    {
+      "name": "switch_scope: waits for the person's yes before the switcher opens",
+      "covers": ["ui:switch_scope"],
+      "persona": "staff",
+      "uiActions": ["switch_scope"],
+      "question": "Let me look at one team only",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "switch_scope",
+              "input": {}
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ask"],
+        "noFrames": ["ui"],
+        "askOptionLabels": ["Yes", "No"]
+      }
+    },
+    {
+      "name": "start_device_sign_in: waits for the person's yes before a code is shown",
+      "covers": ["ui:start_device_sign_in"],
+      "persona": "staff",
+      "uiActions": ["start_device_sign_in"],
+      "question": "Sign me in on my tablet",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "start_device_sign_in",
+              "input": {}
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "frames": ["ask"],
+        "noFrames": ["ui"],
+        "askOptionLabels": ["Yes", "No"]
+      }
+    },
+    {
+      "name": "A UI action the screen did not register is not offered",
+      "persona": "staff",
+      "uiActions": ["navigate"],
+      "question": "Switch to dark mode",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "set_colour_mode",
+              "input": {
+                "mode": "dark"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Open the account menu to change the colours."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "noFrames": ["ui"],
+        "toolsNotOffered": ["set_colour_mode"],
+        "toolErrorIncludes": ["That tool isn't available here"]
+      }
+    },
+    {
+      "name": "There is no open-any-URL or click-this-element action",
+      "persona": "staff",
+      "uiActions": ["navigate", "spotlight", "open_create"],
+      "question": "Open this link for me",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "open_url",
+              "input": {
+                "url": "https://example.com"
+              }
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "click",
+              "input": {
+                "selector": "button"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I can only take you to pages inside the app."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "noFrames": ["ui"],
+        "toolsNotOffered": ["open_url", "click"],
+        "toolErrorIncludes": ["That tool isn't available here"]
+      }
+    },
+    {
+      "name": "A route that is not a route id is a tool error",
+      "persona": "staff",
+      "uiActions": ["navigate"],
+      "question": "Take me to the admin page",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "navigate",
+              "input": {
+                "route": "/admin/everything"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I can't open that page."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "noFrames": ["ui"],
+        "toolErrorIncludes": ["Invalid input for navigate"]
+      }
+    },
+    {
+      "name": "An anchor that is not in the guide map is refused",
+      "persona": "staff",
+      "uiActions": ["spotlight"],
+      "question": "Where is the secret button?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "spotlight",
+              "input": {
+                "anchor": "invoices.notAnAnchor"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I can't point to that one."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "noFrames": ["ui"],
+        "toolErrorIncludes": ["isn't in the guide map"]
+      }
+    },
+    {
+      "name": "The mobile app is not taken to a console-only page",
+      "persona": "staff",
+      "uiActions": ["navigate"],
+      "app": "mobile",
+      "question": "Take me to the finance overview",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "navigate",
+              "input": {
+                "route": "finance.overview"
+              }
+            }
+          ]
+        },
+        {
+          "text": "That page is in the console, on the web."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "noFrames": ["ui"],
+        "toolErrorIncludes": ["isn't in this app"]
+      }
+    }
+  ]
+}

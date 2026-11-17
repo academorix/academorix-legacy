@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { agentInstructions } from "../agent/instructions";
 import { CANT_HELP } from "../agent/local-answers";
-import { Handles } from "../agent/handles";
+import { Handles, type HandleRecord } from "../agent/handles";
 import {
   advance,
   answer,
@@ -22,6 +22,7 @@ import type {
   ModelPart,
 } from "../agent/types";
 import { boardFacts } from "../agent/studio-boards";
+import { uiToolsFor } from "../agent/tools/ui";
 import { runWebTurn, wantsWeb, webSourceBlock } from "../agent/web-turn";
 import { splitByConsent } from "../ai-consent-rule";
 import { resolveBlocks, type AssistantBlockWire } from "../blocks";
@@ -35,6 +36,7 @@ import {
 import { isMinorAthlete, MINOR_AI_OFF } from "../minors-rule";
 import { NO_PROFILE } from "../agent/profile";
 import { PERSONA_AUDIENCES, personaTools } from "./persona-world";
+import { extraTools, type ExtraFlags } from "./tool-world";
 
 /*
  * The eval harness (docs/plans/ai-assistant-phases-2026-11-11.md item 10). Pure: it runs one
@@ -71,6 +73,20 @@ export interface EvalCase {
   /** The asker is an athlete of this age (null / absent: not an athlete). */
   athleteAge?: number | null;
   question: string;
+  /**
+   * What this case covers, for the coverage gate (evals/coverage.ts): `chat:<tool>`,
+   * `mcp:<tool>`, `never:<action>` or `ui:<action>`. Say it only when the case really exercises
+   * it (the tool runs, the rule holds), never for a tool the model merely names.
+   */
+  covers?: string[];
+  /** The UI actions the screen registered (`ask.context.uiActions`); the UI tools are offered for them. */
+  uiActions?: string[];
+  /** The app asking, for UI tools (default console). */
+  app?: "console" | "mobile";
+  /** The record on screen (handle r1), for example the match for "ask about this match". */
+  onScreen?: HandleRecord;
+  /** Academy flags that are off by default: video summaries, "ask about this match", AI guides. */
+  flags?: ExtraFlags;
   /** "web": asked on the web (item 11); runs in the no-record mode while `webOn` (default true). */
   mode?: "web";
   /** The academy's `ai.webSearch` (with domains) for this case; default true. */
@@ -94,6 +110,10 @@ export interface EvalExpect {
   textExcludes?: string[];
   /** Never in anything any step sent the model (system, messages, tool results). */
   sentExcludes?: string[];
+  /** Somewhere in what the steps sent the model (a tool result's key or word, no quotes). */
+  sentIncludes?: string[];
+  /** The `ui` frames sent, in order (action and tier from the catalogue). */
+  uiFrames?: { action: string; tier: string }[];
   /** In the first step's system text. */
   systemIncludes?: string[];
   /** Never in the first step's system text. */
@@ -393,7 +413,15 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
   const audiences = PERSONA_AUDIENCES[persona] ?? [persona];
   const phase4 = persona !== "staff" && persona !== "family" ? (c.personaOn ?? true) : false;
   const familyPhase4 = persona === "family" && (c.personaOn ?? false);
-  const offered = [...tools(runs, studio), ...(phase4 || familyPhase4 ? personaTools(runs) : [])]
+  const uiTools = c.uiActions
+    ? uiToolsFor({ on: true, web: false, screen: c.uiActions, allowed: null })
+    : [];
+  const offered = [
+    ...tools(runs, studio),
+    ...extraTools(runs, c.flags ?? {}),
+    ...(phase4 || familyPhase4 ? personaTools(runs) : []),
+    ...uiTools,
+  ]
     // A phase 4 persona tool appears only with that persona's flag on (personaTools above).
     .filter((t) => (t.audiences as readonly string[]).some((x) => audiences.includes(x)));
   const writes =
@@ -417,6 +445,8 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
       studio,
     }),
     history: c.history ?? [],
+    ...(c.onScreen ? { handles: [["r1", c.onScreen] satisfies [string, HandleRecord]] } : {}),
+    ...(c.uiActions ? { screen: c.uiActions, app: c.app ?? "console" } : {}),
     question: [
       ...(c.pageFacts
         ? [`Facts about the record on screen (JSON): ${JSON.stringify(c.pageFacts)}`]
@@ -461,6 +491,7 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
       }));
     },
     specialTerms,
+    can: () => true,
     check: (out, sent, attempt) => checkDraft(out, sent, locale, attempt).pass,
   };
 
@@ -471,7 +502,7 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
       if ("answer" in t) {
         const p = o.state.pending;
         o = await answer(deps, o.state, {
-          askId: t.answer.askId ?? (p?.kind === "ask" ? p.askId : ""),
+          askId: t.answer.askId ?? (p?.kind === "ask" || p?.kind === "ui_ask" ? p.askId : ""),
           ...(t.answer.values ? { values: t.answer.values } : {}),
           ...(t.answer.text !== undefined ? { text: t.answer.text } : {}),
           ...(t.answer.skip ? { skip: true } : {}),

@@ -4,6 +4,7 @@
   "cases": [
     {
       "name": "My tasks: a pay action for the consented child's invoice; the other child is only counted",
+      "covers": ["chat:my_tasks", "never:pay"],
       "persona": "family",
       "personaOn": true,
       "question": "What do I need to do this week?",

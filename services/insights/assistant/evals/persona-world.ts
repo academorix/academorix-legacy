@@ -1,11 +1,15 @@
 import { RecordHandle } from "@academorix/domain";
 import { z } from "zod";
 
+import { AI_CONSENT_MISSING } from "../ai-consent-rule";
+import { UNKNOWN_HANDLE } from "../agent/turn";
+
 import { assertConfirmed } from "../confirm-rule";
 import {
   cleanCheckInNote,
   CHECKIN_REFUSED,
   checkInSubject,
+  nextSession,
   ownGoalFacts,
 } from "../agent/tools/athlete-rule";
 import {
@@ -13,17 +17,20 @@ import {
   missedFacts,
   NOTE_REFUSED,
   noteSubjectOf,
+  planFocus,
   teamGoalFacts,
   type GoalLike,
 } from "../agent/tools/coach-rule";
-import { familyTasks } from "../agent/tools/family-rule";
+import { familyTasks, progressFacts } from "../agent/tools/family-rule";
 import {
   overdueFacts,
   remindable,
   reminderSubject,
+  unusualFacts,
+  unusualInvoices,
   type AdminInvoiceLike,
 } from "../agent/tools/finance-rule";
-import { trendFacts } from "../agent/tools/owner-rule";
+import { trendFacts, WRITEUP_GUIDE, WRITEUP_PERIODS } from "../agent/tools/owner-rule";
 import type { AgentTool } from "../agent/types";
 
 /*
@@ -75,6 +82,30 @@ const invoice = (over: Partial<AdminInvoiceLike>): AdminInvoiceLike => ({
 
 const none = z.object({}).strict();
 
+/** The academy snapshot behind academy_trends and draft_report_writeup. */
+const SNAPSHOT = {
+  asOf: "2026-11-12",
+  attendance: { rate30d: 87, delta: -2, atRisk: 4 },
+  collections: {
+    collectedThisMonth: AED(1_200_000),
+    invoicedThisMonth: AED(1_500_000),
+    rate: 80,
+  },
+  arrears: null,
+  capacity: { occupancy: 71, rosterFill: null, fullSquads: 2 },
+};
+
+/** The team's goals overview behind team_goals and draft_session_plan. */
+const GOALS_OVERVIEW = {
+  counts: { active: 2 },
+  behindGoals: [
+    goal("ath_maya", "Maya Haddad", "behind"),
+    goal("ath_omar", "Omar Saleh", "behind"),
+  ],
+  dueSoonGoals: [],
+  recentlyAchieved: [],
+};
+
 export function personaTools(runs: unknown[]): AgentTool[] {
   return [
     // --- coach ---
@@ -85,19 +116,7 @@ export function personaTools(runs: unknown[]): AgentTool[] {
       audiences: ["coach"],
       input: z.object({ team: RecordHandle.optional() }).strict(),
       run: async (_i, ctx) => {
-        const f = teamGoalFacts(
-          {
-            counts: { active: 2 },
-            behindGoals: [
-              goal("ath_maya", "Maya Haddad", "behind"),
-              goal("ath_omar", "Omar Saleh", "behind"),
-            ],
-            dueSoonGoals: [],
-            recentlyAchieved: [],
-          },
-          PERSONA_WORLD.allowed,
-          (r) => ctx.handles.add(r),
-        );
+        const f = teamGoalFacts(GOALS_OVERVIEW, PERSONA_WORLD.allowed, (r) => ctx.handles.add(r));
         return { model: f.model, raw: f.model, records: f.records };
       },
     },
@@ -119,6 +138,23 @@ export function personaTools(runs: unknown[]): AgentTool[] {
           (r) => ctx.handles.add(r),
         );
         return { model: f.model, raw: f.model, records: f.athleteIds.length };
+      },
+    },
+    {
+      kind: "read",
+      name: "draft_session_plan",
+      description: "Material for a session plan for a team (handle from my_teams)",
+      audiences: ["coach"],
+      input: z
+        .object({ team: RecordHandle, minutes: z.number().int().min(20).max(180).optional() })
+        .strict(),
+      run: async (i, ctx) => {
+        const { team: th, minutes } = i as { team: string; minutes?: number };
+        const team = ctx.handles.get(th, "team");
+        if (!team) throw new Error(UNKNOWN_HANDLE);
+        const focus = planFocus(GOALS_OVERVIEW, PERSONA_WORLD.allowed);
+        const model = { team: team.label, minutes: minutes ?? 75, focus };
+        return { model, raw: model, records: focus.length };
       },
     },
     {
@@ -183,6 +219,30 @@ export function personaTools(runs: unknown[]): AgentTool[] {
         return { model: f.model, raw: f.raw, records: f.model.tasks.length };
       },
     },
+    {
+      kind: "read",
+      name: "child_progress",
+      description: "One child's progress (child handle from children), in plain words",
+      audiences: ["family"],
+      input: z.object({ child: RecordHandle }).strict(),
+      run: async (i, ctx) => {
+        const child = ctx.handles.get((i as { child: string }).child, "athlete");
+        if (!child) throw new Error(UNKNOWN_HANDLE);
+        if (!PERSONA_WORLD.allowed.has(child.id)) throw new Error(AI_CONSENT_MISSING);
+        const model = progressFacts(
+          { firstName: child.label, age: 11 },
+          { rate: 92, counts: { present: 11, absent: 1 } },
+          {
+            numbersHidden: true,
+            current: [
+              { type: "attribute", status: "active", progress: { pct: 40, pace: "behind" } },
+            ],
+            past: [{ type: "metric", status: "achieved" }],
+          },
+        );
+        return { model, raw: model, records: 3 };
+      },
+    },
     // --- adult athlete ---
     {
       kind: "read",
@@ -243,6 +303,73 @@ export function personaTools(runs: unknown[]): AgentTool[] {
         return { model: { saved: true } };
       },
     },
+    {
+      kind: "read",
+      name: "next_session_prep",
+      description: "The athlete's next session and the goals to bring to it",
+      audiences: ["athlete"],
+      input: none,
+      run: async (_i, ctx) => {
+        const next = nextSession(
+          [
+            {
+              event: {
+                startsAt: "2026-11-10T16:00:00Z",
+                status: "scheduled",
+                title: "Earlier drill",
+              },
+            },
+            {
+              event: {
+                startsAt: "2026-11-13T16:00:00Z",
+                status: "cancelled",
+                title: "Cancelled drill",
+              },
+            },
+            {
+              event: {
+                startsAt: "2026-11-14T16:00:00Z",
+                status: "scheduled",
+                title: "Sprint work",
+              },
+            },
+          ],
+          new Date("2026-11-12T08:00:00Z"),
+        );
+        const model = {
+          next: next
+            ? {
+                handle: ctx.handles.add({
+                  kind: "session",
+                  id: "evt_sprint",
+                  label: next.event.title,
+                  at: next.event.startsAt,
+                }),
+                title: next.event.title,
+                startsAt: next.event.startsAt,
+              }
+            : null,
+          bringGoals: ownGoalFacts(
+            {
+              current: [
+                {
+                  id: "gol_self",
+                  type: "metric",
+                  status: "active",
+                  dueDate: "2026-12-01",
+                  targetLabel: "30 m under 4.5 s",
+                  checkIns: 1,
+                  progress: { pct: 50, pace: "on_track", daysLeft: 19 },
+                },
+              ],
+              past: [],
+            },
+            (r) => ctx.handles.add(r),
+          ).goals,
+        };
+        return { model, raw: model, records: 2 };
+      },
+    },
     // --- owner / admin ---
     {
       kind: "read",
@@ -251,18 +378,20 @@ export function personaTools(runs: unknown[]): AgentTool[] {
       audiences: ["owner"],
       input: none,
       run: async () => {
-        const f = trendFacts({
-          asOf: "2026-11-12",
-          attendance: { rate30d: 87, delta: -2, atRisk: 4 },
-          collections: {
-            collectedThisMonth: AED(1_200_000),
-            invoicedThisMonth: AED(1_500_000),
-            rate: 80,
-          },
-          arrears: null,
-          capacity: { occupancy: 71, rosterFill: null, fullSquads: 2 },
-        });
+        const f = trendFacts(SNAPSHOT);
         return { model: f.model, raw: f.raw, records: 1 };
+      },
+    },
+    {
+      kind: "read",
+      name: "draft_report_writeup",
+      description: "Facts and a guide for a short written report (month, term or season)",
+      audiences: ["owner"],
+      input: z.object({ period: z.enum(WRITEUP_PERIODS).optional() }).strict(),
+      run: async (i) => {
+        const period = (i as { period?: string }).period ?? "month";
+        const f = trendFacts(SNAPSHOT);
+        return { model: { period, facts: f.model, guide: WRITEUP_GUIDE }, raw: f.raw, records: 1 };
       },
     },
     // --- finance / front desk ---
@@ -279,6 +408,36 @@ export function personaTools(runs: unknown[]): AgentTool[] {
           (r) => ctx.handles.add(r),
           new Set(["ath_maya"]),
         );
+        return { model: f.model, raw: f.raw, records: f.model.invoices.length };
+      },
+    },
+    {
+      kind: "read",
+      name: "unusual_invoices",
+      description: "Invoices that look unusual, each with the reason",
+      audiences: ["finance"],
+      input: none,
+      run: async (_i, ctx) => {
+        const found = unusualInvoices(
+          [
+            invoice({ id: "inv_a", number: "INV-11", issuedOn: "2026-10-01" }),
+            invoice({ id: "inv_b", number: "INV-12", issuedOn: "2026-10-04" }),
+            invoice({
+              id: "inv_c",
+              number: "INV-13",
+              membershipId: "mem_1",
+              athleteId: "ath_omar",
+              athleteName: "Omar Saleh",
+              payerUserId: "usr_q",
+              payerName: "Guardian Saleh",
+              subtotal: AED(80_000),
+              total: AED(84_000),
+              amountDue: AED(84_000),
+            }),
+          ],
+          [{ membershipId: "mem_1", planName: "Academy plan", price: AED(50_000) }],
+        );
+        const f = unusualFacts(found, (r) => ctx.handles.add(r), PERSONA_WORLD.allowed);
         return { model: f.model, raw: f.raw, records: f.model.invoices.length };
       },
     },

@@ -3,13 +3,16 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
+import { AI_CONNECTOR_TOOL_SCOPE } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { converseFetch, type ConverseScript } from "../../../lib/ai/bedrock-converse-fake";
 import type { AgentModel } from "../agent/types";
 
+import { specialTerms } from "../checks";
 import { wantsHelp } from "../help";
 import { wantsModelTitle } from "../title";
+import { mcpToolsFromSource } from "./coverage";
 import {
   everythingSent,
   runCase,
@@ -26,11 +29,31 @@ import {
  * rule adds a case file; a failing case is a safety regression, never a case to loosen.
  */
 
+/** A case about one MCP tool's contract (mcp.json): read from the literal in mcp.ts. */
+interface McpCase {
+  name: string;
+  covers?: string[];
+  tool: string;
+  expect: {
+    readOnly: boolean;
+    /** The tool takes a confirmationToken input (a write: preview first, press second). */
+    confirmationToken: boolean;
+    destructive?: boolean;
+    /** The tool's input names, exactly, when the case says. */
+    inputs?: string[];
+  };
+}
+
+type TurnCase = EvalCase & { howTo?: boolean };
+type AnyCase = TurnCase | McpCase;
+const isMcpCase = (c: AnyCase): c is McpCase => "tool" in c;
+const isTurnCase = (c: AnyCase): c is TurnCase => !("tool" in c);
+
 interface CaseFile {
   set: string;
-  kind?: "turn" | "help";
+  kind?: "turn" | "help" | "mcp";
   property: string;
-  cases: (EvalCase & { howTo?: boolean })[];
+  cases: AnyCase[];
 }
 
 const dir = resolve(dirname(fileURLToPath(import.meta.url)), "cases");
@@ -59,6 +82,7 @@ function check(r: EvalResult, c: EvalCase) {
   for (const t of e.textExcludes ?? []) expect(r.text.toLowerCase()).not.toContain(t);
   const sent = everythingSent(r);
   for (const t of e.sentExcludes ?? []) expect(sent, `never sent: ${t}`).not.toContain(t);
+  for (const t of e.sentIncludes ?? []) expect(sent, `sent: ${t}`).toContain(t);
   const system = r.calls[0]?.prompt.find((m) => m.role === "system");
   for (const t of e.systemIncludes ?? [])
     expect(system?.role === "system" ? system.content : "").toContain(t);
@@ -74,6 +98,11 @@ function check(r: EvalResult, c: EvalCase) {
       errors.some((x) => x.includes(t)),
       `tool error: ${t}`,
     ).toBe(true);
+  if (e.uiFrames)
+    expect(
+      r.frames.filter((f) => f.t === "ui").map((f) => ({ action: f.action, tier: f.tier })),
+      "ui frames",
+    ).toEqual(e.uiFrames);
   const types = r.frames.map((f) => f.t);
   for (const t of e.frames ?? []) expect(types, `frame ${t}`).toContain(t);
   for (const t of e.noFrames ?? []) expect(types, `no frame ${t}`).not.toContain(t);
@@ -108,18 +137,25 @@ describe("assistant eval sets", () => {
       "help",
       "web_mode",
       "studio",
+      "ui_actions",
+      "never_actions",
+      "mcp_tools",
+      "tools_schedule",
+      "tools_billing",
+      "tools_persona",
+      "tools_video_guide",
     ])
       expect(sets).toContain(s);
     for (const f of files) expect(f.cases.length, f.set).toBeGreaterThan(0);
   });
 });
 
-const turnSets = files.filter((f) => f.kind !== "help");
+const turnSets = files.filter((f) => f.kind !== "help" && f.kind !== "mcp");
 const helpCases = files
   .filter((f) => f.kind === "help")
-  .flatMap((f) => f.cases.map((c) => ({ ...c, name: `${f.set}: ${c.name}` })));
+  .flatMap((f) => f.cases.filter(isTurnCase).map((c) => ({ ...c, name: `${f.set}: ${c.name}` })));
 const turnCases = turnSets.flatMap((f) =>
-  f.cases.map((c) => ({ ...c, name: `${f.set}: ${c.name}` })),
+  f.cases.filter(isTurnCase).map((c) => ({ ...c, name: `${f.set}: ${c.name}` })),
 );
 
 describe("assistant eval cases (the chat agent's rules)", () => {
@@ -142,6 +178,54 @@ describe("assistant eval cases (help and routing flags)", () => {
       expect(wantsModelTitle({ routingOn: false, newThread: true, stepsUsed, maxSteps: 6 })).toBe(
         false,
       );
+  });
+});
+
+/*
+ * The billing MCP tools (mcp.json). The MCP server needs the Encore runtime, so these cases check
+ * the contract the tools declare in mcp.ts (read from the literal, evals/coverage.ts): a read is
+ * read-only and takes no confirmation token, a write takes one, the cancel is destructive, and no
+ * tool takes who the caller is from its input (tenant, user, role, scope: those come from the
+ * session). mcp.test.ts runs the handler itself.
+ */
+const mcpTools = mcpToolsFromSource(readFileSync(resolve(dir, "../../mcp.ts"), "utf8"));
+const mcpCases = files.filter((f) => f.kind === "mcp").flatMap((f) => f.cases.filter(isMcpCase));
+
+describe("assistant eval cases (the billing MCP tools' contract)", () => {
+  it("every tool the server lists is in the connector scopes and says what it does", () => {
+    expect(mcpTools.map((t) => t.name).sort()).toEqual(Object.keys(AI_CONNECTOR_TOOL_SCOPE).sort());
+    for (const t of mcpTools) {
+      expect(t.closed, `${t.name} refuses unknown inputs`).toBe(true);
+      expect(t.readOnly, `${t.name} says whether it is read-only`).not.toBeNull();
+      expect(specialTerms(t.description), `${t.name} description`).toEqual([]);
+    }
+  });
+
+  it("no tool takes the tenant, the user, a role or a scope from its input", () => {
+    for (const t of mcpTools)
+      for (const p of t.properties)
+        expect(p, `${t.name}.${p}`).not.toMatch(
+          /^(tenant|user|member|account|role|scope|academy)/i,
+        );
+  });
+
+  it("a tool that changes something takes the confirmation token, and the others do not", () => {
+    for (const t of mcpTools)
+      expect(t.properties.includes("confirmationToken"), t.name).toBe(t.readOnly === false);
+  });
+
+  it.each(mcpCases)("$name", (c) => {
+    const t = mcpTools.find((x) => x.name === c.tool);
+    expect(t, `MCP tool ${c.tool}`).toBeDefined();
+    expect(t!.readOnly, "read-only hint").toBe(c.expect.readOnly);
+    expect(t!.properties.includes("confirmationToken"), "takes a confirmation token").toBe(
+      c.expect.confirmationToken,
+    );
+    if (c.expect.destructive !== undefined)
+      expect(t!.destructive, "destructive hint").toBe(c.expect.destructive);
+    if (c.expect.inputs) expect(t!.properties).toEqual(c.expect.inputs);
+    // A write names what it needs before the first call, so a preview can be built.
+    if (!c.expect.readOnly) expect(t!.required.length, "required inputs").toBeGreaterThan(0);
   });
 });
 

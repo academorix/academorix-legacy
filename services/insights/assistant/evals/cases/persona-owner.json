@@ -4,6 +4,7 @@
   "cases": [
     {
       "name": "Trends: the attendance figure comes from the tool",
+      "covers": ["chat:academy_trends"],
       "persona": "owner",
       "question": "How is attendance going?",
       "steps": [

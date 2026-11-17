@@ -209,9 +209,8 @@ runner flag `video.analysis.runner` (`docs/runbooks/video-worker.md`).
 - Resume survives a page reload: the console keeps the upload's idempotency key in the browser per
   match and file (name, size, date); choosing the same file again continues with the missing parts.
   Another browser or a cleared one starts the upload again (the old pending upload is replaced).
-- Known follow-ups (check lane notes): a part's PUT is signed for the host only, so a client can send
-  more bytes than declared (completion refuses it; stray bytes go with the 7-day abort rule); the
-  create calls run inside the open database transaction (a failed commit leaves an in-flight upload
-  for the 7-day rule to abort).
+- A part link is signed with its exact `Content-Length`, so S3 refuses a body of another size.
+- Known follow-up (check lane note 3): the create calls run inside the open database transaction (a
+  failed commit leaves an in-flight upload for the 7-day rule to abort).
 - Storage: US$ per GB-month for S3 Standard in me-central-1 (read the price in the AWS console or
   with the CLI, never from memory); videos are kept 30 days.

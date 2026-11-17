@@ -101,8 +101,18 @@ export function presignV4(opts: {
   accessKeyId: string;
   secretAccessKey: string;
   service?: string;
+  /**
+   * Sign the request's `Content-Length` too: the link then works only for a body of exactly that
+   * many bytes (a browser sends the header itself). Without it only the host is signed.
+   */
+  contentLength?: number;
 }): string {
   const service = opts.service ?? "s3";
+  const signedHeaders = opts.contentLength === undefined ? "host" : "content-length;host";
+  const headerLines =
+    opts.contentLength === undefined
+      ? `host:${opts.host}\n`
+      : `content-length:${opts.contentLength}\nhost:${opts.host}\n`;
   if (
     !Number.isInteger(opts.expiresSeconds) ||
     opts.expiresSeconds < 1 ||
@@ -117,14 +127,14 @@ export function presignV4(opts: {
     "X-Amz-Credential": `${opts.accessKeyId}/${scope}`,
     "X-Amz-Date": opts.amz,
     "X-Amz-Expires": String(opts.expiresSeconds),
-    "X-Amz-SignedHeaders": "host",
+    "X-Amz-SignedHeaders": signedHeaders,
   });
   const canonical = [
     opts.method,
     opts.path,
     query,
-    `host:${opts.host}\n`,
-    "host",
+    headerLines,
+    signedHeaders,
     "UNSIGNED-PAYLOAD",
   ].join("\n");
   const toSign = ["AWS4-HMAC-SHA256", opts.amz, scope, sha256Hex(canonical)].join("\n");

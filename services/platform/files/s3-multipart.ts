@@ -294,6 +294,7 @@ function presign(
   key: string,
   ttlSeconds: number,
   query: Record<string, string> = {},
+  contentLength?: number,
 ): string {
   const host = s3Host(env.target);
   const path = keyPath(key);
@@ -307,6 +308,7 @@ function presign(
     region: env.target.region,
     accessKeyId: env.target.accessKeyId,
     secretAccessKey: env.target.secretAccessKey,
+    ...(contentLength === undefined ? {} : { contentLength }),
   });
   return `https://${host}${path}?${q}`;
 }
@@ -318,7 +320,8 @@ export const presignUploadPart = (
   uploadId: string,
   partNumber: number,
   ttlSeconds: number,
-) => presign(env, "PUT", key, ttlSeconds, { partNumber: String(partNumber), uploadId });
+  sizeBytes: number,
+) => presign(env, "PUT", key, ttlSeconds, { partNumber: String(partNumber), uploadId }, sizeBytes);
 
 /** A presigned GET of the whole object (the GPU worker's read). */
 export const presignGetObject = (env: S3Env, key: string, ttlSeconds: number) =>

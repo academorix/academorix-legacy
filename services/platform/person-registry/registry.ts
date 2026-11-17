@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: registry, part of this unit.
+// Boundary: what registry declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { createHash } from "node:crypto";
 
 import { fromPublicId, newPublicId, toPublicId, uuidv7, withGlobal } from "@academorix/db";

@@ -15,7 +15,7 @@ import { durationParts, timelineCounts, timelineRows, type TimelineRow } from "@
  */
 
 /** Whole minutes of a number of seconds, said in words ("under a minute", "12 min", "1 h 5 min"). */
-function useDuration() {
+export function useDuration() {
   const { t } = useI18n();
   const { n } = useFmt();
   return (seconds: number): string => {

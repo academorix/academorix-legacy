@@ -85,6 +85,9 @@ const InspectionRouteScreen = lazy(async () => ({
 const VisitExceptionsScreen = lazy(async () => ({
   default: (await import("./screens/visit-exceptions")).VisitExceptionsScreen,
 }));
+const VisitTimesScreen = lazy(async () => ({
+  default: (await import("./screens/visit-times")).VisitTimesScreen,
+}));
 const VisitChecklistScreen = lazy(async () => ({
   default: (await import("./screens/visit-checklist")).VisitChecklistScreen,
 }));
@@ -817,6 +820,12 @@ const router = createBrowserRouter([
                   <Section section="inspections">
                     {(s) => <VisitExceptionsScreen session={s} />}
                   </Section>
+                ),
+              },
+              {
+                path: "/inspections/time",
+                element: (
+                  <Section section="inspections">{(s) => <VisitTimesScreen session={s} />}</Section>
                 ),
               },
               {

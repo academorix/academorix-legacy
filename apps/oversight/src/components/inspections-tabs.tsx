@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
  * actions are the server's count over the caller's reach. An official who makes visits also
  * finds the inspector app here.
  */
-export type InspectionsTab = "calendar" | "routes" | "corrective" | "exceptions";
+export type InspectionsTab = "calendar" | "routes" | "corrective" | "exceptions" | "time";
 
 export function InspectionsTabs({
   current,
@@ -64,6 +64,11 @@ export function InspectionsTabs({
                 </span>
               </span>
             ) : null}
+          </Pressable>
+        ) : null}
+        {sees ? (
+          <Pressable href="/inspections/time" isSelected={current === "time"} look="nav">
+            {t("oversight.inspections.tabs.time")}
           </Pressable>
         ) : null}
       </nav>

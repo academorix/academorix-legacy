@@ -69,7 +69,7 @@ export function replyByDay(
   return d.toISOString().slice(0, 10);
 }
 
-const WRITES = new Set(["start", "answer", "finding", "close"]);
+const WRITES = new Set(["start", "answer", "typed", "evidence", "finding", "close"]);
 
 /** Whether an item is laid over the visit (see the header). */
 export function isApplied(item: OutboxItem, readAt: number): boolean {
@@ -161,6 +161,20 @@ export function overlayVisit(
       }));
       if (waiting || childrenOf(all, item.id).some((c) => c.state !== "sent"))
         pendingItems.add(p.itemId);
+    } else if (p.kind === "typed") {
+      // An answer by its type shows its outcome on the older row of the same item (a note or a text has none).
+      change(p.itemKey, (i) => ({
+        ...i,
+        ...(p.outcome ? { answer: p.outcome } : {}),
+        ...(p.note !== undefined ? { note: p.note } : {}),
+        photoList: withPhotos(i.photoList, all, item.id),
+      }));
+      if (waiting || childrenOf(all, item.id).some((c) => c.state !== "sent"))
+        pendingItems.add(p.itemKey);
+    } else if (p.kind === "evidence") {
+      change(p.itemKey, (i) => ({ ...i, photoList: withPhotos(i.photoList, all, item.id) }));
+      if (waiting || childrenOf(all, item.id).some((c) => c.state !== "sent"))
+        pendingItems.add(p.itemKey);
     } else if (p.kind === "finding") {
       const target = find(p.itemId);
       const localId = `local-${item.id}`;

@@ -4,11 +4,15 @@ import {
   sha256OfBlob,
   type ChecklistAnswer,
   type ChecklistItem,
+  type ChecklistPackItem,
   type FindingSeverity,
   type InspectorHome,
+  type IntegrityLine,
+  type ItemAnswer,
   type OversightApi,
   type QuickNotes,
   type VisitChecklist,
+  type VisitPack,
 } from "@academorix/oversight-api";
 import {
   oversightKey,
@@ -18,6 +22,7 @@ import {
   useOversightApi,
   useQuickNotes,
   useVisitChecklist,
+  useVisitPack,
 } from "@academorix/oversight-api/react";
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import {
@@ -35,10 +40,13 @@ import {
 import {
   answerDraft,
   closeDraft,
+  evidenceDraft,
   findingDraft,
   noteDraft,
   startDraft,
+  typedDraft,
   type DraftEnv,
+  type FindingTarget,
   type DraftSet,
   type PickedPhoto,
 } from "./outbox-draft.ts";
@@ -47,7 +55,17 @@ import { openOutboxStore } from "./outbox-idb.ts";
 import { createSender } from "./outbox-send.ts";
 import { META, type OutboxStore } from "./outbox-store.ts";
 import { countsOf, type OutboxItem } from "./outbox.ts";
-import { readKeptHome, syncDay, targetsFromHome, type KeptHome } from "./inspector-sync.ts";
+import { storableValue } from "./checklist-draft.ts";
+import {
+  readKeptHome,
+  readKeptVisitPack,
+  syncDay,
+  targetsFromHome,
+  type KeptHome,
+  type KeptVisitPack,
+} from "./inspector-sync.ts";
+import type { LedgerEntry, VisitLedger } from "./answer-ledger.ts";
+import { ledgerFor } from "./visit-ledger.ts";
 import { isNetworkLike } from "./error-view.ts";
 import { overlayHome, overlayVisit, type VisitOverlay } from "./visit-overlay.ts";
 import { makePack, packAge, SYNC_EVERY_MS, type PackRecord } from "./visit-pack.ts";
@@ -181,8 +199,16 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
         probe: () => probe(api),
         browserOnline: () => (typeof navigator === "undefined" ? true : navigator.onLine),
         onEvent: (event) => {
-          if (event.type === "sent")
+          if (event.type === "sent") {
             void refreshOversight(qc, ["inspections", "academies", "entities", "overview", "map"]);
+            // The outcome the server derived for an answer stands in the device's own record too.
+            const sent = event.item;
+            if (sent.payload.kind === "typed")
+              void ledgerFor(store, ownerId, sent.inspectionId).setOutcome(
+                sent.key,
+                sent.payload.outcome,
+              );
+          }
           if (event.type === "paused" && event.why === "session")
             void refreshOversight(qc, ["session"]);
         },
@@ -351,7 +377,13 @@ export function useOutboxActions(): OutboxActions {
         ? {
             retry: (id) => host.engine.retry(id),
             retryAll: () => host.engine.retryAll(),
-            discard: (id) => host.engine.discard(id),
+            discard: async (id) => {
+              // A discarded answer or picture leaves the device's record of the visit too.
+              const gone = host.engine.getSnapshot().items.find((i) => i.id === id);
+              if (gone && (gone.payload.kind === "typed" || gone.payload.kind === "evidence"))
+                await ledgerFor(host.store, host.ownerId, gone.inspectionId).remove(gone.key);
+              return host.engine.discard(id);
+            },
             sendNow: () => host.engine.sendNow(),
             resume: () => host.engine.resume(),
           }
@@ -388,19 +420,45 @@ export interface VisitWrites {
       key?: string;
     },
   ): Promise<OutboxItem[]>;
+  /** An answer by its type (`submitItemAnswer`), written on the device with its pictures after it. */
+  answerTyped(
+    checklist: VisitChecklist,
+    item: ChecklistPackItem,
+    input: {
+      packVersionId: string;
+      value: ItemAnswer;
+      outcome: ChecklistAnswer | null;
+      note?: string;
+      photos?: readonly PickedPhoto[];
+      key: string;
+    },
+  ): Promise<OutboxItem[]>;
+  /** A picture put on an item as evidence (`attachEvidence`). */
+  evidence(
+    checklist: VisitChecklist,
+    item: ChecklistPackItem,
+    input: { photo: PickedPhoto; key: string },
+  ): Promise<OutboxItem[]>;
   finding(
     checklist: VisitChecklist,
-    item: ChecklistItem,
+    item: FindingTarget,
     input: {
       severity: FindingSeverity;
       what: string;
       photos?: readonly PickedPhoto[];
       key: string;
+      packVersionId?: string;
+      raised?: boolean;
     },
   ): Promise<OutboxItem[]>;
   close(
     checklist: VisitChecklist,
-    input: { signature: "signed" | "declined"; representativeNote?: string; key: string },
+    input: {
+      signature: "signed" | "declined";
+      representativeNote?: string;
+      integrity?: IntegrityLine;
+      key: string;
+    },
   ): Promise<OutboxItem[]>;
   note(
     target: Parameters<typeof noteDraft>[1],
@@ -419,6 +477,42 @@ export function useVisitWrites(): VisitWrites | null {
       start: (c, key = freshKey()) => put(startDraft(env, c, key)),
       answer: (c, item, input) =>
         put(answerDraft(env, c, item, { ...input, key: input.key ?? freshKey() })),
+      answerTyped: async (c, item, input) => {
+        const value = storableValue(input.value);
+        const items = await put(typedDraft(env, c, item, { ...input, value }));
+        const parent = items.find((i) => i.key === input.key && !i.parentId) ?? items[0];
+        if (parent)
+          await ledgerFor(host.store, host.ownerId, c.inspection.id).add({
+            key: input.key,
+            itemKey: item.key,
+            kind: "answer",
+            seq: parent.seq,
+            at: parent.capturedAt,
+            value,
+            outcome: input.outcome,
+            ...(input.note ? { note: input.note } : {}),
+            files: input.photos?.length ?? 0,
+            by: { id: c.inspection.inspector.id, name: c.inspection.inspector.name },
+          });
+        return items;
+      },
+      evidence: async (c, item, input) => {
+        const items = await put(evidenceDraft(env, c, item, input));
+        const parent = items.find((i) => i.key === input.key && !i.parentId) ?? items[0];
+        if (parent)
+          await ledgerFor(host.store, host.ownerId, c.inspection.id).add({
+            key: input.key,
+            itemKey: item.key,
+            kind: "evidence",
+            seq: parent.seq,
+            at: parent.capturedAt,
+            value: { kind: "photo", evidence: [] },
+            outcome: null,
+            files: 1,
+            by: { id: c.inspection.inspector.id, name: c.inspection.inspector.name },
+          });
+        return items;
+      },
       finding: (c, item, input) => put(findingDraft(env, c, item, input)),
       close: (c, input) => put(closeDraft(env, c, input)),
       note: (target, input) => put(noteDraft(env, target, input)),
@@ -441,7 +535,7 @@ export interface KeptQuery<T> {
 }
 
 /** The server's read with what the device kept as the answer when there is none. */
-function kept<T>(
+export function kept<T>(
   live: Pick<
     UseQueryResult<T>,
     | "data"
@@ -592,6 +686,85 @@ export function useVisitView(inspectionId: string): VisitView {
     base.source,
     outbox.items,
   ]);
+}
+
+export type PackView = KeptQuery<VisitPack> & { source: "live" | "device" };
+
+/**
+ * The pack a visit pinned (its typed items, evidence rules and severities): the server's, or the one the sync
+ * kept on the device. Not the same read as the checklist: a screen that has the checklist and no pack falls back to
+ * the older four-answer rows, so a failed pack read never hides the visit.
+ */
+export function useVisitPackView(inspectionId: string): PackView {
+  const host = useInspectorHost();
+  const live = useVisitPack(inspectionId || null);
+  const [kept_, setKept] = useState<KeptVisitPack | null | undefined>(undefined);
+  useEffect(() => {
+    let off = false;
+    if (!host || !inspectionId) return;
+    void readKeptVisitPack(host.store, host.ownerId, inspectionId).then(
+      (value) => !off && setKept(value ?? null),
+      () => !off && setKept(null),
+    );
+    return () => {
+      off = true;
+    };
+  }, [host, inspectionId]);
+  // A good live read is kept too, so a reload with no connection still has the pack.
+  useEffect(() => {
+    if (!host || !live.data) return;
+    void host.store
+      .setMeta(META.visitPack(host.ownerId, inspectionId), {
+        pack: live.data,
+        at: live.dataUpdatedAt,
+      } satisfies KeptVisitPack)
+      .catch(() => undefined);
+  }, [host, inspectionId, live.data, live.dataUpdatedAt]);
+  return kept(
+    live,
+    host
+      ? kept_ === undefined
+        ? undefined
+        : kept_
+          ? { data: kept_.pack, at: kept_.at }
+          : null
+      : null,
+  );
+}
+
+/**
+ * Puts an amendment (an answer corrected after the close, with its reason) in the device's record of the visit.
+ * The server holds the amendment from the call itself; the record is what the item's history shows.
+ */
+export function useRecordAmendment():
+  | ((inspectionId: string, entry: LedgerEntry) => Promise<void>)
+  | null {
+  const host = useInspectorHost();
+  return useMemo(
+    () =>
+      host
+        ? (inspectionId, entry) => ledgerFor(host.store, host.ownerId, inspectionId).add(entry)
+        : null,
+    [host],
+  );
+}
+
+/** The device's record of the answers given in a visit (who, when, what changed), or `null` until it is read. */
+export function useVisitLedger(inspectionId: string): VisitLedger | null {
+  const host = useInspectorHost();
+  const handle = useMemo(
+    () => (host && inspectionId ? ledgerFor(host.store, host.ownerId, inspectionId) : null),
+    [host, inspectionId],
+  );
+  const subscribe = useCallback(
+    (listener: () => void) => (handle ? handle.subscribe(listener) : () => undefined),
+    [handle],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => (handle ? handle.get() : null),
+    () => null,
+  );
 }
 
 /** The visits a note can go on and the caller's notes: the server's, or drawn from the day kept on the device. */

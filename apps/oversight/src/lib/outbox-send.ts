@@ -1,10 +1,14 @@
 import type {
   AnswerChecklistItemInput,
+  AttachEvidenceInput,
   CloseVisitInput,
+  EvidenceRef,
   FileRef,
+  ItemAnswer,
   OversightApi,
   RecordFindingInput,
   SaveQuickNoteInput,
+  SubmitItemAnswerInput,
 } from "@academorix/oversight-api";
 
 import { childrenOf, photoFileIds, type OutboxItem } from "./outbox.ts";
@@ -25,7 +29,13 @@ import type { OutboxStore } from "./outbox-store.ts";
 
 export type SendApi = Pick<
   OversightApi,
-  "startVisit" | "answerChecklistItem" | "recordFinding" | "closeVisit" | "saveQuickNote"
+  | "startVisit"
+  | "answerChecklistItem"
+  | "submitItemAnswer"
+  | "attachEvidence"
+  | "recordFinding"
+  | "closeVisit"
+  | "saveQuickNote"
 >;
 
 export interface SenderDeps {
@@ -72,9 +82,33 @@ function photosOf(
   return { photos: keep?.names ?? [], photoFileIds: ids };
 }
 
+/**
+ * The pictures of an item that have arrived, as the typed calls name them: the uploaded file's id and the
+ * fingerprint the phone took when the picture was chosen, in the order the pictures were taken.
+ */
+export function photoRefs(
+  items: readonly OutboxItem[],
+  parentId: string,
+): (EvidenceRef & { capturedAt: string })[] {
+  const out: (EvidenceRef & { capturedAt: string })[] = [];
+  for (const c of childrenOf(items, parentId))
+    if (c.payload.kind === "photo" && c.state === "sent" && c.payload.fileId)
+      out.push({ fileId: c.payload.fileId, sha256: c.payload.sha256, capturedAt: c.capturedAt });
+  return out;
+}
+
+/** A picture answer with the files that arrived put in (its stored value holds none). Other answers are as they are. */
+export function withEvidence(value: ItemAnswer, refs: readonly EvidenceRef[]): ItemAnswer {
+  if (value.kind === "photo" || value.kind === "video" || value.kind === "voice")
+    return { ...value, evidence: refs.map(({ fileId, sha256 }) => ({ fileId, sha256 })) };
+  return value;
+}
+
 export type WriteCall =
   | { call: "startVisit"; input: { inspectionId: string; idempotencyKey: string } }
   | { call: "answerChecklistItem"; input: AnswerChecklistItemInput }
+  | { call: "submitItemAnswer"; input: SubmitItemAnswerInput }
+  | { call: "attachEvidence"; input: AttachEvidenceInput }
   | { call: "recordFinding"; input: RecordFindingInput }
   | { call: "closeVisit"; input: CloseVisitInput }
   | { call: "saveQuickNote"; input: SaveQuickNoteInput };
@@ -99,13 +133,47 @@ export function writeFor(item: OutboxItem, items: readonly OutboxItem[]): WriteC
           idempotencyKey,
         },
       };
+    case "typed":
+      return {
+        call: "submitItemAnswer",
+        input: {
+          inspectionId,
+          itemKey: p.itemKey,
+          packVersionId: p.packVersionId,
+          value: withEvidence(p.value, photoRefs(items, item.id)),
+          ...(p.note ? { note: p.note } : {}),
+          // The device's own sequence number: a repeat of one the server applied is `duplicate`.
+          seq: item.seq,
+          capturedAt: item.capturedAt,
+          idempotencyKey,
+        },
+      };
+    case "evidence": {
+      const [first] = photoRefs(items, item.id);
+      // The picture did not arrive (the check refused it): there is nothing to put on the item.
+      if (!first) return null;
+      return {
+        call: "attachEvidence",
+        input: {
+          inspectionId,
+          itemKey: p.itemKey,
+          fileId: first.fileId,
+          sha256: first.sha256,
+          capturedAt: first.capturedAt,
+          idempotencyKey,
+        },
+      };
+    }
     case "finding":
       return {
         call: "recordFinding",
         input: {
           inspectionId,
           itemId: p.itemId,
-          severity: p.severity,
+          // With the pack named the server holds the severity to the pack's: only a raise is sent.
+          ...(p.packVersionId
+            ? { packVersionId: p.packVersionId, ...(p.raised ? { severity: p.severity } : {}) }
+            : { severity: p.severity }),
           what: p.what,
           ...photosOf(item, items),
           idempotencyKey,
@@ -118,6 +186,7 @@ export function writeFor(item: OutboxItem, items: readonly OutboxItem[]): WriteC
           inspectionId,
           signature: p.signature,
           ...(p.representativeNote ? { representativeNote: p.representativeNote } : {}),
+          ...(p.integrity ? { integrity: p.integrity } : {}),
           idempotencyKey,
         },
       };
@@ -136,6 +205,14 @@ export function writeFor(item: OutboxItem, items: readonly OutboxItem[]): WriteC
     case "photo":
       return null;
   }
+}
+
+/** A refusal the device makes of its own, shaped like the contract's (`classifySendError` reads it as final). */
+function refusal(reason: string): Error {
+  const error = new Error(reason);
+  (error as Error & { code?: string; reason?: string }).code = "failed_precondition";
+  (error as Error & { code?: string; reason?: string }).reason = reason;
+  return error;
 }
 
 /** The engine's `send`: one item through the contract. Throws what the call threw. */
@@ -162,6 +239,24 @@ export function createSender(deps: SenderDeps): EngineDeps["send"] {
         return;
       case "answerChecklistItem":
         await deps.api.answerChecklistItem(write.input, options);
+        return;
+      case "submitItemAnswer": {
+        const v = write.input.value;
+        // A picture answer whose pictures did not arrive is not an answer: refused here, in words, not by the server.
+        if (
+          (v.kind === "photo" || v.kind === "video" || v.kind === "voice") &&
+          v.evidence.length === 0
+        )
+          throw refusal("evidence_required");
+        const result = await deps.api.submitItemAnswer(write.input, options);
+        // A newer answer of the item is already on the server (another device): this one was not applied.
+        if (result.status === "rejected") throw refusal(result.reason ?? "older_than_stored");
+        if (item.payload.kind !== "typed") return;
+        // The outcome the server derived stands (a scanned code is read from the register there).
+        return { payload: { ...item.payload, outcome: result.outcome } };
+      }
+      case "attachEvidence":
+        await deps.api.attachEvidence(write.input, options);
         return;
       case "recordFinding":
         await deps.api.recordFinding(write.input, options);

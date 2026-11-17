@@ -1,7 +1,11 @@
 import type {
   ChecklistAnswer,
   ChecklistItem,
+  ChecklistPackItem,
   FindingSeverity,
+  IntegrityLine,
+  ItemAnswer,
+  LocalizedText,
   VisitChecklist,
 } from "@academorix/oversight-api";
 
@@ -41,13 +45,26 @@ export interface DraftEnv {
   newId: () => string;
 }
 
-export function subjectOf(checklist: VisitChecklist, textKey?: string): OutboxSubject {
+export function subjectOf(
+  checklist: VisitChecklist,
+  textKey?: string,
+  label?: LocalizedText,
+): OutboxSubject {
   const { academy } = checklist.inspection;
   return {
     academyId: academy.id,
     academyName: academy.name,
     ...(textKey ? { textKey } : {}),
+    ...(label ? { label } : {}),
   };
+}
+
+/** The subject of a pack item: its words are the app's (`textKey`) or the pack's own (`text`). */
+export function subjectOfPackItem(
+  checklist: VisitChecklist,
+  item: ChecklistPackItem,
+): OutboxSubject {
+  return subjectOf(checklist, item.textKey, item.text);
 }
 
 /** A name that cannot repeat on one item: the camera's `image.jpg` is the same word every time. */
@@ -142,13 +159,23 @@ export function answerDraft(
   return withPhotos(env, parent, input.photos ?? [], "visit_photo");
 }
 
-export function findingDraft(
+/** What a finding needs of its item: an id and its words (an older checklist row, or an item only the pack has). */
+export interface FindingTarget {
+  id: string;
+  textKey?: string;
+  label?: LocalizedText;
+}
+
+/** An answer by its type, with the pictures it is made of (a picture answer) after it in the outbox. */
+export function typedDraft(
   env: DraftEnv,
   checklist: VisitChecklist,
-  item: ChecklistItem,
+  item: ChecklistPackItem,
   input: {
-    severity: FindingSeverity;
-    what: string;
+    packVersionId: string;
+    value: ItemAnswer;
+    outcome: ChecklistAnswer | null;
+    note?: string;
     photos?: readonly PickedPhoto[];
     key: string;
   },
@@ -158,8 +185,66 @@ export function findingDraft(
     ownerId: env.ownerId,
     inspectionId: checklist.inspection.id,
     key: input.key,
-    subject: subjectOf(checklist, item.textKey),
-    payload: { kind: "finding", itemId: item.id, severity: input.severity, what: input.what },
+    subject: subjectOfPackItem(checklist, item),
+    payload: {
+      kind: "typed",
+      itemKey: item.key,
+      packVersionId: input.packVersionId,
+      value: input.value,
+      outcome: input.outcome,
+      ...(input.note ? { note: input.note } : {}),
+    },
+  };
+  return withPhotos(env, parent, input.photos ?? [], "visit_photo");
+}
+
+/** A picture put on an item as evidence: the photo is its child, sent first. */
+export function evidenceDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  item: ChecklistPackItem,
+  input: { photo: PickedPhoto; key: string },
+): DraftSet {
+  const parent: OutboxDraft = {
+    id: env.newId(),
+    ownerId: env.ownerId,
+    inspectionId: checklist.inspection.id,
+    key: input.key,
+    subject: subjectOfPackItem(checklist, item),
+    payload: { kind: "evidence", itemKey: item.key },
+  };
+  return withPhotos(env, parent, [input.photo], "visit_photo");
+}
+
+export function findingDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  item: FindingTarget,
+  input: {
+    severity: FindingSeverity;
+    what: string;
+    photos?: readonly PickedPhoto[];
+    key: string;
+    /** The visit's pinned pack: the server then holds the severity to the pack's (raise only). */
+    packVersionId?: string;
+    /** The severity written is higher than the pack's. */
+    raised?: boolean;
+  },
+): DraftSet {
+  const parent: OutboxDraft = {
+    id: env.newId(),
+    ownerId: env.ownerId,
+    inspectionId: checklist.inspection.id,
+    key: input.key,
+    subject: subjectOf(checklist, item.textKey, item.label),
+    payload: {
+      kind: "finding",
+      itemId: item.id,
+      severity: input.severity,
+      what: input.what,
+      ...(input.packVersionId ? { packVersionId: input.packVersionId } : {}),
+      ...(input.raised ? { raised: true } : {}),
+    },
   };
   return withPhotos(env, parent, input.photos ?? [], "visit_photo");
 }
@@ -167,7 +252,12 @@ export function findingDraft(
 export function closeDraft(
   env: DraftEnv,
   checklist: VisitChecklist,
-  input: { signature: "signed" | "declined"; representativeNote?: string; key: string },
+  input: {
+    signature: "signed" | "declined";
+    representativeNote?: string;
+    integrity?: IntegrityLine;
+    key: string;
+  },
 ): DraftSet {
   return {
     drafts: [
@@ -181,6 +271,7 @@ export function closeDraft(
           kind: "close",
           signature: input.signature,
           ...(input.representativeNote ? { representativeNote: input.representativeNote } : {}),
+          ...(input.integrity ? { integrity: input.integrity } : {}),
         },
       },
     ],

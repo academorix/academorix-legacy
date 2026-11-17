@@ -58,6 +58,10 @@ export const META = {
   syncedAt: (ownerId: string) => `synced:${ownerId}`,
   listed: (ownerId: string) => `listed:${ownerId}`,
   locked: (ownerId: string) => `locked:${ownerId}`,
+  /** The visit's pinned pack (the typed checklist), kept beside its older checklist for working offline. */
+  visitPack: (ownerId: string, inspectionId: string) => `vpack:${inspectionId}:${ownerId}`,
+  /** The device's record of the answers given in a visit (`answer-ledger.ts`). */
+  answers: (ownerId: string, inspectionId: string) => `answers:${inspectionId}:${ownerId}`,
 } as const;
 
 /** An in-memory store: the same behaviour with no browser (tests, and a browser that refuses storage). */

@@ -19,6 +19,12 @@ export type ReasonWord =
   | "too_large"
   | "unsupported_type"
   | "photo_missing"
+  | "evidence_required"
+  | "pack_version_mismatch"
+  | "older_than_stored"
+  | "severity_below_pack"
+  | "visit_paused"
+  | "not_started"
   | "gave_up"
   | "earlier_failed"
   | "photo_failed"
@@ -36,6 +42,12 @@ const DIRECT: readonly string[] = [
   "too_large",
   "unsupported_type",
   "photo_missing",
+  "evidence_required",
+  "pack_version_mismatch",
+  "older_than_stored",
+  "severity_below_pack",
+  "visit_paused",
+  "not_started",
   "gave_up",
 ];
 const UNSAFE: readonly string[] = [
@@ -107,6 +119,8 @@ export function listGroup(items: readonly OutboxItem[], group: Group): OutboxIte
 export const KIND_ORDER: readonly OutboxKind[] = [
   "start",
   "answer",
+  "typed",
+  "evidence",
   "finding",
   "close",
   "note",

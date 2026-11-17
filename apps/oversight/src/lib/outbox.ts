@@ -1,4 +1,10 @@
-import type { ChecklistAnswer, FindingSeverity, LocalizedText } from "@academorix/oversight-api";
+import type {
+  ChecklistAnswer,
+  FindingSeverity,
+  IntegrityLine,
+  ItemAnswer,
+  LocalizedText,
+} from "@academorix/oversight-api";
 
 /*
  * The inspector app's outbox: the state machine, with no React and no storage (the node test runs this
@@ -29,7 +35,15 @@ import type { ChecklistAnswer, FindingSeverity, LocalizedText } from "@academori
  *            here; an unsent item is never forgotten.
  */
 
-export type OutboxKind = "start" | "answer" | "finding" | "close" | "note" | "photo";
+export type OutboxKind =
+  | "start"
+  | "answer"
+  | "typed"
+  | "evidence"
+  | "finding"
+  | "close"
+  | "note"
+  | "photo";
 export type OutboxState = "queued" | "sending" | "sent" | "failed" | "blocked";
 export type BlockReason = "earlier_failed" | "photo_failed" | "visit_closed" | "visit_gone";
 
@@ -39,6 +53,8 @@ export interface OutboxSubject {
   academyName: LocalizedText;
   /** The checklist item's words key (`words.item`). */
   textKey?: string;
+  /** The item's wording as the pack keeps it (data of the authority, a pack item with no `textKey`). */
+  label?: LocalizedText;
 }
 
 export type PhotoPurpose = "visit_photo" | "quick_note_photo";
@@ -56,8 +72,42 @@ export type OutboxPayload =
        */
       keep?: { fileIds: string[]; names: string[] };
     }
-  | { kind: "finding"; itemId: string; severity: FindingSeverity; what: string }
-  | { kind: "close"; signature: "signed" | "declined"; representativeNote?: string }
+  | {
+      /**
+       * An answer by its type (`submitItemAnswer`): the value, the pack snapshot the visit pinned, and the
+       * outcome the pack's own rules derived on the phone (the server derives it again). A picture answer
+       * holds no files here: its pictures are the photo items under this one, and the sender names them.
+       */
+      kind: "typed";
+      itemKey: string;
+      packVersionId: string;
+      value: ItemAnswer;
+      outcome: ChecklistAnswer | null;
+      note?: string;
+    }
+  | {
+      /** A picture put on an item as evidence (`attachEvidence`): the photo item under this one is the file. */
+      kind: "evidence";
+      itemKey: string;
+    }
+  | {
+      kind: "finding";
+      itemId: string;
+      /** The severity written: the pack's, or the one the inspector raised it to. */
+      severity: FindingSeverity;
+      what: string;
+      /** The pack snapshot the visit pinned: with it the server holds the severity to the pack's (raise only). */
+      packVersionId?: string;
+      /** The inspector raised the severity above the pack's (with a reason, in `what`). */
+      raised?: boolean;
+    }
+  | {
+      kind: "close";
+      signature: "signed" | "declined";
+      representativeNote?: string;
+      /** The inspector's integrity line, asked at the close. */
+      integrity?: IntegrityLine;
+    }
   | { kind: "note"; text: string }
   | {
       kind: "photo";
@@ -366,7 +416,11 @@ export function canRetry(item: OutboxItem): boolean {
     reason === "visit_gone" ||
     reason === "permission_denied" ||
     reason === "not_today" ||
-    reason === "items_unanswered"
+    reason === "items_unanswered" ||
+    reason === "evidence_required" ||
+    reason === "pack_version_mismatch" ||
+    reason === "older_than_stored" ||
+    reason === "severity_below_pack"
   );
 }
 

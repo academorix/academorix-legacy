@@ -1,4 +1,9 @@
-import type { InspectorHome, OversightApi, QuickNoteTarget } from "@academorix/oversight-api";
+import type {
+  InspectorHome,
+  OversightApi,
+  QuickNoteTarget,
+  VisitPack,
+} from "@academorix/oversight-api";
 
 import { META, type OutboxStore } from "./outbox-store.ts";
 import {
@@ -24,7 +29,7 @@ import {
  *             marked, never deleted (`applyGone`)
  */
 
-export type SyncApi = Pick<OversightApi, "getInspectorHome" | "getVisitChecklist">;
+export type SyncApi = Pick<OversightApi, "getInspectorHome" | "getVisitChecklist" | "getVisitPack">;
 
 export interface SyncDeps {
   api: SyncApi;
@@ -43,6 +48,12 @@ export interface SyncResult {
   unread: number;
   purged: string[];
   gone: Set<string>;
+}
+
+/** The visit's pinned pack as it was last kept on the device, and when. */
+export interface KeptVisitPack {
+  pack: VisitPack;
+  at: number;
 }
 
 /** The day as it was last kept on the device, and when. */
@@ -79,6 +90,17 @@ export async function syncDay(deps: SyncDeps): Promise<SyncResult> {
       const before = await store.getPack(ownerId, inspectionId);
       await store.putPack(makePack(ownerId, checklist, now, before));
       packed += 1;
+      // The typed checklist (the pack the visit pinned) is read beside it. A visit whose pack cannot be read
+      // keeps the older one, and the screens fall back to the older checklist: it never fails the sync.
+      try {
+        const pack = await api.getVisitPack({ inspectionId }, options);
+        await store.setMeta(META.visitPack(ownerId, inspectionId), {
+          pack,
+          at: now,
+        } satisfies KeptVisitPack);
+      } catch {
+        /* the older pack stays */
+      }
     } catch (error) {
       unread += 1;
       failure ??= error;
@@ -95,13 +117,27 @@ export async function syncDay(deps: SyncDeps): Promise<SyncResult> {
     if (reason === "cancelled_or_reassigned") gone.add(pack.inspectionId);
     if (reason && !deps.keep?.has(pack.inspectionId)) purged.push(pack.inspectionId);
   }
-  if (purged.length) await store.deletePacks(ownerId, purged);
+  if (purged.length) {
+    await store.deletePacks(ownerId, purged);
+    for (const id of purged) {
+      await store.deleteMeta(META.visitPack(ownerId, id));
+      await store.deleteMeta(META.answers(ownerId, id));
+    }
+  }
   return { home, packed, unread, purged, gone };
 }
 
 /** What the device kept of the caller's day, or `undefined` (never synced, or signed out). */
 export const readKeptHome = (store: OutboxStore, ownerId: string): Promise<KeptHome | undefined> =>
   store.getMeta<KeptHome>(META.home(ownerId));
+
+/** The visit's pinned pack as the device kept it, or `undefined`. */
+export const readKeptVisitPack = (
+  store: OutboxStore,
+  ownerId: string,
+  inspectionId: string,
+): Promise<KeptVisitPack | undefined> =>
+  store.getMeta<KeptVisitPack>(META.visitPack(ownerId, inspectionId));
 
 export const readKeptPack = (
   store: OutboxStore,

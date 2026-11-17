@@ -1,0 +1,18 @@
+import { defineAction } from "../../../../../../lib/kit/declaration";
+
+export const discardDraft = defineAction({
+  key: "draft.discard",
+  doc: "Throw the open draft away; the published versions (and their submissions) stay untouched.",
+  endpoint: { method: "DELETE", path: "/forms/:key/draft" },
+  permission: {
+    key: "settings.tenant.edit",
+    scope: { from: { file: "../services/forms-handlers.service", export: "academyRoot" } },
+  },
+  idempotency: { op: "discardDraft:{req.key}" },
+  audit: { action: "form_definition.draft_discarded" },
+  prepare: { file: "../services/forms-handlers.service", export: "prepareKey" },
+  input: "PublishRequest",
+  output: "{ key: string; version: number }",
+  typeImports: [{ from: "../../../../wire", names: ["PublishRequest"] }],
+  handler: { file: "../services/forms-handlers.service", export: "discardDraftHandler" },
+});

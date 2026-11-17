@@ -1,0 +1,18 @@
+import { defineAction } from "../../../../../../lib/kit/declaration";
+
+export const assignForm = defineAction({
+  key: "form.assign",
+  doc: "Choose which published form a target (registration, enrolment) asks, or none.",
+  endpoint: { method: "PUT", path: "/forms/targets/:target" },
+  permission: {
+    key: "settings.tenant.edit",
+    scope: { from: { file: "../services/forms-handlers.service", export: "academyRoot" } },
+  },
+  idempotency: { op: "assign:{req.target}" },
+  audit: { action: "form_definition.assigned" },
+  prepare: { file: "../services/forms-handlers.service", export: "prepareAssign" },
+  input: "AssignRequest",
+  output: "{ target: string; formKey: string | null }",
+  typeImports: [{ from: "../../../../wire", names: ["AssignRequest"] }],
+  handler: { file: "../services/forms-handlers.service", export: "assignFormHandler" },
+});

@@ -13,11 +13,6 @@
   ],
   "moves": [
     {
-      "from": "entities.ts",
-      "to": "src/modules/structure/models/structure-entities.model.ts",
-      "purpose": "Defines the MikroORM entities of the five structure tables (organizations, branches, regions, team profiles, custom attributes) and their inferred row types."
-    },
-    {
       "from": "events.ts",
       "to": "src/modules/structure/events/structure-changed.event.ts",
       "purpose": "Declares the StructureChangedV1 message and the at-least-once structure-changed topic that people, scheduling, development, competition, reports, safety and calendar-sync subscribe to."
@@ -28,11 +23,6 @@
       "purpose": "Reads the tenant's organizations and regions through the ORM and flags each with canManage for the adminStructure handler."
     },
     {
-      "from": "custom-attributes.ts",
-      "to": "src/modules/structure/services/custom-attributes.service.ts",
-      "purpose": "Holds the custom-attribute wire types, input validation and the list, create, update and archive handlers (with their prepare steps) that the generated endpoints call, including the version bump on a breaking change."
-    },
-    {
       "from": "demo-data.ts",
       "to": "src/modules/structure/actions/demo-data.action.ts",
       "purpose": "Declares the private demoCoverage and seedDemoStructure endpoints that count and insert the demo academy's structure rows inside withTenant, only where the seed policy allows."
@@ -41,11 +31,6 @@
       "from": "demo-purge.ts",
       "to": "src/modules/structure/actions/demo-purge.action.ts",
       "purpose": "Declares the private purgeAll, purgeReviewTenant and purgeSample endpoints that wipe or trim this service's demo rows through the shared seed helpers."
-    },
-    {
-      "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts",
-      "purpose": "Declares the plain-string wire shapes of organizations, regions, branches, team summaries and the structure node tree that the generated endpoints return."
     },
     {
       "from": "wire.api.ts",
@@ -100,7 +85,11 @@
     "support-recorder.ts",
     "migrations/1_structure.up.sql",
     "migrations/2_drop_seasons.up.sql",
-    "migrations/3_custom_attributes.up.sql"
+    "migrations/3_custom_attributes.up.sql",
+    "entities.ts",
+    "custom-attributes.ts",
+    "wire.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": ["entities.ts", "custom-attributes.ts", "wire.ts"]
 }

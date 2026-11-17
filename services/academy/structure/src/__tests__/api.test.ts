@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from "vitest";
 
-import { authAs, grant, testSlug } from "../../lib/testing";
+import { authAs, grant, testSlug } from "../../../../lib/testing";
 
 /*
  * API endpoint tests for structure service.

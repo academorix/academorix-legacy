@@ -14,16 +14,16 @@ import { describe, expect, it } from "vitest";
 
 describe("structure wiring", () => {
   it("exports event topics", async () => {
-    const events = await import("./events");
+    const events = await import("../modules/structure/events/structure-changed.event");
 
     expect(events.structureChanged.name).toBe("structure-changed");
     expect("seasonChanged" in events).toBe(false);
   });
 
   it("exports API endpoints", async () => {
-    const api = await import("./api");
+    const api = await import("../../api");
 
-    const { declaration } = await import("./service.declaration");
+    const { declaration } = await import("../../service.declaration");
 
     expect(api.adminStructure).toBeDefined();
     // `./api` is generated from the declaration and exports only its endpoints, in the order a

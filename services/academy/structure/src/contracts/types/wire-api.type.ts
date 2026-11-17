@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Holds an unused copy of the wire shapes under API-suffixed names, imported by nothing; the repo-tidy lane plans to delete it.
+// Boundary: what wire-api.type declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 // API contract types - using plain strings instead of Id<K> for Encore compatibility
 
 // --- Organizations ---

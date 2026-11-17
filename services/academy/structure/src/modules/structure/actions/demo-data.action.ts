@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Declares the private demoCoverage and seedDemoStructure endpoints that count and insert the demo academy's structure rows inside withTenant, only where the seed policy allows.
+// Boundary: what demo-data.action declares and nothing the rest of the structure module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { withTenant } from "@academorix/db";
 import { parseId } from "@academorix/domain";
 import { api } from "encore.dev/api";
@@ -7,9 +12,9 @@ import {
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../lib/seed/tenant-data";
-import { BranchRow, OrganizationRow, RegionRow, TeamProfileRow } from "./entities";
-import { getOrm } from "./orm";
+} from "../../../../../../lib/seed/tenant-data";
+import { BranchRow, OrganizationRow, RegionRow, TeamProfileRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):

@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
 import { ErrorNote, Panel } from "../ui";
-import { calibrationStatus, splitLandmarks } from "./calibration-model";
+import { calibrationStatus, fitMarks, splitLandmarks } from "./calibration-model";
 
 /*
  * Venue pitch calibration (`video.analysis.calibration`, AI scope wave 2). The coach opens the
@@ -57,6 +57,7 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
   const [src, setSrc] = useState<string | null>(null);
   const [landmark, setLandmark] = useState<string | null>(null);
   const [points, setPoints] = useState<VideoCalibrationPoint[]>([]);
+  const [tab, setTab] = useState<"mark" | "check">("mark");
   const video = useRef<HTMLVideoElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -82,6 +83,10 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
       : null,
   );
   const { marked, free } = splitLandmarks(d.landmarks, points);
+  // The check tab: the marks fitted to the pitch (null until four marks can fix it).
+  const fit = fitMarks(points, d.landmarks, d.pitch);
+  const checking = tab === "check" && fit !== null;
+  const metres = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
   const atWords = (l: { xM: number; yM: number }) =>
     t("console.video.calibration.at", {
       x: formatNumber(l.xM, { maximumFractionDigits: 1 }),
@@ -158,6 +163,28 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
               if (f) setSrc(URL.createObjectURL(f));
             }}
           />
+          <div
+            aria-label={t("console.video.calibration.tabs")}
+            className="flex gap-1.5"
+            role="group"
+          >
+            {(["mark", "check"] as const).map((id) => (
+              <Button
+                aria-pressed={tab === id}
+                isDisabled={id === "check" && fit === null}
+                key={id}
+                size="sm"
+                variant={tab === id ? "secondary" : "tertiary"}
+                onPress={() => setTab(id)}
+              >
+                {t(
+                  id === "mark"
+                    ? "console.video.calibration.tabMark"
+                    : "console.video.calibration.tabCheck",
+                )}
+              </Button>
+            ))}
+          </div>
           <div className="flex flex-wrap items-end gap-3">
             <Button variant="tertiary" onPress={() => input.current?.click()}>
               {t("console.video.calibration.open")}
@@ -190,6 +217,29 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                   className="aspect-video w-full object-contain"
                   src={src}
                 />
+                {checking ? (
+                  <svg
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 size-full"
+                    preserveAspectRatio="none"
+                    viewBox="0 0 1 1"
+                  >
+                    {fit.grid.map((g, i) => (
+                      <line
+                        key={i}
+                        stroke="currentColor"
+                        className="text-accent"
+                        strokeDasharray="6 4"
+                        strokeWidth={1.5}
+                        vectorEffect="non-scaling-stroke"
+                        x1={g.from[0]}
+                        x2={g.to[0]}
+                        y1={g.from[1]}
+                        y2={g.to[1]}
+                      />
+                    ))}
+                  </svg>
+                ) : null}
                 {points.map((p, i) => (
                   <span
                     key={p.landmark}
@@ -211,7 +261,81 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                 needed: VIDEO_CALIBRATION_MIN_POINTS,
               })}
             </p>
-            {marked.length ? (
+            {checking ? (
+              <div className="space-y-3">
+                <div>
+                  <p className="type-small mb-1 text-muted">
+                    {t("console.video.calibration.offBy")}
+                  </p>
+                  <ul className="flex flex-col gap-1.5">
+                    {marked.map(({ landmark: l, number }) => {
+                      const gap = fit.gaps.find((g) => g.landmark === l.key)?.metres ?? 0;
+                      return (
+                        <li key={l.key}>
+                          <button
+                            className="flex w-full items-center gap-3 rounded-surface border border-border px-3 py-2 text-start"
+                            type="button"
+                            onClick={() => {
+                              setLandmark(l.key);
+                              setTab("mark");
+                            }}
+                          >
+                            <span className="w-5 text-center font-semibold tabular-nums">
+                              {number}
+                            </span>
+                            <span className="font-medium">{label(l.key)}</span>
+                            <span className="type-small ms-auto tabular-nums text-muted">
+                              {t("console.video.calibration.checkMetres", { metres: metres(gap) })}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+                <div aria-live="polite" className="space-y-1">
+                  <p className="flex items-center gap-1.5 font-medium">
+                    {fit.fits ? (
+                      <CircleCheck aria-hidden className="size-4 shrink-0" />
+                    ) : (
+                      <CircleExclamation aria-hidden className="size-4 shrink-0" />
+                    )}
+                    {fit.fits
+                      ? t("console.video.calibration.checkFits")
+                      : t("console.video.calibration.checkNoFit")}
+                  </p>
+                  <p className="type-small text-muted">
+                    {t("console.video.calibration.checkGrid")}
+                  </p>
+                  <dl className="type-small grid grid-cols-[auto_auto] justify-start gap-x-4">
+                    <dt className="text-muted">{t("console.video.calibration.checkBiggest")}</dt>
+                    <dd className="tabular-nums">
+                      {t("console.video.calibration.checkMetres", { metres: metres(fit.biggestM) })}
+                    </dd>
+                    <dt className="text-muted">{t("console.video.calibration.checkTypical")}</dt>
+                    <dd className="tabular-nums">
+                      {t("console.video.calibration.checkMetres", { metres: metres(fit.typicalM) })}
+                    </dd>
+                    <dt className="text-muted">{t("console.video.calibration.checkSquares")}</dt>
+                    <dd className="tabular-nums">
+                      {t("console.video.calibration.checkMetres", { metres: "10" })}
+                    </dd>
+                  </dl>
+                  <p className="type-small">
+                    {fit.fits
+                      ? t("console.video.calibration.checkFitsHelp")
+                      : t("console.video.calibration.checkNoFitHelp")}
+                  </p>
+                  <p className="type-small text-muted">
+                    {t("console.video.calibration.checkGapsHelp")}
+                  </p>
+                  <p className="type-small text-muted">
+                    {t("console.video.calibration.checkLocal")}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+            {!checking && marked.length ? (
               <div>
                 <p className="type-small mb-1 text-muted">
                   {t("console.video.calibration.marked")}
@@ -250,7 +374,7 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                 </p>
               </div>
             ) : null}
-            {free.length ? (
+            {!checking && free.length ? (
               <div>
                 <p className="type-small mb-1 text-muted">
                   {t("console.video.calibration.stillToMark")}
@@ -275,31 +399,39 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                 </ul>
               </div>
             ) : null}
-            <p aria-live="polite" className="type-small flex items-start gap-1.5">
-              {status.enough ? (
-                <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-              ) : (
-                <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-              )}
-              <span>
-                {status.onOneLine
-                  ? t("console.video.calibration.onOneLine", { count: status.marked })
-                  : status.enough
-                    ? t("console.video.calibration.enough", { count: status.marked })
-                    : t("console.video.calibration.needMore", { count: status.needed })}
-              </span>
-            </p>
+            {!checking ? (
+              <p aria-live="polite" className="type-small flex items-start gap-1.5">
+                {status.enough ? (
+                  <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+                ) : (
+                  <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+                )}
+                <span>
+                  {status.onOneLine
+                    ? t("console.video.calibration.onOneLine", { count: status.marked })
+                    : status.enough
+                      ? t("console.video.calibration.enough", { count: status.marked })
+                      : t("console.video.calibration.needMore", { count: status.needed })}
+                </span>
+              </p>
+            ) : null}
             <p className="type-small text-muted">
               {t("console.video.calibration.laterMatches", { venue: d.venue })}
             </p>
             <p className="type-small text-muted">{t("console.video.calibration.localOnly")}</p>
           </section>
           <div className="flex justify-end gap-2">
+            {checking ? (
+              <Button variant="tertiary" onPress={() => setTab("mark")}>
+                {t("console.video.calibration.checkBack")}
+              </Button>
+            ) : null}
             <Button
               variant="tertiary"
               onPress={() => {
                 setEditing(false);
                 setPoints([]);
+                setTab("mark");
               }}
             >
               {t("console.video.calibration.cancel")}

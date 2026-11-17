@@ -95,6 +95,44 @@ async function oracleSubmitForm(kind, values) {
   }
 }
 
+// demo/submit.ts:submitDemo
+const DEMO_FAILURES = {
+  rate_limited: "wait",
+  unavailable: "mail",
+  delivery_failed: "retry",
+};
+const REFERENCE = /^[0-9a-f]{8}$/i;
+async function oracleSubmitDemo(values) {
+  let res;
+  try {
+    res = await fetch("/api/forms/demo", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        // The page's language, for the visitor's acknowledgement email (NL2).
+        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
+      },
+      body: JSON.stringify(values),
+    });
+  } catch {
+    return { ok: false, failure: navigator.onLine === false ? "offline" : "retry" };
+  }
+  const body = await res.json().catch(() => ({}));
+  if (res.ok && body.ok) {
+    const ref = typeof body.ref === "string" && REFERENCE.test(body.ref) ? body.ref : undefined;
+    return { ok: true, reference: ref };
+  }
+  // A refused request (400, 413, 415) goes back to the fields; a server fault may be tried again.
+  const failure = DEMO_FAILURES[body.error ?? ""] ?? (res.status >= 500 ? "retry" : "invalid");
+  const after = Number(res.headers.get("Retry-After"));
+  return {
+    ok: false,
+    failure,
+    errors: body.errors,
+    retryAfter: Number.isFinite(after) && after > 0 ? after : undefined,
+  };
+}
+
 /* ------------------------------------------------------------------ the answer rows */
 
 const json = (o) => JSON.stringify(o);
@@ -352,6 +390,13 @@ block("lib/forms/submit submitForm for the beta endpoint", {
   adapter: async () => (await import("../lib/forms/submit.ts")).submitForm,
   args: (values) => ["beta", values],
   url: () => "/api/forms/beta",
+});
+
+block("demo/submit submitDemo against the old submitDemo", {
+  oracle: (values) => oracleSubmitDemo(values),
+  adapter: async () => (await import("../components/land/sections/demo/submit.ts")).submitDemo,
+  args: (values) => [values],
+  url: () => "/api/forms/demo",
 });
 
 describe("postForm, the table of answers", () => {

@@ -1612,6 +1612,110 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  skills: {
+    /** `POST /video/skills/challenges/:id/close` (video-analysis.closeSkillChallenge) */
+    closeSkillChallenge: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+    /** `POST /video/skills/challenges` (video-analysis.createSkillChallenge) */
+    createSkillChallenge: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["closesAt", "kind", "note", "teamId"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+    /** `DELETE /video/skills/attempts/:id` (video-analysis.deleteSkillAttempt) */
+    deleteSkillAttempt: {
+      resource: "skills",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["skills", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `POST /video/skills/attempts/:id/review` (video-analysis.reviewSkillAttempt) */
+    reviewSkillAttempt: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id", "decision"],
+      invalidates: ["skills", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `GET /video/skills/teams` (video-analysis.skillTeams) */
+    skillTeams: {
+      resource: "skills",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["skills", "teams"],
+    },
+    /** `POST /video/skills/challenges/:id/attempts` (video-analysis.startSkillAttempt) */
+    startSkillAttempt: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id", "athleteId"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+  },
+  stories: {
+    /** `POST /assistant/stories/drafts/:id/approve` (assistant.approveStoryDraft) */
+    approveStoryDraft: {
+      resource: "storyDrafts",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["storyDrafts"],
+      idempotent: true,
+    },
+    /** `POST /assistant/stories/drafts` (assistant.createStoryDraft) */
+    createStoryDraft: {
+      resource: "storyDrafts",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteIds",
+        "audience",
+        "drillId",
+        "fixtureId",
+        "label",
+        "media",
+        "result",
+        "saveToHighlights",
+        "teamId",
+        "trigger",
+      ],
+      invalidates: ["storyDrafts"],
+      idempotent: true,
+    },
+    /** `POST /assistant/stories/drafts/:id/discard` (assistant.discardStoryDraft) */
+    discardStoryDraft: {
+      resource: "storyDrafts",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["storyDrafts"],
+      idempotent: true,
+    },
+    /** `PATCH /assistant/stories/drafts/:id` (assistant.editStoryDraft) */
+    editStoryDraft: {
+      resource: "storyDrafts",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "audience", "captions", "saveToHighlights"],
+      invalidates: ["storyDrafts"],
+      idempotent: true,
+    },
+  },
   tenancy: {
     /** `POST /tenancy/close/cancel` (tenancy.cancelClosing) */
     cancelAcademyClosure: {
@@ -1660,6 +1764,60 @@ export const endpointSpecs = {
       params: ["id", "name", "parentId", "type"],
       invalidates: ["tenancy", "regions", "data", "admin", "audit"],
       idempotent: true,
+    },
+  },
+  trialVideo: {
+    /** `POST /video/trials/sessions/:id/assess` (video-analysis.assessTrialVideo) */
+    assessTrialVideo: {
+      resource: "trial-video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `POST /video/trials/slots/:slotId/session` (video-analysis.createTrialVideo) */
+    createTrialVideo: {
+      resource: "trial-video",
+      op: "action",
+      method: "POST",
+      params: ["slotId"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /video/trials/sessions/:id` (video-analysis.deleteTrialVideo) */
+    deleteTrialVideo: {
+      resource: "trial-video",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /video/trials/settings` (video-analysis.saveTrialVideoSettings) */
+    saveTrialVideoSettings: {
+      resource: "trial-video",
+      op: "action",
+      method: "PUT",
+      params: ["retentionDays"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /video/trials/sessions/:id/tracks/:trackId` (video-analysis.setTrialTrack) */
+    setTrialTrack: {
+      resource: "trial-video",
+      op: "update",
+      method: "PUT",
+      params: ["id", "trackId", "candidateId"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `GET /video/trials/settings` (video-analysis.trialVideoSettings) */
+    trialVideoSettings: {
+      resource: "trial-video",
+      op: "list",
+      method: "GET",
+      key: ["trial-video", "settings"],
     },
   },
   trials: {
@@ -1809,6 +1967,69 @@ export const endpointSpecs = {
       key: ["verification", "usage"],
     },
   },
+  video: {
+    /** `POST /video/matches/:id/approve` (video-analysis.approveMatch) */
+    approveMatch: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["video", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `POST /video/matches` (video-analysis.createVideoMatch) */
+    createVideoMatch: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["fixtureId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `DELETE /video/matches/:id` (video-analysis.deleteVideoMatch) */
+    deleteVideoMatch: {
+      resource: "video",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `GET /video/jobs` (video-analysis.myVideoJobs) */
+    myVideoJobs: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      key: ["video", "jobs"],
+    },
+    /** `POST /video/matches/:id/moment/board` (video-analysis.openMomentInStudio) */
+    openMomentInStudio: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id", "tMs", "title"],
+      invalidates: ["video", "studio"],
+      idempotent: true,
+    },
+    /** `PUT /video/matches/:id/calibration` (video-analysis.setMatchCalibration) */
+    setMatchCalibration: {
+      resource: "video",
+      op: "action",
+      method: "PUT",
+      params: ["id", "pitch", "points"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `PUT /video/matches/:id/identities/:trackId` (video-analysis.setTrackIdentity) */
+    setTrackIdentity: {
+      resource: "video",
+      op: "update",
+      method: "PUT",
+      params: ["id", "trackId", "athleteId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+  },
   walletPasses: {
     /** `POST /wallet/passes` (wallet.issuePass) */
     issueWalletPass: {
@@ -1832,6 +2053,43 @@ export const endpointSpecs = {
       method: "PUT",
       params: ["id"],
       invalidates: ["walletPasses", "admin", "audit"],
+      idempotent: true,
+    },
+  },
+  wearables: {
+    /** `POST /wearables/footbar/confirm` (wearables.confirmFootbarConnect) */
+    confirmFootbarConnect: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `POST /wearables/footbar/connect` (wearables.connectFootbar) */
+    connectFootbar: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "consent"],
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `POST /wearables/footbar/disconnect` (wearables.disconnectFootbar) */
+    disconnectFootbar: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "keepImported"],
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `POST /wearables/epts/fetch` (wearables.fetchEpts) */
+    fetchEpts: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["confirmationToken", "wearableSessionId"],
+      invalidates: ["wearables"],
       idempotent: true,
     },
   },
@@ -2635,9 +2893,17 @@ export const endpointKeys = {
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
   },
+  skills: {
+    skillTeams: () => endpointKey(endpointSpecs.skills.skillTeams),
+  },
+  stories: {
+  },
   tenancy: {
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
+  },
+  trialVideo: {
+    trialVideoSettings: () => endpointKey(endpointSpecs.trialVideo.trialVideoSettings),
   },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
@@ -2650,8 +2916,13 @@ export const endpointKeys = {
     infiniteVerificationReviewQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),
     verificationUsage: () => endpointKey(endpointSpecs.verification.verificationUsage),
   },
+  video: {
+    myVideoJobs: () => endpointKey(endpointSpecs.video.myVideoJobs),
+  },
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
+  },
+  wearables: {
   },
   webhooks: {
     webhookCatalog: () => endpointKey(endpointSpecs.webhooks.webhookCatalog),
@@ -2728,9 +2999,12 @@ export const resourceRoots = {
   search: ["search"],
   security: ["security"],
   shares: ["shares"],
+  skills: ["skills"],
   tenancy: ["tenancy"],
+  "trial-video": ["trial-video"],
   trials: ["trials"],
   verification: ["verification"],
+  video: ["video"],
   walletPasses: ["walletPasses"],
   webhooks: ["webhooks"],
   websiteActivity: ["websiteActivity"],

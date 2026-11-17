@@ -6,7 +6,7 @@ domain below is agreed with them first, then moved in its own pull request. Two 
 
 ## Converted so far
 
-On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4) four domains moved. The proof for each:
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6) six domains moved. The proof for each:
 `pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
 and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
 names as seen through `src/react/index.tsx`, identical before and after.
@@ -43,7 +43,42 @@ names as seen through `src/react/index.tsx`, identical before and after.
   type-identity check; the printed form differs only in the spelling of the `WithoutKey` alias). Two keys changed:
   the list is `["policies", "list", {}]` and the versions read `["policies", "get", { kind }]`; both still start with
   `["policies"]`, the only root anything refreshes (`useDiscardPolicyDraft` included).
-- Next in order: B5 (video analysis: skills, trial video, video), then B6 (stories and wearables).
+- B5 Video analysis (`skills.tsx`, `trial-video.tsx`, `video.tsx`), F15c: split between generated and hand-written.
+  Generated (registry resources `skills`, `video` and `trial-video`, one domain each in `hooks.config.json`):
+  the reads `useSkillTeams(enabled = true)`, `useMyVideoJobs(enabled = true)` and `useTrialVideoSettings(enabled = true)`
+  (each keeps its old `[root, name]` key through `key`; the last two keep `retry: false`; `skillTeams` is marked
+  `sensitive`, so it is never cached: it lists children's first names), and sixteen writes (create, close, start,
+  review and delete of skills; create, track identity, approve, delete, calibration and open-in-Studio of video; create,
+  track, assess, delete and save-settings of trial video). The hand files re-export them under the old names
+  (`useXMutation as useX`). Roots the old writes also refreshed that are not registry resources go through
+  `legacyInvalidates`: `athlete` and `development` (review, delete, approve), `studio` (open in Studio) and `audit`
+  (trial video). The trial-video writes declare `trial-video` and `trials`. What stays hand-written, moved unchanged to
+  `src/react/custom/{skills,video,trial-video}.tsx`: the reads whose argument may be undefined (`useTeamSkillChallenges`,
+  `useSkillChallenge`, `useVideoMatches`, `useVideoMatch`, `useMatchIdentities`, `useVideoSummary`,
+  `useMatchCalibration`, `useTrialVideoSlot`, `useTrialistVideo`: a generated read types that argument
+  `X | null | undefined`, which is a different signature), `useMatchMoment` (rounds the time), the three signed-upload
+  compositions (`useRecordSkillAttempt`, `useUploadMatchVideo`, `useUploadTrialVideo`), `usePlayTrialClip`, and the
+  `skillsKeys`, `videoKeys` and `trialVideoKeys` helpers. The upload and play endpoints stay out of the registry.
+- B6 Stories and wearables (`stories.tsx`, `wearables.tsx`), F15c: `useCreateStoryDraft`, `useEditStoryDraft`,
+  `useApproveStoryDraft` and `useDiscardStoryDraft` are generated (registry resource `storyDrafts`, domain `stories`);
+  `useConnectFootbar`, `useConfirmFootbarConnect`, `useDisconnectFootbar` and `useFetchEpts` are generated (resource
+  `wearables`, each refreshes `wearables`, as the old helper did; the registry says `idempotent`, the hook adds the
+  key as the old helper did, although the service marks it optional or unused). Hand-written, moved
+  unchanged to `src/react/custom/`: `useStoryDrafts` (maps its filter defaults, takes `(q = {}, enabled = true)`), all
+  wearables reads, `useDecideSuggestion` (the client method composes the decision and the suggestions list, two
+  endpoints), `useQuoteEpts` and `wearableKeys`. `useWearableSessions` could not move: the generator's type reader
+  cuts an alias made of several object members (`SessionMatchWire`, a `{ ... } | { ... }` union written over several
+  lines) at the first closing brace, so the fixture for the read fails. Fix the reader in `readTypes`
+  (`tools/scripts/hooks-generator.mjs`) first, then add the read with `arg: { optional: false }`, `gate` and
+  `key: ["wearables", "sessions"]`, and mark it `sensitive` (health-adjacent performance data, per the wearables
+  PII table). The wearables service is converted by the encore-gen lane; the five registry entries use the existing
+  paths, so a conversion that keeps the wire keeps them valid.
+- Proof for B5 and B6: `pnpm gen:hooks` (12 files written) then `pnpm gen:hooks:check` current (78 files), the typecheck
+  of `packages/academorix/api` clean (0 errors before and after), the same 1,345 exported names (five hand files and
+  `src/react/index.tsx`) before and after, and a strict type-identity file for all 55 value exports of the five hand
+  files (deleted after; a negative control failed as expected). `api-compat --base HEAD`: zero wire differences.
+  `docs/api/actions.json` regenerated: 27 rows gained `resource` and `invalidates` (nothing else changed).
+- Next in order: B7 (website), B8 (reports), then wave C. Wave D and E wait.
 
 ## Where we are
 

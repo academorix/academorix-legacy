@@ -18,7 +18,7 @@
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
   "withRisk": 597,
-  "withResource": 250,
+  "withResource": 277,
   "withApp": 19,
   "live": 234,
   "sensitive": 70,
@@ -2459,8 +2459,10 @@
     "story_draft.approved",
     "story_draft.auto_posted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "storyDrafts",
+   "invalidates": [
+    "storyDrafts"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -3164,8 +3166,10 @@
     "story_draft.approved",
     "story_draft.auto_posted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "storyDrafts",
+   "invalidates": [
+    "storyDrafts"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -3341,8 +3345,10 @@
    "audit": [
     "story_draft.discarded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "storyDrafts",
+   "invalidates": [
+    "storyDrafts"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -3387,8 +3393,10 @@
    "audit": [
     "story_draft.edited"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "storyDrafts",
+   "invalidates": [
+    "storyDrafts"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81234,8 +81242,10 @@
     "video_highlight.refused",
     "video_match.approved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "video",
+   "invalidates": [
+    "video"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81281,8 +81291,11 @@
     "video_trial.refused",
     "video_trial.retention_deleted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "trial-video",
+   "invalidates": [
+    "trial-video",
+    "trials"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81367,8 +81380,10 @@
    "audit": [
     "skill_challenge.closed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "skills",
+   "invalidates": [
+    "skills"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81411,8 +81426,10 @@
    "audit": [
     "skill_challenge.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "skills",
+   "invalidates": [
+    "skills"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81455,8 +81472,11 @@
    "audit": [
     "video_trial.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "trial-video",
+   "invalidates": [
+    "trial-video",
+    "trials"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81499,8 +81519,10 @@
    "audit": [
     "video_match.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "video",
+   "invalidates": [
+    "video"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81589,8 +81611,10 @@
    "audit": [
     "skill_attempt.deleted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "skills",
+   "invalidates": [
+    "skills"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81633,8 +81657,11 @@
    "audit": [
     "video_trial.deleted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "trial-video",
+   "invalidates": [
+    "trial-video",
+    "trials"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81677,8 +81704,10 @@
    "audit": [
     "video_match.deleted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "video",
+   "invalidates": [
+    "video"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82153,7 +82182,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "video",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82197,8 +82226,10 @@
    "audit": [
     "video_match.moment_opened"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "video",
+   "invalidates": [
+    "video"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82539,8 +82570,10 @@
    "audit": [
     "skill_attempt.reviewed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "skills",
+   "invalidates": [
+    "skills"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82587,8 +82620,11 @@
    "audit": [
     "video_trial.settings_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "trial-video",
+   "invalidates": [
+    "trial-video",
+    "trials"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82633,8 +82669,10 @@
    "audit": [
     "video_match.calibration_set"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "video",
+   "invalidates": [
+    "video"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82677,8 +82715,10 @@
    "audit": [
     "video_match.identity_set"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "video",
+   "invalidates": [
+    "video"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82721,8 +82761,11 @@
    "audit": [
     "video_trial.track_linked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "trial-video",
+   "invalidates": [
+    "trial-video",
+    "trials"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82805,7 +82848,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "skills",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82933,8 +82976,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "skills",
+   "invalidates": [
+    "skills"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -83154,7 +83199,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "trial-video",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83762,8 +83807,10 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "wearables",
+   "invalidates": [
+    "wearables"
+   ],
    "app": "wearables",
    "live": false,
    "sensitive": false,
@@ -83811,8 +83858,10 @@
    "audit": [
     "wearable_connection.consented"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "wearables",
+   "invalidates": [
+    "wearables"
+   ],
    "app": "wearables",
    "live": false,
    "sensitive": false,
@@ -83904,8 +83953,10 @@
    "audit": [
     "wearable_connection.disconnected"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "wearables",
+   "invalidates": [
+    "wearables"
+   ],
    "app": "wearables",
    "live": false,
    "sensitive": false,
@@ -84041,8 +84092,10 @@
    "audit": [
     "epts_request.confirmed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "wearables",
+   "invalidates": [
+    "wearables"
+   ],
    "app": "wearables",
    "live": false,
    "sensitive": false,

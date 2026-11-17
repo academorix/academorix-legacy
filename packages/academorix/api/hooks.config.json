@@ -1111,6 +1111,149 @@
         "calendar-sync.disconnectCalendar": { "op": "action", "hooks": [{}] },
         "calendar-sync.setCalendarSyncPrefs": { "op": "update", "hooks": [{}] }
       }
+    },
+    "skills": {
+      "resources": ["skills"],
+      "endpoints": {
+        "video-analysis.skillTeams": {
+          "hooks": [
+            {
+              "name": "useSkillTeams",
+              "key": ["skills", "teams"],
+              "gate": true
+            }
+          ]
+        },
+        "video-analysis.createSkillChallenge": {
+          "hooks": [{}]
+        },
+        "video-analysis.closeSkillChallenge": {
+          "hooks": [{}]
+        },
+        "video-analysis.startSkillAttempt": {
+          "hooks": [{}]
+        },
+        "video-analysis.reviewSkillAttempt": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["athlete", "development"]
+            }
+          ]
+        },
+        "video-analysis.deleteSkillAttempt": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["athlete", "development"]
+            }
+          ]
+        }
+      }
+    },
+    "video": {
+      "resources": ["video"],
+      "endpoints": {
+        "video-analysis.myVideoJobs": {
+          "hooks": [
+            {
+              "name": "useMyVideoJobs",
+              "key": ["video", "jobs"],
+              "gate": true,
+              "retry": false
+            }
+          ]
+        },
+        "video-analysis.createVideoMatch": {
+          "hooks": [{}]
+        },
+        "video-analysis.setTrackIdentity": {
+          "hooks": [{}]
+        },
+        "video-analysis.approveMatch": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["athlete", "development"]
+            }
+          ]
+        },
+        "video-analysis.deleteVideoMatch": {
+          "hooks": [{}]
+        },
+        "video-analysis.setMatchCalibration": {
+          "hooks": [{}]
+        },
+        "video-analysis.openMomentInStudio": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["studio"]
+            }
+          ]
+        }
+      }
+    },
+    "trial-video": {
+      "resources": ["trial-video"],
+      "legacyInvalidates": ["audit"],
+      "endpoints": {
+        "video-analysis.trialVideoSettings": {
+          "hooks": [
+            {
+              "name": "useTrialVideoSettings",
+              "key": ["trial-video", "settings"],
+              "gate": true,
+              "retry": false
+            }
+          ]
+        },
+        "video-analysis.createTrialVideo": {
+          "hooks": [{}]
+        },
+        "video-analysis.setTrialTrack": {
+          "hooks": [{}]
+        },
+        "video-analysis.assessTrialVideo": {
+          "hooks": [{}]
+        },
+        "video-analysis.deleteTrialVideo": {
+          "hooks": [{}]
+        },
+        "video-analysis.saveTrialVideoSettings": {
+          "hooks": [{}]
+        }
+      }
+    },
+    "stories": {
+      "resources": ["storyDrafts"],
+      "endpoints": {
+        "assistant.createStoryDraft": {
+          "hooks": [{}]
+        },
+        "assistant.editStoryDraft": {
+          "hooks": [{}]
+        },
+        "assistant.approveStoryDraft": {
+          "hooks": [{}]
+        },
+        "assistant.discardStoryDraft": {
+          "hooks": [{}]
+        }
+      }
+    },
+    "wearables": {
+      "resources": ["wearables"],
+      "endpoints": {
+        "wearables.connectFootbar": {
+          "hooks": [{}]
+        },
+        "wearables.confirmFootbarConnect": {
+          "hooks": [{}]
+        },
+        "wearables.disconnectFootbar": {
+          "hooks": [{}]
+        },
+        "wearables.fetchEpts": {
+          "hooks": [{}]
+        }
+      }
     }
   }
 }

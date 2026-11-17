@@ -24,6 +24,7 @@ import { IconButton } from "@/components/kit-console/icon-button";
 import { Loading, PersonAvatar, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { StartVisit } from "@/components/presence/start-visit";
+import { IncidentSheet } from "@/components/visit-mode/incident-sheet";
 import { VisitModeBar } from "@/components/visit-mode/mode-bar";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -147,6 +148,7 @@ function DuringVisit({
   const navigate = useNavigate();
   const words = useFieldWords();
   const id = checklist.inspection.id;
+  const [incident, setIncident] = useState(false);
   const typed = useTypedChecklist(checklist, pack.data, pendingItems);
   const { items, answered } = typed ? typed.progress : checklist.totals;
   const left = items - answered;
@@ -239,6 +241,13 @@ function DuringVisit({
             <Plus aria-hidden className="size-4" />
             {t("oversight.field.add.button")}
           </Button>
+          <Button fullWidth variant="secondary" onPress={() => setIncident(true)}>
+            <TriangleExclamation aria-hidden className="size-4" />
+            {t("oversight.visitIncident.button")}
+          </Button>
+          {incident ? (
+            <IncidentSheet checklist={checklist} onClose={() => setIncident(false)} />
+          ) : null}
           <p className="text-center text-sm text-muted" role="status">
             {left > 0
               ? t("oversight.field.left", { count: left })

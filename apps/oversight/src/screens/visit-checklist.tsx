@@ -35,6 +35,7 @@ import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice";
 import { HandshakeFacts } from "@/components/handshake/handshake-facts";
 import { HandshakeCard } from "@/components/handshake/inspector-handshake";
+import { IncidentSheet } from "@/components/visit-mode/incident-sheet";
 import { VisitModeBar } from "@/components/visit-mode/mode-bar";
 import { StartVisit } from "@/components/presence/start-visit";
 import { OverlaySheet } from "@/components/overlay";
@@ -294,6 +295,7 @@ type Open =
   | { kind: "photo"; itemId: string }
   | { kind: "evidence"; itemKey: string }
   | { kind: "close" }
+  | { kind: "incident" }
   | null;
 
 /** The checklist during the visit (board CcTabletChecklist, the second screen). */
@@ -384,6 +386,12 @@ function DuringVisit({
           >
             <Plus aria-hidden className="size-4" />
             {t("oversight.field.add.button")}
+          </Button>
+        ) : null}
+        {canAnswer ? (
+          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "incident" })}>
+            <TriangleExclamation aria-hidden className="size-4" />
+            {t("oversight.visitIncident.button")}
           </Button>
         ) : null}
       </section>
@@ -502,6 +510,9 @@ function DuringVisit({
           onDirty={setDirty}
           onDone={close}
         />
+      ) : null}
+      {open?.kind === "incident" ? (
+        <IncidentSheet checklist={checklist} kicker={text(visit.academy.name)} onClose={close} />
       ) : null}
       {open?.kind === "photo" && photoItem ? (
         <OverlaySheet

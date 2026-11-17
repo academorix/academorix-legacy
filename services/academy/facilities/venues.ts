@@ -177,7 +177,9 @@ export const venues = api(
             row?.publishedVersion != null
               ? versions.find((x) => x.venueId === v.id && x.version === row.publishedVersion)
               : undefined;
-          const model = live?.model ?? row?.draft ?? null;
+          const canManage = can(a, "facilities.manage", v.scopePath);
+          // a draft is the managers' work in progress: everyone else counts only what is published
+          const model = live?.model ?? (canManage ? row?.draft : null) ?? null;
           const under = spacesUnder(all, v.id);
           const linked = new Set((model?.spaces ?? []).map((s) => s.resourceId).filter(Boolean));
           return {
@@ -188,7 +190,7 @@ export const venues = api(
             draftVersion: row?.draftVersion ?? 0,
             spaces: under.length,
             placed: under.filter((r) => linked.has(r.id)).length,
-            canManage: can(a, "facilities.manage", v.scopePath),
+            canManage,
             updatedAt: row?.updatedAt.toISOString() ?? null,
           };
         }),

@@ -1,6 +1,6 @@
 # Mobile visual audit: Coach (row 4.24)
 
-Tour: `.maestro/generated/tour-coach.yaml`. Screenshot folders: `docs/audits/screenshots/coach/before` and `.../after`
+Tour: `apps/mobile/.maestro/generated/tour-coach.yaml`. Screenshot folders: `docs/audits/screenshots/coach/before` and `.../after`
 (captured from a simulator run of the tour; not captured in this pass, see "Open").
 
 ## Checklist

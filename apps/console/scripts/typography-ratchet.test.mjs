@@ -45,14 +45,14 @@ test("arbitrary radii don't grow (use the theme radius tokens)", () => {
  * (`rounded-control`, `rounded-surface`, `rounded-full`) and the type scale (`type-*`). The other
  * Tailwind corner sizes and arbitrary pixel text sizes still in the console are counted here (the
  * count may only go down); the Website editor and its widgets (`components/website`) and the Ops
- * app are at the target: none, bar the one preview heading drawn in an academy's own site look.
+ * app (type-* utilities in its own stylesheet, 400 raw sizes converted on 2026-11-17) are at the target: none, bar the one preview heading drawn in an academy's own site look.
  */
 const OTHER_CORNERS =
   /(?<![\w-])rounded-(?:(?:t|b|s|e|l|r|ss|se|es|ee|tl|tr|bl|br)-)?(?:sm|md|lg|xl|2xl|3xl)(?![\w-])/g;
 const PIXEL_TEXT = /(?<![\w-])text-\[[0-9.]+px\]/g;
 const OTHER_CORNERS_CEILING = 514;
 const PIXEL_TEXT_CEILING = 54;
-const OPS_RAW_TEXT_CEILING = 400;
+const OPS_RAW_TEXT_CEILING = 0;
 const OPS_RAW_TEXT = /(?<![\w-])text-(?:xs|sm|base|lg|xl|[2-9]xl|\[[0-9.]+px\])(?![\w-])/g;
 const website = join(src, "components", "website");
 

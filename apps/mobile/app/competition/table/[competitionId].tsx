@@ -123,19 +123,19 @@ export default function CompetitionTable() {
                               </Text>
                             </Table.Cell>
                             <Table.Cell>
-                              <DataNum className="text-right text-sm">
+                              <DataNum className="text-end text-sm">
                                 {gala ? r.firstPlaces : r.played}
                               </DataNum>
                             </Table.Cell>
                             {!gala ? (
                               <Table.Cell>
-                                <DataNum className="text-right text-sm">
+                                <DataNum className="text-end text-sm">
                                   {r.diff > 0 ? `+${r.diff}` : String(r.diff)}
                                 </DataNum>
                               </Table.Cell>
                             ) : null}
                             <Table.Cell>
-                              <DataNum className="text-right text-sm">{r.points}</DataNum>
+                              <DataNum className="text-end text-sm">{r.points}</DataNum>
                             </Table.Cell>
                           </Table.Row>
                         )}

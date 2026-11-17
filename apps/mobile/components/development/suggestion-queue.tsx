@@ -33,8 +33,9 @@ import { SuggestionRow } from "./suggestion-row";
  * - A tracker suggestion (`wearables`) never writes the card. Approving it only marks it approved;
  *   it is added to an open assessment on the coach's tap and reaches the card when that
  *   assessment is saved.
- * - A test-result suggestion (`performance`): approving it writes the card attribute, and the
- *   server refuses it if the card changed meanwhile.
+ * - A test-result suggestion (`performance`): approving it only marks it approved (the server
+ *   refuses it if the card changed meanwhile); the card changes when an assessment is saved.
+ * - Rejecting needs a short reason: the server refuses a rejection without one.
  * Nothing reaches the card or the family until the coach approves. Errors stay inline: the
  * assessment is a native sheet, and a toast would sit underneath it.
  */
@@ -188,20 +189,20 @@ function QueueBody({
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     setProblem(errorText(e));
   };
-  const sendTracker = (s: SuggestionView, decision: "approve" | "reject") => {
+  const sendTracker = (s: SuggestionView, decision: "approve" | "reject", note?: string) => {
     setProblem(null);
     decideTracker.mutate(
-      { suggestionId: s.id, decision },
+      { suggestionId: s.id, decision, ...(note ? { note } : {}) },
       {
         onSuccess: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
         onError: failed,
       },
     );
   };
-  const sendTest = (s: PbSuggestionView, decision: "approve" | "reject") => {
+  const sendTest = (s: PbSuggestionView, decision: "approve" | "reject", note?: string) => {
     setProblem(null);
     decideTest.mutate(
-      { suggestionId: s.id, decision },
+      { suggestionId: s.id, decision, ...(note ? { note } : {}) },
       {
         onSuccess: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -233,7 +234,7 @@ function QueueBody({
           canDecide={s.canDecide}
           busy={busyTracker === s.id}
           onApprove={() => sendTracker(s, "approve")}
-          onReject={() => sendTracker(s, "reject")}
+          onReject={(note) => sendTracker(s, "reject", note)}
         />
       ))}
       {tests.map((s) => (
@@ -252,7 +253,7 @@ function QueueBody({
           canDecide={s.canDecide}
           busy={busyTest === s.id}
           onApprove={() => sendTest(s, "approve")}
-          onReject={() => sendTest(s, "reject")}
+          onReject={(note) => sendTest(s, "reject", note)}
         />
       ))}
       {approved.map((s) => (

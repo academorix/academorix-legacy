@@ -177,7 +177,16 @@ export function AssessEditor({
                         const n = Number(s.replace(",", "."));
                         set(def.key, s.trim() === "" || Number.isNaN(n) ? undefined : n);
                       }}
-                      onChange={(v) => set(def.key, v)}
+                      onChange={(v) => {
+                        set(def.key, v);
+                        // A hand edit means the rating no longer is the suggestion's value.
+                        setApplied((prev) => {
+                          if (!prev.has(def.key)) return prev;
+                          const next = new Set(prev);
+                          next.delete(def.key);
+                          return next;
+                        });
+                      }}
                     />
                   </View>
                 ))}

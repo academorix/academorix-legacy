@@ -1,5 +1,7 @@
 import { isolate } from "@academorix/i18n";
 import { ArrowRight, Check, TrendingDown, TrendingUp, X } from "lucide-react-native";
+import { Button, Label, TextArea, TextField } from "heroui-native";
+import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -39,7 +41,8 @@ export interface SuggestionRowProps {
   /** A decision for this row is being sent. */
   busy: boolean;
   onApprove?: (() => void) | undefined;
-  onReject?: (() => void) | undefined;
+  /** Rejecting needs a short reason (the server refuses it without one): it arrives here. */
+  onReject?: ((note: string) => void) | undefined;
   /** An approved suggestion that may be put into the open assessment (never saved by itself). */
   onApply?: (() => void) | undefined;
   /** It already sits in the open assessment. */
@@ -72,6 +75,8 @@ export function SuggestionRow({
   applied = false,
 }: SuggestionRowProps) {
   const { t } = useI18n();
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
   const delta = from === null ? 0 : to - from;
   const deltaText = delta === 0 ? null : isolate(`${delta > 0 ? "+" : "-"}${Math.abs(delta)}`);
   const status =
@@ -158,7 +163,7 @@ export function SuggestionRow({
                 name,
               })}
               disabled={busy}
-              onPress={onReject}
+              onPress={() => setRejecting(true)}
               className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3"
             >
               <Icon as={X} size={16} color="muted" />
@@ -167,6 +172,47 @@ export function SuggestionRow({
               </Text>
             </PressableScale>
           ) : null}
+        </View>
+      ) : null}
+      {showApprove && onReject && rejecting ? (
+        <View className="gap-2" testID={`suggestion.${id}.rejectForm`}>
+          <TextField isRequired>
+            <Label className="font-body-semibold">{t("mobile.coachDev.suggest.rejectWhy")}</Label>
+            <TextArea
+              testID={`suggestion.${id}.rejectReason`}
+              value={reason}
+              onChangeText={setReason}
+              placeholder={t("mobile.coachDev.suggest.rejectPlaceholder")}
+              numberOfLines={2}
+              maxLength={300}
+              className="font-body"
+            />
+          </TextField>
+          <View className="flex-row gap-2">
+            <Button
+              testID={`suggestion.${id}.rejectConfirm`}
+              variant="secondary"
+              className="min-h-11 flex-1"
+              isDisabled={busy || reason.trim().length === 0}
+              onPress={() => onReject(reason.trim())}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.coachDev.suggest.reject")}
+              </Button.Label>
+            </Button>
+            <Button
+              testID={`suggestion.${id}.rejectCancel`}
+              variant="tertiary"
+              className="min-h-11 flex-1"
+              isDisabled={busy}
+              onPress={() => {
+                setRejecting(false);
+                setReason("");
+              }}
+            >
+              <Button.Label className="font-body-semibold">{t("common.cancel")}</Button.Label>
+            </Button>
+          </View>
         </View>
       ) : null}
       {showApply ? (

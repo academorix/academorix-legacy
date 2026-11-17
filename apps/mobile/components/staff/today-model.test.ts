@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { posterHeadline, showIncidentsTile, staffTodayModel, tileLabel } from "./today-model";
+import { posterHeadline, showIncidentsTile, staffTodayModel } from "./today-model";
 
 const base = {
   requestQueries: 2,
@@ -81,13 +81,5 @@ describe("posterHeadline", () => {
 
   it("ignores a stale request count when the member has no request queries", () => {
     expect(posterHeadline({ hasRequests: false, waiting: 4, unread: 0 })).toBe("allClear");
-  });
-});
-
-describe("tileLabel", () => {
-  it("is the bare word while loading, else the count and the word", () => {
-    expect(tileLabel(null, "Waiting")).toBe("Waiting");
-    expect(tileLabel(0, "Waiting")).toBe("0 Waiting");
-    expect(tileLabel(3, "Waiting")).toBe("3 Waiting");
   });
 });

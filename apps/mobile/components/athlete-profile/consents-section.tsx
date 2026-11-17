@@ -116,6 +116,7 @@ export function ConsentsSection({
               description={description}
               selected={v.granted}
               disabled={set.isPending}
+              blockRow={set.isPending}
               onRowPress={editable ? () => change(c.kind, title, !v.granted) : undefined}
               onSelectedChange={(next) => change(c.kind, title, next)}
               rowAccessibilityLabel={t("mobile.athleteProfile.consents.stateLabel", {

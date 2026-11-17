@@ -8,7 +8,6 @@ describe("switchRowState", () => {
     expect(s.rowAccessible).toBe(false);
     expect(s.rowRole).toBeUndefined();
     expect(s.rowState).toBeUndefined();
-    expect(s.showSwitch).toBe(true);
     expect(s.switchDisabled).toBeUndefined();
   });
 
@@ -37,9 +36,8 @@ describe("switchRowState", () => {
     expect(s.rowState).toBeUndefined();
   });
 
-  it("shows a lock instead of the switch and never lets a locked row be a switch", () => {
+  it("never lets a locked row be a switch (the component draws a lock in its place)", () => {
     const s = switchRowState({ selected: true, locked: true, pressable: true });
-    expect(s.showSwitch).toBe(false);
     expect(s.rowRole).toBeUndefined();
     expect(s.rowState).toBeUndefined();
     expect(s.rowAccessible).toBe(false);

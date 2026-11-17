@@ -29,7 +29,6 @@ export type SwitchRowState = {
   rowAccessible: false | undefined;
   rowRole: "switch" | undefined;
   rowState: { checked: boolean; disabled?: boolean } | undefined;
-  showSwitch: boolean;
   /** Passed straight to the switch's `isDisabled`. */
   switchDisabled: boolean | undefined;
 };
@@ -50,7 +49,6 @@ export function switchRowState({
         ? { checked: selected }
         : { checked: selected, disabled }
       : undefined,
-    showSwitch: !locked,
     switchDisabled: disabled,
   };
 }

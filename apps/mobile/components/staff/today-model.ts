@@ -47,7 +47,3 @@ export function staffTodayModel(i: {
     headline: posterHeadline({ hasRequests, waiting: waiting ?? null, unread: i.unread }),
   };
 }
-
-/** A tile's accessible name: the bare word while its count loads, else "3 requests". */
-export const tileLabel = (count: number | null, label: string): string =>
-  count === null ? label : `${count} ${label}`;

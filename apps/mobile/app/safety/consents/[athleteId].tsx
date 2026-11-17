@@ -165,6 +165,7 @@ export default function ConsentCenter() {
                       description={metaDescription}
                       selected={v.granted}
                       disabled={set.isPending}
+                      blockRow={set.isPending}
                       onRowPress={() => change(k, !v.granted, first)}
                       onSelectedChange={(next) => change(k, next, first)}
                       rowAccessibilityLabel={t("mobile.safety.consents.rowLabel", {

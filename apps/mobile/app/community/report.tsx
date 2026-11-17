@@ -12,6 +12,7 @@ import { REASON_HELP, REASON_TEXT } from "@/components/community/labels";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { SuccessTick } from "@/components/ui/success-tick";
 import { Title } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -81,9 +82,10 @@ export default function ReportSheet() {
         <>
           <View
             testID="community.report.done"
-            className="gap-2 rounded-md bg-surface-secondary p-4"
+            className="items-start gap-3 rounded-lg bg-surface-secondary p-4"
             accessibilityRole="alert"
           >
+            <SuccessTick size={48} label={t("mobile.community.report.sent")} />
             <Text className="font-body-semibold text-base text-foreground">
               {t("mobile.community.report.sent")}
             </Text>
@@ -97,7 +99,7 @@ export default function ReportSheet() {
       ) : (
         <>
           <Text className="font-body text-sm text-muted">{t("mobile.community.report.intro")}</Text>
-          <View className="overflow-hidden rounded-md border border-border bg-surface">
+          <View className="overflow-hidden rounded-lg border border-border bg-surface">
             {COMMUNITY_REPORT_REASONS.map((r, i) => {
               const on = reason === r;
               return (
@@ -111,7 +113,7 @@ export default function ReportSheet() {
                     void Haptics.selectionAsync();
                     setReason(r);
                   }}
-                  className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
+                  className={`min-h-14 flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
                 >
                   <View className="flex-1 gap-0.5">
                     <Text className="font-body-semibold text-base text-foreground">

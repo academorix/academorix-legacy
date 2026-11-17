@@ -40,10 +40,12 @@ export default function BlockedMembers() {
       }
       renderItem={(b) => (
         <View
-          className="flex-row items-center gap-3 px-4 py-3"
+          className="min-h-14 flex-row items-center gap-3 px-4 py-3"
           testID={`community.blocked.${b.userId}`}
         >
-          <Icon as={UserX} size={20} color="muted" />
+          <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
+            <Icon as={UserX} size={20} color="muted" />
+          </View>
           <View className="flex-1">
             <Text className="font-body-semibold text-base text-foreground">
               {t("mobile.community.blocked.member")}

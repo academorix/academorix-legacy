@@ -3,20 +3,21 @@ import { useCommunityOn } from "@/components/community/on";
 import type { CommunityLive } from "@academorix/api";
 import { useCommunityHome, useLiveSessions } from "@academorix/api/react";
 import { router } from "expo-router";
-import { Button } from "heroui-native";
-import { Radio } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { MediaStage } from "@/components/ui/media-stage";
+import { Rise } from "@/components/ui/rise";
+import { StoryRing } from "@/components/ui/story-ring";
 import { RoleAvatar } from "@/components/ui/role-avatar";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { sportPictogram } from "@/lib/programme";
+import { programmeOf, sportPictogram } from "@/lib/programme";
 
 /**
  * Live now, scheduled and replays. A "Live now" row of avatars, audience chips, and a two-column
@@ -43,19 +44,22 @@ export default function LiveList() {
 
   return (
     <Screen testID="community.live.list" onRefresh={() => live.refetch()}>
-      {canGoLive ? (
-        <Button
-          size="lg"
-          testID="community.live.go"
-          accessibilityLabel={t("mobile.community.live.goLive")}
-          onPress={() => router.push("/community/live/go")}
-        >
-          <Icon as={Radio} size={18} color="accent-foreground" />
-          <Button.Label className="font-body-semibold">
-            {t("mobile.community.live.goLive")}
-          </Button.Label>
-        </Button>
-      ) : null}
+      <Rise index={0}>
+        <HeroPoster
+          testID="community.live.poster"
+          eyebrow={t("mobile.community.title")}
+          title={t("mobile.community.live.title")}
+          {...(canGoLive
+            ? {
+                action: {
+                  label: t("mobile.community.live.goLive"),
+                  testID: "community.live.go",
+                  onPress: () => router.push("/community/live/go"),
+                },
+              }
+            : {})}
+        />
+      </Rise>
       <QueryState query={live}>
         {() =>
           all.length === 0 ? (
@@ -93,7 +97,7 @@ export default function LiveList() {
               ) : null}
 
               {now.length ? (
-                <View className="gap-3">
+                <Rise index={1} className="gap-3">
                   <Text className="font-heading-semibold text-lg text-foreground">
                     {t("mobile.community.live.now")}
                   </Text>
@@ -104,46 +108,44 @@ export default function LiveList() {
                     testID="community.live.now"
                   >
                     {now.map((s) => (
-                      <Pressable
+                      <StoryRing
                         key={s.id}
                         testID={`community.live.avatar.${s.id}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${s.title}. ${stateLabel(s)}. ${s.audience.label}`}
+                        state={s.paused ? "seen" : "live"}
+                        stateLabel={`${s.title}. ${stateLabel(s)}. ${s.audience.label}`}
+                        {...(s.audience.sportKey
+                          ? { programme: programmeOf(s.audience.sportKey) }
+                          : {})}
+                        caption={s.audience.label}
+                        liveTag={t("mobile.community.live.state.live")}
                         onPress={() => open(s)}
-                        className="w-20 items-center gap-1"
                       >
-                        <View
-                          className={`rounded-full border-[3px] p-0.5 ${s.paused ? "border-border" : "border-danger"}`}
-                        >
-                          <RoleAvatar
-                            name={s.startedByName}
-                            role="coach"
-                            seed={s.id}
-                            shape="circle"
-                            className="size-16"
-                          />
-                        </View>
-                        <View className="-mt-3">
-                          <LiveStatePill state={s.state} paused={s.paused} />
-                        </View>
-                        <Text className="font-body text-xs text-foreground" numberOfLines={1}>
-                          {s.audience.label}
-                        </Text>
-                      </Pressable>
+                        <RoleAvatar
+                          name={s.startedByName}
+                          role="coach"
+                          seed={s.id}
+                          shape="circle"
+                          className="size-16"
+                        />
+                      </StoryRing>
                     ))}
                   </ScrollView>
-                </View>
+                </Rise>
               ) : null}
 
-              {now.length || upcoming.length ? <Grid sessions={[...now, ...upcoming]} /> : null}
+              {now.length || upcoming.length ? (
+                <Rise index={2}>
+                  <Grid sessions={[...now, ...upcoming]} />
+                </Rise>
+              ) : null}
 
               {replays.length ? (
-                <View className="gap-3">
+                <Rise index={3} className="gap-3">
                   <Text className="font-heading-semibold text-lg text-foreground">
                     {t("mobile.community.live.replays")}
                   </Text>
                   <Grid sessions={replays} />
-                </View>
+                </Rise>
               ) : null}
             </View>
           )
@@ -183,18 +185,21 @@ function LiveCard({ s }: { s: CommunityLive }) {
       accessibilityRole="button"
       accessibilityLabel={`${s.title}. ${stateLabel(s)}. ${s.audience.label}`}
       onPress={() => open(s)}
-      className="overflow-hidden rounded-md border border-border bg-surface"
+      className="overflow-hidden rounded-lg border border-border bg-surface"
     >
-      <View className="aspect-[4/5] items-center justify-center bg-programme-team">
-        <Pictogram
-          name={s.audience.sportKey ? sportPictogram(s.audience.sportKey) : "programme-team"}
-          size={32}
-          rawColor="white"
-        />
-        <View className="absolute start-2 top-2">
-          <LiveStatePill state={s.state} paused={s.paused} />
-        </View>
-      </View>
+      <MediaStage
+        ratio="4:5"
+        label={s.title}
+        {...(s.audience.sportKey ? { programme: programmeOf(s.audience.sportKey) } : {})}
+        topStart={<LiveStatePill state={s.state} paused={s.paused} />}
+        center={
+          <Pictogram
+            name={s.audience.sportKey ? sportPictogram(s.audience.sportKey) : "programme-team"}
+            size={32}
+            rawColor="white"
+          />
+        }
+      />
       <View className="gap-0.5 p-3">
         <Text className="font-heading-semibold text-base text-foreground" numberOfLines={2}>
           {s.title}

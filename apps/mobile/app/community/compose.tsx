@@ -22,8 +22,10 @@ import { useCommunityOn } from "@/components/community/on";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
 import { QueryState } from "@/components/ui/screen";
 import { Image } from "@/components/ui/styled";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
@@ -45,7 +47,7 @@ function ToggleRow({
   testID: string;
 }) {
   return (
-    <View className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3">
+    <View className="min-h-14 flex-row items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
       <View className="flex-1 gap-0.5">
         <Text className="font-body-semibold text-base text-foreground">{label}</Text>
         {hint ? <Text className="font-body text-xs text-muted">{hint}</Text> : null}
@@ -233,6 +235,8 @@ export default function Compose() {
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
       >
+        {/* The sheet opens on a quiet pool of the academy accent. */}
+        <ToneGlow testID="community.compose.glow" height={200} />
         <Title>
           {editId
             ? t("mobile.community.compose.editTitle")
@@ -484,14 +488,19 @@ export default function Compose() {
   );
 }
 
+/** "Waiting for approval": an under-18 author's (or a pre-moderated academy's) posts wait for a moderator. */
 function HeldNote({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <View
       testID="community.compose.heldNote"
-      className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3"
+      className="items-start gap-2 rounded-lg bg-warning-soft p-3"
     >
-      <Icon as={ShieldCheck} size={16} color="muted" />
-      <Text className="flex-1 font-body text-sm text-foreground">{children}</Text>
+      <Pill label={t("mobile.community.hold.chip")} tone="warning" />
+      <View className="flex-row items-start gap-2">
+        <Icon as={ShieldCheck} size={16} color="warning-soft-foreground" />
+        <Text className="flex-1 font-body text-sm text-warning-soft-foreground">{children}</Text>
+      </View>
     </View>
   );
 }

@@ -10,7 +10,6 @@ import { MediaCarousel } from "@/components/community/media";
 import { ModerationActions } from "@/components/community/moderation-actions";
 import { AuthorAvatar } from "@/components/community/post-card";
 import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
@@ -65,7 +64,7 @@ function Item({ item }: { item: CommunityModerationItem }) {
   return (
     <View
       testID={`community.moderation.${item.targetId}`}
-      className="gap-3 rounded-md border border-border bg-surface p-4"
+      className="gap-3 rounded-lg border border-border bg-surface p-4"
     >
       <View className="flex-row flex-wrap items-center gap-2">
         {childSafety || item.escalated ? (

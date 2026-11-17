@@ -1,12 +1,16 @@
 import { useAcceptCommunityRules, useCommunityHome } from "@academorix/api/react";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
+import { Clock } from "lucide-react-native";
 import { Text, View, ScrollView } from "react-native";
 
 import { ModerationContact } from "@/components/community/contact";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
 import { QueryState } from "@/components/ui/screen";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -31,6 +35,8 @@ export default function RulesSheet() {
   const accept = useAcceptCommunityRules();
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-4 px-5 pb-10 pt-6">
+      {/* A flow's first screen opens on the tone pool: the academy's own accent, these are not a team's rules. */}
+      <ToneGlow testID="community.rules.glow" height={220} />
       <Title>{t("mobile.community.rules.title")}</Title>
       <QueryState query={home}>
         {(h) => (
@@ -40,12 +46,31 @@ export default function RulesSheet() {
             </Text>
             <View className="gap-3">
               {RULES.map((k, i) => (
-                <View key={k} className="flex-row items-start gap-3">
-                  <Text className="w-6 font-body-bold text-base text-foreground">{i + 1}.</Text>
-                  <Text className="flex-1 font-body text-base text-foreground">{t(k)}</Text>
-                </View>
+                <Rise key={k} index={i}>
+                  <View
+                    testID={`community.rules.rule.${i + 1}`}
+                    className="min-h-14 flex-row items-center gap-3 rounded-lg border border-border bg-surface p-3"
+                  >
+                    <View className="size-9 items-center justify-center rounded-full bg-accent-soft">
+                      <Text className="font-body-bold text-base text-foreground">{i + 1}</Text>
+                    </View>
+                    <Text className="flex-1 font-body text-base text-foreground">{t(k)}</Text>
+                  </View>
+                </Rise>
               ))}
             </View>
+            {h.minor ? (
+              <View
+                testID="community.rules.minor"
+                accessible
+                className="flex-row items-start gap-2 rounded-lg bg-warning-soft p-3"
+              >
+                <Icon as={Clock} size={16} color="warning-soft-foreground" />
+                <Text className="flex-1 font-body text-sm text-warning-soft-foreground">
+                  {t("mobile.community.hold.minor_author")}
+                </Text>
+              </View>
+            ) : null}
             <ModerationContact />
             <Button
               size="lg"

@@ -31,7 +31,9 @@ import { usePostMenu } from "@/components/community/post-menu";
 import { StoryTray } from "@/components/community/story-tray";
 import { headerAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
+import { LivePulse } from "@/components/ui/live-pulse";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -139,7 +141,9 @@ export default function CommunityFeed() {
       >
         <Icon as={Radio} size={24} {...(immersive ? { rawColor: "white" } : {})} />
         {anyLive ? (
-          <View className="absolute end-1.5 top-1.5 size-2.5 rounded-full border border-black bg-danger" />
+          <View className="absolute end-1.5 top-1.5">
+            <LivePulse size={10} testID="community.live.pulse" />
+          </View>
         ) : null}
       </Pressable>
       <View
@@ -196,13 +200,31 @@ export default function CommunityFeed() {
   );
   const controls = (
     <View className="gap-1">
+      {/* The tab root opens with the poster; the one accent action is writing a post, only where the server allows it. */}
+      <View className="px-4 pb-2 pt-1">
+        <HeroPoster
+          testID="community.poster"
+          index={0}
+          eyebrow={t("mobile.community.title")}
+          title={t(`mobile.community.tab.${tab}`)}
+          {...(canPost
+            ? {
+                action: {
+                  label: t("mobile.community.compose.open"),
+                  testID: "community.poster.compose",
+                  onPress: () => guard(() => router.push("/community/compose")),
+                },
+              }
+            : {})}
+        />
+      </View>
       {bar}
       <CommunityPausedNotice className="mx-3" />
       <StoryTray groups={stories.data ?? []} canPost={canPost} />
     </View>
   );
 
-  const empty = (
+  const emptyFor = (withAction: boolean) => (
     <Empty
       illustration="team-pennant"
       title={
@@ -217,8 +239,12 @@ export default function CommunityFeed() {
             ? t("mobile.community.empty.postBody")
             : t("mobile.community.empty.readBody")
       }
-      actionLabel={canPost && tab === "forYou" ? t("mobile.community.compose.open") : undefined}
-      onAction={canPost ? () => guard(() => router.push("/community/compose")) : undefined}
+      actionLabel={
+        withAction && canPost && tab === "forYou" ? t("mobile.community.compose.open") : undefined
+      }
+      onAction={
+        withAction && canPost ? () => guard(() => router.push("/community/compose")) : undefined
+      }
     />
   );
 
@@ -258,7 +284,7 @@ export default function CommunityFeed() {
           onEndReached={more}
           header={controls}
           pending={<QueryState query={asQuery(feed)}>{() => null}</QueryState>}
-          empty={empty}
+          empty={emptyFor(false)}
         />
       ) : (
         <View className="flex-1 bg-black" testID="community.immersive">
@@ -268,7 +294,7 @@ export default function CommunityFeed() {
             </View>
           ) : items.length === 0 ? (
             <View className="flex-1 bg-background" style={{ paddingTop: topChrome }}>
-              {empty}
+              {emptyFor(true)}
             </View>
           ) : (
             <GestureDetector gesture={swipe}>

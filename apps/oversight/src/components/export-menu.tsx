@@ -66,15 +66,12 @@ export interface SurfaceExport extends ExportRun {
 export function useSurfaceExport(
   session: OversightSession,
   surface: ExportSurface,
-  options: {
-    filters?: Readonly<Record<string, ExportFilterValue>>;
-    onPrint?: () => void;
-  } = {},
+  options: { filters?: Readonly<Record<string, ExportFilterValue>> } = {},
 ): SurfaceExport {
   const { td } = useI18n();
   const id = surfaceIdOf(surface);
   const report = td(`oversight.report.${id}.title`, id);
-  const run = useExportRun(id, report, { onPrint: options.onPrint });
+  const run = useExportRun(id, report);
   return {
     ...run,
     allowed: session.can.exportReports,

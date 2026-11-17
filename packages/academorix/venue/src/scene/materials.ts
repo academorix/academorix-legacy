@@ -253,10 +253,11 @@ export function createMaterials(painter: Painter | null, maxAniso = 8): Material
 
   // Frees a material and every texture it holds, except the shared assets' textures (freed once by their owner).
   const disposeMat = (m: THREE.Material) => {
-    for (const v of Object.values(m)) {
-      const t = v as THREE.Texture | null;
-      if (t && t.isTexture && !isShared(t)) t.dispose();
-    }
+    if (!m.userData.borrowsTextures)
+      for (const v of Object.values(m)) {
+        const t = v as THREE.Texture | null;
+        if (t && t.isTexture && !isShared(t)) t.dispose();
+      }
     m.dispose();
   };
 

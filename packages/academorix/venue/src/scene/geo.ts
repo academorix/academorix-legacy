@@ -344,13 +344,17 @@ export function markShared<T extends { userData: Record<string, unknown> }>(x: T
 }
 export const isShared = (x: { userData: Record<string, unknown> }) => x.userData.shared === true;
 
-/** Frees a material and the textures it holds, unless it (or the texture) is shared. */
+/**
+ * Frees a material and the textures it holds, unless it (or the texture) is shared. A clone of a library material
+ * (`borrowsTextures`) is the venue's own, but its maps are the library's: they stay.
+ */
 export function disposeMaterial(m: THREE.Material) {
   if (isShared(m)) return;
-  for (const v of Object.values(m)) {
-    const t = v as THREE.Texture | null;
-    if (t && t.isTexture && !isShared(t)) t.dispose();
-  }
+  if (!m.userData.borrowsTextures)
+    for (const v of Object.values(m)) {
+      const t = v as THREE.Texture | null;
+      if (t && t.isTexture && !isShared(t)) t.dispose();
+    }
   m.dispose();
 }
 

@@ -172,18 +172,27 @@ const nextConfig = {
   // The public certificate check (`/check`, `/check/<number>`, `/c/<token>`): a number or a QR token
   // is a credential, and an answer is about one certificate, so these addresses are never cached,
   // never indexed and never send a Referer (the page also says so in its metadata).
+  // Every other address that carries a credential (the pay link, the join link, the share link, the
+  // document signing id, and the magic link whose token is in the query) also sends no Referer: a click
+  // from such a page to another site must not leak the full address. Response headers, in every
+  // language prefix; the Worker applies `headers()` (OpenNext), there is no `public/_headers` file.
+  // scripts/referrer-policy.test.mjs keeps this list and the locale list in step.
   async headers() {
     const private_ = [
       { key: "Cache-Control", value: "private, no-store, max-age=0" },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Referrer-Policy", value: "no-referrer" },
     ];
-    return LOCALE_ROOTS.flatMap((l) =>
-      ["/check", "/check/:number", "/c/:token"].map((path) => ({
+    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
+    return LOCALE_ROOTS.flatMap((l) => [
+      ...["/check", "/check/:number", "/c/:token"].map((path) => ({
         source: `${l}${path}`,
         headers: private_,
       })),
-    );
+      ...["/pay/:token", "/join/:token", "/s/:token", "/documents/sign/:id", "/auth/magic"].map(
+        (path) => ({ source: `${l}${path}`, headers: noReferrer }),
+      ),
+    ]);
   },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.
   async rewrites() {

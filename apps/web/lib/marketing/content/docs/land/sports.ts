@@ -16,11 +16,11 @@
  * (ratings, surfaces, tier thresholds, the number of sports, trial days) is read from the registry
  * or the price book here, never typed.
  */
+import { TRIAL_DAYS } from "../../../plan-facts";
 import {
   CARD_TIER_THRESHOLDS,
   REGISTRY_SPORTS,
   TIER_LABEL,
-  TRIAL_DAYS,
   sport,
   type SportKey,
 } from "@academorix/domain";

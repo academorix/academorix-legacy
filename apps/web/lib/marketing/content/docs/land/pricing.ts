@@ -44,7 +44,7 @@ import {
   type AcademyPlanId,
   type AddOnId,
   type PriceQuote,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import {
   EXAMPLE_PAYROLL,

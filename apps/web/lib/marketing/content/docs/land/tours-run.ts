@@ -24,11 +24,13 @@ import {
   ACADEMY_PLANS,
   ACADEMY_PLAN_CURRENCY,
   ADD_ONS,
+  TRIAL_DAYS,
+  type AcademyPlanId,
+} from "../../../plan-facts";
+import {
   DEFAULT_EXPENSE_POLICY,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
-  TRIAL_DAYS,
 } from "@academorix/domain";
-import type { AcademyPlanId } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { formatPrice } from "../../../prices/money";

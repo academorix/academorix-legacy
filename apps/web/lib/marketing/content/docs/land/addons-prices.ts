@@ -20,7 +20,7 @@ import {
   VIDEO_PACKS,
   type AcademyPlanId,
   type AddOnId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { CURRENCY, price } from "../../../prices/tokens";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";

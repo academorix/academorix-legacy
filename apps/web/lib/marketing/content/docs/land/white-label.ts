@@ -17,7 +17,7 @@ import {
   TRIAL_DAYS,
   type AcademyPlanId,
   type AddOnId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { CURRENCY, price } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";

@@ -14,7 +14,7 @@
  * with their own name (the country an accounting provider processes data in is named only where
  * the board names it).
  */
-import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS, type AcademyPlanId } from "@academorix/domain";
+import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS, type AcademyPlanId } from "../../../plan-facts";
 
 import {
   INTEGRATION_DIRECTORY,

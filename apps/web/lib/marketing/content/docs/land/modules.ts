@@ -45,7 +45,7 @@
  *   Staff) is the `bold` look: wrap the page in `boldLook()` below; boards with `lm-` classes
  *   (Schedule, Front desk) are the standard look and need nothing.
  */
-import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "@academorix/domain";
+import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";

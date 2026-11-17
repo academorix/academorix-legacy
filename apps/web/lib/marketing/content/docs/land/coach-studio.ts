@@ -14,7 +14,8 @@
  * Numbers are never typed where code has them: surface sizes come from Coach Studio's surface
  * geometry, the first plan's name and the trial length from the price book.
  */
-import { ACADEMY_PLANS, SELF_SERVE_PLANS, TRIAL_DAYS, pitchSize } from "@academorix/domain";
+import { ACADEMY_PLANS, SELF_SERVE_PLANS, TRIAL_DAYS } from "../../../plan-facts";
+import { pitchSize } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, Cta, PageDoc, StudioLayer, StudioSport } from "../../schema";

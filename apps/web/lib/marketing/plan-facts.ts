@@ -9,19 +9,25 @@
  * changes. Nothing here computes or formats: that stays in `./prices` and `money`.
  */
 export {
+  ACADEMY_PLAN_CURRENCY,
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
   ADD_ONS,
   AI_TOKEN_CREDITS_PER_MONTH,
   AI_TRIAL_TOKEN_CREDITS,
   ANNUAL_MONTHS_CHARGED,
+  DEFAULT_PRICE_BOOK,
   FOUNDING_OFFERS,
   METERS,
   MOST_POPULAR_PLAN,
   PACKS,
   PLAN_CATALOGUE,
+  PRICE_BOOK_VERSIONS,
+  SELF_SERVE_PLANS,
   SIDEKICK_PACKS,
+  SIDEKICK_PACK_IDS,
   TRIAL_DAYS,
+  TRIAL_PLAN,
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
   VIDEO_PACKS,
@@ -31,6 +37,14 @@ export {
   priceBookVersionAt,
   quotableVersionAt,
   quotedMonthlyMinor,
+  quotedPeriodMinor,
   rateMonth,
 } from "@academorix/domain";
-export type { AcademyPlanId, AddOnId, CatalogueCurrency, MonthUsage } from "@academorix/domain";
+export type {
+  AcademyPlanId,
+  AddOnId,
+  AddOnOnPlan,
+  CatalogueCurrency,
+  MonthUsage,
+  PriceQuote,
+} from "@academorix/domain";

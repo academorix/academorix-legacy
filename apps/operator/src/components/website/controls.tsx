@@ -41,10 +41,10 @@ export function PageInfo({ label, text }: { label: string; text: string }) {
         <Popover.Dialog aria-label={label} className="flex outline-none">
           <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
           <div className="min-w-0 flex-1 space-y-1.5 p-3">
-            <Popover.Heading className="text-base font-semibold leading-tight">
+            <Popover.Heading className="type-body font-semibold leading-tight">
               {label}
             </Popover.Heading>
-            <p className="text-sm text-muted">{text}</p>
+            <p className="type-small text-muted">{text}</p>
           </div>
         </Popover.Dialog>
       </Popover.Content>
@@ -57,7 +57,7 @@ export function KeyCap({ children }: { children: ReactNode }) {
   return (
     <kbd
       aria-hidden
-      className="grid h-5 min-w-5 shrink-0 place-items-center rounded-control bg-surface-tertiary px-1.5 font-sans text-[11px] font-medium leading-none text-muted"
+      className="grid h-5 min-w-5 shrink-0 place-items-center rounded-control bg-surface-tertiary px-1.5 type-caption font-medium leading-none text-muted"
     >
       {children}
     </kbd>
@@ -112,7 +112,7 @@ export function onSlashFocus(focus: () => void): (e: KeyboardEvent) => void {
 }
 
 const PILL =
-  "h-7 min-h-0 rounded-full border border-field-border px-2.5 text-xs font-normal text-foreground " +
+  "h-7 min-h-0 rounded-full border border-field-border px-2.5 type-caption font-normal text-foreground " +
   "[--toggle-button-bg:var(--field-background)] [--toggle-button-bg-hover:color-mix(in_oklab,var(--field-background)_93%,var(--foreground))] " +
   "[--toggle-button-bg-pressed:color-mix(in_oklab,var(--field-background)_86%,var(--foreground))] " +
   "data-[selected=true]:border-mark data-[selected=true]:font-semibold";
@@ -163,7 +163,7 @@ export function PillSwitch({
 }
 
 const SEG_ITEM =
-  "h-7 min-h-0 rounded-control px-2.5 text-[13px] font-medium text-muted " +
+  "h-7 min-h-0 rounded-control px-2.5 type-small font-medium text-muted " +
   "[--toggle-button-bg:transparent] [--toggle-button-bg-hover:var(--default)] [--toggle-button-bg-pressed:var(--default)] " +
   "data-[selected=true]:font-semibold data-[selected=true]:shadow-[inset_0_-2px_0_var(--mark)]";
 
@@ -212,7 +212,7 @@ export function AddPill({
 }) {
   return (
     <Button
-      className={`h-7 min-h-0 rounded-full border px-2.5 text-xs ${
+      className={`h-7 min-h-0 rounded-full border px-2.5 type-caption ${
         chosen
           ? "border-mark bg-accent-soft font-semibold text-accent-soft-foreground"
           : "border-dashed border-field-border bg-transparent font-normal text-muted"
@@ -243,7 +243,7 @@ export function Tag({
 }) {
   return (
     <span
-      className={`inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-control bg-surface-tertiary px-[7px] text-xs font-medium ${TAG_TONE[tone]} [&_svg]:size-3`}
+      className={`inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-control bg-surface-tertiary px-[7px] type-caption font-medium ${TAG_TONE[tone]} [&_svg]:size-3`}
     >
       {children}
     </span>

@@ -49,7 +49,7 @@ export function SupportScreen() {
         <span>
           {g.reason}
           {g.special ? (
-            <span className="ms-2 text-xs text-warning">{t("ops.support.special")}</span>
+            <span className="ms-2 type-caption text-warning">{t("ops.support.special")}</span>
           ) : null}
         </span>
       ),

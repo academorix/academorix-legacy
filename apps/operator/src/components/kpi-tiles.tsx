@@ -70,9 +70,9 @@ export function KpiTile({
             </span>
           )}
           {state === "error" ? (
-            <span className="text-xs text-danger">{t("ops.state.error")}</span>
+            <span className="type-caption text-danger">{t("ops.state.error")}</span>
           ) : hint ? (
-            <span className="text-xs text-muted">{hint}</span>
+            <span className="type-caption text-muted">{hint}</span>
           ) : null}
         </div>
       </KPI.Content>

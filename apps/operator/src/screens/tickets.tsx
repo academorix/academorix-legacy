@@ -90,7 +90,7 @@ export function TicketsScreen() {
       cell: (x) => (
         <Link className="hover:underline" to={`/tenants/${x.tenantId}`}>
           {names.get(x.tenantId) ?? (
-            <code className="text-xs" dir="ltr">
+            <code className="type-caption" dir="ltr">
               {x.tenantId}
             </code>
           )}
@@ -259,7 +259,7 @@ export function TicketDetailScreen() {
           tone={TICKET_STATUS_STYLE[ticket.status].tone}
         />
       </PageHeader>
-      <p className="text-sm text-muted">
+      <p className="type-small text-muted">
         {t(`ops.tickets.status.${ticket.status}`)} · {ticket.category} ·{" "}
         <Link className="hover:underline" to={`/tenants/${ticket.tenantId}`}>
           <code dir="ltr">{ticket.tenantId}</code>
@@ -273,15 +273,15 @@ export function TicketDetailScreen() {
               key={m.id}
               className={`rounded-surface border border-separator p-3 ${m.authorKind === "operator" ? "bg-accent-soft" : ""}`}
             >
-              <p className="text-xs text-muted">
+              <p className="type-caption text-muted">
                 {m.authorName} · {t(`ops.tickets.author.${m.authorKind}`)} ·{" "}
                 {format.dateTime(m.createdAt)}
               </p>
-              <p className="whitespace-pre-wrap text-sm" dir="auto">
+              <p className="whitespace-pre-wrap type-small" dir="auto">
                 {m.body}
               </p>
               {m.fileRefs.length ? (
-                <p className="text-xs text-muted">
+                <p className="type-caption text-muted">
                   {t("ops.tickets.files", { count: m.fileRefs.length })}
                 </p>
               ) : null}
@@ -290,7 +290,7 @@ export function TicketDetailScreen() {
         </ol>
       </Section>
       {closed ? (
-        <p className="text-sm text-muted">{t("ops.tickets.closedNote")}</p>
+        <p className="type-small text-muted">{t("ops.tickets.closedNote")}</p>
       ) : (
         <Section
           actions={
@@ -308,7 +308,7 @@ export function TicketDetailScreen() {
               className="space-y-2 rounded-surface border border-separator p-3"
               data-testid="ticket-ai-triage"
             >
-              <p className="flex items-center gap-2 text-xs text-muted">
+              <p className="flex items-center gap-2 type-caption text-muted">
                 <AiMark height={12} width={12} />
                 {t("ops.ai.assist.draftLabel")}
               </p>
@@ -328,7 +328,7 @@ export function TicketDetailScreen() {
               </div>
               {triage.data.reply ? (
                 <>
-                  <p className="whitespace-pre-wrap text-sm" dir="auto">
+                  <p className="whitespace-pre-wrap type-small" dir="auto">
                     {triage.data.reply}
                   </p>
                   <Button size="sm" variant="secondary" onPress={() => setBody(triage.data!.reply)}>
@@ -336,7 +336,7 @@ export function TicketDetailScreen() {
                   </Button>
                 </>
               ) : (
-                <p className="text-sm text-muted">{t("ops.ai.assist.noDraft")}</p>
+                <p className="type-small text-muted">{t("ops.ai.assist.noDraft")}</p>
               )}
             </div>
           ) : null}
@@ -345,7 +345,7 @@ export function TicketDetailScreen() {
             <Label>{t("ops.tickets.reply")}</Label>
             <TextArea maxLength={SUPPORT_TICKET_MESSAGE_MAX} rows={4} />
           </TextField>
-          <p className="text-xs text-muted">{t("ops.tickets.replyHint")}</p>
+          <p className="type-caption text-muted">{t("ops.tickets.replyHint")}</p>
           <ActionError error={reply.error ?? resolve.error} />
           <Button
             isDisabled={!body.trim()}

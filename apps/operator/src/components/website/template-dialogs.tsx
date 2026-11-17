@@ -111,7 +111,7 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
         ? "ops.templates.check.stateOptional"
         : "ops.templates.check.stateGap";
   return (
-    <li className="flex items-center gap-3 text-sm">
+    <li className="flex items-center gap-3 type-small">
       <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full ${tone}`}>
         <Icon className="size-3.5" />
       </span>
@@ -174,9 +174,9 @@ function PlanBody({
     <>
       {ok ? (
         <>
-          <div className="flex items-center justify-between gap-3 text-sm">
+          <div className="flex items-center justify-between gap-3 type-small">
             <div className="space-y-1">
-              <p className="text-xs text-muted">{t("ops.templates.liveNow")}</p>
+              <p className="type-caption text-muted">{t("ops.templates.liveNow")}</p>
               <Tag>
                 {plan.from === null
                   ? t("ops.templates.neverPublished")
@@ -188,7 +188,7 @@ function PlanBody({
             </div>
             <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
             <div className="space-y-1 text-end">
-              <p className="text-xs text-muted">{t("ops.templates.new")}</p>
+              <p className="type-caption text-muted">{t("ops.templates.new")}</p>
               <Chip color="success" size="sm" variant="soft">
                 <CircleCheck aria-hidden className="size-3" />
                 <Chip.Label>{t("ops.templates.versionNo", { version: plan.to })}</Chip.Label>
@@ -197,10 +197,10 @@ function PlanBody({
           </div>
           {plan.changes.length === 0 ? null : (
             <div className="space-y-2">
-              <h3 className="text-sm font-semibold">{t("ops.templates.whatChanges")}</h3>
+              <h3 className="type-small font-semibold">{t("ops.templates.whatChanges")}</h3>
               <ul className="space-y-2">
                 {plan.changes.map((c, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm">
+                  <li key={i} className="flex items-start gap-3 type-small">
                     <Tag>{t(`ops.templates.change.${c.kind}`)}</Tag>
                     <span dir="auto">{changeText(c)}</span>
                   </li>
@@ -217,7 +217,7 @@ function PlanBody({
       </ul>
       {ok ? (
         <>
-          <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 text-sm text-muted">
+          <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 type-small text-muted">
             <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
             <p>
               {plan.keepers > 0
@@ -301,7 +301,7 @@ export function PublishDrawer({
       onClose={close}
     >
       {isLoading || !plan || !template ? (
-        <p className="text-sm text-muted" role="status">
+        <p className="type-small text-muted" role="status">
           {t("ops.state.loading")}
         </p>
       ) : (
@@ -356,14 +356,14 @@ export function RetireDialog({
           {template ? (
             <>
               <AlertDialog.Header>
-                <AlertDialog.Heading className="text-sm font-semibold">
+                <AlertDialog.Heading className="type-small font-semibold">
                   {t("ops.templates.retireTitle", { name: template.name })}
                 </AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body className="space-y-3">
                 {template.usedBy > 0 ? (
                   <div
-                    className="flex items-start gap-3 rounded-control bg-warning-soft p-3 text-sm"
+                    className="flex items-start gap-3 rounded-control bg-warning-soft p-3 type-small"
                     role="status"
                   >
                     <TriangleExclamation
@@ -378,9 +378,9 @@ export function RetireDialog({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-sm text-muted">{t("ops.templates.retireNoChange")}</p>
+                  <p className="type-small text-muted">{t("ops.templates.retireNoChange")}</p>
                 )}
-                <p className="text-xs text-muted">{t("ops.templates.retireRecorded")}</p>
+                <p className="type-caption text-muted">{t("ops.templates.retireRecorded")}</p>
                 <TextField
                   isInvalid={tried && !ok}
                   isRequired
@@ -443,7 +443,7 @@ export function VersionsDrawer({
       {error ? (
         <ActionError error={error} />
       ) : isLoading || !versions ? (
-        <p className="text-sm text-muted" role="status">
+        <p className="type-small text-muted" role="status">
           {t("ops.state.loading")}
         </p>
       ) : (
@@ -455,18 +455,18 @@ export function VersionsDrawer({
                 className="flex items-center justify-between gap-3 rounded-control px-2 py-2"
               >
                 <div className="flex items-center gap-4">
-                  <span className="w-8 text-sm font-bold tabular-nums">
+                  <span className="w-8 type-small font-bold tabular-nums">
                     {t("ops.templates.versionNo", { version: v.version })}
                   </span>
-                  <div className="text-sm">
+                  <div className="type-small">
                     <p>{v.author.name}</p>
-                    <p className="text-xs text-muted">
+                    <p className="type-caption text-muted">
                       {moment(format, v.at, (time) => t("ops.templates.today", { time }))}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-sm text-muted tabular-nums">
+                  <span className="type-small text-muted tabular-nums">
                     {t("ops.templates.academies", { count: v.usedBy })}
                   </span>
                   {v.live ? (
@@ -479,7 +479,7 @@ export function VersionsDrawer({
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted">{t("ops.templates.versionsRule")}</p>
+          <p className="type-caption text-muted">{t("ops.templates.versionsRule")}</p>
         </>
       )}
     </DetailDrawer>
@@ -528,7 +528,7 @@ export function CopyDialog({
           {template ? (
             <>
               <AlertDialog.Header>
-                <AlertDialog.Heading className="text-sm font-semibold">
+                <AlertDialog.Heading className="type-small font-semibold">
                   {t("ops.templates.copyTitle", {
                     name: template.name,
                     version: template.version ?? template.draft ?? "",
@@ -550,7 +550,7 @@ export function CopyDialog({
                     <Input dir={dirOfLocale(l)} lang={l} maxLength={80} />
                   </TextField>
                 ))}
-                <p className="text-xs text-muted">
+                <p className="type-caption text-muted">
                   {t("ops.templates.copyOthers", {
                     count: WORD_LOCALES.length - CORE_LOCALES.length,
                   })}
@@ -561,7 +561,7 @@ export function CopyDialog({
                   value={chosen}
                   onChange={setSport}
                 />
-                <p className="text-sm text-muted">{t("ops.templates.copyNote")}</p>
+                <p className="type-small text-muted">{t("ops.templates.copyNote")}</p>
                 <ActionError error={error} />
               </AlertDialog.Body>
               <AlertDialog.Footer className="justify-between">

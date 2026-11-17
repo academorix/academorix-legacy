@@ -99,8 +99,8 @@ export function ConfirmFactor({
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold">{title ?? t("ops.confirm.title")}</h2>
-        <p className="text-sm text-muted">{body ?? t("ops.confirm.body")}</p>
+        <h2 className="type-body-lg font-semibold">{title ?? t("ops.confirm.title")}</h2>
+        <p className="type-small text-muted">{body ?? t("ops.confirm.body")}</p>
       </div>
 
       {passkey ? (
@@ -116,10 +116,12 @@ export function ConfirmFactor({
               <Fingerprint aria-hidden className="size-4" />
               {t("ops.confirm.passkey")}
             </span>
-            <span className="text-xs font-normal text-muted">{t("ops.confirm.passkeyHint")}</span>
+            <span className="type-caption font-normal text-muted">
+              {t("ops.confirm.passkeyHint")}
+            </span>
           </Button>
           {!canPasskey ? (
-            <p className="text-xs text-muted">{t("ops.confirm.passkeyUnavailable")}</p>
+            <p className="type-caption text-muted">{t("ops.confirm.passkeyUnavailable")}</p>
           ) : null}
         </div>
       ) : null}
@@ -189,7 +191,7 @@ export function ConfirmFactor({
       ) : null}
 
       {error ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="type-small text-danger" role="alert">
           {error}
         </p>
       ) : null}

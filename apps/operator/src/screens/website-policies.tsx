@@ -94,7 +94,7 @@ function PoliciesReady({
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted">{t("ops.policies.rule")}</p>
+      <p className="type-caption text-muted">{t("ops.policies.rule")}</p>
       <PolicyEditorDrawer
         kind={editing}
         latest={card?.latest ?? null}
@@ -132,7 +132,7 @@ function PolicyCardView({
       className="flex h-full flex-col gap-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <h2 className="flex items-center gap-2 type-small font-semibold">
           <span
             aria-hidden
             className="grid size-7 place-items-center rounded-control bg-accent-soft text-accent-soft-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--mark)_55%,transparent)]"
@@ -154,10 +154,10 @@ function PolicyCardView({
       </div>
       {latest ? (
         <>
-          <p className="text-sm font-semibold" dir="auto">
+          <p className="type-small font-semibold" dir="auto">
             {title}
           </p>
-          <p className="text-sm text-muted">
+          <p className="type-small text-muted">
             {t("ops.policies.sectionCount", { count: latest.content.sections.length })}
           </p>
           <LanguageChips
@@ -171,23 +171,23 @@ function PolicyCardView({
             gaps={policyReadiness(latest.content).gaps}
             ready={policyReadiness(latest.content).percent}
           />
-          <p className="text-xs text-muted">
+          <p className="type-caption text-muted">
             {t("ops.policies.publishedBy", {
               name: latest.publishedBy,
               at: moment(format, latest.publishedAt, (time) => t("ops.words.today", { time })),
             })}
           </p>
           {latest.note ? (
-            <p className="text-sm text-muted" dir="auto">
+            <p className="type-small text-muted" dir="auto">
               {`“${latest.note}”`}
             </p>
           ) : null}
         </>
       ) : (
-        <p className="text-sm text-muted">{t("ops.policies.noTemplateBody")}</p>
+        <p className="type-small text-muted">{t("ops.policies.noTemplateBody")}</p>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-xs text-muted">{t("ops.policies.shownIn")}</span>
+      <div className="flex flex-wrap items-center gap-2 type-small">
+        <span className="type-caption text-muted">{t("ops.policies.shownIn")}</span>
         {SITE_POLICY_SHOWN_IN[card.kind].map((place) => (
           <Tag key={place}>{t.dynamic(`ops.policies.place.${place}`, place)}</Tag>
         ))}
@@ -228,16 +228,16 @@ function VersionsDrawer({ card, onClose }: { card: PolicyCard | null; onClose: (
               className="flex items-start justify-between gap-3 rounded-control px-2 py-2"
             >
               <div className="flex items-start gap-4">
-                <span className="w-8 text-sm font-bold tabular-nums">
+                <span className="w-8 type-small font-bold tabular-nums">
                   {t("ops.policies.versionNo", { version: v.version })}
                 </span>
-                <div className="text-sm">
+                <div className="type-small">
                   <p>{v.publishedBy}</p>
-                  <p className="text-xs text-muted">
+                  <p className="type-caption text-muted">
                     {moment(format, v.publishedAt, (time) => t("ops.words.today", { time }))}
                   </p>
                   {v.note ? (
-                    <p className="mt-1 text-xs text-muted" dir="auto">
+                    <p className="mt-1 type-caption text-muted" dir="auto">
                       {`“${v.note}”`}
                     </p>
                   ) : null}

@@ -104,15 +104,15 @@ export function LanguagePicker({
       className="flex flex-wrap items-center gap-2"
       role="group"
     >
-      <span className="text-xs text-muted">{t("ops.words.shownLabel")}</span>
-      <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-field-border bg-field px-2.5 text-xs font-semibold">
+      <span className="type-caption text-muted">{t("ops.words.shownLabel")}</span>
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-field-border bg-field px-2.5 type-caption font-semibold">
         {name("en")}
         <span className="font-normal text-muted">{t("ops.words.sourceTag")}</span>
       </span>
       {shown.map((l) => (
         <span
           key={l}
-          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-mark bg-accent-soft ps-2.5 pe-1 text-xs font-semibold text-accent-soft-foreground"
+          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-mark bg-accent-soft ps-2.5 pe-1 type-caption font-semibold text-accent-soft-foreground"
         >
           <span>
             <LanguageName locale={l} />
@@ -155,7 +155,7 @@ export function LanguagePicker({
                 </Label>
                 {beta[l] ? <BetaTag /> : null}
                 {(missing.get(l) ?? 0) > 0 ? (
-                  <span className="text-xs tabular-nums text-muted">
+                  <span className="type-caption tabular-nums text-muted">
                     {format.number(missing.get(l) ?? 0)}
                   </span>
                 ) : null}
@@ -164,7 +164,7 @@ export function LanguagePicker({
           </Dropdown.Menu>
         </Dropdown.Popover>
       </Dropdown>
-      {full ? <span className="text-xs text-muted">{t("ops.words.pickerFull")}</span> : null}
+      {full ? <span className="type-caption text-muted">{t("ops.words.pickerFull")}</span> : null}
     </div>
   );
 }
@@ -211,14 +211,14 @@ export function LanguagesDrawer({
       title={t("ops.words.languagesTitle")}
       onClose={onClose}
     >
-      <p className="text-sm text-muted">
+      <p className="type-small text-muted">
         {t("ops.words.languagesBody", { count: format.number(betaCount) })}
       </p>
       <div className="overflow-hidden rounded-surface border border-separator">
-        <table className="w-full table-fixed border-collapse text-sm">
+        <table className="w-full table-fixed border-collapse type-small">
           <caption className="sr-only">{t("ops.words.languagesTitle")}</caption>
           <thead>
-            <tr className="border-b border-separator text-start text-xs font-semibold uppercase tracking-wider text-muted rtl:tracking-normal">
+            <tr className="border-b border-separator text-start type-caption font-semibold uppercase tracking-wider text-muted rtl:tracking-normal">
               <th className="px-3 py-2 text-start font-semibold" scope="col">
                 {t("ops.words.col.language")}
               </th>
@@ -245,12 +245,12 @@ export function LanguagesDrawer({
                     <p className="font-semibold">
                       <LanguageName locale={l.locale} />
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="type-caption text-muted">
                       <bdi dir="ltr">{l.locale}</bdi>
                       {info.dir === "rtl" ? ` · ${t("ops.words.rtlTag")}` : ""}
                     </p>
                     {l.read ? (
-                      <p className="mt-0.5 text-xs text-muted">
+                      <p className="mt-0.5 type-caption text-muted">
                         {t("ops.words.readBy", {
                           name: l.read.readerName,
                           date: format.date(`${l.read.readOn}T12:00:00Z`, {
@@ -282,7 +282,7 @@ export function LanguagesDrawer({
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <p className="flex items-center gap-1.5 text-xs">
+                    <p className="flex items-center gap-1.5 type-caption">
                       {l.missing > 0 ? (
                         <>
                           <TriangleExclamation
@@ -364,7 +364,7 @@ export function LanguagesDrawer({
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-muted">{t("ops.words.languagesRule")}</p>
+      <p className="type-caption text-muted">{t("ops.words.languagesRule")}</p>
       {onMarkRead ? (
         <MarkReadDialog locale={marking} onClose={() => setMarking(null)} onConfirm={onMarkRead} />
       ) : null}
@@ -411,12 +411,12 @@ function MarkReadDialog({
       <AlertDialog.Container>
         <AlertDialog.Dialog className="rounded-surface sm:max-w-[480px]">
           <AlertDialog.Header>
-            <AlertDialog.Heading className="text-sm font-semibold">
+            <AlertDialog.Heading className="type-small font-semibold">
               {locale ? t("ops.words.markReadTitle", { language: name(locale) }) : ""}
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">{t("ops.words.markReadBody")}</p>
+            <p className="type-small text-muted">{t("ops.words.markReadBody")}</p>
             <TextField
               isInvalid={shown === "reader_missing" || shown === "reader_long"}
               name="reader"
@@ -444,7 +444,7 @@ function MarkReadDialog({
                 {shown === "day_future" ? t("ops.words.dayFuture") : t("ops.words.dayInvalid")}
               </FieldError>
             </TextField>
-            <p className="text-xs text-muted">{t("ops.words.markReadRecorded")}</p>
+            <p className="type-caption text-muted">{t("ops.words.markReadRecorded")}</p>
             <ActionError error={failure} />
           </AlertDialog.Body>
           <AlertDialog.Footer className="justify-between">
@@ -498,12 +498,12 @@ function ClearReadDialog({
       <AlertDialog.Container>
         <AlertDialog.Dialog className="rounded-surface sm:max-w-[480px]">
           <AlertDialog.Header>
-            <AlertDialog.Heading className="text-sm font-semibold">
+            <AlertDialog.Heading className="type-small font-semibold">
               {locale ? t("ops.words.clearReadTitle", { language: name(locale) }) : ""}
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="flex items-start gap-3 text-sm text-muted">
+            <p className="flex items-start gap-3 type-small text-muted">
               <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
               {t("ops.words.clearReadBody")}
             </p>
@@ -577,7 +577,7 @@ export function MissingInMenu({
                 {l ? <LanguageName locale={l} /> : t("ops.words.anyLanguage")}
               </Label>
               {l ? (
-                <span className="text-xs tabular-nums text-muted">
+                <span className="type-caption tabular-nums text-muted">
                   {format.number(missing.get(l) ?? 0)}
                 </span>
               ) : null}

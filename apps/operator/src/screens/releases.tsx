@@ -70,7 +70,9 @@ export function ReleasesScreen() {
           </Section>
         ))}
       </div>
-      {!q.data.canEdit ? <p className="text-xs text-muted">{t("ops.releases.readOnly")}</p> : null}
+      {!q.data.canEdit ? (
+        <p className="type-caption text-muted">{t("ops.releases.readOnly")}</p>
+      ) : null}
       {target ? <ReleaseDialog release={target} onClose={() => setTarget(null)} /> : null}
     </div>
   );

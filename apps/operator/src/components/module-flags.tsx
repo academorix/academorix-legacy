@@ -68,7 +68,7 @@ export function ModuleFlags({
             cell: (r: ModuleRow) => (
               <div>
                 <p className="font-medium">{r.label}</p>
-                <code className="text-xs text-muted" dir="ltr">
+                <code className="type-caption text-muted" dir="ltr">
                   {r.key}
                 </code>
               </div>

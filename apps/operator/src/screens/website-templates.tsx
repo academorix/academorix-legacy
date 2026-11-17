@@ -358,7 +358,7 @@ function TemplatesReady({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted">{t("ops.templates.readyIn")}</span>
+        <span className="type-caption text-muted">{t("ops.templates.readyIn")}</span>
         <PillGroup<string>
           label={t("ops.templates.filterLanguage")}
           options={[
@@ -382,7 +382,7 @@ function TemplatesReady({
 
       {shown.length === 0 ? (
         <section className="space-y-3 rounded-surface border border-separator bg-surface p-4">
-          <p className="text-sm text-muted">
+          <p className="type-small text-muted">
             {t("ops.templates.noneOf", { count: format.number(counts.all) })}
           </p>
           <Empty art="empty-inbox">

@@ -52,19 +52,15 @@ export function ForgotPasswordScreen() {
       <Card className="space-y-4 p-6">
         {sent ? (
           <div aria-live="polite" className="space-y-3" role="status">
-            <h1
-              ref={sentHeading}
-              className="font-display text-2xl font-extrabold uppercase outline-none"
-              tabIndex={-1}
-            >
+            <h1 ref={sentHeading} className="type-title outline-none" tabIndex={-1}>
               {t("console.passwordReset.request.sentTitle")}
             </h1>
-            <p className="flex items-start gap-2 text-sm">
+            <p className="flex items-start gap-2 type-small">
               <Envelope aria-hidden className="mt-0.5 size-4 shrink-0" />
               <span>{t("console.passwordReset.request.sent")}</span>
             </p>
-            <p className="text-sm text-muted">{t("ops.reset.sentNext")}</p>
-            <p className="text-sm text-muted">{t("console.passwordReset.request.spam")}</p>
+            <p className="type-small text-muted">{t("ops.reset.sentNext")}</p>
+            <p className="type-small text-muted">{t("console.passwordReset.request.spam")}</p>
             <div className="flex flex-wrap gap-2 pt-1">
               <RouterLink className="button button--primary" to="/">
                 {t("console.passwordReset.backToSignIn")}
@@ -83,10 +79,8 @@ export function ForgotPasswordScreen() {
         ) : (
           <>
             <div className="space-y-1">
-              <h1 className="font-display text-2xl font-extrabold uppercase">
-                {t("console.passwordReset.request.title")}
-              </h1>
-              <p className="text-sm text-muted">{t("ops.reset.requestBody")}</p>
+              <h1 className="type-title">{t("console.passwordReset.request.title")}</h1>
+              <p className="type-small text-muted">{t("ops.reset.requestBody")}</p>
             </div>
             <form noValidate className="space-y-3" onSubmit={submit}>
               <TextField
@@ -106,7 +100,7 @@ export function ForgotPasswordScreen() {
                 <FieldError>{t("console.passwordReset.error.email")}</FieldError>
               </TextField>
               {failure ? (
-                <div className="space-y-1 text-sm text-danger" role="alert">
+                <div className="space-y-1 type-small text-danger" role="alert">
                   <p>
                     {failure.problem === "rate_limited"
                       ? t("console.passwordReset.error.rateLimited")
@@ -115,7 +109,7 @@ export function ForgotPasswordScreen() {
                         : t("console.passwordReset.error.generic")}
                   </p>
                   {failure.problem === "generic" && failure.detail ? (
-                    <p className="text-xs" dir="auto">
+                    <p className="type-caption" dir="auto">
                       {failure.detail}
                     </p>
                   ) : null}
@@ -131,7 +125,7 @@ export function ForgotPasswordScreen() {
       {sent ? null : (
         <p className="text-center">
           <RouterLink
-            className="inline-flex items-center gap-1 text-sm text-link underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1 type-small text-link underline-offset-4 hover:underline"
             to="/"
           >
             <ArrowLeft aria-hidden className="size-3.5 rtl:-scale-x-100" />

@@ -33,7 +33,7 @@ export function Card({
     >
       <div className="flex items-center justify-between gap-3 border-b border-separator px-4 py-3.5">
         {header ?? (
-          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <h2 className="flex min-w-0 items-center gap-2 type-small font-semibold">
             {icon ? (
               <span
                 aria-hidden

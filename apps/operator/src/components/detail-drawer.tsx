@@ -39,9 +39,9 @@ export function DetailDrawer({
         >
           <Drawer.CloseTrigger aria-label={t("ops.drawer.close")} />
           <Drawer.Header className="border-b border-separator">
-            {eyebrow ? <p className="text-xs text-muted">{eyebrow}</p> : null}
+            {eyebrow ? <p className="type-caption text-muted">{eyebrow}</p> : null}
             <Drawer.Heading
-              className="font-heading text-xl font-extrabold uppercase leading-tight"
+              className="type-h2 font-heading! font-extrabold uppercase leading-tight"
               id={headingId}
             >
               {title}

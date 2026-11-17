@@ -43,13 +43,13 @@ export function PolicyPreview({ text, locale }: { text: string; locale: WordLoca
   if (blocks.length === 0) return null;
   return (
     <div
-      className="space-y-1.5 rounded-control border border-separator bg-surface p-3 text-sm"
+      className="space-y-1.5 rounded-control border border-separator bg-surface p-3 type-small"
       dir={dirOfLocale(locale)}
       lang={locale}
     >
       {blocks.map((b, i) =>
         b.kind === "h" ? (
-          <h4 key={i} className="text-sm font-semibold">
+          <h4 key={i} className="type-small font-semibold">
             <Parts parts={b.parts} />
           </h4>
         ) : b.kind === "ul" ? (
@@ -150,12 +150,12 @@ export function PolicyTextField({
           ))}
         </div>
         <TextArea ref={ref} className="resize-y" dir={dirOfLocale(locale)} lang={locale} rows={5} />
-        <p className="text-xs text-muted">{hint}</p>
+        <p className="type-caption text-muted">{hint}</p>
         <FieldError>{error}</FieldError>
       </TextField>
       {value.trim() ? (
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-muted">{t("ops.policies.preview")}</p>
+          <p className="type-caption font-semibold text-muted">{t("ops.policies.preview")}</p>
           <PolicyPreview locale={locale} text={value} />
         </div>
       ) : null}

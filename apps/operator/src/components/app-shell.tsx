@@ -94,7 +94,7 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
     <>
       <Sidebar.Header>
         <div className="flex h-10 items-center px-2">
-          <Wordmark className={rail ? "h-5 text-base" : "h-5 text-xl"} markOnly={rail} />
+          <Wordmark className={rail ? "h-5 type-body" : "h-5 type-h2"} markOnly={rail} />
         </div>
       </Sidebar.Header>
       <Sidebar.Content>
@@ -129,8 +129,8 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
       <Sidebar.Footer className="border-t border-separator pt-3">
         {rail ? null : (
           <div className="px-2">
-            <p className="text-sm font-semibold">{t("ops.shell.operator")}</p>
-            <p className="truncate text-xs text-muted" dir="auto">
+            <p className="type-small font-semibold">{t("ops.shell.operator")}</p>
+            <p className="truncate type-caption text-muted" dir="auto">
               {caps.length > 0
                 ? t("ops.shell.capabilities", { list: caps.join(", ") })
                 : t("ops.shell.noCapabilities")}
@@ -216,10 +216,10 @@ function HelpButton() {
       </Button>
       <Popover.Content className="w-72 max-w-[calc(100vw-2rem)]" placement="bottom end">
         <Popover.Dialog aria-label={t("ops.shell.help")} className="space-y-3 p-3 outline-none">
-          <Popover.Heading className="text-sm font-semibold">
+          <Popover.Heading className="type-small font-semibold">
             {t("ops.shell.helpTitle")}
           </Popover.Heading>
-          <dl className="space-y-2 text-sm">
+          <dl className="space-y-2 type-small">
             <div className="flex items-center justify-between gap-3">
               <dt className="text-muted">{t("ops.shell.helpSearch")}</dt>
               <dd>
@@ -301,7 +301,7 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
         </Button>
         {isMobile ? null : <HistoryButtons />}
         {isMobile ? (
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+          <p className="min-w-0 flex-1 truncate type-small font-semibold">
             {trail.length > 0 ? t(trail[trail.length - 1]!.labelKey) : ""}
           </p>
         ) : (

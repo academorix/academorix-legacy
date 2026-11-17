@@ -184,7 +184,7 @@ function IssueForm({
             if (v !== null) setLanguage(v as EmailLanguage);
           }}
         />
-        <p className="text-xs text-muted">{t("ops.invites.languageHint")}</p>
+        <p className="type-caption text-muted">{t("ops.invites.languageHint")}</p>
         <Choice
           label={t("ops.invites.offer")}
           options={[
@@ -194,7 +194,7 @@ function IssueForm({
           value={offer}
           onChange={setOffer}
         />
-        <p className="text-xs text-muted">{t("ops.invites.offerHint")}</p>
+        <p className="type-caption text-muted">{t("ops.invites.offerHint")}</p>
         <ActionError error={error} />
         <Button isPending={isPending} type="submit" variant="primary">
           {t("ops.invites.submit")}
@@ -220,22 +220,22 @@ function Issued({
   const link = signUpLink(window.location.hostname);
   return (
     <Section title={t("ops.invites.issued.title")}>
-      <p className="text-sm" role="status">
+      <p className="type-small" role="status">
         {t("ops.invites.issued.for", {
           email: invite.email ?? "",
           date: format.date(invite.expiresAt),
         })}
       </p>
       {emailSent ? (
-        <p className="text-sm" role="status">
+        <p className="type-small" role="status">
           {t("ops.invites.issued.emailed", { email: invite.email ?? "" })}
         </p>
       ) : (
-        <p className="text-sm font-medium text-warning" role="alert">
+        <p className="type-small font-medium text-warning" role="alert">
           {t("ops.invites.issued.notEmailed", { email: invite.email ?? "" })}
         </p>
       )}
-      <p className="text-sm font-medium text-warning">{t("ops.invites.issued.once")}</p>
+      <p className="type-small font-medium text-warning">{t("ops.invites.issued.once")}</p>
       <Copyable
         copyLabel={t("ops.invites.copyCode")}
         label={t("ops.invites.issued.code")}
@@ -248,7 +248,7 @@ function Issued({
           value={link}
         />
       ) : null}
-      <p className="text-xs text-muted">
+      <p className="type-caption text-muted">
         {t(link ? "ops.invites.issued.linkHint" : "ops.invites.issued.noLink")}
       </p>
       <Button variant="secondary" onPress={onDone}>
@@ -279,10 +279,10 @@ function Copyable({
   };
   return (
     <div className="space-y-1">
-      <p className="text-sm font-medium">{label}</p>
+      <p className="type-small font-medium">{label}</p>
       <div className="flex flex-wrap items-center gap-2">
         <code
-          className="max-w-full rounded border border-separator bg-background px-3 py-2 text-sm break-all select-all"
+          className="max-w-full rounded border border-separator bg-background px-3 py-2 type-small break-all select-all"
           dir="ltr"
         >
           {value}
@@ -290,7 +290,7 @@ function Copyable({
         <Button size="sm" variant="secondary" onPress={() => void copy()}>
           {copyLabel}
         </Button>
-        <span aria-live="polite" className="text-xs text-muted">
+        <span aria-live="polite" className="type-caption text-muted">
           {state === "copied"
             ? t("ops.invites.copied")
             : state === "failed"
@@ -347,7 +347,7 @@ function InviteList() {
       id: "by",
       header: t("ops.invites.col.by"),
       cell: (i) => (
-        <code className="text-xs text-muted" dir="ltr">
+        <code className="type-caption text-muted" dir="ltr">
           {i.createdBy}
         </code>
       ),
@@ -489,14 +489,14 @@ function InviteList() {
                 {
                   label: t("ops.invites.col.by"),
                   value: (
-                    <code className="text-xs" dir="ltr">
+                    <code className="type-caption" dir="ltr">
                       {viewing.createdBy}
                     </code>
                   ),
                 },
               ]}
             />
-            <div className="space-y-1 text-sm">
+            <div className="space-y-1 type-small">
               <p className="text-muted">{t("ops.invites.noteLabel")}</p>
               <p className="whitespace-pre-wrap" dir="auto">
                 {viewing.note || "—"}
@@ -535,7 +535,7 @@ function RevokeDialog({
             <AlertDialog.Heading>{t("ops.invites.revokeOf", { email: who })}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">{t("ops.invites.revokeBody")}</p>
+            <p className="type-small text-muted">{t("ops.invites.revokeBody")}</p>
             <ActionError error={revoke.error} />
           </AlertDialog.Body>
           <AlertDialog.Footer>
@@ -582,12 +582,12 @@ function ReleaseDialog({
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
             {answer ? (
-              <p className="text-sm" role="status">
+              <p className="type-small" role="status">
                 {t(answer.released ? "ops.invites.releaseDone" : "ops.invites.releaseNone")}
               </p>
             ) : (
               <>
-                <p className="text-sm text-muted">{t("ops.invites.releaseBody")}</p>
+                <p className="type-small text-muted">{t("ops.invites.releaseBody")}</p>
                 <TextField
                   className="w-full"
                   isInvalid={tried && !valid}

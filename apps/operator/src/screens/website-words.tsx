@@ -433,7 +433,7 @@ function WordsReady({
 
       {rows.length === 0 ? (
         <section className="space-y-3 rounded-surface border border-separator bg-surface p-4">
-          <p className="text-sm text-muted">
+          <p className="type-small text-muted">
             {t("ops.words.noneOf", { count: format.number(0), total: format.number(counts.all) })}
           </p>
           <Empty art="empty-inbox">

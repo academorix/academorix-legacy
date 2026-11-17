@@ -207,14 +207,10 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
       <Card className="p-6">
         <form noValidate className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
           <div className="space-y-1">
-            <h1
-              ref={heading}
-              className="font-display text-2xl font-extrabold uppercase outline-none"
-              tabIndex={-1}
-            >
+            <h1 ref={heading} className="type-title outline-none" tabIndex={-1}>
               {title}
             </h1>
-            <p className="text-sm text-muted">{body}</p>
+            <p className="type-small text-muted">{body}</p>
           </div>
 
           {step === "email" ? (
@@ -238,7 +234,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
 
           {step === "password" ? (
             <>
-              <p className="flex items-center justify-between gap-2 text-sm">
+              <p className="flex items-center justify-between gap-2 type-small">
                 <span className="min-w-0 truncate font-medium" dir="ltr">
                   {email.trim()}
                 </span>
@@ -303,10 +299,10 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
           ) : null}
 
           {problem ? (
-            <div className="space-y-1 text-sm text-danger" role="alert">
+            <div className="space-y-1 type-small text-danger" role="alert">
               <p>{problem.text}</p>
               {problem.detail ? (
-                <p className="text-xs" dir="auto">
+                <p className="type-caption" dir="auto">
                   {problem.detail}
                 </p>
               ) : null}
@@ -328,7 +324,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
 
           {step === "password" ? (
             <RouterLink
-              className="self-start text-sm text-link underline-offset-4 hover:underline"
+              className="self-start type-small text-link underline-offset-4 hover:underline"
               state={{ email: email.trim() }}
               to="/forgot-password"
             >
@@ -385,7 +381,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
           ) : null}
         </form>
       </Card>
-      <p className="text-center text-xs text-muted">{t("ops.signIn.noAccount")}</p>
+      <p className="text-center type-caption text-muted">{t("ops.signIn.noAccount")}</p>
     </AuthFrame>
   );
 }

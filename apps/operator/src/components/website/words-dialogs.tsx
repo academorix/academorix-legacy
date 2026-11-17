@@ -111,13 +111,13 @@ export function ApprovalDrawer({
       onClose={onClose}
     >
       <div className="space-y-1">
-        <p className="text-sm font-semibold">
+        <p className="type-small font-semibold">
           {t("ops.words.asksToPublish", {
             name: draft.sentBy ?? "",
             count: format.number(phrases),
           })}
         </p>
-        <p className="text-xs text-muted">
+        <p className="type-caption text-muted">
           {draft.sentAt
             ? t("ops.words.requestedAt", {
                 at: moment(format, draft.sentAt, (time) => t("ops.words.today", { time })),
@@ -125,7 +125,7 @@ export function ApprovalDrawer({
             : ""}
         </p>
         {draft.note ? (
-          <p className="text-sm text-muted" dir="auto">
+          <p className="type-small text-muted" dir="auto">
             {`“${draft.note}”`}
           </p>
         ) : null}
@@ -134,17 +134,21 @@ export function ApprovalDrawer({
         {changes.map((c) => (
           <li
             key={`${c.key}:${c.locale}`}
-            className="space-y-1 rounded-control bg-surface-secondary p-3 text-sm"
+            className="space-y-1 rounded-control bg-surface-secondary p-3 type-small"
           >
-            <p className="font-mono text-xs text-muted" dir="ltr">
+            <p className="font-mono! type-caption text-muted" dir="ltr">
               {`${c.key} · ${t(`ops.words.lang.${c.locale}`)}`}
             </p>
             <p className="grid grid-cols-[3rem_1fr] gap-2">
-              <span className="font-mono text-xs text-muted">{t("ops.words.state.live")}</span>
+              <span className="font-mono! type-caption text-muted">
+                {t("ops.words.state.live")}
+              </span>
               <Marked locale={c.locale} parts={diffWords(c.live, c.draft, "live")} />
             </p>
             <p className="grid grid-cols-[3rem_1fr] gap-2">
-              <span className="font-mono text-xs text-muted">{t("ops.words.state.draft")}</span>
+              <span className="font-mono! type-caption text-muted">
+                {t("ops.words.state.draft")}
+              </span>
               <Marked locale={c.locale} parts={diffWords(c.live, c.draft, "draft")} />
             </p>
           </li>
@@ -163,7 +167,7 @@ export function ApprovalDrawer({
           <FieldError>{t("ops.detail.reasonShort")}</FieldError>
         </TextField>
       ) : (
-        <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 text-sm">
+        <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
           <p>{waiting ? t("ops.words.cannotApproveOwn") : t("ops.words.approvalClosed")}</p>
         </div>
@@ -198,18 +202,18 @@ export function RestoreDialog({
           {version ? (
             <>
               <AlertDialog.Header>
-                <AlertDialog.Heading className="text-sm font-semibold">
+                <AlertDialog.Heading className="type-small font-semibold">
                   {t("ops.words.restoreTitle", { version: version.version })}
                 </AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body className="space-y-3">
-                <p className="text-xs text-muted">
+                <p className="type-caption text-muted">
                   {t("ops.words.restoreMeta", {
                     at: moment(format, version.at, (time) => t("ops.words.today", { time })),
                     name: version.author,
                   })}
                 </p>
-                <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 text-sm">
+                <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 type-small">
                   <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
                   <div className="space-y-1">
                     <p className="font-semibold">
@@ -277,14 +281,14 @@ export function OverridersDrawer({
       onClose={onClose}
     >
       {phrase ? (
-        <p className="text-sm text-muted" dir="auto">
+        <p className="type-small text-muted" dir="auto">
           {`“${phrase.text}”`}
         </p>
       ) : null}
       {error ? (
         <ActionError error={error} />
       ) : isLoading ? (
-        <p className="text-sm text-muted" role="status">
+        <p className="type-small text-muted" role="status">
           {t("ops.state.loading")}
         </p>
       ) : (
@@ -295,7 +299,7 @@ export function OverridersDrawer({
                 key={a.id}
                 className="flex items-center justify-between gap-3 rounded-control px-2 py-2"
               >
-                <span className="flex min-w-0 items-center gap-3 text-sm font-semibold">
+                <span className="flex min-w-0 items-center gap-3 type-small font-semibold">
                   <Person aria-hidden className="size-4 shrink-0 text-muted" />
                   <span className="truncate" dir="auto">
                     {a.name}
@@ -312,14 +316,14 @@ export function OverridersDrawer({
             ))}
           </ul>
           {total > academies.length ? (
-            <p className="text-xs text-muted">
+            <p className="type-caption text-muted">
               {t("ops.words.overridersMore", {
                 shown: format.number(academies.length),
                 total: format.number(total),
               })}
             </p>
           ) : null}
-          <p className="text-xs text-muted">{t("ops.words.overridersRule")}</p>
+          <p className="type-caption text-muted">{t("ops.words.overridersRule")}</p>
         </>
       )}
     </DetailDrawer>
@@ -353,14 +357,14 @@ export function ReseedDialog({
       <AlertDialog.Container>
         <AlertDialog.Dialog className="rounded-surface sm:max-w-[480px]">
           <AlertDialog.Header>
-            <AlertDialog.Heading className="text-sm font-semibold">
+            <AlertDialog.Heading className="type-small font-semibold">
               {t("ops.words.reseedTitle")}
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">{t("ops.words.reseedBody")}</p>
+            <p className="type-small text-muted">{t("ops.words.reseedBody")}</p>
             {preview ? (
-              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 type-small">
                 <dt>{t("ops.words.reseedAdd")}</dt>
                 <dd className="font-semibold tabular-nums">{format.number(preview.add)}</dd>
                 <dt>{t("ops.words.reseedUpdate")}</dt>
@@ -369,14 +373,14 @@ export function ReseedDialog({
                 <dd className="font-semibold tabular-nums">{format.number(preview.keep)}</dd>
               </dl>
             ) : (
-              <p className="text-sm text-muted" role="status">
+              <p className="type-small text-muted" role="status">
                 {t("ops.state.loading")}
               </p>
             )}
             {nothing ? (
-              <p className="text-sm font-semibold">{t("ops.words.reseedNothing")}</p>
+              <p className="type-small font-semibold">{t("ops.words.reseedNothing")}</p>
             ) : null}
-            <p className="text-xs text-muted">{t("ops.words.reseedRecorded")}</p>
+            <p className="type-caption text-muted">{t("ops.words.reseedRecorded")}</p>
             <ActionError error={error} />
           </AlertDialog.Body>
           <AlertDialog.Footer className="justify-between">
@@ -462,21 +466,21 @@ export function ImportDialog({
       <AlertDialog.Container>
         <AlertDialog.Dialog className="rounded-surface sm:max-w-[520px]">
           <AlertDialog.Header>
-            <AlertDialog.Heading className="text-sm font-semibold">
+            <AlertDialog.Heading className="type-small font-semibold">
               {t("ops.words.importTitle")}
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="text-xs text-muted" dir="auto">
+            <p className="type-caption text-muted" dir="auto">
               {file?.name}
             </p>
             {state.step === "reading" ? (
-              <p className="text-sm text-muted" role="status">
+              <p className="type-small text-muted" role="status">
                 {t("ops.words.importReading")}
               </p>
             ) : null}
             {state.step === "bad" ? (
-              <p className="flex items-start gap-3 text-sm text-danger" role="alert">
+              <p className="flex items-start gap-3 type-small text-danger" role="alert">
                 <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
                 {t(`ops.words.importBad.${state.problem}`)}
               </p>
@@ -484,12 +488,12 @@ export function ImportDialog({
             {state.step === "failed" ? <ActionError error={state.error} /> : null}
             {plan ? (
               <>
-                <p className="text-sm text-muted">
+                <p className="type-small text-muted">
                   {t("ops.words.importLanguages", {
                     languages: listJoin(plan.languages.map(name), locale),
                   })}
                 </p>
-                <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+                <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 type-small">
                   <dt>{t("ops.words.importChange")}</dt>
                   <dd className="font-semibold tabular-nums">{count(plan.change.length)}</dd>
                   <dt>{t("ops.words.importSame")}</dt>
@@ -504,7 +508,7 @@ export function ImportDialog({
                 {plan.refused.length > 0 ? (
                   <ul
                     aria-label={t("ops.words.importRefused")}
-                    className="space-y-1 rounded-control bg-danger-soft p-3 text-xs text-danger"
+                    className="space-y-1 rounded-control bg-danger-soft p-3 type-caption text-danger"
                   >
                     {plan.refused.slice(0, 5).map((r) => (
                       <li key={`${r.key}:${r.locale}`} dir="ltr">
@@ -520,7 +524,7 @@ export function ImportDialog({
               </>
             ) : null}
             {state.step === "writing" ? (
-              <p className="text-sm text-muted" role="status">
+              <p className="type-small text-muted" role="status">
                 {t("ops.words.importWriting", {
                   done: count(state.done),
                   total: count(state.plan.change.length),
@@ -529,11 +533,11 @@ export function ImportDialog({
             ) : null}
             {state.step === "done" ? (
               <div className="space-y-1" role="status">
-                <p className="text-sm font-semibold">
+                <p className="type-small font-semibold">
                   {t("ops.words.importDone", { count: state.result.changed })}
                 </p>
                 {state.result.failed.length > 0 ? (
-                  <ul className="space-y-1 text-xs text-danger">
+                  <ul className="space-y-1 type-caption text-danger">
                     {state.result.failed.slice(0, 5).map((f) => (
                       <li key={f.key} dir="ltr">{`${f.key} · ${f.message}`}</li>
                     ))}
@@ -541,7 +545,7 @@ export function ImportDialog({
                 ) : null}
               </div>
             ) : null}
-            <p className="text-xs text-muted">{t("ops.words.importRule")}</p>
+            <p className="type-caption text-muted">{t("ops.words.importRule")}</p>
           </AlertDialog.Body>
           <AlertDialog.Footer className="justify-between">
             <Button isDisabled={busy} slot="close" variant="ghost">

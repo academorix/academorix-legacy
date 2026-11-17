@@ -80,7 +80,7 @@ export function TemplateEditDrawer({
       onClose={onClose}
     >
       {editing === null ? null : id && loaded.isPending ? (
-        <p className="text-sm text-muted" role="status">
+        <p className="type-small text-muted" role="status">
           {t("ops.state.loading")}
         </p>
       ) : id && loaded.isError ? (
@@ -170,7 +170,7 @@ function EditForm({
           value={lang}
           onChange={(next) => setLang(next as WordLocale)}
         />
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <p className="flex flex-wrap items-center gap-2 type-caption text-muted">
           <span>
             <LanguageName locale={lang} muted />
           </span>
@@ -274,7 +274,7 @@ function EditForm({
       ) : null}
       {Object.keys(draft.words).length > 0 ? (
         <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold">{t("ops.templates.wordsLegend")}</legend>
+          <legend className="type-small font-semibold">{t("ops.templates.wordsLegend")}</legend>
           {Object.entries(draft.words).map(([key, text]) => (
             <TextField
               key={`${key}-${lang}`}
@@ -294,7 +294,7 @@ function EditForm({
           ))}
         </fieldset>
       ) : null}
-      <p className="text-xs text-muted">{t("ops.templates.editNote")}</p>
+      <p className="type-caption text-muted">{t("ops.templates.editNote")}</p>
       <ActionError error={failure} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" onPress={onClose}>

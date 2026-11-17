@@ -158,7 +158,7 @@ export function TenantDetailScreen() {
       {line ? (
         // Live: a statement, not an action. There is no way back to setup from ops (the backend
         // has none), so nothing is offered here.
-        <div className="space-y-0.5 rounded border border-separator bg-surface px-3 py-2 text-sm">
+        <div className="space-y-0.5 rounded border border-separator bg-surface px-3 py-2 type-small">
           <p className="font-medium">
             {line.at
               ? t("ops.lifecycle.liveSince", { at: format.dateTime(line.at) })
@@ -246,11 +246,11 @@ export function TenantDetailScreen() {
               aria-live="polite"
               className="mb-3 space-y-1 rounded-surface border border-separator p-3"
             >
-              <p className="flex items-center gap-2 text-xs text-muted">
+              <p className="flex items-center gap-2 type-caption text-muted">
                 <AiMark height={12} width={12} />
                 {t("ops.ai.assist.healthLabel")}
               </p>
-              <p className="whitespace-pre-wrap text-sm" dir="auto">
+              <p className="whitespace-pre-wrap type-small" dir="auto">
                 {health.data.summary}
               </p>
             </div>
@@ -291,7 +291,7 @@ export function TenantDetailScreen() {
               ]}
             />
           ) : (
-            <p className="text-sm text-muted">{t("ops.pay.unavailable")}</p>
+            <p className="type-small text-muted">{t("ops.pay.unavailable")}</p>
           )}
         </Section>
       </div>
@@ -308,8 +308,8 @@ export function TenantDetailScreen() {
             {d.owners.map((o) => (
               <li key={o.userId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div>
-                  <p className="text-sm font-medium">{o.name}</p>
-                  <p className="text-xs text-muted" dir="ltr">
+                  <p className="type-small font-medium">{o.name}</p>
+                  <p className="type-caption text-muted" dir="ltr">
                     {o.emailMasked}
                   </p>
                 </div>
@@ -343,8 +343,8 @@ export function TenantDetailScreen() {
                 className="flex flex-wrap items-center justify-between gap-2 py-2"
               >
                 <div>
-                  <p className="text-sm font-medium">{m.name}</p>
-                  <p className="text-xs text-muted" dir="ltr">
+                  <p className="type-small font-medium">{m.name}</p>
+                  <p className="type-caption text-muted" dir="ltr">
                     {m.emailMasked}
                   </p>
                 </div>
@@ -363,9 +363,9 @@ export function TenantDetailScreen() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("ops.detail.grants")}>
           {d.grants.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.detail.noGrants")}</p>
+            <p className="type-small text-muted">{t("ops.detail.noGrants")}</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="space-y-2 type-small">
               {d.grants.map((g) => (
                 <li key={g.id}>
                   <p className="font-medium">
@@ -382,11 +382,11 @@ export function TenantDetailScreen() {
         </Section>
         <Section title={t("ops.detail.modules")}>
           <ModuleFlags canEdit={canDo(caps, "flags")} flags={d.flags} tenantId={d.tenant.id} />
-          <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
+          <p className="type-caption text-muted">{t("ops.detail.modulesHint")}</p>
         </Section>
         <Section title={t("ops.detail.flags")}>
           {d.flags.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.detail.noFlags")}</p>
+            <p className="type-small text-muted">{t("ops.detail.noFlags")}</p>
           ) : (
             <Facts
               items={d.flags.map((f) => ({
@@ -395,7 +395,7 @@ export function TenantDetailScreen() {
               }))}
             />
           )}
-          <p className="text-xs text-muted">{t("ops.detail.flagsHint")}</p>
+          <p className="type-caption text-muted">{t("ops.detail.flagsHint")}</p>
         </Section>
       </div>
 
@@ -491,7 +491,7 @@ function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
       actions={
         m ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted">
+            <span className="type-caption text-muted">
               {t("ops.pay.live.asOf", { at: format.dateTime(m.fetchedAt) })}
             </span>
             {refresh(t("ops.health.refresh"))}
@@ -501,10 +501,10 @@ function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
       title={t("ops.pay.live.title")}
     >
       {notConnected ? (
-        <p className="text-sm text-muted">{t("ops.pay.live.notConnected")}</p>
+        <p className="type-small text-muted">{t("ops.pay.live.notConnected")}</p>
       ) : !asked ? (
         <div className="flex flex-col items-start gap-3">
-          <p className="text-sm text-muted">{t("ops.pay.live.intro")}</p>
+          <p className="type-small text-muted">{t("ops.pay.live.intro")}</p>
           <Button size="sm" variant="secondary" onPress={() => setAsked(true)}>
             {t("ops.pay.live.show")}
           </Button>
@@ -515,11 +515,11 @@ function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
           {refresh(t("ops.state.retry"))}
         </div>
       ) : !m ? (
-        <p aria-live="polite" className="text-sm text-muted" role="status">
+        <p aria-live="polite" className="type-small text-muted" role="status">
           {t("ops.state.loading")}
         </p>
       ) : !m.live ? (
-        <p className="text-sm text-warning" role="alert">
+        <p className="type-small text-warning" role="alert">
           {m.connectState === "not_started"
             ? t("ops.pay.live.notConnected")
             : t("ops.pay.live.unreachable")}
@@ -528,10 +528,10 @@ function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
         <div className="space-y-4">
           {q.isError ? <ActionError error={q.error} /> : null}
           {m.payoutsEnabled ? null : (
-            <p className="text-sm text-warning">{t("ops.pay.live.payoutsOff")}</p>
+            <p className="type-small text-warning">{t("ops.pay.live.payoutsOff")}</p>
           )}
           {m.balances.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.pay.live.noBalance")}</p>
+            <p className="type-small text-muted">{t("ops.pay.live.noBalance")}</p>
           ) : (
             <Facts
               items={m.balances.flatMap((b) => [
@@ -546,9 +546,9 @@ function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
               ])}
             />
           )}
-          <h3 className="text-sm font-medium">{t("ops.pay.live.payouts")}</h3>
+          <h3 className="type-small font-medium">{t("ops.pay.live.payouts")}</h3>
           {m.payouts.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.pay.live.noPayouts")}</p>
+            <p className="type-small text-muted">{t("ops.pay.live.noPayouts")}</p>
           ) : (
             <DataGrid<PayoutRow>
               aria-label={t("ops.pay.live.payouts")}
@@ -604,7 +604,7 @@ function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
       </div>
       <ActionError error={act.error} />
       {detail.log.length === 0 ? (
-        <p className="text-sm text-muted">{t("ops.detail.noTrail")}</p>
+        <p className="type-small text-muted">{t("ops.detail.noTrail")}</p>
       ) : (
         <Trail
           getKey={(e) => e.id}
@@ -728,7 +728,7 @@ function ActionDialog({
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
             {kind ? (
-              <p className="text-sm text-muted">{t(`ops.detail.dialog.${kind}.body`)}</p>
+              <p className="type-small text-muted">{t(`ops.detail.dialog.${kind}.body`)}</p>
             ) : null}
             {kind === "trial" ? (
               <TextField
@@ -773,7 +773,7 @@ function ActionDialog({
                   <FieldError>{t("ops.detail.amountInvalid")}</FieldError>
                 </TextField>
               ) : (
-                <p className="text-sm text-warning">{t("ops.detail.noBillingCustomer")}</p>
+                <p className="type-small text-warning">{t("ops.detail.noBillingCustomer")}</p>
               )
             ) : null}
             <TextField

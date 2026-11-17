@@ -168,18 +168,18 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
       />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-base font-semibold" dir="auto">
+          <h2 className="truncate type-body font-semibold" dir="auto">
             {card.name}
           </h2>
           <StatusChip status={card.status} />
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-xs text-muted">{t("ops.templates.suits")}</span>
+        <div className="flex flex-wrap items-center gap-2 type-small">
+          <span className="type-caption text-muted">{t("ops.templates.suits")}</span>
           {suits.map((s) => (
             <Tag key={s}>{s}</Tag>
           ))}
         </div>
-        <div className="text-sm">
+        <div className="type-small">
           <p className="font-semibold">
             {t("ops.templates.sectionCount", { count: card.sections.length })}
           </p>
@@ -192,11 +192,11 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
               : listJoin(line.names, locale)}
           </p>
         </div>
-        <div className="text-sm">
+        <div className="type-small">
           <TemplateLanguages card={card} />
         </div>
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-separator pt-3">
-          <div className="min-w-0 text-xs">
+          <div className="min-w-0 type-caption">
             <p>
               {card.status === "live"
                 ? t("ops.templates.publishedOn", { version: card.version ?? 0, at: stamp })
@@ -204,7 +204,7 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
                   ? t("ops.templates.draftEdited", { version: card.draft ?? "", at: stamp })
                   : t("ops.templates.retiredOn", { version: card.version ?? 0, at: stamp })}
             </p>
-            <p className="text-xs text-muted">
+            <p className="type-caption text-muted">
               <BoldNumber text={t("ops.templates.usedBy", { count: card.usedBy })} />
             </p>
           </div>

@@ -56,14 +56,12 @@ export function PageHeader({
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-2">
-            <h1 className="font-heading text-[28px] leading-7 font-extrabold uppercase italic rtl:not-italic">
-              {title}
-            </h1>
+            <h1 className="type-title leading-7 italic rtl:not-italic">{title}</h1>
             {info}
           </span>
           {badge}
         </div>
-        {description ? <p className="max-w-4xl text-[13px] text-muted">{description}</p> : null}
+        {description ? <p className="max-w-4xl type-small text-muted">{description}</p> : null}
       </div>
       {children}
       {actions ? <PageActions>{actions}</PageActions> : null}
@@ -263,7 +261,7 @@ export function Trail<T>({
   render: (item: T) => ReactNode;
 }) {
   return (
-    <Timeline aria-label={label} className="text-sm" density="compact" size="sm">
+    <Timeline aria-label={label} className="type-small" density="compact" size="sm">
       {items.map((item, i) => (
         <Timeline.Item key={getKey(item, i)} status={tone?.(item) ?? "default"}>
           <Timeline.Content className="justify-center gap-0.5">{render(item)}</Timeline.Content>
@@ -277,7 +275,7 @@ export function Trail<T>({
 export function TextDivider({ children }: { children: ReactNode }) {
   return (
     // The row is the one separator; the two rules inside are presentational (separator children are).
-    <div className="flex items-center gap-3 text-xs text-muted" role="separator">
+    <div className="flex items-center gap-3 type-caption text-muted" role="separator">
       <Separator className="flex-1" />
       {children}
       <Separator className="flex-1" />
@@ -301,7 +299,7 @@ export function Section({
       className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-heading text-lg font-bold uppercase">{title}</h2>
+        <h2 className="type-body-lg font-heading! font-bold uppercase">{title}</h2>
         {actions}
       </div>
       {children}
@@ -341,7 +339,7 @@ export function SummaryTable<T>({
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>
-        <Table.Content aria-label={caption} className="text-sm" style={{ minWidth }}>
+        <Table.Content aria-label={caption} className="type-small" style={{ minWidth }}>
           <Table.Header>
             {columns.map((c, i) => (
               <Table.Column
@@ -390,7 +388,7 @@ export function Facts({
   single?: boolean;
 }) {
   return (
-    <dl className={`grid grid-cols-1 gap-x-6 gap-y-2 text-sm ${single ? "" : "sm:grid-cols-2"}`}>
+    <dl className={`grid grid-cols-1 gap-x-6 gap-y-2 type-small ${single ? "" : "sm:grid-cols-2"}`}>
       {items.map((i) => (
         <div key={i.label} className="flex justify-between gap-3 border-b border-separator py-1">
           <dt className="text-muted">{i.label}</dt>
@@ -416,7 +414,7 @@ export function Choice<T extends string>({
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-sm font-medium">{label}</p>
+      <p className="type-small font-medium">{label}</p>
       <ToggleButtonGroup
         disallowEmptySelection
         aria-label={label}
@@ -448,14 +446,14 @@ export function ActionError({ error }: { error: unknown }) {
   const detail = error instanceof Error ? error.message : null;
   const id = requestIdOf(error);
   return (
-    <div className="space-y-1 text-sm text-danger" role="alert">
+    <div className="space-y-1 type-small text-danger" role="alert">
       <p>{t("ops.state.error")}</p>
       {detail ? (
-        <p className="text-xs" dir="auto">
+        <p className="type-caption" dir="auto">
           {detail}
         </p>
       ) : null}
-      {id ? <p className="text-xs">{t("ops.website.requestId", { id })}</p> : null}
+      {id ? <p className="type-caption">{t("ops.website.requestId", { id })}</p> : null}
     </div>
   );
 }
@@ -477,7 +475,7 @@ export function MultiChoice<T extends string>({
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-sm font-medium">{label}</p>
+      <p className="type-small font-medium">{label}</p>
       <ToggleButtonGroup
         aria-label={label}
         className="flex-wrap"
@@ -547,7 +545,7 @@ export function ReasonDialog({
             <AlertDialog.Heading>{title}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            {body ? <p className="text-sm text-muted">{body}</p> : null}
+            {body ? <p className="type-small text-muted">{body}</p> : null}
             {children}
             <TextField
               isInvalid={tried && !reasonOk}

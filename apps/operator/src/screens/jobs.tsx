@@ -126,7 +126,7 @@ export function JobsScreen() {
       />
       <Section title={t("ops.jobs.dead")}>
         {v.deadLetters === null ? (
-          <p className="text-sm text-muted">{t("ops.jobs.unavailable")}</p>
+          <p className="type-small text-muted">{t("ops.jobs.unavailable")}</p>
         ) : v.deadLetters.length === 0 ? (
           <Empty>{t("ops.jobs.deadEmpty")}</Empty>
         ) : (
@@ -135,7 +135,7 @@ export function JobsScreen() {
       </Section>
       <Section title={t("ops.jobs.jobs")}>
         {v.jobs === null ? (
-          <p className="text-sm text-muted">{t("ops.jobs.unavailable")}</p>
+          <p className="type-small text-muted">{t("ops.jobs.unavailable")}</p>
         ) : v.jobs.length === 0 ? (
           <Empty>{t("ops.jobs.jobsEmpty")}</Empty>
         ) : (
@@ -143,7 +143,7 @@ export function JobsScreen() {
         )}
       </Section>
       <Section title={t("ops.jobs.crons")}>
-        <p className="mb-3 text-xs text-muted">{t("ops.jobs.cronsNote")}</p>
+        <p className="mb-3 type-caption text-muted">{t("ops.jobs.cronsNote")}</p>
         {grid(t("ops.jobs.crons"), cronColumns, v.crons, (c) => c.name)}
       </Section>
       {target ? <RetryDialog letter={target} onClose={() => setTarget(null)} /> : null}

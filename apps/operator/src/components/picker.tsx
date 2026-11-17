@@ -85,7 +85,7 @@ export function Picker({
             <SearchField.Group>
               <SearchField.SearchIcon />
               <SearchField.Input
-                className="text-base sm:text-sm"
+                className="type-body sm:type-small"
                 placeholder={t("ops.picker.search")}
               />
               <SearchField.ClearButton />
@@ -95,7 +95,7 @@ export function Picker({
             aria-label={label}
             className="max-h-80 overflow-y-auto"
             renderEmptyState={() => (
-              <div className="px-3 py-2 text-sm text-muted" role="status">
+              <div className="px-3 py-2 type-small text-muted" role="status">
                 {t("ops.picker.noMatches")}
               </div>
             )}

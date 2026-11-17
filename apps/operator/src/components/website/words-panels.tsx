@@ -81,12 +81,12 @@ export function VersionsCard({
                 : ""
             }`}
           >
-            <span className="min-w-9 text-sm font-semibold tabular-nums">
+            <span className="min-w-9 type-small font-semibold tabular-nums">
               {t("ops.words.versionNo", { version: v.version })}
             </span>
-            <div className="min-w-0 grow text-[13px]">
+            <div className="min-w-0 grow type-small">
               <p className="truncate">{v.author}</p>
-              <p className="truncate text-xs tabular-nums text-muted">
+              <p className="truncate type-caption tabular-nums text-muted">
                 {v.state === "live" ? t("ops.words.approvedAt", { at: stamp(v.at) }) : stamp(v.at)}
               </p>
             </div>
@@ -161,7 +161,7 @@ export function DiffCard({
   return (
     <Card
       aside={
-        <span className="shrink-0 whitespace-nowrap text-xs text-muted">
+        <span className="shrink-0 whitespace-nowrap type-caption text-muted">
           {t("ops.words.diffCount", { count: format.number(changedCount) })}
         </span>
       }
@@ -169,18 +169,22 @@ export function DiffCard({
       title={t("ops.words.diffTitle")}
     >
       {changed.length === 0 ? (
-        <p className="text-sm text-muted">{t("ops.words.diffNone")}</p>
+        <p className="type-small text-muted">{t("ops.words.diffNone")}</p>
       ) : (
         <div className="space-y-3">
           {changed.map((l) => (
-            <div key={l} className="space-y-1 text-sm">
-              <p className="text-xs font-semibold text-muted">{t(`ops.words.lang.${l}`)}</p>
+            <div key={l} className="space-y-1 type-small">
+              <p className="type-caption font-semibold text-muted">{t(`ops.words.lang.${l}`)}</p>
               <p className="grid grid-cols-[3.5rem_1fr] gap-2">
-                <span className="font-mono text-xs text-muted">{t("ops.words.state.live")}</span>
+                <span className="font-mono! type-caption text-muted">
+                  {t("ops.words.state.live")}
+                </span>
                 <Marked locale={l} parts={diffWords(row.live[l], text[l], "live")} />
               </p>
               <p className="grid grid-cols-[3.5rem_1fr] gap-2">
-                <span className="font-mono text-xs text-muted">{t("ops.words.state.draft")}</span>
+                <span className="font-mono! type-caption text-muted">
+                  {t("ops.words.state.draft")}
+                </span>
                 <Marked locale={l} parts={diffWords(row.live[l], text[l], "draft")} />
               </p>
             </div>
@@ -215,7 +219,7 @@ export function SendCard({
   return (
     <Card icon={<Shield className="size-4" />} title={t("ops.words.sendTitle")}>
       <div className="space-y-3">
-        <p className="text-sm text-muted">{t("ops.words.sendRule")}</p>
+        <p className="type-small text-muted">{t("ops.words.sendRule")}</p>
         <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
           <Picker
             description={approvers.length === 0 ? t("ops.words.noApprovers") : undefined}
@@ -244,10 +248,10 @@ function DraftHeader({ draft, chip }: { draft: WordsDraft; chip: ReactNode }) {
   return (
     <>
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold">
+        <h2 className="type-small font-semibold">
           {t("ops.words.draftTitle", { version: draft.version })}
         </h2>
-        <p className="text-xs text-muted">
+        <p className="type-caption text-muted">
           {t("ops.words.changesCount", { count: format.number(draft.changes) })}
         </p>
       </div>
@@ -286,7 +290,7 @@ export function WaitingCard({
       label={t("ops.words.waitingFor", { name: who })}
     >
       <div className="space-y-3">
-        <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 text-sm">
+        <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 type-small">
           <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
           <div className="space-y-1">
             <p className="font-semibold">
@@ -300,7 +304,7 @@ export function WaitingCard({
             <p className="text-muted">{t("ops.words.cannotApproveOwn")}</p>
           </div>
         </div>
-        <p className="text-sm text-muted">{t("ops.words.draftLocked")}</p>
+        <p className="type-small text-muted">{t("ops.words.draftLocked")}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Button isPending={isPending} size="sm" variant="outline" onPress={onWithdraw}>
             {t("ops.words.withdraw")}
@@ -335,7 +339,7 @@ export function RejectedCard({ draft, onEdit }: { draft: WordsDraft; onEdit: () 
     >
       <div className="space-y-3">
         <div
-          className="flex items-start gap-3 rounded-control bg-danger-soft p-3 text-sm"
+          className="flex items-start gap-3 rounded-control bg-danger-soft p-3 type-small"
           role="status"
         >
           <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />

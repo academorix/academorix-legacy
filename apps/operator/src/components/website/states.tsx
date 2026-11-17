@@ -96,14 +96,14 @@ export function NoWebsiteAccess({ title }: { title: string }) {
               <span className="sr-only">{t("ops.website.askOpensMail")}</span>
             </a>
           ) : first ? (
-            <p className="text-sm font-semibold">
+            <p className="type-small font-semibold">
               {t("ops.website.askFor", { names: first.name })}
             </p>
           ) : null}
           <ArrowLink to="/health">{t("ops.website.backToHealth")}</ArrowLink>
         </div>
         {others.length > 0 ? (
-          <p className="mt-3 text-xs text-muted">
+          <p className="mt-3 type-caption text-muted">
             {t("ops.website.askOthers", { names: format.list(others, "disjunction") })}
           </p>
         ) : null}

@@ -78,12 +78,15 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
       title={t("ops.detail.offer.title")}
     >
       {notice ? (
-        <p className="rounded border border-separator bg-surface px-3 py-2 text-sm" role="status">
+        <p
+          className="rounded border border-separator bg-surface px-3 py-2 type-small"
+          role="status"
+        >
           {t(notice, { name: detail.tenant.name })}
         </p>
       ) : null}
       {status.kind === "none" ? (
-        <p className="text-sm text-muted">{t("ops.detail.offer.none")}</p>
+        <p className="type-small text-muted">{t("ops.detail.offer.none")}</p>
       ) : (
         <Facts
           items={[
@@ -123,11 +126,13 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
         />
       )}
       {status.kind === "notApplicable" ? (
-        <p className="text-sm text-warning">
+        <p className="type-small text-warning">
           {t(status.reasonKey, { months: status.months ?? "" })}
         </p>
       ) : null}
-      {changeable ? null : <p className="text-xs text-muted">{t("ops.detail.offer.subscribed")}</p>}
+      {changeable ? null : (
+        <p className="type-caption text-muted">{t("ops.detail.offer.subscribed")}</p>
+      )}
       <OfferDialog
         detail={detail}
         isOpen={open}
@@ -216,7 +221,7 @@ function OfferDialog({
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">{t("ops.detail.offer.dialog.body")}</p>
+            <p className="type-small text-muted">{t("ops.detail.offer.dialog.body")}</p>
             <Choice
               label={t("ops.detail.offer.dialog.choice")}
               options={offerChoices(FOUNDING_OFFER_KEYS, current).map((id) => ({
@@ -227,12 +232,12 @@ function OfferDialog({
               onChange={setChoice}
             />
             {tried && problem === "choice" ? (
-              <p className="text-sm text-danger" role="alert">
+              <p className="type-small text-danger" role="alert">
                 {t("ops.detail.offer.dialog.choiceMissing")}
               </p>
             ) : null}
             {tried && problem === "unchanged" ? (
-              <p className="text-sm text-danger" role="alert">
+              <p className="type-small text-danger" role="alert">
                 {t("ops.detail.offer.dialog.unchanged")}
               </p>
             ) : null}

@@ -176,7 +176,7 @@ function EditorForm({
           value={lang}
           onChange={(next) => setLang(next as WordLocale)}
         />
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <p className="flex flex-wrap items-center gap-2 type-caption text-muted">
           <span>
             <LanguageName locale={lang} />
           </span>
@@ -216,7 +216,7 @@ function EditorForm({
         {form.sections.map((s, index) => (
           <li key={s.id} className="space-y-3 rounded-surface border border-separator p-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">
+              <h3 className="type-small font-semibold">
                 {t("ops.policies.sectionNo", { n: index + 1 })}
               </h3>
               <div className="flex items-center gap-1">
@@ -275,7 +275,7 @@ function EditorForm({
                 <FieldError>{t("ops.policies.problem.section_id_invalid")}</FieldError>
               </TextField>
             ) : (
-              <p className="text-xs text-muted">
+              <p className="type-caption text-muted">
                 {t("ops.policies.sectionIdFixed")} <code dir="ltr">{s.id}</code>
               </p>
             )}
@@ -302,7 +302,7 @@ function EditorForm({
         {t("ops.policies.addSection")}
       </Button>
       {!canAddSection(form, SECTIONS_MAX) ? (
-        <p className="text-xs text-muted">
+        <p className="type-caption text-muted">
           {t("ops.policies.sectionsLimit", { max: SECTIONS_MAX })}
         </p>
       ) : null}
@@ -313,20 +313,22 @@ function EditorForm({
         <Description>{t("ops.policies.noteHint", { max: noteMax })}</Description>
       </TextField>
 
-      <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 text-sm text-muted">
+      <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 type-small text-muted">
         <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
         <p>{t("ops.policies.publishRule")}</p>
       </div>
       {tried && blocking.length > 0 ? (
         <div
-          className="flex items-center gap-3 rounded-control bg-danger-soft p-3 text-sm text-danger"
+          className="flex items-center gap-3 rounded-control bg-danger-soft p-3 type-small text-danger"
           role="alert"
         >
           <CircleExclamation aria-hidden className="size-4 shrink-0" />
           <span>{t("ops.policies.fixFirst", { count: blocking.length })}</span>
         </div>
       ) : null}
-      {unchanged ? <p className="text-xs text-muted">{t("ops.policies.nothingChanged")}</p> : null}
+      {unchanged ? (
+        <p className="type-caption text-muted">{t("ops.policies.nothingChanged")}</p>
+      ) : null}
       <PublishFailure error={failure} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" onPress={onClose}>
@@ -357,12 +359,12 @@ function SectionLanguage({
   const english = locale !== SOURCE_LOCALE;
   return (
     <div className="space-y-2 rounded-control bg-surface-secondary p-3">
-      <p className="text-xs font-semibold text-muted">
+      <p className="type-caption font-semibold text-muted">
         <LanguageName locale={locale} />
       </p>
       {english ? (
         <div
-          className="space-y-0.5 rounded-control border border-separator bg-surface p-2 text-xs"
+          className="space-y-0.5 rounded-control border border-separator bg-surface p-2 type-caption"
           dir="ltr"
         >
           <p className="font-semibold text-muted">{t("ops.policies.sourceHeading")}</p>
@@ -407,7 +409,7 @@ function PublishFailure({ error }: { error: unknown }) {
   if (!/^[a-z_]+$/.test(problem) || problem === "text_missing")
     return <ActionError error={error} />;
   return (
-    <p className="text-sm text-danger" role="alert">
+    <p className="type-small text-danger" role="alert">
       {t.dynamic(`ops.policies.problem.${problem}`, problem, {
         max:
           problem === "title_long"

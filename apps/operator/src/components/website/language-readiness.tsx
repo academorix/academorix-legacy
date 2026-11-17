@@ -37,7 +37,7 @@ export function LanguageChips({
   return (
     <div className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center gap-x-2">
-        <p className="text-xs font-semibold">
+        <p className="type-caption font-semibold">
           {t("ops.templates.readyCount", {
             ready: format.number(done.length),
             total: format.number(WORD_LOCALES.length),
@@ -45,7 +45,7 @@ export function LanguageChips({
         </p>
         {open.length > 0 ? (
           <Popover>
-            <Button className="h-6 min-h-0 px-1.5 text-xs" size="sm" variant="ghost">
+            <Button className="h-6 min-h-0 px-1.5 type-caption" size="sm" variant="ghost">
               {t("ops.templates.whatIsMissing")}
             </Button>
             <Popover.Content className="w-96 max-w-[calc(100vw-2rem)] p-0" placement="bottom start">
@@ -53,7 +53,7 @@ export function LanguageChips({
                 aria-label={t("ops.templates.whatIsMissing")}
                 className="max-h-96 overflow-y-auto p-3 outline-none"
               >
-                <Popover.Heading className="mb-2 text-sm font-semibold">
+                <Popover.Heading className="mb-2 type-small font-semibold">
                   {t("ops.templates.whatIsMissing")}
                 </Popover.Heading>
                 <ul className="flex flex-col gap-1">
@@ -63,7 +63,7 @@ export function LanguageChips({
                     return (
                       <li
                         key={l}
-                        className="rounded-control bg-surface-secondary px-2.5 py-2 text-xs"
+                        className="rounded-control bg-surface-secondary px-2.5 py-2 type-caption"
                       >
                         <p className="font-semibold">
                           {name(l)}{" "}

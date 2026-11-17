@@ -87,7 +87,7 @@ export function WordsEditor({
     <>
       <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold" dir="auto">
+          <h2 className="type-small font-semibold" dir="auto">
             {text.en || row.key}
           </h2>
           {isChanged(current) ? (
@@ -107,7 +107,7 @@ export function WordsEditor({
             </Chip>
           ) : null}
         </div>
-        <code className="block font-mono text-xs text-muted" dir="ltr">
+        <code className="block font-mono! type-caption text-muted" dir="ltr">
           {row.key}
         </code>
       </div>
@@ -142,9 +142,9 @@ export function WordsEditor({
   const sameLimits = columns.every((l) => limits[l] === limits.en);
   return (
     <Card bodyClassName="space-y-3 p-4" header={header} label={t("ops.words.editorLabel")}>
-      <div className="space-y-3 text-[13px]">
+      <div className="space-y-3 type-small">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted">{t("ops.words.usedIn")}</span>
+          <span className="type-caption text-muted">{t("ops.words.usedIn")}</span>
           {row.usedIn.map((u) => (
             <Tag key={u}>{t.dynamic(`ops.words.place.${u}`, u)}</Tag>
           ))}
@@ -190,19 +190,19 @@ export function WordsEditor({
       {problem?.problem === "too_long" && row.group === "button" ? (
         <div className="flex flex-wrap items-center gap-3 rounded-control bg-surface-secondary p-3">
           <span
-            className="rounded-control bg-surface-tertiary px-3 py-1.5 text-sm font-semibold"
+            className="rounded-control bg-surface-tertiary px-3 py-1.5 type-small font-semibold"
             dir={dirOfLocale(problem.locale)}
             lang={problem.locale}
           >
             {cutOff(text[problem.locale], problem.limit ?? limits[problem.locale])}
           </span>
-          <span className="text-xs text-muted">{t("ops.words.cutOff")}</span>
+          <span className="type-caption text-muted">{t("ops.words.cutOff")}</span>
         </div>
       ) : null}
 
       {problem ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-danger-soft p-3 text-sm text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-danger-soft p-3 type-small text-danger"
           role="alert"
         >
           <span className="flex items-center gap-3">
@@ -222,7 +222,7 @@ export function WordsEditor({
           ) : null}
         </div>
       ) : (
-        <div className="flex items-start gap-2 text-xs text-muted">
+        <div className="flex items-start gap-2 type-caption text-muted">
           <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <p>
             {sameLimits
@@ -241,7 +241,7 @@ export function WordsEditor({
 
       {missing.length > 0 && !problem ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-warning-soft p-3 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-warning-soft p-3 type-small"
           role="status"
         >
           <span className="flex items-center gap-3">
@@ -311,7 +311,7 @@ function LocaleField({
       onChange={onChange}
     >
       <div className="flex items-center justify-between gap-2">
-        <Label className="inline-flex min-w-0 items-center gap-x-1.5 text-[13px] font-semibold">
+        <Label className="inline-flex min-w-0 items-center gap-x-1.5 type-small font-semibold">
           {name(locale)}
           {changed ? (
             <Pencil
@@ -323,7 +323,7 @@ function LocaleField({
         </Label>
         <span
           aria-live="polite"
-          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs tabular-nums ${over ? "font-semibold text-danger" : "text-muted"}`}
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap type-caption tabular-nums ${over ? "font-semibold text-danger" : "text-muted"}`}
           dir="ltr"
           id={`${id}-count`}
         >
@@ -333,7 +333,7 @@ function LocaleField({
       </div>
       <div className="flex min-h-[22px] flex-wrap items-center gap-1">
         {own !== name(locale) ? (
-          <bdi className="me-0.5 text-xs text-muted" dir={dir} lang={info.htmlLang}>
+          <bdi className="me-0.5 type-caption text-muted" dir={dir} lang={info.htmlLang}>
             {own}
           </bdi>
         ) : null}
@@ -387,12 +387,12 @@ function LocaleField({
         </FieldError>
       ) : null}
       {isUnread(value, beta) ? (
-        <p className="flex items-center gap-1.5 text-xs font-medium text-warning-soft-foreground">
+        <p className="flex items-center gap-1.5 type-caption font-medium text-warning-soft-foreground">
           <TriangleExclamation aria-hidden className="size-3 shrink-0" />
           {t("ops.words.unread")}
         </p>
       ) : null}
-      <p className="text-xs text-muted">
+      <p className="type-caption text-muted">
         {t("ops.words.liveLabel")}{" "}
         <bdi dir={dir} lang={info.htmlLang}>
           {live.trim() === "" ? t("ops.words.notWrittenLive") : live}

@@ -18,7 +18,7 @@ import { isChanged, type WordRow } from "@/lib/words-view";
  * (the whole row on the second surface with a 3 px lime mark at its start edge, mirrored in Arabic).
  */
 export const LIST_CLASS =
-  "rounded-surface border border-separator bg-surface p-0 [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2 [&_th]:after:content-none [&_td]:rounded-none  [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted rtl:[&_th]:tracking-normal " +
+  "rounded-surface border border-separator bg-surface p-0 [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2 [&_th]:after:content-none [&_td]:rounded-none  [&_th]:type-caption [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted rtl:[&_th]:tracking-normal " +
   "[&_tr[aria-selected=true]_td]:bg-surface-secondary [&_tr[aria-selected=true]_td:first-child]:relative " +
   "[&_tr[aria-selected=true]_td:first-child]:before:absolute [&_tr[aria-selected=true]_td:first-child]:before:inset-y-0 " +
   "[&_tr[aria-selected=true]_td:first-child]:before:start-0 [&_tr[aria-selected=true]_td:first-child]:before:w-[3px] " +
@@ -55,9 +55,9 @@ export function WordsList({
         const missing = r.missing;
         return (
           <div className="min-w-0" dir="ltr">
-            <p className="truncate text-[13px] font-semibold">{r.text.en || r.key}</p>
+            <p className="truncate type-small font-semibold">{r.text.en || r.key}</p>
             <div className="flex flex-wrap items-center gap-1.5">
-              <code className="truncate font-mono text-xs text-muted">{r.key}</code>
+              <code className="truncate font-mono! type-caption text-muted">{r.key}</code>
               {isChanged(r) ? (
                 <Tag tone="accent">
                   <Pencil aria-hidden />
@@ -115,7 +115,7 @@ export function WordsList({
       data={[...rows]}
       footer={
         <>
-          <p className="text-xs text-muted" role="status">
+          <p className="type-caption text-muted" role="status">
             {t("ops.words.range", {
               from: format.number(from),
               to: format.number(to),

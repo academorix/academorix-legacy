@@ -92,10 +92,10 @@ export function SportStage({
   const timers = useRef<number[]>([]);
   const box = useRef<HTMLDivElement>(null);
 
-  const clear = () => {
+  const clear = useCallback(() => {
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
-  };
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -117,7 +117,7 @@ export function SportStage({
       io.disconnect();
       clear();
     };
-  }, []);
+  }, [clear]);
 
   /** Scroll the shelf so card `i` is in view: it moves only once the card passes the third place. */
   const follow = useCallback((i: number) => {
@@ -137,7 +137,7 @@ export function SportStage({
     setOn(false);
     setBusy(false);
     setWipe(null);
-  }, []);
+  }, [clear]);
 
   const waiting = held || !seen || hidden;
 
@@ -199,7 +199,7 @@ export function SportStage({
         setOn((v) => !v);
       },
     }),
-    [on, held, reduced],
+    [on, held, reduced, clear],
   );
 
   /** A visitor moving the shelf themself (drag, wheel, arrows, keys) ends the loop. */

@@ -18,8 +18,8 @@
   "unknown": 0,
   "byClass": {
    "public": 57,
-   "internal": 3350,
-   "personal": 326,
+   "internal": 3348,
+   "personal": 328,
    "special": 81,
    "secret": 26
   }
@@ -3045,7 +3045,7 @@
     "VideoPlayerMetricRow": {
      "table": "video_player_metrics",
      "fields": {
-      "athleteId": "internal",
+      "athleteId": "personal",
       "confidence": "personal",
       "id": "internal",
       "jobId": "internal",
@@ -3076,7 +3076,7 @@
     "VideoTrackIdentityRow": {
      "table": "video_track_identities",
      "fields": {
-      "athleteId": "internal",
+      "athleteId": "personal",
       "avgXM": "personal",
       "avgYM": "personal",
       "confirmedAt": "internal",

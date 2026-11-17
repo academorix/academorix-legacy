@@ -236,18 +236,16 @@ export type IncidentPlace =
   | "car_park"
   | "other";
 
-interface ReportIncidentCommon extends Idempotent {
+export interface ReportIncidentInput extends Idempotent {
   inspectionId: string;
-  at: IsoDateTime;
-}
-
-/** Every kind but a worry about a child's safety: structured, with a note that never names a person. */
-export interface ReportOrdinaryIncidentInput extends ReportIncidentCommon {
-  kind: Exclude<IncidentKind, "child_safety_worry">;
-  /** What was done at once (at least one). */
-  actionTaken: readonly IncidentAction[];
-  /** Who was involved, by role (at least one). */
-  involved: readonly InvolvedRole[];
+  kind: IncidentKind;
+  /**
+   * What was done at once (at least one). Not for `child_safety_worry`: that kind asks only whether the report the law
+   * asks for was made, and `actionTaken`, `involved`, `ageBand`, `groupKey`, `where` and `note` are left out.
+   */
+  actionTaken?: readonly IncidentAction[];
+  /** Who was involved, by role (at least one). Not for `child_safety_worry`. */
+  involved?: readonly InvolvedRole[];
   /** Only with an `athlete`. */
   ageBand?: AgeBand;
   /**
@@ -255,31 +253,14 @@ export interface ReportOrdinaryIncidentInput extends ReportIncidentCommon {
    * no field here can carry a child's name; anything else is `invalid_argument`.
    */
   groupKey?: string;
-  /** Where it happened. */
-  where: IncidentPlace;
-  /** Up to 300 characters, never a person. */
+  at: IsoDateTime;
+  /** Where it happened. Not for `child_safety_worry`. */
+  where?: IncidentPlace;
+  /** Up to 300 characters, never a person; **not accepted** for `child_safety_worry`. */
   note?: string;
-  statutoryReportMade?: never;
-}
-
-/**
- * A worry about a child's safety asks only whether the report the law asks for was made: the fact and the time are
- * kept, nothing else. The type has no other field, so a note, a place or any detail does not compile; the server
- * refuses them too (`detail_not_accepted`, `text_not_accepted`).
- */
-export interface ReportChildSafetyWorryInput extends ReportIncidentCommon {
-  kind: "child_safety_worry";
-  /** The report the law asks for was made (the fact only). */
+  /** `child_safety_worry`: the report the law asks for was made (the fact only). */
   statutoryReportMade?: boolean;
-  actionTaken?: readonly never[];
-  involved?: readonly never[];
-  ageBand?: never;
-  groupKey?: never;
-  where?: never;
-  note?: never;
 }
-
-export type ReportIncidentInput = ReportOrdinaryIncidentInput | ReportChildSafetyWorryInput;
 
 export interface ImmediateMeasure {
   state: "waiting_duty_officer" | "in_force" | "confirmed" | "lifted";

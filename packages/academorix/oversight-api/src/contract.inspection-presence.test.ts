@@ -1061,12 +1061,7 @@ describe.each(AUTHORITIES)("visit mode, time and incidents (%s)", (authorityId) 
     expect(worry.statutoryReport).toMatchObject({ recorded: true });
     expect(worry.statutoryReport?.by?.id).toBeTruthy();
     const text = await failure(() =>
-      // The type forbids a note on a worry; the server refuses it too (so the shape is forced here).
-      t.api.reportIncident({
-        ...bare,
-        note: "Something happened.",
-        idempotencyKey: key(),
-      } as never),
+      t.api.reportIncident({ ...bare, note: "Something happened.", idempotencyKey: key() }),
     );
     expect(text.reason).toBe("text_not_accepted");
     // Every detail field is refused for a worry, one by one (an empty list is the same as none).
@@ -1125,7 +1120,7 @@ describe.each(AUTHORITIES)("visit mode, time and incidents (%s)", (authorityId) 
         kind: "injury",
         statutoryReportMade: true,
         idempotencyKey: key(),
-      } as never),
+      }),
     );
     expect(statutory.code).toBe("invalid_argument");
     const closed = JSON.stringify([injury, worry]);

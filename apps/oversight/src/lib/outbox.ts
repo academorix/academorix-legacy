@@ -1,8 +1,13 @@
 import type {
+  AgeBand,
   ChecklistAnswer,
   DevicePlace,
   FindingSeverity,
+  IncidentAction,
+  IncidentKind,
+  IncidentPlace,
   IntegrityLine,
+  InvolvedRole,
   ItemAnswer,
   LocalizedText,
   PauseReason,
@@ -106,14 +111,36 @@ export interface StampPayload {
 }
 
 /** What an incident says, as `reportIncident` takes it: the visit and the key are the item's own. */
-/** `Omit` for each arm of a union: a plain `Omit` of a union keeps only what every arm shares. */
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-
-/** An incident as the sheet writes it: the two arms of `ReportIncidentInput` without the visit and the key. */
-export type IncidentFields = DistributiveOmit<
-  ReportIncidentInput,
-  "inspectionId" | "idempotencyKey"
->;
+/**
+ * An incident as the sheet writes it, in two arms: a worry about a child's safety is the kind, the time and whether the
+ * report was made, and a note, a place or any other detail does not compile; every other kind is structured. The
+ * contract's `ReportIncidentInput` stays one flat type (a union input has no field list in the generated spec, and
+ * this call has a path parameter), so the guard is here, where the app builds the report; the server refuses the
+ * detail too (`detail_not_accepted`).
+ */
+export type IncidentFields =
+  | {
+      kind: Exclude<IncidentKind, "child_safety_worry">;
+      at: ReportIncidentInput["at"];
+      actionTaken: readonly IncidentAction[];
+      involved: readonly InvolvedRole[];
+      ageBand?: AgeBand;
+      groupKey?: string;
+      where: IncidentPlace;
+      note?: string;
+      statutoryReportMade?: never;
+    }
+  | {
+      kind: "child_safety_worry";
+      at: ReportIncidentInput["at"];
+      statutoryReportMade?: boolean;
+      actionTaken?: never;
+      involved?: never;
+      ageBand?: never;
+      groupKey?: never;
+      where?: never;
+      note?: never;
+    };
 
 /** The events the app writes by itself (never a place, never a person). */
 export type AppEventKind = Extract<VisitEventKind, "app_left" | "app_returned">;

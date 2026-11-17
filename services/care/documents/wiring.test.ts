@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { DocRow } from "./entities";
 import { getOrm } from "./orm";
-import { onDocumentChanged } from "./api";
+import { onDocumentChanged } from "./records";
 
 describe("documents ← people.document-changed", () => {
   it("creates a DocRow on pending; updates expiry and resets reminders; clears rejection on non-rejected state; deleted removes the row", async () => {

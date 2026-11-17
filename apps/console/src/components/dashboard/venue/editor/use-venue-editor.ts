@@ -17,6 +17,7 @@ import { useT } from "@/lib/i18n";
 
 import { mirrorClear, mirrorKeyOf, mirrorRead, mirrorWrite, offersMirror } from "./draft-mirror";
 import { useVenueLocalDataHygiene } from "./local-data";
+import { createFlusher } from "./save-flush";
 
 /*
  * The editor's draft: the model being drawn with its undo history, the autosave (1.5 s after a change, one
@@ -99,7 +100,6 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [published, setPublished] = useState<number | null>(null);
   const last = useRef<{ key: string; at: number } | null>(null);
-  const inFlight = useRef<Promise<boolean> | null>(null);
   const [conflict, setConflict] = useState<DraftConflict | null>(null);
   const conflictRef = useRef<DraftConflict | null>(null);
   const failedRef = useRef<VenueModel | null>(null);
@@ -213,21 +213,17 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
     [save, venueId, openConflict, mirrorKey, setFailedBoth],
   );
 
-  const flush = useCallback(async (): Promise<boolean> => {
-    for (let i = 0; i < 4; i++) {
-      // a loop, not an if: every caller that waited on one save re-checks, so two never start a save on the same version
-      while (inFlight.current) await inFlight.current;
-      if (conflictRef.current) return false;
-      const h = historyRef.current;
-      if (!h || h.present === savedRef.current) return true;
-      const run = saveOnce(h.present);
-      inFlight.current = run;
-      const ok = await run;
-      if (inFlight.current === run) inFlight.current = null;
-      if (!ok) return false;
-    }
-    return historyRef.current?.present === savedRef.current;
-  }, [saveOnce]);
+  // the flush is the pure helper in save-flush.ts, reading the latest refs and the latest saveOnce
+  const saveOnceRef = useRef(saveOnce);
+  saveOnceRef.current = saveOnce;
+  const flushRef = useRef<(() => Promise<boolean>) | null>(null);
+  flushRef.current ??= createFlusher<VenueModel>({
+    conflict: () => conflictRef.current !== null,
+    present: () => historyRef.current?.present ?? null,
+    saved: () => savedRef.current,
+    save: (m) => saveOnceRef.current(m),
+  });
+  const flush = useCallback((): Promise<boolean> => flushRef.current!(), []);
 
   const present = history?.present ?? null;
   const dirty = present !== null && present !== saved;

@@ -108,6 +108,7 @@ export const TOP_KEYS = [
   "generated",
   "endpoints",
   "handWritten",
+  "gate",
 ];
 export const QUERY_KEYS = [
   "kind",
@@ -130,11 +131,25 @@ export const ACTION_KEYS = [
   "idempotency",
   "audit",
   "prepare",
+  "finish",
   "request",
   "response",
   "typeImports",
   "handler",
 ];
+
+/** The keys of an endpoint's `prepare`: the function, and when it runs (absent = after the permission). */
+export const PREPARE_KEYS = ["file", "export", "phase"];
+export const PREPARE_PHASES = ["beforePermission"];
+
+/** The only value of `permission.scope` besides `null` and `{ from }`: held on ANY granted path. */
+export const SCOPE_ANY_GRANTED = "anyGranted";
+
+/** The only `database.access` value: no tenant is set, the tables carry no RLS (`withGlobal`). */
+export const DATABASE_ACCESS = ["global"];
+
+/** The keys of a generated subscription's `retryPolicy`. */
+export const RETRY_POLICY_KEYS = ["maxRetries"];
 
 /** Relative path from a service folder to `services/<rest>` (`academy/structure` -> `../../`). */
 export function servicesPrefix(serviceId) {

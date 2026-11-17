@@ -8,6 +8,7 @@ import { finding } from "../findings.mjs";
 import {
   ACTION_KEYS,
   AUDIT_KEYS,
+  DATABASE_ACCESS,
   FORBIDDEN_REQUEST_FIELDS,
   GENERATOR_VERSION,
   GLOBAL_TYPES,
@@ -18,8 +19,12 @@ import {
   MIDDLEWARES,
   OP_PLACEHOLDER,
   PERMISSION_KEYS,
+  PREPARE_KEYS,
+  PREPARE_PHASES,
   QUERY_KEYS,
   RECORDERS,
+  RETRY_POLICY_KEYS,
+  SCOPE_ANY_GRANTED,
   TOP_KEYS,
   WRAPPER_LOCALS,
   WRITE_METHODS,
@@ -302,6 +307,34 @@ export function readTypeText(ts, text) {
   return { ok, names, fields };
 }
 
+/**
+ * True when a request text, written as a type literal (or an intersection of type literals, or
+ * those in parentheses), declares `idempotencyKey: Header<"Idempotency-Key">` at its TOP level, as
+ * every `idempotencyKey` member it has (a nested object's key does not count). Optional or not:
+ * the typed client and the catalogue name the optionality, so it is kept as written.
+ */
+export function inlineKeyOk(ts, text) {
+  const sf = ts.createSourceFile("t.ts", `type T = ${text};`, ts.ScriptTarget.Latest, true);
+  const walk = (n) => {
+    if (ts.isParenthesizedTypeNode(n)) return walk(n.type);
+    if (ts.isTypeLiteralNode(n)) return [...n.members];
+    if (ts.isIntersectionTypeNode(n)) return n.types.flatMap(walk);
+    return [];
+  };
+  const root = sf.statements[0]?.type;
+  const keys = (root ? walk(root) : []).filter(
+    (m) =>
+      ts.isPropertySignature(m) &&
+      m.name &&
+      (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name)) &&
+      m.name.text === "idempotencyKey",
+  );
+  return (
+    keys.length > 0 &&
+    keys.every((m) => m.type?.getText(sf).replace(/\s+/g, "") === 'Header<"Idempotency-Key">')
+  );
+}
+
 // ---- the checks that read the declaration alone (G1 to G6, G8, G10, G12) --------------------
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -367,9 +400,17 @@ export function validateDeclaration(d, ctx) {
     if (!isObj(db)) no("shape", "database", "database must be an object");
     else {
       for (const k of Object.keys(db))
-        if (!["name", "migrations", "entities"].includes(k))
+        if (!["name", "migrations", "entities", "access"].includes(k))
           no("G12", `database.${k}`, `database.${k} cannot be declared`);
       if (!isStr(db.name)) no("shape", "database.name", "database.name must be a string literal");
+      // `access: "global"`: the service sets no tenant and its tables carry no RLS, so every
+      // generated wrapper opens `withGlobal(orm, ...)`. Absent: `withTenant(orm, a, ...)`.
+      if (db.access !== undefined && !DATABASE_ACCESS.includes(db.access))
+        no(
+          "shape",
+          "database.access",
+          `database.access is "global" or absent (found ${JSON.stringify(db.access)})`,
+        );
       if (db.migrations !== "./migrations")
         no(
           "G12",
@@ -427,6 +468,26 @@ export function validateDeclaration(d, ctx) {
       no("shape", "erasure.summary", "erasure.summary must be the block comment text");
   }
 
+  // gate (A): a named function the wrapper calls first, before the session is read
+  if (d.gate !== undefined) {
+    checkRef("gate", d.gate, ["file", "export"], ["file", "export"]);
+    const helper = isObj(d.gate) ? d.gate.export : null;
+    if (isStr(helper) && /^(require|assert)[A-Z]/.test(helper))
+      no(
+        "shape",
+        "gate.export",
+        `the gate ${helper} must not be named require... or assert... (the catalogue reads those names as guards)`,
+      );
+    if (isStr(helper) && WRAPPER_LOCALS.has(helper))
+      no(
+        "shape",
+        "gate.export",
+        `the gate cannot be called ${helper} (a name the generated wrapper uses)`,
+      );
+    if (!Array.isArray(d.endpoints) || d.endpoints.length === 0)
+      no("shape", "gate", "gate is called by the generated endpoints, and there are none");
+  }
+
   // resources and generated resources
   if (d.resources !== undefined) {
     if (!isObj(d.resources) || Object.keys(d.resources).some((k) => k !== "topics"))
@@ -470,11 +531,34 @@ export function validateDeclaration(d, ctx) {
         const p = `generated.subscriptions.${i}`;
         if (!isObj(s)) return no("shape", p, "expected an object");
         for (const k of Object.keys(s))
-          if (!["name", "export", "topic", "handler", "ackDeadline", "maxConcurrency"].includes(k))
+          if (
+            ![
+              "name",
+              "export",
+              "topic",
+              "handler",
+              "ackDeadline",
+              "maxConcurrency",
+              "retryPolicy",
+            ].includes(k)
+          )
             no("shape", `${p}.${k}`, `unknown key "${k}"`);
         if (!isStr(s.name) || !isStr(s.export)) no("shape", p, "name and export are required");
         checkRef(`${p}.topic`, s.topic, ["export", "file"], ["export", "file"]);
         checkRef(`${p}.handler`, s.handler, ["export", "file"], ["export", "file"]);
+        // `retryPolicy: { maxRetries }`: written as `new Subscription(..., { retryPolicy })`; the
+        // surface reads it, so a subscription that sets it today must declare it.
+        if (s.retryPolicy !== undefined) {
+          const rp = s.retryPolicy;
+          if (!isObj(rp) || Object.keys(rp).some((k) => !RETRY_POLICY_KEYS.includes(k)))
+            no("shape", `${p}.retryPolicy`, "retryPolicy is { maxRetries: <whole number> }");
+          else if (!Number.isInteger(rp.maxRetries) || rp.maxRetries < 0)
+            no(
+              "shape",
+              `${p}.retryPolicy.maxRetries`,
+              "retryPolicy.maxRetries must be a whole number, 0 or more",
+            );
+        }
       });
       (g.crons ?? []).forEach((c, i) => {
         const p = `generated.crons.${i}`;
@@ -508,6 +592,7 @@ export function validateDeclaration(d, ctx) {
   const names = new Map();
   const routes = new Map();
   let hasAction = false;
+  let hasAudited = false;
   (Array.isArray(d.endpoints) ? d.endpoints : []).forEach((e, i) => {
     const p = `endpoints.${i}`;
     if (!isObj(e)) return no("shape", p, "an endpoint is an object");
@@ -516,7 +601,13 @@ export function validateDeclaration(d, ctx) {
     const allowed = e.kind === "action" ? ACTION_KEYS : QUERY_KEYS;
     for (const k of Object.keys(e))
       if (!allowed.includes(k))
-        no("shape", `${p}.${k}`, `${e.kind} "${e.name}": unknown key "${k}"`);
+        no(
+          "shape",
+          `${p}.${k}`,
+          k === "finish"
+            ? `${e.kind} "${e.name}": finish is for a write (it runs inside the replay of an action)`
+            : `${e.kind} "${e.name}": unknown key "${k}"`,
+        );
     const label = `${e.kind} ${e.name ?? `#${i}`}`;
     if (!isStr(e.name) || !IDENT.test(e.name))
       no("shape", `${p}.name`, `${label}: name must be an identifier`);
@@ -574,7 +665,12 @@ export function validateDeclaration(d, ctx) {
         if (!PERMISSION_KEYS.includes(k))
           no("shape", `${p}.permission.${k}`, `${label}: unknown key "${k}" in permission`);
       const sc = perm.scope;
-      if (sc !== null) {
+      // `"anyGranted"`: the permission is held on ANY granted path, answered with the service's
+      // own stable code `<service>_missing_permission_<key>` (the wrapper derives both).
+      if (sc === SCOPE_ANY_GRANTED) {
+        if (!keyOk)
+          no("shape", `${p}.permission`, `${label}: scope "anyGranted" needs a permission key`);
+      } else if (sc !== null) {
         // The scope hook: a named function `(a) => scopePath` of the service, called before the
         // permission check. `null` (granted anywhere in the tree) stays the default; a service that
         // checks at the academy root says so here, because `null` would admit a branch-level holder.
@@ -582,7 +678,7 @@ export function validateDeclaration(d, ctx) {
           no(
             "shape",
             `${p}.permission.scope`,
-            `${label}: permission.scope is null or { from: { file, export } }`,
+            `${label}: permission.scope is null, "${SCOPE_ANY_GRANTED}" or { from: { file, export } }`,
           );
         else {
           checkRef(`${p}.permission.scope.from`, sc.from, ["file", "export"], ["file", "export"]);
@@ -625,12 +721,22 @@ export function validateDeclaration(d, ctx) {
             `${label}: idempotency.op may hold plain text and the placeholders {a.userID}, {a.tenantID} and {req.<field>} only (no other brace, $, backtick or backslash)`,
           );
       }
-      if (!isObj(e.audit) || !isStr(e.audit.action))
-        no("G1", `${p}.audit`, `${label}: a write must have an audit action (audit.action)`);
-      else
+      // `audit: null` is a write that records no audit line today: it is written out, never
+      // defaulted (a missing `audit` is still refused), and its handler answers the response itself.
+      if (e.audit === null) {
+        // nothing is recorded, none is invented
+      } else if (!isObj(e.audit) || !isStr(e.audit.action))
+        no(
+          "G1",
+          `${p}.audit`,
+          `${label}: a write must have an audit action (audit.action), or audit: null when it records none today`,
+        );
+      else {
+        hasAudited = true;
         for (const k of Object.keys(e.audit))
           if (!AUDIT_KEYS.includes(k))
             no("shape", `${p}.audit.${k}`, `${label}: unknown key "${k}" in audit`);
+      }
       if (method === "GET") no("G2", `${p}.http.method`, `${label}: an action cannot be a GET`);
       // The request is `Idem & ...`, or ONE imported interface that carries the header itself
       // (the typed client names it); validateFolder reads that interface.
@@ -641,11 +747,16 @@ export function validateDeclaration(d, ctx) {
         e.typeImports.some(
           (t) => isObj(t) && Array.isArray(t.names) && t.names.includes(e.request),
         );
-      if (typeof e.request !== "string" || !(/\bIdem\b/.test(e.request) || namedRequest))
+      // ... or a type literal that declares the key itself, at its top level.
+      const inlineKeyed = typeof e.request === "string" && inlineKeyOk(ts, e.request);
+      if (
+        typeof e.request !== "string" ||
+        !(/\bIdem\b/.test(e.request) || namedRequest || inlineKeyed)
+      )
         no(
           "G1",
           `${p}.request`,
-          `${label}: a write's request must include Idem (the Idempotency-Key header), or be one imported interface that declares idempotencyKey: Header<"Idempotency-Key">`,
+          `${label}: a write's request must include Idem (the Idempotency-Key header), be one imported interface that declares idempotencyKey: Header<"Idempotency-Key">, or be a type literal that declares it (optional or not)`,
         );
     } else {
       if (!(keyOk || perm === "member"))
@@ -662,10 +773,27 @@ export function validateDeclaration(d, ctx) {
     // `prepare` (both kinds): runs after the permission check, before the transaction (a query) or
     // the replay (an action); it reads the request, so there must be one.
     if (e.prepare !== undefined) {
-      checkRef(`${p}.prepare`, e.prepare, ["file", "export"], ["file", "export"]);
+      checkRef(`${p}.prepare`, e.prepare, PREPARE_KEYS, ["file", "export"]);
+      // `phase: "beforePermission"`: the input check runs right after the session is read and
+      // BEFORE the permission line (a write whose malformed input is answered before a refusal
+      // today). Absent: after the permission, the default.
+      if (
+        isObj(e.prepare) &&
+        e.prepare.phase !== undefined &&
+        !PREPARE_PHASES.includes(e.prepare.phase)
+      )
+        no(
+          "shape",
+          `${p}.prepare.phase`,
+          `${label}: prepare.phase is "beforePermission" or absent (found ${JSON.stringify(e.prepare.phase)})`,
+        );
       if (e.request === null)
         no("shape", `${p}.prepare`, `${label}: prepare reads the request, but request is null`);
     }
+    // `finish` (a write only): runs after the transaction and the audit step, inside the replay;
+    // its answer is the response, and it may throw (the transaction has committed by then).
+    if (e.finish !== undefined && e.kind === "action")
+      checkRef(`${p}.finish`, e.finish, ["file", "export"], ["file", "export"]);
     checkRef(`${p}.handler`, e.handler, ["file", "export"], ["file", "export"]);
     // request and response text (G6, G10)
     if (e.request !== null && !isStr(e.request))
@@ -719,8 +847,8 @@ export function validateDeclaration(d, ctx) {
       no("shape", "database", "generated endpoints need database (getOrm)");
     if (hasAction) {
       if (d.idempotency === undefined) no("shape", "idempotency", "a write needs idempotency");
-      if (!isObj(d.audit) || !(d.audit.recorders ?? []).includes("recordAudit"))
-        no("shape", "audit", 'a write needs audit.recorders to include "recordAudit"');
+      if (hasAudited && (!isObj(d.audit) || !(d.audit.recorders ?? []).includes("recordAudit")))
+        no("shape", "audit", 'a write that audits needs audit.recorders to include "recordAudit"');
     }
   }
 
@@ -776,11 +904,14 @@ export function validateFolder(d, ctx) {
     endpoints.forEach((e, i) => {
       needExport(`endpoints.${i}.handler`, e.handler, `${e.kind} ${e.name} handler`);
       if (e.prepare) needExport(`endpoints.${i}.prepare`, e.prepare, `${e.kind} ${e.name} prepare`);
+      if (e.finish) needExport(`endpoints.${i}.finish`, e.finish, `${e.kind} ${e.name} finish`);
       const helper =
         isObj(e.permission) && isObj(e.permission.scope) ? e.permission.scope.from : null;
       if (helper)
         needExport(`endpoints.${i}.permission.scope.from`, helper, `${e.kind} ${e.name} scope`);
     });
+  // the gate is not a handler: it stays where it is, so it is checked on an unsplit folder too
+  if (d.gate && endpoints.length) needExport("gate", d.gate, "gate");
   (d.handWritten?.endpoints ?? []).forEach((h, i) => {
     const f = resolve(h.file);
     const found = f ? apiExports(ts, ctx.read(f), f).some((x) => x.name === h.export) : false;
@@ -902,7 +1033,8 @@ export function validateFolder(d, ctx) {
           }
           if (e.kind === "action") {
             const type = key?.type?.getText(sf).replace(/\s+/g, "");
-            if (!key || key.questionToken || type !== 'Header<"Idempotency-Key">')
+            // optional or not: the typed client and the catalogue name it as written
+            if (!key || type !== 'Header<"Idempotency-Key">')
               no(
                 "G1",
                 `${path}.request`,

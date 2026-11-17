@@ -20,3 +20,15 @@ export function thingRoot(a: AuthData): string {
 export function prepareThingName(req: { name: string }): string {
   return req.name;
 }
+
+/** The gate: answers before the session is read. */
+export function thingGate(): void {}
+
+/** Runs after the commit; may throw. */
+export function finishThing(out: ThingWire): ThingWire {
+  return out;
+}
+
+export function prepareThingDraft(req: ThingDraftWire): string {
+  return req.name.trim();
+}

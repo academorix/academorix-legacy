@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: webhook, part of this unit.
+// Boundary: what webhook declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { IncomingMessage } from "node:http";
 

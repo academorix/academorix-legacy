@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: open, part of this unit.
+// Boundary: what open declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { iam } from "~encore/clients";

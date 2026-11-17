@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: badges, part of this unit.
+// Boundary: what badges declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 import { identity } from "~encore/clients";

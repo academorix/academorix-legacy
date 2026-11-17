@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Provider-neutral verification domain (backlog 17.3/17.4).
+// Boundary: what domain declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 /*
  * Provider-neutral verification domain (backlog 17.3/17.4): Academorix-owned statuses and reason
  * codes, the versioned policy engine and the provider capability interfaces. Provider status

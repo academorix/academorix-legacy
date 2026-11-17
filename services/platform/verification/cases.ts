@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: cases, part of this unit.
+// Boundary: what cases declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, type withTenant } from "@academorix/db";
 
 import type { AuthData } from "../../lib/auth-data";

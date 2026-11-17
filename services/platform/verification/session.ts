@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: session, part of this unit.
+// Boundary: what session declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { newPublicId, withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";

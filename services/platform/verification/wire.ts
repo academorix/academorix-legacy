@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: wire, part of this unit.
+// Boundary: what wire declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import type { Header } from "encore.dev/api";
 
 import type { CaseStatus, Reason } from "./domain";

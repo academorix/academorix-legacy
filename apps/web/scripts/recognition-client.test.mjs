@@ -256,7 +256,26 @@ test("maskPrivatePath: the number and the token never reach analytics or an erro
   assert.equal(P.maskPrivatePath(`/c/${TOKEN}`), "/c/:token");
   assert.equal(P.maskPrivatePath(`/ar/c/${TOKEN}`), "/ar/c/:token");
   assert.equal(P.maskPrivatePath("/check/ELT-2026-0481"), "/check/:number");
-  assert.equal(P.maskPrivatePath("/zh-hans/check/ELT-2026-0481?x=1"), "/zh-hans/check/:number?x=1");
+  assert.equal(P.maskPrivatePath("/zh-hans/check/ELT-2026-0481?x=1"), "/zh-hans/check/:number");
+  // The pay link token, the join token, the share token and the signing id are credentials too.
+  assert.equal(P.maskPrivatePath(`/pay/${TOKEN}`), "/pay/:token");
+  assert.equal(P.maskPrivatePath(`/ar/pay/${TOKEN}?redirect_status=succeeded#x`), "/ar/pay/:token");
+  assert.equal(P.maskPrivatePath(`/pay/${TOKEN}/`), "/pay/:token/");
+  assert.equal(P.maskPrivatePath("/join/abc"), "/join/:token");
+  assert.equal(P.maskPrivatePath("/zh-hans/join/abc?email=a%40b.c"), "/zh-hans/join/:token");
+  assert.equal(P.maskPrivatePath("/join/abc#frag"), "/join/:token");
+  assert.equal(P.maskPrivatePath("/s/abc123"), "/s/:token");
+  assert.equal(P.maskPrivatePath("/fr/s/abc123/"), "/fr/s/:token/");
+  assert.equal(P.maskPrivatePath("/documents/sign/doc_123"), "/documents/sign/:id");
+  assert.equal(P.maskPrivatePath("/ar/documents/sign/doc_123?x=1#y"), "/ar/documents/sign/:id");
+  assert.equal(P.maskPrivatePath("/Pay/abc"), "/pay/:token");
+  assert.equal(P.maskPrivatePath("/auth/magic?token=abcdefgh12"), "/auth/magic");
+  assert.equal(P.maskPrivatePath("/ar/auth/magic?token=abcdefgh12#x"), "/ar/auth/magic");
+  assert.equal(P.maskPrivatePath("/pay"), "/pay");
+  assert.equal(P.maskPrivatePath("/payroll/abc"), "/payroll/abc");
+  assert.equal(P.maskPrivatePath("/joined/abc"), "/joined/abc");
+  assert.equal(P.maskPrivatePath("/documents/sign"), "/documents/sign");
+  assert.equal(P.maskPrivatePath("/pricing?plan=a"), "/pricing?plan=a");
   assert.equal(P.maskPrivatePath("/check"), "/check");
   assert.equal(P.maskPrivatePath("/pricing"), "/pricing");
   assert.equal(P.maskPrivatePath("/checkout/abc"), "/checkout/abc");
@@ -265,6 +284,15 @@ test("maskPrivatePath: the number and the token never reach analytics or an erro
     "https://academorix.com/c/:token",
   );
   assert.equal(P.maskPrivateUrl("/check/ELT-1234"), "/check/:number");
+  assert.equal(
+    P.maskPrivateUrl(`https://academorix.com/pay/${TOKEN}?redirect_status=succeeded`),
+    "https://academorix.com/pay/:token",
+  );
+  assert.equal(
+    P.maskPrivateUrl("https://academorix.com/en/join/abc#x"),
+    "https://academorix.com/en/join/:token",
+  );
+  assert.equal(P.maskPrivateUrl("/documents/sign/doc_1"), "/documents/sign/:id");
 });
 
 test("formatDay and formatMoment: Latin digits, the page's language, day first in English", () => {

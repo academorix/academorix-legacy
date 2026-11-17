@@ -26261,5 +26261,7 @@
   "settings.fw.info.locked": "Заблокировано на уровне «{source}»: обратитесь к тому, кто им управляет.",
   "settings.fw.info.operatorOnly": "Изменить может только поддержка Academorix.",
   "settings.fw.info.planGate": "Ваш тариф пока это не включает.",
-  "settings.fw.info.noAccess": "Ваша роль не может это изменить; это может владелец или администратор."
+  "settings.fw.info.noAccess": "Ваша роль не может это изменить; это может владелец или администратор.",
+  "setting.appearance.layout": "Ваше расположение",
+  "setting.appearance.layout.roleDefaults": "Расположение для каждой роли"
 }

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1b14ajq";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1f6mwgr";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -27,6 +27,8 @@ export type SettingKey =
   | "appearance.density"
   | "appearance.digits"
   | "appearance.haptics"
+  | "appearance.layout"
+  | "appearance.layout.roleDefaults"
   | "appearance.locale"
   | "appearance.mode"
   | "appearance.navigation"
@@ -343,6 +345,8 @@ export interface SettingValues {
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
   "appearance.haptics": boolean;
+  "appearance.layout": unknown;
+  "appearance.layout.roleDefaults": unknown;
   "appearance.locale": "en" | "ar" | "ru";
   "appearance.mode": string;
   "appearance.navigation": "grouped" | "two-level" | "workspace";
@@ -1402,6 +1406,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": null,
     "surfaces": [
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.layout": {
+    "key": "appearance.layout",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "sections": [],
+      "pages": {},
+      "hidden": [],
+      "topbar": [],
+      "settings": []
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.layout",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "layout",
+    "order": 9,
+    "control": "custom",
+    "customPage": "arrange",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.layout.roleDefaults": {
+    "key": "appearance.layout.roleDefaults",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "roles": {}
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.layout.roleDefaults",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "layout",
+    "order": 10,
+    "control": "custom",
+    "customPage": "arrange",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -12702,7 +12776,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "appearance.navigation",
           "appearance.pinned",
           "appearance.recordsOpenIn",
-          "appearance.settingsPictures"
+          "appearance.settingsPictures",
+          "appearance.layout",
+          "appearance.layout.roleDefaults"
         ]
       },
       {
@@ -13654,6 +13730,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.digits.description",
   "setting.appearance.haptics",
   "setting.appearance.haptics.description",
+  "setting.appearance.layout",
+  "setting.appearance.layout.roleDefaults",
   "setting.appearance.locale",
   "setting.appearance.locale.description",
   "setting.appearance.mode",

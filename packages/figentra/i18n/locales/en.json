@@ -26261,5 +26261,7 @@
   "settings.fw.info.locked": "Locked by {source}: ask whoever manages that level.",
   "settings.fw.info.operatorOnly": "Only Academorix support can change it.",
   "settings.fw.info.planGate": "Your plan does not include it yet.",
-  "settings.fw.info.noAccess": "Your role cannot change it; an owner or admin can."
+  "settings.fw.info.noAccess": "Your role cannot change it; an owner or admin can.",
+  "setting.appearance.layout": "Your layout",
+  "setting.appearance.layout.roleDefaults": "Layout for each role"
 }

@@ -1,10 +1,17 @@
-import type { StandardView } from "@academorix/oversight-api";
-import { isApiError } from "@academorix/oversight-api";
-import { useSaveStandardChange, useStandardChangeEffect } from "@academorix/oversight-api/react";
+import type { PendingAction, StandardView } from "@academorix/oversight-api";
+import { isApiError, isPendingApproval } from "@academorix/oversight-api";
+import {
+  useIntentKey,
+  useSaveStandardChange,
+  useStandard,
+  useStandardChangeEffect,
+} from "@academorix/oversight-api/react";
 import { Button, Label, Switch } from "@heroui/react";
 import { useState } from "react";
 
+import { ApprovalSent } from "@/components/approval-kit";
 import { Ltr } from "@/components/case-kit";
+import { useEditGuard } from "@/components/conflict-guard";
 import { EntityLink } from "@/components/entity-link";
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { AsOfLine, Loading } from "@/components/kit";
@@ -42,6 +49,17 @@ export function StandardChangeSheet({
   const words = useStandardWords();
   const sentence = useTextRef();
   const save = useSaveStandardChange();
+  // One intent per open form: a retry after a lost answer replays the first attempt. The record is
+  // read again (the page's own read) when someone saved a newer version while this form was open.
+  const intent = useIntentKey();
+  const record = useStandard(view.id);
+  const guard = useEditGuard({
+    revision: view.revision,
+    reload: async () => (await record.refetch()).data?.revision,
+    intent,
+  });
+  // The change was held for approval: nothing was saved yet.
+  const [held, setHeld] = useState<PendingAction | null>(null);
   const draft = view.draft;
   const saved = draft?.change ?? null;
   const [gate, setGate] = useState(saved?.gate ?? view.gate);
@@ -61,13 +79,17 @@ export function StandardChangeSheet({
     setPerson(false);
     setRefusal(null);
     save.mutate(
-      { standardId: view.id, gate, grace, why },
+      { standardId: view.id, gate, grace, why, ...guard.field },
       {
-        onSuccess: () => {
+        intentKey: intent,
+        onSuccess: (answer) => {
+          // A chain governs this change: it waits for its approvers and the draft is untouched.
+          if (isPendingApproval(answer)) return setHeld(answer.approval);
           notify.success(t("oversight.standards.change.saved", { version }));
           onClose();
         },
         onError: (error) => {
+          if (guard.failed(error)) return;
           if (isPersonRefusal(error)) setPerson(true);
           else if (isApiError(error, "invalid_argument") && error.details.length)
             setFieldErrors(error.details.map((d) => d.field));
@@ -85,23 +107,31 @@ export function StandardChangeSheet({
   return (
     <OverlaySheet
       dirty={
-        gate !== (saved?.gate ?? view.gate) ||
-        grace !== (saved?.grace ?? "keep") ||
-        why !== (saved?.why ?? "")
+        held === null &&
+        (gate !== (saved?.gate ?? view.gate) ||
+          grace !== (saved?.grace ?? "keep") ||
+          why !== (saved?.why ?? ""))
       }
       footer={
-        <>
-          <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
-          <Button
-            form={FORM_ID}
-            isPending={save.isPending}
-            size="sm"
-            type="submit"
-            variant="primary"
-          >
-            {t("oversight.standards.change.save", { version })}
+        held ? (
+          <Button size="sm" variant="primary" onPress={onClose}>
+            {t("oversight.success.finish")}
           </Button>
-        </>
+        ) : (
+          <>
+            <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
+            <Button
+              form={FORM_ID}
+              isDisabled={guard.changed}
+              isPending={save.isPending}
+              size="sm"
+              type="submit"
+              variant="primary"
+            >
+              {t("oversight.standards.change.save", { version })}
+            </Button>
+          </>
+        )
       }
       kicker={
         <>
@@ -112,9 +142,12 @@ export function StandardChangeSheet({
       width="wide"
       onClose={onClose}
     >
+      {held ? <ApprovalSent approval={held} onFinish={onClose} /> : null}
+      {held ? null : guard.notice}
       <form
         noValidate
         className="space-y-6"
+        hidden={held !== null}
         id={FORM_ID}
         onSubmit={(event) => {
           event.preventDefault();

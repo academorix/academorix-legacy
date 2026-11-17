@@ -3,14 +3,17 @@ import type {
   CaseView,
   IssueCaseStepKind,
   OversightSession,
+  PendingAction,
 } from "@academorix/oversight-api";
-import { isApiError, toMinorUnits } from "@academorix/oversight-api";
-import { useIssueCaseStep } from "@academorix/oversight-api/react";
+import { isApiError, isPendingApproval, toMinorUnits } from "@academorix/oversight-api";
+import { useCase, useIntentKey, useIssueCaseStep } from "@academorix/oversight-api/react";
 import { Button, FieldError, Input, Label, NumberField, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { ApprovalSent } from "@/components/approval-kit";
 import { AuthorityMark } from "@/components/authority-mark";
 import { Ltr, useCaseWords } from "@/components/case-kit";
+import { useEditGuard } from "@/components/conflict-guard";
 import { ChoiceCards, CountedText, DayField } from "@/components/fields";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
@@ -57,6 +60,18 @@ export function IssueStepSheet({
   const { n, longDate } = useFmt();
   const words = useCaseWords();
   const issue = useIssueCaseStep();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt instead of
+  // issuing the step twice. The step is issued on the case as the person saw it (its revision); a
+  // case changed meanwhile is "This changed while you were editing", the text kept.
+  const intent = useIntentKey();
+  const record = useCase(view.id);
+  const guard = useEditGuard({
+    revision: view.revision,
+    reload: async () => (await record.refetch()).data?.revision,
+    intent,
+  });
+  // The step was held for approval: nothing was issued, the case is as it was.
+  const [held, setHeld] = useState<PendingAction | null>(null);
   const currency = session.profile.fineCurrency;
 
   const onlyStep = view.nextSteps.length === 1 ? view.nextSteps[0]! : null;
@@ -107,6 +122,7 @@ export function IssueStepSheet({
         caseId: view.id,
         kind: kind ?? ("" as IssueCaseStepKind),
         reason,
+        ...guard.field,
         ...(corrective && period ? { correctivePeriodDays: Number(period) } : {}),
         ...(approverId ? { secondApproverId: approverId } : {}),
         ...(kind === "fine_reference"
@@ -127,12 +143,16 @@ export function IssueStepSheet({
           : {}),
       },
       {
-        onSuccess: () => {
-          // The last step shows in the sheet; the page keeps the sheet up while it does.
-          setDone(t("oversight.issue.done", { step: kind ? stepWord(kind) : "" }));
+        intentKey: intent,
+        onSuccess: (answer) => {
+          // A chain governs this step: it waits for its approvers and nothing is issued ("Sent for
+          // approval", never "issued"). The page keeps the sheet up for the last step either way.
+          if (isPendingApproval(answer)) setHeld(answer.approval);
+          else setDone(t("oversight.issue.done", { step: kind ? stepWord(kind) : "" }));
           onIssued();
         },
         onError: (error) => {
+          if (guard.failed(error)) return;
           if (isPersonRefusal(error)) setPersonFields(error.details.map((d) => d.field));
           else if (isApiError(error, "invalid_argument") && error.details.length)
             setFieldErrors(error.details.map((d) => d.field));
@@ -149,6 +169,7 @@ export function IssueStepSheet({
     <OverlaySheet
       dirty={
         done === null &&
+        held === null &&
         (kind !== onlyStep ||
           reason !== "" ||
           period !== null ||
@@ -159,7 +180,7 @@ export function IssueStepSheet({
           approverId !== null)
       }
       footer={
-        done !== null ? (
+        done !== null || held !== null ? (
           <Button size="sm" variant="primary" onPress={onClose}>
             {t("oversight.success.finish")}
           </Button>
@@ -168,6 +189,7 @@ export function IssueStepSheet({
             <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
             <Button
               form={FORM_ID}
+              isDisabled={guard.changed}
               isPending={issue.isPending}
               size="sm"
               type="submit"
@@ -186,7 +208,9 @@ export function IssueStepSheet({
       title={t("oversight.issue.action")}
       onClose={onClose}
     >
-      {done !== null ? (
+      {held !== null ? (
+        <ApprovalSent approval={held} onFinish={onClose} />
+      ) : done !== null ? (
         <SuccessState next={t("oversight.issue.doneNext")} title={done} onFinish={onClose} />
       ) : (
         <form
@@ -198,6 +222,7 @@ export function IssueStepSheet({
             submit();
           }}
         >
+          {guard.notice}
           {refusal && !approverRefusal ? (
             <Notice
               kind="danger"

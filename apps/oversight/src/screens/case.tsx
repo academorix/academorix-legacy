@@ -4,6 +4,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
+import { ApprovalStateChip, CasePendingSteps } from "@/components/approval-kit";
 import {
   CaseStepChip,
   CaseTimeline,
@@ -18,6 +19,7 @@ import { AppealFileSheet } from "@/components/appeal-file-sheet";
 import { IssueStepSheet } from "@/components/issue-step-sheet";
 import { BandChip, Fact, Facts, LicenceChip, Loading, OrgTile, Panel } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
+import { LockedReason } from "@/components/kit-console/inline-help";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { ActionLink } from "@/components/pressable";
@@ -208,7 +210,20 @@ export function CaseScreen({ session }: { session: OversightSession }) {
                   {t("oversight.case.recordAppeal")}
                 </Button>
               ) : null}
-              {view.can.issueStep && view.nextSteps.length ? (
+              {view.pendingSteps.length > 0 && session.can.issueCaseSteps ? (
+                // A step waits for approval: a second one is refused (`approval_pending`), so the
+                // button is off and the lock beside it says why in words.
+                <span className="inline-flex items-center gap-1">
+                  <Button isDisabled size="sm" variant="primary">
+                    {t("oversight.issue.action")}
+                  </Button>
+                  <LockedReason
+                    label={t("oversight.issue.action")}
+                    reason={t("oversight.approvals.case.lockedWhy")}
+                    title={t("oversight.approvals.case.lockedTitle")}
+                  />
+                </span>
+              ) : view.can.issueStep && view.nextSteps.length ? (
                 <Button size="sm" variant="primary" onPress={() => routeSheet.open("issue-step")}>
                   {t("oversight.issue.action")}
                 </Button>
@@ -228,6 +243,7 @@ export function CaseScreen({ session }: { session: OversightSession }) {
                   <CaseStepChip step={view.ladderStep} />
                 ) : null}
                 <CaseStepChip step={view.step} />
+                {view.pendingSteps.length > 0 ? <ApprovalStateChip state="pending" /> : null}
                 {view.measure ? <span>{words.measure(view.measure)}</span> : null}
                 {view.nextDeadline ? <DeadlineLine deadline={view.nextDeadline} /> : null}
               </div>
@@ -255,6 +271,13 @@ export function CaseScreen({ session }: { session: OversightSession }) {
           </div>
         </div>
       </header>
+
+      <CasePendingSteps
+        stepWord={(kind) =>
+          kind === "close" ? t("oversight.issue.kind.close") : t(`oversight.case.step.${kind}`)
+        }
+        steps={view.pendingSteps}
+      />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel

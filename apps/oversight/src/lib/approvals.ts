@@ -130,24 +130,6 @@ export function daysLeft(
   return Number.isFinite(left) ? Math.max(0, Math.ceil(left / DAY_MS)) : null;
 }
 
-/* --------------------------------------------------------------------- a held write's answer */
-
-/** The answer of a governed write told apart: the approval it was held for, or the record it applied to. */
-export type Governed<T, A> = { held: true; approval: A } | { held: false; value: T };
-
-/**
- * `outcome: "pending_approval"` with an `approvalId` and the approval as it stands is a held write.
- * The same test as the package's `isPendingApproval`, kept here so that this file runs on its own.
- */
-export function governed<T extends object, A extends { approvalId: string }>(
-  answer: T | { outcome: "pending_approval"; approvalId: string; approval: A },
-): Governed<T, A> {
-  const a = answer as { outcome?: unknown; approvalId?: unknown; approval?: unknown };
-  if (a.outcome === "pending_approval" && typeof a.approvalId === "string" && a.approval)
-    return { held: true, approval: a.approval as A };
-  return { held: false, value: answer as T };
-}
-
 /* ------------------------------------------------------------------------------ refusals */
 
 /**

@@ -8,7 +8,6 @@ import {
   daysLeft,
   decisionOutcome,
   freeActions,
-  governed,
   inboxQuery,
   inboxViewOf,
   isEndedRefusal,
@@ -102,19 +101,6 @@ test("days left count a part of a day as a day, never below zero, and only while
   assert.equal(daysLeft({ state: "pending", expiresAt: "2026-11-10T10:00:00+04:00" }, now), 0);
   assert.equal(daysLeft({ state: "expired", expiresAt: "2026-11-24T10:00:00+04:00" }, now), null);
   assert.equal(daysLeft({ state: "pending", expiresAt: "not a date" }, now), null);
-});
-
-test("a held write is told from an applied one by its outcome, never by a field name", () => {
-  const approval = { approvalId: "apr_0001" };
-  const held = governed({ outcome: "pending_approval", approvalId: "apr_0001", approval });
-  assert.equal(held.held, true);
-  if (held.held) assert.equal(held.approval.approvalId, "apr_0001");
-  const record = { id: "CC-2026-039", step: "notice" };
-  const done = governed<typeof record, typeof approval>(record);
-  assert.deepEqual(done, { held: false, value: record });
-  // A record that happens to carry an approvalId is still a record.
-  const odd = { id: "x", approvalId: "apr_0002" };
-  assert.equal(governed<typeof odd, typeof approval>(odd).held, false);
 });
 
 test("a refusal of a decision or a withdrawal is read by its reason", () => {

@@ -25,6 +25,8 @@ The Academorix ID registry outside every tenant: issuing an ID with a salted dat
 | `registerPerson` | action | `POST /person-registry/persons` | `athletes.edit` |
 | `sentLinks` | query | `GET /person-registry/link-requests/sent` | `person_links.view` |
 
+The table lists the endpoints declared in this module's per-action files. An endpoint declared by a hand-written file stays at the service root (Encore names a client type by the directory that declares it): see the service's `README.md`.
+
 ## Personal data (PII)
 
 Rows of the service's `AGENTS.md` PII table that this module holds:

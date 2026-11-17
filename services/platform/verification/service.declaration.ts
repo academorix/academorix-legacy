@@ -81,61 +81,7 @@ trigger admits the erasure path, migration 4_erasure) are personal data. \`reque
       },
     ],
   },
-  endpoints: [
-    {
-      kind: "query",
-      name: "myCases",
-      doc: `\`GET /verification/mine\` (17.6): the caller's own identity checks in the active academy —
-what an admin asked of them (staff onboarding, guardian step-up) and their part in the
-academy's business check — newest first, so they can consent and start each one.`,
-      http: { method: "GET", path: "/verification/mine", expose: true, auth: true },
-      permission: "member",
-      request: null,
-      response: "{ items: VerificationCaseWire[] }",
-      typeImports: [{ from: "./wire", names: ["VerificationCaseWire"] }],
-      handler: { file: "./cases", export: "myCasesHandler" },
-    },
-    {
-      kind: "query",
-      name: "getCase",
-      doc: null,
-      http: { method: "GET", path: "/verification/cases/:id", expose: true, auth: true },
-      permission: "member",
-      request: "{ id: string }",
-      response: "VerificationCaseWire",
-      typeImports: [{ from: "./wire", names: ["VerificationCaseWire"] }],
-      handler: { file: "./cases", export: "getCaseHandler" },
-    },
-    {
-      kind: "action",
-      name: "recordConsent",
-      doc: null,
-      http: { method: "POST", path: "/verification/cases/:id/consent", expose: true, auth: true },
-      permission: "member",
-      idempotency: { op: "consent:{req.id}" },
-      audit: null,
-      prepare: { file: "./cases", export: "prepareConsent" },
-      request: "ConsentRequest",
-      response: "VerificationCaseWire",
-      typeImports: [{ from: "./wire", names: ["ConsentRequest", "VerificationCaseWire"] }],
-      handler: { file: "./cases", export: "recordConsentHandler" },
-    },
-    {
-      kind: "action",
-      name: "appealCase",
-      doc: `The subject asks a reviewer to look again at a rejection: once per case, within
-APPEAL_WINDOW_DAYS. No free text (it would be unreviewed personal data); the case goes back to
-\`needs_review\` and into the reviewer queue.`,
-      http: { method: "POST", path: "/verification/cases/:id/appeal", expose: true, auth: true },
-      permission: "member",
-      idempotency: { op: "appeal:{req.id}" },
-      audit: { action: "verification_case.appealed" },
-      request: `{ id: string; idempotencyKey: Header<"Idempotency-Key"> }`,
-      response: "VerificationCaseWire",
-      typeImports: [{ from: "./wire", names: ["VerificationCaseWire"] }],
-      handler: { file: "./cases", export: "appealCaseHandler" },
-    },
-  ],
+  order: ["myCases", "getCase", "recordConsent", "appealCase"],
   handWritten: {
     endpoints: [
       { export: "openCase", file: "./open" },

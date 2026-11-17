@@ -226,15 +226,27 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
       switch, the threshold with the contract's range and step, the audience among `audienceOptions`, statutory
       locks with the server's reason, the 30-day banded preview before saving, `revision` and intent key, stale
       handled, "counts from the next nightly run" said. The server decides every value.
-    - **Call desk** (`/calls`, `components/call-desk.tsx`, `lib/call-desk.ts`): provider banner, availability
-      switch, queue with Answer, open call with its timer and End call (outcome), wrap-up, recent calls; every
-      log made while a call is open or wrapping carries its `callId`. A safety call is a time and a count only.
+    - **Call desk** (`/calls`, `components/call-desk.tsx`, `lib/call-desk.ts`): provider banner, the agent's
+      choice of available, away or offline (busy is the server's and shows its hint instead), queue with Answer,
+      open call with its timer and End call (outcome) and, behind it, the server's count of waiting calls with
+      how long the oldest has rung (`waiting`), wrap-up, recent calls; every log made while a call is open or
+      wrapping carries its `callId`. A safety call is a time and a count only.
     - **Registration** (`/academies/applications`, `/academies/applications/:id`): "Start a registration" replaces
-      "Add an academy"; the application page asks for more information or decides (reason, step-up, `revision`); an
-      approved one links to its register entry. Rules: `lib/applications.ts`.
-    - **Reports**: scheduling carries `sendNow`; "Sent reports" (`/reports?view=runs`) lists each run with a delivery
-      per message and Retry for a failed one (`lib/deliveries.ts`); the exports log shows each export job's state and
-      a Download for a ready file. No contract call edits a schedule yet (see the hand-over: `updateReportSchedule`).
+      "Add an academy" and reads `getRegistrationOptions` (areas, sports, how the academy reports, name length; the
+      optional `reportsThrough` is the portal when left empty); the application page asks for more information or
+      decides (reason, step-up, `revision`); an approved one links to its register entry. Rules: `lib/applications.ts`.
+    - **Reports**: scheduling carries `sendNow`; the schedule sheet also changes a schedule that exists
+      (`?sheet=report-schedule&ref=<scheduleId>`, `updateReportSchedule` on the revision it opened on, the shared
+      conflict guard); recipients are officials, everyone in a role or a shared mailbox at the authority's domains
+      (`components/report-recipients.tsx`, rules in `lib/report-recipients.ts`: the server names the refused one as
+      `recipients.<place>`); a schedule's row menu has Change the schedule, Send it now (`sendReportNow`, confirmed,
+      lands on that schedule's sent reports), See its sends and Remove. "Sent reports" (`/reports?view=runs`) lists
+      each run with a delivery per message and Retry for a failed one (`lib/deliveries.ts`); the exports log shows
+      each export job's state and a Download for a ready file.
+    - **Approvals on lists**: a row an approval waits on shows the "Waiting for approval" chip (cases, requests and the
+      register, from `CaseRow.approvalPending`, `RequestRow.pendingApprovalId`, `RegisterRow.approvalPending`); the case,
+      request and standard pages link to their own approval (`pendingApprovalId`, `ApprovalPendingNotice`) and the inbox's
+      state tabs show the server's `counts.states`.
     - **Portal**: `/portal/cases` (cases, window, "File an appeal" with documents over `FileUpload`) and
       `/portal/cases/:caseId/appeal` (the academy's own view; never the committee). Rules: `lib/portal-cases.ts`.
     - **Assistant**: a question is a run (`startAssistantRun`); blocks show as they arrive, Stop keeps what was written,
@@ -298,7 +310,7 @@ beta behaves today, so a reader is not surprised.
   step-up sheet opens on `reauth_required` and the person presses again; the revision it opened on; `same_approver`,
   `not_your_step`, `approval_closed`, `approval_expired` in words) and, for the official who asked, Withdraw after a
   confirmation. A case shows its waiting step (`pendingSteps`, a "Waiting for approval" chip) and its Issue a step button is
-  locked with the reason; no list row type carries a pending flag, so a list shows no chip. The demo menu's switch ("Governed
+  locked with the reason; the lists carry the chip and the pages link to their own approval (rule 16, Approvals on lists). The demo menu's switch ("Governed
   actions wait for approval", `useDemo().setApprovals`) exists only on the fixture; a real server has governing on. Settings,
   Approvals, lists which chain governs which action (`listApprovalRules`) and Add a chain has the `governs` choice (one added
   chain per action). Added chains and connections are the demo's: a chain is a list of 2 to 6 steps (N steps need N different
@@ -309,9 +321,8 @@ beta behaves today, so a reader is not surprised.
   academy side's `shareRequest` / `refuseRequest` move it on; to read the record in the demo, sign the academy side in as that
   academy's owner and share it. `/requests/:id/view` reads `getRequestView`, a GET that writes the opening. The legal channel
   of a refused request records a reference and sends nothing.
-- **Operations.** The call desk reads the old `desk.call`: its open call is always open and it has no telephony (the vendor is
-  undecided; the contract is vendor-neutral). The map rules page (no key state), "Add an academy"
-  (the deprecated sample applicant, no applications list), the portal (no cases list, appeal form or typed field errors), the
+- **Operations.** The call desk has no telephony (the vendor is undecided; the contract is vendor-neutral). The map rules
+  page (no key state), the portal (no cases list, appeal form or typed field errors), the
   Assistant panel (one answer, no streaming, Stop or refusal state) and the live counters (`useChanges`, `useLiveStatus` are
   not mounted) draw the older fixture behaviour. The `academy-side` screens stay in Oversight for now; the portal signs in
   through the academy's own Academorix sign-in (hand-off). (21.3)

@@ -16,6 +16,7 @@ export function ListScreen({
   query,
   actions,
   kpis,
+  beforeToolbar,
   search,
   filters,
   notice,
@@ -35,6 +36,8 @@ export function ListScreen({
   actions?: ReactNode;
   /** A `KpiTiles` row between the header and the toolbar. */
   kpis?: ReactNode;
+  /** A control row above the toolbar (a source switch). */
+  beforeToolbar?: ReactNode;
   search?: { label: string; value: string; onChange: (value: string) => void };
   /** Other controls in the toolbar, after the search box. */
   filters?: ReactNode;
@@ -60,6 +63,7 @@ export function ListScreen({
         title={title}
       />
       {kpis}
+      {beforeToolbar}
       {search || filters ? (
         <Toolbar>
           {search ? <SearchBox {...search} /> : null}

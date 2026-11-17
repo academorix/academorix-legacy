@@ -3,7 +3,7 @@
  * Deterministic behaviour harness for the landing forms (contact, enterprise, briefing).
  *
  *   node scripts/land-form-behaviour.mjs --form contact|enterprise|briefing --out <file.json>
- *        [--base http://localhost:4085] [--flows main,ref,already,e400,e429,e500,abort,offline,sync]
+ *        [--base http://localhost:4085] [--flows main,ref,already,e400,e429,e500,e503,e413,e415,abort,offline,sync]
  *
  * It drives a real Chromium (Playwright from tests/e2e) against a LOCAL dev server only (the base
  * must be http://localhost:<port>; nothing else is accepted) and never reaches a real endpoint:
@@ -31,15 +31,25 @@
  * `role=alert|status` node, the submit button's state (text, disabled, aria-disabled, aria-busy,
  * data-pending), and the requests the stub received (URL, method, headers, body).
  *
- * Usage in the proof: run it twice on unchanged code and diff the two JSON files (they must be
- * identical), then once after a form was switched and diff against the first (`--diff a b`).
+ * Reproduce the proof from the repo: start a dev server (`SANITY_DISABLED=1 NEXT_DIST_DIR=.next-4085
+ * pnpm exec next dev --port 4085`), then `node scripts/land-form-behaviour.mjs --check [--base
+ * http://localhost:4085]`: it runs all three forms and compares every step with the committed
+ * fixtures in `scripts/fixtures/land-form-behaviour/` (PASS or FAIL per form, EXPECTED for the
+ * documented double-submit difference, exit 1 on any FAIL). Other modes: `--form <name> --out
+ * <file>` records a full run, `--record` records the compact fixture form, `--reduce <full> <out>`
+ * converts, `--diff <a> <b>` compares two full runs (the determinism proof: two runs on one code
+ * must be identical). `scripts/land-form-behaviour.test.mjs` checks the fixtures and the compare
+ * function without a browser.
  */
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 const FORMS = {
   contact: {
@@ -127,6 +137,8 @@ const ANSWERS = {
   e500: { status: 500, json: { ok: false, error: "delivery_failed" } },
   e503: { status: 503, json: { ok: false, error: "unavailable" } },
   e404: { status: 404, json: { ok: false } },
+  e413: { status: 413, json: { ok: false, error: "too_large" } },
+  e415: { status: 415, json: { ok: false, error: "unsupported" } },
 };
 
 /** The in-page snapshot: serialized and run inside the browser. */
@@ -212,6 +224,70 @@ function snapshotInPage({ region }) {
   };
 }
 
+const ALL_FLOWS = "main,ref,already,e400,e429,e500,e503,e404,e413,e415,abort,offline,sync";
+const FIXTURES = resolve(here, "fixtures/land-form-behaviour");
+
+/**
+ * The compact form of a recorded run, what the fixtures hold: the snapshot's HTML becomes its
+ * sha256 and length (the text, the focus, the live regions, the buttons, the fields and the
+ * requests stay in full), and the port of the local server is replaced, so a check against a
+ * dev server on any port compares equal.
+ */
+export function reduceResult(result) {
+  const port = (v) =>
+    JSON.parse(JSON.stringify(v).replace(/http:\/\/localhost:\d+/g, "http://localhost:PORT"));
+  const flows = {};
+  for (const [flow, steps] of Object.entries(result.flows)) {
+    flows[flow] = steps.map((st) => {
+      const { html, ...rest } = port(st);
+      if (typeof html === "string") {
+        return {
+          ...rest,
+          htmlSha256: createHash("sha256").update(html).digest("hex"),
+          htmlLength: html.length,
+        };
+      }
+      return rest;
+    });
+  }
+  return { ...result, flows };
+}
+
+/**
+ * Compares a live (reduced) run with a fixture, step by step. A step is PASS when equal, EXPECTED
+ * when it differs only in fields the fixture lists for that flow (the documented intended
+ * difference, with its reason), and FAIL otherwise. A flow or step missing on either side fails.
+ */
+export function compareForms(fixture, live) {
+  const out = [];
+  const names = new Set([...Object.keys(fixture.flows), ...Object.keys(live.flows)]);
+  for (const flow of names) {
+    const fa = fixture.flows[flow];
+    const fb = live.flows[flow];
+    if (!fa || !fb) {
+      out.push({
+        flow,
+        index: -1,
+        name: "(flow)",
+        status: "FAIL",
+        fields: [fa ? "missing in live" : "missing in fixture"],
+      });
+      continue;
+    }
+    const allowed = fixture.expected?.[flow]?.fields ?? [];
+    for (let i = 0; i < Math.max(fa.length, fb.length); i++) {
+      const x = fa[i] ?? {};
+      const y = fb[i] ?? {};
+      const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+      const which = [...keys].filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]));
+      const status =
+        which.length === 0 ? "PASS" : which.every((k) => allowed.includes(k)) ? "EXPECTED" : "FAIL";
+      out.push({ flow, index: i, name: x.name ?? y.name, status, fields: which });
+    }
+  }
+  return out;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const get = (k, d) => {
@@ -219,15 +295,53 @@ async function main() {
     return i >= 0 ? args[i + 1] : d;
   };
   if (args[0] === "--diff") return diff(args[1], args[2]);
-  const formName = get("form");
-  const form = FORMS[formName];
-  if (!form) throw new Error("--form contact|enterprise|briefing");
+  if (args[0] === "--reduce") {
+    const full = JSON.parse(readFileSync(args[1], "utf8"));
+    writeFileSync(args[2], JSON.stringify(reduceResult(full), null, 1) + "\n");
+    return;
+  }
+  const check = args.includes("--check");
+  const names = get("form") ? [get("form")] : check ? Object.keys(FORMS) : [];
+  if (!names.length || names.some((n) => !FORMS[n]))
+    throw new Error("--form contact|enterprise|briefing (or --check for all three)");
   const base = get("base", "http://localhost:4085");
   if (!/^http:\/\/localhost:\d+$/.test(base))
     throw new Error("local servers only: http://localhost:<port>");
   const out = get("out");
-  const flows = get("flows", "main,ref,already,e400,e429,e500,e404,abort,offline,sync").split(",");
+  const flows = get("flows", ALL_FLOWS).split(",");
+  let failed = 0;
+  for (const name of names) {
+    const result = await runForm(name, base, flows);
+    if (!check) {
+      const body = JSON.stringify(
+        args.includes("--record") ? reduceResult(result) : result,
+        null,
+        1,
+      );
+      if (out) writeFileSync(out, body);
+      else console.log(body);
+      continue;
+    }
+    const fixture = JSON.parse(readFileSync(resolve(FIXTURES, `${name}.json`), "utf8"));
+    const rows = compareForms(fixture, reduceResult(result));
+    for (const r of rows) {
+      if (r.status === "PASS") continue;
+      const why = r.status === "EXPECTED" ? ` (${fixture.expected[r.flow].reason})` : "";
+      console.log(
+        `${r.status} ${name} ${r.flow} #${r.index} ${r.name}: ${r.fields.join(", ")}${why}`,
+      );
+    }
+    const n = (st) => rows.filter((r) => r.status === st).length;
+    console.log(
+      `${n("FAIL") ? "FAIL" : "PASS"} ${name}: ${n("PASS")} equal, ${n("EXPECTED")} expected differences, ${n("FAIL")} differ, of ${rows.length} steps`,
+    );
+    failed += n("FAIL");
+  }
+  if (failed) process.exit(1);
+}
 
+async function runForm(formName, base, flows) {
+  const form = FORMS[formName];
   const require = createRequire(resolve(here, "../../../tests/e2e/package.json"));
   const { chromium } = require("@playwright/test");
   const browser = await chromium.launch();
@@ -242,6 +356,16 @@ async function main() {
       timezoneId: "UTC",
       serviceWorkers: "block",
     });
+    // Local only, by construction: a request to any other host (a consent click, a font, an
+    // analytics call) is aborted and recorded; the run fails when there is one.
+    const outside = [];
+    await context.route(
+      (u) => /^(https?|wss?):$/.test(u.protocol) && !LOCAL_HOSTS.has(u.hostname),
+      (route) => {
+        outside.push(route.request().method() + " " + route.request().url());
+        return route.abort("blockedbyclient");
+      },
+    );
     const page = await context.newPage();
     const received = [];
     const steps = [];
@@ -390,7 +514,10 @@ async function main() {
         e400: "e400",
         e429: "e429",
         e500: "e500",
+        e503: "e503",
         e404: "e404",
+        e413: "e413",
+        e415: "e415",
         abort: "ok",
         offline: "ok",
       }[flow];
@@ -427,7 +554,7 @@ async function main() {
         await tick(200);
         await step("sent-after-countdown");
       }
-      if (["e500", "e404", "abort", "offline"].includes(flow)) {
+      if (["e500", "e503", "e404", "e413", "e415", "abort", "offline"].includes(flow)) {
         if (flow === "offline") await context.setOffline(false);
         abort = false;
         answer = ANSWERS.ok;
@@ -439,11 +566,16 @@ async function main() {
     }
     steps.push({ name: "requests", requests: received });
     result.flows[flow] = steps;
+    if (outside.length) {
+      await browser.close();
+      throw new Error(
+        `flow ${flow}: requests to a non-local host were attempted (and aborted): ${outside.join(", ")}`,
+      );
+    }
     await context.close();
   }
   await browser.close();
-  if (out) writeFileSync(out, JSON.stringify(result, null, 1));
-  else console.log(JSON.stringify(result, null, 1));
+  return result;
 }
 
 function diff(a, b) {
@@ -478,7 +610,9 @@ function diff(a, b) {
   process.exit(bad ? 1 : 0);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

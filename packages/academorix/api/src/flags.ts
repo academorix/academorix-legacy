@@ -543,6 +543,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Passwordless sign-in to Ops by an emailed link or code (`services/platform/identity/operator-sign-in.ts`,
+   * audit `handover/reports/operator-signin-audit-2026-11-17.md`). Unfinished and unreviewed: OFF everywhere, read
+   * per request by the identity service (a Better Auth plugin is built once at boot). With it off the three
+   * routes answer not_found and send no email, Ops keeps its password sign-in and reset, the enrolment guard is
+   * inactive and `inviteOperator` is refused. Global only: no academy or user can switch it.
+   */
+  "identity.operatorSignIn": {
+    label: "Passwordless sign-in to Ops (unfinished)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

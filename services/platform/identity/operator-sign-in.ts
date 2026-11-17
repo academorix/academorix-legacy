@@ -12,9 +12,10 @@ import {
 import { setSessionCookie } from "better-auth/cookies";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
-import { support } from "~encore/clients";
+import { config, support } from "~encore/clients";
 import * as z from "zod";
 
+import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
 import { consume, RATE_LIMITED, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
@@ -96,6 +97,30 @@ interface Row {
   attempts: number;
 }
 
+/**
+ * Whether passwordless Ops sign-in is switched on (platform flag `identity.operatorSignIn`, OFF everywhere), read
+ * on every call: a Better Auth plugin is built once at boot, so its switch cannot live in the build. Fails closed:
+ * a flag store that cannot be read means off.
+ */
+async function readOperatorSignInFlag(): Promise<boolean> {
+  try {
+    return (await config.platformCapabilityFlag({ key: OPERATOR_SIGN_IN_FLAG })).on;
+  } catch (e) {
+    warn("operator sign-in: flag unreadable; treating it as off", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+}
+
+/** Where the flag is read; a test switches the feature on in its own process by replacing `read`. */
+export const operatorSignInGate = { read: readOperatorSignInFlag };
+
+export const operatorSignInEnabled = (): Promise<boolean> => operatorSignInGate.read();
+
+/** The answer of the three routes while the flag is off: as if they did not exist. */
+const notThere = () => new AuthAPIError("NOT_FOUND", { code: "NOT_FOUND", message: "not found" });
+
 /** Whether the account is on the operator roster right now (the roster is never cached here). */
 async function onRoster(userUuid: string): Promise<boolean> {
   try {
@@ -119,6 +144,7 @@ export async function issueOperatorSignIn(input: {
   locale?: string | null;
   now?: Date;
 }): Promise<{ token: string; code: string; requestId: string } | null> {
+  if (!(await operatorSignInEnabled())) return null;
   const email = normalizeEmail(input.email);
   const user = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
   if (!user || !(await onRoster(user.id))) return null;
@@ -212,11 +238,20 @@ export async function redeemOperatorCode(
 
 // --- enrolment rules ----------------------------------------------------------------------------
 
-/** Better Auth routes that start or finish adding a second factor to the signed-in account. */
+/**
+ * Better Auth routes that start or finish adding a second factor to the signed-in account, or read, replace or
+ * remove the ones it has. An operator session with no proved factor (an emailed link or code is not one) may not
+ * touch any of them: with `/two-factor/generate-backup-codes` or `get-totp-uri` open it could mint a backup code
+ * and pass `/identity/me/step-up` (audit 2.1 A). Active only while the platform flag identity.operatorSignIn is on.
+ */
 export const ENROL_START_PATHS: readonly string[] = [
   "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/get-totp-uri",
   "/passkey/generate-register-options",
   "/passkey/verify-registration",
+  "/passkey/delete-passkey",
 ];
 
 export type EnrolmentDecision = "allow" | "not_invited";
@@ -372,6 +407,7 @@ export function operatorSignInPlugin(opts: {
           }),
         },
         async (c) => {
+          if (!(await operatorSignInEnabled())) throw notThere();
           const started = Date.now();
           const email = normalizeEmail(c.body.email);
           if (!EMAIL.test(email) || !CHALLENGE.test(c.body.challenge))
@@ -415,6 +451,7 @@ export function operatorSignInPlugin(opts: {
           body: z.object({ token: z.string().max(128), verifier: z.string().max(128) }),
         },
         async (c) => {
+          if (!(await operatorSignInEnabled())) throw notThere();
           const ip = opts.clientIp(c.headers);
           if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.attemptIp, ip);
           return signIn(c, await redeemOperatorLink(c.body.token, c.body.verifier));
@@ -431,6 +468,7 @@ export function operatorSignInPlugin(opts: {
           }),
         },
         async (c) => {
+          if (!(await operatorSignInEnabled())) throw notThere();
           const email = normalizeEmail(c.body.email);
           const code = c.body.code.replace(/\s+/g, "");
           const ip = opts.clientIp(c.headers);
@@ -447,6 +485,8 @@ export function operatorSignInPlugin(opts: {
           matcher: (ctx) =>
             refusedOnOps(ctx.path, ctx.headers?.get("origin") ?? null, opts.opsOrigin()),
           handler: createAuthMiddleware(async () => {
+            // Flag off: Ops keeps its password sign-in and reset exactly as before.
+            if (!(await operatorSignInEnabled())) return;
             throw new AuthAPIError("FORBIDDEN", {
               code: "OPS_IS_PASSWORDLESS",
               message: "sign in to Ops with a passkey or an email link",
@@ -456,6 +496,7 @@ export function operatorSignInPlugin(opts: {
         {
           matcher: (ctx) => ENROL_START_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
+            if (!(await operatorSignInEnabled())) return; // flag off: enrolment as before
             const s = await sessionRow(ctx);
             if (!s) return; // Better Auth answers "no session" itself
             if ((await enrolmentDecisionFor(s)) === "allow") return;
@@ -474,6 +515,7 @@ export function operatorSignInPlugin(opts: {
           matcher: (ctx) =>
             ctx.path === "/passkey/verify-registration" || ctx.path === "/two-factor/verify-totp",
           handler: createAuthMiddleware(async (ctx) => {
+            if (!(await operatorSignInEnabled())) return; // flag off: no upgrade of a session
             const returned = ctx.context.returned as { statusCode?: unknown } | undefined;
             if (returned instanceof Error || typeof returned?.statusCode === "number") return;
             const s = await sessionRow(ctx);

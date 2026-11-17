@@ -428,10 +428,11 @@ function create() {
       }),
       // rpID is the console's registrable domain, not the API host (baseURL) — see envConfig.
       passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
-      // allowPasswordless: an account with no password (an operator signs in to Ops with a
-      // passkey or an email link) can still turn two-step verification on; an account that has
-      // a password is still asked for it. For an operator, operator-sign-in.ts decides first.
-      twoFactor({ issuer: "Academorix", allowPasswordless: true }),
+      // No `allowPasswordless`: an account with no password (magic-link, social, an invited operator) cannot
+      // enable, disable or regenerate two-step verification with a session alone; Better Auth asks for the
+      // password and an account without one cannot answer. (It was on for the unfinished passwordless Ops
+      // sign-in and opened every such account's second factor to anyone holding a session: audit 2.1 A, B.)
+      twoFactor({ issuer: "Academorix" }),
       magicLink({
         expiresIn: 15 * 60,
         sendMagicLink: async ({ email, url, token }) => {

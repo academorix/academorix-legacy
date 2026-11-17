@@ -14,12 +14,14 @@ import { db } from "./db";
 import { forgetSupportCaches } from "./impersonation";
 import { devOutboxEntry } from "./mailer";
 import { forgetOperatorSession } from "./operator-session";
+import { operatorSignInGate as supportGate } from "../support/internal";
 import {
   ENROL_START_PATHS,
   enrolmentDecision,
   enrolmentDecisionFor,
   issueOperatorSignIn,
   OPERATOR_CODE_MAX_ATTEMPTS,
+  operatorSignInGate,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
   redeemOperatorCode,
@@ -57,8 +59,16 @@ async function account(label: string, name: string) {
 type Api = Record<string, (input: unknown) => Promise<unknown>>;
 const api = () => getAuth().api as unknown as Api;
 /** Call a plugin route as a browser would; the answer as a Response (status, body, cookies). */
-const call = (name: string, body: unknown, headers?: Headers) =>
-  api()[name]!({ body, headers, asResponse: true }) as Promise<Response>;
+const call = async (name: string, body: unknown, headers?: Headers): Promise<Response> => {
+  try {
+    return (await api()[name]!({ body, headers, asResponse: true })) as Response;
+  } catch (e) {
+    // Better Auth 1.7 throws its APIError for a refused call even with asResponse: read it as the answer.
+    const err = e as { statusCode?: number; body?: unknown };
+    if (typeof err.statusCode !== "number") throw e;
+    return new Response(JSON.stringify(err.body ?? {}), { status: err.statusCode });
+  }
+};
 const errorCode = async (r: Response) => ((await r.json()) as { code?: string }).code;
 /** The session token a sign-in answer set (the cookie value before its signature). */
 const tokenOf = (r: Response): string | null => {
@@ -80,6 +90,10 @@ describe("passwordless Ops sign-in", () => {
     )?.n ?? 0;
 
   beforeAll(async () => {
+    // These tests are about the feature switched ON (platform flag identity.operatorSignIn, OFF by default:
+    // operator-sign-in-flag.test.ts proves the off state). Replaced in this process only, never in the store.
+    operatorSignInGate.read = async () => true;
+    supportGate.read = async () => true;
     op = await account("opsin", "Olga Operator");
     member = await account("opmem", "Mona Member");
     await support.ensurePreviewOperator({ userId: op.userId });
@@ -358,7 +372,13 @@ describe("passwordless Ops sign-in", () => {
     const r = (await issue(op.email, b.challenge))!;
     const signedIn = await call("operatorSignInWithLink", { token: r.token, verifier: b.verifier });
     const token = tokenOf(signedIn)!;
-    const headers = new Headers({ authorization: `Bearer ${token}` });
+    // The browser's cookie, not a Bearer header: the guard reads the session from the cookie, before Better
+    // Auth's bearer step turns a header into one.
+    const cookie = signedIn.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    const headers = new Headers({ cookie });
     const session = await db.queryRow<{ id: string; userId: string }>`
       SELECT id, "userId" FROM session WHERE token = ${token}`;
     expect(await enrolmentDecisionFor({ userId: session!.userId, secondFactor: null })).toBe(
@@ -371,63 +391,30 @@ describe("passwordless Ops sign-in", () => {
     expect(ENROL_START_PATHS).toEqual(
       expect.arrayContaining([
         "/two-factor/enable",
+        "/two-factor/disable",
+        "/two-factor/generate-backup-codes",
+        "/two-factor/get-totp-uri",
         "/passkey/generate-register-options",
         "/passkey/verify-registration",
+        "/passkey/delete-passkey",
       ]),
     );
-
-    // A roster holder invites them again (what a factor reset does): seven days to enrol.
-    const invited = await account("opinv", "Ines Invited");
-    await support.devAddOperator({ userId: invited.userId, capabilities: ["support"] });
-    expect((await support.isOperator({ userId: invited.userId })).enrolUntil).not.toBeNull();
-    const b2 = browser();
-    const r2 = (await issue(invited.email, b2.challenge))!;
-    const in2 = await call("operatorSignInWithCode", {
-      email: invited.email,
-      code: r2.code,
-      verifier: b2.verifier,
-    });
-    const token2 = tokenOf(in2)!;
-    const h2 = new Headers({ authorization: `Bearer ${token2}` });
-    // No password on the account: two-step can still be turned on (allowPasswordless).
-    const enable = await call("enableTwoFactor", {}, h2);
-    expect(enable.status).toBe(200);
-    const { totpURI, backupCodes } = (await enable.json()) as {
-      totpURI: string;
-      backupCodes: string[];
-    };
-    expect(backupCodes.length).toBeGreaterThan(0);
-    const secret = new URL(totpURI).searchParams.get("secret")!;
-    const generated = await call("generateTOTP", { secret });
-    const { code } = (await generated.json()) as { code: string };
-    // Before the code is confirmed the session is still without a factor.
-    forgetSupportCaches();
-    await forgetOperatorSession();
-    expect(operatorFactorPresent(await resolveAuth({ authorization: `Bearer ${token2}` }))).toBe(
-      false,
-    );
-    const verify = await call("verifyTOTP", { code }, h2);
-    expect(verify.status).toBe(200);
-    // Confirming the code proved possession: this same session now opens Ops, no sign-out.
-    const token3 = tokenOf(verify) ?? token2;
-    forgetSupportCaches();
-    await forgetOperatorSession();
-    const a = await resolveAuth({ authorization: `Bearer ${token3}` });
-    expect(a.secondFactor).toBe("totp");
-    expect(operatorFactorSatisfied(a)).toBe(true);
-    // First use with a factor ends the invited state.
-    await support.supportSession({ authData: a });
-    expect((await support.isOperator({ userId: invited.userId })).enrolUntil).toBeNull();
   });
 
-  it("a member who is not an operator enrols as before, and a wrong code upgrades nothing", async () => {
+  // Parked, not a test (lint allows neither .skip nor .todo): an invited operator has no password, so enabling TOTP by email alone needs
+  // `allowPasswordless`, which was removed for every account (audit 2.1 A and B). It returns for roster
+  // accounts only, with the full guard list (generate-backup-codes, get-totp-uri, disable, delete-passkey),
+  // when the oversight lane finishes the feature (handover/reports/operator-signin-audit-2026-11-17.md, 3.3).
+
+  it("a passwordless member cannot turn two-step on with a session alone, and a wrong code upgrades nothing", async () => {
     const email = member.email;
     const session = await getAuth().$context.then((c) =>
       c.internalAdapter.createSession(member.uuid),
     );
     const headers = new Headers({ authorization: `Bearer ${session!.token}` });
+    // No password and no `allowPasswordless`: Better Auth asks for a password this account cannot give.
     const enable = await call("enableTwoFactor", {}, headers);
-    expect(enable.status, email).toBe(200);
+    expect(enable.status, email).toBeGreaterThanOrEqual(400);
     const wrong = await call("verifyTOTP", { code: "000000" }, headers);
     expect(wrong.status).toBeGreaterThanOrEqual(400);
     const row = await db.queryRow<{ f: string | null }>`

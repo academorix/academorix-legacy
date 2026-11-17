@@ -11,6 +11,7 @@ import { getOrm } from "./orm";
 import { keyMatches } from "./ops-platform";
 import { requireOperatorFlag } from "./policy";
 import { operatorWithCapabilities, supportWorld, type SupportWorld } from "./test-world";
+import { operatorSignInGate } from "./internal";
 
 /*
  * Ops auth hardening (ADR-0015 follow-up), support's half:
@@ -49,6 +50,9 @@ describe("ops auth hardening (support)", () => {
   let never: AuthData;
 
   beforeAll(async () => {
+    // The invite and the enrolment window are part of passwordless Ops sign-in (platform flag
+    // identity.operatorSignIn, OFF by default; ops-sign-in-flag.test.ts proves the off state): on in this process.
+    operatorSignInGate.read = async () => true;
     W = await supportWorld("opsa");
     stale = { ...W.operator, secondFactorAt: new Date(Date.now() - 11 * 60_000).toISOString() };
     never = { ...W.operator, secondFactorAt: null };
@@ -480,6 +484,41 @@ describe("ops auth hardening (support)", () => {
   });
 
   // --- passwordless Ops: invite, reset, the invited state ------------------------------------
+
+  it("with the flag off (the default) inviting is refused and no enrolment window is opened", async () => {
+    // The real default, not the in-process switch the other tests use.
+    const before = operatorSignInGate.read;
+    operatorSignInGate.read = async () =>
+      (await config.platformCapabilityFlag({ key: "identity.operatorSignIn" })).on;
+    try {
+      expect(
+        await outcome(
+          support.inviteOperator(
+            {
+              email: `${testSlug("flagoff")}@example.test`,
+              name: "Nadia New",
+              capabilities: ["support"],
+              reason: REASON,
+              idempotencyKey: idem(),
+            },
+            { authData: W.operator },
+          ),
+        ),
+      ).toBe("failed_precondition/support_operator_invite_is_off");
+      // A roster add made while it is off has no `enrol_until`: the account is refused without a factor, as before.
+      const target = await identity.createUser({
+        email: `${testSlug("flagoffadd")}@example.test`,
+        name: "Omar Added",
+        password: null,
+        givenName: "Omar",
+        familyName: "Added",
+      });
+      await support.devAddOperator({ userId: target.userId, capabilities: ["support"] });
+      expect((await support.isOperator({ userId: target.userId })).enrolUntil).toBeNull();
+    } finally {
+      operatorSignInGate.read = before;
+    }
+  });
 
   it("inviting an operator by email: roster only, step-up, a reason; the entry is invited for 7 days", async () => {
     const email = `${testSlug("newop")}@example.test`;

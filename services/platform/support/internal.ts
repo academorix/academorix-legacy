@@ -1,12 +1,15 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
+import { config } from "~encore/clients";
 
 import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "../../lib/errors";
+import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
 import { recordAudit } from "./audit-publish";
 import {
   AccountGrantRow,
@@ -285,6 +288,27 @@ export async function assertRosterAuthority(): Promise<string | null> {
 export const OPERATOR_ENROL_WINDOW_MS = 7 * 86_400_000;
 
 /**
+ * Whether passwordless Ops sign-in is switched on (platform flag `identity.operatorSignIn`, OFF everywhere), read
+ * per call. The invite and the 7-day enrolment window only make sense with it: off, an operator is added as
+ * before (no `enrol_until`), `inviteOperator` is refused. Fails closed: an unreadable flag store means off.
+ */
+async function readOperatorSignInFlag(): Promise<boolean> {
+  try {
+    return (await config.platformCapabilityFlag({ key: OPERATOR_SIGN_IN_FLAG })).on;
+  } catch (e) {
+    warn("support: operator sign-in flag unreadable; treating it as off", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+}
+
+/** Where the flag is read; a test switches the feature on in its own process by replacing `read`. */
+export const operatorSignInGate = { read: readOperatorSignInFlag };
+
+export const operatorSignInOn = (): Promise<boolean> => operatorSignInGate.read();
+
+/**
  * Put an operator back in "invited, not yet enrolled" (after a roster holder reset their
  * factors): they may enrol a new factor for 7 days. False when they are not on the roster.
  */
@@ -292,14 +316,18 @@ export async function reopenEnrolment(userId: string, now = new Date()): Promise
   return withGlobal(await getOrm(), async (em) => {
     const row = await em.findOne(OperatorRosterRow, { userId: userId as never });
     if (!row) return false;
-    row.enrolUntil = new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS);
-    await em.flush();
+    // Flag off: the window is not opened (an account with no factor stays refused, as before the feature).
+    if (await operatorSignInOn()) {
+      row.enrolUntil = new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS);
+      await em.flush();
+    }
     return true;
   });
 }
 
 /** The operator used Ops with a second factor: enrolment is over (idempotent). */
 export async function closeEnrolment(userId: string): Promise<void> {
+  if (!(await operatorSignInOn())) return; // nothing opens a window while the flag is off
   await withGlobal(await getOrm(), (em) =>
     em.nativeUpdate(
       OperatorRosterRow,
@@ -336,6 +364,7 @@ export async function rosterAdd(
       "you cannot remove roster from yourself",
     );
   const now = new Date();
+  const invite = await operatorSignInOn();
   await withGlobal(await getOrm(), async (em) => {
     const existing = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
     if (existing) {
@@ -348,8 +377,8 @@ export async function rosterAdd(
         capabilities,
         addedBy: by as never,
         addedAt: now,
-        // Invited, not yet enrolled: the new operator may set up a first factor for 7 days.
-        enrolUntil: new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS),
+        // Invited, not yet enrolled: the new operator may set up a first factor for 7 days (flag on only).
+        enrolUntil: invite ? new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS) : null,
       });
     em.create(OperatorRosterChangeRow, {
       id: newPublicId("event") as never,
@@ -545,6 +574,7 @@ export const devAddOperator = api(
         throw coded.notFound("support_not_found", "not found");
       fromPublicId("user", req.userId);
       const capabilities = validCapabilities(req.capabilities);
+      const invite = await operatorSignInOn();
       await withGlobal(await getOrm(), async (em) => {
         if (await em.findOne(OperatorRosterRow, { userId: req.userId as never })) return;
         const now = new Date();
@@ -554,8 +584,8 @@ export const devAddOperator = api(
           capabilities,
           addedBy: null,
           addedAt: now,
-          // Local only: the dev operator may enrol a factor (or use POST /dev/sign-in's).
-          enrolUntil: new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS),
+          // Local only: the dev operator may enrol a factor (or use POST /dev/sign-in's); flag on only.
+          enrolUntil: invite ? new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS) : null,
         });
         em.create(OperatorRosterChangeRow, {
           id: newPublicId("event") as never,

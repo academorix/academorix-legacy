@@ -31,7 +31,14 @@ import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
 import type { FieldValue, FormField, FormValues } from "../crud/types";
-import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
+import { DrawerFacts, OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
+import {
+  changedPolicyFields,
+  offerSentence,
+  policySentences,
+  priceChange,
+} from "../memberships/finance-r163-model";
+import { TwoStepDrawer } from "../memberships/two-step-drawer";
 import { ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton, RowsSkeleton } from "../ui";
 import { NoAccess, useCommerceToasts } from "./kit";
@@ -187,21 +194,32 @@ function OfferTable({
         {
           id: "name",
           header: t("console.pricing.col.name"),
-          cell: (o) => (
-            <span className={o.active ? "" : "text-muted"}>
-              {o.name}
-              {o.active ? "" : ` · ${t("console.pricing.inactive")}`}
-            </span>
-          ),
+          cell: (o) => {
+            const words = offerSentence(o.kind, o.current?.terms ?? null);
+            return (
+              <span className="block min-w-0">
+                <span className={o.active ? "" : "text-muted"}>
+                  {o.name}
+                  {o.active ? "" : ` · ${t("console.pricing.inactive")}`}
+                </span>
+                <span className="type-small block text-muted">
+                  {t.dynamic(words.key, words.key, words.params)}
+                </span>
+              </span>
+            );
+          },
         },
         {
           id: "price",
           header: t("console.pricing.col.price"),
           align: "end",
-          cell: (o) =>
-            o.current
-              ? formatMoney(money(o.current.priceMinor, o.current.currency))
-              : t("console.pricing.noPrice"),
+          cell: (o) => (
+            <span className="tabular-nums">
+              {o.current
+                ? formatMoney(money(o.current.priceMinor, o.current.currency))
+                : t("console.pricing.noPrice")}
+            </span>
+          ),
         },
         {
           id: "since",
@@ -436,7 +454,8 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
         : []),
   ];
   const num = (v: FieldValue) => (typeof v === "number" ? v : null);
-  const save = async () => {
+  /** Step one: field errors; true when the form may go to the review. */
+  const check = () => {
     const e: Record<string, string> = {};
     const from = String(values.effectiveFrom ?? "");
     if (!from) e.effectiveFrom = t("console.pricing.form.fromRequired");
@@ -447,7 +466,11 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
     if (offer.kind === "pack" && !num(values.credits))
       e.credits = t("console.pricing.form.creditsRequired");
     setErrors(e);
-    if (Object.keys(e).length) return;
+    return Object.keys(e).length === 0;
+  };
+  const save = async () => {
+    const from = String(values.effectiveFrom ?? "");
+    const until = String(values.effectiveUntil ?? "");
     try {
       await publish.mutateAsync({
         offerId: offer.id,
@@ -484,21 +507,100 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
       notify.danger(t("console.pricing.toast.failed"), { description: errorText(err) });
     }
   };
+  const nextMinor = num(values.priceMinor) ?? 0;
+  const change = priceChange(cur?.priceMinor ?? null, nextMinor);
+  const fromDay = String(values.effectiveFrom ?? "");
+  const untilDay = String(values.effectiveUntil ?? "");
+  const words = offerSentence(
+    offer.kind,
+    offer.kind === "plan"
+      ? { sessionsPerCycle: num(values.sessionsPerCycle) }
+      : offer.kind === "pack"
+        ? { credits: num(values.credits) ?? 0, validityDays: num(values.validityDays) ?? 0 }
+        : null,
+  );
   return (
-    <ResourceDrawer
-      primary={{
-        label: t("console.pricing.schedule"),
-        onPress: () => void save(),
-        isPending: publish.isPending,
-      }}
+    <TwoStepDrawer
+      check={check}
+      confirmLabel={
+        fromDay === today()
+          ? t("console.finance.r163.price.confirmNow")
+          : t("console.finance.r163.price.confirmLater", { date: fromDay })
+      }
+      id="pricing-schedule"
+      isDirty
+      isPending={publish.isPending}
+      nextLabel={t("console.finance.r163.price.toReview")}
+      review={
+        <>
+          <p className="type-small">
+            {t(
+              change?.direction === "up"
+                ? "console.finance.r163.price.reviewUp"
+                : change?.direction === "down"
+                  ? "console.finance.r163.price.reviewDown"
+                  : change?.direction === "same"
+                    ? "console.finance.r163.price.reviewSame"
+                    : "console.finance.r163.price.reviewFirst",
+              {
+                name: offer.name,
+                price: formatMoney(money(nextMinor, currency)),
+                date: fromDay,
+                was: cur ? formatMoney(money(cur.priceMinor, cur.currency)) : "",
+                delta: change ? formatMoney(money(Math.abs(change.deltaMinor), currency)) : "",
+              },
+            )}
+          </p>
+          <DrawerFacts
+            items={[
+              { label: t("console.pricing.col.name"), value: offer.name },
+              {
+                label: t("console.finance.r163.price.today"),
+                value: (
+                  <span className="tabular-nums">
+                    {cur ? formatMoney(money(cur.priceMinor, cur.currency)) : "—"}
+                  </span>
+                ),
+              },
+              {
+                label: t("console.finance.r163.price.new"),
+                value: (
+                  <span className="tabular-nums">{formatMoney(money(nextMinor, currency))}</span>
+                ),
+              },
+              {
+                label: t("console.finance.r163.price.from"),
+                value: <span className="tabular-nums">{fromDay}</span>,
+              },
+              {
+                label: t("console.finance.r163.price.gives"),
+                value: t.dynamic(words.key, words.key, words.params),
+                wide: true,
+              },
+              ...(untilDay
+                ? [
+                    {
+                      label: t("console.finance.r163.price.until"),
+                      value: <span className="tabular-nums">{untilDay}</span>,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+          <p className="type-small text-muted">{t("console.finance.r163.price.reach")}</p>
+        </>
+      }
+      stepLabels={[
+        t("console.finance.r163.price.stepPrice"),
+        t("console.finance.r163.step.review"),
+      ]}
       subtitle={offer.name}
       title={t("console.pricing.schedule")}
+      onConfirm={save}
     >
-      <OverlayForm id="pricing-schedule" isDirty onSubmit={() => void save()}>
-        <p className="type-small mb-4 text-muted">{t("console.pricing.form.appendOnly")}</p>
-        <SettingsFields errors={errors} fields={fields} values={values as never} onChange={set} />
-      </OverlayForm>
-    </ResourceDrawer>
+      <p className="type-small text-muted">{t("console.pricing.form.appendOnly")}</p>
+      <SettingsFields errors={errors} fields={fields} values={values as never} onChange={set} />
+    </TwoStepDrawer>
   );
 }
 
@@ -745,21 +847,6 @@ function RuleForm({ rule }: { rule: { ruleId: string | null; units: number } }) 
 
 // ─── Settings › Booking policies ─────────────────────────────────────────────────────────────
 
-const POLICY_FIELDS: readonly (keyof BookingPolicy)[] = [
-  "cancelWindowHours",
-  "lateCancel",
-  "noShow",
-  "excused",
-  "excusedMakeUp",
-  "academyCancel",
-  "holdMinutes",
-  "creditExpiryDays",
-  "parentOverride",
-  "extrasMode",
-  "paygUnpaid",
-  "paygMode",
-];
-
 function policyValue(t: T, k: keyof BookingPolicy, v: BookingPolicy[keyof BookingPolicy]): string {
   if (typeof v === "boolean") return v ? t("console.policies.yes") : t("console.policies.no");
   if (typeof v === "number")
@@ -846,16 +933,7 @@ export function BookingPoliciesPage() {
         }
         title={t("console.policies.inEffect")}
       >
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-          {POLICY_FIELDS.map((k) => (
-            <div key={k} className="flex justify-between gap-3 border-b border-separator py-1.5">
-              <dt className="type-small text-muted">
-                {t.dynamic(`console.policies.field.${k}`, k)}
-              </dt>
-              <dd className="type-small font-medium">{policyValue(t, k, shown[k])}</dd>
-            </div>
-          ))}
-        </dl>
+        <PolicyWords policy={shown} />
       </SettingsCard>
       <SettingsCard
         helper={t("console.policies.timelineHelper")}
@@ -921,6 +999,43 @@ export function BookingPoliciesPage() {
         {publishing ? <PolicyForm base={shown} /> : null}
       </OverlaySheet>
     </SettingsPage>
+  );
+}
+
+/** The booking policy as sentences a parent could read, one per rule. */
+function PolicyWords({ policy, changed }: { policy: BookingPolicy; changed?: readonly string[] }) {
+  const t = useT();
+  const rows = policySentences(policy);
+  const order = [
+    "cancelWindowHours",
+    "lateCancel",
+    "noShow",
+    "excused",
+    "excusedMakeUp",
+    "academyCancel",
+    "holdMinutes",
+    "creditExpiryDays",
+    "parentOverride",
+    "extrasMode",
+    "paygUnpaid",
+    "paygMode",
+  ];
+  return (
+    <ul className="divide-y divide-separator">
+      {rows.map((s, i) => {
+        const isChanged = changed?.includes(order[i]!) ?? false;
+        return (
+          <li key={s.key} className="type-small flex items-start gap-2 py-2">
+            <span className="min-w-0 flex-1">{t.dynamic(s.key, s.key, s.params)}</span>
+            {isChanged ? (
+              <span className="type-label shrink-0 font-semibold text-accent-soft-foreground">
+                {t("console.finance.r163.policy.changed")}
+              </span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -1017,10 +1132,16 @@ function PolicyForm({ base }: { base: BookingPolicy }) {
       wide: true,
     },
   ];
+  const check = () => {
+    const from = String(values.effectiveFrom ?? "");
+    if (!from || from < today()) {
+      setErrors({ effectiveFrom: t("console.pricing.form.fromPast") });
+      return false;
+    }
+    return true;
+  };
   const save = async () => {
     const from = String(values.effectiveFrom ?? "");
-    if (!from || from < today())
-      return setErrors({ effectiveFrom: t("console.pricing.form.fromPast") });
     const { effectiveFrom: _from, ...terms } = values;
     try {
       const v = await publish.mutateAsync({
@@ -1035,27 +1156,48 @@ function PolicyForm({ base }: { base: BookingPolicy }) {
       notify.danger(t("console.pricing.toast.failed"), { description: errorText(err) });
     }
   };
+  const { effectiveFrom: fromDay, ...rest } = values;
+  const next = { ...base, ...rest } as BookingPolicy;
+  const changed = changedPolicyFields(base, next);
   return (
-    <ResourceDrawer
-      primary={{
-        label: t("console.policies.publish"),
-        onPress: () => void save(),
-        isPending: publish.isPending,
-      }}
+    <TwoStepDrawer
+      check={check}
+      confirmLabel={t("console.policies.publish")}
+      id="policy-publish"
+      isDirty
+      isPending={publish.isPending}
+      nextLabel={t("console.finance.r163.policy.toReview")}
+      review={
+        <>
+          <p className="type-small">
+            {changed.length
+              ? t("console.finance.r163.policy.reviewChanged", {
+                  count: changed.length,
+                  date: String(fromDay ?? ""),
+                })
+              : t("console.finance.r163.policy.reviewSame", { date: String(fromDay ?? "") })}
+          </p>
+          <PolicyWords changed={changed} policy={next} />
+          <p className="type-small text-muted">{t("console.policies.lockedNote")}</p>
+        </>
+      }
+      stepLabels={[
+        t("console.finance.r163.policy.stepRules"),
+        t("console.finance.r163.step.review"),
+      ]}
       title={t("console.policies.publish")}
+      onConfirm={save}
     >
-      <OverlayForm id="policy-publish" isDirty onSubmit={() => void save()}>
-        <p className="type-small mb-4 text-muted">{t("console.policies.publishHint")}</p>
-        <SettingsFields
-          errors={errors}
-          fields={fields}
-          values={values as never}
-          onChange={(n, v) => {
-            setValues((x) => ({ ...x, [n]: v }));
-            setErrors((x) => ({ ...x, [n]: "" }));
-          }}
-        />
-      </OverlayForm>
-    </ResourceDrawer>
+      <p className="type-small text-muted">{t("console.policies.publishHint")}</p>
+      <SettingsFields
+        errors={errors}
+        fields={fields}
+        values={values as never}
+        onChange={(n, v) => {
+          setValues((x) => ({ ...x, [n]: v }));
+          setErrors((x) => ({ ...x, [n]: "" }));
+        }}
+      />
+    </TwoStepDrawer>
   );
 }

@@ -15,7 +15,20 @@ of the merged files returned exit 0, were merged.
 
 Each batch: `css-cascade-proof.mjs` (original styles against working styles) exit 0, and a computed-style comparison in Chromium of
 26 pages at 1440 and 390 wide (about 70,000 elements per width pair, 58 properties, rects, `::before` and `::after`) identical,
-plus `html-snapshot.mjs` of the first 11 pages taken before the first edit. One run showed a transient extra element on
+plus `html-snapshot.mjs` of the first 11 pages taken before the first edit (a CSS-only merge cannot change server-rendered HTML, so
+this step proved nothing for CSS and is dropped from the recipe in `apps/web/AGENTS.md`). The comparer used for the batches was a
+scratch script; it is now in the repo as `apps/web/scripts/computed-style-compare.mjs` (record and compare modes, with a unit test).
+
+The 26 pages of the first two batches, each at 1440 and 390 wide: `/`, `/pricing`, `/product/schedule`, `/product/front-desk`,
+`/product/enrolment`, `/sports/football`, `/about`, `/contact`, `/security`, `/ar`, `/ru/pricing`, then `/trust`,
+`/trust/data-residency`, `/safety`, `/integrations`, `/integrations/stripe`, `/oversight`, `/enterprise`, `/resources`,
+`/pricing/add-ons/live-streaming`, `/pricing/add-ons/video-analysis`, `/pricing/add-ons/ads-connector`,
+`/pricing/add-ons/sms-sender`, `/founding`, `/white-label`, `/pricing/add-ons`.
+
+Arabic coverage of the Arabic display font group (`.ld-plan-n`, `.ld-compare thead th`, `.mod-sec.is-bold .mod-case-t .ld-h2`):
+`/ar` renders `.ld-plan-n` and `.ld-compare`, so those two were covered in Arabic by the browser comparison. `.mod-case-t` renders on
+`/ar/product/schedule` and `/ar/product/front-desk`, which were not among the 26 pages: that selector is not covered by the browser
+comparison in Arabic; it is covered by the static cascade proof (exit 0). The `company.css` batch was compared on `/ar/about`. One run showed a transient extra element on
 `/ru/pricing` at 390; a rerun was identical.
 
 ## Safe by the listing, refused by the proof (left as they are)
@@ -41,9 +54,9 @@ Each is a one-line merge with the same method; a later pass does them once the f
 - `addons-sms-sender.css:3418 .ao-va-ln .n` with `:3436 .ao-va-mk .t`.
 - `home.css:2492 .h3l-d3n .b` with `:2540 .h3l-d4c .cc b`.
 
-Lines saved so far: 56 + 6 = 62. The 45 unproven groups below are left for a human decision.
+Lines saved so far: 56 + 6 = 62. The unproven groups (103 in all, the 45 largest listed below) are left for a human decision.
 
-## Unproven groups (only different class names in the way: the markup decides)
+## Unproven groups (103; the 45 largest, six lines or more, are listed; only different class names in the way: the markup decides)
 
 Not merged, not yet reviewed by reading. Groups of six lines or more, by size. A group that sets only a font family on `[lang="ar"]`
 selectors, or only a grid or flex shell on selectors of components that never nest, is the likely candidate; a human confirms

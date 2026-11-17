@@ -363,7 +363,8 @@ pnpm --filter @academorix/web test        # node:test files in scripts/*.test.mj
                                           # content, locale table and parity, dictionaries, live-shot anchors,
                                           # add-on status, pricing catalogue, forms, SEO, share, fonts, OG, enter-format
                                           # count-up rules, shadow clip lists, sport terms, the redirect
-                                          # list of next.config.mjs, pay-route, recognition-client,
+                                          # list of next.config.mjs, font preload, plan facts and residency
+                                          # (plan-facts.test.mjs), pay-route, recognition-client,
                                           # land-i18n-assemble)
 pnpm --filter @academorix/web build:cf && pnpm --filter @academorix/web smoke:cf   # OpenNext build + workerd smoke
 pnpm e2e:landing                          # Playwright, tests/e2e/landing (navigation, pricing, rtl, links, seo, a11y, ai …)

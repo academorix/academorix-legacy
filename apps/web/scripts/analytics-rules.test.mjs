@@ -696,7 +696,15 @@ describe("errors are reported only through lib/error-reporting.ts", () => {
 
   it("the reporter scrubs the user, the request and private paths", () => {
     const src = FILES.find((f) => f.rel === "lib/error-reporting.ts").text;
-    assert.match(src, /sendDefaultPii:\s*false/);
+    // Sentry 11 replaced `sendDefaultPii` with `dataCollection`: the reporter must hand it the all-off
+    // `NO_DATA_COLLECTION`, and that constant must switch every kind of collection off.
+    assert.match(src, /dataCollection:\s*NO_DATA_COLLECTION/);
+    assert.doesNotMatch(src, /sendDefaultPii:\s*true/);
+    const off = src.match(/export const NO_DATA_COLLECTION\s*=\s*\{([\s\S]*?)\};/);
+    assert.ok(off, "NO_DATA_COLLECTION is defined in lib/error-reporting.ts");
+    for (const key of ["userInfo", "cookies", "httpHeaders", "urlQueryParams"])
+      assert.match(off[1], new RegExp(`${key}:\\s*false`), `${key} collection is off`);
+    assert.match(off[1], /httpBodies:\s*\[\s*\]/, "no HTTP body is collected");
     assert.match(src, /delete event\.user/);
     assert.match(src, /maskPrivateUrl|maskPrivatePath/);
     assert.match(src, /tracesSampleRate:\s*0/);

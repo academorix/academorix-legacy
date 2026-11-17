@@ -1,0 +1,1558 @@
+{
+  "domain": "facilities",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. ",
+  "part": {
+    "path": "packages/academorix/api/src/facilities.ts",
+    "interface": "FacilitiesApi",
+    "doc": [
+      "Facilities & bookings (M11) - the API contract. Facilities are scheduling's",
+      "resources (venues, halls, courts, pitches, pools, lanes) plus hours, pricing,",
+      "public-booking rules, sub-divisions, blackouts and maintenance. Bookings are",
+      "internal holds and hires, checked by the same conflict engine as sessions; a",
+      "member's hire is billed through a commerce order.",
+      "",
+      "Permissions (`@academorix/iam`): `facilities.view` reads, `facilities.manage`",
+      "sets up, `facilities.book` holds / hires, `facilities.book_public` books in the",
+      "app (only where the academy turned public booking on)."
+    ],
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type {",
+      "  BookingCheck,",
+      "  DepositDecision,",
+      "  DepositStatus,",
+      "  FacilityBlock,",
+      "  FacilityBlockKind,",
+      "  FacilityBooking,",
+      "  FacilityBookingKind,",
+      "  FacilityBookingStatus,",
+      "  FacilityPricing,",
+      "  FacilityProfile,",
+      "  FacilityQuote,",
+      "  GeoPoint,",
+      "  HireSeriesRule,",
+      "  Id,",
+      "  Iso,",
+      "  IsoDate,",
+      "  PublicBookingRules,",
+      "  SchedulingResource,",
+      "  SubdivisionPlan,",
+      "  UtilisationRow,",
+      "  WeeklyHours,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { VenueLiveStatus, VenueModel } from \"@academorix/venue\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-facilities.ts",
+    "const": "FACILITIES_ROUTES",
+    "prelude": [
+      "/** Contract inputs use readonly arrays; the generated params are mutable - same fields. */",
+      "const w = <T>(v: T) => v as Writable<T>;",
+      "type Writable<T> = T extends string | number | boolean | null | undefined",
+      "  ? T",
+      "  : T extends readonly (infer U)[]",
+      "    ? Writable<U>[]",
+      "    : T extends object",
+      "      ? { -readonly [K in keyof T]: Writable<T[K]> }",
+      "      : T;"
+    ]
+  },
+  "declarations": [
+    {
+      "interface": "FacilitySettings",
+      "fields": [
+        {
+          "name": "publicBookingEnabled",
+          "type": "boolean",
+          "doc": "Families may book lanes / courts in the app (each space still opts in)."
+        }
+      ]
+    },
+    {
+      "interface": "FacilityView",
+      "fields": [
+        {
+          "name": "resource",
+          "type": "SchedulingResource"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "doc": "\"Downtown Sports Park · Pitch 1\"."
+        },
+        {
+          "name": "branchName",
+          "type": "string"
+        },
+        {
+          "name": "timeZone",
+          "type": "string",
+          "doc": "The branch's zone - hours, blocks and prices are academy-local wall time there."
+        },
+        {
+          "name": "depth",
+          "type": "number",
+          "doc": "Depth under the branch's venue (0 = venue)."
+        },
+        {
+          "name": "childIds",
+          "type": "readonly Id<\"resource\">[]"
+        },
+        {
+          "name": "profile",
+          "type": "FacilityProfile"
+        },
+        {
+          "name": "hours",
+          "type": "WeeklyHours",
+          "doc": "Effective (inherited when the profile's own is null)."
+        },
+        {
+          "name": "hoursFrom",
+          "type": "Id<\"resource\"> | null"
+        },
+        {
+          "name": "pricing",
+          "type": "FacilityPricing | null"
+        },
+        {
+          "name": "pricingFrom",
+          "type": "Id<\"resource\"> | null"
+        },
+        {
+          "name": "blocks",
+          "type": "readonly FacilityBlock[]",
+          "doc": "Blocks from now on that touch this space (own, a parent's or a child's)."
+        },
+        {
+          "name": "upcomingBookings",
+          "type": "number",
+          "doc": "Live bookings from now on, on this space only."
+        }
+      ]
+    },
+    {
+      "interface": "FacilitiesList",
+      "fields": [
+        {
+          "name": "facilities",
+          "type": "readonly FacilityView[]"
+        },
+        {
+          "name": "settings",
+          "type": "FacilitySettings"
+        },
+        {
+          "name": "branches",
+          "type": [
+            "readonly {",
+            "  scopeId: Id<\"scope\">;",
+            "  name: string;",
+            "  currency: string;",
+            "  timeZone: string;",
+            "  location: GeoPoint | null;",
+            "}[]"
+          ]
+        },
+        {
+          "name": "can",
+          "type": "{ manage: boolean; book: boolean }"
+        }
+      ]
+    },
+    {
+      "alias": "BookingCustomerInput",
+      "type": [
+        "",
+        "  | { kind: \"internal\"; label?: string }",
+        "  | { kind: \"member\"; userId: Id<\"user\"> }",
+        "  | { kind: \"external\"; name: string; email?: string | null; phone?: string | null }"
+      ]
+    },
+    {
+      "interface": "FacilityBookingDraft",
+      "fields": [
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "kind",
+          "type": "FacilityBookingKind"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "start",
+          "type": "Iso"
+        },
+        {
+          "name": "end",
+          "type": "Iso"
+        },
+        {
+          "name": "headcount",
+          "type": "number"
+        },
+        {
+          "name": "customer",
+          "type": "BookingCustomerInput"
+        }
+      ]
+    },
+    {
+      "interface": "FacilityBookingPreview",
+      "fields": [
+        {
+          "name": "check",
+          "type": "BookingCheck"
+        },
+        {
+          "name": "quote",
+          "type": "FacilityQuote | null",
+          "doc": "Hires only (null for holds and unpriced spaces)."
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "depositMinor",
+          "type": "number",
+          "doc": "The refundable deposit this hire would carry, integer minor units (0 = none)."
+        }
+      ]
+    },
+    {
+      "interface": "FacilityDeposit",
+      "doc": "A hire's refundable deposit as the caller sees it (row 2.34).",
+      "fields": [
+        {
+          "name": "amountMinor",
+          "type": "number"
+        },
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "Exclude<DepositStatus, \"none\">"
+        },
+        {
+          "name": "settledAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "note",
+          "type": "string | null",
+          "doc": "Why it was kept (the hirer sees it)."
+        },
+        {
+          "name": "canSettle",
+          "type": "boolean",
+          "doc": "The caller may release or keep it now (`facilities.manage`, after the hire ended)."
+        }
+      ]
+    },
+    {
+      "interface": "FacilityBookingView",
+      "extends": "FacilityBooking",
+      "fields": [
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "branchName",
+          "type": "string"
+        },
+        {
+          "name": "timeZone",
+          "type": "string"
+        },
+        {
+          "name": "orderNumber",
+          "type": "string | null"
+        },
+        {
+          "name": "canCancel",
+          "type": "boolean",
+          "doc": "The caller may cancel it now."
+        },
+        {
+          "name": "seriesId",
+          "type": "Id<\"hireSeries\"> | null",
+          "doc": "Set on an occurrence of a recurring hire."
+        },
+        {
+          "name": "deposit",
+          "type": "FacilityDeposit | null",
+          "doc": "The refundable deposit this booking carries (null = none)."
+        }
+      ]
+    },
+    {
+      "interface": "HireSeriesDraft",
+      "fields": [
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "headcount",
+          "type": "number"
+        },
+        {
+          "name": "customer",
+          "type": "Extract<BookingCustomerInput, { kind: \"member\" | \"external\" }>",
+          "doc": "A member (billed per occurrence) or an external hirer."
+        },
+        {
+          "name": "rule",
+          "type": "HireSeriesRule"
+        }
+      ]
+    },
+    {
+      "interface": "HireSeriesOccurrencePreview",
+      "fields": [
+        {
+          "name": "date",
+          "type": "IsoDate"
+        },
+        {
+          "name": "start",
+          "type": "Iso"
+        },
+        {
+          "name": "end",
+          "type": "Iso"
+        },
+        {
+          "name": "bookable",
+          "type": "boolean",
+          "doc": "False when a session, block, booking or closed hours stops it."
+        },
+        {
+          "name": "needsAcknowledgement",
+          "type": "boolean"
+        },
+        {
+          "name": "reason",
+          "type": "string | null"
+        },
+        {
+          "name": "quoteMinor",
+          "type": "number | null",
+          "doc": "VAT excluded, integer minor units; null = the space has no price."
+        }
+      ]
+    },
+    {
+      "interface": "HireSeriesPreview",
+      "fields": [
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "timeZone",
+          "type": "string"
+        },
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "occurrences",
+          "type": "readonly HireSeriesOccurrencePreview[]"
+        },
+        {
+          "name": "bookable",
+          "type": "number"
+        },
+        {
+          "name": "clashes",
+          "type": "number"
+        },
+        {
+          "name": "totalMinor",
+          "type": "number"
+        },
+        {
+          "name": "depositMinor",
+          "type": "number",
+          "doc": "Taken once with the first occurrence (0 = none)."
+        }
+      ]
+    },
+    {
+      "interface": "HireSeriesView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"hireSeries\">"
+        },
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "branchName",
+          "type": "string"
+        },
+        {
+          "name": "timeZone",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "\"active\" | \"cancelled\""
+        },
+        {
+          "name": "rule",
+          "type": "HireSeriesRule"
+        },
+        {
+          "name": "headcount",
+          "type": "number"
+        },
+        {
+          "name": "customer",
+          "type": [
+            "{",
+            "  kind: \"member\" | \"external\";",
+            "  userId: Id<\"user\"> | null;",
+            "  name: string;",
+            "  email: string | null;",
+            "  phone: string | null;",
+            "}"
+          ]
+        },
+        {
+          "name": "depositMinor",
+          "type": "number"
+        },
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "skippedDates",
+          "type": "readonly IsoDate[]",
+          "doc": "Dates left out when the series was made (they clashed)."
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "cancelledAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "cancelReason",
+          "type": "string | null"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "occurrences",
+          "type": "readonly FacilityBookingView[]"
+        },
+        {
+          "name": "upcoming",
+          "type": "number",
+          "doc": "Live occurrences that haven't started yet."
+        },
+        {
+          "name": "totalMinor",
+          "type": "number"
+        },
+        {
+          "name": "canManage",
+          "type": "boolean",
+          "doc": "The caller may skip an occurrence or cancel the series."
+        }
+      ]
+    },
+    {
+      "interface": "FacilityBookingQuery",
+      "fields": [
+        {
+          "name": "from",
+          "type": "Iso"
+        },
+        {
+          "name": "to",
+          "type": "Iso"
+        },
+        {
+          "name": "resourceId",
+          "optional": true,
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "branchScopeId",
+          "optional": true,
+          "type": "Id<\"scope\">"
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "type": "FacilityBookingStatus"
+        },
+        {
+          "name": "kind",
+          "optional": true,
+          "type": "FacilityBookingKind"
+        }
+      ]
+    },
+    {
+      "interface": "OccupancyItem",
+      "doc": "One thing occupying a space on the day board.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "\"session\" | \"hold\" | \"hire\" | \"blackout\" | \"maintenance\""
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "start",
+          "type": "Iso"
+        },
+        {
+          "name": "end",
+          "type": "Iso"
+        },
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">",
+          "doc": "The space it was placed on (a parent booking shows on its children too)."
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "type": "FacilityBookingStatus"
+        }
+      ]
+    },
+    {
+      "interface": "FacilityDay",
+      "fields": [
+        {
+          "name": "date",
+          "type": "IsoDate"
+        },
+        {
+          "name": "timeZone",
+          "type": "string"
+        },
+        {
+          "name": "rows",
+          "type": [
+            "readonly {",
+            "  facility: Pick<FacilityView, \"label\" | \"depth\"> & { resourceId: Id<\"resource\">; kind: string };",
+            "  /** Open spans that day (after hours; blocks are items). */",
+            "  open: readonly { start: Iso; end: Iso }[];",
+            "  items: readonly OccupancyItem[];",
+            "}[]"
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "UtilisationReport",
+      "fields": [
+        {
+          "name": "from",
+          "type": "IsoDate"
+        },
+        {
+          "name": "to",
+          "type": "IsoDate"
+        },
+        {
+          "name": "rows",
+          "type": "readonly (UtilisationRow & { branchName: string })[]"
+        },
+        {
+          "name": "totals",
+          "type": [
+            "{",
+            "  availableMinutes: number;",
+            "  usedMinutes: number;",
+            "  utilisation: number;",
+            "  hireRevenueMinor: number;",
+            "  hireCount: number;",
+            "}"
+          ]
+        },
+        {
+          "name": "revenue",
+          "type": "readonly { currency: string; amountMinor: number }[]",
+          "doc": "Revenue totals per currency (branches bill in their own)."
+        }
+      ]
+    },
+    {
+      "interface": "FacilityBlockResult",
+      "fields": [
+        {
+          "name": "block",
+          "type": "FacilityBlock | null"
+        },
+        {
+          "name": "clashingBookings",
+          "type": "readonly FacilityBookingView[]",
+          "doc": "Live bookings the block overlaps (cancelled when `cancelClashingBookings`)."
+        },
+        {
+          "name": "clashingSessions",
+          "type": "readonly { id: Id<\"event\">; title: string; start: Iso; end: Iso }[]",
+          "doc": "Sessions the block overlaps - scheduling moves them; this only reports."
+        }
+      ]
+    },
+    {
+      "interface": "PublicFacilityView",
+      "fields": [
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "SchedulingResource[\"kind\"]"
+        },
+        {
+          "name": "branchName",
+          "type": "string"
+        },
+        {
+          "name": "timeZone",
+          "type": "string"
+        },
+        {
+          "name": "pricing",
+          "type": "FacilityPricing"
+        },
+        {
+          "name": "rules",
+          "type": "PublicBookingRules"
+        }
+      ]
+    },
+    {
+      "interface": "FacilitySlot",
+      "fields": [
+        {
+          "name": "start",
+          "type": "Iso"
+        },
+        {
+          "name": "end",
+          "type": "Iso"
+        },
+        {
+          "name": "quote",
+          "type": "FacilityQuote"
+        }
+      ]
+    },
+    {
+      "union": "VenueStatus",
+      "doc": "not_set_up: no shape yet; draft: drawn, never published; published: live.",
+      "values": ["not_set_up", "draft", "published"]
+    },
+    {
+      "interface": "VenueSummary",
+      "fields": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "VenueStatus"
+        },
+        {
+          "name": "publishedVersion",
+          "type": "number | null"
+        },
+        {
+          "name": "draftVersion",
+          "type": "number"
+        },
+        {
+          "name": "spaces",
+          "type": "number",
+          "doc": "Schedule spaces under the venue, and how many have a shape."
+        },
+        {
+          "name": "placed",
+          "type": "number"
+        },
+        {
+          "name": "canManage",
+          "type": "boolean",
+          "doc": "The server's answer: may this person draw and publish it."
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso | null"
+        }
+      ]
+    },
+    {
+      "interface": "VenueScheduleSpace",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "parentId",
+          "type": "Id<\"resource\"> | null"
+        }
+      ]
+    },
+    {
+      "interface": "VenueShape",
+      "fields": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "VenueStatus"
+        },
+        {
+          "name": "model",
+          "type": "VenueModel | null",
+          "doc": "The published model, or the draft when it was asked for; null = not set up. Places only."
+        },
+        {
+          "name": "source",
+          "type": "\"published\" | \"draft\" | null"
+        },
+        {
+          "name": "publishedVersion",
+          "type": "number | null"
+        },
+        {
+          "name": "draftVersion",
+          "type": "number"
+        },
+        {
+          "name": "scheduleSpaces",
+          "type": "VenueScheduleSpace[]"
+        },
+        {
+          "name": "unplaced",
+          "type": "Id<\"resource\">[]",
+          "doc": "Schedule spaces with no shape yet (\"not placed yet\")."
+        },
+        {
+          "name": "failing",
+          "type": "string[]",
+          "doc": "The model's failing checks; publishing waits until there are none."
+        },
+        {
+          "name": "canManage",
+          "type": "boolean"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso | null"
+        }
+      ]
+    },
+    {
+      "interface": "VenueVersionRow",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "publishedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "publishedByUserId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "note",
+          "type": "string | null"
+        },
+        {
+          "name": "restoredFrom",
+          "type": "number | null"
+        },
+        {
+          "name": "spaces",
+          "type": "number"
+        },
+        {
+          "name": "live",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "VenueLiveSpaceState",
+      "doc": "One drawn space's live state: counts and the name of what is on, never a person.",
+      "fields": [
+        {
+          "name": "status",
+          "type": "VenueLiveStatus"
+        },
+        {
+          "name": "line",
+          "optional": true,
+          "type": "string",
+          "doc": "The session title, or \"Hired\" (a hire never names the hirer)."
+        },
+        {
+          "name": "count",
+          "type": "{ in: number; expected: number } | null",
+          "doc": "Arrived of expected; null when the space is not counted."
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso | null",
+          "doc": "When the thing on now (or next) starts and ends; null when the space is free."
+        },
+        {
+          "name": "endsAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "upcoming",
+          "type": [
+            "{",
+            "  kind: \"session\" | \"hire\" | \"hold\" | \"closed\";",
+            "  line: string | null;",
+            "  startsAt: Iso;",
+            "  endsAt: Iso;",
+            "}[]"
+          ],
+          "doc": "What is coming on this space after the moment, soonest first."
+        }
+      ]
+    },
+    {
+      "interface": "VenueLiveShape",
+      "doc": "What is on at a moment across a venue's drawn spaces (the live Venue page, L1 to L3).",
+      "fields": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "at",
+          "type": "Iso"
+        },
+        {
+          "name": "spaces",
+          "type": "Record<string, VenueLiveSpaceState>",
+          "doc": "By the model's space id; a space not listed is free."
+        },
+        {
+          "name": "lightsOn",
+          "type": "string[]",
+          "doc": "Model space ids whose floodlights are on."
+        },
+        {
+          "name": "totals",
+          "type": "{ sessions: number; hires: number; clashes: number; expected: number; in: number }"
+        },
+        {
+          "name": "checkInsCounted",
+          "type": "boolean",
+          "doc": "False until attendance check-ins are readable: \"in\" is then 0 and the page shows expected only."
+        },
+        {
+          "name": "timeZone",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso",
+          "doc": "When the server computed it (\"Updated 17:02\")."
+        }
+      ]
+    },
+    {
+      "interface": "VenueDraftGuess",
+      "doc": "One size or position the description did not state: the editor marks it \"Check this\" (E5).",
+      "fields": [
+        {
+          "name": "spaceId",
+          "type": "string",
+          "doc": "A space id of the draft, or \"plot\" (the plot's size)."
+        },
+        {
+          "name": "field",
+          "type": "string",
+          "doc": "width | depth | size | position | level | count | kind"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "VenueDraftCheck",
+      "fields": [
+        {
+          "name": "topic",
+          "type": "string"
+        },
+        {
+          "name": "level",
+          "type": "\"pass\" | \"warn\" | \"fail\" | \"info\""
+        },
+        {
+          "name": "spaceId",
+          "type": "string | null"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "VenueDraft",
+      "doc": "The Assistant's draft of a venue from a description. Never saved by the call: the editor applies it when the person says so.",
+      "fields": [
+        {
+          "name": "model",
+          "type": "VenueModel"
+        },
+        {
+          "name": "guessed",
+          "type": "VenueDraftGuess[]"
+        },
+        {
+          "name": "checks",
+          "type": "VenueDraftCheck[]"
+        },
+        {
+          "name": "repaired",
+          "type": "boolean",
+          "doc": "The first answer needed the one repair round."
+        },
+        {
+          "name": "aiGenerated",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "venues",
+      "key": "facilities.venues",
+      "output": "{ venues: VenueSummary[] }"
+    },
+    {
+      "name": "venueModel",
+      "key": "facilities.venueModel",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "input": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "draft",
+          "optional": true,
+          "type": "boolean"
+        }
+      ],
+      "leading": ["q.venueId"],
+      "arg": "{ draft: q.draft ?? false }",
+      "output": "VenueShape"
+    },
+    {
+      "name": "venueVersions",
+      "key": "facilities.venueVersions",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "input": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        }
+      ],
+      "leading": ["q.venueId"],
+      "output": "{ items: VenueVersionRow[] }",
+      "arg": null
+    },
+    {
+      "name": "saveVenueDraft",
+      "key": "facilities.saveVenueDraft",
+      "contractKey": true,
+      "input": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "draftVersion",
+          "type": "number"
+        },
+        {
+          "name": "model",
+          "type": "VenueModel"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "VenueShape"
+    },
+    {
+      "name": "publishVenue",
+      "key": "facilities.publishVenue",
+      "contractKey": true,
+      "input": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "draftVersion",
+          "type": "number"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "VenueShape"
+    },
+    {
+      "name": "restoreVenueVersion",
+      "key": "facilities.restoreVenueVersion",
+      "contractKey": true,
+      "input": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "VenueShape"
+    },
+    {
+      "name": "draftVenueFromText",
+      "key": "facilities.draftVenueFromText",
+      "summary": "The Assistant drafts a venue from a description (E5; `facilities.manage` at the venue; needs the academy's AI on). Nothing is saved: the editor shows the draft and applies it to its in-memory model on \"Use this draft\".",
+      "contractKey": true,
+      "input": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "doc": "1 to 2000 characters."
+        },
+        {
+          "name": "plotHint",
+          "optional": true,
+          "type": "{ width: number; depth: number }"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "VenueDraft"
+    },
+    {
+      "name": "venueLive",
+      "key": "facilities.venueLive",
+      "summary": "What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue.",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "input": [
+        {
+          "name": "venueId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "at",
+          "optional": true,
+          "type": "Iso"
+        }
+      ],
+      "leading": ["q.venueId"],
+      "arg": "{ at: q.at }",
+      "output": "VenueLiveShape"
+    },
+    {
+      "name": "facilities",
+      "key": "facilities.facilities",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "branchScopeId",
+          "optional": true,
+          "type": "Id<\"scope\">"
+        }
+      ],
+      "arg": "q?.branchScopeId ? { branchScopeId: q.branchScopeId } : {}",
+      "output": "FacilitiesList"
+    },
+    {
+      "name": "updateFacility",
+      "key": "facilities.updateFacility",
+      "input": [
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "capacity",
+          "optional": true,
+          "type": "number | null"
+        },
+        {
+          "name": "openingHours",
+          "optional": true,
+          "type": "WeeklyHours | null"
+        },
+        {
+          "name": "pricing",
+          "optional": true,
+          "type": "FacilityPricing | null"
+        },
+        {
+          "name": "publicBooking",
+          "optional": true,
+          "type": "PublicBookingRules"
+        },
+        {
+          "name": "notes",
+          "optional": true,
+          "type": "string | null"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "FacilityView"
+    },
+    {
+      "name": "subdivideFacility",
+      "key": "facilities.subdivideFacility",
+      "unwrap": "facilities",
+      "input": [
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "plan",
+          "type": "SubdivisionPlan",
+          "expr": "w(i.plan) as never"
+        }
+      ],
+      "output": "readonly FacilityView[]"
+    },
+    {
+      "name": "addFacilityBlock",
+      "key": "facilities.addFacilityBlock",
+      "summary": "`dryRun` reports clashes without writing; clashing live bookings refuse unless cancelled.",
+      "input": [
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "kind",
+          "type": "FacilityBlockKind"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "start",
+          "type": "Iso"
+        },
+        {
+          "name": "end",
+          "type": "Iso"
+        },
+        {
+          "name": "dryRun",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "cancelClashingBookings",
+          "optional": true,
+          "type": "boolean"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "FacilityBlockResult"
+    },
+    {
+      "name": "removeFacilityBlock",
+      "key": "facilities.removeFacilityBlock",
+      "input": [
+        {
+          "name": "blockId",
+          "type": "Id<\"facilityBlock\">"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "{ removed: Id<\"facilityBlock\"> }"
+    },
+    {
+      "name": "setFacilitySettings",
+      "key": "facilities.setFacilitySettings",
+      "params": ["input: Idempotent & FacilitySettings"],
+      "inputType": "FacilitySettings",
+      "output": "FacilitySettings"
+    },
+    {
+      "name": "facilityBookings",
+      "key": "facilities.facilityBookings",
+      "unwrap": "items",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramType": "FacilityBookingQuery",
+      "arg": "{ ...q }",
+      "output": "readonly FacilityBookingView[]"
+    },
+    {
+      "name": "previewFacilityBooking",
+      "key": "facilities.previewFacilityBooking",
+      "style": "query",
+      "param": "i",
+      "signatureParam": "draft",
+      "paramType": "FacilityBookingDraft",
+      "arg": "w(i)",
+      "output": "FacilityBookingPreview"
+    },
+    {
+      "name": "createFacilityBooking",
+      "key": "facilities.createFacilityBooking",
+      "params": ["input: Idempotent & FacilityBookingDraft & { acknowledgeWarnings: boolean }"],
+      "arg": "w(i)",
+      "output": "FacilityBookingView"
+    },
+    {
+      "name": "cancelFacilityBooking",
+      "key": "facilities.cancelFacilityBooking",
+      "input": [
+        {
+          "name": "bookingId",
+          "type": "Id<\"facilityBooking\">"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "FacilityBookingView"
+    },
+    {
+      "name": "facilityDay",
+      "key": "facilities.facilityDay",
+      "style": "query",
+      "param": "i",
+      "signatureParam": "query",
+      "input": [
+        {
+          "name": "date",
+          "type": "IsoDate"
+        },
+        {
+          "name": "branchScopeId",
+          "optional": true,
+          "type": "Id<\"scope\">"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "FacilityDay"
+    },
+    {
+      "name": "facilityUtilisation",
+      "key": "facilities.facilityUtilisation",
+      "style": "query",
+      "param": "i",
+      "signatureParam": "query",
+      "input": [
+        {
+          "name": "from",
+          "type": "IsoDate"
+        },
+        {
+          "name": "to",
+          "type": "IsoDate"
+        },
+        {
+          "name": "branchScopeId",
+          "optional": true,
+          "type": "Id<\"scope\">"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "UtilisationReport"
+    },
+    {
+      "name": "facilityHireSeries",
+      "key": "facilities.facilityHireSeries",
+      "unwrap": "items",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "status",
+          "optional": true,
+          "type": "\"active\" | \"cancelled\""
+        }
+      ],
+      "arg": "{ ...q }",
+      "output": "readonly HireSeriesView[]"
+    },
+    {
+      "name": "previewFacilityHireSeries",
+      "key": "facilities.previewFacilityHireSeries",
+      "style": "query",
+      "param": "d",
+      "signatureParam": "draft",
+      "paramType": "HireSeriesDraft",
+      "arg": "w(d) as never",
+      "output": "HireSeriesPreview"
+    },
+    {
+      "name": "createFacilityHireSeries",
+      "key": "facilities.createFacilityHireSeries",
+      "summary": "One booking per date; `skipClashes` leaves out the dates that clash instead of refusing.",
+      "params": [
+        "input: Idempotent & HireSeriesDraft & { skipClashes: boolean; acknowledgeWarnings: boolean }"
+      ],
+      "arg": "w(i) as never",
+      "output": "HireSeriesView"
+    },
+    {
+      "name": "skipFacilityHireOccurrence",
+      "key": "facilities.skipFacilityHireOccurrence",
+      "summary": "Cancel one date of the series (the hirer sees the reason).",
+      "input": [
+        {
+          "name": "seriesId",
+          "type": "Id<\"hireSeries\">"
+        },
+        {
+          "name": "bookingId",
+          "type": "Id<\"facilityBooking\">"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "HireSeriesView"
+    },
+    {
+      "name": "cancelFacilityHireSeries",
+      "key": "facilities.cancelFacilityHireSeries",
+      "summary": "Cancel every date still to come; paid dates stay (refund them from the order).",
+      "input": [
+        {
+          "name": "seriesId",
+          "type": "Id<\"hireSeries\">"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ series: HireSeriesView; cancelled: number; leftPaid: number }"
+    },
+    {
+      "name": "settleFacilityDeposit",
+      "key": "facilities.settleFacilityDeposit",
+      "summary": "Release (wallet refund of the deposit line) or keep a held deposit after the hire.",
+      "input": [
+        {
+          "name": "bookingId",
+          "type": "Id<\"facilityBooking\">"
+        },
+        {
+          "name": "decision",
+          "type": "DepositDecision"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "FacilityBookingView"
+    },
+    {
+      "name": "bookableFacilities",
+      "key": "facilities.bookableFacilities",
+      "output": "{ enabled: boolean; facilities: readonly PublicFacilityView[] }"
+    },
+    {
+      "name": "facilityAvailability",
+      "key": "facilities.facilityAvailability",
+      "unwrap": "slots",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "input": [
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "date",
+          "type": "IsoDate"
+        },
+        {
+          "name": "minutes",
+          "type": "number"
+        }
+      ],
+      "arg": "{ ...q }",
+      "output": "readonly FacilitySlot[]"
+    },
+    {
+      "name": "bookFacility",
+      "key": "facilities.bookFacility",
+      "summary": "A member hire: priced, billed through an order (pay it from Orders).",
+      "input": [
+        {
+          "name": "resourceId",
+          "type": "Id<\"resource\">"
+        },
+        {
+          "name": "start",
+          "type": "Iso"
+        },
+        {
+          "name": "end",
+          "type": "Iso"
+        },
+        {
+          "name": "headcount",
+          "type": "number"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "FacilityBookingView"
+    },
+    {
+      "name": "myFacilityBookings",
+      "key": "facilities.myFacilityBookings",
+      "unwrap": "items",
+      "output": "readonly FacilityBookingView[]"
+    },
+    {
+      "name": "cancelMyFacilityBooking",
+      "key": "facilities.cancelMyFacilityBooking",
+      "input": [
+        {
+          "name": "bookingId",
+          "type": "Id<\"facilityBooking\">"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "FacilityBookingView"
+    }
+  ]
+}

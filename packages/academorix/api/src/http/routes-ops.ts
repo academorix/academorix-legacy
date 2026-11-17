@@ -4,11 +4,12 @@ import type Client from "../generated/encore-client";
 import type { HttpRoutes } from "./routes";
 
 /*
- * The operations lane's slice of the method map (BE-2): notifications, safety, medical status
- * and the signed-URL upload helper. Documents moved to `routes-documents.ts` (generated) and
- * `routes-documents-custom.ts`. Spread into `HTTP_ROUTES` (routes.ts) — kept in its own file so
- * parallel lanes don't edit the same table. Same rules as routes.ts: one entry per contract method, the
- * wire cast is made honest by `routes-ops.fit.ts` (typecheck) and the contract scenarios.
+ * The operations lane's slice of the method map (BE-2): the announcements, safety, medical status
+ * and the signed-URL upload helper. Notifications moved to `routes-notifications.ts` (generated);
+ * documents moved to `routes-documents.ts` (generated) and `routes-documents-custom.ts`. Spread
+ * into `HTTP_ROUTES` (routes.ts) — kept in its own file so parallel lanes don't edit the same
+ * table. Same rules as routes.ts: one entry per contract method, the wire cast is made honest by
+ * `routes-ops.fit.ts` (typecheck) and the contract scenarios.
  *
  * Safeguarding case management, staff credentials and the medical card / profile / clinical
  * writes are mapped in `routes-care.ts`.
@@ -26,188 +27,7 @@ type Writable<T> = T extends string | number | boolean | null | undefined
       : T;
 
 export const OPS_ROUTES: HttpRoutes = {
-  // --- notifications (services/platform/notifications) ---------------------------------------------------
-  notifications: {
-    service: "notifications",
-    endpoint: "GET /notifications",
-    impl: (c) => (q) => wire(c.enc.notifications.notifications({ ...q })),
-  },
-  notificationCounts: {
-    service: "notifications",
-    endpoint: "GET /notifications/counts",
-    impl: (c) => () => wire(c.enc.notifications.notificationCounts()),
-  },
-  backgroundJobs: {
-    service: "notifications",
-    endpoint: "GET /notifications/jobs",
-    impl: (c) => () => wire(c.enc.notifications.backgroundJobs()),
-  },
-  retryBackgroundJob: {
-    service: "notifications",
-    endpoint: "POST /notifications/jobs/:id/retry",
-    impl: (c) => (i) =>
-      wire(c.enc.notifications.retryBackgroundJob(i.id, { idempotencyKey: i.idempotencyKey })),
-  },
-  markNotifications: {
-    service: "notifications",
-    endpoint: "POST /notifications/mark",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.markNotifications({
-          idempotencyKey: i.idempotencyKey,
-          ids: i.ids === "all" ? "all" : [...i.ids],
-          action: i.action,
-        }),
-      ),
-  },
-  actOnNotification: {
-    service: "notifications",
-    endpoint: "POST /notifications/:id/act",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.actOnNotification(i.notificationId, {
-          idempotencyKey: i.idempotencyKey,
-          action: i.action,
-        }),
-      ),
-  },
-  notificationPreferences: {
-    service: "notifications",
-    endpoint: "GET /notifications/preferences",
-    impl: (c) => () => wire(c.enc.notifications.notificationPreferences()),
-  },
-  updateNotificationPreferences: {
-    service: "notifications",
-    endpoint: "PATCH /notifications/preferences",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.updateNotificationPreferences({
-          idempotencyKey: i.idempotencyKey,
-          patch: w(i.patch) as never,
-        }),
-      ),
-  },
-  registerPushDevice: {
-    service: "notifications",
-    endpoint: "POST /notifications/push-devices",
-    impl: (c) => (i) => wire(c.enc.notifications.registerPushDevice(w(i))),
-  },
-  unregisterPushDevice: {
-    service: "notifications",
-    endpoint: "DELETE /notifications/push-devices/:token",
-    impl: (c) => (i) => wire(c.enc.notifications.unregisterPushDevice(i.token)),
-  },
-  adminNotificationSettings: {
-    service: "notifications",
-    endpoint: "GET /notifications/admin/settings",
-    impl: (c) => () => wire(c.enc.notifications.adminNotificationSettings()),
-  },
-  updateNotificationDefaults: {
-    service: "notifications",
-    endpoint: "PATCH /notifications/admin/settings",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.updateNotificationDefaults({
-          idempotencyKey: i.idempotencyKey,
-          ...(i.matrix ? { matrix: w(i.matrix) as never } : {}),
-          ...(i.modes ? { mode: w(i.modes) as never } : {}),
-          ...(i.quietHours ? { quietHours: i.quietHours } : {}),
-          ...(i.digestAt ? { digestAt: i.digestAt } : {}),
-          ...(i.fallback ? { fallback: [...i.fallback] } : {}),
-        }),
-      ),
-  },
-  testNotificationChannel: {
-    service: "notifications",
-    endpoint: "POST /notifications/admin/test-send",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.testNotificationChannel({
-          idempotencyKey: i.idempotencyKey,
-          channel: i.channel,
-        }),
-      ),
-  },
-  emailBrandingPreview: {
-    service: "notifications",
-    endpoint: "GET /notifications/admin/email-branding/preview",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.emailBrandingPreview({
-          template: i.template,
-          ...(i.locale ? { locale: i.locale } : {}),
-        }),
-      ),
-  },
-  sendEmailBrandingTest: {
-    service: "notifications",
-    endpoint: "POST /notifications/admin/email-branding/test-send",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.sendEmailBrandingTest({
-          idempotencyKey: i.idempotencyKey,
-          template: i.template,
-          ...(i.locale ? { locale: i.locale } : {}),
-        }),
-      ),
-  },
-  notificationTemplateCopy: {
-    service: "notifications",
-    endpoint: "GET /notifications/admin/templates/:key/:locale",
-    impl: (c) => (i) => wire(c.enc.notifications.templateCopy(i.key, i.locale)),
-  },
-  saveNotificationTemplateCopy: {
-    service: "notifications",
-    endpoint: "PUT /notifications/admin/templates/:key/:locale",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.saveTemplateCopy(i.key, i.locale, {
-          idempotencyKey: i.idempotencyKey,
-          channel: i.channel,
-          status: i.status,
-          subject: i.subject,
-          body: i.body,
-        }),
-      ),
-  },
-  adminAudienceOptions: {
-    service: "notifications",
-    endpoint: "GET /notifications/admin/audience/options",
-    impl: (c) => () => wire(c.enc.notifications.adminAudienceOptions()),
-  },
-  previewAudience: {
-    service: "notifications",
-    endpoint: "POST /notifications/admin/audience/preview",
-    impl: (c) => (a) => wire(c.enc.notifications.previewAudience(w(a))),
-  },
-  sendAnnouncement: {
-    service: "notifications",
-    endpoint: "POST /notifications/admin/announcements",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.sendAnnouncement({
-          idempotencyKey: i.idempotencyKey,
-          audience: w(i.audience),
-          channels: [...i.channels],
-          title: i.title,
-          body: i.body,
-          ...(i.translations ? { translations: w(i.translations) as never } : {}),
-          pinned: i.pinned,
-          sendAt: i.sendAt,
-        }),
-      ),
-  },
-  adminDeliveryLog: {
-    service: "notifications",
-    endpoint: "GET /notifications/admin/deliveries",
-    impl: (c) => (q) => wire(c.enc.notifications.adminDeliveryLog({ ...q })),
-  },
-  retryDelivery: {
-    service: "notifications",
-    endpoint: "POST /notifications/admin/deliveries/:id/retry",
-    impl: (c) => (i) =>
-      wire(c.enc.notifications.retryDelivery(i.deliveryId, { idempotencyKey: i.idempotencyKey })),
-  },
+  // --- notifications: the announcements; the rest of the service is in routes-notifications.ts (generated) ---
   announcements: {
     service: "notifications",
     endpoint: "GET /notifications/announcements",

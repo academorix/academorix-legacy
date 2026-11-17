@@ -598,53 +598,6 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
     },
   },
 
-  // --- facilities: the rest of the service's reads / writes (the others are in routes.ts) --------
-  facilities: {
-    service: "facilities",
-    endpoint: "GET /facilities",
-    impl: (c) => (q) =>
-      wire(c.enc.facilities.facilities(q?.branchScopeId ? { branchScopeId: q.branchScopeId } : {})),
-  },
-  setFacilitySettings: {
-    service: "facilities",
-    endpoint: "PUT /facilities/settings",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.facilities.setFacilitySettings({
-          idempotencyKey: i.idempotencyKey,
-          publicBookingEnabled: i.publicBookingEnabled,
-        }),
-      ),
-  },
-  subdivideFacility: {
-    service: "facilities",
-    endpoint: "POST /facilities/:resourceId/subdivide",
-    impl: (c) => async (i) =>
-      wire(
-        (
-          await c.enc.facilities.subdivideFacility(i.resourceId, {
-            idempotencyKey: i.idempotencyKey,
-            plan: w(i.plan) as never,
-          })
-        ).facilities,
-      ),
-  },
-  facilityBookings: {
-    service: "facilities",
-    endpoint: "GET /facilities/bookings",
-    impl: (c) => async (q) => wire((await c.enc.facilities.facilityBookings({ ...q })).items),
-  },
-  facilityAvailability: {
-    service: "facilities",
-    endpoint: "GET /facilities/availability",
-    impl: (c) => async (q) => wire((await c.enc.facilities.facilityAvailability({ ...q })).slots),
-  },
-  myFacilityBookings: {
-    service: "facilities",
-    endpoint: "GET /facilities/my-bookings",
-    impl: (c) => async () => wire((await c.enc.facilities.myFacilityBookings()).items),
-  },
-
   // --- the console dashboard (pilot-sized composition over reads that are already http) --------
   /*
    * KPIs from people (active athletes), tenancy (teams, athletes by sport), reports' owner

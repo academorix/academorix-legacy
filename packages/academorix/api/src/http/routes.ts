@@ -43,6 +43,9 @@ import { SUPPORT_ROUTES } from "./routes-support";
 import { WEBSITE_ROUTES } from "./routes-website";
 import { WEBSITE_CONTENT_ROUTES } from "./routes-website-content";
 import { MARKETING_ROUTES } from "./routes-marketing";
+import { MARKETING_CUSTOM_ROUTES } from "./routes-marketing-custom";
+import { FACILITIES_ROUTES } from "./routes-facilities";
+import { NOTIFICATIONS_ROUTES } from "./routes-notifications";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
@@ -723,16 +726,6 @@ export const HTTP_ROUTES: HttpRoutes = {
   // --- product services (be-people / be-ops / be-money / …) -----------------------------
   // Same name on both sides, the contract's input fits the endpoint's params, and the
   // contract's result fits the wire (`routes.fit.ts` pins the last part at typecheck).
-  addFacilityBlock: {
-    service: "facilities",
-    endpoint: "POST /facilities/blocks",
-    impl: (c) => (i) => wire(c.enc.facilities.addFacilityBlock(w(i))),
-  },
-  bookFacility: {
-    service: "facilities",
-    endpoint: "POST /facilities/book",
-    impl: (c) => (i) => wire(c.enc.facilities.bookFacility(w(i))),
-  },
   cancelSession: {
     service: "scheduling",
     endpoint: "POST /schedule/cancel",
@@ -742,11 +735,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "scheduling",
     endpoint: "POST /calendar/feeds",
     impl: (c) => (i) => wire(c.enc.scheduling.createCalendarFeed(w(i))),
-  },
-  createFacilityBooking: {
-    service: "facilities",
-    endpoint: "POST /facilities/bookings",
-    impl: (c) => (i) => wire(c.enc.facilities.createFacilityBooking(w(i))),
   },
   createLead: {
     service: "people",
@@ -769,106 +757,6 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
-  venues: {
-    service: "facilities",
-    endpoint: "GET /facilities/venues",
-    impl: (c) => () => wire(c.enc.facilities.venues()),
-  },
-  venueModel: {
-    service: "facilities",
-    endpoint: "GET /facilities/venues/:venueId/model",
-    impl: (c) => (q) => wire(c.enc.facilities.venueModel(q.venueId, { draft: q.draft ?? false })),
-  },
-  venueVersions: {
-    service: "facilities",
-    endpoint: "GET /facilities/venues/:venueId/versions",
-    impl: (c) => (q) => wire(c.enc.facilities.venueVersions(q.venueId)),
-  },
-  venueLive: {
-    service: "facilities",
-    endpoint: "GET /facilities/venues/:venueId/live",
-    impl: (c) => (q) => wire(c.enc.facilities.venueLive(q.venueId, { at: q.at })),
-  },
-  saveVenueDraft: {
-    service: "facilities",
-    endpoint: "PUT /facilities/venues/:venueId/draft",
-    impl: (c) => (i) => wire(c.enc.facilities.saveVenueDraft(i.venueId, w(i))),
-  },
-  publishVenue: {
-    service: "facilities",
-    endpoint: "POST /facilities/venues/:venueId/publish",
-    impl: (c) => (i) => wire(c.enc.facilities.publishVenue(i.venueId, w(i))),
-  },
-  restoreVenueVersion: {
-    service: "facilities",
-    endpoint: "POST /facilities/venues/:venueId/versions/:version/restore",
-    impl: (c) => (i) => wire(c.enc.facilities.restoreVenueVersion(i.venueId, i.version, w(i))),
-  },
-  draftVenueFromText: {
-    service: "facilities",
-    endpoint: "POST /facilities/venues/:venueId/draft-from-text",
-    impl: (c) => (i) => wire(c.enc.facilities.draftVenueFromText(i.venueId, w(i))),
-  },
-  facilityDay: {
-    service: "facilities",
-    endpoint: "GET /facilities/day",
-    impl: (c) => (i) => wire(c.enc.facilities.facilityDay(w(i))),
-  },
-  facilityUtilisation: {
-    service: "facilities",
-    endpoint: "GET /facilities/utilisation",
-    impl: (c) => (i) => wire(c.enc.facilities.facilityUtilisation(w(i))),
-  },
-  // Recurring hires and deposits (row 2.34).
-  facilityHireSeries: {
-    service: "facilities",
-    endpoint: "GET /facilities/series",
-    impl: (c) => async (q) => wire((await c.enc.facilities.facilityHireSeries({ ...q })).items),
-  },
-  previewFacilityHireSeries: {
-    service: "facilities",
-    endpoint: "POST /facilities/series/preview",
-    impl: (c) => (d) => wire(c.enc.facilities.previewFacilityHireSeries(w(d) as never)),
-  },
-  createFacilityHireSeries: {
-    service: "facilities",
-    endpoint: "POST /facilities/series",
-    impl: (c) => (i) => wire(c.enc.facilities.createFacilityHireSeries(w(i) as never)),
-  },
-  skipFacilityHireOccurrence: {
-    service: "facilities",
-    endpoint: "PUT /facilities/series/:seriesId/occurrences/:bookingId/skip",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.facilities.skipFacilityHireOccurrence(i.seriesId, i.bookingId, {
-          idempotencyKey: i.idempotencyKey,
-          reason: i.reason,
-        }),
-      ),
-  },
-  cancelFacilityHireSeries: {
-    service: "facilities",
-    endpoint: "PUT /facilities/series/:seriesId/cancel",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.facilities.cancelFacilityHireSeries(i.seriesId, {
-          idempotencyKey: i.idempotencyKey,
-          reason: i.reason,
-        }),
-      ),
-  },
-  settleFacilityDeposit: {
-    service: "facilities",
-    endpoint: "PUT /facilities/bookings/:bookingId/deposit",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.facilities.settleFacilityDeposit(i.bookingId, {
-          idempotencyKey: i.idempotencyKey,
-          decision: i.decision,
-          reason: i.reason,
-        }),
-      ),
-  },
   importAthletes: {
     service: "people",
     endpoint: "POST /people/athletes/import",
@@ -883,11 +771,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "POST /people/waitlist",
     impl: (c) => (i) => wire(c.enc.people.joinWaitlist(w(i))),
-  },
-  previewFacilityBooking: {
-    service: "facilities",
-    endpoint: "POST /facilities/bookings/preview",
-    impl: (c) => (i) => wire(c.enc.facilities.previewFacilityBooking(w(i))),
   },
   requestTransfer: {
     service: "people",
@@ -919,11 +802,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /people/leads/:id/trial",
     impl: (c) => (i) => wire(c.enc.people.bookTrial(i.leadId, w(i))),
   },
-  bookableFacilities: {
-    service: "facilities",
-    endpoint: "GET /facilities/bookable",
-    impl: (c) => () => wire(c.enc.facilities.bookableFacilities()),
-  },
   bulkUpdateAthletes: {
     service: "people",
     endpoint: "POST /people/athletes/bulk",
@@ -933,16 +811,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "scheduling",
     endpoint: "GET /calendar/feeds",
     impl: (c) => () => wire(c.enc.scheduling.calendarFeeds()),
-  },
-  cancelFacilityBooking: {
-    service: "facilities",
-    endpoint: "PUT /facilities/bookings/:bookingId/cancel",
-    impl: (c) => (i) => wire(c.enc.facilities.cancelFacilityBooking(i.bookingId, w(i))),
-  },
-  cancelMyFacilityBooking: {
-    service: "facilities",
-    endpoint: "PUT /facilities/my-bookings/:bookingId/cancel",
-    impl: (c) => (i) => wire(c.enc.facilities.cancelMyFacilityBooking(i.bookingId, w(i))),
   },
   chaseRsvps: {
     service: "scheduling",
@@ -1034,11 +902,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /people/registration-options",
     impl: (c) => () => wire(c.enc.people.registrationOptions()),
   },
-  removeFacilityBlock: {
-    service: "facilities",
-    endpoint: "PUT /facilities/blocks/:blockId/remove",
-    impl: (c) => (i) => wire(c.enc.facilities.removeFacilityBlock(i.blockId, w(i))),
-  },
   removeFromWaitlist: {
     service: "people",
     endpoint: "PUT /people/waitlist/:entryId/remove",
@@ -1121,11 +984,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "PATCH /people/documents/:documentId",
     impl: (c) => (i) => wire(c.enc.people.updateDocument(i.documentId, w(i))),
-  },
-  updateFacility: {
-    service: "facilities",
-    endpoint: "PATCH /facilities/:resourceId",
-    impl: (c) => (i) => wire(c.enc.facilities.updateFacility(i.resourceId, w(i))),
   },
   updateLead: {
     service: "people",
@@ -1753,6 +1611,9 @@ export const HTTP_ROUTES: HttpRoutes = {
   // History import for a migrating academy: sessions, attendance, held invites, bulk season.
   ...HISTORY_IMPORT_ROUTES,
   ...MARKETING_ROUTES,
+  ...MARKETING_CUSTOM_ROUTES,
+  ...FACILITIES_ROUTES,
+  ...NOTIFICATIONS_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
   ...DEVELOPMENT_ROUTES,

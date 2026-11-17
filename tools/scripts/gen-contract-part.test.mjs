@@ -879,3 +879,187 @@ test("the reports, development and documents tables are committed and generate t
     }
   }
 });
+
+// ---- the shapes of facilities, notifications and marketing (F16e) -------------------------------
+const only = (methods, mutate = () => {}) => {
+  const table = WIDE();
+  table.methods = methods;
+  mutate(table);
+  return wide(table);
+};
+
+test("a field can be sent under another key than its own name", () => {
+  const { files } = only([
+    {
+      name: "createDemo",
+      key: "demo.create",
+      input: [
+        { name: "team", type: "string", wireName: "teamId" },
+        {
+          name: "modes",
+          type: "string",
+          optional: true,
+          spread: "truthy",
+          wireName: "kind",
+          expr: "w(i.modes)",
+        },
+      ],
+      output: "DemoId",
+    },
+  ]);
+  assert.ok(files[1].text.includes("          teamId: i.team,"));
+  assert.ok(files[1].text.includes("          ...(i.modes ? { kind: w(i.modes) } : {}),"));
+});
+
+test("an unrouted method is in the part, has no route entry and is an info finding", () => {
+  const { files, findings } = only([
+    { name: "demos", key: "demo.list", output: "DemoId[]", unrouted: true },
+    {
+      name: "closeDemo",
+      key: "demo.close",
+      input: [{ name: "id", type: "string" }],
+      output: "void",
+    },
+  ]);
+  assert.ok(files[0].text.includes("  demos(): Promise<DemoId[]>;"));
+  assert.ok(!files[1].text.includes("  demos: {"));
+  assert.ok(files[1].text.includes("  closeDemo: {"));
+  const found = findings.filter((f) => f.rule === "unrouted");
+  assert.equal(found.length, 1);
+  assert.equal(found[0].severity, "info");
+});
+
+test("an object method can name its path arguments, and the fields they read are not sent again", () => {
+  const { files } = only([
+    {
+      name: "closeDemo",
+      key: "demo.close",
+      leading: ["i.demoId"],
+      input: [
+        { name: "demoId", type: 'Id<"athlete">' },
+        { name: "reason", type: "string" },
+      ],
+      output: "{ ok: boolean }",
+    },
+  ]);
+  assert.ok(
+    files[1].text.includes(
+      "c.enc.demo.close(i.demoId, { idempotencyKey: i.idempotencyKey, reason: i.reason })",
+    ),
+  );
+  assert.ok(!files[1].text.includes("demoId: i.demoId"));
+});
+
+test("arg null sends only the leading path arguments", () => {
+  const { files } = only([
+    {
+      name: "closeDemo",
+      key: "demo.close",
+      style: "query",
+      param: "q",
+      signatureParam: "query",
+      leading: ["q.id"],
+      arg: null,
+      input: [{ name: "id", type: "string" }],
+      output: "{ ok: boolean }",
+    },
+  ]);
+  assert.ok(files[1].text.includes("    impl: (c) => (q) => wire(c.enc.demo.close(q.id)),"));
+  assert.ok(
+    files[0].text.includes("  closeDemo(query: { id: string }): Promise<{ ok: boolean }>;"),
+  );
+});
+
+test("a positional method can call its callback parameter another name", () => {
+  const { files } = only([
+    {
+      name: "demo",
+      key: "demo.one",
+      style: "positional",
+      callback: ["identifier"],
+      leading: ["identifier"],
+      input: [{ name: "id", type: "string" }],
+      output: "DemoId",
+    },
+  ]);
+  assert.ok(files[0].text.includes("  demo(id: string): Promise<DemoId>;"));
+  assert.ok(
+    files[1].text.includes("    impl: (c) => (identifier) => wire(c.enc.demo.one(identifier)),"),
+  );
+});
+
+test("a return type over several lines and a lone object parameter hug the signature", () => {
+  const { files } = only([
+    {
+      name: "demos",
+      key: "demo.list",
+      output: ["{", "    rows: readonly string[];", "    next: string | null;", "  }"],
+    },
+    {
+      name: "restoreDemo",
+      key: "demo.remove",
+      unrouted: true,
+      params: [
+        "input: {\n    demoId: string;\n    version: number;\n    idempotencyKey: string;\n  }",
+      ],
+      output: "DemoId",
+    },
+  ]);
+  assert.ok(
+    files[0].text.includes(
+      "  demos(): Promise<{\n    rows: readonly string[];\n    next: string | null;\n  }>;",
+    ),
+  );
+  assert.ok(
+    files[0].text.includes(
+      "  restoreDemo(input: {\n    demoId: string;\n    version: number;\n    idempotencyKey: string;\n  }): Promise<DemoId>;",
+    ),
+  );
+});
+
+test("an object method with an arg and no fields still takes the input", () => {
+  const { files } = only([
+    {
+      name: "closeDemo",
+      key: "demo.close",
+      params: ["input: Idempotent & Whole"],
+      arg: "w(i)",
+      output: "{ ok: boolean }",
+    },
+  ]);
+  assert.ok(files[1].text.includes("    impl: (c) => (i) => wire(c.enc.demo.close(i.id, w(i))),"));
+});
+
+test("the facilities, notifications and marketing tables are committed and wired", () => {
+  const real = loadInputs(root);
+  for (const domain of ["facilities", "notifications", "marketing"]) {
+    assert.ok(domains(root).includes(domain), `${domain} has a table`);
+    const table = loadTable(root, domain);
+    assert.ok(table.methods.length > 0);
+    const { files } = build(table, real);
+    for (const method of table.methods) {
+      const routed = files[1].text.includes(`\n  ${method.name}: {`);
+      assert.equal(
+        routed,
+        method.routedIn === undefined && method.unrouted !== true,
+        `${domain}.${method.name} has a generated route entry exactly when nothing else serves it`,
+      );
+    }
+  }
+  const marketing = loadTable(root, "marketing");
+  const unrouted = marketing.methods.filter((m) => m.unrouted).map((m) => m.name);
+  assert.deepEqual(unrouted.sort(), [
+    "previewTemplate",
+    "restoreTemplateVersion",
+    "templateVersions",
+  ]);
+  const routes = readFileSync(resolve(root, "packages/academorix/api/src/http/routes.ts"), "utf8");
+  for (const name of [
+    "FACILITIES_ROUTES",
+    "NOTIFICATIONS_ROUTES",
+    "MARKETING_ROUTES",
+    "MARKETING_CUSTOM_ROUTES",
+  ]) {
+    assert.equal(routes.split(`...${name},`).length - 1, 1, `${name} is spread once`);
+  }
+});

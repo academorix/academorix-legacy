@@ -1,0 +1,955 @@
+{
+  "domain": "notifications",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The runtime half (the announcers' role list and the email branding template list) is the hand file notifications-runtime.ts, which the generated part re-exports.",
+  "part": {
+    "path": "packages/academorix/api/src/notifications.ts",
+    "interface": "NotificationsApi",
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type {",
+      "  AnnouncementAudience,",
+      "  BackgroundJob,",
+      "  AnnouncementPersona,",
+      "  ChannelMatrix,",
+      "  ChildPreference,",
+      "  DeliveryMode,",
+      "  DeliveryRecord,",
+      "  DeliveryStatus,",
+      "  Id,",
+      "  InboxFolder,",
+      "  InlineActionKind,",
+      "  Iso,",
+      "  Notification,",
+      "  NotificationCategory,",
+      "  NotificationChannel,",
+      "  Preference,",
+      "  QuietHours,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";",
+      "import type { EmailBrandingTemplate } from \"./notifications-runtime\";",
+      "",
+      "export * from \"./notifications-runtime\";"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-notifications.ts",
+    "const": "NOTIFICATIONS_ROUTES",
+    "prelude": [
+      "/** Contract inputs use readonly arrays; the generated params are mutable - same fields. */",
+      "const w = <T>(v: T) => v as Writable<T>;",
+      "type Writable<T> = T extends string | number | boolean | null | undefined",
+      "  ? T",
+      "  : T extends readonly (infer U)[]",
+      "    ? Writable<U>[]",
+      "    : T extends object",
+      "      ? { -readonly [K in keyof T]: Writable<T[K]> }",
+      "      : T;"
+    ]
+  },
+  "declarations": [
+    {
+      "interface": "NotificationQuery",
+      "fields": [
+        {
+          "name": "folder",
+          "optional": true,
+          "type": "InboxFolder"
+        },
+        {
+          "name": "category",
+          "optional": true,
+          "type": "NotificationCategory"
+        },
+        {
+          "name": "athleteId",
+          "optional": true,
+          "type": "Id<\"athlete\">",
+          "doc": "Guardians: only notifications about this child."
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number",
+          "doc": "≤ 100, default 30."
+        }
+      ]
+    },
+    {
+      "interface": "NotificationCounts",
+      "fields": [
+        {
+          "name": "unread",
+          "type": "number"
+        },
+        {
+          "name": "read",
+          "type": "number"
+        },
+        {
+          "name": "archived",
+          "type": "number"
+        },
+        {
+          "name": "unreadByCategory",
+          "type": "Record<NotificationCategory, number>",
+          "doc": "Unread per category (for filter chips)."
+        }
+      ]
+    },
+    {
+      "interface": "NotificationPage",
+      "fields": [
+        {
+          "name": "items",
+          "type": "readonly Notification[]"
+        },
+        {
+          "name": "nextCursor",
+          "type": "string | null"
+        },
+        {
+          "name": "counts",
+          "type": "NotificationCounts"
+        }
+      ]
+    },
+    {
+      "union": "MarkAction",
+      "values": ["read", "unread", "archive", "unarchive"]
+    },
+    {
+      "interface": "CategoryView",
+      "fields": [
+        {
+          "name": "category",
+          "type": "NotificationCategory"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "mandatory",
+          "type": "boolean"
+        },
+        {
+          "name": "mandatoryReason",
+          "type": "string | null",
+          "doc": "Why a row can't be muted; null when it can. Failed payments are mandatory within `payments`."
+        },
+        {
+          "name": "locked",
+          "type": "readonly NotificationChannel[]",
+          "doc": "Cells that are locked on."
+        }
+      ]
+    },
+    {
+      "interface": "ChannelView",
+      "fields": [
+        {
+          "name": "channel",
+          "type": "NotificationChannel"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "available",
+          "type": "boolean",
+          "doc": "False while the provider isn't wired (\"Coming later\")."
+        }
+      ]
+    },
+    {
+      "interface": "PreferencesView",
+      "doc": "`GET /me/notification-preferences`",
+      "fields": [
+        {
+          "name": "preference",
+          "type": "Preference"
+        },
+        {
+          "name": "categories",
+          "type": "readonly CategoryView[]"
+        },
+        {
+          "name": "channels",
+          "type": "readonly ChannelView[]"
+        },
+        {
+          "name": "children",
+          "type": "readonly { athleteId: Id<\"athlete\">; name: string }[]",
+          "doc": "Guardians: the children per-child settings apply to."
+        },
+        {
+          "name": "pushDevices",
+          "type": "number",
+          "doc": "Devices registered for push on this account."
+        }
+      ]
+    },
+    {
+      "interface": "PreferencePatch",
+      "fields": [
+        {
+          "name": "timezone",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "quietHours",
+          "optional": true,
+          "type": "QuietHours"
+        },
+        {
+          "name": "digestAt",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "mode",
+          "optional": true,
+          "type": "Partial<Record<NotificationCategory, DeliveryMode>>"
+        },
+        {
+          "name": "matrix",
+          "optional": true,
+          "type": "Partial<Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>>"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "Record<string, ChildPreference | null>",
+          "doc": "`null` clears a child's overrides."
+        }
+      ]
+    },
+    {
+      "interface": "NotificationTemplate",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string",
+          "doc": "`category.kind`, e.g. `payments.payment_failed`."
+        },
+        {
+          "name": "category",
+          "type": "NotificationCategory"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "channels",
+          "type": "readonly NotificationChannel[]"
+        },
+        {
+          "name": "emailTemplate",
+          "type": "string | null",
+          "doc": "React Email template in `@academorix/emails`, or null for push/in-app only."
+        },
+        {
+          "name": "mandatory",
+          "type": "boolean"
+        },
+        {
+          "name": "sent30d",
+          "type": "number",
+          "doc": "Sent in the last 30 days."
+        }
+      ]
+    },
+    {
+      "union": "FallbackChannel",
+      "doc": "The hops a failed WhatsApp send falls back to (transactional only), in the academy's order.",
+      "values": ["sms", "email"]
+    },
+    {
+      "union": "WhatsAppTemplateStatus",
+      "doc": "Meta's approval state for one template language; `MISSING` = not created in WhatsApp Manager.",
+      "values": ["APPROVED", "PENDING", "REJECTED", "PAUSED", "DISABLED", "MISSING"]
+    },
+    {
+      "interface": "ChannelTestResult",
+      "doc": "One \"Send test\" to the caller's own address / device / number.",
+      "fields": [
+        {
+          "name": "channel",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "\"sent\" | \"skipped\" | \"failed\""
+        },
+        {
+          "name": "note",
+          "type": "string | null",
+          "doc": "Why it was skipped or failed, in English (a provider code at worst); null when sent."
+        }
+      ]
+    },
+    {
+      "interface": "EmailBrandingPreview",
+      "fields": [
+        {
+          "name": "template",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        },
+        {
+          "name": "subject",
+          "type": "string"
+        },
+        {
+          "name": "html",
+          "type": "string",
+          "doc": "The full email document - render it in a sandboxed frame only."
+        }
+      ]
+    },
+    {
+      "union": "CopyChannel",
+      "doc": "Channels an academy may reword (in-app keeps the producer's text).",
+      "values": ["push", "sms", "whatsapp", "email"]
+    },
+    {
+      "interface": "CopyVersion",
+      "fields": [
+        {
+          "name": "subject",
+          "type": "string | null"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "preview",
+          "type": "{ subject: string | null; body: string }",
+          "doc": "The copy filled with the sample values (what a recipient would read)."
+        }
+      ]
+    },
+    {
+      "interface": "TemplateCopy",
+      "doc": "`GET /notifications/admin/templates/:key/:locale` - the academy's own wording (backlog 2.47).",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        },
+        {
+          "name": "variables",
+          "type": "readonly { name: string; sample: string }[]",
+          "doc": "The `{{variables}}` this key allows, with the sample the preview uses."
+        },
+        {
+          "name": "channels",
+          "type": [
+            "readonly {",
+            "  channel: CopyChannel;",
+            "  /** sms / whatsapp send the body only. */",
+            "  hasSubject: boolean;",
+            "  draft: CopyVersion | null;",
+            "  published: CopyVersion | null;",
+            "}[]"
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "SaveTemplateCopyInput",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        },
+        {
+          "name": "channel",
+          "type": "CopyChannel"
+        },
+        {
+          "name": "status",
+          "type": "\"draft\" | \"published\" | \"removed\"",
+          "doc": "`removed` returns the channel to the standard text."
+        },
+        {
+          "name": "subject",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "body",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "AdminNotificationSettings",
+      "doc": "`GET /admin/notifications/settings` - Settings → Notifications.",
+      "fields": [
+        {
+          "name": "templates",
+          "type": "readonly NotificationTemplate[]"
+        },
+        {
+          "name": "defaults",
+          "type": "ChannelMatrix"
+        },
+        {
+          "name": "modes",
+          "type": "Record<NotificationCategory, DeliveryMode>"
+        },
+        {
+          "name": "quietHours",
+          "type": "QuietHours"
+        },
+        {
+          "name": "digestAt",
+          "type": "string"
+        },
+        {
+          "name": "categories",
+          "type": "readonly CategoryView[]"
+        },
+        {
+          "name": "channels",
+          "type": "readonly ChannelView[]"
+        },
+        {
+          "name": "fallback",
+          "type": "readonly FallbackChannel[]",
+          "doc": "After a failed WhatsApp send, try these in order; empty = no fallback."
+        },
+        {
+          "name": "whatsappTemplate",
+          "type": [
+            "{",
+            "  name: string;",
+            "  languages: readonly { language: string; status: WhatsAppTemplateStatus }[];",
+            "}"
+          ]
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "AudienceOptions",
+      "fields": [
+        {
+          "name": "scopes",
+          "type": "readonly { id: Id<\"scope\">; name: string; kind: string; path: string }[]"
+        },
+        {
+          "name": "teams",
+          "type": [
+            "readonly {",
+            "  id: Id<\"team\">;",
+            "  name: string;",
+            "  branchScopeId: Id<\"scope\">;",
+            "  branchName: string;",
+            "  sportKey: string;",
+            "}[]"
+          ]
+        },
+        {
+          "name": "personas",
+          "type": "readonly { persona: AnnouncementPersona; label: string; description: string }[]"
+        }
+      ]
+    },
+    {
+      "interface": "AudiencePreview",
+      "fields": [
+        {
+          "name": "recipients",
+          "type": "number"
+        },
+        {
+          "name": "byPersona",
+          "type": "Record<AnnouncementPersona, number>"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "sample",
+          "type": "readonly string[]",
+          "doc": "Up to 5 recipient names, for the review step."
+        }
+      ]
+    },
+    {
+      "interface": "AnnouncementInput",
+      "fields": [
+        {
+          "name": "audience",
+          "type": "AnnouncementAudience",
+          "expr": "w(i.audience)"
+        },
+        {
+          "name": "channels",
+          "type": "readonly NotificationChannel[]",
+          "doc": "In-app is always included. SMS / WhatsApp are refused until available.",
+          "expr": "[...i.channels]"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "translations",
+          "optional": true,
+          "type": "Partial<Record<\"ar\" | \"ru\", { title: string; body: string }>>",
+          "doc": "Optional translations; the default title/body are the fallback when a locale is absent.",
+          "spread": "truthy",
+          "expr": "w(i.translations) as never"
+        },
+        {
+          "name": "pinned",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "sendAt",
+          "type": "Iso | null",
+          "doc": "Null = now; a future ISO time schedules it."
+        }
+      ]
+    },
+    {
+      "interface": "AnnouncementSendResult",
+      "fields": [
+        {
+          "name": "announcementId",
+          "type": "Id<\"announcement\">"
+        },
+        {
+          "name": "status",
+          "type": "\"sent\" | \"scheduled\""
+        },
+        {
+          "name": "recipients",
+          "type": "number"
+        },
+        {
+          "name": "deliveries",
+          "type": "number",
+          "doc": "Deliveries queued (all channels, after each recipient's preferences)."
+        },
+        {
+          "name": "sendAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "DeliveryLogQuery",
+      "fields": [
+        {
+          "name": "status",
+          "optional": true,
+          "type": "DeliveryStatus"
+        },
+        {
+          "name": "channel",
+          "optional": true,
+          "type": "NotificationChannel"
+        },
+        {
+          "name": "category",
+          "optional": true,
+          "type": "NotificationCategory"
+        },
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string",
+          "doc": "Recipient name or title contains."
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "DeliveryLogRow",
+      "extends": "DeliveryRecord",
+      "fields": [
+        {
+          "name": "recipientName",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "NotificationCategory"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "canRetry",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "DeliveryLogPage",
+      "fields": [
+        {
+          "name": "items",
+          "type": "readonly DeliveryLogRow[]"
+        },
+        {
+          "name": "nextCursor",
+          "type": "string | null"
+        },
+        {
+          "name": "totals",
+          "type": "Record<DeliveryStatus, number>"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "notifications",
+      "key": "notifications.notifications",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "paramType": "NotificationQuery",
+      "arg": "{ ...q }",
+      "output": "NotificationPage"
+    },
+    {
+      "name": "notificationCounts",
+      "key": "notifications.notificationCounts",
+      "summary": "Cheap badge read for the header bell.",
+      "output": "NotificationCounts"
+    },
+    {
+      "name": "backgroundJobs",
+      "key": "notifications.backgroundJobs",
+      "summary": "The caller's running (and last day's finished) background jobs - the \"Running\" group.",
+      "output": "{ items: readonly BackgroundJob[] }"
+    },
+    {
+      "name": "retryBackgroundJob",
+      "key": "notifications.retryBackgroundJob",
+      "summary": "Run a failed queued job again from its last checkpoint (V2), only when the job says `retryable`. `failed_precondition` when it can't run again; `job_already_running` / `job_scope_locked` (with the running job's id in `details`) while another job holds its key.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "BackgroundJob"
+    },
+    {
+      "name": "markNotifications",
+      "key": "notifications.markNotifications",
+      "input": [
+        {
+          "name": "ids",
+          "type": "readonly string[] | \"all\"",
+          "expr": "i.ids === \"all\" ? \"all\" : [...i.ids]"
+        },
+        {
+          "name": "action",
+          "type": "MarkAction"
+        }
+      ],
+      "output": "{ updated: number }"
+    },
+    {
+      "name": "actOnNotification",
+      "key": "notifications.actOnNotification",
+      "summary": "A safe inline action. RSVP answers go through the schedule rules (same checks as `respondRsvp`); `pay` is refused - the client navigates to the pay sheet instead.",
+      "input": [
+        {
+          "name": "notificationId",
+          "type": "string"
+        },
+        {
+          "name": "action",
+          "type": "InlineActionKind"
+        }
+      ],
+      "leading": ["i.notificationId"],
+      "output": "Notification"
+    },
+    {
+      "name": "notificationPreferences",
+      "key": "notifications.notificationPreferences",
+      "output": "PreferencesView"
+    },
+    {
+      "name": "updateNotificationPreferences",
+      "key": "notifications.updateNotificationPreferences",
+      "summary": "Locked (mandatory) cells can't be switched off: `invalid_argument`.",
+      "input": [
+        {
+          "name": "patch",
+          "type": "PreferencePatch",
+          "expr": "w(i.patch) as never"
+        }
+      ],
+      "output": "PreferencesView"
+    },
+    {
+      "name": "registerPushDevice",
+      "key": "notifications.registerPushDevice",
+      "input": [
+        {
+          "name": "platform",
+          "type": "\"ios\" | \"android\" | \"web\""
+        },
+        {
+          "name": "token",
+          "type": "string"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "{ devices: number }"
+    },
+    {
+      "name": "unregisterPushDevice",
+      "key": "notifications.unregisterPushDevice",
+      "summary": "Revokes the caller's own push device (sign-out); unknown / foreign tokens are a no-op.",
+      "input": [
+        {
+          "name": "token",
+          "type": "string"
+        }
+      ],
+      "output": "{ devices: number }"
+    },
+    {
+      "name": "adminNotificationSettings",
+      "key": "notifications.adminNotificationSettings",
+      "output": "AdminNotificationSettings"
+    },
+    {
+      "name": "updateNotificationDefaults",
+      "key": "notifications.updateNotificationDefaults",
+      "input": [
+        {
+          "name": "matrix",
+          "optional": true,
+          "type": "PreferencePatch[\"matrix\"]",
+          "spread": "truthy",
+          "expr": "w(i.matrix) as never"
+        },
+        {
+          "name": "modes",
+          "optional": true,
+          "type": "PreferencePatch[\"mode\"]",
+          "spread": "truthy",
+          "wireName": "mode",
+          "expr": "w(i.modes) as never"
+        },
+        {
+          "name": "quietHours",
+          "optional": true,
+          "type": "QuietHours",
+          "spread": "truthy"
+        },
+        {
+          "name": "digestAt",
+          "optional": true,
+          "type": "string",
+          "spread": "truthy"
+        },
+        {
+          "name": "fallback",
+          "optional": true,
+          "type": "readonly FallbackChannel[]",
+          "spread": "truthy",
+          "expr": "[...i.fallback]"
+        }
+      ],
+      "output": "AdminNotificationSettings"
+    },
+    {
+      "name": "testNotificationChannel",
+      "key": "notifications.testNotificationChannel",
+      "summary": "A test message on one channel to the caller only (`notifications.settings.edit`).",
+      "input": [
+        {
+          "name": "channel",
+          "type": "NotificationChannel"
+        }
+      ],
+      "output": "ChannelTestResult"
+    },
+    {
+      "name": "emailBrandingPreview",
+      "key": "notifications.emailBrandingPreview",
+      "summary": "#65: one sample email in the academy's own frame (`console.access`).",
+      "input": [
+        {
+          "name": "template",
+          "type": "EmailBrandingTemplate"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string",
+          "spread": "truthy"
+        }
+      ],
+      "output": "EmailBrandingPreview"
+    },
+    {
+      "name": "sendEmailBrandingTest",
+      "key": "notifications.sendEmailBrandingTest",
+      "summary": "#65: that sample email to the caller's own address (`notifications.settings.edit`).",
+      "input": [
+        {
+          "name": "template",
+          "type": "EmailBrandingTemplate"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string",
+          "spread": "truthy"
+        }
+      ],
+      "output": "ChannelTestResult"
+    },
+    {
+      "name": "notificationTemplateCopy",
+      "key": "notifications.templateCopy",
+      "summary": "The academy's wording for one catalogue notification in one language (`console.access`).",
+      "input": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        }
+      ],
+      "output": "TemplateCopy"
+    },
+    {
+      "name": "saveNotificationTemplateCopy",
+      "key": "notifications.saveTemplateCopy",
+      "summary": "Save a draft, publish or remove (`notifications.settings.edit`); refuses an unlisted variable.",
+      "params": ["input: Idempotent & SaveTemplateCopyInput"],
+      "inputType": "SaveTemplateCopyInput",
+      "output": "TemplateCopy"
+    },
+    {
+      "name": "adminAudienceOptions",
+      "key": "notifications.adminAudienceOptions",
+      "output": "AudienceOptions"
+    },
+    {
+      "name": "previewAudience",
+      "key": "notifications.previewAudience",
+      "style": "query",
+      "param": "a",
+      "signatureParam": "audience",
+      "paramType": "AnnouncementAudience",
+      "arg": "w(a)",
+      "output": "AudiencePreview"
+    },
+    {
+      "name": "sendAnnouncement",
+      "key": "notifications.sendAnnouncement",
+      "params": ["input: Idempotent & AnnouncementInput"],
+      "inputType": "AnnouncementInput",
+      "output": "AnnouncementSendResult"
+    },
+    {
+      "name": "adminDeliveryLog",
+      "key": "notifications.adminDeliveryLog",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "paramType": "DeliveryLogQuery",
+      "arg": "{ ...q }",
+      "output": "DeliveryLogPage"
+    },
+    {
+      "name": "retryDelivery",
+      "key": "notifications.retryDelivery",
+      "summary": "Re-queues a `failed` delivery; `failed_precondition` for bounced / delivered / exhausted.",
+      "input": [
+        {
+          "name": "deliveryId",
+          "type": "string"
+        }
+      ],
+      "leading": ["i.deliveryId"],
+      "output": "DeliveryLogRow"
+    }
+  ]
+}

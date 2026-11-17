@@ -59,6 +59,17 @@
 //   fields: spread "notUndefined"       sends the field when it is not `undefined` (null still goes)
 //   query objects                       an expanded object keeps the doc line above a field
 //
+// What F16e added (facilities, notifications, marketing):
+//   fields: wireName                    the key the field is sent under, when it is not the field's name
+//   methods: unrouted                   the method is in the contract but no route serves it today; no
+//                                       entry is written and an info finding says so
+//   methods: leading (object style)    the path arguments as written (`i.notificationId` for `:id`)
+//   methods: callback (positional)     the callback's parameter names when they differ from the signature's
+//   methods: params, one object type    a lone `input: {` ... `}` parameter on several lines hugs the call
+//   methods: arg null                   no object argument is sent (only the leading path arguments)
+//   arg on an object-style method       the callback is always `(i)`, even with no fields
+//   a return type on several lines      hugs the signature: only its first line counts for the width
+//
 // The output is deterministic: no date, no duration, the order of the table. Differences between
 // the table and the catalogue (a field the endpoint does not have, a wire name that moved) are
 // reported as findings (check id "contract-part"); they never fail the run. A catalogue row that
@@ -224,7 +235,14 @@ function inputMembers(method, keyedInContract, keyInline) {
 /** `name(params): returns;` on one line when it fits, else one parameter to a line. */
 function signature(name, params, returns) {
   const one = `  ${name}(${params.join(", ")}): ${returns};`;
-  if (one.length <= WIDTH) return [one];
+  // A return type written on several lines (an object type) hugs the signature: only its first
+  // line counts, unless a parameter itself runs over several lines.
+  const oneLine = params.some((p) => p.includes("\n")) ? one : one.split("\n")[0];
+  if (oneLine.length <= WIDTH) return [one];
+  // A single object-type parameter written on several lines hugs the parentheses.
+  if (params.length === 1 && /^\w+\??: \{\n/.test(params[0]) && params[0].endsWith("\n  }")) {
+    return [one];
+  }
   for (const p of params) {
     const [head, ...more] = p.split("\n");
     if (
@@ -349,7 +367,8 @@ const entry = (name, value) => (name === value ? name : `${name}: ${value}`);
  */
 function member(f, acc, optionalArg) {
   const value = sent(f, acc);
-  if (!f.spread) return { flat: entry(f.name, value) };
+  const key = f.wireName ?? f.name;
+  if (!f.spread) return { flat: entry(key, value) };
   const reach = optionalArg ? `${acc}?.${f.name}` : `${acc}.${f.name}`;
   const test =
     f.spread === "defined"
@@ -357,7 +376,7 @@ function member(f, acc, optionalArg) {
       : f.spread === "notUndefined"
         ? `${reach} !== undefined`
         : reach;
-  const obj = `{ ${entry(f.name, value)} }`;
+  const obj = `{ ${entry(key, value)} }`;
   return {
     flat: `...(${test} ? ${obj} : {})`,
     wrap: (ind) => [`${ind}...(${test}`, `${ind}  ? ${obj}`, `${ind}  : {}),`],
@@ -430,8 +449,8 @@ function routeEntry(method, row, table) {
       if (!fields.some((f) => f.name === p))
         fail(`${method.name}: path parameter ${p} has no argument`);
     }
-    callback = `(${fields.map((f) => f.name).join(", ")})`;
-    leading = params;
+    callback = `(${(method.callback ?? fields.map((f) => f.name)).join(", ")})`;
+    leading = method.leading ?? params;
     // A trailing argument with `members` is sent as its own object, member by member.
     entries = fields
       .filter((f) => !params.includes(f.name))
@@ -447,21 +466,30 @@ function routeEntry(method, row, table) {
     entries = fields.map((f) => member(f, q, method.paramOptional === true));
   } else {
     const wireFields = method.inputType ? inputFields(table, method) : fields;
-    callback = wireFields.length || keyedOnWire || method.contractKey ? "(i)" : "()";
-    leading = params.map((p) => {
-      if (method.arg === undefined && !wireFields.some((f) => f.name === p)) {
-        fail(`${method.name}: path parameter ${p} is not an input field`);
-      }
-      return method.destructure ? p : `i.${p}`;
-    });
+    callback =
+      wireFields.length || keyedOnWire || method.contractKey || method.arg !== undefined
+        ? "(i)"
+        : "()";
+    // `leading` names the path arguments when they are not `i.<path parameter>` (the contract
+    // calls the field `notificationId`, the path says `:id`); the fields they read are not sent again.
+    const taken = method.leading ? method.leading.map((l) => /^i\.(\w+)$/.exec(l)?.[1]) : params;
+    leading =
+      method.leading ??
+      params.map((p) => {
+        if (method.arg === undefined && !wireFields.some((f) => f.name === p)) {
+          fail(`${method.name}: path parameter ${p} is not an input field`);
+        }
+        return method.destructure ? p : `i.${p}`;
+      });
     entries = [
       ...(keyedOnWire ? [{ flat: "idempotencyKey: i.idempotencyKey" }] : []),
-      ...wireFields.filter((f) => !params.includes(f.name)).map((f) => member(f, "i", false)),
+      ...wireFields.filter((f) => !taken.includes(f.name)).map((f) => member(f, "i", false)),
     ];
   }
   // `arg`: the object argument is written as is (`{ ...q }`, `w(i)`, `w(rest)`); `destructure`:
   // the path parameters are taken out of `i` and the argument is the rest.
-  if (method.arg !== undefined) entries = [{ raw: method.arg }];
+  if (method.arg === null) entries = [];
+  else if (method.arg !== undefined) entries = [{ raw: method.arg }];
   if (method.destructure && (method.arg === undefined || style !== "object" || method.inputUnion)) {
     fail(`${method.name}: destructure needs an object-style method with an arg`);
   }
@@ -562,7 +590,7 @@ function renderRoutes(table, rows) {
     `export const ${table.routes.const}: HttpRoutes = {`,
   ];
   for (const method of table.methods) {
-    if (method.routedIn) continue;
+    if (method.routedIn || method.unrouted) continue;
     out.push(...routeEntry(method, rows.get(method.key), table));
   }
   out.push("};", "");
@@ -598,6 +626,15 @@ function checkTable(table, rows, idKinds, readSource) {
   }
   for (const method of table.methods) {
     const row = rows.get(method.key);
+    if (method.unrouted) {
+      add(
+        "unrouted",
+        `${method.name}: ${method.key} is in the contract and the catalogue but no route serves it.`,
+        "Add the route (a new wire behaviour, agreed first), or drop the method from the contract.",
+        "info",
+      );
+      continue;
+    }
     if (method.routedIn) {
       const text = readSource(method.routedIn);
       if (text === null || !new RegExp(`^ {2}${method.name}: \\{`, "m").test(text)) {

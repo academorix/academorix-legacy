@@ -1,0 +1,2287 @@
+{
+  "domain": "marketing",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The SMS provider methods (smsProvider, updateSmsProvider, setSmsCredentials, verifySmsProvider) ride the notifications service; their route entries are generated here with service notifications. The four site preview and reference methods keep hand route entries in routes-marketing-custom.ts. templateVersions, restoreTemplateVersion and previewTemplate are in the contract and the catalogue but no route serves them today (unrouted).",
+  "part": {
+    "path": "packages/academorix/api/src/marketing.ts",
+    "interface": "MarketingApi",
+    "doc": [
+      "Marketing (spec 048) - campaigns, single sends, audiences, templates, results, consent and",
+      "the academy's marketing settings, plus the SMS provider configuration notifications owns.",
+      "",
+      "Served by the `marketing` Encore service (`/marketing/…`, `/me/marketing-consent`) and, for",
+      "the SMS provider, by `notifications` (`/notifications/admin/providers/sms…`). Tenant, actor",
+      "and recipient always come from the session. Views carry the server's decisions (`can`,",
+      "counts, exclusions) so no screen recomputes consent or a permission."
+    ],
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type {",
+      "  AccountModel,",
+      "  AudienceBucket,",
+      "  AudienceFilters,",
+      "  AutomationStatus,",
+      "  CampaignResults,",
+      "  CampaignSchedule,",
+      "  CampaignState,",
+      "  ConsentSource,",
+      "  ConsentValue,",
+      "  EffectiveConsentValue,",
+      "  Id,",
+      "  Iso,",
+      "  MarketingChannel,",
+      "  MarketingContent,",
+      "  MarketingLocale,",
+      "  MarketingSendStatus,",
+      "  ProviderStatus,",
+      "  QueuedJob,",
+      "  ReferralProgramme,",
+      "  ReferralRewardState,",
+      "  ReferralStatus,",
+      "  ShortLinkStatus,",
+      "  SiteDocument,",
+      "  SiteDocumentV2,",
+      "  SmsProviderId,",
+      "  UtmParams,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-marketing.ts",
+    "const": "MARKETING_ROUTES",
+    "prelude": [
+      "/** Contract inputs use readonly arrays and branded ids; the generated params are plain. */",
+      "const w = <T>(v: T) => v as never;"
+    ]
+  },
+  "declarations": [
+    {
+      "union": "CampaignKind",
+      "values": ["bulk", "single"]
+    },
+    {
+      "interface": "CampaignCan",
+      "fields": [
+        {
+          "name": "edit",
+          "type": "boolean"
+        },
+        {
+          "name": "send",
+          "type": "boolean"
+        },
+        {
+          "name": "approve",
+          "type": "boolean"
+        },
+        {
+          "name": "cancel",
+          "type": "boolean"
+        },
+        {
+          "name": "testSend",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "CampaignSummary",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"campaign\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "CampaignKind"
+        },
+        {
+          "name": "state",
+          "type": "CampaignState"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "audienceLabel",
+          "type": "string",
+          "doc": "The saved audience's name, \"Household\" for a single send, or a filter description."
+        },
+        {
+          "name": "recipients",
+          "type": "number",
+          "doc": "Recipients when last evaluated (preview at scheduling, actual once sent)."
+        },
+        {
+          "name": "sendAt",
+          "type": "Iso | null",
+          "doc": "Next send (scheduled), or when it went out."
+        },
+        {
+          "name": "sentAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "createdByName",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "results",
+          "type": "CampaignResults"
+        }
+      ]
+    },
+    {
+      "interface": "CampaignDetail",
+      "extends": "CampaignSummary",
+      "fields": [
+        {
+          "name": "audienceId",
+          "type": "Id<\"audience\"> | null"
+        },
+        {
+          "name": "audience",
+          "type": "AudienceFilters"
+        },
+        {
+          "name": "templateId",
+          "type": "Id<\"marketingTemplate\"> | null"
+        },
+        {
+          "name": "content",
+          "type": "MarketingContent"
+        },
+        {
+          "name": "schedule",
+          "type": "CampaignSchedule | null"
+        },
+        {
+          "name": "nextSendTimes",
+          "type": "readonly Iso[]",
+          "doc": "The next three send times, already moved out of quiet hours (2.5)."
+        },
+        {
+          "name": "approvalRequired",
+          "type": "boolean"
+        },
+        {
+          "name": "approvedByName",
+          "type": "string | null"
+        },
+        {
+          "name": "approvedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "requestedByName",
+          "type": "string | null",
+          "doc": "Who asked to send (an approver must be someone else)."
+        },
+        {
+          "name": "cancelledAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "can",
+          "type": "CampaignCan"
+        }
+      ]
+    },
+    {
+      "interface": "CampaignQuery",
+      "fields": [
+        {
+          "name": "state",
+          "optional": true,
+          "type": "CampaignState"
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number",
+          "doc": "≤ 100, default 30."
+        }
+      ]
+    },
+    {
+      "interface": "CampaignPage",
+      "fields": [
+        {
+          "name": "items",
+          "type": "readonly CampaignSummary[]"
+        },
+        {
+          "name": "nextCursor",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "CampaignInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "CampaignKind"
+        },
+        {
+          "name": "audienceId",
+          "optional": true,
+          "type": "Id<\"audience\"> | null",
+          "doc": "A saved audience, or inline filters (`userIds` for a single send)."
+        },
+        {
+          "name": "audience",
+          "optional": true,
+          "type": "AudienceFilters | null"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "templateId",
+          "optional": true,
+          "type": "Id<\"marketingTemplate\"> | null"
+        },
+        {
+          "name": "content",
+          "type": "MarketingContent"
+        }
+      ]
+    },
+    {
+      "interface": "CampaignPatch",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "campaignId",
+          "type": "Id<\"campaign\">"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "audienceId",
+          "optional": true,
+          "type": "Id<\"audience\"> | null"
+        },
+        {
+          "name": "audience",
+          "optional": true,
+          "type": "AudienceFilters | null"
+        },
+        {
+          "name": "channels",
+          "optional": true,
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "templateId",
+          "optional": true,
+          "type": "Id<\"marketingTemplate\"> | null"
+        },
+        {
+          "name": "content",
+          "optional": true,
+          "type": "MarketingContent"
+        }
+      ]
+    },
+    {
+      "interface": "CampaignScheduleInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "campaignId",
+          "type": "Id<\"campaign\">"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "schedule",
+          "type": "CampaignSchedule"
+        }
+      ]
+    },
+    {
+      "interface": "CampaignTransitionInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "campaignId",
+          "type": "Id<\"campaign\">"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "TestSendInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "campaignId",
+          "type": "Id<\"campaign\">"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "locale",
+          "type": "MarketingLocale"
+        }
+      ]
+    },
+    {
+      "interface": "TestSendResult",
+      "doc": "Test sends go to the requester's own address / devices / number only (2.4).",
+      "fields": [
+        {
+          "name": "results",
+          "type": [
+            "readonly {",
+            "  channel: MarketingChannel;",
+            "  status: \"sent\" | \"skipped\" | \"failed\";",
+            "  /** \"No phone number on your profile\" — never an address. */",
+            "  note: string | null;",
+            "}[]"
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "CampaignSendRow",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"marketingSend\">"
+        },
+        {
+          "name": "recipientName",
+          "type": "string"
+        },
+        {
+          "name": "channel",
+          "type": "MarketingChannel"
+        },
+        {
+          "name": "status",
+          "type": "MarketingSendStatus"
+        },
+        {
+          "name": "reason",
+          "type": "string | null"
+        },
+        {
+          "name": "at",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "CampaignResultsView",
+      "fields": [
+        {
+          "name": "campaignId",
+          "type": "Id<\"campaign\">"
+        },
+        {
+          "name": "state",
+          "type": "CampaignState"
+        },
+        {
+          "name": "results",
+          "type": "CampaignResults"
+        },
+        {
+          "name": "recent",
+          "type": "readonly CampaignSendRow[]",
+          "doc": "Latest 50 recipient-channel rows (names only; no address)."
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "AudienceView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"audience\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "filters",
+          "type": "AudienceFilters"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "lastCount",
+          "type": "number | null",
+          "doc": "Recipients at the last preview (null = never previewed)."
+        }
+      ]
+    },
+    {
+      "interface": "AudienceInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "filters",
+          "type": "AudienceFilters"
+        }
+      ]
+    },
+    {
+      "interface": "AudiencePatch",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "audienceId",
+          "type": "Id<\"audience\">"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "filters",
+          "optional": true,
+          "type": "AudienceFilters"
+        },
+        {
+          "name": "archived",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "AudiencePreviewInput",
+      "fields": [
+        {
+          "name": "filters",
+          "type": "AudienceFilters"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingAudiencePreview",
+      "doc": "Live counts for the audience step (2.2): who is in, and who is out per channel and why.",
+      "fields": [
+        {
+          "name": "recipients",
+          "type": "number",
+          "doc": "Guardians and adult athletes matching the filters (minors never counted)."
+        },
+        {
+          "name": "reachable",
+          "type": "Partial<Record<MarketingChannel, number>>",
+          "doc": "Per channel: reachable now (consented, not blocked, has an address)."
+        },
+        {
+          "name": "excludedNoConsent",
+          "type": "Partial<Record<MarketingChannel, number>>"
+        },
+        {
+          "name": "excludedBlocked",
+          "type": "number",
+          "doc": "CRM opt-out (`marketingBlocker`)."
+        },
+        {
+          "name": "byPersona",
+          "type": "{ guardian: number; adult_athlete: number }"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "bucket",
+          "type": "AudienceBucket"
+        },
+        {
+          "name": "approvalRequired",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingAudienceOptions",
+      "fields": [
+        {
+          "name": "branches",
+          "type": "readonly { id: string; name: string }[]"
+        },
+        {
+          "name": "teams",
+          "type": "readonly { id: string; name: string; branchName: string; sportKey: string }[]"
+        },
+        {
+          "name": "sports",
+          "type": "readonly { key: string; name: string }[]"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingTemplateView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"marketingTemplate\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]",
+          "doc": "Channels this template was written for (empty = any)."
+        },
+        {
+          "name": "content",
+          "type": "MarketingContent"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "updatedByName",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingTemplateVersion",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "content",
+          "type": "MarketingContent"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "updatedByName",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingTemplatePreview",
+      "fields": [
+        {
+          "name": "templateId",
+          "type": "Id<\"marketingTemplate\">"
+        },
+        {
+          "name": "channel",
+          "type": "MarketingChannel"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingTemplatePreviewResult",
+      "fields": [
+        {
+          "name": "html",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingTemplateInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "content",
+          "type": "MarketingContent"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingTemplatePatch",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "templateId",
+          "type": "Id<\"marketingTemplate\">"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "channels",
+          "optional": true,
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "content",
+          "optional": true,
+          "type": "MarketingContent"
+        },
+        {
+          "name": "archived",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "PersonalisationFieldInfo",
+      "doc": "Placeholders a template may use, with their labels (3.4).",
+      "fields": [
+        {
+          "name": "field",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "example",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "AutomationCan",
+      "doc": "What this member may do now (the server's answer - never recomputed on a screen).",
+      "fields": [
+        {
+          "name": "edit",
+          "type": "boolean"
+        },
+        {
+          "name": "activate",
+          "type": "boolean"
+        },
+        {
+          "name": "pause",
+          "type": "boolean"
+        },
+        {
+          "name": "archive",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "AutomationView",
+      "doc": "When someone joins `audienceId`, wait `delayDays`, then send `content` once.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"marketingAutomation\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "AutomationStatus"
+        },
+        {
+          "name": "audienceId",
+          "type": "Id<\"audience\">"
+        },
+        {
+          "name": "audienceName",
+          "type": "string"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "content",
+          "type": "MarketingContent"
+        },
+        {
+          "name": "delayDays",
+          "type": "number"
+        },
+        {
+          "name": "enrolled",
+          "type": "number",
+          "doc": "People who joined since it was switched on (people already in the audience never count)."
+        },
+        {
+          "name": "waiting",
+          "type": "number",
+          "doc": "Joined, message not due yet."
+        },
+        {
+          "name": "results",
+          "type": "CampaignResults"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "updatedByName",
+          "type": "string"
+        },
+        {
+          "name": "can",
+          "type": "AutomationCan"
+        }
+      ]
+    },
+    {
+      "interface": "AutomationInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "audienceId",
+          "type": "Id<\"audience\">"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "content",
+          "type": "MarketingContent"
+        },
+        {
+          "name": "delayDays",
+          "type": "number",
+          "doc": "0–90 (`AUTOMATION_MAX_DELAY_DAYS`)."
+        }
+      ]
+    },
+    {
+      "interface": "AutomationPatch",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "automationId",
+          "type": "Id<\"marketingAutomation\">"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "audienceId",
+          "optional": true,
+          "type": "Id<\"audience\">"
+        },
+        {
+          "name": "channels",
+          "optional": true,
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "content",
+          "optional": true,
+          "type": "MarketingContent"
+        },
+        {
+          "name": "delayDays",
+          "optional": true,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "AutomationStatusInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "automationId",
+          "type": "Id<\"marketingAutomation\">"
+        },
+        {
+          "name": "status",
+          "type": "Exclude<AutomationStatus, \"draft\">"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingReportRow",
+      "fields": [
+        {
+          "name": "month",
+          "type": "string",
+          "doc": "`YYYY-MM`."
+        },
+        {
+          "name": "channel",
+          "type": "MarketingChannel"
+        },
+        {
+          "name": "campaigns",
+          "type": "number"
+        },
+        {
+          "name": "sent",
+          "type": "number"
+        },
+        {
+          "name": "delivered",
+          "type": "number"
+        },
+        {
+          "name": "failed",
+          "type": "number"
+        },
+        {
+          "name": "opened",
+          "type": "number"
+        },
+        {
+          "name": "clicked",
+          "type": "number"
+        },
+        {
+          "name": "unsubscribed",
+          "type": "number"
+        },
+        {
+          "name": "units",
+          "type": "number",
+          "doc": "SMS segments (units) used - Phase 2 meters them into credits."
+        }
+      ]
+    },
+    {
+      "interface": "MarketingReport",
+      "fields": [
+        {
+          "name": "from",
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "type": "string"
+        },
+        {
+          "name": "rows",
+          "type": "readonly MarketingReportRow[]"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingReportQuery",
+      "fields": [
+        {
+          "name": "from",
+          "optional": true,
+          "type": "string",
+          "doc": "`YYYY-MM`, inclusive. Default: the last 6 months."
+        },
+        {
+          "name": "to",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingOverview",
+      "fields": [
+        {
+          "name": "campaigns",
+          "type": "{ scheduled: number; awaitingApproval: number; sentThisMonth: number }"
+        },
+        {
+          "name": "latest",
+          "type": "readonly CampaignSummary[]",
+          "doc": "The latest three campaigns' results (mobile read-only card, 1.5)."
+        },
+        {
+          "name": "consentedRecipients",
+          "type": "Partial<Record<MarketingChannel, number>>"
+        },
+        {
+          "name": "channels",
+          "type": "readonly { channel: MarketingChannel; available: boolean; note: string | null }[]"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingSettingsView",
+      "fields": [
+        {
+          "name": "emailFromName",
+          "type": "string"
+        },
+        {
+          "name": "emailReplyTo",
+          "type": "string | null"
+        },
+        {
+          "name": "consentTextVersion",
+          "type": "string"
+        },
+        {
+          "name": "consentText",
+          "type": "{ en: string; ar: string }"
+        },
+        {
+          "name": "quietHours",
+          "type": "{ start: string; end: string }"
+        },
+        {
+          "name": "frequencyCap",
+          "type": "number"
+        },
+        {
+          "name": "approvalThreshold",
+          "type": "number"
+        },
+        {
+          "name": "timezone",
+          "type": "string"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean",
+          "doc": "Who may change these (`settings.tenant.edit`)."
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "MarketingSettingsPatch",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "emailFromName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "emailReplyTo",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "consentText",
+          "optional": true,
+          "type": "{ en: string; ar: string }"
+        },
+        {
+          "name": "quietHours",
+          "optional": true,
+          "type": "{ start: string; end: string }"
+        },
+        {
+          "name": "frequencyCap",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "approvalThreshold",
+          "optional": true,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "ConsentRecordView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"marketingConsent\">"
+        },
+        {
+          "name": "channel",
+          "type": "MarketingChannel"
+        },
+        {
+          "name": "value",
+          "type": "ConsentValue"
+        },
+        {
+          "name": "source",
+          "type": "ConsentSource"
+        },
+        {
+          "name": "textVersion",
+          "type": "string | null"
+        },
+        {
+          "name": "actorName",
+          "type": "string | null"
+        },
+        {
+          "name": "at",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "ConsentChannelState",
+      "fields": [
+        {
+          "name": "channel",
+          "type": "MarketingChannel"
+        },
+        {
+          "name": "value",
+          "type": "EffectiveConsentValue"
+        },
+        {
+          "name": "changedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "textVersion",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "PersonConsentView",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "channels",
+          "type": "readonly ConsentChannelState[]"
+        },
+        {
+          "name": "marketingBlocker",
+          "type": "string | null",
+          "doc": "CRM opt-out - when set, no promotional send reaches this person."
+        },
+        {
+          "name": "history",
+          "type": "readonly ConsentRecordView[]"
+        },
+        {
+          "name": "consentText",
+          "type": "{ version: string; en: string; ar: string }"
+        }
+      ]
+    },
+    {
+      "interface": "ConsentCaptureInput",
+      "extends": "Idempotent",
+      "doc": "Staff capture (6.6): the person agreed to the shown text version, on these channels.",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "channels",
+          "type": "readonly MarketingChannel[]"
+        },
+        {
+          "name": "value",
+          "type": "\"opt_in\" | \"opt_out\""
+        },
+        {
+          "name": "source",
+          "type": "\"registration\" | \"console_staff\""
+        },
+        {
+          "name": "textVersion",
+          "type": "string"
+        },
+        {
+          "name": "evidence",
+          "optional": true,
+          "type": "string | null",
+          "doc": "\"Paper form at reception\", \"Phone call\" - no personal data."
+        }
+      ]
+    },
+    {
+      "interface": "MyMarketingConsent",
+      "fields": [
+        {
+          "name": "academyName",
+          "type": "string"
+        },
+        {
+          "name": "channels",
+          "type": "readonly ConsentChannelState[]"
+        },
+        {
+          "name": "consentText",
+          "type": "{ version: string; en: string; ar: string }"
+        }
+      ]
+    },
+    {
+      "interface": "MyMarketingConsentInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "channel",
+          "type": "MarketingChannel"
+        },
+        {
+          "name": "value",
+          "type": "\"opt_in\" | \"opt_out\""
+        },
+        {
+          "name": "textVersion",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "SmsCredentialFields",
+      "fields": [
+        {
+          "name": "provider",
+          "type": "SmsProviderId"
+        },
+        {
+          "name": "fields",
+          "type": "readonly { name: string; label: string; secret: boolean }[]",
+          "doc": "Field names and labels the write-only form shows (never a value)."
+        }
+      ]
+    },
+    {
+      "interface": "SmsProviderView",
+      "fields": [
+        {
+          "name": "channel",
+          "type": "\"sms\""
+        },
+        {
+          "name": "provider",
+          "type": "SmsProviderId | null"
+        },
+        {
+          "name": "accountModel",
+          "type": "AccountModel"
+        },
+        {
+          "name": "sender",
+          "type": "string | null",
+          "doc": "Sender ID (Unifonic) or Messaging Service SID / number (Twilio). Not secret."
+        },
+        {
+          "name": "status",
+          "type": "ProviderStatus"
+        },
+        {
+          "name": "pausedReason",
+          "type": "string | null"
+        },
+        {
+          "name": "verifiedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "credentials",
+          "type": "{ set: boolean; setAt: Iso | null; setByName: string | null }",
+          "doc": "BYO only: write-only credentials - \"set on <date>\", never the value."
+        },
+        {
+          "name": "managedAvailable",
+          "type": "Record<SmsProviderId, boolean>",
+          "doc": "Whether the platform account for this provider is configured in this environment."
+        },
+        {
+          "name": "credentialFields",
+          "type": "readonly SmsCredentialFields[]"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "SmsProviderInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "provider",
+          "type": "SmsProviderId"
+        },
+        {
+          "name": "accountModel",
+          "type": "AccountModel"
+        },
+        {
+          "name": "sender",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "SmsCredentialsInput",
+      "extends": "Idempotent",
+      "doc": "Write-only: the values are encrypted and never returned (7.2, 7.4).",
+      "fields": [
+        {
+          "name": "provider",
+          "type": "SmsProviderId"
+        },
+        {
+          "name": "values",
+          "type": "Record<string, string>"
+        }
+      ]
+    },
+    {
+      "interface": "SmsVerifyInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "testNumber",
+          "type": "string",
+          "doc": "The admin's own number in E.164 - the test send goes only there (7.3)."
+        }
+      ]
+    },
+    {
+      "interface": "SmsVerifyResult",
+      "fields": [
+        {
+          "name": "status",
+          "type": "ProviderStatus"
+        },
+        {
+          "name": "message",
+          "type": "string",
+          "doc": "\"Twilio refused the credentials\", \"Test SMS sent\" - never a credential."
+        }
+      ]
+    },
+    {
+      "interface": "SiteEditorView",
+      "doc": "The academy website in the editor (Settings → Website, ADR-0021, row 15.22).",
+      "fields": [
+        {
+          "name": "draft",
+          "type": "SiteDocument"
+        },
+        {
+          "name": "published",
+          "type": "SiteDocument | null",
+          "doc": "What visitors see now; null = the site isn't live yet."
+        },
+        {
+          "name": "unpublishedChanges",
+          "type": "boolean",
+          "doc": "The draft differs from what is live."
+        },
+        {
+          "name": "version",
+          "type": "number",
+          "doc": "0 = never saved (the draft is the starter site). Send it back on save / publish."
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "publishedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "SaveSiteInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number",
+          "doc": "The version the editor loaded; a stale one answers `aborted` (reload)."
+        },
+        {
+          "name": "draft",
+          "type": "SiteDocument"
+        }
+      ]
+    },
+    {
+      "interface": "SiteEditorV2View",
+      "doc": "`GET /marketing/site/v2` (and every v2 write's answer): the draft as v2, what is live.",
+      "fields": [
+        {
+          "name": "draft",
+          "type": "SiteDocumentV2"
+        },
+        {
+          "name": "published",
+          "type": "SiteDocumentV2 | null",
+          "doc": "What visitors see now as v2 (a classic copy upgraded); null = the site isn't live."
+        },
+        {
+          "name": "renderer",
+          "type": "\"classic\" | \"v2\" | null",
+          "doc": "Which renderer the live copy uses; null = not live."
+        },
+        {
+          "name": "unpublishedChanges",
+          "type": "boolean"
+        },
+        {
+          "name": "version",
+          "type": "number",
+          "doc": "0 = never saved. Send it back on save / publish; a stale one answers `aborted`."
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "publishedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "canRevert",
+          "type": "boolean",
+          "doc": "A classic copy exists to go back to (\"Back to classic\")."
+        },
+        {
+          "name": "canShowFees",
+          "type": "boolean",
+          "doc": "The caller may choose fee plans and show fees (commerce decides)."
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "SaveSiteV2Input",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "draft",
+          "type": "SiteDocumentV2"
+        }
+      ]
+    },
+    {
+      "interface": "SitePublishResult",
+      "doc": "How each half of a Publish went. The only half state possible is brand new, site old.",
+      "fields": [
+        {
+          "name": "site",
+          "type": "\"ok\" | { error: string }"
+        },
+        {
+          "name": "brand",
+          "type": "\"ok\" | \"skipped\" | { error: string }",
+          "doc": "\"skipped\": nothing staged, or the publisher can't change the brand."
+        }
+      ]
+    },
+    {
+      "interface": "SitePublishV2View",
+      "extends": "SiteEditorV2View",
+      "doc": "`PUT /marketing/site/v2/publish`: the editor view plus each half's outcome (F7).",
+      "fields": [
+        {
+          "name": "result",
+          "type": "SitePublishResult"
+        }
+      ]
+    },
+    {
+      "interface": "SitePreviewToken",
+      "doc": "`POST /marketing/site/v2/preview`: a short-lived preview token, bound server-side to the caller.",
+      "fields": [
+        {
+          "name": "token",
+          "type": "string"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "SitePreviewView",
+      "doc": [
+        "`POST /marketing/site/v2/preview/view` (header `X-Preview-Token`): a one-minute handle for the",
+        "framed address `/~preview/<handle>/<path>`. The token itself never appears in a URL."
+      ],
+      "fields": [
+        {
+          "name": "handle",
+          "type": "string"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "union": "SiteReferenceKind",
+      "doc": "The kinds of record a published website can name (`GET /marketing/site/references`).",
+      "values": ["team", "plan", "trial", "branch"]
+    },
+    {
+      "interface": "ReferralView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"referral\">"
+        },
+        {
+          "name": "referrerUserId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "referrerName",
+          "type": "string"
+        },
+        {
+          "name": "refereeUserId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "refereeName",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "ReferralStatus"
+        },
+        {
+          "name": "rewardMonths",
+          "type": "number"
+        },
+        {
+          "name": "referrerReward",
+          "type": "ReferralRewardState | null",
+          "doc": "null until the referral qualifies, then owed → applied."
+        },
+        {
+          "name": "refereeReward",
+          "type": "ReferralRewardState | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "qualifiedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "ReferralQuery",
+      "fields": [
+        {
+          "name": "status",
+          "optional": true,
+          "type": "\"pending\" | \"qualified\" | \"owed\"",
+          "doc": "pending · qualified · owed (a reward still to give)"
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "ReferralPage",
+      "fields": [
+        {
+          "name": "programme",
+          "type": "ReferralProgramme"
+        },
+        {
+          "name": "items",
+          "type": "readonly ReferralView[]"
+        },
+        {
+          "name": "nextCursor",
+          "type": "string | null"
+        },
+        {
+          "name": "totals",
+          "type": "{ pending: number; qualified: number; rewardsOwed: number; rewardsApplied: number }"
+        }
+      ]
+    },
+    {
+      "interface": "ApplyReferralRewardInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "referralId",
+          "type": "Id<\"referral\">"
+        },
+        {
+          "name": "side",
+          "type": "\"referrer\" | \"referee\""
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "MyReferral",
+      "doc": "The caller's own invite: code (null while the programme is off) and counts.",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "code",
+          "type": "string | null"
+        },
+        {
+          "name": "rewardMonths",
+          "type": "number"
+        },
+        {
+          "name": "qualify",
+          "type": "ReferralProgramme[\"qualify\"]"
+        },
+        {
+          "name": "invited",
+          "type": "number"
+        },
+        {
+          "name": "qualified",
+          "type": "number"
+        },
+        {
+          "name": "rewardsOwed",
+          "type": "number"
+        },
+        {
+          "name": "rewardsApplied",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "ShortLink",
+      "doc": "A signed, optionally expiring, revocable short link. Scans are PII-free day counters.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"shortLink\">"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "code",
+          "type": "string"
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "doc": "What to share or print as a QR."
+        },
+        {
+          "name": "targetUrl",
+          "type": "string",
+          "doc": "The destination, UTM included."
+        },
+        {
+          "name": "status",
+          "type": "ShortLinkStatus"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "revokedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "scans",
+          "type": "number",
+          "doc": "All-time scans."
+        }
+      ]
+    },
+    {
+      "interface": "ShortLinkScanDay",
+      "doc": "Scans on one UTC day (`YYYY-MM-DD`).",
+      "fields": [
+        {
+          "name": "day",
+          "type": "string"
+        },
+        {
+          "name": "scans",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "ShortLinkInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "targetUrl",
+          "type": "string"
+        },
+        {
+          "name": "utm",
+          "optional": true,
+          "type": "UtmParams",
+          "doc": "Applied with the house convention (`withUtm`); omitted = the target as given."
+        },
+        {
+          "name": "expiresAt",
+          "optional": true,
+          "type": "Iso",
+          "doc": "Omitted = never expires."
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "marketingOverview",
+      "key": "marketing.marketingOverview",
+      "output": "MarketingOverview"
+    },
+    {
+      "name": "campaigns",
+      "key": "marketing.campaigns",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "paramType": "CampaignQuery",
+      "arg": "{ state: q?.state, cursor: q?.cursor, limit: q?.limit }",
+      "output": "CampaignPage"
+    },
+    {
+      "name": "campaign",
+      "key": "marketing.campaign",
+      "style": "positional",
+      "input": [
+        {
+          "name": "campaignId",
+          "type": "Id<\"campaign\">"
+        }
+      ],
+      "output": "CampaignDetail",
+      "callback": ["id"],
+      "leading": ["id"]
+    },
+    {
+      "name": "createCampaign",
+      "key": "marketing.createCampaign",
+      "params": ["input: CampaignInput"],
+      "arg": "w(i)",
+      "inputType": "CampaignInput",
+      "output": "CampaignDetail"
+    },
+    {
+      "name": "updateCampaign",
+      "key": "marketing.updateCampaign",
+      "params": ["input: CampaignPatch"],
+      "arg": "w(i)",
+      "inputType": "CampaignPatch",
+      "output": "CampaignDetail"
+    },
+    {
+      "name": "scheduleCampaign",
+      "key": "marketing.scheduleCampaign",
+      "params": ["input: CampaignScheduleInput"],
+      "arg": "w(i)",
+      "inputType": "CampaignScheduleInput",
+      "output": "CampaignDetail"
+    },
+    {
+      "name": "approveCampaign",
+      "key": "marketing.approveCampaign",
+      "params": ["input: CampaignTransitionInput"],
+      "arg": "w(i)",
+      "inputType": "CampaignTransitionInput",
+      "output": "CampaignDetail"
+    },
+    {
+      "name": "cancelCampaign",
+      "key": "marketing.cancelCampaign",
+      "params": ["input: CampaignTransitionInput"],
+      "arg": "w(i)",
+      "inputType": "CampaignTransitionInput",
+      "output": "CampaignDetail"
+    },
+    {
+      "name": "testSendCampaign",
+      "key": "marketing.testSendCampaign",
+      "params": ["input: TestSendInput"],
+      "arg": "w(i)",
+      "inputType": "TestSendInput",
+      "output": "TestSendResult"
+    },
+    {
+      "name": "campaignResults",
+      "key": "marketing.campaignResults",
+      "style": "positional",
+      "input": [
+        {
+          "name": "campaignId",
+          "type": "Id<\"campaign\">"
+        }
+      ],
+      "output": "CampaignResultsView",
+      "callback": ["id"],
+      "leading": ["id"]
+    },
+    {
+      "name": "audiences",
+      "key": "marketing.audiences",
+      "output": "{ items: readonly AudienceView[] }"
+    },
+    {
+      "name": "audienceOptions",
+      "key": "marketing.audienceOptions",
+      "output": "MarketingAudienceOptions"
+    },
+    {
+      "name": "createAudience",
+      "key": "marketing.createAudience",
+      "params": ["input: AudienceInput"],
+      "arg": "w(i)",
+      "inputType": "AudienceInput",
+      "output": "AudienceView"
+    },
+    {
+      "name": "updateAudience",
+      "key": "marketing.updateAudience",
+      "params": ["input: AudiencePatch"],
+      "arg": "w(i)",
+      "inputType": "AudiencePatch",
+      "output": "AudienceView"
+    },
+    {
+      "name": "previewMarketingAudience",
+      "key": "marketing.previewMarketingAudience",
+      "params": ["input: AudiencePreviewInput"],
+      "arg": "w(i)",
+      "inputType": "AudiencePreviewInput",
+      "output": "MarketingAudiencePreview"
+    },
+    {
+      "name": "marketingTemplates",
+      "key": "marketing.marketingTemplates",
+      "output": [
+        "{",
+        "    items: readonly MarketingTemplateView[];",
+        "    fields: readonly PersonalisationFieldInfo[];",
+        "  }"
+      ]
+    },
+    {
+      "name": "createMarketingTemplate",
+      "key": "marketing.createMarketingTemplate",
+      "params": ["input: MarketingTemplateInput"],
+      "arg": "w(i)",
+      "inputType": "MarketingTemplateInput",
+      "output": "MarketingTemplateView"
+    },
+    {
+      "name": "updateMarketingTemplate",
+      "key": "marketing.updateMarketingTemplate",
+      "params": ["input: MarketingTemplatePatch"],
+      "arg": "w(i)",
+      "inputType": "MarketingTemplatePatch",
+      "output": "MarketingTemplateView"
+    },
+    {
+      "name": "templateVersions",
+      "key": "marketing.templateVersions",
+      "unrouted": true,
+      "style": "positional",
+      "input": [
+        {
+          "name": "templateId",
+          "type": "Id<\"marketingTemplate\">"
+        }
+      ],
+      "output": ["{", "    items: readonly MarketingTemplateVersion[];", "  }"]
+    },
+    {
+      "name": "restoreTemplateVersion",
+      "key": "marketing.restoreTemplateVersion",
+      "unrouted": true,
+      "params": [
+        "input: {\n    templateId: Id<\"marketingTemplate\">;\n    version: number;\n    idempotencyKey: string;\n  }"
+      ],
+      "output": "MarketingTemplateView"
+    },
+    {
+      "name": "previewTemplate",
+      "key": "marketing.previewTemplate",
+      "unrouted": true,
+      "params": ["input: MarketingTemplatePreview"],
+      "output": "MarketingTemplatePreviewResult"
+    },
+    {
+      "name": "automations",
+      "key": "marketing.automations",
+      "output": "{ items: readonly AutomationView[] }"
+    },
+    {
+      "name": "createAutomation",
+      "key": "marketing.createAutomation",
+      "params": ["input: AutomationInput"],
+      "arg": "w(i)",
+      "inputType": "AutomationInput",
+      "output": "AutomationView"
+    },
+    {
+      "name": "updateAutomation",
+      "key": "marketing.updateAutomation",
+      "params": ["input: AutomationPatch"],
+      "arg": "w(i)",
+      "inputType": "AutomationPatch",
+      "output": "AutomationView"
+    },
+    {
+      "name": "setAutomationStatus",
+      "key": "marketing.setAutomationStatus",
+      "params": ["input: AutomationStatusInput"],
+      "arg": "w(i)",
+      "inputType": "AutomationStatusInput",
+      "output": "AutomationView"
+    },
+    {
+      "name": "marketingReport",
+      "key": "marketing.marketingReport",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "paramType": "MarketingReportQuery",
+      "arg": "{ from: q?.from, to: q?.to }",
+      "output": "MarketingReport"
+    },
+    {
+      "name": "marketingReportCsv",
+      "key": "marketing.marketingReportCsv",
+      "summary": "The report as CSV - a background job (row 20.14); the finished job carries the file.",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "paramType": "MarketingReportQuery",
+      "arg": "{ from: q?.from, to: q?.to }",
+      "output": "QueuedJob"
+    },
+    {
+      "name": "marketingSettings",
+      "key": "marketing.marketingSettings",
+      "output": "MarketingSettingsView"
+    },
+    {
+      "name": "updateMarketingSettings",
+      "key": "marketing.updateMarketingSettings",
+      "params": ["input: MarketingSettingsPatch"],
+      "arg": "w(i)",
+      "inputType": "MarketingSettingsPatch",
+      "output": "MarketingSettingsView"
+    },
+    {
+      "name": "personMarketingConsent",
+      "key": "marketing.personMarketingConsent",
+      "style": "positional",
+      "input": [
+        {
+          "name": "userId",
+          "type": "Id<\"user\">"
+        }
+      ],
+      "output": "PersonConsentView"
+    },
+    {
+      "name": "recordMarketingConsent",
+      "key": "marketing.recordMarketingConsent",
+      "params": ["input: ConsentCaptureInput"],
+      "arg": "w(i)",
+      "inputType": "ConsentCaptureInput",
+      "output": "PersonConsentView"
+    },
+    {
+      "name": "myMarketingConsent",
+      "key": "marketing.myMarketingConsent",
+      "output": "MyMarketingConsent"
+    },
+    {
+      "name": "setMyMarketingConsent",
+      "key": "marketing.setMyMarketingConsent",
+      "params": ["input: MyMarketingConsentInput"],
+      "arg": "w(i)",
+      "inputType": "MyMarketingConsentInput",
+      "output": "MyMarketingConsent"
+    },
+    {
+      "name": "siteEditor",
+      "key": "marketing.siteEditor",
+      "output": "SiteEditorView"
+    },
+    {
+      "name": "saveSite",
+      "key": "marketing.saveSite",
+      "params": ["input: SaveSiteInput"],
+      "arg": "w(i)",
+      "inputType": "SaveSiteInput",
+      "output": "SiteEditorView"
+    },
+    {
+      "name": "publishSite",
+      "key": "marketing.publishSite",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ],
+      "output": "SiteEditorView"
+    },
+    {
+      "name": "siteEditorV2",
+      "key": "marketing.siteEditorV2",
+      "output": "SiteEditorV2View"
+    },
+    {
+      "name": "saveSiteV2",
+      "key": "marketing.saveSiteV2",
+      "params": ["input: SaveSiteV2Input"],
+      "arg": "w(i)",
+      "inputType": "SaveSiteV2Input",
+      "output": "SiteEditorV2View"
+    },
+    {
+      "name": "publishSiteV2",
+      "key": "marketing.publishSiteV2",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ],
+      "output": "SitePublishV2View"
+    },
+    {
+      "name": "revertSiteV2",
+      "key": "marketing.revertSite",
+      "input": [],
+      "output": "SiteEditorV2View"
+    },
+    {
+      "name": "unpublishSite",
+      "key": "marketing.unpublishSite",
+      "summary": "Take the website offline (either editor; no flag needed to take a site down).",
+      "input": [],
+      "output": "{ unpublished: boolean }"
+    },
+    {
+      "name": "mintSitePreview",
+      "key": "marketing.mintSitePreview",
+      "summary": "Mint (or renew) the caller's preview token; the server checks the request's Origin.",
+      "routedIn": "packages/academorix/api/src/http/routes-marketing-custom.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "renewToken",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "output": "SitePreviewToken"
+    },
+    {
+      "name": "mintSitePreviewView",
+      "key": "marketing.mintPreviewView",
+      "summary": "A fresh one-minute frame handle for the held preview token (several may exist at once).",
+      "routedIn": "packages/academorix/api/src/http/routes-marketing-custom.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "token",
+          "type": "string"
+        }
+      ],
+      "output": "SitePreviewView"
+    },
+    {
+      "name": "endSitePreview",
+      "key": "marketing.endSitePreview",
+      "routedIn": "packages/academorix/api/src/http/routes-marketing-custom.ts",
+      "output": "void"
+    },
+    {
+      "name": "siteReferences",
+      "key": "marketing.siteReferences",
+      "summary": "`GET /marketing/site/references?kind=` - the public ids of the records of that kind the PUBLISHED website names, limited to those the caller may read (each owner decides). Empty while `sites.builder` is off. Drives the \"Shown on the website\" chips.",
+      "routedIn": "packages/academorix/api/src/http/routes-marketing-custom.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "kind",
+          "type": "SiteReferenceKind"
+        }
+      ],
+      "output": "{ ids: string[] }"
+    },
+    {
+      "name": "smsProvider",
+      "key": "notifications.smsProviderConfig",
+      "output": "SmsProviderView"
+    },
+    {
+      "name": "updateSmsProvider",
+      "key": "notifications.updateSmsProviderConfig",
+      "params": ["input: SmsProviderInput"],
+      "arg": "w(i)",
+      "inputType": "SmsProviderInput",
+      "output": "SmsProviderView"
+    },
+    {
+      "name": "setSmsCredentials",
+      "key": "notifications.setSmsProviderCredentials",
+      "params": ["input: SmsCredentialsInput"],
+      "arg": "w(i)",
+      "inputType": "SmsCredentialsInput",
+      "output": "SmsProviderView"
+    },
+    {
+      "name": "verifySmsProvider",
+      "key": "notifications.verifySmsProviderConfig",
+      "params": ["input: SmsVerifyInput"],
+      "arg": "w(i)",
+      "inputType": "SmsVerifyInput",
+      "output": "SmsVerifyResult"
+    },
+    {
+      "name": "referrals",
+      "key": "marketing.referrals",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "paramType": "ReferralQuery",
+      "output": "ReferralPage",
+      "input": [
+        {
+          "name": "status",
+          "expr": "q?.status"
+        },
+        {
+          "name": "cursor",
+          "expr": "q?.cursor"
+        },
+        {
+          "name": "limit",
+          "expr": "q?.limit === undefined ? undefined : String(q.limit)"
+        }
+      ],
+      "note": "limit goes to the service as a string"
+    },
+    {
+      "name": "applyReferralReward",
+      "key": "marketing.applyReferralReward",
+      "params": ["input: ApplyReferralRewardInput"],
+      "arg": "w(i)",
+      "inputType": "ApplyReferralRewardInput",
+      "output": "ReferralView"
+    },
+    {
+      "name": "myReferral",
+      "key": "marketing.myReferral",
+      "output": "MyReferral"
+    },
+    {
+      "name": "shortLinks",
+      "key": "marketing.shortLinks",
+      "output": "{ items: readonly ShortLink[] }"
+    },
+    {
+      "name": "createShortLink",
+      "key": "marketing.createShortLink",
+      "params": ["input: ShortLinkInput"],
+      "arg": "w(i)",
+      "inputType": "ShortLinkInput",
+      "output": "ShortLink"
+    },
+    {
+      "name": "revokeShortLink",
+      "key": "marketing.revokeShortLink",
+      "input": [
+        {
+          "name": "linkId",
+          "type": "Id<\"shortLink\">"
+        }
+      ],
+      "output": "ShortLink"
+    },
+    {
+      "name": "shortLinkScans",
+      "key": "marketing.shortLinkScans",
+      "style": "positional",
+      "input": [
+        {
+          "name": "linkId",
+          "type": "Id<\"shortLink\">"
+        },
+        {
+          "name": "days",
+          "optional": true,
+          "type": "number"
+        }
+      ],
+      "output": "{ items: readonly ShortLinkScanDay[] }"
+    }
+  ]
+}

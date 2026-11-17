@@ -114,6 +114,19 @@ export function magicLinkURL(input: { url: string; token: string }, siteUrl: str
 
 /** Whether `url` is an absolute http(s) URL on a trusted origin (`https://*.x` wildcards too). */
 export function isTrustedCallbackURL(url: string): boolean {
+  return isTrustedUrlFor(url, authTrustedOrigins(), envConfig().untrustedHosts);
+}
+
+/**
+ * `isTrustedCallbackURL` for given origins (pure). `denied`: hosts (and everything under them,
+ * env-config `untrustedHosts`) refused BEFORE any wildcard is tried: on staging-aws the internal
+ * `360.` and `pitch.` sites sit inside `https://*.academorix.online` but are not academy hosts.
+ */
+export function isTrustedUrlFor(
+  url: string,
+  origins: readonly string[],
+  denied: readonly string[],
+): boolean {
   let u: URL;
   try {
     u = new URL(url);
@@ -124,7 +137,8 @@ export function isTrustedCallbackURL(url: string): boolean {
   // An academy website is public, academy-written content under our domain: never a place a
   // sign-in may land, even though `https://*.academorix.com` is trusted (ADR-0021 §4).
   if (isSiteHost(u.hostname, ALL_SITE_APEXES)) return false;
-  return authTrustedOrigins().some((o) => {
+  if (isSiteHost(u.hostname, denied)) return false;
+  return origins.some((o) => {
     const star = o.indexOf("://*.");
     if (star < 0) return u.origin === o;
     const scheme = o.slice(0, star);

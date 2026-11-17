@@ -1,12 +1,13 @@
 "use client";
 
 /**
- * The hero's sport switch (board LandCoachStudioLayersP1: Football, Basketball, Volleyball …): a
- * radio group of chips; a press shows that sport's stack, already drawn on the server (`panes`), and
- * hides the others. Every pane keeps the same box, so nothing moves around it.
+ * The hero's sport switch (board LandCoachStudioLayersP1: Football, Basketball, Volleyball …): the
+ * library Tabs (arrow keys, Home and End come from it); a press shows that sport's stack, already
+ * drawn on the server (`panes`), and hides the others. Every pane keeps the same box, so nothing
+ * moves around it.
  *
- * Scroll (owner, 16 Nov): chips and stage sit in one pinned box (`.csl-scrub-pin`) inside a tall track
- * (`.csl-scrub`); the page's scroll writes `--sp` on the track (`useScrollScrub`) and the stacks open
+ * Scroll (owner, 16 Nov): chips and stage sit in one pinned box (`.csl-scrub-pin`, the Tabs root)
+ * inside a tall track (`.csl-scrub`); the page's scroll writes `--sp` on the track (`useScrollScrub`) and the stacks open
  * from one combined board into their seven layers as it grows (`styles/land/coach-studio.css`). The
  * track, the pin and `--sp` outlive a sport change, so picking a sport swaps the surface and the
  * scroll position stays where it is. `rest` is what follows the pinned part (the phone's legend).
@@ -17,11 +18,11 @@
  * appears); the first press, key or touch from the visitor stops it for good (hover or focus pauses it). Under reduced motion
  * the script never marks it, so the picked sport simply stays.
  */
-import { Check } from "@gravity-ui/icons";
-import { cn } from "@heroui/styles";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Tabs } from "@heroui/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useScrollScrub } from "../../kit/scroll-scrub";
+import { SliderLocale } from "../pricing/slider-locale";
 
 export function SportSwitch({
   sports,
@@ -39,7 +40,6 @@ export function SportSwitch({
   rest?: readonly { key: string; node: ReactNode }[];
 }) {
   const [on, setOn] = useState(initial);
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const picked = useRef(false);
@@ -77,60 +77,42 @@ export function SportSwitch({
     setOn(key);
   };
 
-  const move = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
-    const fwd = rtl ? "ArrowLeft" : "ArrowRight";
-    const back = rtl ? "ArrowRight" : "ArrowLeft";
-    let j = -1;
-    if (e.key === fwd || e.key === "ArrowDown") j = (i + 1) % sports.length;
-    else if (e.key === back || e.key === "ArrowUp") j = (i - 1 + sports.length) % sports.length;
-    else if (e.key === "Home") j = 0;
-    else if (e.key === "End") j = sports.length - 1;
-    if (j < 0) return;
-    e.preventDefault();
-    pick(sports[j]!.key);
-    refs.current[j]?.focus();
-  };
-
   return (
     <div ref={box} className="csl-switch" data-motion="live">
       <div ref={track} className="csl-scrub">
         <div className="csl-scrub-pin" data-scrub-pin="">
-          <div aria-label={label} className="csl-sports" role="radiogroup">
-            {sports.map((s, i) => {
-              const checked = s.key === on;
-              return (
-                <button
-                  key={s.key}
-                  ref={(el) => {
-                    refs.current[i] = el;
-                  }}
-                  aria-checked={checked}
-                  className={cn(
-                    "csl-sp transition-[background-color,color,box-shadow] duration-(--motion-quick)",
-                    "hover:not-aria-checked:bg-surface-secondary hover:not-aria-checked:text-foreground",
-                    "active:not-aria-checked:bg-surface-tertiary active:scale-(--press-scale) motion-reduce:active:scale-100",
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                  )}
-                  onClick={() => pick(s.key)}
-                  onKeyDown={(e) => move(e, i)}
-                  role="radio"
-                  tabIndex={checked ? 0 : -1}
-                  type="button"
-                >
-                  {checked ? <Check aria-hidden="true" /> : null}
-                  {s.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="csl-panes">
-            {panes.map((p) => (
-              <div key={p.key} className="csl-pane" hidden={p.key !== on}>
-                {p.node}
+          <SliderLocale>
+            <Tabs
+              className="csl-scrub-pin"
+              data-scrub-pin=""
+              selectedKey={on}
+              onSelectionChange={(k) => pick(String(k))}
+            >
+              <Tabs.ListContainer className="max-w-full self-center">
+                <Tabs.List aria-label={label}>
+                  {sports.map((s) => (
+                    <Tabs.Tab key={s.key} id={s.key}>
+                      {s.label}
+                      <Tabs.Indicator />
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+              </Tabs.ListContainer>
+              <div className="csl-panes">
+                {panes.map((p) => (
+                  <Tabs.Panel
+                    key={p.key}
+                    shouldForceMount
+                    className="csl-pane m-0 p-0"
+                    hidden={p.key !== on}
+                    id={p.key}
+                  >
+                    {p.node}
+                  </Tabs.Panel>
+                ))}
               </div>
-            ))}
-          </div>
+            </Tabs>
+          </SliderLocale>
         </div>
       </div>
       {rest?.map((p) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
+import { Segment } from "@heroui-pro/react/segment";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 
@@ -266,21 +267,22 @@ export function LanguagesDemo({
           ))}
         </div>
       </div>
-      <div aria-label={labels.switch} className="h3l-sw" role="radiogroup">
+      <Segment
+        aria-label={labels.switch}
+        selectedKey={active.code}
+        onSelectionChange={(k) => setCode(String(k))}
+      >
         {languages.map((l) => (
-          <label key={l.code} lang={l.code}>
-            <input
-              checked={l.code === active.code}
-              className="sr-only"
-              name="h3l-lang"
-              type="radio"
-              value={l.code}
-              onChange={() => setCode(l.code)}
-            />
-            <span>{line(l, L.name)}</span>
-          </label>
+          <Segment.Item key={l.code} id={l.code}>
+            <span
+              lang={l.code}
+              className={l.code === "ar" ? "font-(family-name:--font-arabic)" : undefined}
+            >
+              {line(l, L.name)}
+            </span>
+          </Segment.Item>
         ))}
-      </div>
+      </Segment>
       <ul aria-label={labels.proofs} className="h3l-proofs" {...motion("rise")}>
         {proofs.map((p, i) => (
           <li key={p.key} className="h3l-pf" style={{ "--i": i } as CSSProperties}>

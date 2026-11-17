@@ -2346,47 +2346,6 @@
 .h3l-pl[lang="ar"] {
   font-family: var(--font-arabic);
 }
-/* the three-way switch: radios, each language in its own script */
-.h3l-sw {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: var(--surface);
-}
-.h3l-sw label {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 20px;
-  border-radius: 9999px;
-  color: var(--muted);
-  font: 500 14px/1 var(--font-sans);
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
-}
-.h3l-sw label[lang="ar"] {
-  font-family: var(--font-arabic);
-}
-.h3l-sw label:hover {
-  background: var(--surface-secondary);
-  color: var(--foreground);
-}
-.h3l-sw label:active {
-  background: var(--surface-tertiary);
-}
-.h3l-sw label:has(input:checked) {
-  background: var(--foreground);
-  color: var(--background);
-  font-weight: 600;
-}
-.h3l-sw label:has(input:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
 .h3l-proofs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2754,9 +2713,6 @@
   }
   .h3l-proofs {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .h3l-sw label {
-    padding: 0 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

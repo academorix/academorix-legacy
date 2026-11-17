@@ -9,7 +9,7 @@
  *                speed roll with the play and a bar fills; then three event chips pop in. Plays once
  *                when the hero is in view, rests on its last frame; one slow pulse on "Tracking".
  *   VideoCheck   a Night stage: the clip timeline (footage, shots, sprints, press), a Football /
- *                Basketball switch (CSS only, two real radios) and the three approval steps.
+ *                Basketball switch (the library Segment in `sport-card.tsx`, which holds the chosen sport) and the three approval steps.
  *   VideoShare   the lime stage: Upload and Share side by side, each with a live console screen.
  *
  * The shared parts (needs, price by plan, questions, related, the closing band) are in `../shared`.
@@ -36,6 +36,7 @@ import { Roll } from "../../../kit/motion";
 import { Shot } from "../../../kit/shot";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
+import { VideoSportCard } from "./sport-card";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -472,37 +473,20 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
   const id = `${s._key}-h`;
   const c = s.card;
   const sel = c.lanes.flatMap((l) => l.marks).find((m) => m.selected);
-  const name = `${s._key}-sport`;
   return (
     <section aria-labelledby={id} className="ld-sec ao-va-tl" id={s.anchor ?? "check"}>
       <div className="ld-wrap">
         <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />
-        <div className="ao-va-card ao-va-sport">
-          <div className="ao-va-card-h">
+        <VideoSportCard
+          head={
             <span className="ao-va-card-t">
               <b>{c.title}</b>
               <span className="text-muted">{c.meta}</span>
             </span>
-            <fieldset className="ao-va-tabs">
-              <legend className="sr-only">{c.sportsLabel}</legend>
-              {c.sports.map((sp, i) => (
-                <span className="ao-va-tabwrap" key={sp.key}>
-                  <input
-                    className="ao-va-radio"
-                    defaultChecked={i === 0}
-                    id={`${name}-${sp.key}`}
-                    name={name}
-                    type="radio"
-                    value={sp.key}
-                  />
-                  <label className={cn("ao-va-tab", sp.key)} htmlFor={`${name}-${sp.key}`}>
-                    <Ic name={sp.key} />
-                    {sp.tab}
-                  </label>
-                </span>
-              ))}
-            </fieldset>
-          </div>
+          }
+          label={c.sportsLabel}
+          sports={c.sports.map((sp) => ({ key: sp.key, tab: sp.tab, icon: <Ic name={sp.key} /> }))}
+        >
           <div aria-label={c.alt} role="img">
             <div aria-hidden="true" className="contents">
               <div className="ao-va-tracks">
@@ -585,7 +569,7 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
               </div>
             </div>
           </div>
-        </div>
+        </VideoSportCard>
       </div>
     </section>
   );

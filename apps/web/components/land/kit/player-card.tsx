@@ -342,7 +342,7 @@ function Back({ v, labels }: { v: PlayerCardView; labels: PlayerCardLabels }) {
         <div className="pc-ground" />
         <div className="pc-bk">
           <div>
-            <h4>{v.name}</h4>
+            <h3>{v.name}</h3>
             <div className="pc-sub">{v.back.sportLine}</div>
           </div>
           <div>

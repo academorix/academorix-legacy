@@ -28,7 +28,7 @@ import { seekVideo, useVideoTime } from "@/lib/video-seek";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { SelectField } from "../pickers/select-field";
-import { ErrorNote, Panel } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import {
   checkDraft,
   countByKind,
@@ -64,10 +64,16 @@ export function EventsTimelinePanel({ match: m }: { match: VideoMatchView }) {
       </Panel>
     );
   if (!on) return null;
+  if (q.isPending)
+    return (
+      <Panel title={t("console.video.events.title")}>
+        <RowsSkeleton label={t("console.video.events.loading")} rows={4} />
+      </Panel>
+    );
   if (q.isError)
     return (
       <Panel title={t("console.video.events.title")}>
-        <ErrorNote error={q.error} />
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
   return q.data ? <Timeline match={m} view={q.data} /> : null;
@@ -98,22 +104,25 @@ function PitchPlan({
   };
   const { lengthM: L, widthM: W } = pitch;
   const line = { stroke: "currentColor", strokeOpacity: 0.4, strokeWidth: 0.4, fill: "none" };
+  // The pitch is a place, not text: it is drawn left to right in Arabic too.
   return (
-    <svg
-      ref={box}
-      aria-label={label}
-      className="h-auto w-full max-w-md cursor-crosshair rounded-lg bg-surface-secondary"
-      role="img"
-      viewBox={`0 0 ${L} ${W}`}
-      onClick={pick}
-    >
-      <rect height={W - 1} width={L - 1} x={0.5} y={0.5} {...line} />
-      <line x1={L / 2} x2={L / 2} y1={0.5} y2={W - 0.5} {...line} />
-      <circle cx={L / 2} cy={W / 2} r={Math.min(L, W) / 8} {...line} />
-      {spot ? (
-        <circle cx={spot.xM} cy={spot.yM} fill="currentColor" r={Math.min(L, W) / 40 + 0.6} />
-      ) : null}
-    </svg>
+    <div dir="ltr">
+      <svg
+        ref={box}
+        aria-label={label}
+        className="h-auto w-full max-w-md cursor-crosshair rounded-lg bg-surface-secondary"
+        role="img"
+        viewBox={`0 0 ${L} ${W}`}
+        onClick={pick}
+      >
+        <rect height={W - 1} width={L - 1} x={0.5} y={0.5} {...line} />
+        <line x1={L / 2} x2={L / 2} y1={0.5} y2={W - 0.5} {...line} />
+        <circle cx={L / 2} cy={W / 2} r={Math.min(L, W) / 8} {...line} />
+        {spot ? (
+          <circle cx={spot.xM} cy={spot.yM} fill="currentColor" r={Math.min(L, W) / 40 + 0.6} />
+        ) : null}
+      </svg>
+    </div>
   );
 }
 
@@ -346,6 +355,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
           <div
             aria-label={t("console.video.events.marks")}
             className="relative h-8 rounded-lg bg-surface-secondary"
+            dir="ltr"
             role="group"
           >
             {view.events.map((e) => (

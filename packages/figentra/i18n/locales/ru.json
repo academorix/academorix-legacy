@@ -7701,6 +7701,7 @@
   "console.video.events.kind.press": "Прессинг",
   "console.video.events.kind.shot": "Удар",
   "console.video.events.kind.sprint": "Спринт",
+  "console.video.events.loading": "Загружаем события",
   "console.video.events.locked": "Только чтение: анализ уже опубликован, поэтому его события больше нельзя менять.",
   "console.video.events.none": "В видео не нашлось передач или ударов, в которых мы уверены. Добавьте те, что знаете.",
   "console.video.events.remove": "Удалить",

@@ -7701,6 +7701,7 @@
   "console.video.events.kind.press": "Pressing",
   "console.video.events.kind.shot": "Shot",
   "console.video.events.kind.sprint": "Sprint",
+  "console.video.events.loading": "Loading the events",
   "console.video.events.locked": "Read only: this analysis has been shared, so its events can't be changed any more.",
   "console.video.events.none": "The video had no passes or shots we were sure about. Add the ones you know.",
   "console.video.events.remove": "Remove",

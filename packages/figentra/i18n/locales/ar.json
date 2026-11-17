@@ -7701,6 +7701,7 @@
   "console.video.events.kind.press": "ضغط",
   "console.video.events.kind.shot": "تسديدة",
   "console.video.events.kind.sprint": "عَدو سريع",
+  "console.video.events.loading": "جارٍ تحميل الأحداث",
   "console.video.events.locked": "للقراءة فقط: تمت مشاركة هذا التحليل، فلا يمكن تغيير أحداثه بعد الآن.",
   "console.video.events.none": "لم يتضمن الفيديو تمريرات أو تسديدات متأكدين منها. أضف ما تعرفه.",
   "console.video.events.remove": "حذف",

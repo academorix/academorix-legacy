@@ -1,0 +1,1974 @@
+{
+  "form": "demoplain",
+  "note": "Recorded by scripts/land-form-behaviour.mjs against a local dev server with a stubbed endpoint; fake test values only. HTML is stored as sha256 and length. The region is the page's plan wrapper (the demo request's phases replace the form).",
+  "source": {
+    "main": "old code (before the plan of ?plan= left its effect)",
+    "ref": "old code (before the plan of ?plan= left its effect)",
+    "e400": "old code (before the plan of ?plan= left its effect)",
+    "e429": "old code (before the plan of ?plan= left its effect)",
+    "e500": "old code (before the plan of ?plan= left its effect)"
+  },
+  "expected": {},
+  "flows": {
+    "main": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nChoose one\nAcademy size\nChoose one\nCountry\nChoose a country\nSports you run (choose all that apply)\nChoose one\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "926d8440556015995fe2dd01ec935bdb1137169c7b6f560fa567d3e215e64a9e",
+        "htmlLength": 12225
+      },
+      {
+        "name": "submit-empty",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\n8 fields need attention. Full name, Work email, Academy name, Your role, Academy size, Country, Sports you run, and Permission to contact you.\nFull name\nEnter your full name.\nWork email\nEnter a work email, like name@academy.com.\nPhone (optional)\nAcademy name\nEnter your academy's name.\nYour role\nChoose one\nChoose your role.\nAcademy size\nChoose one\nChoose the closest size.\nCountry\nChoose a country\nChoose a country.\nSports you run (choose all that apply)\nChoose one\nChoose at least one sport.\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nWe need your permission to contact you about the demo.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "input",
+          "id": "#7",
+          "name": "name",
+          "type": "text",
+          "dataField": "name",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": "8 fields need attention. Full name, Work email, Academy name, Your role, Academy size, Country, Sports you run, and Permission to contact you."
+          },
+          {
+            "tag": "div",
+            "live": null,
+            "role": "alert",
+            "text": "8 fields need attention. Full name, Work email, Academy name, Your role, Academy size, Country, Sports you run, and Permission to contact you."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Full name",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Work email",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Academy name",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Your role",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Academy size",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Country",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Sports you run",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Permission to contact you",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#3"
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#4"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "f2f24429dba85921958e2039a470e811fc1c3c54fb202b8de4298ef248e63cb8",
+        "htmlLength": 17754
+      },
+      {
+        "name": "invalid-email-typed",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\n8 fields need attention. Full name, Work email, Academy name, Your role, Academy size, Country, Sports you run, and Permission to contact you.\nFull name\nEnter your full name.\nWork email\nEnter a work email, like name@academy.com.\nPhone (optional)\nAcademy name\nEnter your academy's name.\nYour role\nChoose one\nChoose your role.\nAcademy size\nChoose one\nChoose the closest size.\nCountry\nChoose a country\nChoose a country.\nSports you run (choose all that apply)\nChoose one\nChoose at least one sport.\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nWe need your permission to contact you about the demo.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "input",
+          "id": "#9",
+          "name": "email",
+          "type": "email",
+          "dataField": "email",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": "8 fields need attention. Full name, Work email, Academy name, Your role, Academy size, Country, Sports you run, and Permission to contact you."
+          },
+          {
+            "tag": "div",
+            "live": null,
+            "role": "alert",
+            "text": "8 fields need attention. Full name, Work email, Academy name, Your role, Academy size, Country, Sports you run, and Permission to contact you."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Full name",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Work email",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Academy name",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Your role",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Academy size",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Country",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Sports you run",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Permission to contact you",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "not-an-email",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#3"
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#4"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "2a8c3b92c0498f086bc8f35bdd36257413f95a9c6ccffce2ade91dd34290c9a0",
+        "htmlLength": 17792
+      },
+      {
+        "name": "filled-valid",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nOwner or director\nAcademy size\nFewer than 50 athletes\nCountry\nUnited Arab Emirates\nSports you run (choose all that apply)\nFootball\n1 selected\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "input",
+          "id": null,
+          "name": null,
+          "type": "checkbox",
+          "dataField": "consent",
+          "role": null,
+          "cls": "",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": ""
+          },
+          {
+            "tag": "div",
+            "live": "off",
+            "role": "grid",
+            "text": "Football"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "Oryx Sports Group",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "Three academies in two emirates.",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "896fed8903e6cf0aaf399594d3684978b092822c9329d5c7970375a20a8415da",
+        "htmlLength": 13386
+      },
+      {
+        "name": "pending",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nOwner or director\nAcademy size\nFewer than 50 athletes\nCountry\nUnited Arab Emirates\nSports you run (choose all that apply)\nFootball\n1 selected\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "button",
+          "id": "#20",
+          "name": null,
+          "type": "button",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitesp",
+          "inRegion": true,
+          "text": "Book my demo"
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": ""
+          },
+          {
+            "tag": "div",
+            "live": "off",
+            "role": "grid",
+            "text": "Football"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": "true",
+            "busy": null,
+            "pending": "true",
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "Oryx Sports Group",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "Three academies in two emirates.",
+            "disabled": true,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "held": 1,
+        "htmlSha256": "298e74c0e61d1e257de9df09460cd0dfd113c4828bc73c1a443c7ab981d4c48c",
+        "htmlLength": 13805
+      },
+      {
+        "name": "pending-after-double-click",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nOwner or director\nAcademy size\nFewer than 50 athletes\nCountry\nUnited Arab Emirates\nSports you run (choose all that apply)\nFootball\n1 selected\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "button",
+          "id": "#20",
+          "name": null,
+          "type": "button",
+          "dataField": null,
+          "role": null,
+          "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitesp",
+          "inRegion": true,
+          "text": "Book my demo"
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": ""
+          },
+          {
+            "tag": "div",
+            "live": "off",
+            "role": "grid",
+            "text": "Football"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": "true",
+            "busy": null,
+            "pending": "true",
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "Oryx Sports Group",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "Three academies in two emirates.",
+            "disabled": true,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": true,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "held": 1,
+        "htmlSha256": "298e74c0e61d1e257de9df09460cd0dfd113c4828bc73c1a443c7ab981d4c48c",
+        "htmlLength": 13805
+      },
+      {
+        "name": "sent",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "Request received\nTHANKS, KHALID\nWe'll email khalid@example.com to find a time that suits Oryx Sports Group. Bring your questions, and your trickiest timetable.\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nExplore the product\nRead how academies get set up\nNo email from us yet? Check your spam folder, or write to hello@academorix.com and mention the demo.\nAcademorix \u00b7 forms@academorix.com\nWe've got your demo request\nYour request reached the Academorix team.\nTo khalid@example.com \u00b7 Tue, 17 Nov 2026, 12:00\nACADEMORIX\nREQUEST RECEIVED\nThanks for asking for a demo\nYour request reached the Academorix team.\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nQuestions in the meantime? Reply to this email and quote the reference.\nYou're getting this because this address was entered on a form at academorix.com. If that wasn't you, you can ignore this email.\nThe same email in the page's language. It never repeats what was typed, only the reference.",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "flex min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] flex-col items-start",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": null,
+            "role": "status",
+            "text": "Request receivedThanks, KhalidWe'll email khalid@example.com to find a time that suits Oryx Sports Group. Bring your questions, and your trickiest timetable.What happens nextSomeone from the team reads your request.We email you to find a time that suits you.On the call, we show Academorix with your own questions in mind.Explore the productRead how academies get set upNo email from us yet? Check your spam folder, or write to hello@academorix.com and mention the demo."
+          }
+        ],
+        "buttons": [],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "562a38c3a7bc7a1e9b31e7f87a9919cb964e29b430b0aafbc1d18684a3aa8ee3",
+        "htmlLength": 4277
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/demo",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/demo",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"phone\":\"\",\"academy\":\"Oryx Sports Group\",\"role\":\"owner\",\"size\":\"lt50\",\"country\":\"United Arab Emirates\",\"sports\":[\"football\"],\"message\":\"Three academies in two emirates.\",\"consent\":true,\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "ref": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nChoose one\nAcademy size\nChoose one\nCountry\nChoose a country\nSports you run (choose all that apply)\nChoose one\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "926d8440556015995fe2dd01ec935bdb1137169c7b6f560fa567d3e215e64a9e",
+        "htmlLength": 12225
+      },
+      {
+        "name": "answer-ref",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "Request received\nTHANKS, KHALID\nWe'll email khalid@example.com to find a time that suits Oryx Sports Group. Bring your questions, and your trickiest timetable.\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nExplore the product\nRead how academies get set up\nNo email from us yet? Check your spam folder, or write to hello@academorix.com and mention the demo.\nAcademorix \u00b7 forms@academorix.com\nWe've got your demo request\nYour request reached the Academorix team.\nTo khalid@example.com \u00b7 Tue, 17 Nov 2026, 12:00\nACADEMORIX\nREQUEST RECEIVED\nThanks for asking for a demo\nYour request reached the Academorix team.\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nQuestions in the meantime? Reply to this email and quote the reference.\nYou're getting this because this address was entered on a form at academorix.com. If that wasn't you, you can ignore this email.\nThe same email in the page's language. It never repeats what was typed, only the reference.",
+        "active": {
+          "tag": "div",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": "status",
+          "cls": "flex min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] flex-col items-start",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": null,
+            "role": "status",
+            "text": "Request receivedThanks, KhalidWe'll email khalid@example.com to find a time that suits Oryx Sports Group. Bring your questions, and your trickiest timetable.What happens nextSomeone from the team reads your request.We email you to find a time that suits you.On the call, we show Academorix with your own questions in mind.Explore the productRead how academies get set upNo email from us yet? Check your spam folder, or write to hello@academorix.com and mention the demo."
+          }
+        ],
+        "buttons": [],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "562a38c3a7bc7a1e9b31e7f87a9919cb964e29b430b0aafbc1d18684a3aa8ee3",
+        "htmlLength": 4277
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/demo",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/demo",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"phone\":\"\",\"academy\":\"Oryx Sports Group\",\"role\":\"owner\",\"size\":\"lt50\",\"country\":\"United Arab Emirates\",\"sports\":[\"football\"],\"message\":\"Three academies in two emirates.\",\"consent\":true,\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e400": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nChoose one\nAcademy size\nChoose one\nCountry\nChoose a country\nSports you run (choose all that apply)\nChoose one\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "926d8440556015995fe2dd01ec935bdb1137169c7b6f560fa567d3e215e64a9e",
+        "htmlLength": 12225
+      },
+      {
+        "name": "answer-e400",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\n2 fields need attention. Full name and Work email.\nFull name\nEnter your full name.\nWork email\nEnter a work email, like name@academy.com.\nPhone (optional)\nAcademy name\nYour role\nOwner or director\nAcademy size\nFewer than 50 athletes\nCountry\nUnited Arab Emirates\nSports you run (choose all that apply)\nFootball\n1 selected\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "input",
+          "id": "#6",
+          "name": "name",
+          "type": "text",
+          "dataField": "name",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": "2 fields need attention. Full name and Work email."
+          },
+          {
+            "tag": "div",
+            "live": null,
+            "role": "alert",
+            "text": "2 fields need attention. Full name and Work email."
+          },
+          {
+            "tag": "div",
+            "live": "off",
+            "role": "grid",
+            "text": "Football"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Full name",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Work email",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#1"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "khalid@example.com",
+            "disabled": false,
+            "invalid": "true",
+            "describedby": "#2"
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "Oryx Sports Group",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "Three academies in two emirates.",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#3"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "51b09a73b059c0769a843fcd5c582b2547a9867a57cc9cb9999d80ac51335eaa",
+        "htmlLength": 15136
+      },
+      {
+        "name": "e400-email-fixed",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\n1 field needs attention. Full name.\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nOwner or director\nAcademy size\nFewer than 50 athletes\nCountry\nUnited Arab Emirates\nSports you run (choose all that apply)\nFootball\n1 selected\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "input",
+          "id": "#6",
+          "name": "email",
+          "type": "email",
+          "dataField": "email",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": "1 field needs attention. Full name."
+          },
+          {
+            "tag": "div",
+            "live": null,
+            "role": "alert",
+            "text": "1 field needs attention. Full name."
+          },
+          {
+            "tag": "div",
+            "live": "off",
+            "role": "grid",
+            "text": "Football"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Full name",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "Khalid Al Mansoori",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "fixed@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "Oryx Sports Group",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "Three academies in two emirates.",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "0416685dcd5dc79dead8875ecc878843b707be53294949e2d88e51fc5dd48844",
+        "htmlLength": 14052
+      },
+      {
+        "name": "e400-name-cleared",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\n1 field needs attention. Full name.\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nOwner or director\nAcademy size\nFewer than 50 athletes\nCountry\nUnited Arab Emirates\nSports you run (choose all that apply)\nFootball\n1 selected\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "input",
+          "id": "#4",
+          "name": "name",
+          "type": "text",
+          "dataField": "name",
+          "role": null,
+          "cls": "input input--secondary",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": "1 field needs attention. Full name."
+          },
+          {
+            "tag": "div",
+            "live": null,
+            "role": "alert",
+            "text": "1 field needs attention. Full name."
+          },
+          {
+            "tag": "div",
+            "live": "off",
+            "role": "grid",
+            "text": "Football"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Full name",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "rounded-[2px] font-semibold underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          },
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "fixed@example.com",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "Oryx Sports Group",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "Three academies in two emirates.",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "true",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 1,
+        "htmlSha256": "0a3f343a2347cdcba0de90ec5df903810d7e031eec24d2adb315c89c8fe024d5",
+        "htmlLength": 14034
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/demo",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/demo",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"phone\":\"\",\"academy\":\"Oryx Sports Group\",\"role\":\"owner\",\"size\":\"lt50\",\"country\":\"United Arab Emirates\",\"sports\":[\"football\"],\"message\":\"Three academies in two emirates.\",\"consent\":true,\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e429": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nChoose one\nAcademy size\nChoose one\nCountry\nChoose a country\nSports you run (choose all that apply)\nChoose one\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "926d8440556015995fe2dd01ec935bdb1137169c7b6f560fa567d3e215e64a9e",
+        "htmlLength": 12225
+      },
+      {
+        "name": "answer-e429",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nYour answers are still here.\nName\nKhalid Al Mansoori\nWork email\nkhalid@example.com\nAcademy\nOryx Sports Group\nSports\nFootball\nToo many requests from this connection. Please try again in a few minutes.\nTry again in a few minutes\nIn a hurry? Email hello@academorix.com and mention the demo.\nChange my answers",
+        "active": {
+          "tag": "section",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "ld-form min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] gap-5! focus:outl",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Try again in a few minutes",
+            "disabled": true,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--secondary rounded-(--radius) whitespace-nowrap"
+          },
+          {
+            "text": "Change my answers",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--sm button--ghost rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "5d7d8ddf7b393963276a1a7176dfc8d00269763a8637f950797701298e5aa487",
+        "htmlLength": 3922
+      },
+      {
+        "name": "countdown-1s",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nYour answers are still here.\nName\nKhalid Al Mansoori\nWork email\nkhalid@example.com\nAcademy\nOryx Sports Group\nSports\nFootball\nToo many requests from this connection. Please try again in a few minutes.\nTry again in a few minutes\nIn a hurry? Email hello@academorix.com and mention the demo.\nChange my answers",
+        "active": {
+          "tag": "section",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "ld-form min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] gap-5! focus:outl",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Try again in a few minutes",
+            "disabled": true,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--secondary rounded-(--radius) whitespace-nowrap"
+          },
+          {
+            "text": "Change my answers",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--sm button--ghost rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "5d7d8ddf7b393963276a1a7176dfc8d00269763a8637f950797701298e5aa487",
+        "htmlLength": 3922
+      },
+      {
+        "name": "countdown-2s",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nYour answers are still here.\nName\nKhalid Al Mansoori\nWork email\nkhalid@example.com\nAcademy\nOryx Sports Group\nSports\nFootball\nToo many requests from this connection. Please try again in a few minutes.\nTry again in a few minutes\nIn a hurry? Email hello@academorix.com and mention the demo.\nChange my answers",
+        "active": {
+          "tag": "section",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "ld-form min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] gap-5! focus:outl",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Try again in a few minutes",
+            "disabled": true,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--secondary rounded-(--radius) whitespace-nowrap"
+          },
+          {
+            "text": "Change my answers",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--sm button--ghost rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "5d7d8ddf7b393963276a1a7176dfc8d00269763a8637f950797701298e5aa487",
+        "htmlLength": 3922
+      },
+      {
+        "name": "countdown-3s",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nYour answers are still here.\nName\nKhalid Al Mansoori\nWork email\nkhalid@example.com\nAcademy\nOryx Sports Group\nSports\nFootball\nToo many requests from this connection. Please try again in a few minutes.\nTry again\nIn a hurry? Email hello@academorix.com and mention the demo.\nChange my answers",
+        "active": {
+          "tag": "section",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "ld-form min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] gap-5! focus:outl",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Try again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--secondary rounded-(--radius) whitespace-nowrap"
+          },
+          {
+            "text": "Change my answers",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--sm button--ghost rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "fc90fdf49ddd5898d2d41eb2cf0cb7f6f49a49c40b4fb9790d3ed886d21740fe",
+        "htmlLength": 3902
+      },
+      {
+        "name": "countdown-4s",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nYour answers are still here.\nName\nKhalid Al Mansoori\nWork email\nkhalid@example.com\nAcademy\nOryx Sports Group\nSports\nFootball\nToo many requests from this connection. Please try again in a few minutes.\nTry again\nIn a hurry? Email hello@academorix.com and mention the demo.\nChange my answers",
+        "active": {
+          "tag": "section",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "ld-form min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] gap-5! focus:outl",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "Too many requests from this connection. Please try again in a few minutes."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Try again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--secondary rounded-(--radius) whitespace-nowrap"
+          },
+          {
+            "text": "Change my answers",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--sm button--ghost rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "fc90fdf49ddd5898d2d41eb2cf0cb7f6f49a49c40b4fb9790d3ed886d21740fe",
+        "htmlLength": 3902
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/demo",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/demo",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"phone\":\"\",\"academy\":\"Oryx Sports Group\",\"role\":\"owner\",\"size\":\"lt50\",\"country\":\"United Arab Emirates\",\"sports\":[\"football\"],\"message\":\"Three academies in two emirates.\",\"consent\":true,\"website\":\"\"}"
+          }
+        ]
+      }
+    ],
+    "e500": [
+      {
+        "name": "initial",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nLeave this empty\nFull name\nWork email\nPhone (optional)\nAcademy name\nYour role\nChoose one\nAcademy size\nChoose one\nCountry\nChoose a country\nSports you run (choose all that apply)\nChoose one\nAnything we should know? (optional)\nFor example: three branches, football and swimming, invoices in a spreadsheet.\nAcademorix may contact me about this demo. No newsletters unless I ask.\nBook my demo\nAll fields are required unless marked optional.\nWe use these details only to arrange your demo, and store them in the UAE. Read the privacy notice.",
+        "active": {
+          "tag": "body",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "",
+          "inRegion": false,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "div",
+            "live": "assertive",
+            "role": null,
+            "text": ""
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Book my demo",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--primary h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          }
+        ],
+        "fields": [
+          {
+            "name": "website",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "phone",
+            "type": "tel",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "academy",
+            "type": "text",
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          },
+          {
+            "name": "message",
+            "type": null,
+            "value": "",
+            "disabled": false,
+            "invalid": null,
+            "describedby": "#1"
+          },
+          {
+            "name": null,
+            "type": "checkbox",
+            "value": "false",
+            "disabled": false,
+            "invalid": null,
+            "describedby": ""
+          }
+        ],
+        "requests": 0,
+        "htmlSha256": "926d8440556015995fe2dd01ec935bdb1137169c7b6f560fa567d3e215e64a9e",
+        "htmlLength": 12225
+      },
+      {
+        "name": "answer-e500",
+        "exists": true,
+        "tag": "div",
+        "ariaBusy": null,
+        "ariaLabelledby": "",
+        "text": "BOOK A DEMO\nSEE IT WITH YOUR ACADEMY\nTell us a little about your academy and we'll set up a walkthrough with your own sports and structure.\nWhat to expect\nA 30-minute video call at a time that suits you\nYour sports, branches and squads, not a generic tour\nThe coach, family and athlete app, and the owner console\nA price sized to your academy\nWhat happens next\nSomeone from the team reads your request.\nWe email you to find a time that suits you.\nOn the call, we show Academorix with your own questions in mind.\nRather try it yourself first?\nStart 15-day free trial\n(opens in a new tab)\nTell us about your academy\nYour answers are still here.\nName\nKhalid Al Mansoori\nWork email\nkhalid@example.com\nAcademy\nOryx Sports Group\nSports\nFootball\nWe couldn't send that just now. Please try again in a moment.\nTry again\nNothing was sent yet.\nYour answers stay on this page, so you won't need to type them twice.\nChange my answers",
+        "active": {
+          "tag": "section",
+          "id": null,
+          "name": null,
+          "type": null,
+          "dataField": null,
+          "role": null,
+          "cls": "ld-form min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] gap-5! focus:outl",
+          "inRegion": true,
+          "text": null
+        },
+        "live": [
+          {
+            "tag": "p",
+            "live": null,
+            "role": "alert",
+            "text": "We couldn't send that just now. Please try again in a moment."
+          }
+        ],
+        "buttons": [
+          {
+            "text": "Try again",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--md button--secondary rounded-(--radius) whitespace-nowrap"
+          },
+          {
+            "text": "Change my answers",
+            "disabled": false,
+            "ariaDisabled": null,
+            "busy": null,
+            "pending": null,
+            "cls": "button button--sm button--ghost rounded-(--radius)"
+          }
+        ],
+        "fields": [],
+        "requests": 1,
+        "htmlSha256": "f73afc2475f65f20d18cd228d688fe826e4d72d521b78f8c2e471d5e2efa2234",
+        "htmlLength": 3734
+      },
+      {
+        "name": "requests",
+        "requests": [
+          {
+            "url": "/api/forms/demo",
+            "method": "POST",
+            "headers": {
+              "accept": "*/*",
+              "accept-language": "en-US",
+              "content-type": "application/json",
+              "origin": "http://localhost:PORT",
+              "referer": "http://localhost:PORT/demo",
+              "x-page-locale": "en"
+            },
+            "body": "{\"name\":\"Khalid Al Mansoori\",\"email\":\"khalid@example.com\",\"phone\":\"\",\"academy\":\"Oryx Sports Group\",\"role\":\"owner\",\"size\":\"lt50\",\"country\":\"United Arab Emirates\",\"sports\":[\"football\"],\"message\":\"Three academies in two emirates.\",\"consent\":true,\"website\":\"\"}"
+          }
+        ]
+      }
+    ]
+  }
+}

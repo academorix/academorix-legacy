@@ -124,11 +124,43 @@ const FORMS = {
       await p.locator("[data-field=consent] label").first().click();
     },
   },
+  demo: demoForm("/demo?plan=pro"),
+  demoplain: demoForm("/demo"),
+  demobad: demoForm("/demo?plan=not-a-plan"),
 };
 
-/** The flows a form is recorded with: the common ones, then its own. */
+/**
+ * The demo request (`/demo`, `components/land/sections/demo`): phases (form, failed, done) instead
+ * of one form, so the region is the page's plan wrapper (always there) and only the flows that need
+ * no button of the failed phase run. `?plan=` is what the lint fix of the plan's effect must keep:
+ * the plan in the request body (`demo` names a plan, `demoplain` none, `demobad` one the pricing
+ * document does not name) and the wrapper's `data-plan` mark in the HTML.
+ */
+function demoForm(path) {
+  return {
+    path,
+    kind: "demo",
+    region: "[data-plan-root]",
+    flows: ["main", "ref", "e400", "e429", "e500"],
+    noAnother: true,
+    noRetry: true,
+    fill: async (p, page) => {
+      await p.locator("[data-field=name] input").fill("Khalid Al Mansoori");
+      await p.locator("[data-field=email] input").fill("khalid@example.com");
+      await p.locator("[data-field=academy] input").fill("Oryx Sports Group");
+      await pickSelect(page, p, "role");
+      await pickSelect(page, p, "size");
+      await pickSelect(page, p, "country");
+      await pickMulti(page, p, "sports");
+      await p.locator("[data-field=message] textarea").fill("Three academies in two emirates.");
+      await p.locator("[data-field=consent] label").first().click();
+    },
+  };
+}
+
+/** The flows a form is recorded with: its own list, else the common ones, then its extras. */
 export function flowsFor(name) {
-  return [...ALL_FLOWS.split(","), ...(FORMS[name].extraFlows ?? [])];
+  return FORMS[name].flows ?? [...ALL_FLOWS.split(","), ...(FORMS[name].extraFlows ?? [])];
 }
 
 /**
@@ -148,6 +180,18 @@ async function pickSelect(page, p, field) {
   await opt.waitFor({ state: "visible" });
   await settle(page);
   await opt.click();
+  await settle(page);
+}
+
+/** A multiple picker (chips): open it, take the first option, close it with Escape. */
+async function pickMulti(page, p, field) {
+  await p.locator(`[data-field=${field}] button`).first().click();
+  const opt = page.locator("[role=option]").first();
+  await opt.waitFor({ state: "visible" });
+  await settle(page);
+  await opt.click();
+  await settle(page);
+  await page.keyboard.press("Escape");
   await settle(page);
 }
 
@@ -518,10 +562,12 @@ async function runForm(formName, base, flows) {
       await real(300);
       await tick(200);
       await step("sent");
-      const another = root().locator("button").last();
-      await another.click();
-      await tick();
-      await step("send-another");
+      if (!form.noAnother) {
+        const another = root().locator("button").last();
+        await another.click();
+        await tick();
+        await step("send-another");
+      }
     } else if (flow === "event") {
       // A button elsewhere on the page ticks a device: before a submit, with errors showing (no
       // re-check), and after the form was sent (the form comes back with the text kept).
@@ -623,13 +669,18 @@ async function runForm(formName, base, flows) {
           await tick(0);
           await step(`countdown-${s}s`);
         }
-        answer = ANSWERS.ok;
-        await clickSubmit();
-        await real(300);
-        await tick(200);
-        await step("sent-after-countdown");
+        if (!form.noRetry) {
+          answer = ANSWERS.ok;
+          await clickSubmit();
+          await real(300);
+          await tick(200);
+          await step("sent-after-countdown");
+        }
       }
-      if (["e500", "e503", "e404", "e413", "e415", "abort", "offline"].includes(flow)) {
+      if (
+        !form.noRetry &&
+        ["e500", "e503", "e404", "e413", "e415", "abort", "offline"].includes(flow)
+      ) {
         if (flow === "offline") await context.setOffline(false);
         abort = false;
         answer = ANSWERS.ok;

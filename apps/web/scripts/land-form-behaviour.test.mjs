@@ -16,10 +16,15 @@ import { fileURLToPath } from "node:url";
 import { compareForms, reduceResult } from "./land-form-behaviour.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const FORMS = ["contact", "enterprise", "briefing", "beta", "dpa"];
+const FORMS = ["contact", "enterprise", "briefing", "beta", "dpa", "demo", "demoplain", "demobad"];
 /** Flows only some forms have (the beta form reacts to a button elsewhere on the page). */
 const EXTRA = { beta: ["event"] };
 const FLOWS = "main,ref,already,e400,e429,e500,e503,e404,e413,e415,abort,offline,sync".split(",");
+/** The demo request has phases instead of one form: only the flows that need no failed-phase button. */
+const DEMO_FLOWS = "main,ref,e400,e429,e500".split(",");
+const flowsOf = (n) => (n.startsWith("demo") ? DEMO_FLOWS : [...FLOWS, ...(EXTRA[n] ?? [])]);
+/** The plan the demo's request must carry, from the address the form was recorded on. */
+const PLAN = { demo: "pro", demoplain: undefined, demobad: undefined };
 const fixture = (n) =>
   JSON.parse(readFileSync(resolve(here, "fixtures/land-form-behaviour", `${n}.json`), "utf8"));
 const kindOf = {
@@ -28,6 +33,9 @@ const kindOf = {
   briefing: "oversight",
   beta: "beta",
   dpa: "dpa",
+  demo: "demo",
+  demoplain: "demo",
+  demobad: "demo",
 };
 
 describe("land form behaviour fixtures", () => {
@@ -36,7 +44,7 @@ describe("land form behaviour fixtures", () => {
 
     it(`${name}: every flow is there, with steps`, () => {
       assert.equal(fx.form, name);
-      assert.deepEqual(Object.keys(fx.flows), [...FLOWS, ...(EXTRA[name] ?? [])]);
+      assert.deepEqual(Object.keys(fx.flows), flowsOf(name));
       for (const flow of Object.keys(fx.flows)) {
         const steps = fx.flows[flow];
         assert.ok(steps.length > 2, `${name} ${flow} has steps`);
@@ -67,9 +75,10 @@ describe("land form behaviour fixtures", () => {
           assert.equal(Object.keys(body).at(-1), "website", "the honeypot field goes last");
           assert.equal(body.website, "");
           assert.equal(body.email, "khalid@example.com");
+          if (name in PLAN) assert.equal(body.plan, PLAN[name], `${name}: the plan sent`);
         }
       }
-      assert.ok(seen >= 10, `${name} recorded ${seen} requests`);
+      assert.ok(seen >= (name in PLAN ? 5 : 10), `${name} recorded ${seen} requests`);
     });
 
     it(`${name}: no real data in the fixture`, () => {

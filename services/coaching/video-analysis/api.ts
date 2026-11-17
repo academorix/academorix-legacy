@@ -277,7 +277,7 @@ export const retryMatchAnalysis = api(
           throw APIError.failedPrecondition("Only a failed analysis can be tried again");
         if (m.videoState !== "stored" || !m.fileId)
           throw APIError.failedPrecondition(
-            "The raw video is no longer kept (30 days after upload): upload it again",
+            "The raw video is no longer kept (30 days after upload): delete this analysis and start a new one",
           );
         const attempts = await withTenant(await getOrm(), a, (em) =>
           em.count(VideoJobRow, { matchId: m.id as never }),
@@ -286,16 +286,6 @@ export const retryMatchAnalysis = api(
           throw APIError.failedPrecondition(
             `This match was already tried ${MAX_ANALYSIS_ATTEMPTS} times; ask support`,
           );
-        await recordAudit(a, a.tenantID, {
-          action: "video_match.retried",
-          scopePath: scopeOf(a),
-          target: { type: "video_match", id: m.id, label: "match video" },
-          changes: [
-            { field: "attempt", after: attempts + 1, class: "internal" },
-            { field: "runner", after: runner.name, class: "internal" },
-          ],
-          idempotencyKey: req.idempotencyKey,
-        });
         // One retry at a time: the match moves failed → processing atomically, so two requests
         // (two keys) cannot both start a job.
         const claimed = await withTenant(await getOrm(), a, (em) =>
@@ -326,6 +316,17 @@ export const retryMatchAnalysis = api(
           });
           throw e;
         }
+        // Recorded once the retry really started (a lost claim or a refused start is not a retry).
+        await recordAudit(a, a.tenantID, {
+          action: "video_match.retried",
+          scopePath: scopeOf(a),
+          target: { type: "video_match", id: m.id, label: "match video" },
+          changes: [
+            { field: "attempt", after: attempts + 1, class: "internal" },
+            { field: "runner", after: runner.name, class: "internal" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
         return view(a, m.id);
       });
     }),

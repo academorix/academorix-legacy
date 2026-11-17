@@ -25,6 +25,7 @@ import {
   useCreateVideoMatch,
   useFixture,
   useFlag,
+  useDeleteVideoMatch,
   useMatchIdentities,
   useRetryMatchAnalysis,
   useSetTrackIdentity,
@@ -316,7 +317,17 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
 function RetryPanel({ match: m }: { match: VideoMatchView }) {
   const t = useT();
   const retry = useRetryMatchAnalysis();
+  const remove = useDeleteVideoMatch();
   const kept = m.videoState === "stored";
+  // The video is gone (30 days): the way on is to delete this analysis and start a new one.
+  const deleteIt = async () => {
+    try {
+      await remove.mutateAsync({ id: m.id });
+      notify.success(t("console.video.retry.deleted"));
+    } catch (e) {
+      notify.danger(isApiError(e) ? e.message : t("console.video.retry.deleteFailed"));
+    }
+  };
   const again = async () => {
     try {
       await retry.mutateAsync({ id: m.id });
@@ -334,7 +345,11 @@ function RetryPanel({ match: m }: { match: VideoMatchView }) {
         <Button isPending={retry.isPending} variant="primary" onPress={() => void again()}>
           {t("console.video.retry.action")}
         </Button>
-      ) : null}
+      ) : (
+        <Button isPending={remove.isPending} variant="secondary" onPress={() => void deleteIt()}>
+          {t("console.video.retry.delete")}
+        </Button>
+      )}
     </Panel>
   );
 }

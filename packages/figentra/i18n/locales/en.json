@@ -26375,5 +26375,8 @@
   "console.settings.r125.level.academy": "Academy",
   "console.settings.r125.level.branch": "Branch",
   "console.settings.r125.level.you": "You",
-  "console.settings.r125.level.device": "This device"
+  "console.settings.r125.level.device": "This device",
+  "console.academy.r181.rollover.staying": "{teams, plural, one {# team is skipped} other {# teams are skipped}}: {athletes, plural, one {# athlete stays} other {# athletes stay}} where they are. The preview above says why for each team.",
+  "console.academy.r181.invite.resendTitle": "Send the invite again?",
+  "console.academy.r181.invite.resendBody": "{name} gets a new invite link by email at {email}, for {athletes}. The earlier link stops working and the new one lasts 7 days."
 }

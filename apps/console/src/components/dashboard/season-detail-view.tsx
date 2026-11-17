@@ -14,6 +14,7 @@ import { ConfirmDialog } from "./crud/confirm-dialog";
 import { formatDate, formatShortDate, formatTime } from "./format";
 import { SportTag } from "./programme";
 import { useRolloverPreview, useSeasonDetail } from "./refine";
+import { summariseRollover } from "./season-rollover-model";
 import {
   PickOne,
   RegistrationChip,
@@ -534,7 +535,8 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
   const target = detail.rolloverTargets.find((x) => x.id === targetId);
   const creating = preview.data?.items.filter((i) => i.action === "create") ?? [];
   // Athletes on the teams being created; eligible ones get a placement on the new team.
-  const athletesToMove = creating.reduce((n, i) => n + i.athletes, 0);
+  const summary = summariseRollover(preview.data?.items ?? []);
+  const athletesToMove = summary.athletesMoving;
 
   return (
     <Panel
@@ -672,6 +674,14 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
               {athletesToMove > 0 ? (
                 <span className="block">
                   {t("console.seasonDetail.athletesWillMove", { count: athletesToMove })}
+                </span>
+              ) : null}
+              {summary.skipped > 0 ? (
+                <span className="block">
+                  {t("console.academy.r181.rollover.staying", {
+                    teams: summary.skipped,
+                    athletes: summary.athletesStaying,
+                  })}
                 </span>
               ) : null}
               <span className="type-small block space-y-0.5">

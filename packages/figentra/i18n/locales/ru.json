@@ -26375,5 +26375,8 @@
   "console.settings.r125.level.academy": "Академия",
   "console.settings.r125.level.branch": "Филиал",
   "console.settings.r125.level.you": "Вы",
-  "console.settings.r125.level.device": "Это устройство"
+  "console.settings.r125.level.device": "Это устройство",
+  "console.academy.r181.rollover.staying": "{teams, plural, one {Пропускается # команда} few {Пропускаются # команды} many {Пропускаются # команд} other {Пропускаются # команды}}: {athletes, plural, one {# спортсмен остаётся} few {# спортсмена остаются} many {# спортсменов остаются} other {# спортсмена остаются}} на своих местах. Причину для каждой команды показывает предварительный просмотр выше.",
+  "console.academy.r181.invite.resendTitle": "Отправить приглашение ещё раз?",
+  "console.academy.r181.invite.resendBody": "{name} получит новую ссылку-приглашение по электронной почте на {email} для: {athletes}. Прежняя ссылка перестанет работать, новая действует 7 дней."
 }

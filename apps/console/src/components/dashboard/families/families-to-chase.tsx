@@ -13,6 +13,7 @@ import { notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
+import { ConfirmDialog } from "../crud/confirm-dialog";
 import { ReasonDialog } from "../reason-dialog";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 
@@ -31,6 +32,7 @@ export function FamiliesToChase() {
   const revoke = useRevokeFamilyInvite();
   const paper = useConfirmFamilyInviteOnPaper();
   const [paperFor, setPaperFor] = useState<FamilyInviteView | null>(null);
+  const [resendFor, setResendFor] = useState<FamilyInviteView | null>(null);
 
   if (!allowed) return null;
   // Nothing to chase is the good state: no empty panel on the home page.
@@ -67,12 +69,7 @@ export function FamiliesToChase() {
               <span className="flex shrink-0 gap-1">
                 <Button
                   isDisabled={resend.isPending}
-                  onPress={() =>
-                    void run(
-                      resend.mutateAsync({ id: i.id }),
-                      t("console.families.chase.resent", { name: i.guardianName }),
-                    )
-                  }
+                  onPress={() => setResendFor(i)}
                   size="sm"
                   variant="secondary"
                 >
@@ -99,6 +96,34 @@ export function FamiliesToChase() {
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        isOpen={resendFor !== null}
+        spec={
+          resendFor
+            ? {
+                title: t("console.academy.r181.invite.resendTitle"),
+                body: t("console.academy.r181.invite.resendBody", {
+                  count: 1,
+                  name: resendFor.guardianName,
+                  email: resendFor.guardianEmail,
+                  athletes: resendFor.athleteNames.join(", "),
+                }),
+                tone: "default",
+                confirmLabel: t("console.families.chase.resend"),
+              }
+            : null
+        }
+        onConfirm={async () => {
+          if (!resendFor) return;
+          await run(
+            resend.mutateAsync({ id: resendFor.id }),
+            t("console.families.chase.resent", { name: resendFor.guardianName }),
+          );
+        }}
+        onOpenChange={(open) => {
+          if (!open) setResendFor(null);
+        }}
+      />
       <ReasonDialog
         body={t("console.families.chase.paperBody", { name: paperFor?.guardianName ?? "" })}
         confirmLabel={t("console.families.chase.paperConfirm")}

@@ -26375,5 +26375,8 @@
   "console.settings.r125.level.academy": "الأكاديمية",
   "console.settings.r125.level.branch": "الفرع",
   "console.settings.r125.level.you": "أنت",
-  "console.settings.r125.level.device": "هذا الجهاز"
+  "console.settings.r125.level.device": "هذا الجهاز",
+  "console.academy.r181.rollover.staying": "{teams, plural, one {يُتخطّى فريق واحد} two {يُتخطّى فريقان} few {تُتخطّى # فرق} many {تُتخطّى # فريقًا} other {تُتخطّى # فريق}}: {athletes, plural, one {يبقى لاعب واحد} two {يبقى لاعبان} few {يبقى # لاعبين} many {يبقى # لاعبًا} other {يبقى # لاعب}} في مكانهم. توضّح المعاينة أعلاه السبب لكل فريق.",
+  "console.academy.r181.invite.resendTitle": "إرسال الدعوة مرة أخرى؟",
+  "console.academy.r181.invite.resendBody": "سيصل {name} رابط دعوة جديد بالبريد الإلكتروني على {email}، بخصوص {athletes}. يتوقف الرابط السابق عن العمل ويبقى الجديد صالحًا 7 أيام."
 }

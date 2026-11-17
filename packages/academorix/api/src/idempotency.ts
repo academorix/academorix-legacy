@@ -16,16 +16,17 @@ export function newIdempotencyKey(): string {
  * can be blocked: then every call gets a fresh key.
  */
 export function savedIdempotencyKey(storageName: string): string {
-  // The services' typecheck has no DOM lib: type the one storage call this needs.
-  const store = (
-    globalThis as {
-      localStorage?: {
-        getItem(k: string): string | null;
-        setItem(k: string, v: string): void;
-      };
-    }
-  ).localStorage;
   try {
+    // Reading `localStorage` itself can throw (blocked site data), so it is inside the try. The
+    // services' typecheck has no DOM lib: the one storage shape this needs is typed here.
+    const store = (
+      globalThis as {
+        localStorage?: {
+          getItem(k: string): string | null;
+          setItem(k: string, v: string): void;
+        };
+      }
+    ).localStorage;
     const saved = store?.getItem(storageName);
     if (saved) return saved;
     const fresh = newIdempotencyKey();

@@ -1,0 +1,70 @@
+/*
+ * The brand's type roles as Tailwind utilities (display, title, h1 to h3, body, small, data, label,
+ * caption): one definition for the console, the Ops console and the Oversight app, which each held
+ * an identical copy. Hand-written (the theming build generates theme.css, native.css and roles.css,
+ * not this file). The variables it reads (--display-xl, --h1, --label, ...) come from
+ * @academorix/brand/tokens.css, so import that first. Needs Tailwind 4 (`@utility`).
+ */
+/* display/title in Barlow Condensed, UI in Barlow. */
+@utility type-display-xl {
+  font: var(--display-xl);
+  letter-spacing: var(--display-xl-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-display {
+  font: var(--display);
+  letter-spacing: var(--display-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
+  &:lang(ar) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-title {
+  font: var(--title);
+  letter-spacing: var(--title-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
+  &:lang(ar) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-h1 {
+  font: var(--h1);
+  letter-spacing: var(--h1-letter-spacing);
+}
+@utility type-h2 {
+  font: var(--h2);
+  letter-spacing: var(--h2-letter-spacing);
+}
+@utility type-h3 {
+  font: var(--h3);
+  letter-spacing: var(--h3-letter-spacing);
+}
+@utility type-body-lg {
+  font: var(--body-lg);
+}
+@utility type-body {
+  font: var(--body);
+}
+@utility type-small {
+  font: var(--small);
+}
+@utility type-data {
+  font: var(--data);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-label {
+  font: var(--label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-caption {
+  font: var(--caption);
+}

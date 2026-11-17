@@ -35,6 +35,7 @@
     "./theme.css": "./css/theme.css",
     "./native.css": "./css/native.css",
     "./roles.css": "./css/roles.css",
+    "./type.css": "./css/type.css",
     "./swatches/*": "./assets/swatches/*"
   },
   "scripts": {

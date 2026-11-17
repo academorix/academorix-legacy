@@ -88,6 +88,8 @@
     "ci:gate": "bash tools/ci/gate-local.sh",
     "catalog:fix": "node tools/scripts/catalogize.mjs",
     "catalog:check": "node tools/scripts/catalogize.mjs --check",
+    "check:shared-logic": "node ci/scripts/check-shared-logic.mjs apps packages",
+    "check:shared-logic:test": "node --test ci/scripts/check-shared-logic.test.mjs",
     "check": "turbo run format:check lint typecheck"
   },
   "devDependencies": {

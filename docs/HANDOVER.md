@@ -122,7 +122,7 @@ Claude stopped all its background work so OpenCode can take over, to save credit
   - a service account for EAS auto-submit.
 - **Fill real values for the 19 secrets set empty** (§6.1), when each feature is wanted.
 - **Expo:** disconnect the GitHub build trigger on expo.dev (project → GitHub). Branches cut before `f17d68d9` still contain the old e2e trigger.
-- **Encore:** relink the app to `figentra/academorix` (row 18.1). Deploys work today through `backend.yml` (§5.4), which rolls out by commit SHA.
+- **Encore:** relink the app to `academorix/academorix-legacy` (row 18.1). Deploys work today through `backend.yml` (§5.4), which rolls out by commit SHA.
 
 ---
 

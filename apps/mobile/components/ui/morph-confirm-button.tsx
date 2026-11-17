@@ -3,6 +3,7 @@ import { MorphButton, useMorphButton, type MorphButtonDirection } from "heroui-n
 import { Text, View } from "react-native";
 
 import * as Haptics from "@/lib/haptics";
+import { heroPressAnimation } from "@/components/ui/press";
 import { useReducedMotion } from "@/lib/motion";
 
 /**
@@ -15,6 +16,10 @@ import { useReducedMotion } from "@/lib/motion";
  * The collapsed face and both panel buttons have their own spoken labels and test ids
  * (`<testID>`, `<testID>.keep`, `<testID>.confirm`); the panel states what is being asked in
  * words, so the choice is never carried by colour alone.
+ *
+ * States (ui.md 5e): the panel's two buttons press to the app's 0.97 scale (none under Reduce
+ * Motion); disabled is the library's 50 % opacity and `disabledReason` (when given) is read as the
+ * collapsed face's hint while `isDisabled`.
  */
 export function MorphConfirmButton({
   label,
@@ -27,6 +32,7 @@ export function MorphConfirmButton({
   tone = "danger",
   direction = "top",
   isDisabled = false,
+  disabledReason,
   className,
 }: {
   /** The collapsed face, e.g. "Cancel booking". */
@@ -42,6 +48,8 @@ export function MorphConfirmButton({
   tone?: "danger" | "neutral";
   direction?: MorphButtonDirection;
   isDisabled?: boolean;
+  /** Why the action is unavailable now; read as the accessibility hint while `isDisabled`. */
+  disabledReason?: string;
   className?: string;
 }) {
   const reduceMotion = useReducedMotion();
@@ -54,6 +62,7 @@ export function MorphConfirmButton({
       animation={reduceMotion ? "disable-all" : undefined}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={isDisabled ? disabledReason : undefined}
       testID={testID}
       onOpenChange={() => void Haptics.selectionAsync()}
     >
@@ -94,6 +103,7 @@ function Panel({
   testID: string;
 }) {
   const { close } = useMorphButton();
+  const press = heroPressAnimation(useReducedMotion());
   return (
     <>
       <Text className="font-body text-sm text-foreground" accessibilityRole="alert">
@@ -103,6 +113,7 @@ function Panel({
         <Button
           size="sm"
           variant="tertiary"
+          animation={press}
           className="flex-1"
           testID={`${testID}.keep`}
           accessibilityLabel={keepLabel}
@@ -113,6 +124,7 @@ function Panel({
         <Button
           size="sm"
           variant={tone === "danger" ? "danger" : "primary"}
+          animation={press}
           className="flex-1"
           testID={`${testID}.confirm`}
           accessibilityLabel={confirmLabel}

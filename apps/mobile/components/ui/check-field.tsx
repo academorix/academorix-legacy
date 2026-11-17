@@ -8,6 +8,10 @@ import type { ReactNode } from "react";
  * hears one "checkbox" with the row's label and checked / disabled state. Screens use this,
  * never a `Pressable` around a `Checkbox` or a drawn box, so the implementation changes in this
  * one file.
+ *
+ * States (ui.md 5e): the checkbox shows checked and its press feedback from HeroUI; disabled is the
+ * library's 50 % opacity, and `disabledReason` (when given) is read as the row's hint. Keep the row
+ * at least 44 pt tall (`min-h-11` in `className`).
  */
 export interface CheckFieldProps {
   checked: boolean;
@@ -15,6 +19,8 @@ export interface CheckFieldProps {
   /** What a screen reader says for the whole row. */
   accessibilityLabel: string;
   isDisabled?: boolean;
+  /** Why the row cannot be changed now; read as the accessibility hint while `isDisabled`. */
+  disabledReason?: string;
   /** Row layout classes (padding, border, alignment). Default: a row, centred, gap 3. */
   className?: string;
   /** The visible label and anything else on the row; the checkbox is drawn first (start edge). */
@@ -26,6 +32,7 @@ export function CheckField({
   onCheckedChange,
   accessibilityLabel,
   isDisabled = false,
+  disabledReason,
   className,
   children,
 }: CheckFieldProps) {
@@ -37,6 +44,7 @@ export function CheckField({
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled: isDisabled }}
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={isDisabled ? disabledReason : undefined}
       className={className}
     >
       <ControlField.Indicator

@@ -86,17 +86,24 @@ const TONE: Record<
   },
 };
 
-/** Compact status label (RSVP, invoice, membership). Colour is never the only signal. */
+/**
+ * Compact status label (RSVP, invoice, membership). Colour is never the only signal.
+ * In a row of chips (next to filter or choice chips) pass `rowHeight` so every chip is 28 px tall
+ * (ui.md 5f "One size per row"); alone beside text it keeps its compact height.
+ */
 export function Pill({
   label,
   tone = "neutral",
   icon,
+  rowHeight = false,
   className = "",
 }: {
   label: string;
   tone?: Tone;
   /** Override the tone's icon; `null` hides it (ignored for warning/danger, which always show one). */
   icon?: LucideIcon | null;
+  /** The pill sits in a row of chips: fix its height at 28 px like the others. */
+  rowHeight?: boolean;
   className?: string;
 }) {
   const t = TONE[tone];
@@ -114,7 +121,7 @@ export function Pill({
       accessible
       accessibilityRole="text"
       accessibilityLabel={label}
-      className={`gap-1 rounded-full px-2.5 py-1 ${t.box} ${className}`}
+      className={`gap-1 rounded-full px-2.5 ${rowHeight ? "h-7 py-0" : "py-1"} ${t.box} ${className}`}
     >
       {glyph ? <Icon as={glyph} size={12} color={t.iconColor} strokeWidth={2.25} /> : null}
       <Chip.Label className={`font-body-semibold text-xs ${t.fg}`}>{label}</Chip.Label>

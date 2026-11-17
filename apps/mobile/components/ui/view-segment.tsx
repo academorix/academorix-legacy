@@ -9,6 +9,10 @@ import * as Haptics from "@/lib/haptics";
  * selected state announced by the platform. A selection tick (`@/lib/haptics`) on change. Screens use
  * this, never `Segment` directly for a new switch, so the implementation changes in this one file;
  * the mobile twin of the console's `ViewSegment`.
+ *
+ * States (ui.md 5e): the selected option keeps the indicator and the strong label (never colour
+ * alone), disabled is the library's 50 % opacity, and `disabledReason` (when given) is read as the
+ * group's hint while `isDisabled`.
  */
 export interface ViewSegmentOption<T extends string> {
   value: T;
@@ -25,6 +29,7 @@ export function ViewSegment<T extends string>({
   accessibilityLabel,
   size = "md",
   isDisabled,
+  disabledReason,
   testID,
 }: {
   options: readonly ViewSegmentOption<T>[];
@@ -34,6 +39,8 @@ export function ViewSegment<T extends string>({
   accessibilityLabel?: string;
   size?: "sm" | "md" | "lg";
   isDisabled?: boolean;
+  /** Why the options cannot be changed now; read as the accessibility hint while `isDisabled`. */
+  disabledReason?: string;
   testID?: string;
 }) {
   return (
@@ -48,7 +55,10 @@ export function ViewSegment<T extends string>({
         onChange(v as T);
       }}
     >
-      <Segment.Group accessibilityLabel={accessibilityLabel}>
+      <Segment.Group
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={isDisabled ? disabledReason : undefined}
+      >
         <Segment.Indicator />
         {options.map((o) => (
           <Segment.Item

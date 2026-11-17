@@ -117,7 +117,10 @@ export interface ChecklistItem {
   note?: string;
   /** File names of photos of facilities. Never a picture of a person. */
   photos: readonly string[];
-  /** The uploaded files behind `photos` (open one with `createDownload`). */
+  /**
+   * The uploaded files behind `photos` (open one with `createDownload`). Their names are the last
+   * entries of `photos`, in this order; the names before them have no file behind them.
+   */
   photoFileIds?: readonly string[];
   recheck?: RecheckFinding;
   /** The finding recorded on this item during this visit. */

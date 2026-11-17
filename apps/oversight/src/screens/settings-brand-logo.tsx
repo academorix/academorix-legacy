@@ -1,90 +1,55 @@
-import {
-  BRAND_LOGO_EXTENSIONS,
-  BRAND_LOGO_MAX_BYTES,
-  type BrandLogoFile,
-  type BrandLogoSlot,
-  type BrandValues,
+import type {
+  BrandLogoFile,
+  BrandLogoSlot,
+  BrandValues,
+  FileRef,
+  UploadPurpose,
 } from "@academorix/oversight-api";
-import { ArrowUpFromLine } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
-import { DropZone } from "@heroui-pro/react/drop-zone";
 import { clsx } from "clsx";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
+import { FileUpload } from "@/components/file-upload";
 import { OrgTile } from "@/components/kit";
 import { Block, Ltr } from "@/components/settings/parts";
+import { useFilePreview } from "@/components/signed-link";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { Mode } from "@/lib/theme";
 
 /*
- * Settings, brand: the logo files (design canvas, boards CcBrandSetupP1 and P2). A sample: a
- * chosen SVG or PNG is shown by the page itself (an object URL held in this editor's memory),
- * in the live preview and on the email and report letterheads, from the unsaved draft. Nothing is
- * uploaded and no file is stored anywhere: the draft keeps only each file's name and size
- * (`BrandValues.logo`), so after the page is closed or reloaded the mark is the initials again
- * until the file is chosen again. A logo is never recoloured, stretched, cropped or shadowed.
+ * Settings, brand: the logo files (design canvas, boards CcBrandSetupP1 and P2). Each version (on light
+ * backgrounds, on dark backgrounds, the tab icon) is one `FileUpload` (purposes `brand_logo_light`,
+ * `brand_logo_dark`, `brand_tab_icon`: an SVG or a PNG of at most 2 MB, checked here before sending and
+ * by the server, which also scans it). The clean file comes back as a `fileId` and the draft keeps the
+ * file (`BrandValues.logo[slot].fileId`), not just its name. The page draws the preview, the email and
+ * the report letterhead from the bytes of that file: they come through a signed link into a blob this
+ * page holds (`useFilePreview`), never the link itself. A logo is never recoloured, stretched, cropped
+ * or shadowed. A logo smaller than 24 px on a side is said to be too small.
  */
 
 export const LOGO_SLOTS: readonly BrandLogoSlot[] = ["light", "dark", "tab"];
 /** The smallest side of a logo that can be measured, in pixels. */
 const MIN_SIDE = 24;
 
+/** The upload purpose of each version. */
+const PURPOSE: Record<BrandLogoSlot, UploadPurpose> = {
+  light: "brand_logo_light",
+  dark: "brand_logo_dark",
+  tab: "brand_tab_icon",
+};
+
 export type LogoUrls = Partial<Record<BrandLogoSlot, string>>;
 
-type Problem = "type" | "size" | "small" | "read";
-
-/** The object URLs of the files chosen in this editor, and what to do with each. */
-export function useLogoUrls() {
-  const [urls, setUrls] = useState<LogoUrls>({});
-  const live = useRef<LogoUrls>({});
-  useEffect(() => {
-    live.current = urls;
-  }, [urls]);
-  useEffect(
-    () => () => {
-      for (const url of Object.values(live.current)) URL.revokeObjectURL(url);
-    },
-    [],
-  );
-  const put = useCallback((slot: BrandLogoSlot, file: File) => {
-    const url = URL.createObjectURL(file);
-    setUrls((all) => {
-      if (all[slot]) URL.revokeObjectURL(all[slot]);
-      return { ...all, [slot]: url };
-    });
-  }, []);
-  const drop = useCallback((slot: BrandLogoSlot) => {
-    setUrls((all) => {
-      if (all[slot]) URL.revokeObjectURL(all[slot]);
-      const { [slot]: _gone, ...rest } = all;
-      return rest;
-    });
-  }, []);
-  return { urls, put, drop };
-}
-
-/** Whether the file is a logo this sample takes: by name and size, then by what it measures. */
-function check(file: File): Promise<Problem | null> {
-  const name = file.name.toLowerCase();
-  if (!BRAND_LOGO_EXTENSIONS.some((ext) => name.endsWith(ext))) return Promise.resolve("type");
-  if (file.size < 1 || BRAND_LOGO_MAX_BYTES < file.size) return Promise.resolve("size");
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.addEventListener("load", () => {
-      URL.revokeObjectURL(url);
-      // An SVG with no size of its own measures 0: it scales, so it passes.
-      const small =
-        image.naturalWidth > 0 && (image.naturalWidth < MIN_SIDE || image.naturalHeight < MIN_SIDE);
-      resolve(small ? "small" : null);
-    });
-    image.addEventListener("error", () => {
-      URL.revokeObjectURL(url);
-      resolve("read");
-    });
-    image.src = url;
-  });
+/** The preview of each version the draft holds, from the file's own bytes (a blob of this page). */
+export function useLogoUrls(logo: BrandValues["logo"]): LogoUrls {
+  const light = useFilePreview(logo?.light?.fileId);
+  const dark = useFilePreview(logo?.dark?.fileId);
+  const tab = useFilePreview(logo?.tab?.fileId);
+  return {
+    ...(light.url ? { light: light.url } : {}),
+    ...(dark.url ? { dark: dark.url } : {}),
+    ...(tab.url ? { tab: tab.url } : {}),
+  };
 }
 
 /**
@@ -126,8 +91,7 @@ function Slot({
   url,
   initials,
   canEdit,
-  onPick,
-  onRemove,
+  onChange,
   invalid,
 }: {
   slot: BrandLogoSlot;
@@ -135,21 +99,14 @@ function Slot({
   url: string | undefined;
   initials: string;
   canEdit: boolean;
-  onPick: (slot: BrandLogoSlot, file: File) => void;
-  onRemove: (slot: BrandLogoSlot) => void;
+  onChange: (slot: BrandLogoSlot, file: FileRef | null) => void;
   /** The server refused this file when the draft was saved. */
   invalid: boolean;
 }) {
   const { t } = useI18n();
   const { n } = useFmt();
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [small, setSmall] = useState(false);
   const label = t(`oversight.settings.brand.logo.${slot}`);
-  const pick = async (chosen: File | null | undefined) => {
-    if (!chosen) return;
-    const found = await check(chosen);
-    setProblem(found);
-    if (!found) onPick(slot, chosen);
-  };
   const tone = slot === "dark" ? "dark" : "light";
   return (
     <li className="space-y-2 rounded-control border border-separator p-3">
@@ -163,7 +120,16 @@ function Slot({
           data-theme={tone}
         >
           {url ? (
-            <img alt="" className="max-h-full max-w-full object-contain" src={url} />
+            <img
+              alt=""
+              className="max-h-full max-w-full object-contain"
+              src={url}
+              onLoad={(event) => {
+                const { naturalWidth: w, naturalHeight: h } = event.currentTarget;
+                // An SVG with no size of its own measures 0: it scales, so it passes.
+                setSmall(w > 0 && (w < MIN_SIDE || h < MIN_SIDE));
+              }}
+            />
           ) : (
             <OrgTile initials={initials || "?"} size={slot === "tab" ? "sm" : "md"} tone="brand" />
           )}
@@ -173,7 +139,7 @@ function Slot({
           {slot === "tab" ? (
             <p className="text-xs text-muted">{t("oversight.settings.brand.logo.tab.hint")}</p>
           ) : null}
-          {file ? (
+          {file && !canEdit ? (
             <p className="text-xs text-muted">
               <Ltr>{file.name}</Ltr>
               {" · "}
@@ -181,58 +147,34 @@ function Slot({
                 kb: n(Math.max(1, Math.round(file.bytes / 1000))),
               })}
             </p>
-          ) : (
+          ) : null}
+          {!file ? (
             <p className="text-xs text-muted">{t("oversight.settings.brand.logo.none")}</p>
-          )}
-          {file && !url ? (
+          ) : null}
+          {file && !file.fileId ? (
             <p className="text-xs text-muted">{t("oversight.settings.brand.logo.again")}</p>
           ) : null}
         </div>
-        {canEdit && file ? (
-          <Button
-            aria-label={t("oversight.settings.brand.logo.removeNamed", { version: label })}
-            size="sm"
-            variant="ghost"
-            onPress={() => {
-              setProblem(null);
-              onRemove(slot);
-            }}
-          >
-            {t("oversight.settings.brand.logo.remove")}
-          </Button>
-        ) : null}
       </div>
       {canEdit ? (
-        <DropZone.Root>
-          <DropZone.Area
-            aria-label={t("oversight.settings.brand.logo.drop", { version: label })}
-            onDrop={async (event) => {
-              const item = event.items.find((i) => i.kind === "file");
-              if (item && "getFile" in item) await pick(await item.getFile());
-            }}
-          >
-            <DropZone.Icon>
-              <ArrowUpFromLine aria-hidden className="size-5" />
-            </DropZone.Icon>
-            <DropZone.Label>
-              {t("oversight.settings.brand.logo.drop", { version: label })}
-            </DropZone.Label>
-            <DropZone.Trigger>
-              {file
-                ? t("oversight.settings.brand.logo.replace")
-                : t("oversight.settings.brand.logo.choose")}
-            </DropZone.Trigger>
-          </DropZone.Area>
-          <DropZone.Input
-            accept={BRAND_LOGO_EXTENSIONS.join(",")}
-            aria-label={t("oversight.settings.brand.logo.chooseNamed", { version: label })}
-            onSelect={(files: FileList) => void pick(files.item(0))}
-          />
-        </DropZone.Root>
+        <FileUpload
+          current={file ? { name: file.name, size: file.bytes } : null}
+          label={label}
+          purpose={PURPOSE[slot]}
+          onChange={(done) => {
+            setSmall(false);
+            onChange(slot, done);
+          }}
+        />
       ) : null}
-      {problem || invalid ? (
+      {small ? (
         <p className="text-xs text-danger" role="alert">
-          {t(`oversight.settings.brand.logo.error.${problem ?? "type"}`)}
+          {t("oversight.settings.brand.logo.error.small")}
+        </p>
+      ) : null}
+      {invalid ? (
+        <p className="text-xs text-danger" role="alert">
+          {t("oversight.settings.brand.logo.error.type")}
         </p>
       ) : null}
     </li>
@@ -246,8 +188,6 @@ export function LogoBlock({
   canEdit,
   invalid,
   onChange,
-  onPick,
-  onDrop,
 }: {
   values: BrandValues;
   urls: LogoUrls;
@@ -255,8 +195,6 @@ export function LogoBlock({
   /** Slots the server refused at the last save. */
   invalid: readonly BrandLogoSlot[];
   onChange: (logo: BrandValues["logo"]) => void;
-  onPick: (slot: BrandLogoSlot, file: File) => void;
-  onDrop: (slot: BrandLogoSlot) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -271,12 +209,14 @@ export function LogoBlock({
             invalid={invalid.includes(slot)}
             slot={slot}
             url={urls[slot]}
-            onPick={(s, file) => {
-              onPick(s, file);
-              onChange({ ...values.logo, [s]: { name: file.name, bytes: file.size } });
-            }}
-            onRemove={(s) => {
-              onDrop(s);
+            onChange={(s, file) => {
+              if (file) {
+                onChange({
+                  ...values.logo,
+                  [s]: { name: file.name, bytes: file.size, fileId: file.fileId },
+                });
+                return;
+              }
               const { [s]: _gone, ...rest } = values.logo ?? {};
               onChange(Object.keys(rest).length ? rest : undefined);
             }}
@@ -284,7 +224,6 @@ export function LogoBlock({
         ))}
       </ul>
       <p className="text-xs text-muted">{t("oversight.settings.brand.logo.rule")}</p>
-      <p className="text-xs text-muted">{t("oversight.settings.brand.logo.sample")}</p>
     </Block>
   );
 }

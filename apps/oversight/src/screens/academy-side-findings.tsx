@@ -3,16 +3,17 @@ import {
   type AcademyFinding,
   type AcademyFindingRow,
   type AcademyFindings,
+  type FileRef,
 } from "@academorix/oversight-api";
 import {
   useAcademyFinding,
   useAcademyFindings,
-  useCheckFindingPhoto,
+  useDeleteFile,
+  useIntentKey,
   useReplyToFinding,
 } from "@academorix/oversight-api/react";
-import { ArrowUpFromLine, FileText, Xmark } from "@gravity-ui/icons";
+import { FileText, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { DropZone } from "@heroui-pro/react/drop-zone";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -20,6 +21,7 @@ import { SideState, useAcademyLine, useAcademySideContext } from "@/components/a
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { SeverityChip, useFieldWords } from "@/components/field-kit";
 import { CountedText } from "@/components/fields";
+import { FileUpload } from "@/components/file-upload";
 import { Fact, Facts, Panel, PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { IconButton } from "@/components/kit-console/icon-button";
@@ -181,12 +183,15 @@ export function AcademySideFindingsScreen() {
 
 /* ------------------------------------------------------------------------ one finding */
 
+/** A file of the reply that is clean: a photo of the place or a document, named by its `fileId`. */
 interface PickedFile {
+  fileId: string;
   name: string;
   kind: "photo" | "document";
 }
 
-const kindOf = (name: string): PickedFile["kind"] => (/\.pdf$/i.test(name) ? "document" : "photo");
+/** The most files a reply carries. */
+const MAX_FILES = 5;
 
 function ReplyForm({ finding }: { finding: AcademyFinding }) {
   const { t, text, td } = useI18n();
@@ -194,33 +199,28 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
   const navigate = useNavigate();
   const side = useAcademySideContext();
   const reply = useReplyToFinding();
-  const check = useCheckFindingPhoto();
+  const remove = useDeleteFile();
+  // One key for this reply: a press after a failure nobody saw replays the first, never sends twice.
+  const intent = useIntentKey();
   const [what, setWhat] = useState("");
   const [files, setFiles] = useState<PickedFile[]>([]);
+  // A new control after a file joined the list, so the next one is chosen on a clean row.
+  const [slot, setSlot] = useState({ photo: 0, document: 0 });
   const [refused, setRefused] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [person, setPerson] = useState(false);
   const authority = side.authority.shortName;
 
-  const pick = (list: FileList) => {
-    const file = list.item(0);
+  const added = (kind: PickedFile["kind"]) => (file: FileRef | null) => {
     if (!file) return;
     setRefused(null);
-    const kind = kindOf(file.name);
-    if (kind === "document") {
-      setFiles((f) => [...f, { name: file.name, kind }]);
-      return;
-    }
-    check.mutate(
-      { findingId: finding.id, fileName: file.name },
-      {
-        onSuccess: (result) => {
-          if (result.accepted) setFiles((f) => [...f, { name: file.name, kind }]);
-          else setRefused(file.name);
-        },
-        onError: () => notify.error(t("oversight.state.error.title")),
-      },
-    );
+    setFiles((all) => [...all, { fileId: file.fileId, name: file.name, kind }]);
+    setSlot((s) => ({ ...s, [kind]: s[kind] + 1 }));
+  };
+  const drop = (file: PickedFile) => {
+    setFiles((all) => all.filter((x) => x !== file));
+    // A file the reply no longer carries is deleted (best effort: nothing refers to it yet).
+    remove.mutate({ fileId: file.fileId }, { onError: () => undefined });
   };
 
   const send = () => {
@@ -230,8 +230,13 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
     }
     setPerson(false);
     reply.mutate(
-      { findingId: finding.id, text: what, files },
       {
+        findingId: finding.id,
+        text: what,
+        files: files.map((f) => ({ name: f.name, kind: f.kind, fileId: f.fileId })),
+      },
+      {
+        intentKey: intent,
         onSuccess: () => notify.success(t("oversight.academySide.findings.reply.sent")),
         onError: (error) => {
           if (isPersonRefusal(error)) setPerson(true);
@@ -275,7 +280,7 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
           <ul className="space-y-1.5">
             {files.map((f) => (
               <li
-                key={f.name}
+                key={f.fileId}
                 className="flex items-center justify-between gap-2 rounded-control bg-surface-secondary px-3 py-2 text-sm"
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -289,7 +294,7 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
                 </span>
                 <IconButton
                   label={t("oversight.academySide.findings.file.remove", { name: f.name })}
-                  onPress={() => setFiles((all) => all.filter((x) => x !== f))}
+                  onPress={() => drop(f)}
                 >
                   <Xmark aria-hidden className="size-4" />
                 </IconButton>
@@ -297,19 +302,29 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
             ))}
           </ul>
         ) : null}
-        <DropZone.Root>
-          <DropZone.Area aria-label={t("oversight.academySide.findings.add")}>
-            <DropZone.Icon>
-              <ArrowUpFromLine aria-hidden className="size-5" />
-            </DropZone.Icon>
-            <DropZone.Label>{t("oversight.academySide.findings.add")}</DropZone.Label>
-            <DropZone.Description>
-              {t("oversight.academySide.findings.addHint")}
-            </DropZone.Description>
-            <DropZone.Trigger>{t("oversight.academySide.req.choose")}</DropZone.Trigger>
-          </DropZone.Area>
-          <DropZone.Input accept=".pdf,.jpg,.jpeg,.png" onSelect={pick} />
-        </DropZone.Root>
+        {files.length < MAX_FILES ? (
+          <div className="space-y-3">
+            <FileUpload
+              key={`photo-${slot.photo}`}
+              hint={t("oversight.academySide.findings.addHint")}
+              label={t("oversight.academySide.findings.addPhoto")}
+              purpose="visit_photo"
+              showLabel
+              onChange={added("photo")}
+            />
+            <FileUpload
+              key={`document-${slot.document}`}
+              label={t("oversight.academySide.findings.addDocument")}
+              purpose="evidence_document"
+              showLabel
+              onChange={added("document")}
+            />
+          </div>
+        ) : (
+          <p className="text-xs text-muted">
+            {t("oversight.academySide.findings.maxFiles", { max: n(MAX_FILES) })}
+          </p>
+        )}
         {refused !== null ? (
           <Notice
             kind="warning"

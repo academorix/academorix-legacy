@@ -1,11 +1,12 @@
-import type { CaseView } from "@academorix/oversight-api";
+import type { CaseView, FileRef } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useFileAppeal } from "@academorix/oversight-api/react";
+import { useFileAppeal, useIntentKey } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Ltr } from "@/components/case-kit";
-import { ChoiceCards, CountedText } from "@/components/fields";
+import { CountedText } from "@/components/fields";
+import { FileUpload } from "@/components/file-upload";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
@@ -15,28 +16,39 @@ import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Record an appeal (board CcAppeal's filing, standing in for the academy's portal in the demo):
- * the academy's own words and how many documents came with them. The server works out whether
- * it is in time; a late filing waits for the committee chair. Never a child's name.
+ * the academy's own words and the documents that came with them: up to five files, each one a
+ * `FileUpload` (purpose `appeal_document`: type and size first, progress, the scan, a plain reason
+ * when it is refused), named in the filing by its `fileId`. The button waits while a file is on its
+ * way. The server works out whether it is in time; a late filing waits for the committee chair. Never
+ * a child's name.
  */
 
 const FORM_ID = "oversight-record-appeal";
 const MAX = 1000;
-const COUNTS = ["0", "1", "2", "3"] as const;
+/** The most documents an appeal carries. */
+const MAX_DOCUMENTS = 5;
 
 export function AppealFileSheet({ view, onClose }: { view: CaseView; onClose: () => void }) {
   const { t, text } = useI18n();
   const { n } = useFmt();
   const file = useFileAppeal();
   const [grounds, setGrounds] = useState("");
-  const [documents, setDocuments] = useState<(typeof COUNTS)[number] | null>("0");
+  // The document slots shown (at least one) and the clean file each holds; a slot still being sent holds the button.
+  const [slots, setSlots] = useState(1);
+  const [files, setFiles] = useState<Record<number, FileRef>>({});
+  const [busy, setBusy] = useState<Record<number, boolean>>({});
+  // One key for this filing: a press after a failure nobody saw replays the first, never files twice.
+  const intent = useIntentKey();
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [done, setDone] = useState<{ late: boolean } | null>(null);
 
   const submit = () => {
     setFieldError(null);
+    const documentFileIds = Object.values(files).map((f) => f.fileId);
     file.mutate(
-      { caseId: view.id, grounds, documents: Number(documents ?? 0) },
+      { caseId: view.id, grounds, documentFileIds },
       {
+        intentKey: intent,
         onSuccess: (appeal) => setDone({ late: appeal.status === "late_waiting" }),
         onError: (error) => {
           if (isPersonRefusal(error)) setFieldError("person");
@@ -57,9 +69,15 @@ export function AppealFileSheet({ view, onClose }: { view: CaseView; onClose: ()
     );
   };
 
+  const sending = Object.values(busy).some(Boolean);
+  const setSlotBusy = useCallback(
+    (slot: number, now: boolean) =>
+      setBusy((all) => (all[slot] === now ? all : { ...all, [slot]: now })),
+    [],
+  );
   return (
     <OverlaySheet
-      dirty={done === null && (grounds !== "" || documents !== "0")}
+      dirty={done === null && (grounds !== "" || Object.keys(files).length > 0)}
       footer={
         done ? (
           <Button size="sm" variant="primary" onPress={onClose}>
@@ -70,6 +88,7 @@ export function AppealFileSheet({ view, onClose }: { view: CaseView; onClose: ()
             <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
             <Button
               form={FORM_ID}
+              isDisabled={sending}
               isPending={file.isPending}
               size="sm"
               type="submit"
@@ -122,16 +141,37 @@ export function AppealFileSheet({ view, onClose }: { view: CaseView; onClose: ()
               if (fieldError === "person") setFieldError(null);
             }}
           />
-          <ChoiceCards
-            columns={3}
-            label={t("oversight.appealFile.documents")}
-            options={COUNTS.map((c) => ({
-              id: c,
-              label: t("oversight.appealFile.documentsCount", { count: Number(c) }),
-            }))}
-            value={documents}
-            onChange={setDocuments}
-          />
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-medium">{t("oversight.appealFile.documents")}</legend>
+            <p className="text-xs text-muted">
+              {t("oversight.appealFile.documentsNote", { max: n(MAX_DOCUMENTS) })}
+            </p>
+            {Array.from({ length: slots }, (_, slot) => (
+              <FileUpload
+                key={slot}
+                label={t("oversight.appealFile.document", { number: n(slot + 1) })}
+                purpose="appeal_document"
+                showLabel
+                onBusyChange={(now) => setSlotBusy(slot, now)}
+                onChange={(done) =>
+                  setFiles((all) => {
+                    const { [slot]: _gone, ...rest } = all;
+                    return done ? { ...rest, [slot]: done } : rest;
+                  })
+                }
+              />
+            ))}
+            {slots < MAX_DOCUMENTS ? (
+              <Button size="sm" variant="tertiary" onPress={() => setSlots((v) => v + 1)}>
+                {t("oversight.appealFile.addDocument")}
+              </Button>
+            ) : null}
+            {sending ? (
+              <p aria-live="polite" className="text-xs text-muted" role="status">
+                {t("oversight.appealFile.sending")}
+              </p>
+            ) : null}
+          </fieldset>
         </form>
       )}
     </OverlaySheet>

@@ -321,7 +321,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(false);
   const { ref, used } = useUsed(values.colour, values.headingFont, mode);
-  const logos = useLogoUrls();
+  const logos = useLogoUrls(values.logo);
 
   const dirty = !same(values, settings.draft);
   const rgb = hexToRgb(values.colour);
@@ -386,7 +386,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
         </Segment>
       </div>
       <Preview
-        logos={logos.urls}
+        logos={logos}
         mode={mode}
         previewRef={ref}
         published={settings.published !== null}
@@ -434,7 +434,6 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
                   {
                     onSuccess: (s) => {
                       setValues(s.draft);
-                      for (const slot of LOGO_SLOTS) logos.drop(slot);
                       setErrors([]);
                       notify.success(t("oversight.settings.brand.discarded"));
                     },
@@ -506,11 +505,9 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
           <LogoBlock
             canEdit={edit}
             invalid={LOGO_SLOTS.filter((slot) => errors.includes(`logo.${slot}`))}
-            urls={logos.urls}
+            urls={logos}
             values={values}
             onChange={(logo) => set({ logo })}
-            onDrop={logos.drop}
-            onPick={logos.put}
           />
 
           <Block title={t("oversight.settings.brand.mark.title")}>

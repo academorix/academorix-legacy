@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: dispatch, part of this unit.
+// Boundary: what dispatch declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { newPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { lookup } from "node:dns";

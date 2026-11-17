@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: domain, part of this unit.
+// Boundary: what domain declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { BlockList, isIP } from "node:net";
 

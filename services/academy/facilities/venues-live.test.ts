@@ -368,7 +368,8 @@ describe("GET /facilities/venues/:venueId/live", () => {
     expect(during.spaces["pitch-1"]).toMatchObject({ status: "live", line: "U10 Boys" });
     expect(during.spaces["pitch-1"]!.count!.expected).toBeGreaterThan(0);
     expect(during.spaces["pitch-1"]!.count!.in).toBe(0);
-    expect(during.checkInsCounted).toBe(false);
+    // attendance answers (counts only): nobody is marked in yet, but the page says "in", not "expected"
+    expect(during.checkInsCounted).toBe(true);
     expect(during.totals.sessions).toBe(1);
     // the hire is within 60 minutes: next, and "Hired" without the hirer
     expect(during.spaces["pitch-2"]).toMatchObject({ status: "next", line: "Hired" });

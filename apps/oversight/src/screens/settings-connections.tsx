@@ -12,6 +12,7 @@ import {
   useConnections,
   useCustomConnections,
   useDisconnectConnection,
+  useIntentKey,
   useReconnectConnection,
   useRetryConnection,
   useTestConnection,
@@ -260,6 +261,8 @@ function Card({ connection: c, can }: { connection: Connection; can: boolean }) 
   const settings = useSettingsWindow();
   const retry = useRetryConnection();
   const ask = useAskToConnect();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const askKey = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const lastLine = useLastLine();
   const last = lastLine(c);
@@ -313,6 +316,7 @@ function Card({ connection: c, can }: { connection: Connection; can: boolean }) 
                   ask.mutate(
                     { id: c.id },
                     {
+                      intentKey: askKey,
                       onSuccess: () => notify.success(t("oversight.settings.connections.askDone")),
                       onError: fail,
                     },
@@ -376,6 +380,9 @@ function AddedCard({
   const test = useTestConnection();
   const reconnect = useReconnectConnection();
   const disconnect = useDisconnectConnection();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const reconnectKey = useIntentKey();
+  const disconnectKey = useIntentKey();
   const fail = useWriteFail("oversight.settings.connections.refused.");
   const [asking, setAsking] = useState(false);
   const actions = addedActions(c.status, can);
@@ -455,6 +462,7 @@ function AddedCard({
                 reconnect.mutate(
                   { id: c.id },
                   {
+                    intentKey: reconnectKey,
                     onSuccess: () =>
                       notify.success(t("oversight.settings.connections.added.reconnectDone")),
                     onError: (error) => fail(error),
@@ -485,6 +493,7 @@ function AddedCard({
           disconnect.mutate(
             { id: c.id },
             {
+              intentKey: disconnectKey,
               onSuccess: () => {
                 setAsking(false);
                 notify.success(

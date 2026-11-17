@@ -8,7 +8,11 @@ import type {
   TriageOverdue,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useRequestSafeguardingLead, useSafeguarding } from "@academorix/oversight-api/react";
+import {
+  useIntentKey,
+  useRequestSafeguardingLead,
+  useSafeguarding,
+} from "@academorix/oversight-api/react";
 import { Check, CircleExclamation, Clock, Lock, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -470,6 +474,9 @@ function WithoutLead({ view }: { view: SafeguardingView }) {
   const { t, text, band, inSentence } = useI18n();
   const { n, date, day } = useFmt();
   const ask = useRequestSafeguardingLead();
+  // One intent while the list is open (a success renews it): a retry after a lost answer replays
+  // the first ask instead of asking the academy twice.
+  const intent = useIntentKey();
   const [asking, setAsking] = useState<string | null>(null);
   const w = view.withoutLead;
 
@@ -478,6 +485,7 @@ function WithoutLead({ view }: { view: SafeguardingView }) {
     ask.mutate(
       { academyId: row.academy.id },
       {
+        intentKey: intent,
         onSuccess: () =>
           notify.success(t("oversight.safeguarding.ask.done", { academy: text(row.academy.name) })),
         onError: (error) => {

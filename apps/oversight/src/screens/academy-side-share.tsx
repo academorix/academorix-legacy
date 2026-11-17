@@ -10,6 +10,7 @@ import {
   useAcceptAuthorityLink,
   useAuthorityLinks,
   useDeclineAuthorityLink,
+  useIntentKey,
   useStopSharing,
   useWhatWeShare,
   useWithdrawRequestShare,
@@ -251,6 +252,8 @@ function RequestsList({ requests }: { requests: readonly ShareRequestRow[] }) {
   const line = useAcademyLine();
   const { date, time } = useFmt();
   const withdraw = useWithdrawRequestShare();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const withdrawKey = useIntentKey();
   const [asking, setAsking] = useState<string | null>(null);
   if (requests.length === 0) return null;
   return (
@@ -333,6 +336,7 @@ function RequestsList({ requests }: { requests: readonly ShareRequestRow[] }) {
           withdraw.mutate(
             { requestId: asking ?? "" },
             {
+              intentKey: withdrawKey,
               onSuccess: () => {
                 setAsking(null);
                 notify.success(t("oversight.academySide.share.withdraw.done"));
@@ -439,6 +443,8 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
 function ShareBody({ share }: { share: WhatWeShare }) {
   const { t, text, td } = useI18n();
   const stop = useStopSharing();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const stopKey = useIntentKey();
   const [stopping, setStopping] = useState(false);
   const { link } = share;
   if (link.state !== "linked")
@@ -476,6 +482,7 @@ function ShareBody({ share }: { share: WhatWeShare }) {
           stop.mutate(
             { linkId: link.id },
             {
+              intentKey: stopKey,
               onSuccess: () => {
                 setStopping(false);
                 notify.success(t("oversight.academySide.share.stop.done"));
@@ -550,6 +557,8 @@ function LinkCard({
   const { date, n } = useFmt();
   const side = useAcademySideContext();
   const decline = useDeclineAuthorityLink();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const declineKey = useIntentKey();
   const name = text(link.name);
   return (
     <Panel
@@ -620,7 +629,10 @@ function LinkCard({
                   onPress={() =>
                     decline.mutate(
                       { linkId: link.id },
-                      { onError: () => notify.error(t("oversight.state.error.title")) },
+                      {
+                        intentKey: declineKey,
+                        onError: () => notify.error(t("oversight.state.error.title")),
+                      },
                     )
                   }
                 >
@@ -656,6 +668,8 @@ export function AcademySideLinksScreen() {
   const side = useAcademySideContext();
   const links = useAuthorityLinks();
   const accept = useAcceptAuthorityLink();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const acceptKey = useIntentKey();
   const [confirming, setConfirming] = useState<AuthorityLink | null>(null);
   return (
     <div className="space-y-5">
@@ -686,6 +700,7 @@ export function AcademySideLinksScreen() {
                         accept.mutate(
                           { linkId: confirming.id },
                           {
+                            intentKey: acceptKey,
                             onSuccess: () => {
                               notify.success(
                                 t("oversight.academySide.links.accepted", {

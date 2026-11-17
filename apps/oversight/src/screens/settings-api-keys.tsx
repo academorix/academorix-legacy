@@ -1,5 +1,10 @@
 import type { ApiKey, ApiKeysView, OversightSession } from "@academorix/oversight-api";
-import { useApiKeys, useRevokeApiKey, useRotateApiKey } from "@academorix/oversight-api/react";
+import {
+  useApiKeys,
+  useIntentKey,
+  useRevokeApiKey,
+  useRotateApiKey,
+} from "@academorix/oversight-api/react";
 import { Ellipsis, Plus } from "@gravity-ui/icons";
 import { Button, Chip, Dropdown, Label } from "@heroui/react";
 import { useState } from "react";
@@ -45,6 +50,9 @@ function Keys({
   const { n, date, time, ago } = useFmt();
   const revoke = useRevokeApiKey();
   const rotate = useRotateApiKey();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const revokeKey = useIntentKey();
+  const rotateKey = useIntentKey();
   const fail = useWriteFail("oversight.apikeys.refused.");
   const stack = useSettingsStack();
   const [ask, setAsk] = useState<Ask>(null);
@@ -187,6 +195,7 @@ function Keys({
       revoke.mutate(
         { id: ask.key.id },
         {
+          intentKey: revokeKey,
           onSuccess: () => {
             notify.success(t("oversight.apikeys.revoke.done", { name: ask.key.name }));
             setAsk(null);
@@ -201,6 +210,7 @@ function Keys({
       rotate.mutate(
         { id: ask.key.id },
         {
+          intentKey: rotateKey,
           onSuccess: (made) => {
             // The new key's secret goes to the dialog; the call's own state is dropped at once.
             onShow(made.secret);

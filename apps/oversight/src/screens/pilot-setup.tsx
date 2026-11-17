@@ -11,6 +11,7 @@ import {
   type PilotStepState,
 } from "@academorix/oversight-api";
 import {
+  useIntentKey,
   useInvitePilotAcademies,
   usePilotSetup,
   useSavePilotStep,
@@ -758,6 +759,10 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
   const navigate = useNavigate();
   const save = useSavePilotStep();
   const invite = useInvitePilotAcademies();
+  // One intent per kind of write while the step is open (a success renews it): a retry after a lost
+  // answer replays the first attempt, so a set of invitations goes out once.
+  const saveKey = useIntentKey();
+  const inviteKey = useIntentKey();
   const [hosting, setHosting] = useState<"shared" | "dedicated" | null>(null);
   const [start, setStart] = useState<PackStart | null>(null);
   const index = PILOT_STEPS.indexOf(open);
@@ -788,6 +793,7 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
         ...(open === "pack" && start ? { pack: { start } } : {}),
       },
       {
+        intentKey: saveKey,
         onSuccess: () => {
           if (next) go(next);
         },
@@ -851,6 +857,7 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
             save.mutate(
               { step: "pack", done: false, pack: { weights } },
               {
+                intentKey: saveKey,
                 onSuccess: () => notify.success(t("oversight.pilot.pack.weights.saved")),
                 onError: fail,
               },
@@ -867,6 +874,7 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
             invite.mutate(
               { academyIds: ids },
               {
+                intentKey: inviteKey,
                 onSuccess: () =>
                   notify.success(t("oversight.pilot.academies.invite.done", { count: ids.length })),
                 onError: fail,
@@ -898,7 +906,7 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
             onPress={() =>
               save.mutate(
                 { step: "officials", done: true, next: "pack" },
-                { onSuccess: () => go("pack"), onError: fail },
+                { intentKey: saveKey, onSuccess: () => go("pack"), onError: fail },
               )
             }
           >

@@ -7,6 +7,7 @@ import type {
   ScheduledReport,
 } from "@academorix/oversight-api";
 import {
+  useIntentKey,
   useRemoveReportSchedule,
   useReports,
   useSetReportStarred,
@@ -604,6 +605,8 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
   const scheduleFilter = params.get("schedule") ?? undefined;
   const reports = useReports();
   const remove = useRemoveReportSchedule();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const removeKey = useIntentKey();
   const routeSheet = useRouteSheet();
   const scheduling = routeSheet.sheet?.name === "report-schedule";
   const [removing, setRemoving] = useState<ScheduledReport | null>(null);
@@ -704,6 +707,7 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
           remove.mutate(
             { scheduleId: row.id },
             {
+              intentKey: removeKey,
               onSuccess: () => {
                 setRemoving(null);
                 notify.success(

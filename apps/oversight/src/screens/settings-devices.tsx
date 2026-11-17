@@ -1,6 +1,7 @@
 import type { MySession, OversightSession } from "@academorix/oversight-api";
 import {
   useAuthorityPrincipal,
+  useIntentKey,
   useMySessions,
   useRevokeSession,
   useSignOut,
@@ -127,6 +128,9 @@ export function DevicesSection({ session }: { session: OversightSession }) {
   const sessions = useMySessions();
   const revoke = useRevokeSession();
   const others = useSignOutEverywhere();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const revokeKey = useIntentKey();
+  const othersKey = useIntentKey();
   const { signOut } = useSignOut();
   const [confirm, setConfirm] = useState(false);
   const [ending, setEnding] = useState<string | null>(null);
@@ -204,6 +208,7 @@ export function DevicesSection({ session }: { session: OversightSession }) {
                         revoke.mutate(
                           { token: id },
                           {
+                            intentKey: revokeKey,
                             onSuccess: () => notify.success(t("oversight.auth.devices.ended")),
                             onError: failed,
                             onSettled: () => setEnding(null),
@@ -233,6 +238,7 @@ export function DevicesSection({ session }: { session: OversightSession }) {
           others.mutate(
             {},
             {
+              intentKey: othersKey,
               onSuccess: () => {
                 setConfirm(false);
                 notify.success(t("oversight.auth.devices.othersEnded"));

@@ -9,6 +9,7 @@
  * load the record again (`needsReload`); it never retries the write by itself and never shows the
  * server's text. `isStepUpFailure`, `knownFields` and the kinds below are the rest of the reading:
  *
+ *   step_up_declined  the operator was asked for a fresh second factor and declined (`operator_step_up_required`)
  *   step_up       the last proof is older than the window: the step-up sheet opens by itself, the
  *                 person presses again after the code; no toast, nothing was changed
  *   second_factor the realm asks for a second factor and this session has none yet (same sheet)
@@ -27,6 +28,7 @@
 
 export type WriteFailure =
   | { kind: "step_up" }
+  | { kind: "step_up_declined" }
   | { kind: "second_factor" }
   | { kind: "not_available" }
   | { kind: "stale" }
@@ -41,6 +43,8 @@ export type WriteFailure =
 interface ErrorLike {
   code?: unknown;
   reason?: unknown;
+  /** The stable machine code of `@academorix/api`'s ApiError (`HttpApiError.errorCode`): the reason there. */
+  errorCode?: unknown;
   details?: unknown;
   kind?: unknown;
   retryAfterSeconds?: unknown;
@@ -48,6 +52,12 @@ interface ErrorLike {
 
 const asError = (e: unknown): ErrorLike | null =>
   typeof e === "object" && e !== null ? (e as ErrorLike) : null;
+
+/**
+ * The machine reason of a refusal: Oversight's contract sends it as `reason`, `@academorix/api`'s
+ * ApiError (console, phone app, Ops console) as `errorCode`. Either is the same word.
+ */
+const reasonOf = (e: ErrorLike): unknown => e.reason ?? e.errorCode;
 
 const detailsOf = (e: ErrorLike): { field: string; reason?: string }[] =>
   Array.isArray(e.details)
@@ -64,11 +74,13 @@ export function writeFailureOf(error: unknown): WriteFailure | null {
   if (!e) return { kind: "other" };
   // A cancelled call is not a failure: nothing to say.
   if (e.kind === "cancelled") return null;
-  if (e.reason === "second_factor_required") return { kind: "second_factor" };
-  if (e.reason === "reauth_required") return { kind: "step_up" };
+  const reason = reasonOf(e);
+  if (reason === "second_factor_required") return { kind: "second_factor" };
+  if (reason === "reauth_required") return { kind: "step_up" };
+  if (reason === "operator_step_up_required") return { kind: "step_up_declined" };
   if (
     e.code === "not_found" &&
-    (e.reason === "principal_not_allowed" || e.reason === "authority_principal_required")
+    (reason === "principal_not_allowed" || reason === "authority_principal_required")
   )
     return { kind: "not_available" };
   switch (e.code) {
@@ -76,7 +88,7 @@ export function writeFailureOf(error: unknown): WriteFailure | null {
       return { kind: "stale" };
     case "invalid_argument": {
       const details = detailsOf(e);
-      if (e.reason === "person_in_text" || details.some((d) => d.reason === "person_in_text"))
+      if (reason === "person_in_text" || details.some((d) => d.reason === "person_in_text"))
         return {
           kind: "person",
           fields: details
@@ -92,9 +104,7 @@ export function writeFailureOf(error: unknown): WriteFailure | null {
       };
     }
     case "failed_precondition":
-      return typeof e.reason === "string"
-        ? { kind: "refused", reason: e.reason }
-        : { kind: "other" };
+      return typeof reason === "string" ? { kind: "refused", reason } : { kind: "other" };
     case "permission_denied":
       return { kind: "permission" };
     case "resource_exhausted":

@@ -89,6 +89,41 @@ describe("writeFailureOf", () => {
   });
 });
 
+describe("the reason of @academorix/api's ApiError (errorCode) reads like Oversight's reason", () => {
+  it("reads errorCode wherever reason is read", () => {
+    expect(writeFailureOf(err("failed_precondition", { errorCode: "last_holder" }))).toEqual({
+      kind: "refused",
+      reason: "last_holder",
+    });
+    expect(writeFailureOf(err("permission_denied", { errorCode: "reauth_required" }))).toEqual({
+      kind: "step_up",
+    });
+    expect(writeFailureOf(err("not_found", { errorCode: "principal_not_allowed" }))).toEqual({
+      kind: "not_available",
+    });
+    expect(
+      writeFailureOf(
+        err("invalid_argument", { errorCode: "person_in_text", details: [{ field: "n" }] }),
+      ),
+    ).toEqual({ kind: "person", fields: ["n"] });
+  });
+
+  it("reads a declined operator step-up as its own kind, not a toast of the server's text", () => {
+    expect(
+      writeFailureOf(err("failed_precondition", { errorCode: "operator_step_up_required" })),
+    ).toEqual({ kind: "step_up_declined" });
+    expect(isStepUpFailure({ kind: "step_up_declined" })).toBe(false);
+  });
+
+  it("prefers reason when both are sent", () => {
+    expect(
+      writeFailureOf(
+        err("failed_precondition", { reason: "last_holder", errorCode: "other_code" }),
+      ),
+    ).toEqual({ kind: "refused", reason: "last_holder" });
+  });
+});
+
 describe("needsReload (the agreed meaning of `aborted`)", () => {
   it("is true for a stale write and for nothing else", () => {
     expect(needsReload(writeFailureOf(err("aborted")))).toBe(true);

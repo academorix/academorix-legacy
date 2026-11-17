@@ -6,14 +6,19 @@ import {
 } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
-import { CalendarCheck, Check, Share2 } from "lucide-react-native";
+import { Check, Share2 } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { Linking, ScrollView, Share, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { ExternalLink } from "@/components/ui/external-mark";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, usePullRefresh } from "@/components/ui/screen";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 
@@ -56,23 +61,28 @@ export default function CalendarSubscribe() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
     >
-      <View className="gap-1">
+      <ToneGlow testID="calendar.glow" height={220} />
+      <Rise index={0} className="gap-1">
         <Title>{t("mobile.header.subscribeCalendar")}</Title>
         <Text className="font-body text-sm text-muted">{t("mobile.calendar.intro")}</Text>
-      </View>
+      </Rise>
 
       <QueryState query={feeds}>
         {(data) =>
           created ? (
-            <View className="gap-4">
-              <View className="flex-row items-center gap-2">
-                <Icon as={CalendarCheck} size={20} color="success" />
+            <Rise index={1} className="gap-4" testID="calendar.created">
+              <View className="flex-row items-center gap-3">
+                <SuccessTick
+                  size={48}
+                  label={t("mobile.calendar.ready", { label: created.feed.label })}
+                />
                 <Text className="flex-1 font-body-semibold text-base text-foreground">
                   {t("mobile.calendar.ready", { label: created.feed.label })}
                 </Text>
               </View>
               <Text className="font-body text-sm text-muted">{t("mobile.calendar.shareNow")}</Text>
               <Button
+                testID="calendar.open"
                 accessibilityLabel={t("mobile.calendar.openA11y")}
                 onPress={() =>
                   void Linking.openURL(created.webcalUrl).catch(() => {
@@ -87,6 +97,7 @@ export default function CalendarSubscribe() {
               </Button>
               <Button
                 variant="secondary"
+                testID="calendar.share"
                 accessibilityLabel={t("mobile.calendar.shareA11y")}
                 onPress={() => void Share.share({ message: created.url, url: created.url })}
               >
@@ -95,21 +106,22 @@ export default function CalendarSubscribe() {
                   {t("mobile.calendar.share")}
                 </Button.Label>
               </Button>
-              <Button variant="ghost" onPress={() => void Linking.openURL(created.googleUrl)}>
-                <Button.Label className="font-body-semibold">
-                  {t("mobile.calendar.google")}
-                </Button.Label>
-              </Button>
-            </View>
+              <ExternalLink
+                testID="calendar.google"
+                label={t("mobile.calendar.google")}
+                url={created.googleUrl}
+              />
+            </Rise>
           ) : (
-            <View className="gap-4">
+            <Rise index={1} className="gap-4">
               <Eyebrow accessibilityRole="header">{t("mobile.calendar.which")}</Eyebrow>
               <View className="gap-2" accessibilityRole="radiogroup">
                 {data.options.map((o, i) => {
                   const selected = (choice ?? key(data.options[0]!)) === key(o);
                   return (
-                    <Pressable
+                    <PressableScale
                       key={key(o)}
+                      testID={`calendar.option.${i}`}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
                       accessibilityLabel={
@@ -121,7 +133,7 @@ export default function CalendarSubscribe() {
                         void Haptics.selectionAsync();
                         setChoice(key(o));
                       }}
-                      className={`flex-row items-center gap-3 rounded-md border px-3 py-3 ${selected ? "border-foreground bg-surface" : "border-border bg-surface"}`}
+                      className={`min-h-14 flex-row items-center gap-3 rounded-lg border px-3 py-3 ${selected ? "border-foreground bg-surface" : "border-border bg-surface"}`}
                     >
                       <View
                         className={`size-5 items-center justify-center rounded-full border ${selected ? "border-foreground bg-foreground" : "border-border"}`}
@@ -142,11 +154,12 @@ export default function CalendarSubscribe() {
                           </Text>
                         ) : null}
                       </View>
-                    </Pressable>
+                    </PressableScale>
                   );
                 })}
               </View>
               <Button
+                testID="calendar.create"
                 isDisabled={create.isPending || data.options.length === 0}
                 onPress={() => {
                   const opt = data.options.find((o) => key(o) === choice) ?? data.options[0];
@@ -187,6 +200,7 @@ export default function CalendarSubscribe() {
                         <Button
                           size="sm"
                           variant="danger-soft"
+                          testID={`calendar.revoke.${f.id}`}
                           accessibilityLabel={t("mobile.calendar.revokeA11y", { label: f.label })}
                           onPress={() =>
                             void revoke.mutateAsync({ feedId: f.id }).then(() => {
@@ -208,7 +222,7 @@ export default function CalendarSubscribe() {
                     ))}
                 </View>
               ) : null}
-            </View>
+            </Rise>
           )
         }
       </QueryState>

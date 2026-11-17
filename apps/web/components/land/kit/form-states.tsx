@@ -33,13 +33,14 @@ export function useCountdown(seconds: number | null, key?: unknown): number {
     key,
     left: seconds ?? 0,
   });
+  // A new wait (another limit, or the same one under a new key) starts over while rendering, so the
+  // first render of it already shows the new number, never the old one.
+  if (!Object.is(st.seconds, seconds) || !Object.is(st.key, key)) {
+    setSt({ seconds, key, left: seconds ?? 0 });
+  }
   useEffect(() => {
-    if (seconds === null) {
-      setSt({ seconds, key, left: 0 });
-      return;
-    }
+    if (seconds === null) return;
     const until = Date.now() + seconds * 1000;
-    setSt({ seconds, key, left: seconds });
     const tick = window.setInterval(() => {
       const rest = Math.max(0, Math.ceil((until - Date.now()) / 1000));
       setSt({ seconds, key, left: rest });
@@ -47,8 +48,7 @@ export function useCountdown(seconds: number | null, key?: unknown): number {
     }, 1000);
     return () => window.clearInterval(tick);
   }, [seconds, key]);
-  // On the render where a new wait arrives the state still holds the old one: use the new number.
-  return st.seconds === seconds && st.key === key ? st.left : (seconds ?? 0);
+  return Object.is(st.seconds, seconds) && Object.is(st.key, key) ? st.left : (seconds ?? 0);
 }
 
 /** The message under a field: an icon and words (colour is never the only signal). */

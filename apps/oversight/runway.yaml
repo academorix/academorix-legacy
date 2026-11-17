@@ -1,0 +1,66 @@
+# runway.yaml: the deploy description of Oversight, as it is TODAY (plan docs/plans/deploy-units-2026-11-16.md).
+# Purpose: the authorities' command centre (Vite SPA plus a Cloudflare Worker), a beta demo on invented data.
+# Scope: apps/oversight, with its own contract package packages/academorix/oversight-api (ADR 0060).
+# Owner: oversight (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../ci/schemas/runway.schema.json
+version: 1
+unit: oversight
+kind: cloudflare-worker-vite
+owner:
+  lane: oversight
+
+paths:
+  own: [apps/oversight]
+  triggers:
+    - apps/oversight/**
+    - packages/academorix/brand/**
+    - packages/academorix/domain/**
+    - packages/academorix/oversight-api/**
+    - packages/figentra/i18n/**
+    - packages/figentra/theming/**
+    - ci/scripts/oversight-bundle-budget.mjs
+    - ci/scripts/oversight-bundle-budget.json
+    - pnpm-lock.yaml
+
+build:
+  command: pnpm --filter @academorix/oversight build
+  note: vite build, then scripts/check-no-fixtures.mjs --dist and ci/scripts/oversight-bundle-budget.mjs. ci.yml verify builds and tests it; nothing deploys it.
+
+checks:
+  - pnpm --filter @academorix/oversight typecheck
+  - pnpm --filter @academorix/oversight lint
+  - pnpm --filter @academorix/oversight test
+  - pnpm --filter @academorix/oversight format:check
+
+deploy:
+  by: manual
+  manual: cd apps/oversight && pnpm exec wrangler deploy --env demo
+  workflows: [ci.yml]
+
+environments:
+  demo:
+    trigger: manual, a person runs wrangler deploy --env demo; no workflow deploys it
+    target: academorix-oversight-demo
+    hosts: [oversight-demo.academorix.com]
+    approval: none
+  dev:
+    trigger: manual, a person runs wrangler deploy --env dev (workers.dev only)
+    target: academorix-oversight-dev
+    hosts: [academorix-oversight-dev.academorix.workers.dev]
+    approval: none
+
+secrets:
+  runtime: [EDGE_WORKER_SHARED_SECRET]
+  manual: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID]
+
+health:
+  path: /
+  today: none; nothing checks the deployed Worker.
+
+notes:
+  - apps/oversight/figentra.yaml declares only a demo environment with approval reviewer; no workflow or approval job exists for it, so the approval here is none.
+  - The README and the wrangler.jsonc header say the build lane must add Oversight to frontends.yml and deploy-frontends.sh (a target beside operator). frontends.yml does not list apps/oversight in its push paths, and wrangler.jsonc has no staging-aws or preview env.
+  - wrangler.jsonc also defines env staging (academorix-oversight-staging) and production (academorix-oversight) with routes [] and placeholder vars for the build lane to confirm; they are not listed here because nothing deploys them.
+  - EDGE_WORKER_SHARED_SECRET is an optional Worker secret for an authority host (the owner sets it); the demo needs none. The Cloudflare names come from the manifest; no workflow uses them for this unit.
+  - apps/oversight/figentra.yaml has tier supporting, which policy.yaml does not define, and is not listed in the root figentra.yaml sources.

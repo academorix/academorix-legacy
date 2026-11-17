@@ -1,0 +1,67 @@
+# runway.yaml: the deploy description of the platform infrastructure, as it is TODAY (plan docs/plans/deploy-units-2026-11-16.md).
+# Purpose: the AWS CDK app for account-wide and ops stacks (upload scan, security, budgets, registry, status, ops apps; ADR 0044).
+# Scope: infra/platform. infra/video-analysis belongs to the video-analysis unit.
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../ci/schemas/runway.schema.json
+version: 1
+unit: infra-platform
+kind: cdk-infra
+owner:
+  lane: build-lane
+
+paths:
+  own: [infra/platform]
+  triggers:
+    - infra/platform/**
+    - services/**/bucket.ts
+    - services/platform/files/scan.ts
+    - pnpm-lock.yaml
+    - .github/workflows/infra-platform.yml
+
+build:
+  command: pnpm --filter @academorix/infra-platform exec cdk synth --quiet
+  note: CI runs this with placeholder context values (alertEmail and the upload buckets); deploy-stacks.sh runs cdk diff and deploy per stack with the real context from infra/platform/scripts/ci-context.sh.
+
+checks:
+  - pnpm --filter @academorix/infra-platform typecheck
+  - pnpm --filter @academorix/infra-platform lint
+  - pnpm --filter @academorix/infra-platform test
+  - pnpm --filter @academorix/infra-platform format:check
+
+deploy:
+  by: workflow
+  workflows: [infra-platform.yml]
+  script: infra/platform/scripts/deploy-stacks.sh
+
+environments:
+  staging:
+    trigger: push to main (paths of this unit and the workflow) or workflow_dispatch action=deploy (infra-platform.yml); the AcademorixOpsData and AcademorixOpsApps staging stacks only when the variable OPS_APPS_STAGING is true
+    target: stack AcademorixUploadScan-staging
+    approval: none
+    region: me-central-1
+  production:
+    trigger: after deploy-staging and approve-production on the same run (a push to main or dispatch; the nightly drift job can queue a deploy, which waits for approval too)
+    target: stacks AcademorixInfraCi, AcademorixSecurity, AcademorixBudgets, AcademorixBedrockAccess, AcademorixRegistry, AcademorixUploadScan-production, AcademorixOpsData-production, AcademorixOpsApps-production, AcademorixStatus, AcademorixCiCache
+    approval: approve-production
+    region: me-central-1
+
+# No GitHub secrets: AWS access is GitHub OIDC only.
+secrets:
+  manual: [OPS_STAGING_TUNNEL_TOKEN, OPS_STAGING_SMTP_PASSWORD]
+
+variables:
+  - AWS_ACCOUNT_ID
+  - OPS_APPS_STAGING
+  - INFRA_PROFILE
+  - PRODUCTION_APPROVERS
+  - APPROVAL_RUNNER
+
+health:
+  today: no endpoint check. cdk diff runs before every stack deploy, and a nightly job (05:23 UAE) runs CloudFormation drift detection over all stacks and opens or updates an infra-drift issue.
+
+notes:
+  - Account-wide infrastructure, not a product app. AcademorixBudgets deploys to us-east-1 and AcademorixStatus to eu-west-1; every other stack is me-central-1, so the region above is the default.
+  - The manual secrets are filled by the owner in AWS Secrets Manager and checked for presence only (docs/runbooks/infra-platform.md).
+  - infra-platform.yml's push paths do not include pnpm-lock.yaml (a lockfile change alone does not start it) and its pull_request paths add services/**/bucket.ts. The workflow pins its actions to commit SHAs.
+  - No figentra.yaml exists for infra/platform; the one-time owner step bootstrap.sh never runs in CI.

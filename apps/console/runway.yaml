@@ -1,0 +1,110 @@
+# runway.yaml: the deploy description of the console, as it is TODAY (plan docs/plans/deploy-units-2026-11-16.md).
+# Purpose: the web console (Vite SPA plus a Cloudflare Worker) that staff, families and athletes sign in to.
+# Scope: apps/console, without the desktop shell (apps/console/src-tauri has its own runway.yaml).
+# Owner: console-revamp (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../ci/schemas/runway.schema.json
+version: 1
+unit: console
+kind: cloudflare-worker-vite
+owner:
+  lane: console-revamp
+
+paths:
+  own: [apps/console]
+  triggers:
+    - apps/console/**
+    - packages/academorix/api/**
+    - packages/academorix/brand/**
+    - packages/academorix/domain/**
+    - packages/academorix/venue/**
+    - packages/figentra/analytics/**
+    - packages/figentra/audit/**
+    - packages/figentra/collaboration/**
+    - packages/figentra/forms/**
+    - packages/figentra/i18n/**
+    - packages/figentra/iam/**
+    - packages/figentra/identity/**
+    - packages/figentra/tenancy/**
+    - packages/figentra/theming/**
+    - ci/scripts/console-bundle-budget.mjs
+    - ci/scripts/console-bundle-budget.json
+    - ci/scripts/console-no-fixtures.mjs
+    - pnpm-lock.yaml
+    - tools/scripts/deploy-frontends.sh
+    - .github/workflows/frontends.yml
+    - .github/workflows/previews.yml
+
+build:
+  command: pnpm --filter @academorix/console build
+  note: deploy-frontends.sh sets the VITE_* values per environment, builds, then runs wrangler deploy. The build chains ci/scripts/console-no-fixtures.mjs and console-bundle-budget.mjs.
+
+checks:
+  - pnpm --filter @academorix/console typecheck
+  - pnpm --filter @academorix/console lint
+  - pnpm --filter @academorix/console test
+  - pnpm --filter @academorix/console format:check
+
+deploy:
+  by: workflow
+  workflows: [frontends.yml, previews.yml]
+  script: tools/scripts/deploy-frontends.sh
+  target: console
+  fanOut: true
+
+environments:
+  dev:
+    trigger: push to integrate/launch (frontends.yml), only when the repository variable DEV_ENCORE_ENV is set and ci.yml verify passed on the commit
+    target: academorix-console-dev
+    hosts: [academorix-console-dev.academorix.workers.dev]
+    approval: none
+  preview:
+    trigger: pull request into main or integrate/** (previews.yml; a version upload with alias pr-<N>, never on a route)
+    target: academorix-console-preview
+    hosts: ["pr-<N>-academorix-console-preview.academorix.workers.dev"]
+    approval: none
+  staging:
+    trigger: push to main, or workflow_dispatch env=staging (frontends.yml), while STAGING_ENCORE_ENV is not staging-aws
+    target: academorix-console-staging
+    hosts: [staging.console.academorix.com]
+    approval: none
+  staging-aws:
+    trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws (zone routes on academorix.online)
+    target: academorix-console-staging-aws
+    hosts: [app.academorix.online, auth.academorix.online, console.academorix.online, "*.academorix.online"]
+    approval: none
+  production:
+    trigger: workflow_dispatch env=prod on main only (frontends.yml), after approve-production
+    target: academorix-console
+    hosts: [app.academorix.com, auth.academorix.com, console.academorix.com, "*.academorix.com"]
+    approval: approve-production
+
+secrets:
+  ci:
+    - CLOUDFLARE_API_TOKEN
+    - CLOUDFLARE_ACCOUNT_ID
+    - HEROUI_AUTH_TOKEN
+    - UNIWIND_AUTH_TOKEN
+    - VITE_GOOGLE_CLIENT_ID
+    - VITE_SENTRY_DSN
+    - VITE_WEB_PUSH_PUBLIC_KEY
+  runtime:
+    - EDGE_WORKER_SHARED_SECRET
+
+variables:
+  - DEV_ENCORE_ENV
+  - STAGING_ENCORE_ENV
+  - CI_RUNNER
+  - PRODUCTION_APPROVERS
+  - APPROVAL_RUNNER
+
+health:
+  path: /
+  today: none after a deploy; frontends.yml has no post-deploy URL check and the console deploy runs no smoke. Only the build-time gates (no fixtures, bundle budget) run.
+
+notes:
+  - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the console redeploys with docs, operator and sites.
+  - apps/console/figentra.yaml lists SENTRY_AUTH_TOKEN and cap-custom-domains for app., auth. and console.academorix.com (production) and staging.console.academorix.com only. No workflow passes SENTRY_AUTH_TOKEN, and the wrangler routes *.academorix.com/* and the staging-aws academorix.online hosts are not in that list.
+  - EDGE_WORKER_SHARED_SECRET is an optional Worker secret (set by tools/scripts/secrets/sync-edge-secret.sh); the VITE_* names are build-time public keys that frontends.yml reads from GitHub Environment secrets.
+  - frontends.yml offers env staging, dev and prod; staging-aws is chosen only through the variable STAGING_ENCORE_ENV, and preview is reachable only from previews.yml.
+  - The manifest declares health / and monitors on app.academorix.com; nothing in .github runs them.

@@ -1,0 +1,50 @@
+# runway.yaml: the deploy description of the content studio, as it is TODAY (plan docs/plans/deploy-units-2026-11-16.md).
+# Purpose: the Sanity Studio where the landing site's content is edited (project 8h1qe8ww, dataset production).
+# Scope: apps/studio. Its typegen writes into apps/web/lib/sanity.
+# Owner: landing (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../ci/schemas/runway.schema.json
+version: 1
+unit: studio
+kind: sanity-studio
+owner:
+  lane: landing
+
+paths:
+  own: [apps/studio]
+  triggers:
+    - apps/studio/**
+    - pnpm-lock.yaml
+
+build:
+  command: pnpm --filter @academorix/studio build
+  note: sanity build; ci.yml verify also runs its lint, typecheck and test (the seed --check scripts).
+
+checks:
+  - pnpm --filter @academorix/studio typecheck
+  - pnpm --filter @academorix/studio lint
+  - pnpm --filter @academorix/studio test
+  - pnpm --filter @academorix/studio format:check
+
+deploy:
+  by: manual
+  manual: pnpm --filter @academorix/studio deploy
+  workflows: [ci.yml]
+
+environments:
+  production:
+    trigger: manual, a person runs sanity deploy (the deployment appId in sanity.cli.ts keeps it the same hosted app); no workflow deploys it
+    target: Sanity hosted studio academorix
+    hosts: [academorix.sanity.studio]
+    approval: none
+
+secrets:
+  manual: [SANITY_AUTH_TOKEN]
+
+health:
+  today: none; the manifest declares no health path and nothing checks the hosted studio.
+
+notes:
+  - apps/studio/figentra.yaml declares production with approval reviewer; no approve-production job exists for it, so the approval here is none.
+  - The token is named SANITY_AUTH_TOKEN in apps/studio/figentra.yaml and SANITY_DEPLOY_TOKEN in ci/README.md and docs/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which the manifest does not declare). No workflow uses either.
+  - No workflow, script, EAS or Cloudflare config deploys the studio.

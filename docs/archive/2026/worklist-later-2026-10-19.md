@@ -1,3 +1,5 @@
+> Archived 2026-11-17. Snapshot of Linear team ACA on 2026-10-19; replaced by `REMAINING-TASKS.md` and Linear.
+
 # Worklist — Linear team ACA, project "Later" (2026-10-19)
 
 - **Date:** 2026-10-19

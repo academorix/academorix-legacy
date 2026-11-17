@@ -1,3 +1,5 @@
+> Archived 2026-11-17. Snapshot of Linear team ACA on 2026-10-19; replaced by `REMAINING-TASKS.md` and Linear.
+
 # v1.2 Worklist — 2026-10-19
 
 **Method:** Linear team ACA project v1.2 (P-ACA-43) cross-referenced with `REMAINING-TASKS.md` on origin/main and open/merged GitHub PRs. Open issues only (In Review, In Progress, Todo, Backlog; excluding Done/Cancelled/Duplicate). Sizes from PR additions+deletions where a PR exists, otherwise estimated from row scope.

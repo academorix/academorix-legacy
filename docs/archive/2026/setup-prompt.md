@@ -1,3 +1,5 @@
+> Archived 2026-11-17. One-off Linear import prompt, run in October 2026; not reusable (replaced by the ACA issues in Linear and `REMAINING-TASKS.md`).
+
 Set up the Linear workspace "figentra" for Academorix project management, using the Linear MCP tools. Work idempotently: before creating anything, look it up and reuse what exists. Never delete anything.
 
 Input: /Users/akouta/Projects/linear-import/academorix-remaining.csv has 289 rows with the columns Title, Description, Status, Priority, Labels and Project. Each Title starts with the task id in brackets, e.g. "[2.6] …".

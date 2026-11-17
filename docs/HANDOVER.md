@@ -252,7 +252,7 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
 | Coordination | Slack #claude-coord (C0C9WPEK0TX). Marketing: #acx-marketing. Blockers: #acx-blockers |
 | Release record | `docs/releases/v1.0.0.md` |
 | Owner decisions | `docs/runbooks/owner-decisions-2026-10-18.md` (plus the memory file `owner-decisions-2026-10-18.md`) |
-| Phases and plan | Linear projects v1.0, v1.1, v1.2, Later; `REMAINING-TASKS.md`; sync report `docs/plans/sync-report-2026-10-18.md` |
+| Phases and plan | Linear projects v1.0, v1.1, v1.2, Later; `REMAINING-TASKS.md`; sync report `docs/archive/2026/sync-report-2026-10-18.md` |
 | Mobile publishing | `docs/blueprints/mobile-app-publishing.md`, `apps/mobile/store/PLAY-CONSOLE.md`, `apps/mobile/store/APP-PRIVACY.md` |
 | Settings audit | `docs/plans/settings-magento-audit-2026-10-18.md` |
 | Bots (figbot) | `docs/runbooks/bots.md`. The apps aren't created yet; that's the owner's click-through |

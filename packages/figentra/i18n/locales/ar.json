@@ -2953,7 +2953,6 @@
   "mobile.messages.willSee": "من سيرى هذه الرسالة",
   "mobile.notifications.bell.unread": "الإشعارات، {count} غير مقروءة",
   "mobile.notifications.prefs.quietWindow": "هادئ من {start} إلى {end}",
-  "mobile.offline.answerNeedsConnection": "اتصل بالإنترنت للرد.",
   "mobile.offline.needsConnection": "هذا يحتاج إلى اتصال بالإنترنت. أعد الاتصال للمتابعة.",
   "mobile.offline.payNeedsConnection": "الدفع يحتاج إلى اتصال بالإنترنت. أعد الاتصال للدفع.",
   "mobile.offline.staleAmounts": "يُعرض آخر ما تم تحميله. قد تكون المبالغ قد تغيّرت.",

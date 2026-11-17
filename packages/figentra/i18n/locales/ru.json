@@ -2953,7 +2953,6 @@
   "mobile.messages.willSee": "Кто увидит это сообщение",
   "mobile.notifications.bell.unread": "Уведомления, непрочитанных: {count}",
   "mobile.notifications.prefs.quietWindow": "Тишина с {start} до {end}",
-  "mobile.offline.answerNeedsConnection": "Подключитесь к интернету, чтобы ответить.",
   "mobile.offline.needsConnection": "Для этого нужно подключение. Подключитесь, чтобы продолжить.",
   "mobile.offline.payNeedsConnection": "Для оплаты нужно подключение. Подключитесь, чтобы оплатить.",
   "mobile.offline.staleAmounts": "Показаны последние загруженные данные. Суммы могли измениться.",

@@ -19,6 +19,7 @@ import { IconButton } from "@/components/kit-console/icon-button";
 import { Notice } from "@/components/notice";
 import { OverlayCancel } from "@/components/overlay";
 import { Picker } from "@/components/picker";
+import { ReachPicker } from "@/components/reach-picker";
 import { StaleNotice } from "@/components/settings/stale-notice";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { SubSheet, useRoleName, useSettingsStack } from "@/components/settings/parts";
@@ -35,11 +36,9 @@ import {
   validateDraft,
   type DirectoryDraft,
   type GroupDraft,
-  type GroupReach,
   type Problem,
 } from "@/lib/directory-form";
 import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 
 /*
@@ -212,23 +211,6 @@ function CertificateField({
   );
 }
 
-const choiceOfId = (id: string | null, keep: GroupReach | null): GroupReach | null =>
-  id === null
-    ? null
-    : id === "all"
-      ? { kind: "all" }
-      : id === "kept" && keep?.kind === "fixed"
-        ? keep
-        : { kind: "office", officeId: id };
-const idOfChoice = (reach: GroupReach | null): string | null =>
-  reach === null
-    ? null
-    : reach.kind === "all"
-      ? "all"
-      : reach.kind === "office"
-        ? reach.officeId
-        : "kept";
-
 function GroupRow({
   index,
   group,
@@ -246,24 +228,10 @@ function GroupRow({
   onChange: (next: GroupDraft) => void;
   onRemove: () => void;
 }) {
-  const { t, text } = useI18n();
+  const { t } = useI18n();
   const roleName = useRoleName();
-  const names = useNames();
   const errorText = useProblemText(0);
   const at = `groupToRole[${index}]`;
-  const offices = session.profile.organisation.offices;
-  const savedOffice = group.reach?.kind === "office" ? group.reach.officeId : null;
-  // A reach the form cannot edit (an area, several offices, a sport) stays a choice, exactly as saved.
-  const options = [
-    { id: "all", label: t("oversight.settings.signIn.reach.all") },
-    ...offices.map((o) => ({ id: o.id, label: text(o.name) })),
-    ...(savedOffice !== null && !offices.some((o) => o.id === savedOffice)
-      ? [{ id: savedOffice, label: names.office(savedOffice) || savedOffice }]
-      : []),
-    ...(group.reach?.kind === "fixed"
-      ? [{ id: "kept", label: t("oversight.sso.reach.kept") }]
-      : []),
-  ];
   const name = group.group.trim();
   return (
     <li className="space-y-3 rounded-surface border border-separator p-3">
@@ -299,15 +267,14 @@ function GroupRow({
           value={group.role === "" ? null : group.role}
           onChange={(id) => onChange({ ...group, role: (id ?? "") as AccessRole | "" })}
         />
-        <Picker
-          isRequired
-          errorMessage={errorText(problemOf(problems, `${at}.reach`))}
-          isInvalid={problemOf(problems, `${at}.reach`) !== undefined}
-          label={t("oversight.settings.signIn.groups.reach")}
-          options={options}
-          value={idOfChoice(group.reach)}
-          onChange={(id) => onChange({ ...group, reach: choiceOfId(id, group.reach) })}
-        />
+        <div className="min-w-0 sm:col-span-2">
+          <ReachPicker
+            authority={session.authority.shortName}
+            invalid={problemOf(problems, `${at}.reach`) !== undefined}
+            value={group.reach}
+            onChange={(reach) => onChange({ ...group, reach })}
+          />
+        </div>
       </div>
     </li>
   );

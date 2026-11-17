@@ -21,21 +21,16 @@ import type {
  * Secrets: a client secret is write-only (typed, sent, never shown again; empty means keep the saved one)
  * and so is a certificate (PEM text read from a chosen file on this device and sent as text, never uploaded as
  * a file; empty means keep the saved one). A private key is refused before it is even held. A group gives a
- * role and a reach, never administration: there is no field for it.
+ * role and a reach (the wire's own grant, made by the reach picker), never administration: there is no field for it.
  */
-
-export type GroupReach =
-  | { kind: "all" }
-  | { kind: "office"; officeId: string }
-  /** A reach the form cannot edit (an area, several offices, a sport): kept exactly as it is. */
-  | { kind: "fixed"; grant: AuthorityReach };
 
 export interface GroupDraft {
   /** Keeps a row's identity while it is edited. */
   key: string;
   group: string;
   role: AccessRole | "";
-  reach: GroupReach | null;
+  /** The grant the picker made (the whole authority, offices, areas or sports), or `null` while none is chosen. */
+  reach: AuthorityReach | null;
 }
 
 export interface DirectoryDraft {
@@ -46,20 +41,6 @@ export interface DirectoryDraft {
   attributeMap: DirectoryAttributeMap;
   jit: boolean;
   groups: GroupDraft[];
-}
-
-export function reachOfGrant(grant: AuthorityReach): GroupReach {
-  if (grant.allReach) return { kind: "all" };
-  if (grant.officeIds.length === 1 && grant.areaIds.length === 0 && !grant.sports?.length)
-    return { kind: "office", officeId: grant.officeIds[0]! };
-  return { kind: "fixed", grant };
-}
-
-export function grantOfReach(reach: GroupReach): AuthorityReach {
-  if (reach.kind === "all") return { allReach: true, officeIds: [], areaIds: [], sports: null };
-  if (reach.kind === "office")
-    return { allReach: false, officeIds: [reach.officeId], areaIds: [], sports: null };
-  return reach.grant;
 }
 
 export function draftOf(c: DirectoryConnection): DirectoryDraft {
@@ -74,7 +55,7 @@ export function draftOf(c: DirectoryConnection): DirectoryDraft {
       key: `g${i}`,
       group: g.group,
       role: g.role,
-      reach: reachOfGrant(g.reach),
+      reach: g.reach,
     })),
   };
 }
@@ -109,7 +90,7 @@ export function inputOf(
     groupToRole: draft.groups.map((g) => ({
       group: g.group.trim(),
       role: g.role as AccessRole,
-      reach: g.reach ? grantOfReach(g.reach) : grantOfReach({ kind: "all" }),
+      reach: g.reach ?? { allReach: true, officeIds: [], areaIds: [], sports: null },
     })),
   };
   if (draft.protocol === "saml")

@@ -2,68 +2,100 @@ import type {
   AccessOfficial,
   AccessReach,
   AuthorityReach,
+  ListMembersQuery,
+  MemberSource,
+  MemberStatus,
   OfficialRole,
+  SportKey,
   UpdateOfficialInput,
 } from "@academorix/oversight-api";
 
 /*
- * The rules of the officials form, with no React (the node test runs this file as it is): what the
- * contract accepts as a reach on an invitation or a change, what a draft changed, and which rows a
- * menu may offer. The server decides; this only keeps a form from asking what the contract cannot take.
+ * The rules of the officials list and form, with no React (the node test runs this file as it is): which
+ * rows the server's answer lets a menu offer, what a draft changed, and the reach a form edits. The
+ * server decides; this only keeps a form from asking what the contract cannot take.
  *
- * Reach: the contract takes the whole authority or ONE office (`reachTextOf`, spec 7.8.4). An area or a
- * sport limit on an invitation or a change is refused with `invalid_argument` (field `reach`), so the form
- * never offers one and says so. An outside reviewer's sport-only reach, public facts and read-only reach are
- * fixed by the invitation: they are shown, not edited.
+ * Reach is the wire's own grant (`AuthorityReach`: the whole authority, offices, areas, or sports) and the
+ * reach picker (`components/reach-picker.tsx`) turns it into a choice and back with the package's
+ * `reachSelectionOf` / `reachWireOf`. An outside reviewer's sport-only reach, public facts and read-only
+ * reach are fixed by the invitation: they are shown, not edited (`reachGrantOf` answers `null`).
  */
 
-export type ReachChoice = { kind: "all" } | { kind: "office"; officeId: string };
+const WHOLE: AuthorityReach = { allReach: true, officeIds: [], areaIds: [], sports: null };
 
-/** The reach the form can edit, or `null` for a reach the invitation fixed (sport, public facts, read only). */
-export function reachChoiceOf(reach: AccessReach): ReachChoice | null {
-  if (reach.kind === "all") return { kind: "all" };
-  if (reach.kind === "office") return { kind: "office", officeId: reach.officeId };
-  return null;
+/** The grant a row's reach stands for, or `null` for a reach the invitation fixed (a reviewer's sport, public facts, read only). */
+export function reachGrantOf(reach: AccessReach): AuthorityReach | null {
+  const sports = (list: readonly SportKey[] | undefined): readonly SportKey[] | null =>
+    list?.length ? [...list] : null;
+  switch (reach.kind) {
+    case "all":
+      return WHOLE;
+    case "office":
+      return {
+        allReach: false,
+        officeIds: [reach.officeId],
+        areaIds: [],
+        sports: sports(reach.sports),
+      };
+    case "offices":
+      return {
+        allReach: false,
+        officeIds: [...reach.officeIds],
+        areaIds: [],
+        sports: sports(reach.sports),
+      };
+    case "areas":
+      return {
+        allReach: false,
+        officeIds: [],
+        areaIds: [...reach.areaIds],
+        sports: sports(reach.sports),
+      };
+    case "sports":
+      return { allReach: true, officeIds: [], areaIds: [], sports: sports(reach.sports) };
+    default:
+      return null;
+  }
 }
 
-/** The wire reach of a choice. */
-export function reachInputOf(choice: ReachChoice): AuthorityReach {
-  return choice.kind === "all"
-    ? { allReach: true, officeIds: [], areaIds: [], sports: null }
-    : { allReach: false, officeIds: [choice.officeId], areaIds: [], sports: null };
-}
+const sorted = (values: readonly string[]) => [...new Set(values)].sort();
 
-export function sameReach(a: ReachChoice | null, b: ReachChoice | null): boolean {
+/** Two grants are the same when they name the same places and sports (order and repeats do not matter). */
+export function sameGrant(a: AuthorityReach | null, b: AuthorityReach | null): boolean {
   if (a === null || b === null) return a === b;
-  if (a.kind === "all" || b.kind === "all") return a.kind === b.kind;
-  return a.officeId === b.officeId;
+  return (
+    a.allReach === b.allReach &&
+    sorted(a.officeIds).join("|") === sorted(b.officeIds).join("|") &&
+    sorted(a.areaIds).join("|") === sorted(b.areaIds).join("|") &&
+    sorted(a.sports ?? []).join("|") === sorted(b.sports ?? []).join("|")
+  );
 }
 
 /** What a form edits of one member. */
 export interface MemberDraft {
   role: OfficialRole;
   admin: boolean;
-  reach: ReachChoice | null;
+  /** `null`: a reach the invitation fixed (never edited), or none chosen yet. */
+  reach: AuthorityReach | null;
 }
 
 export const memberDraftOf = (o: AccessOfficial): MemberDraft => ({
   role: o.role,
   admin: o.admin,
-  reach: reachChoiceOf(o.reach),
+  reach: reachGrantOf(o.reach),
 });
 
-export type MemberChange = Omit<UpdateOfficialInput, "officialId" | "idempotencyKey">;
+export type MemberChange = Omit<UpdateOfficialInput, "officialId" | "idempotencyKey" | "revision">;
 
 /**
- * Only what the draft changed. An empty object means there is nothing to send (the server would
- * answer `nothing_to_change`).
+ * Only what the draft changed against the member as the person saw them. An empty object means there
+ * is nothing to send (the server would answer `nothing_to_change`).
  */
 export function changesOf(o: AccessOfficial, draft: MemberDraft): MemberChange {
   const change: MemberChange = {};
   if (draft.role !== o.role) change.role = draft.role;
   if (draft.admin !== o.admin) change.admin = draft.admin;
-  if (!sameReach(draft.reach, reachChoiceOf(o.reach)) && draft.reach)
-    change.reach = reachInputOf(draft.reach);
+  if (draft.reach && !sameGrant(draft.reach, reachGrantOf(o.reach))) change.reach = draft.reach;
   return change;
 }
 
@@ -88,13 +120,17 @@ export interface RowActions {
   remind: boolean;
   remove: boolean;
   withdraw: boolean;
+  /** Send the invitation's message again. */
+  resend: boolean;
+  /** An invitation sent too lately to send again: the row says when (`resendAt`) instead of the menu offering it. */
+  resendWait: boolean;
 }
 
 /**
- * `administrator` is the identity service's answer for the caller (`getAuthorityPrincipal`): only an
- * administrator changes a member. `remind` and `remove` are the row's own `can`. An invitation that waits
- * for approval is withdrawn, never edited or suspended; your own account can be neither suspended nor
- * given another role (the server says `own_account`, the menu does not offer it).
+ * `administrator` is `session.can.administrator`: only an administrator changes a member. `remind`, `remove`
+ * and `resend` are the row's own `can`. An invitation that waits for approval is withdrawn or sent again, never
+ * edited or suspended; your own account can be neither suspended nor given another role (the server says
+ * `own_account`, the menu does not offer it).
  */
 export function rowActions(o: AccessOfficial, administrator: boolean): RowActions {
   const waiting = o.status === "waiting_approval";
@@ -106,8 +142,36 @@ export function rowActions(o: AccessOfficial, administrator: boolean): RowAction
     remind: o.can.remind,
     remove: o.can.remove && !waiting,
     withdraw: o.can.remove && waiting,
+    resend: waiting && o.can.resend,
+    resendWait: waiting && !o.can.resend && o.resendAt !== undefined,
   };
 }
 
+/** `resendWait` is a line of words in the row, not a menu item: it is not an action. */
 export const hasActions = (a: RowActions): boolean =>
-  a.edit || a.suspend || a.lift || a.remind || a.remove || a.withdraw;
+  a.edit || a.suspend || a.lift || a.remind || a.remove || a.withdraw || a.resend;
+
+/** The states the list can be narrowed to, in the order the filter shows them (`blocked`: no second factor left). */
+export const MEMBER_STATES: readonly (MemberStatus | "blocked")[] = [
+  "active",
+  "waiting_approval",
+  "removal_waiting",
+  "suspended",
+  "blocked",
+];
+
+export const MEMBER_SOURCES_SHOWN: readonly MemberSource[] = ["invite", "sso", "scim"];
+
+/** What the list asks the server for: only the filters that are set. */
+export function membersQuery(filters: {
+  state: string;
+  source: string;
+  q: string;
+}): Omit<ListMembersQuery, "limit" | "cursor"> {
+  const q = filters.q.trim();
+  return {
+    ...(filters.state !== "all" ? { state: filters.state as MemberStatus | "blocked" } : {}),
+    ...(filters.source !== "all" ? { source: filters.source as MemberSource } : {}),
+    ...(q ? { q: q.slice(0, 80) } : {}),
+  };
+}

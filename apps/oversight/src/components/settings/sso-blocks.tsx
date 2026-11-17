@@ -1,5 +1,4 @@
 import type {
-  AuthorityReach,
   DirectoryConnection,
   DirectoryGroupRow,
   OversightSession,
@@ -8,6 +7,7 @@ import { Copy, Pencil } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 
 import { Notice } from "@/components/notice";
+import { useReachText } from "@/components/reach-picker";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { CopyRow, useCopy } from "@/components/settings/copy-row";
 import { EditConnectionSheet } from "@/components/settings/sso-form";
@@ -19,34 +19,14 @@ import {
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
-import { reachOfGrant } from "@/lib/directory-form";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
 
 /*
  * Settings, sign-in: the blocks that read the saved connection (what it is, what IT needs from Oversight,
  * the attribute map and the groups). Nothing here shows a secret: a certificate is its fingerprint ending and
  * end date, and a client secret is only "set". Changing any of it is the one form (`EditConnectionSheet`).
  */
-
-/** A group's reach in words: the whole authority, one office, one area or "several". */
-export function useGrantText() {
-  const { t } = useI18n();
-  const names = useNames();
-  return (grant: AuthorityReach): string => {
-    const reach = reachOfGrant(grant);
-    if (reach.kind === "all") return t("oversight.settings.signIn.reach.all");
-    if (reach.kind === "office")
-      return t("oversight.settings.signIn.reach.office", { name: names.office(reach.officeId) });
-    const g = reach.grant;
-    if (g.officeIds.length === 0 && g.areaIds.length === 1 && !g.sports?.length)
-      return t("oversight.settings.signIn.reach.area", { name: names.area(g.areaIds[0]!) });
-    return t("oversight.sso.reach.several", {
-      count: g.officeIds.length + g.areaIds.length + (g.sports?.length ?? 0),
-    });
-  };
-}
 
 export function ConnectionBlock({
   connection: c,
@@ -243,11 +223,17 @@ export function AttributesBlock({ connection: c }: { connection: DirectoryConnec
   );
 }
 
-export function GroupsBlock({ connection: c }: { connection: DirectoryConnection }) {
+export function GroupsBlock({
+  connection: c,
+  session,
+}: {
+  connection: DirectoryConnection;
+  session: OversightSession;
+}) {
   const { t } = useI18n();
   const { n } = useFmt();
   const roleName = useRoleName();
-  const grantText = useGrantText();
+  const reachWords = useReachText();
   const columns: SummaryColumn<DirectoryGroupRow>[] = [
     {
       id: "group",
@@ -271,7 +257,7 @@ export function GroupsBlock({ connection: c }: { connection: DirectoryConnection
     {
       id: "reach",
       header: t("oversight.settings.signIn.groups.reach"),
-      cell: (g) => grantText(g.reach),
+      cell: (g) => reachWords.grantText(g.reach, session.authority.shortName),
     },
     {
       id: "people",

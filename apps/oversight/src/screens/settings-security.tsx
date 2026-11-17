@@ -1,5 +1,5 @@
 import type { OversightSession, SecurityEvent } from "@academorix/oversight-api";
-import { useAccess, useAuthorityPrincipal } from "@academorix/oversight-api/react";
+import { useMembers } from "@academorix/oversight-api/react";
 import { Display, Lock, Smartphone } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
@@ -29,11 +29,11 @@ const KIND = { desktop: Display, phone: Smartphone, tablet: Smartphone } as cons
 function useWhoText(session: OversightSession) {
   const { t, text } = useI18n();
   const roleName = useRoleName();
-  // The names come from the access view when this official may read it; otherwise the role word.
-  const access = useAccess();
+  // The names come from the first hundred members when this official may read the list; otherwise the role word.
+  const members = useMembers({ limit: 100 });
   const people = useMemo(
-    () => new Map((access.data?.officials ?? []).map((o) => [o.official.id, o])),
-    [access.data],
+    () => new Map((members.data?.items ?? []).map((o) => [o.official.id, o])),
+    [members.data],
   );
   return (actor: SecurityEvent["actor"]): string => {
     const who = whoOf(actor, session.official.id);
@@ -146,31 +146,26 @@ function Log({ session }: { session: OversightSession }) {
 
 export function SecuritySection({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
-  const principal = useAuthorityPrincipal();
   return (
     <SettingsPage
       wide
       description={t("oversight.security.description", { authority: text(session.authority.name) })}
       title={t("oversight.settings.nav.security")}
     >
-      <QueryState query={principal} rows={6}>
-        {(me) =>
-          me.authority.admin ? (
-            <>
-              <Notice title={t("oversight.security.readOnly.title")}>
-                {t("oversight.security.readOnly.body")}
-              </Notice>
-              <Log session={session} />
-            </>
-          ) : (
-            <EmptyState
-              icon={<Lock aria-hidden className="size-5" />}
-              title={t("oversight.kit.error.not_available.title")}
-              why={t("oversight.security.adminOnly")}
-            />
-          )
-        }
-      </QueryState>
+      {session.can.administrator ? (
+        <>
+          <Notice title={t("oversight.security.readOnly.title")}>
+            {t("oversight.security.readOnly.body")}
+          </Notice>
+          <Log session={session} />
+        </>
+      ) : (
+        <EmptyState
+          icon={<Lock aria-hidden className="size-5" />}
+          title={t("oversight.kit.error.not_available.title")}
+          why={t("oversight.security.adminOnly")}
+        />
+      )}
     </SettingsPage>
   );
 }

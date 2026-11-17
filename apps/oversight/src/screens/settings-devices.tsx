@@ -135,8 +135,8 @@ export function DevicesSection({ session }: { session: OversightSession }) {
   const [confirm, setConfirm] = useState(false);
   const [ending, setEnding] = useState<string | null>(null);
   const now = session.auth.serverNow;
-  // An administrator reads the security log; the identity service says whether the caller is one.
-  const administrator = useAuthorityPrincipal().data?.authority.admin === true;
+  // An administrator reads the security log; the session carries the identity service's answer.
+  const administrator = session.can.administrator;
 
   const failed = () => notify.error(t("oversight.auth.devices.failed"));
   const list = sessions.data ?? [];

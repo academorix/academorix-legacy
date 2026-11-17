@@ -93,12 +93,9 @@ test("the draft keeps what is saved and holds no secret and no certificate", () 
   assert.deepEqual(
     d.groups.map((g) => g.reach),
     [
-      { kind: "all" },
-      { kind: "office", officeId: "off_n" },
-      {
-        kind: "fixed",
-        grant: { allReach: false, officeIds: [], areaIds: ["area_1"], sports: null },
-      },
+      { allReach: true, officeIds: [], areaIds: [], sports: null },
+      { allReach: false, officeIds: ["off_n"], areaIds: [], sports: null },
+      { allReach: false, officeIds: [], areaIds: ["area_1"], sports: null },
     ],
   );
   assert.equal(isChanged(connection(), d), false);
@@ -126,7 +123,7 @@ test("a typed secret or a chosen certificate is a change, and is sent only when 
   assert.equal(inputOf(o).saml, undefined);
 });
 
-test("an area reach that the form cannot edit is sent back exactly as it was", () => {
+test("an area reach is sent back exactly as it was", () => {
   const sent = inputOf(draftOf(connection()));
   assert.deepEqual(sent.groupToRole[2]!.reach, {
     allReach: false,
@@ -157,7 +154,12 @@ test("what is wrong is told before the server: https, certificate, secret, attri
   d.attributeMap.groups = "photoUrl";
   d.attributeMap.email = "";
   d.groups.push(emptyGroup("g9"));
-  d.groups.push({ key: "g10", group: "G-Chair", role: "inspector", reach: { kind: "all" } });
+  d.groups.push({
+    key: "g10",
+    group: "G-Chair",
+    role: "inspector",
+    reach: { allReach: true, officeIds: [], areaIds: [], sports: null },
+  });
   const fields = validateDraft(d, options);
   const by = (f: string) => problemOf(fields, f)?.reason;
   assert.equal(by("saml.signInUrl"), "https");

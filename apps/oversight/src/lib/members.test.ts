@@ -8,11 +8,11 @@ import {
   hasActions,
   isChanged,
   memberDraftOf,
-  reachChoiceOf,
-  reachInputOf,
+  membersQuery,
+  reachGrantOf,
   roleChoices,
   rowActions,
-  sameReach,
+  sameGrant,
 } from "./members.ts";
 
 const official = (over: Partial<AccessOfficial> = {}): AccessOfficial =>
@@ -27,52 +27,74 @@ const official = (over: Partial<AccessOfficial> = {}): AccessOfficial =>
     isYou: false,
     admin: false,
     status: "active",
-    can: { remind: false, remove: true },
+    source: "invite",
+    revision: "r1",
+    can: { remind: false, remove: true, resend: false },
     remindedToday: false,
     ...over,
   }) as AccessOfficial;
 
-test("the reach a form can edit is the whole authority or one office", () => {
-  assert.deepEqual(reachChoiceOf({ kind: "all" }), { kind: "all" });
-  assert.deepEqual(reachChoiceOf({ kind: "office", officeId: "north" }), {
-    kind: "office",
-    officeId: "north",
-  });
-});
+const WHOLE = { allReach: true, officeIds: [], areaIds: [], sports: null };
 
-test("a reach the invitation fixed (a sport, public facts, read only) is not edited", () => {
-  assert.equal(reachChoiceOf({ kind: "public_facts" }), null);
-  assert.equal(reachChoiceOf({ kind: "read_only" }), null);
-  assert.equal(
-    reachChoiceOf({ kind: "sport", sport: "swimming", organisation: { en: "Federation" } }),
-    null,
-  );
-});
-
-test("the wire reach carries no area and no sport limit", () => {
-  assert.deepEqual(reachInputOf({ kind: "all" }), {
-    allReach: true,
-    officeIds: [],
-    areaIds: [],
-    sports: null,
-  });
-  assert.deepEqual(reachInputOf({ kind: "office", officeId: "north" }), {
+test("a row's reach is the grant the picker edits: the whole authority, offices, areas or sports", () => {
+  assert.deepEqual(reachGrantOf({ kind: "all" }), WHOLE);
+  assert.deepEqual(reachGrantOf({ kind: "office", officeId: "north" }), {
     allReach: false,
     officeIds: ["north"],
     areaIds: [],
     sports: null,
   });
+  assert.deepEqual(reachGrantOf({ kind: "offices", officeIds: ["n", "s"], sports: ["swimming"] }), {
+    allReach: false,
+    officeIds: ["n", "s"],
+    areaIds: [],
+    sports: ["swimming"],
+  });
+  assert.deepEqual(reachGrantOf({ kind: "areas", areaIds: ["a1"] }), {
+    allReach: false,
+    officeIds: [],
+    areaIds: ["a1"],
+    sports: null,
+  });
+  assert.deepEqual(reachGrantOf({ kind: "sports", sports: ["karate"] }), {
+    allReach: true,
+    officeIds: [],
+    areaIds: [],
+    sports: ["karate"],
+  });
 });
 
-test("two reaches are the same when kind and office agree", () => {
-  assert.equal(sameReach({ kind: "all" }, { kind: "all" }), true);
-  assert.equal(sameReach({ kind: "all" }, { kind: "office", officeId: "n" }), false);
+test("a reach the invitation fixed (a sport, public facts, read only) is not edited", () => {
+  assert.equal(reachGrantOf({ kind: "public_facts" }), null);
+  assert.equal(reachGrantOf({ kind: "read_only" }), null);
   assert.equal(
-    sameReach({ kind: "office", officeId: "n" }, { kind: "office", officeId: "s" }),
+    reachGrantOf({ kind: "sport", sport: "swimming", organisation: { en: "Federation" } }),
+    null,
+  );
+});
+
+test("two grants are the same when they name the same places and sports, in any order", () => {
+  assert.equal(sameGrant(WHOLE, WHOLE), true);
+  assert.equal(
+    sameGrant(
+      { allReach: false, officeIds: ["a", "b"], areaIds: [], sports: null },
+      { allReach: false, officeIds: ["b", "a", "a"], areaIds: [], sports: null },
+    ),
+    true,
+  );
+  assert.equal(
+    sameGrant(WHOLE, { allReach: false, officeIds: ["a"], areaIds: [], sports: null }),
     false,
   );
-  assert.equal(sameReach(null, null), true);
-  assert.equal(sameReach(null, { kind: "all" }), false);
+  assert.equal(
+    sameGrant(
+      { allReach: true, officeIds: [], areaIds: [], sports: ["karate"] },
+      { allReach: true, officeIds: [], areaIds: [], sports: null },
+    ),
+    false,
+  );
+  assert.equal(sameGrant(null, null), true);
+  assert.equal(sameGrant(null, WHOLE), false);
 });
 
 test("only what the draft changed is sent, and nothing is sent when nothing changed", () => {
@@ -80,9 +102,18 @@ test("only what the draft changed is sent, and nothing is sent when nothing chan
   assert.equal(isChanged(changesOf(o, memberDraftOf(o))), false);
   assert.deepEqual(changesOf(o, { ...memberDraftOf(o), role: "analyst" }), { role: "analyst" });
   assert.deepEqual(changesOf(o, { ...memberDraftOf(o), admin: true }), { admin: true });
-  assert.deepEqual(changesOf(o, { ...memberDraftOf(o), reach: { kind: "all" } }), {
-    reach: { allReach: true, officeIds: [], areaIds: [], sports: null },
-  });
+  assert.deepEqual(changesOf(o, { ...memberDraftOf(o), reach: WHOLE }), { reach: WHOLE });
+  // The same offices chosen in another order are no change.
+  const two = official({ reach: { kind: "offices", officeIds: ["n", "s"] } });
+  assert.equal(
+    isChanged(
+      changesOf(two, {
+        ...memberDraftOf(two),
+        reach: { allReach: false, officeIds: ["s", "n"], areaIds: [], sports: null },
+      }),
+    ),
+    false,
+  );
 });
 
 test("a fixed reach is never part of a change", () => {
@@ -110,6 +141,32 @@ test("only an administrator edits or suspends, never your own account, never an 
   assert.equal(invitation.remove, false);
 });
 
+test("an invitation is sent again when the server says so, and says when otherwise", () => {
+  const ready = rowActions(
+    official({ status: "waiting_approval", can: { remind: false, remove: true, resend: true } }),
+    true,
+  );
+  assert.equal(ready.resend, true);
+  assert.equal(ready.resendWait, false);
+  const soon = rowActions(
+    official({
+      status: "waiting_approval",
+      can: { remind: false, remove: true, resend: false },
+      resendAt: "2026-11-16T09:10:00Z",
+    }),
+    true,
+  );
+  assert.equal(soon.resend, false);
+  assert.equal(soon.resendWait, true);
+  // Waiting is a line of words in the row: it adds no menu item of its own.
+  assert.equal(hasActions({ ...soon, remove: false, withdraw: false, remind: false }), false);
+  // A member who has signed in has no invitation to send.
+  assert.equal(
+    rowActions(official({ can: { remind: false, remove: true, resend: true } }), true).resend,
+    false,
+  );
+});
+
 test("a suspension is lifted by an administrator, and a suspended member is not suspended again", () => {
   const suspended = rowActions(official({ status: "suspended" }), true);
   assert.equal(suspended.lift, true);
@@ -119,8 +176,20 @@ test("a suspension is lifted by an administrator, and a suspended member is not 
 
 test("a row with nothing to offer has no menu", () => {
   assert.equal(
-    hasActions(rowActions(official({ can: { remind: false, remove: false } }), false)),
+    hasActions(
+      rowActions(official({ can: { remind: false, remove: false, resend: false } }), false),
+    ),
     false,
   );
   assert.equal(hasActions(rowActions(official(), false)), true);
+});
+
+test("the list asks the server only for the filters that are set, a search trimmed and cut to 80", () => {
+  assert.deepEqual(membersQuery({ state: "all", source: "all", q: "  " }), {});
+  assert.deepEqual(membersQuery({ state: "blocked", source: "scim", q: " sam " }), {
+    state: "blocked",
+    source: "scim",
+    q: "sam",
+  });
+  assert.equal(membersQuery({ state: "all", source: "all", q: "x".repeat(200) }).q?.length, 80);
 });

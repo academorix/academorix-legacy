@@ -1,7 +1,7 @@
 import {
-  ApiError,
   type AccessOfficial,
   type AccessView,
+  type AuthorityReach,
   type ExtraRole,
   type OfficialRole,
   type OversightSession,
@@ -10,18 +10,20 @@ import {
   useAccess,
   useIntentKey,
   useInviteOfficial,
+  useMember,
   useUpdateOfficial,
 } from "@academorix/oversight-api/react";
 import { Button, Description, FieldError, Input, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { useEditGuard } from "@/components/conflict-guard";
 import { FieldLabel } from "@/components/field-label";
 import { Loading } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { Notice } from "@/components/notice";
 import { OverlayCancel } from "@/components/overlay";
 import { Picker } from "@/components/picker";
-import { StaleNotice } from "@/components/settings/stale-notice";
+import { ReachPicker } from "@/components/reach-picker";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { Ltr, SubSheet, useRoleName, useSettingsStack } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
@@ -31,77 +33,25 @@ import {
   changesOf,
   isChanged,
   memberDraftOf,
-  reachChoiceOf,
-  reachInputOf,
+  reachGrantOf,
   roleChoices,
   type MemberDraft,
-  type ReachChoice,
 } from "@/lib/members";
-import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { knownFields } from "@/lib/write-failure";
 
 /*
  * Settings, officials: the form that invites an official and the one that changes a member's role,
- * administration and reach. The contract takes the whole authority or one office as a reach; an area or a
- * sport limit is refused, so the form says so and offers neither. Single sign-on, the directory and SCIM
- * never make or change an administrator and never lift a suspension: it is said where administration is
- * asked for. Every write sends the form's intent key.
+ * administration and reach. The reach is the one picker (`components/reach-picker.tsx`): the whole authority,
+ * some offices, some areas or some sports, only what the server offers the caller. A change sends the revision
+ * the member was read at and says "This changed while you were editing" (the shared conflict guard) when it is
+ * stale. Single sign-on, the directory and SCIM never make or change an administrator and never lift a
+ * suspension: it is said where administration is asked for. Every write sends the form's intent key.
  */
 
 const ERROR_PREFIX = "oversight.access.error.";
 const INVITE_FIELDS = ["email", "role", "reach", "admin"] as const;
 const EDIT_FIELDS = ["role", "reach", "admin"] as const;
-
-/** The reach picker: the whole authority, or one office. Never an area or a sport. */
-function ReachPicker({
-  view,
-  authority,
-  value,
-  onChange,
-  invalid,
-  isRequired = true,
-}: {
-  view: AccessView;
-  /** The authority's short name, for "All of ...". */
-  authority: string;
-  value: string | null;
-  onChange: (id: string | null) => void;
-  invalid: boolean;
-  isRequired?: boolean;
-}) {
-  const { t } = useI18n();
-  const { n } = useFmt();
-  const names = useNames();
-  const office = view.invite.offices.find((o) => o.officeId === value);
-  return (
-    <Picker
-      description={
-        office
-          ? t("oversight.access.invite.reachOffice", {
-              count: office.academies,
-              n: n(office.academies),
-            })
-          : t("oversight.access.invite.reachUnavailable")
-      }
-      errorMessage={invalid ? t("oversight.access.invite.reachError") : undefined}
-      isInvalid={invalid}
-      isRequired={isRequired}
-      label={t("oversight.access.invite.reach")}
-      options={[
-        { id: "all", label: t("oversight.access.reach.all", { authority }) },
-        ...view.invite.offices.map((o) => ({ id: o.officeId, label: names.office(o.officeId) })),
-      ]}
-      value={value}
-      onChange={onChange}
-    />
-  );
-}
-
-const choiceOfId = (id: string | null): ReachChoice | null =>
-  id === null ? null : id === "all" ? { kind: "all" } : { kind: "office", officeId: id };
-const idOfChoice = (choice: ReachChoice | null): string | null =>
-  choice === null ? null : choice.kind === "all" ? "all" : choice.officeId;
 
 /** The rule every sheet that asks for administration repeats: the directory never gives or changes it. */
 function DirectoryRule() {
@@ -129,7 +79,7 @@ export function InviteSheet({
   const intent = useIntentKey();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<string | null>(null);
-  const [reach, setReach] = useState<string | null>(null);
+  const [reach, setReach] = useState<AuthorityReach | null>(null);
   const [admin, setAdmin] = useState(false);
   const [extra, setExtra] = useState<readonly ExtraRole[]>([]);
   const [invalid, setInvalid] = useState<readonly (typeof INVITE_FIELDS)[number][]>([]);
@@ -138,15 +88,17 @@ export function InviteSheet({
 
   const send = () => {
     setInvalid([]);
-    const choice = choiceOfId(reach);
+    // The picker holds a reach only when it is whole; the server says the rest.
+    if (reach === null) {
+      setInvalid(["reach"]);
+      return;
+    }
     invite.mutate(
       {
         email,
         role: (role ?? "") as OfficialRole,
         admin: administrator && admin,
-        reach: choice
-          ? reachInputOf(choice)
-          : { allReach: false, officeIds: [], areaIds: [], sports: null },
+        reach,
         extraRoles: extra,
       },
       {
@@ -208,8 +160,10 @@ export function InviteSheet({
         authority={session.authority.shortName}
         invalid={invalid.includes("reach")}
         value={reach}
-        view={view}
-        onChange={setReach}
+        onChange={(next) => {
+          setReach(next);
+          setInvalid((prev) => prev.filter((f) => f !== "reach"));
+        }}
       />
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t("oversight.access.invite.extra")}</legend>
@@ -254,19 +208,18 @@ export function InviteSheet({
 }
 
 function EditForm({
-  official,
+  member,
   view,
   authority,
   administrator,
-  onReload,
-  reloading,
+  reload,
 }: {
-  official: AccessOfficial;
+  /** The member as the server holds them now: its revision is the one a save is checked against. */
+  member: AccessOfficial;
   view: AccessView;
   authority: string;
   administrator: boolean;
-  onReload: () => void;
-  reloading: boolean;
+  reload: () => Promise<string | undefined>;
 }) {
   const { t, td, text } = useI18n();
   const roleName = useRoleName();
@@ -274,28 +227,32 @@ function EditForm({
   const update = useUpdateOfficial();
   const fail = useWriteFail(ERROR_PREFIX);
   const intent = useIntentKey();
-  const [draft, setDraft] = useState<MemberDraft>(() => memberDraftOf(official));
+  const guard = useEditGuard({ revision: member.revision, reload, intent });
+  // The form works on the member it opened on: what changed since is the guard's to say, and what is
+  // typed stays until the person loads the current version.
+  const [opened] = useState(member);
+  const [draft, setDraft] = useState<MemberDraft>(() => memberDraftOf(opened));
   const [invalid, setInvalid] = useState<readonly (typeof EDIT_FIELDS)[number][]>([]);
-  const [stale, setStale] = useState(false);
-  const change = changesOf(official, draft);
-  const fixedReach = reachChoiceOf(official.reach) === null;
+  const change = changesOf(opened, draft);
+  const fixedReach = reachGrantOf(opened.reach) === null;
   // Your own role and administration are another administrator's to change (`own_account`).
-  const own = official.isYou;
+  const own = opened.isYou;
 
   const save = () => {
+    if (guard.changed) return;
     setInvalid([]);
-    setStale(false);
     update.mutate(
-      { officialId: official.official.id, ...change },
+      { officialId: opened.official.id, ...change, ...guard.field },
       {
         intentKey: intent,
-        onSuccess: () => {
-          notify.success(t("oversight.access.edit.done", { name: text(official.official.name) }));
+        onSuccess: (answer) => {
+          guard.saved(answer.revision);
+          notify.success(t("oversight.access.edit.done", { name: text(opened.official.name) }));
           hide();
         },
         onError: (error) => {
-          const failure = fail(error, ["fields", "stale"]);
-          if (failure?.kind === "stale") setStale(true);
+          if (guard.failed(error)) return;
+          const failure = fail(error, ["fields"]);
           setInvalid(knownFields(failure, EDIT_FIELDS));
           if (failure?.kind === "fields" && knownFields(failure, EDIT_FIELDS).length === 0)
             notify.error(t("oversight.settings.error.invalid_argument"));
@@ -311,7 +268,7 @@ function EditForm({
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
           <Button
-            isDisabled={!isChanged(change) || !administrator}
+            isDisabled={!isChanged(change) || !administrator || guard.changed}
             isPending={update.isPending}
             size="sm"
             variant="primary"
@@ -322,12 +279,12 @@ function EditForm({
         </>
       }
       kicker={t("oversight.settings.nav.officials")}
-      title={t("oversight.access.edit.title", { name: text(official.official.name) })}
+      title={t("oversight.access.edit.title", { name: text(opened.official.name) })}
     >
-      {stale ? <StaleNotice isPending={reloading} onReload={onReload} /> : null}
-      {official.email ? (
+      {guard.notice}
+      {opened.email ? (
         <p className="text-sm text-muted">
-          <Ltr mono={false}>{official.email}</Ltr>
+          <Ltr mono={false}>{opened.email}</Ltr>
         </p>
       ) : null}
       {own ? <Notice title={t("oversight.access.edit.own")} /> : null}
@@ -338,7 +295,7 @@ function EditForm({
         isInvalid={invalid.includes("role")}
         isRequired
         label={t("oversight.access.invite.role")}
-        options={roleChoices(view.invite.roles, official.role).map((r) => ({
+        options={roleChoices(view.invite.roles, opened.role).map((r) => ({
           id: r,
           label: roleName(r),
         }))}
@@ -354,10 +311,11 @@ function EditForm({
         <ReachPicker
           authority={authority}
           invalid={invalid.includes("reach")}
-          isRequired
-          value={idOfChoice(draft.reach)}
-          view={view}
-          onChange={(id) => setDraft({ ...draft, reach: choiceOfId(id) })}
+          value={draft.reach}
+          onChange={(reach) => {
+            setDraft((d) => ({ ...d, reach }));
+            setInvalid((prev) => prev.filter((f) => f !== "reach"));
+          }}
         />
       )}
       <div className="space-y-2">
@@ -382,8 +340,9 @@ function EditForm({
 }
 
 /**
- * Changes one member. It reads the member from the access view by id, so a reload (after "someone
- * changed this") starts the form again from what the server holds now.
+ * Changes one member. It reads the member by id (`getMember`, with the revision a save is checked
+ * against), so loading the current version after "This changed while you were editing" asks the server
+ * for the member again and takes its revision, keeping what was typed.
  */
 export function EditOfficialSheet({
   officialId,
@@ -393,44 +352,36 @@ export function EditOfficialSheet({
   officialId: string;
   /** The authority's short name, for "All of ...". */
   authority: string;
+  /** `session.can.administrator`. */
   administrator: boolean;
 }) {
   const { t } = useI18n();
   const access = useAccess();
-  // A new key remounts the form from the record as it is now.
-  const [version, setVersion] = useState(0);
-  const [reloading, setReloading] = useState(false);
-  const official = access.data?.officials.find((o) => o.official.id === officialId);
+  const member = useMember(officialId);
 
-  const reload = () => {
-    setReloading(true);
-    void access.refetch().finally(() => {
-      setReloading(false);
-      setVersion((v) => v + 1);
-    });
-  };
-
-  if (access.data && official)
+  if (access.data && member.data)
     return (
       <EditForm
-        key={version}
         administrator={administrator}
         authority={authority}
-        official={official}
-        reloading={reloading}
+        member={member.data}
+        reload={async () => (await member.refetch()).data?.revision}
         view={access.data}
-        onReload={reload}
       />
     );
+  const failed = member.isError ? member : access.isError ? access : null;
   return (
     <SubSheet
       kicker={t("oversight.settings.nav.officials")}
       title={t("oversight.settings.nav.officials")}
     >
-      {access.isError ? (
-        <ErrorState error={access.error} onRetry={() => void access.refetch()} />
-      ) : access.data ? (
-        <ErrorState error={new ApiError("not_found", "Not found.")} />
+      {failed ? (
+        <ErrorState
+          error={failed.error}
+          onRetry={() => {
+            void failed.refetch();
+          }}
+        />
       ) : (
         <Loading rows={4} />
       )}

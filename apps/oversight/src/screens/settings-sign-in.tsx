@@ -185,7 +185,7 @@ export function SignInSection({ session }: { session: OversightSession }) {
                   onReload={reloadSettings}
                 />
               ) : null}
-              <GroupsBlock connection={c} />
+              <GroupsBlock connection={c} session={session} />
               <ProvisioningBlock
                 address={view?.provisioning.address ?? null}
                 connection={c}

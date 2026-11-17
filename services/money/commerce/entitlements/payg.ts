@@ -132,6 +132,9 @@ async function giveBack(
       });
     else {
       await creditInvoiceBalance(tx, inv, reason);
+      // The refund below re-reads the invoice status under its lock (syncInvoiceUnderLock); the
+      // credit's "paid" must be in the database by then or the re-read puts "partially_paid" back.
+      await tx.em.flush();
       credited = true;
     }
   }

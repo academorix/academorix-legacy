@@ -50,6 +50,17 @@ export function mockFlags(env, argv = []) {
 }
 
 /**
+ * Whether `text` holds `needle`. A catalogue-key prefix (`oversight.demo.`) counts only as a key of its own,
+ * not inside another dotted name: the fixture's storage key `academorix.oversight.demo.v1` is the finding of
+ * that handle, not a second one for the key prefix.
+ */
+function holds(text, needle) {
+  for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + 1))
+    if (!needle.startsWith("oversight.") || at === 0 || !/[\w.]/.test(text[at - 1])) return true;
+  return false;
+}
+
+/**
  * What is wrong with a built production app. `files` is `[{ name, text }]` of every script, `public` the relative
  * paths of the files copied from `public/`, `html` the text of `index.html`, `build` the parsed `build.json` (or null),
  * `demoPhrases` the sentences only the demo says (optional).
@@ -59,7 +70,7 @@ export function productionFindings({ scripts, publicFiles, html, build, flags, d
   for (const flag of flags) findings.push(`a production build was made with ${flag}`);
   for (const needle of [...FIXTURE_ONLY, ...DEMO_ONLY])
     for (const s of scripts)
-      if (s.text.includes(needle)) findings.push(`${s.name} holds "${needle}"`);
+      if (holds(s.text, needle)) findings.push(`${s.name} holds "${needle}"`);
   // The demo's own sentences (`mode-catalogue.mjs` `demoOnlyPhrases`): one finding per sentence, naming the first file.
   for (const phrase of demoPhrases) {
     const at = scripts.find((s) => s.text.includes(phrase));

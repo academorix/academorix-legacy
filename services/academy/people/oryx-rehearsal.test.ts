@@ -494,7 +494,8 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
     expect(minors.every((m) => Number.isInteger(m))).toBe(true);
     const bad = dry.rows.find((r) => r.raw.amount === "10.005")!;
     expect(bad.errors.map((e) => e.code)).toContain("import.amount");
-    // What the owner reads per row: the first run of this expectation shows the real answer.
+    // What the owner reads per row (gap G3): the amounts are right, but no row can post yet, because
+    // an imported athlete has no payer until a family has accepted its invite.
     expect(
       dry.rows.map((r) => ({
         line: r.line,
@@ -502,6 +503,12 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
         minor: r.amount?.amountMinor ?? null,
         errors: r.errors.map((e) => e.code),
       })),
-    ).toEqual([]);
+    ).toEqual([
+      { line: 2, kind: "invoice", minor: 45000, errors: ["import.payer"] },
+      { line: 3, kind: "invoice", minor: 120050, errors: ["import.payer"] },
+      { line: 4, kind: "credit", minor: -7525, errors: ["import.payer"] },
+      { line: 5, kind: null, minor: null, errors: ["import.payer", "import.amount"] },
+    ]);
+    expect(dry.valid).toBe(0);
   });
 });

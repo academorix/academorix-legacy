@@ -4,14 +4,16 @@
 // Runtime: vitest (encore test), written to run on the testbed
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { storeUpload } from "../../platform/files/upload";
+import { VideoEventRow } from "./entities";
 import { MAX_EVENTS } from "./events-api";
+import { getOrm } from "./orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
@@ -276,6 +278,46 @@ describe("correcting and removing", () => {
     expect(linked.name).toContain("P3");
     // A track nobody confirmed stays a shirt number.
     expect((await list()).tracks.filter((t) => t.name !== null)).toHaveLength(1);
+  });
+});
+
+describe("the 30-day window of a removed event", () => {
+  it("older than 30 days it is neither listed nor restorable; younger it is both", async () => {
+    const e = (await list()).events[0]!;
+    await video_analysis.removeVideoEvent(
+      { idempotencyKey: idem(), id: matchId, eventId: e.id },
+      as(),
+    );
+    const age = async (days: number) =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.nativeUpdate(
+          VideoEventRow,
+          { id: e.id as never },
+          { removedAt: new Date(Date.now() - days * 86_400_000) },
+        ),
+      );
+    await age(29);
+    expect((await list()).removed.map((x) => x.id)).toContain(e.id);
+    await age(31);
+    expect((await list()).removed.map((x) => x.id)).not.toContain(e.id);
+    expect(
+      await code(
+        video_analysis.restoreVideoEvent(
+          { idempotencyKey: idem(), id: matchId, eventId: e.id },
+          as(),
+        ),
+      ),
+    ).toBe("not_found");
+    // Back inside the window it can come back.
+    await age(5);
+    expect(
+      (
+        await video_analysis.restoreVideoEvent(
+          { idempotencyKey: idem(), id: matchId, eventId: e.id },
+          as(),
+        )
+      ).id,
+    ).toBe(e.id);
   });
 });
 

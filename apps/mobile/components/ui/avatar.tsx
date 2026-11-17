@@ -1,3 +1,4 @@
+import { ROLE_AVATAR_BOX, ROLE_AVATAR_RADIUS } from "@academorix/brand/avatars";
 import type { AvatarRole, AvatarShape } from "@academorix/domain";
 import { Avatar as HeroAvatar } from "heroui-native";
 import { BadgeCheck } from "lucide-react-native";
@@ -181,7 +182,9 @@ function FaceRing({ ring, shape, px }: { ring: string; shape: AvatarShape; px: n
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       className={`absolute inset-0 border-2 ${ring}`}
-      style={{ borderRadius: shape === "circle" ? px / 2 : px * 0.15 }}
+      style={{
+        borderRadius: shape === "circle" ? px / 2 : (px * ROLE_AVATAR_RADIUS) / ROLE_AVATAR_BOX,
+      }}
     />
   );
 }

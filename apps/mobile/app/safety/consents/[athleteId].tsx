@@ -8,6 +8,7 @@ import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
+import { CardPhotoConsent } from "@/components/safety/card-photo-consent";
 import { errorText, splitName } from "@/components/safety/labels";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -33,22 +34,39 @@ export default function ConsentCenter() {
   const set = useSetConsent();
   const { toast } = useToast();
 
-  const change = (kind: ConsentCenterKind, next: boolean, first: string) => {
+  // `card`: asked from the card photo panel, which names the card in its own words. The same
+  // `photo` consent is written either way (it also decides the blur in team photos), so the
+  // withdraw text says both.
+  const change = (kind: ConsentCenterKind, next: boolean, first: string, card = false) => {
     const label = t(CONSENT_KIND_KEYS[kind].labelKey).toLowerCase();
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Alert.alert(
-      next
-        ? t("mobile.safety.consents.allowTitle", { label })
-        : t("mobile.safety.consents.turnOffTitle", { label }),
+      card
+        ? next
+          ? t("mobile.cardPhoto.agreeTitle")
+          : t("mobile.cardPhoto.withdrawTitle")
+        : next
+          ? t("mobile.safety.consents.allowTitle", { label })
+          : t("mobile.safety.consents.turnOffTitle", { label }),
       asSelf
         ? t("mobile.safety.consents.followBodySelf")
-        : kind === "photo" && !next
-          ? t("mobile.safety.consents.photoOffBody", { first })
-          : t("mobile.safety.consents.followBody", { first }),
+        : card
+          ? next
+            ? `${t("mobile.cardPhoto.agreeBody", { first })} ${t("mobile.safety.consents.followBody", { first })}`
+            : `${t("mobile.cardPhoto.withdrawBody")} ${t("mobile.safety.consents.photoOffBody", { first })}`
+          : kind === "photo" && !next
+            ? t("mobile.safety.consents.photoOffBody", { first })
+            : t("mobile.safety.consents.followBody", { first }),
       [
         { text: t("mobile.safety.common.cancel"), style: "cancel" },
         {
-          text: next ? t("mobile.safety.consents.allow") : t("mobile.safety.consents.turnOff"),
+          text: next
+            ? card
+              ? t("mobile.cardPhoto.agree")
+              : t("mobile.safety.consents.allow")
+            : card
+              ? t("mobile.cardPhoto.withdraw")
+              : t("mobile.safety.consents.turnOff"),
           style: next ? "default" : "destructive",
           onPress: () =>
             set.mutate(
@@ -60,7 +78,9 @@ export default function ConsentCenter() {
                     variant: "success",
                     label: next
                       ? t("mobile.safety.consents.given")
-                      : t("mobile.safety.consents.turnedOff"),
+                      : card
+                        ? t("mobile.cardPhoto.withdrawn")
+                        : t("mobile.safety.consents.turnedOff"),
                   });
                 },
                 onError: (e) => {
@@ -100,6 +120,18 @@ export default function ConsentCenter() {
                     : t("mobile.safety.consents.intro", { first })}
                 </Text>
               </View>
+
+              {!asSelf ? (
+                <CardPhotoConsent
+                  first={first}
+                  granted={d.current.photo.granted}
+                  byName={d.current.photo.byName}
+                  at={d.current.photo.at}
+                  pending={set.isPending}
+                  onAgree={() => change("photo", true, first, true)}
+                  onWithdraw={() => change("photo", false, first, true)}
+                />
+              ) : null}
 
               {!asSelf && !d.current.photo.granted ? (
                 <Callout

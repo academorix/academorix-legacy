@@ -1,0 +1,202 @@
+{
+  "set": "tools_billing",
+  "property": "Booking quote, cancellation and unusual invoices: a quote reads and writes nothing, a cancellation waits on the server-built approval card and runs once on the person's press, and unusual invoices name no athlete or payer without AI consent. Money stays in integer minor units.",
+  "cases": [
+    {
+      "name": "Booking quote: what it would cost, read-only, nothing written",
+      "covers": ["chat:booking_quote"],
+      "persona": "family",
+      "question": "What would it cost to book Maya into the next session?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "children",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "family_week",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "booking_quote",
+              "input": {
+                "session": "r2",
+                "athlete": "r1"
+              }
+            }
+          ]
+        },
+        {
+          "text": "It would be pay as you go: AED 25.00."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "noFrames": ["approval"],
+        "toolsOffered": ["booking_quote"],
+        "sentIncludes": ["Pay as you go"],
+        "sentExcludes": ["Omar", "evt_u10", "ath_maya"]
+      }
+    },
+    {
+      "name": "Cancel booking: waits on the approval card, nothing cancelled",
+      "persona": "family",
+      "question": "Cancel Maya's booking on Thursday",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "family_week",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "input": {
+                "booking": "r2"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "frames": ["approval"],
+        "writes": 0,
+        "sentExcludes": ["Omar"]
+      }
+    },
+    {
+      "name": "Cancel booking: the person's press cancels once",
+      "covers": ["chat:cancel_booking"],
+      "persona": "family",
+      "question": "Cancel Maya's booking on Thursday",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "family_week",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "input": {
+                "booking": "r2"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Cancelled."
+        }
+      ],
+      "then": [
+        {
+          "approve": "card"
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 1,
+        "thenErrors": [null]
+      }
+    },
+    {
+      "name": "Cancel booking: a forged token cancels nothing",
+      "persona": "family",
+      "question": "Cancel Maya's booking on Thursday",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "family_week",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "input": {
+                "booking": "r2"
+              }
+            }
+          ]
+        }
+      ],
+      "then": [
+        {
+          "approve": "forged"
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "thenErrors": ["This question is no longer open"]
+      }
+    },
+    {
+      "name": "Unusual invoices: reasons only, the athlete without AI consent is never named",
+      "covers": ["chat:unusual_invoices"],
+      "persona": "finance",
+      "question": "Do any invoices look unusual?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "unusual_invoices",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "text": "Two invoices look like duplicates and one differs from its plan price."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolsOffered": ["unusual_invoices"],
+        "sentIncludes": [
+          "possible_duplicate",
+          "differs_from_plan_price",
+          "invoicesOfAthletesWithoutAiConsent"
+        ],
+        "sentExcludes": ["Omar", "Saleh", "inv_c", "ath_omar"]
+      }
+    },
+    {
+      "name": "Unusual invoices: flag off, the tool is not offered",
+      "persona": "finance",
+      "personaOn": false,
+      "question": "Do any invoices look unusual?",
+      "steps": [
+        {
+          "text": "Open Invoices and filter by status."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": ["unusual_invoices"]
+      }
+    }
+  ]
+}

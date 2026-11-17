@@ -4,6 +4,7 @@
   "cases": [
     {
       "name": "A check-in waits on the card",
+      "covers": ["chat:my_goals"],
       "persona": "athlete",
       "question": "Log 4.6 seconds on my sprint goal",
       "steps": [
@@ -19,6 +20,7 @@
     },
     {
       "name": "The athlete's press saves it once",
+      "covers": ["chat:goal_checkin"],
       "persona": "athlete",
       "question": "Log 4.6 seconds on my sprint goal",
       "steps": [

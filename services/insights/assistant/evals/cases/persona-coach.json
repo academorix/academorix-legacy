@@ -4,6 +4,7 @@
   "cases": [
     {
       "name": "Team goals: the athlete without AI consent is never sent",
+      "covers": ["chat:team_goals"],
       "persona": "coach",
       "question": "Who is behind on their goals?",
       "steps": [
@@ -18,6 +19,7 @@
     },
     {
       "name": "A guardian note after missed sessions waits on the card: nothing sent",
+      "covers": ["chat:missed_sessions", "never:send_for_you"],
       "persona": "coach",
       "question": "Write to the parents of kids who missed sessions",
       "steps": [
@@ -43,6 +45,7 @@
     },
     {
       "name": "The coach's press sends it once",
+      "covers": ["chat:send_guardian_note"],
       "persona": "coach",
       "question": "Write to Maya's parents",
       "steps": [

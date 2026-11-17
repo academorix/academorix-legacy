@@ -9,12 +9,12 @@
   "secret"
  ],
  "summary": {
-  "services": 39,
+  "services": 40,
   "servicesWithClasses": 4,
-  "entities": 339,
-  "fields": 3883,
+  "entities": 349,
+  "fields": 4000,
   "classed": 285,
-  "missing": 0,
+  "missing": 19,
   "unknown": 0,
   "byClass": {
    "public": 2,
@@ -256,6 +256,39 @@
       "version": "internal"
      },
      "missing": [],
+     "unknown": []
+    },
+    "VenueModelRow": {
+     "table": "venue_models",
+     "fields": {},
+     "missing": [
+      "draft",
+      "draftVersion",
+      "publishedVersion",
+      "scopeId",
+      "scopePath",
+      "tenantId",
+      "updatedAt",
+      "updatedBy",
+      "venueId"
+     ],
+     "unknown": []
+    },
+    "VenueVersionRow": {
+     "table": "venue_versions",
+     "fields": {},
+     "missing": [
+      "model",
+      "note",
+      "publishedAt",
+      "publishedBy",
+      "restoredFrom",
+      "scopeId",
+      "scopePath",
+      "tenantId",
+      "venueId",
+      "version"
+     ],
      "unknown": []
     }
    },
@@ -676,12 +709,12 @@
   "platform/support": {
    "file": null,
    "entities": 9,
-   "fields": 103
+   "fields": 104
   },
   "platform/tenancy": {
    "file": null,
    "entities": 9,
-   "fields": 96
+   "fields": 99
   },
   "platform/verification": {
    "file": null,
@@ -697,6 +730,11 @@
    "file": null,
    "entities": 2,
    "fields": 27
+  },
+  "platform/website": {
+   "file": null,
+   "entities": 8,
+   "fields": 94
   }
  }
 }

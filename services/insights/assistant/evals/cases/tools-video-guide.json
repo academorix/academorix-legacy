@@ -1,0 +1,238 @@
+{
+  "set": "tools_video_guide",
+  "property": "Video numbers and guides, each behind a flag that is off in every academy: match numbers name only consented players and are quoted from the tool, 'ask about this match' needs the match on screen and never gives a shirt number or stats for a player without AI consent, and a guide keeps only steps the person can follow, with write controls waiting for their own press and no health words.",
+  "cases": [
+    {
+      "name": "Off (the default): no video tools and no guide tool",
+      "persona": "staff",
+      "question": "How did we do in the match?",
+      "steps": [
+        {
+          "text": "Open the match page for the numbers."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": ["video_match_stats", "video_match_events", "compose_guide"]
+      }
+    },
+    {
+      "name": "On: match numbers for the consented player only, the other is counted",
+      "covers": ["chat:video_match_stats"],
+      "persona": "staff",
+      "flags": {
+        "video": true
+      },
+      "question": "What were the sprint numbers in the last match?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "video_match_stats",
+              "input": {
+                "fixtureId": "fxt_demo01"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Maya covered 1840 m in sprints. One more player is only counted."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolsOffered": ["video_match_stats"],
+        "sentIncludes": ["playersWithoutAiConsent", "sprint_distance_m"],
+        "sentExcludes": ["Omar", "ath_omar"]
+      }
+    },
+    {
+      "name": "On: a fixture id that is not a fixture id is a tool error",
+      "persona": "staff",
+      "flags": {
+        "video": true
+      },
+      "question": "What were the sprint numbers?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "video_match_stats",
+              "input": {
+                "fixtureId": "the last one"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Open the match first."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Invalid input for video_match_stats"]
+      }
+    },
+    {
+      "name": "Ask about this match: events with clip ranges, the player without AI consent stays anonymous",
+      "covers": ["chat:video_match_events"],
+      "persona": "staff",
+      "flags": {
+        "videoAsk": true
+      },
+      "question": "When did we sprint or shoot in this match?",
+      "onScreen": {
+        "kind": "fixture",
+        "id": "fxt_demo01",
+        "label": "U12 Blue v Eagles"
+      },
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "video_match_events",
+              "input": {
+                "match": "r1",
+                "kinds": ["sprint", "shot"]
+              }
+            }
+          ]
+        },
+        {
+          "text": "There was a sprint at 12:34 and a shot at 22:00."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolsOffered": ["video_match_events"],
+        "sentIncludes": ["a player of ours", "clip"],
+        "sentExcludes": ["Omar", "ath_omar", "fxt_demo01", "shirtNumber"]
+      }
+    },
+    {
+      "name": "Ask about this match: with no match on screen it asks to open one first",
+      "persona": "staff",
+      "flags": {
+        "videoAsk": true
+      },
+      "question": "When did we sprint?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "video_match_events",
+              "input": {
+                "match": "r1"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Open the match first, then ask me about it."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Open the match first"]
+      }
+    },
+    {
+      "name": "Ask about this match: a guardian is not offered the tool",
+      "persona": "family",
+      "flags": {
+        "videoAsk": true
+      },
+      "question": "When did my child sprint?",
+      "steps": [
+        {
+          "text": "Match events are for coaches. Ask your coach."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": ["video_match_events"]
+      }
+    },
+    {
+      "name": "Guide: a path to the invoices, the write control waits for the person's press",
+      "covers": ["chat:compose_guide"],
+      "persona": "staff",
+      "flags": {
+        "guides": true
+      },
+      "question": "Show me how to send a payment reminder",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "compose_guide",
+              "input": {
+                "title": "Send a payment reminder",
+                "steps": [
+                  {
+                    "kind": "navigate",
+                    "route": "finance.invoices"
+                  },
+                  {
+                    "kind": "spotlight",
+                    "anchor": "invoices.statusFilter",
+                    "text": "Filter by status here"
+                  },
+                  {
+                    "kind": "spotlight",
+                    "anchor": "invoices.sendReminder",
+                    "text": "Reminders are sent from here"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "text": "Follow the guide: you press the reminder control yourself."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolsOffered": ["compose_guide"],
+        "sentIncludes": ["waitsForPress"]
+      }
+    },
+    {
+      "name": "Guide: health or safeguarding words in a step are refused",
+      "persona": "staff",
+      "flags": {
+        "guides": true
+      },
+      "question": "Show me where to write things down",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "compose_guide",
+              "input": {
+                "title": "Where to log an injury",
+                "steps": [
+                  {
+                    "kind": "navigate",
+                    "route": "finance.invoices"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "text": "I can't build that guide, open the page from the menu."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Leave health or safeguarding out of guide steps"]
+      }
+    }
+  ]
+}

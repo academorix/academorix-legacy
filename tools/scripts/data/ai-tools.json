@@ -1,0 +1,5 @@
+{
+  "note": "What the AI layer needs from an action, written by a person (platform foundations F18). One entry per action key whose tool is turned on in docs/api/actions.json: description (for the model), output (the allow-list of response fields, dotted, leaves only), permission (an AI permission id), audiences, optional hints. Empty until the owner's privacy review.",
+  "version": 1,
+  "tools": {}
+}

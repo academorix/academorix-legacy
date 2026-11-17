@@ -13,6 +13,7 @@
     },
     {
       "name": "The person's press with the card's token writes once",
+      "covers": ["chat:book_session"],
       "question": "Book Maya into the next session",
       "steps": [
         { "calls": [{ "name": "children", "input": {} }] },

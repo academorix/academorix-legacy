@@ -24,9 +24,12 @@ const root = resolve(here, "../..");
 /** The registry. New checks are added here, in id order. */
 export const CHECKS = [
   { id: "addon-manifest", module: "./checks/addon-manifest.mjs" },
+  { id: "agents-sync", module: "./checks/agents-sync.mjs" },
+  { id: "ai-tool-table", module: "./checks/ai-tool-table.mjs" },
   { id: "api-catalogue", module: "./checks/api-catalogue.mjs" },
   { id: "api-compat", module: "./checks/api-compat.mjs" },
   { id: "api-registry", command: ["node", "tools/scripts/endpoint-registry.mjs"] },
+  { id: "boundaries", module: "./checks/boundaries.mjs" },
   { id: "casts", module: "./checks/casts.mjs" },
   { id: "events-catalogue", module: "./checks/events-catalogue.mjs" },
   { id: "events-versions", command: ["node", "tools/scripts/event-versions.mjs"] },

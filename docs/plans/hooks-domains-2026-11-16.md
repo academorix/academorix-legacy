@@ -1,0 +1,137 @@
+# Hooks: the domains still hand-written (F15, 2026-11-16)
+
+Status: proposal for the build lane to agree with the app lanes. Nothing here converts a domain. Every app lane
+imports these hooks, so each domain below is agreed with them first, then moved in its own pull request.
+
+## Where we are
+
+- 30 domains are generated (`packages/academorix/api/hooks.config.json`): 189 hooks in
+  `src/generated/hooks/`, and a hand file that re-exports them under the old names.
+- 928 hand-written hooks remain in 61 files under `packages/academorix/api/src/react/` (counted as
+  `export function use...` or `export const use...`). That figure includes the hand hooks left in files whose
+  domain is only partly generated (assistant 32, identity 1, medical 1, ops-console 6, scheduling 4, tenancy 2,
+  verification 2, competition 12, player-card 2, security 1, search 1, trials 1, person-links 1).
+- The generator needs one registry entry per endpoint (`services/endpoints.json`: `resource`, `invalidates`,
+  `idempotent`, `sensitive`). The registry holds 184 endpoints; the action catalogue (`docs/api/actions.json`)
+  lists 1,241 exposed endpoints. So about 1,057 endpoints have no resource yet. Converting a domain means
+  first giving its endpoints a resource and invalidations, then writing the `hooks.config.json` domain.
+- The generator now reads `resource` and `invalidates` from the catalogue where a row has them
+  (`overlayCatalogue` in `tools/scripts/hooks-generator.mjs`). Today the catalogue copies those two fields from
+  the registry, so the overlay changes nothing (`gen:hooks:check` stays green, 0 entries differ). It starts to
+  matter once a resource is declared at the endpoint (ADR 0050) instead of in `endpoints.json`.
+
+## How the numbers below were made
+
+Read-only counts from a script over `docs/api/actions.json`, `services/endpoints.json` and the sources in
+`apps/*`. They are good enough to order the work, not exact:
+
+- "Endpoints" are the `api.<method>` calls found in the hand file, matched to catalogue rows by method name.
+  A name used by two services (for example `availability`) can be counted twice.
+- "Importers" are the app files (`.ts` and `.tsx` under `apps/console`, `mobile`, `operator`, `sites`, `web`)
+  that mention at least one hook name of the file. Only `console`, `mobile` and `operator` import any of these
+  hooks; `sites` and `web` import none.
+- "Needs" lists what blocks a plain move: a target scope in the input (the tenant-and-scope rule refuses it as a
+  hook parameter), a write without an idempotency key (the generator refuses it), or a sensitive endpoint.
+
+## What every domain needs from the app lanes
+
+1. The list of hook names and signatures that must not change (the hand file becomes a re-export; names and
+   argument shapes stay).
+2. Which query-key roots their own hand hooks or screens invalidate by hand (they go in `key` and
+   `legacyInvalidates` until the last domain moves).
+3. A yes to the proof: F2 shows zero wire differences, `gen:hooks:check`, typecheck and tests of console,
+   mobile and operator for the domain.
+
+## Recommended order
+
+The order is: finish what is already half done, then small single-service domains that only the console or
+only mobile imports, then wider ones, then the domains that touch money, safety and identity, then the domains
+that need a rule decision first. Within a wave, one domain per pull request.
+
+### Wave A: finish the partly generated domains (registry already has a resource)
+
+| # | Domain (hand file) | Hand hooks left | Hand hooks that would become generated | Importers | Risk |
+| --- | --- | --- | --- | --- | --- |
+| A1 | Competition and match (`competition.tsx`, `match.tsx`, `highlights.tsx`) | 12 + 9 + 7 | ladders (10 writes), match events, highlights | console 4 files, mobile 8 | Medium. `syncMatchEvents` and `voidMatchEvent` have no idempotency key, so a key must be added in the service first. Match results are shared with families, so a wrong invalidation shows stale scores. |
+| A2 | Identity leftovers, security, search, trials, person-links, player-card, medical, verification (the hand hooks still in files that already re-export) | about 12 | the one or two hooks per file that were left because they compose several calls | console about 10 files, mobile 6 | Low to medium. These were kept hand-written on purpose; each needs a look at why before it moves. Medical and verification carry special-category data: keep `gcTime: 0` and no persistence. |
+| A3 | Tenancy and scheduling leftovers (`tenancy.tsx`, `scheduling.tsx`) | 2 + 4 | `setScopeLevels`, schedule previews | tenancy: console 5, mobile 1; scheduling: none found by name | Medium. `moveSession` and `cancelSession` take a `scope` (this one or the series), which the rule refuses; the two previews have no idempotency key. Leave these hand-written until the rule decision (wave E). |
+| A4 | Assistant (`assistant.tsx`) | 32 | threads, drafts, connector grants, operator spend, triage | console 11 files, mobile 16, operator 4 | Medium. Four endpoints are sensitive (threads, draft feedback), 4 writes lack a key, and AI output must never carry special-category data. Highest fan-out of wave A: do it last in the wave, with the mobile and operator lanes. |
+
+### Wave B: small single-service domains, console only or mobile only
+
+| # | Domain (hand file) | Hand hooks | Endpoints (writes) | Importers | Risk |
+| --- | --- | --- | --- | --- | --- |
+| B1 | Held invites (`held-invites.tsx`) | 1 | 1 (0) | console 1 | Low |
+| B2 | Workflows (`workflows.tsx`) | 3 | 1 (0) | console 1 | Low |
+| B3 | Avatars (`avatars.tsx`) and files (`files.tsx`) | 1 + 4 | 1 + 2 (0) | console 17, mobile 20 | Low risk, high fan-out. Reads only. Upload helpers (`putWithProgress`) stay hand-written. |
+| B4 | Policies (`policies.tsx`) | 6 | 6 (4, all L3) | console 1 | Low to medium. `discardPolicyDraft` needs a key. Policies decide what families agree to, so a stale read is visible. |
+| B5 | Video analysis: skills, trial video, video (`skills.tsx`, `trial-video.tsx`, `video.tsx`) | 9 + 10 + 14 | 10 + 10 + 16 (7 + 7 + 8) | console 5 files, mobile 7 | Medium. Footage of children: mark the endpoints sensitive and keep no persistence. Skills reads poll while an attempt is processing (`pollWhile` exists). |
+| B6 | Stories and wearables (`stories.tsx`, `wearables.tsx`) | 5 + 14 | 5 + 13 (4 + 5) | console 10, mobile 7 | Medium. Five wearables endpoints (connect, disconnect, quote, fetch) lack a key. Health readings may be special-category: decide `sensitive` per endpoint with the privacy lane. |
+| B7 | Website (`website.tsx`) | 8 | 7 (5) | console 7 | Medium. `mintSitePreview` is sensitive; the two preview calls lack a key. |
+| B8 | Reports (`reports.tsx`) | 23 | 23 (6) | console 12, mobile 1 | Low to medium. Mostly reads; `runReport` has no key. Reports contain personal data: keep the permission checks server-side as they are. |
+
+### Wave C: wider domains, both apps import them
+
+| # | Domain (hand file) | Hand hooks | Endpoints (writes) | Importers | Risk |
+| --- | --- | --- | --- | --- | --- |
+| C1 | Development and skills pathways (`development.tsx`) | 40 | 42 (20) | console 9, mobile 6 | Medium. Gradings and awards are live-updating writes, so invalidation lists are long. `exportCertificatesPdf` has no key. |
+| C2 | Documents and signatures (`documents.tsx`) | 15 | 18 (10, mostly L2) | console 4, mobile 8 | Medium. Signed documents are legal records; keep `sensitive` correct on signature reads. |
+| C3 | Facilities and bookings (`facilities.tsx`) | 23 | 24 (16, mostly L2) | console 8, mobile 2 | Medium. Booking previews and `availability` have no key (they are reads in effect: mark them `GET` or exempt). Deposits touch money. |
+| C4 | Notifications (`notifications.tsx`) | 24 | 26 (11) | console 18, mobile 10 | Medium. There is optimistic code (`notifications-optimistic.ts`) that must keep working; test it. |
+| C5 | Marketing (`marketing.tsx`) | 44 | 42 (24, 21 are L3) | console 22, mobile 4 | Medium. Sends to families: a wrong invalidation is only stale, but `scheduleCampaign` and `approveCampaign` must keep their keys. |
+| C6 | Messaging (`messaging.tsx`) | 21 | 21 (15) | console 6, mobile 9 | Medium to high. Messages are special-category by the PII table: no persistence, `gcTime: 0`. `messageInbox` takes a scope. |
+| C7 | Staff (`staff.tsx`) | 16 | 15 (10) | console 19, mobile 4 | Medium. Official staff photos (`setStaffPhoto`, `reviewStaffPhoto`) must keep their review flow; `createStaffInvite` takes a scope. |
+| C8 | Studio (`studio.tsx`) | 36 | 38 (17) | console 13, mobile 12 | Medium. `proposeStudioBoardChanges` is sensitive; `studio-save.test.ts` covers the save path and must stay green. |
+| C9 | Support (`support.tsx`) | 36 | 23 (7) | console 13, mobile 6, operator 18 | Medium. Operator imports it most: the Ops lane must agree. |
+| C10 | Theming and onboarding (`theming.tsx`, `onboarding.tsx`) | 11 + 19 | 9 + 22 (6 + 14, mostly L3) | console 27, mobile 5 | Medium. Onboarding is the sign-up path: a broken hook blocks new academies. `startConnectOAuth` has no key. |
+
+### Wave D: money, safety, identity and the registration path (highest consequence)
+
+| # | Domain (hand file) | Hand hooks | Endpoints (writes) | Importers | Risk |
+| --- | --- | --- | --- | --- | --- |
+| D1 | Finance (`finance.tsx`) | 30 | 26 (16; 6 are L4) | console 5, mobile 2 | High. Pay runs and expenses move money (integer minor units stay as they are). A missing invalidation shows a wrong balance. Do after the family billing engine settles. |
+| D2 | Commerce (`commerce.tsx`) | 119 | 109 (61; 36 are L3) | console 35, mobile 22 | High. The largest file and the billing day-1 surface. Split into at least four pull requests (invoices, plans and prices, orders and shop, payments and ZATCA). `quoteOrder` and `zatcaSandboxCheck` have no key. |
+| D3 | Safety (`safety.tsx`) | 50 | 54 (24; 10 are L3, 1 is L4) | console 11, mobile 28 | High. Safeguarding and pickup data: special-category, never cached, never returned by an AI tool. `adminPickupEvents` takes a scope. Move with the safeguarding owner present. |
+| D4 | Front desk (`front-desk.tsx`) | 29 | 30 (16) | console 12, mobile 11 | High. Check-in, day passes and visitors cross seven services; `stationLookup` and `lookup` have no key. |
+| D5 | Enrollment (`enrollment.tsx`) | 26 | 23 (17, mostly L2) | console 6, mobile 5 | High. Registration decisions and offers; `submitPublicRegistration` is a public endpoint with a scope field. |
+| D6 | Academy admin and signup (`academy-admin.tsx`, `signup.tsx`) | 17 + 20 | 17 + 16 (12 + 10) | console 31, mobile 4, operator 2 | High. API keys and reply-to confirmation are sensitive; sign-up calls (`registerAccount`, `resetPassword`) run before a session exists and are exempt from the session rules by design. Probably stay hand-written. |
+| D7 | Community (`community.tsx`) | 35 | 36 (18) | console 12, mobile 24 | High. Live posts, comments, reports and moderation; the feed takes a scope; `livePreflight` and `viewStory` lack a key. |
+| D8 | Activity (`activity.tsx`) | 14 | 8 (5) | console 10, mobile 1 | Medium. `appPing`, `recordRefs` and `resolveRecordQr` lack a key. |
+
+### Wave E: blocked on a rule decision (do not start)
+
+These carry a target scope (`scopeId`, `scopePath`, `scope`) or an unkeyed write that the generator's rules
+refuse. The owner or the build lane decides the rule first (an exemption list in `hooks.config.json`, or a
+key added at the service). Until then they stay hand-written.
+
+| Domain (hand file) | Hand hooks | Why blocked | Importers |
+| --- | --- | --- | --- |
+| Access (`access.tsx`) | 8 | Target scope on reads and writes; `deleteCustomRole` has no key | console 3 |
+| Audit (`audit.tsx`) | 6 | Target scope; `verifyAuditChain` has no key | console 7 |
+| Settings framework (`settings-fw.tsx`) | 5 | Scope-keyed settings; no `api.` calls found, so it composes other hooks | console 15, mobile 10 |
+| The shared index (`index.tsx`: attendance, seasons, registration windows, guardians, structure, transfers) | 70 | Mixed domains in one file; `upsertRegistrationWindow` and `applyOnboardingStructure` take a scope; 31 live writes | console 58 files, mobile 42 |
+
+### Not candidates
+
+`api-context.tsx`, `endpoint-hooks.ts` (the runtime helpers the generated hooks call), `page-write.ts`,
+`optimistic.ts`, `keyed-batch.ts`, `batched-refresh.ts`, `gone.ts`, `dismissals.ts`, `tours.ts`, `tours-device.tsx`,
+`live.tsx`, `collaboration.tsx`, `history-import.tsx`, `config.tsx`: they hold local state, runtime
+helpers or compositions (no single registry endpoint per hook). `config.tsx` (8 hooks over 2 calls, used by
+console 31 and mobile 29 files) and `collaboration.tsx` (7 hooks, no direct `api.` call) are worth a second look
+with the app lanes, but they are compositions that belong in `react/custom/`, not generated.
+
+## How a domain move goes
+
+1. Agree the hook names and the importers' list with the app lanes (this document is the start).
+2. Add the endpoints to the registry with `resource`, `invalidates`, `idempotent`, `sensitive`, and add the
+   domain to `hooks.config.json` with `name`, `key` and `legacyInvalidates` as needed.
+3. `pnpm gen:hooks`, then replace the hand file with a re-export under the old names. Compositions go in
+   `react/custom/`.
+4. Proof (run at the end by the check lane): F2 zero wire differences, `pnpm gen:hooks:check`, typecheck and
+   tests of console, mobile and operator.
+
+## Recommendation in one line
+
+Start with A1 and A2 (small, registry already knows them), then B1 to B4 together with the console lane, then B5
+to B8 with mobile, and bring wave C and D one domain at a time with the app lanes present. Wave E waits for the
+scope-parameter rule.

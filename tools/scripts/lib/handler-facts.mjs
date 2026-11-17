@@ -168,6 +168,14 @@ export function createFactsReader(ts, { read } = {}) {
     const entry = load(file);
     if (!entry || !node) return;
     const walk = (n) => {
+      // Money services stage audit through the operation's transaction: `tx.audit({ action })`.
+      if (
+        ts.isCallExpression(n) &&
+        ts.isPropertyAccessExpression(n.expression) &&
+        n.expression.name.text === "audit"
+      ) {
+        auditActions(file, n, out, bindings);
+      }
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
         const name = n.expression.text;
         if (name === "requirePermission") {

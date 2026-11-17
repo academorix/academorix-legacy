@@ -9,6 +9,7 @@ import { bookingTools } from "./billing";
 import { coachTools } from "./coach";
 import { familyTools } from "./family";
 import { financeTools } from "./finance";
+import { generatedToolsFor, type GeneratedToolsInput } from "./generated";
 import { NO_PERSONAS, type PersonaKey } from "./names";
 import { ownerTools } from "./owner";
 import { readTools } from "./read";
@@ -26,7 +27,10 @@ import { videoAskTools } from "./video-ask";
  * person's AI permissions (`ai.permissions`, plan §14): `allowed` null (flag off) keeps the list
  * exactly as it was. Video match numbers (`video_match_stats`) only with `ai.video.summaries`
  * on (phase 5a). "Ask about this match" (`video_match_events`) only with
- * `ai.video.ask` on for a US-region academy (AI scope wave 2).
+ * `ai.video.ask` on for a US-region academy (AI scope wave 2). Tools made from the action
+ * catalogue (`generated`, flag `ai.tools.generated`, platform foundations F18) are added last and
+ * only when `generated.on`; the flag is off everywhere and the table is empty, so the list is
+ * exactly as it was (agent/tools/generated.test.ts).
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -51,6 +55,8 @@ export function toolsFor(
     videoAsk?: boolean;
     allowed?: ReadonlySet<AiPermissionId> | null;
     personas?: Readonly<Record<PersonaKey, boolean>>;
+    /** The generated tools (F18): omitted or `on: false` adds nothing. */
+    generated?: Omit<GeneratedToolsInput, "allowed">;
   } = {},
 ): AgentTool[] {
   const personas = opts.personas ?? NO_PERSONAS;
@@ -58,7 +64,7 @@ export function toolsFor(
   const added = (Object.keys(PERSONA_TOOLS) as PersonaKey[]).flatMap((k) =>
     personas[k] ? PERSONA_TOOLS[k](a, { studio }) : [],
   );
-  return permittedTools(
+  const today = permittedTools(
     selectTools(
       [
         ...readTools(a),
@@ -73,4 +79,9 @@ export function toolsFor(
     ),
     opts.allowed ?? null,
   );
+  if (!opts.generated?.on) return today;
+  return [
+    ...today,
+    ...generatedToolsFor(a, profile, { ...opts.generated, allowed: opts.allowed ?? null }),
+  ];
 }

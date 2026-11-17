@@ -535,6 +535,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "ai.tools.generated": {
+    owner: "owner",
+    expires: "2026-12-31",
+    reason:
+      "waits for the owner's privacy review; the table is empty and the flag is off everywhere",
+    removal: "docs/plans/platform-foundations-2026-11-16.md row F18, owner item O1",
+  },
   "studio.layout.v2": {
     owner: "design-lane",
     expires: "2027-03-31",

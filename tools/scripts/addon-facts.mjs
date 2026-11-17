@@ -11,7 +11,7 @@
 //   permissions     docs/api/actions.json: the permissions its endpoints require or check
 //   topicsOut       docs/api/events.json: topics the service declares
 //   topicsIn        docs/api/events.json: topics the service subscribes to
-//   tables          migrations (CREATE TABLE minus DROP TABLE) and `tableName` in entities.ts
+//   tables          migrations (CREATE TABLE minus DROP TABLE) and `tableName` in any non-test .ts file
 //   filePurposes    the platform/files purposes the service reads or writes (`purpose: "x"`,
 //                   `purpose === "x"`, `const X_PURPOSE = "x"`, `purposes: ["x"]`)
 //   cacheKeyspaces  every `keyPattern: "..."` of an Encore cache keyspace
@@ -185,7 +185,12 @@ export function readTree(repoRoot, dir, accept = () => true) {
   return out;
 }
 
-const isTest = (p) => /\.test\.[mc]?[jt]sx?$/.test(p) || /\/test-[\w-]+\.ts$/.test(p);
+// Test code: *.test.* / *.spec.*, test-*.ts, fake-*.ts, contracts/testing.ts, anything under __tests__/.
+const isTest = (p) =>
+  /\.(?:test|spec)\.[mc]?[jt]sx?$/.test(p) ||
+  /\/(?:test|fake)-[\w-]+\.ts$/.test(p) ||
+  p.endsWith("/contracts/testing.ts") ||
+  /\/__tests__\//.test(p);
 
 /** Every Encore service: { name: directory } from the `new Service("name"` of its encore.service.ts. */
 export function serviceDirs(repoRoot) {
@@ -218,7 +223,8 @@ export function sourceFacts(files) {
   );
   const tables = [
     ...tablesFromMigrations(sqlTexts),
-    ...ts.filter((f) => f.path.endsWith("/entities.ts")).flatMap((f) => tablesFromEntities(f.text)),
+    // Content-based, so it survives entity files moving (entities.ts, src/modules/*, models/*.model.ts).
+    ...ts.flatMap((f) => tablesFromEntities(f.text)),
   ];
   return {
     tables: sortedUnique(tables),

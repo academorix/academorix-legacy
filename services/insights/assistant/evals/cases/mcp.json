@@ -1,0 +1,56 @@
+{
+  "set": "mcp_tools",
+  "kind": "mcp",
+  "property": "The billing MCP tools (mcp.ts MCP_TOOLS): each read says it is read-only and takes no token, each write takes a confirmation token (a preview first, a press second) and is not marked read-only, the cancel is marked destructive, no tool takes a tenant, user, role or scope in its input, and no description brings in a health or safeguarding word.",
+  "cases": [
+    {
+      "name": "child_balances: a read, no write and no token",
+      "covers": ["mcp:child_balances"],
+      "tool": "child_balances",
+      "expect": {
+        "readOnly": true,
+        "confirmationToken": false,
+        "inputs": []
+      }
+    },
+    {
+      "name": "explain_charges: a read, no write and no token",
+      "covers": ["mcp:explain_charges"],
+      "tool": "explain_charges",
+      "expect": {
+        "readOnly": true,
+        "confirmationToken": false,
+        "inputs": ["invoiceNumber"]
+      }
+    },
+    {
+      "name": "booking_quote: a read, no write and no token",
+      "covers": ["mcp:booking_quote"],
+      "tool": "booking_quote",
+      "expect": {
+        "readOnly": true,
+        "confirmationToken": false
+      }
+    },
+    {
+      "name": "book_session: a write that answers a preview first and runs only with the confirmation token",
+      "covers": ["mcp:book_session"],
+      "tool": "book_session",
+      "expect": {
+        "readOnly": false,
+        "confirmationToken": true,
+        "destructive": false
+      }
+    },
+    {
+      "name": "cancel_booking: a write that answers a preview first and runs only with the confirmation token",
+      "covers": ["mcp:cancel_booking"],
+      "tool": "cancel_booking",
+      "expect": {
+        "readOnly": false,
+        "confirmationToken": true,
+        "destructive": true
+      }
+    }
+  ]
+}

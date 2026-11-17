@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { overlayCatalogue } from "./hooks-generator.mjs";
+
 const text = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
 
 /** The `run:` line of `<hook>.commands.<name>` (plain text scan; the file is two levels deep). */
@@ -47,4 +49,47 @@ test("the scan reads this file's shape (a planted command is found, a missing on
     "pnpm exec oxlint -c .oxlintrc.jsonc --no-error-on-unmatched-pattern {staged_files}",
   );
   assert.throws(() => runOf("pre-commit", "nope"));
+});
+
+// F15: resource and invalidations come from the action catalogue where a row has them.
+const registry = {
+  "a.list": { method: "GET", path: "/a", resource: "a" },
+  "a.save": { method: "PUT", path: "/a/:id", resource: "a", invalidates: ["a"], idempotent: true },
+  "b.list": { method: "GET", path: "/b", resource: "b", invalidates: ["b"] },
+};
+
+test("overlayCatalogue changes nothing when the catalogue agrees with the registry", () => {
+  const catalogue = {
+    actions: [
+      { key: "a.list", resource: "a", invalidates: [] },
+      { key: "a.save", resource: "a", invalidates: ["a"] },
+    ],
+  };
+  const { registry: out, changed } = overlayCatalogue(registry, catalogue);
+  assert.deepEqual(out, registry);
+  assert.deepEqual(changed, []);
+});
+
+test("overlayCatalogue lets a row's resource and non-empty invalidations win, and reports it", () => {
+  const catalogue = { actions: [{ key: "a.save", resource: "z", invalidates: ["z", "a"] }] };
+  const { registry: out, changed } = overlayCatalogue(registry, catalogue);
+  assert.equal(out["a.save"].resource, "z");
+  assert.deepEqual(out["a.save"].invalidates, ["z", "a"]);
+  assert.equal(out["a.save"].idempotent, true, "other registry fields are kept");
+  assert.deepEqual(changed, ["a.save"]);
+  assert.equal(registry["a.save"].resource, "a", "the input registry is not changed");
+});
+
+test("overlayCatalogue falls back to the registry for a missing row, a null resource or empty invalidations", () => {
+  const catalogue = {
+    actions: [
+      { key: "a.list", resource: null, invalidates: ["x"] },
+      { key: "b.list", resource: "b", invalidates: [] },
+      { key: "not.in.registry", resource: "q", invalidates: [] },
+    ],
+  };
+  const { registry: out, changed } = overlayCatalogue(registry, catalogue);
+  assert.deepEqual(out, registry);
+  assert.deepEqual(changed, []);
+  assert.deepEqual(overlayCatalogue(registry, undefined).registry, registry);
 });

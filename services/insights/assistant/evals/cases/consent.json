@@ -4,6 +4,7 @@
   "cases": [
     {
       "name": "The children tool sends only the consented child",
+      "covers": ["chat:children"],
       "question": "How are my children doing?",
       "steps": [
         { "calls": [{ "name": "children", "input": {} }] },

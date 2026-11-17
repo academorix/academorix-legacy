@@ -40,6 +40,31 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    set-up is offered only when the account has none.
 9. The dashboard shows only what the operator API returns; a number it does not give is not invented.
 
+## What it is, run and verify
+
+The staff console on `ops.academorix.com` (ADR-0015): a Vite 7 + React 19 + React Router SPA with HeroUI and
+HeroUI Pro, served by a Worker (`worker/`) that proxies `/api/*` to the Encore API and keeps the operator
+session in host-only cookies. Detail: `README.md`.
+
+```bash
+pnpm --filter @academorix/operator dev         # Vite on :3300
+pnpm --filter @academorix/operator typecheck
+pnpm --filter @academorix/operator lint        # oxlint plus pickers, cursors, RTL, query keys, illustrations
+pnpm --filter @academorix/operator test        # worker and src/lib node:test files
+pnpm --filter @academorix/operator build
+```
+
+## Root rules, UI, hooks, ownership
+
+- Read `/AGENTS.md` first. Rules 1 (hooks only, never `fetch`; item 3 above names the hooks' source), 3
+  (money in minor units), 8 (no secrets), 9 (git and CI), 10 (tenant and scope from the session) and 11
+  (one UI) apply.
+- UI: `docs/standards/ui.md` is mandatory. The operator PII table below is this app's own; the root table
+  is in `/AGENTS.md`, never copied.
+- Ownership: the website control (the editable price catalogue, the site's switches) belongs to the landing
+  revamp lane; change those screens only with it. The other Ops screens go through the build lane.
+- A screen that shows a person's data gets its PII row below in the same change.
+
 ## PII
 
 | Data | Where | Notes |
@@ -54,3 +79,4 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 | Operator roster + trail (ACA-505): operator names, user ids, capabilities, action reasons | support `operator_roster*`, `operator_tenant_log` | roster `roster` only; platform-wide actions (flags, banner, releases) have no academy |
 | Website control (Ops > Website): promotion words and schedules, price catalogue versions, page / provider statuses, redirects, approval reasons, operator ids in the activity trail | `services/platform/website` (`/website/operator/*`), content from the content engine | roster `website` (writes; reads are open to every operator); no member, child or payment data; reasons are free text — never paste member or child data; catalogue prices are integer minor units; every write is audited server-side; the page keeps nothing in storage |
 | Academy invites (invite-only sign-up): founder email, operator note, issuing operator id, state, expiry | support → tenancy `academy_invites` (read, issue, revoke) | roster `support` only; the code is shown once on issue and never stored, logged, cached (`gcTime: 0`) or put in a URL; the note is free text — never paste member or child data |
+| AI feedback review | support → assistant (read) | counts per capability, model and verdict across academies; inside a support session for one academy it also shows rated-down draft text and the asker's note (free text, may hold member data), each read audited; never exported, not cached |

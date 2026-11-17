@@ -7,6 +7,8 @@ import { finding } from "../lib/findings.mjs";
 export async function run({ root }) {
   const doc = buildFromDisk(root);
   const target = join(root, CATALOGUE_PATH);
+  // Report-only: an unread handler count comes back as an error finding (rule handler-unread)
+  // with blocking: false, from catalogueFindings. The build lane decides when it blocks.
   const out = catalogueFindings(doc);
   if (!existsSync(target) || readFileSync(target, "utf8") !== render(doc))
     out.push(

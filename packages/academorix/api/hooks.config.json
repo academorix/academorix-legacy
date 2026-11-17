@@ -14,9 +14,11 @@
     "changes what the caller may see at all: every read is refreshed).",
     "Transition only, removed as domains move (row 14.4): \"key\" with another root keeps a read under",
     "the [root, name] that hand-written hooks still invalidate; \"legacyInvalidates\" are",
-    "hand-written roots a write still refreshes (\"audit\": every write records an audit event)."
+    "hand-written roots a write still refreshes (\"audit\": every write records an audit event).",
+    "\"catalogue\" (optional): docs/api/actions.json; where a row has a resource and invalidations they win over the registry's."
   ],
   "registry": "../../../services/endpoints.json",
+  "catalogue": "../../../docs/api/actions.json",
   "encoreClient": "src/generated/encore-client.ts",
   "outDir": "src/generated",
   "client": { "type": "AcademorixClient", "module": "src/client.ts" },

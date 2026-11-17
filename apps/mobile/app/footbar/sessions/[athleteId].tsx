@@ -2,22 +2,28 @@ import type { WearableSessionRow } from "@academorix/api";
 import { useWearableSessions } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight, Link2 } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
 import { ACTIVITY, weekHeading, weekKey } from "@/components/wearables/labels";
 import { formatDistance, formatSpeed } from "@/components/wearables/units";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
-/** One athlete's imported Footbar sessions, newest first, grouped by week. */
+/**
+ * One athlete's imported Footbar sessions, newest first, grouped by week. A tone pool opens the
+ * screen; each session is a stripe card whose numbers are plain (they never animate).
+ */
 export default function FootbarSessions() {
   const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
@@ -41,6 +47,7 @@ export default function FootbarSessions() {
                   : t("mobile.footbar.sessions.title"),
               }}
             />
+            <ToneGlow testID="footbar.sessions.glow" />
             {sorted.length === 0 ? (
               <Empty
                 illustration="empty-week"
@@ -48,14 +55,16 @@ export default function FootbarSessions() {
                 description={t("mobile.footbar.sessions.emptyDescription")}
               />
             ) : (
-              [...weeks.values()].map((list) => (
-                <Section key={weekKey(list[0]!.startsAt)} title={weekHeading(t, list[0]!.startsAt)}>
-                  <View className="overflow-hidden rounded-md border border-border bg-surface">
-                    {list.map((r, i) => (
-                      <SessionRow key={r.id} r={r} first={i === 0} />
-                    ))}
-                  </View>
-                </Section>
+              [...weeks.values()].map((list, wi) => (
+                <Rise key={weekKey(list[0]!.startsAt)} index={wi}>
+                  <Section title={weekHeading(t, list[0]!.startsAt)}>
+                    <View className="gap-2.5">
+                      {list.map((r) => (
+                        <SessionRow key={r.id} r={r} />
+                      ))}
+                    </View>
+                  </Section>
+                </Rise>
               ))
             )}
           </Screen>
@@ -65,11 +74,12 @@ export default function FootbarSessions() {
   );
 }
 
-function SessionRow({ r, first }: { r: WearableSessionRow; first: boolean }) {
+function SessionRow({ r }: { r: WearableSessionRow }) {
   const { t } = useI18n();
   const matched = r.match.kind === "event";
   return (
-    <PressableFeedback
+    <PressableScale
+      testID={`footbar.session.${r.id}`}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.footbar.sessions.rowLabel", {
         title: r.title,
@@ -82,35 +92,30 @@ function SessionRow({ r, first }: { r: WearableSessionRow; first: boolean }) {
         topSpeed: formatSpeed(r.maxSprintSpeedMps),
       })}
       onPress={() => router.push({ pathname: "/footbar/session/[id]", params: { id: r.id } })}
-      className={`gap-2 px-4 py-3 ${first ? "" : "border-t border-border"}`}
     >
-      <View className="flex-row items-center gap-2">
-        <View className="flex-1 gap-0.5">
-          <Text numberOfLines={1} className="font-body-semibold text-base text-foreground">
-            {r.title}
-          </Text>
-          <Text className="font-body text-xs text-muted">
-            {dayLabel(r.startsAt)} · {time(r.startsAt)} · {t(ACTIVITY[r.activity])}
-          </Text>
+      <StripeRow
+        testID={`footbar.session.${r.id}.card`}
+        title={r.title}
+        subtitle={`${dayLabel(r.startsAt)} · ${time(r.startsAt)} · ${t(ACTIVITY[r.activity])}`}
+        trailing={<Icon as={ChevronRight} mirror size={16} color="muted" />}
+      >
+        <View className="flex-row flex-wrap items-center gap-2">
+          {matched ? (
+            <Pill label={r.matchLabel} tone="success" icon={Link2} />
+          ) : (
+            <Pill label={t("mobile.footbar.ownTraining")} />
+          )}
         </View>
-        <Icon as={ChevronRight} mirror size={16} color="muted" />
-      </View>
-      <View className="flex-row flex-wrap items-center gap-2">
-        {matched ? (
-          <Pill label={r.matchLabel} tone="success" icon={Link2} />
-        ) : (
-          <Pill label={t("mobile.footbar.ownTraining")} />
-        )}
-      </View>
-      <View className="flex-row gap-5">
-        <Stat label={t("mobile.footbar.stat.distance")} value={formatDistance(r.distanceM)} />
-        <Stat label={t("mobile.footbar.stat.sprints")} value={String(r.sprintCount)} />
-        <Stat
-          label={t("mobile.footbar.timeline.topSpeed")}
-          value={formatSpeed(r.maxSprintSpeedMps)}
-        />
-      </View>
-    </PressableFeedback>
+        <View className="flex-row gap-5">
+          <Stat label={t("mobile.footbar.stat.distance")} value={formatDistance(r.distanceM)} />
+          <Stat label={t("mobile.footbar.stat.sprints")} value={String(r.sprintCount)} />
+          <Stat
+            label={t("mobile.footbar.timeline.topSpeed")}
+            value={formatSpeed(r.maxSprintSpeedMps)}
+          />
+        </View>
+      </StripeRow>
+    </PressableScale>
   );
 }
 

@@ -2,15 +2,19 @@ import type { EptsTimelineView, WearableSessionDetail } from "@academorix/api";
 import { useWearableSession } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight, Hourglass, Link2 } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { CountUp } from "@/components/ui/count-up";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum, Title } from "@/components/ui/typography";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { DataNum } from "@/components/ui/typography";
 import { SpeedMeter } from "@/components/viz/speed-meter";
 import { ACTIVITY } from "@/components/wearables/labels";
 import { SplitsChart } from "@/components/wearables/splits-chart";
@@ -34,7 +38,8 @@ const PHASE: Record<string, AcademorixMessageKey> = {
 /**
  * One imported Footbar session: header, stat grid, 5-minute splits and — when a coach has
  * already fetched it from the console — the match timeline. Mobile never triggers the paid
- * EPTS fetch.
+ * EPTS fetch. A poster opens it (activity, title); counts (sprints, shots, passes) count up once,
+ * every other figure is plain; sections arrive in order.
  */
 export default function FootbarSession() {
   const { t } = useI18n();
@@ -45,20 +50,37 @@ export default function FootbarSession() {
       {(d) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: "" }} />
-          <Header d={d} />
-          <Stats d={d} />
-          <Section title={t("mobile.footbar.session.splitsTitle")}>
-            <Card>
-              {d.metrics.splits.length ? (
-                <SplitsChart splits={d.metrics.splits} />
-              ) : (
-                <Text className="font-body text-sm text-muted">
-                  {t("mobile.footbar.session.noSplits")}
-                </Text>
-              )}
-            </Card>
-          </Section>
-          {d.epts ? <Timeline epts={d.epts} /> : null}
+          <ToneGlow testID="footbar.session.glow" />
+          <HeroPoster
+            index={0}
+            testID="footbar.session.poster"
+            eyebrow={t(ACTIVITY[d.activity])}
+            title={d.title}
+          />
+          <Rise index={1}>
+            <Header d={d} />
+          </Rise>
+          <Rise index={2}>
+            <Stats d={d} />
+          </Rise>
+          <Rise index={3}>
+            <Section title={t("mobile.footbar.session.splitsTitle")}>
+              <Card>
+                {d.metrics.splits.length ? (
+                  <SplitsChart splits={d.metrics.splits} />
+                ) : (
+                  <Text className="font-body text-sm text-muted">
+                    {t("mobile.footbar.session.noSplits")}
+                  </Text>
+                )}
+              </Card>
+            </Section>
+          </Rise>
+          {d.epts ? (
+            <Rise index={4}>
+              <Timeline epts={d.epts} />
+            </Rise>
+          ) : null}
         </Screen>
       )}
     </QueryState>
@@ -70,12 +92,9 @@ function Header({ d }: { d: WearableSessionDetail }) {
   const ev = d.matchedEvent;
   return (
     <Card className="gap-3">
-      <View className="gap-1">
-        <Title className="text-2xl leading-7">{d.title}</Title>
-        <Text className="font-body text-sm text-muted">
-          {d.athleteName} · {longDate(d.startsAt)} · {timeRange(d.startsAt, d.endsAt)}
-        </Text>
-      </View>
+      <Text className="font-body text-sm text-muted">
+        {d.athleteName} · {longDate(d.startsAt)} · {timeRange(d.startsAt, d.endsAt)}
+      </Text>
       <View className="flex-row flex-wrap gap-2">
         <Pill label={t(ACTIVITY[d.activity])} />
         {d.position ? <Pill label={d.position} /> : null}
@@ -86,20 +105,21 @@ function Header({ d }: { d: WearableSessionDetail }) {
         )}
       </View>
       {ev ? (
-        <PressableFeedback
+        <PressableScale
+          testID="footbar.session.event"
           accessibilityRole="button"
           accessibilityLabel={t("mobile.footbar.session.openEvent", {
             title: ev.title,
             team: ev.teamName,
           })}
           onPress={() => router.push({ pathname: "/events/[id]", params: { id: ev.id } })}
-          className="flex-row items-center justify-between rounded-md bg-surface-secondary px-3 py-2.5"
+          className="min-h-11 flex-row items-center justify-between rounded-md bg-surface-secondary px-3 py-2.5"
         >
           <Text numberOfLines={1} className="flex-1 font-body text-sm text-foreground">
             {ev.teamName} · {ev.title}
           </Text>
           <Icon as={ChevronRight} mirror size={16} color="muted" />
-        </PressableFeedback>
+        </PressableScale>
       ) : null}
     </Card>
   );
@@ -108,19 +128,19 @@ function Header({ d }: { d: WearableSessionDetail }) {
 function Stats({ d }: { d: WearableSessionDetail }) {
   const { t } = useI18n();
   const m = d.metrics;
-  const items: { label: string; value: string }[] = [
+  const items: { label: string; value: string; count?: number }[] = [
     { label: t("mobile.footbar.stat.distance"), value: formatDistance(m.distanceM) },
     {
       label: t("mobile.footbar.stat.duration"),
       value: formatDuration(m.playingTimeS ?? m.durationS),
     },
     { label: t("mobile.footbar.stat.hsrPlus"), value: formatDistance(m.hsrPlusM) },
-    { label: t("mobile.footbar.stat.sprints"), value: String(m.sprintCount) },
+    { label: t("mobile.footbar.stat.sprints"), value: String(m.sprintCount), count: m.sprintCount },
     { label: t("mobile.footbar.stat.topSprint"), value: formatSpeed(m.maxSprintSpeedMps) },
     { label: t("mobile.footbar.stat.avgSprint"), value: formatSpeed(m.avgSprintSpeedMps) },
-    { label: t("mobile.footbar.stat.shots"), value: String(m.shotCount) },
+    { label: t("mobile.footbar.stat.shots"), value: String(m.shotCount), count: m.shotCount },
     { label: t("mobile.footbar.stat.hardestShot"), value: formatSpeed(m.maxShotSpeedMps) },
-    { label: t("mobile.footbar.stat.passes"), value: String(m.passCount) },
+    { label: t("mobile.footbar.stat.passes"), value: String(m.passCount), count: m.passCount },
     { label: t("mobile.footbar.stat.activity"), value: formatPercent(m.activityPct) },
   ];
   if (d.activity === "match" && m.rating !== null)
@@ -142,7 +162,11 @@ function Stats({ d }: { d: WearableSessionDetail }) {
             className="w-1/2 gap-0.5 border-b border-border px-4 py-3"
           >
             <Text className="font-body text-xs text-muted">{s.label}</Text>
-            <DataNum className="text-lg">{s.value}</DataNum>
+            {s.count !== undefined ? (
+              <CountUp value={s.count} className="text-xl leading-6" />
+            ) : (
+              <DataNum className="text-lg">{s.value}</DataNum>
+            )}
           </View>
         ))}
       </View>

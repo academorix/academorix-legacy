@@ -3,18 +3,22 @@ import { useDisconnectFootbar, useFootbarStatus } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, PressableFeedback, Skeleton, Spinner } from "heroui-native";
+import { Button, Skeleton, Spinner } from "heroui-native";
 import { ChevronRight, RefreshCw, TriangleAlert, Watch } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { Card } from "@/components/ui/section";
-import { DataNum, Heading } from "@/components/ui/typography";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { DataNum } from "@/components/ui/typography";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
+import { programmeOf } from "@/lib/programme";
 
 /** Brand name — not translated. */
 const FOOTBAR = "Footbar";
@@ -24,6 +28,10 @@ export function FootbarCard(props: {
   athleteId: Id<"athlete">;
   primary?: boolean;
   hideUnlessLinked?: boolean;
+  /** A sport key: the card's programme stripe. None = the accent. */
+  programme?: string | null;
+  /** Position in the screen's arrival order; given, the card rises in once it has something to show. */
+  index?: number;
 }) {
   return useRouteOn("/footbar") ? <FootbarCardBody {...props} /> : null;
 }
@@ -36,16 +44,23 @@ export function FootbarCard(props: {
  *
  * `primary` = the connect action is this view's one volt action (off where the screen already
  * has one). `hideUnlessLinked` = render nothing until a link exists (coach profile view).
+ * The card is a stripe row (programme stripe, watch icon, state pill); its numbers are plain.
  */
 function FootbarCardBody({
   athleteId,
   primary = true,
   hideUnlessLinked = false,
+  programme,
+  index,
 }: {
   athleteId: Id<"athlete">;
   primary?: boolean;
   hideUnlessLinked?: boolean;
+  programme?: string | null;
+  index?: number;
 }) {
+  const tone = programme ? programmeOf(programme) : undefined;
+  const rise = (el: ReactNode) => (index === undefined ? el : <Rise index={index}>{el}</Rise>);
   const q = useFootbarStatus(athleteId);
   const disconnect = useDisconnectFootbar();
   const { toast } = useToast();
@@ -109,14 +124,15 @@ function FootbarCardBody({
 
   // Never linked (or revoked) and the viewer can't start it: one compact, muted row.
   if (!linked && !v.canConnect) {
-    return (
+    return rise(
       <View
         accessible
         accessibilityLabel={t("mobile.wearables.footbar.unavailableA11y", {
           name: first,
           reason: v.blockedReason ?? "",
         })}
-        className="flex-row items-center gap-3 rounded-md border border-border px-4 py-3"
+        testID="footbar.unavailable"
+        className="flex-row items-center gap-3 rounded-lg border border-border px-4 py-3"
       >
         <Icon as={Watch} size={18} color="muted" />
         <Text className="flex-1 font-body text-sm text-muted">
@@ -127,15 +143,19 @@ function FootbarCardBody({
               })
             : t("mobile.wearables.footbar.unavailable", { name: first })}
         </Text>
-      </View>
+      </View>,
     );
   }
 
   // Not connected / revoked, and the viewer may connect.
   if (!linked) {
-    return (
-      <Card className="gap-3">
-        <Header />
+    return rise(
+      <StripeRow
+        testID="footbar.card"
+        programme={tone}
+        title={FOOTBAR}
+        leading={<Icon as={Watch} size={20} color="muted" />}
+      >
         <Text className="font-body text-sm text-muted">
           {t("mobile.wearables.footbar.intro", {
             name: first,
@@ -144,6 +164,7 @@ function FootbarCardBody({
           })}
         </Text>
         <Button
+          testID="footbar.import"
           variant={primary ? "primary" : "secondary"}
           onPress={openConsent}
           accessibilityLabel={t("mobile.wearables.footbar.importA11y", { name: first })}
@@ -152,23 +173,26 @@ function FootbarCardBody({
             {t("mobile.wearables.footbar.import")}
           </Button.Label>
         </Button>
-      </Card>
+      </StripeRow>,
     );
   }
 
   const c = v.connection;
   const needsReconnect = v.status === "needs_reconnect";
-  return (
-    <Card className="gap-3">
-      <View className="flex-row items-center justify-between gap-3">
-        <Header />
-        {needsReconnect ? (
+  return rise(
+    <StripeRow
+      testID="footbar.card"
+      programme={tone}
+      title={FOOTBAR}
+      leading={<Icon as={Watch} size={20} color="muted" />}
+      trailing={
+        needsReconnect ? (
           <Pill label={t("mobile.wearables.reconnectNeeded")} tone="warning" icon={TriangleAlert} />
         ) : (
           <Pill label={t("mobile.wearables.footbar.connected")} tone="success" />
-        )}
-      </View>
-
+        )
+      }
+    >
       {needsReconnect ? (
         <Text className="font-body text-sm text-foreground">
           {c?.statusReason ?? t("mobile.wearables.footbar.stoppedSharing")}
@@ -193,26 +217,28 @@ function FootbarCardBody({
       </View>
 
       {v.sessionCount > 0 ? (
-        <PressableFeedback
+        <PressableScale
+          testID="footbar.sessions"
           accessibilityRole="button"
           accessibilityLabel={t("mobile.wearables.footbar.viewSessionsA11y", {
             name: first,
             count: v.sessionCount,
           })}
           onPress={openSessions}
-          className="flex-row items-center justify-between rounded-md bg-surface-secondary px-3 py-2.5"
+          className="min-h-11 flex-row items-center justify-between rounded-md bg-surface-secondary px-3 py-2.5"
         >
           <Text className="font-body-semibold text-sm text-link">
             {t("mobile.wearables.footbar.viewSessions")}
           </Text>
           <Icon as={ChevronRight} mirror size={16} color="muted" />
-        </PressableFeedback>
+        </PressableScale>
       ) : null}
 
       {v.canConnect ? (
         <View className="gap-2">
           {needsReconnect ? (
             <Button
+              testID="footbar.reconnect"
               variant={primary ? "primary" : "secondary"}
               onPress={openConsent}
               accessibilityLabel={t("mobile.wearables.footbar.reconnectA11y", { name: first })}
@@ -224,6 +250,7 @@ function FootbarCardBody({
             </Button>
           ) : null}
           <Button
+            testID="footbar.disconnect"
             variant="ghost"
             size="sm"
             onPress={askDisconnect}
@@ -239,15 +266,6 @@ function FootbarCardBody({
       ) : v.blockedReason ? (
         <Text className="font-body text-xs text-muted">{v.blockedReason}</Text>
       ) : null}
-    </Card>
-  );
-}
-
-function Header() {
-  return (
-    <View className="flex-row items-center gap-2">
-      <Icon as={Watch} size={18} color="muted" />
-      <Heading className="text-base">{FOOTBAR}</Heading>
-    </View>
+    </StripeRow>,
   );
 }

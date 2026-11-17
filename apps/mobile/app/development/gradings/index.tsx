@@ -2,23 +2,27 @@ import type { GradingSessionRow } from "@academorix/api";
 import { useGradings } from "@academorix/api/react";
 import type { GradingSessionStatus } from "@academorix/domain";
 import { router, Stack } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { programmeOf } from "@/lib/programme";
 
 /**
  * Gradings (row 2.34) for the teams the coach can read: planned first, then the latest held.
  * A grading is planned in the console; here the coach enters ready students and records each
- * result at the mat. Who may record is the server's answer (`canManage`).
+ * result at the mat. Who may record is the server's answer (`canManage`). A tone pool opens the
+ * screen (the first grading's programme); each grading is a stripe row in its programme.
  */
 const GRADING_STATUS: Record<GradingSessionStatus, { key: AcademorixMessageKey; tone: Tone }> = {
   planned: { key: "mobile.gradings.status.planned", tone: "accent" },
@@ -37,6 +41,7 @@ export default function GradingsScreen() {
         return (
           <Screen onRefresh={() => q.refetch()}>
             <Stack.Screen options={{ title: t("mobile.gradings.title") }} />
+            <ToneGlow testID="gradings.glow" programme={rows[0]?.sportKey} />
             {rows.length === 0 ? (
               <Empty
                 pictogram="class"
@@ -45,14 +50,18 @@ export default function GradingsScreen() {
               />
             ) : null}
             {planned.length ? (
-              <Section title={t("mobile.gradings.planned")} pictogram="schedule">
-                <List rows={planned} />
-              </Section>
+              <Rise index={0}>
+                <Section title={t("mobile.gradings.planned")} pictogram="schedule">
+                  <List rows={planned} />
+                </Section>
+              </Rise>
             ) : null}
             {past.length ? (
-              <Section title={t("mobile.gradings.past")} pictogram="report">
-                <List rows={past} />
-              </Section>
+              <Rise index={1}>
+                <Section title={t("mobile.gradings.past")} pictogram="report">
+                  <List rows={past} />
+                </Section>
+              </Rise>
             ) : null}
           </Screen>
         );
@@ -64,11 +73,18 @@ export default function GradingsScreen() {
 function List({ rows }: { rows: readonly GradingSessionRow[] }) {
   const { t } = useI18n();
   return (
-    <View className="overflow-hidden rounded-md border border-border bg-surface">
-      {rows.map((s, i) => (
-        <PressableFeedback
+    <View className="gap-2.5">
+      {rows.map((s) => (
+        <StripeRow
           key={s.id}
-          accessibilityRole="button"
+          testID={`gradings.row.${s.id}`}
+          programme={programmeOf(s.sportKey)}
+          title={s.title}
+          subtitle={`${s.teamName} · ${longDate(s.heldOn)}\n${t("mobile.gradings.tally", {
+            passed: s.tally.passed,
+            students: s.tally.candidates,
+          })}`}
+          subtitleLines={2}
           accessibilityLabel={t("mobile.gradings.rowA11y", {
             title: s.title,
             team: s.teamName,
@@ -81,25 +97,13 @@ function List({ rows }: { rows: readonly GradingSessionRow[] }) {
               params: { gradingId: s.id },
             })
           }
-          className={`flex-row items-center gap-3 px-4 py-3 ${i === 0 ? "" : "border-t border-border"}`}
-        >
-          <View className="flex-1 gap-0.5">
-            <Text numberOfLines={1} className="font-body-semibold text-base text-foreground">
-              {s.title}
-            </Text>
-            <Text numberOfLines={1} className="font-body text-xs text-muted">
-              {s.teamName} · {longDate(s.heldOn)}
-            </Text>
-            <Text className="font-body text-xs text-muted">
-              {t("mobile.gradings.tally", {
-                passed: s.tally.passed,
-                students: s.tally.candidates,
-              })}
-            </Text>
-          </View>
-          <Pill label={t(GRADING_STATUS[s.status].key)} tone={GRADING_STATUS[s.status].tone} />
-          <Icon as={ChevronRight} mirror size={16} color="muted" />
-        </PressableFeedback>
+          trailing={
+            <View className="flex-row items-center gap-2">
+              <Pill label={t(GRADING_STATUS[s.status].key)} tone={GRADING_STATUS[s.status].tone} />
+              <Icon as={ChevronRight} mirror size={16} color="muted" />
+            </View>
+          }
+        />
       ))}
     </View>
   );

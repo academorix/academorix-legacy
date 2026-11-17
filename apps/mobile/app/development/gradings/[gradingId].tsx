@@ -11,23 +11,28 @@ import type { GradingOutcome, Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
+import { Rise } from "@/components/ui/rise";
+import { Section } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import * as Haptics from "@/lib/haptics";
 import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
 
 /**
  * One grading (row 2.34): the coach records each student's result at the mat. A pass moves the
  * card to the next grade and issues the grading certificate — it is final, so it asks first.
- * Ready students of the team can be entered while the grading is planned.
+ * Ready students of the team can be entered while the grading is planned. A tone pool opens it
+ * and the session and each student are stripe rows in the team's programme.
  */
 const OUTCOME: Record<GradingOutcome, { key: AcademorixMessageKey; tone: Tone }> = {
   pending: { key: "mobile.gradings.outcome.pending", tone: "neutral" },
@@ -51,23 +56,23 @@ export default function GradingScreen() {
       {(d) => (
         <Screen onRefresh={() => q.refetch()}>
           <Stack.Screen options={{ title: d.session.title }} />
-          <Card className="gap-1">
-            <Text className="font-body-semibold text-base text-foreground">
-              {d.session.teamName}
-            </Text>
-            <Text className="font-body text-sm text-muted">
-              {longDate(d.session.heldOn)}
-              {d.session.examinerName ? ` · ${d.session.examinerName}` : ""}
-            </Text>
-            <Text className="font-body text-sm text-muted">
-              {t("mobile.gradings.tallyLong", {
+          <ToneGlow testID="grading.glow" programme={d.session.sportKey} />
+          <Rise index={0}>
+            <StripeRow
+              testID="grading.session"
+              programme={programmeOf(d.session.sportKey)}
+              title={d.session.teamName}
+              subtitle={`${longDate(d.session.heldOn)}${
+                d.session.examinerName ? ` · ${d.session.examinerName}` : ""
+              }\n${t("mobile.gradings.tallyLong", {
                 passed: d.session.tally.passed,
                 failed: d.session.tally.failed,
                 absent: d.session.tally.absent,
                 pending: d.session.tally.pending,
-              })}
-            </Text>
-          </Card>
+              })}`}
+              subtitleLines={3}
+            />
+          </Rise>
           <Section title={t("mobile.gradings.students")} pictogram="athlete">
             {d.candidates.length === 0 ? (
               <Empty
@@ -132,21 +137,19 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
       : save(outcome);
   const editable = d.session.canManage && c.outcome !== "passed";
   return (
-    <Card className="gap-3">
-      <View className="flex-row items-center justify-between gap-2">
-        <View className="flex-1 gap-0.5">
-          <Text className="font-body-semibold text-base text-foreground">{c.athleteName}</Text>
-          <Text className="font-body text-sm text-muted">
-            {c.toGrade ? `${c.fromGrade} → ${c.toGrade}` : c.fromGrade}
-          </Text>
-        </View>
-        <Pill label={t(OUTCOME[c.outcome].key)} tone={OUTCOME[c.outcome].tone} />
-      </View>
+    <StripeRow
+      testID={`grading.candidate.${c.id}`}
+      programme={programmeOf(d.session.sportKey)}
+      title={c.athleteName}
+      subtitle={c.toGrade ? `${c.fromGrade} → ${c.toGrade}` : c.fromGrade}
+      trailing={<Pill label={t(OUTCOME[c.outcome].key)} tone={OUTCOME[c.outcome].tone} />}
+    >
       {editable ? (
         <View className="flex-row flex-wrap gap-2">
           {(["passed", "failed", "absent"] as const).map((o) => (
             <Button
               key={o}
+              testID={`grading.record.${c.id}.${o}`}
               size="sm"
               variant={o === "passed" ? "primary" : "secondary"}
               isDisabled={record.isPending || c.outcome === o}
@@ -161,7 +164,7 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
           ))}
         </View>
       ) : null}
-    </Card>
+    </StripeRow>
   );
 }
 
@@ -184,6 +187,7 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
           return (
             <Button
               key={s.enrollmentId}
+              testID={`grading.pick.${s.enrollmentId}`}
               variant={on ? "primary" : "secondary"}
               accessibilityState={{ selected: on }}
               accessibilityLabel={t("mobile.gradings.pickA11y", {
@@ -206,6 +210,7 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
           );
         })}
         <Button
+          testID="grading.enter"
           isDisabled={picked.size === 0 || update.isPending}
           onPress={() =>
             update.mutate(
@@ -249,6 +254,7 @@ function Complete({ d }: { d: GradingSessionDetail }) {
   const complete = useCompleteGrading();
   return (
     <Button
+      testID="grading.complete"
       isDisabled={complete.isPending || d.session.tally.pending > 0 || d.candidates.length === 0}
       onPress={() =>
         complete.mutate(

@@ -1,12 +1,13 @@
 import type { GoalView } from "@academorix/api";
 import { isolate } from "@academorix/i18n";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight, Heart } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
 
 import { GoalRing } from "./goal-ring";
 import { goalChip, isoDay, TYPE_KEY, typeLine } from "./labels";
@@ -19,9 +20,10 @@ export function GoalChip({ goal }: { goal: Pick<GoalView, "status" | "progress">
 }
 
 /**
- * One goal in a list: ring, title, type · target name, due date and the pace / status chip.
- * Under `numbersHidden` the target summary ("20m sprint 3.6 → 3.2 s") is null and is simply
- * not shown; nothing here prints a percentage.
+ * One goal in a list: a stripe row in the goal's programme with the ring (fills once), title,
+ * type · target name, due date and the pace / status chip. Under `numbersHidden` the target
+ * summary ("20m sprint 3.6 → 3.2 s") is null and is simply not shown; nothing here prints a
+ * percentage.
  */
 export function GoalRow({
   goal,
@@ -43,10 +45,19 @@ export function GoalRow({
           date: format.date(goal.achievedAt, { day: "numeric", month: "short" }),
         })
       : t("mobile.goals.due", { date: due });
+  const what = goal.targetSummary
+    ? `${type} · ${isolate(goal.targetSummary)}`
+    : typeLine(type, goal.targetLabel);
+  const who = showAthlete
+    ? `${goal.athleteName}${goal.teamName ? ` · ${goal.teamName}` : ""}`
+    : null;
   return (
-    <PressableFeedback
+    <StripeRow
       testID={`goals.item.${goal.id}`}
-      accessibilityRole="button"
+      programme={programmeOf(goal.sport)}
+      title={goal.title}
+      subtitle={[who, what, dueLine].filter(Boolean).join("\n")}
+      subtitleLines={who ? 3 : 2}
       accessibilityLabel={[
         showAthlete ? goal.athleteName : null,
         goal.title,
@@ -58,36 +69,21 @@ export function GoalRow({
         .join(", ")}
       accessibilityHint={t("mobile.goals.openHint")}
       onPress={onPress}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-3"
-    >
-      <GoalRing goal={goal} size={52} />
-      <View className="flex-1 gap-1">
-        {showAthlete ? (
-          <Text numberOfLines={1} className="font-body-semibold text-xs text-muted">
-            {goal.athleteName}
-            {goal.teamName ? ` · ${goal.teamName}` : ""}
-          </Text>
-        ) : null}
-        <Text numberOfLines={2} className="font-body-semibold text-base text-foreground">
-          {goal.title}
-        </Text>
-        <Text numberOfLines={1} className="font-body text-xs text-muted">
-          {goal.targetSummary
-            ? `${type} · ${isolate(goal.targetSummary)}`
-            : typeLine(type, goal.targetLabel)}
-        </Text>
-        <View className="flex-row flex-wrap items-center gap-2">
+      leading={<GoalRing goal={goal} size={40} />}
+      trailing={
+        <View className="items-end gap-1.5">
           <GoalChip goal={goal} />
-          <Text className="font-body text-xs text-muted">{dueLine}</Text>
-          {goal.cheers > 0 ? (
-            <View className="flex-row items-center gap-0.5">
-              <Icon as={Heart} size={12} color="muted" />
-              <Text className="font-body text-xs text-muted">{goal.cheers}</Text>
-            </View>
-          ) : null}
+          <View className="flex-row items-center gap-2">
+            {goal.cheers > 0 ? (
+              <View className="flex-row items-center gap-0.5">
+                <Icon as={Heart} size={12} color="muted" />
+                <Text className="font-body text-xs text-muted">{goal.cheers}</Text>
+              </View>
+            ) : null}
+            <Icon as={ChevronRight} mirror size={16} color="muted" />
+          </View>
         </View>
-      </View>
-      <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+      }
+    />
   );
 }

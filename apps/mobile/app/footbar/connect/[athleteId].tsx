@@ -118,6 +118,7 @@ export default function FootbarConnectSheet() {
       {v.canConnect ? (
         <ListGroup className="rounded-md">
           <ListGroup.Item
+            testID="footbar.connect.agree"
             accessibilityRole="switch"
             accessibilityLabel={t("mobile.footbar.connect.agreeA11y", {
               name: first,
@@ -139,6 +140,7 @@ export default function FootbarConnectSheet() {
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
               <Switch
+                testID="footbar.connect.switch"
                 isSelected={agreed}
                 onSelectedChange={setAgreed}
                 accessibilityLabel={t("mobile.footbar.connect.consentSwitch")}
@@ -159,6 +161,7 @@ export default function FootbarConnectSheet() {
       {v.canConnect ? (
         <Button
           size="lg"
+          testID="footbar.connect.continue"
           isDisabled={busy}
           onPress={() => void submit()}
           accessibilityLabel={t("mobile.footbar.connect.continue")}

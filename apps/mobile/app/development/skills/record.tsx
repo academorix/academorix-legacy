@@ -19,15 +19,22 @@ import { pickSkillClip, type SkillClip } from "@/components/skills/pick-clip";
 import { toastFailure } from "@/components/commerce/feedback";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
+import { GlassTag, MediaStage } from "@/components/ui/media-stage";
 import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { formatNumber } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -35,7 +42,9 @@ import { useToast } from "@/lib/toast";
  * 60 seconds with the phone's camera (or pick a clip), upload it privately, and the video worker
  * counts or times it from body points and the ball — never a face. The raw clip is deleted after
  * the academy's retention (30 days at most); the result stays on the child's progress. The server
- * checks the child is the person's own and has a skills challenges consent.
+ * checks the child is the person's own and has a skills challenges consent. The film step shows a
+ * camera guide on a stage in the challenge's programme (sound is removed, up to 60 seconds); a
+ * counted result draws a tick and counts up once.
  */
 export default function RecordSkillAttempt() {
   const { t } = useI18n();
@@ -119,17 +128,23 @@ export default function RecordSkillAttempt() {
               onClose={() => setPrimer(false)}
               onGranted={() => void pick("camera")}
             />
-            <View className="gap-1">
-              <Text className="font-heading-semibold text-xl text-foreground">{label}</Text>
+            <ToneGlow testID="skills.record.glow" programme={c.sportKey} />
+            <Rise index={0} className="gap-1">
+              <Text
+                accessibilityRole="header"
+                className="font-heading-semibold text-xl text-foreground"
+              >
+                {label}
+              </Text>
               {who ? (
                 <Text className="font-body text-sm text-muted">
                   {t("mobile.skills.recordingFor", { name: who.firstName })}
                 </Text>
               ) : null}
-            </View>
+            </Rise>
 
             {result ? (
-              <ResultCard x={result} unit={c.unit} />
+              <ResultCard x={result} unit={c.unit} programme={c.sportKey} />
             ) : progress !== null ? (
               <Card className="gap-3">
                 <AiThinking label={t("mobile.skills.uploading")} />
@@ -139,6 +154,23 @@ export default function RecordSkillAttempt() {
               </Card>
             ) : (
               <>
+                <Rise index={1}>
+                  <MediaStage
+                    testID="skills.stage"
+                    ratio="16:9"
+                    rounded
+                    scrim
+                    programme={programmeOf(c.sportKey)}
+                    label={t("mobile.skills.film.stageLabel")}
+                    topStart={<GlassTag label={label} />}
+                    topEnd={<GlassTag label={t("mobile.skills.film.soundOff")} />}
+                    bottomStart={
+                      <GlassTag
+                        label={t("mobile.skills.tip4", { seconds: SKILL_CLIP_MAX_SECONDS })}
+                      />
+                    }
+                  />
+                </Rise>
                 <Section title={t("mobile.skills.tipsTitle")} pictogram="report">
                   <Card className="gap-2">
                     {(["tip1", "tip2", "tip3", "tip4"] as const).map((k) => (
@@ -172,7 +204,7 @@ export default function RecordSkillAttempt() {
               </>
             )}
 
-            <View className="flex-row items-start gap-2 px-1">
+            <View className="flex-row items-start gap-2 px-1" testID="skills.privacy">
               <Icon as={ShieldCheck} size={14} color="muted" />
               <Text className="flex-1 font-body text-xs text-muted">
                 {t("mobile.skills.privacyNote")}
@@ -181,6 +213,7 @@ export default function RecordSkillAttempt() {
             {result ? (
               <Button
                 variant="secondary"
+                testID="skills.done"
                 onPress={() => router.back()}
                 accessibilityLabel={t("mobile.skills.done")}
               >
@@ -194,24 +227,52 @@ export default function RecordSkillAttempt() {
   );
 }
 
-function ResultCard({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) {
+function ResultCard({
+  x,
+  unit,
+  programme,
+}: {
+  x: SkillAttemptView;
+  unit: "count" | "s";
+  programme: string;
+}) {
   const { t } = useI18n();
+  const scored = x.status === "scored";
   return (
-    <Card className="gap-3">
-      <Text className="font-body text-sm text-muted">{t("mobile.skills.resultTitle")}</Text>
-      <DataNum className="text-4xl">{skillValueText(t, unit, x.value)}</DataNum>
-      <View className="flex-row flex-wrap items-center gap-2">
-        <Pill label={skillStatusLabel(t, x.status)} tone={skillStatusTone(x.status)} />
-      </View>
-      {x.status === "needs_review" ? (
-        <Text className="font-body text-sm text-foreground">
-          {x.flags.length
-            ? t("mobile.skills.coachChecks", {
-                why: x.flags.map((f) => skillFlagLabel(t, f)).join(" · "),
-              })
-            : t("mobile.skills.coachChecksLow")}
-        </Text>
-      ) : null}
-    </Card>
+    <Rise index={1}>
+      <StripeRow
+        testID="skills.result"
+        programme={programmeOf(programme)}
+        title={t("mobile.skills.resultTitle")}
+        leading={
+          scored ? <SuccessTick size={24} label={skillStatusLabel(t, x.status)} /> : undefined
+        }
+      >
+        {/* A whole count counts up once; a time keeps its unit and its decimals. */}
+        {unit === "count" && x.value !== null ? (
+          <CountUp
+            value={x.value}
+            className="text-5xl leading-[52px]"
+            testID="skills.result.value"
+          />
+        ) : (
+          <DataNum className="text-4xl" testID="skills.result.value">
+            {skillValueText(t, unit, x.value)}
+          </DataNum>
+        )}
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Pill label={skillStatusLabel(t, x.status)} tone={skillStatusTone(x.status)} />
+        </View>
+        {x.status === "needs_review" ? (
+          <Text className="font-body text-sm text-foreground">
+            {x.flags.length
+              ? t("mobile.skills.coachChecks", {
+                  why: x.flags.map((f) => skillFlagLabel(t, f)).join(" · "),
+                })
+              : t("mobile.skills.coachChecksLow")}
+          </Text>
+        ) : null}
+      </StripeRow>
+    </Rise>
   );
 }

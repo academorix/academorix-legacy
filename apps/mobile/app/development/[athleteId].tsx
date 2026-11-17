@@ -16,14 +16,22 @@ import { SharePicture } from "@/components/share/share-picture";
 import { SkillsLink } from "@/components/skills/skills-link";
 import { AthleteEventMaps } from "@/components/studio/athlete-event-maps";
 import { ShareSheet } from "@/components/share/share-sheet";
+import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
+import { SpeedBars } from "@/components/ui/speed-bars";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { useToneColour } from "@/components/ui/use-tone-colour";
+import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { programmeOf, type Programme } from "@/lib/programme";
 import { useSignedIn } from "@/lib/session";
 import { shareGate, shortPublicName } from "@/lib/share";
 
@@ -31,6 +39,8 @@ import { shareGate, shortPublicName } from "@/lib/share";
  * One athlete's development (athlete, family, coach): performance-test results with norm
  * bands and trends, personal bests, and awards with the shareable certificate. Sharing a
  * minor's certificate follows the consent rule — the server refuses without it.
+ * A poster in the athlete's programme tone opens it, three counts follow (they count up once),
+ * and each test, grading and award is a stripe row in that programme; percentile bars fill once.
  */
 export default function DevelopmentScreen() {
   const t = useT();
@@ -40,152 +50,244 @@ export default function DevelopmentScreen() {
   const gradings = useAthleteGradings(athleteId);
   return (
     <QueryState query={perf}>
-      {(p) => (
-        <Screen
-          onRefresh={() => Promise.all([perf.refetch(), awards.refetch(), gradings.refetch()])}
-        >
-          <Stack.Screen
-            options={{
-              title: t("mobile.development.title", { name: p.athleteName.split(" ")[0] ?? "" }),
-            }}
-          />
+      {(p) => {
+        const sportKey = p.sports[0] ?? null;
+        const programme = sportKey ? programmeOf(sportKey) : undefined;
+        const first = p.athleteName.split(" ")[0] ?? "";
+        const tested = p.tests.filter((row) => row.latest).length;
+        return (
+          <Screen
+            onRefresh={() => Promise.all([perf.refetch(), awards.refetch(), gradings.refetch()])}
+          >
+            <Stack.Screen options={{ title: t("mobile.development.title", { name: first }) }} />
+            <ToneGlow testID="development.glow" programme={sportKey} />
 
-          {/* Skills challenges (behind video.skillsChallenges). */}
-          <SkillsLink />
+            <HeroPoster
+              index={0}
+              testID="development.poster"
+              programme={sportKey}
+              eyebrow={t("mobile.development.testResults")}
+              title={t("mobile.development.title", { name: first })}
+            />
 
-          <Section title={t("mobile.development.testResults")} pictogram="report">
-            {p.tests.length === 0 ? (
-              <Empty
-                illustration="empty-week"
-                title={t("mobile.development.noTestsTitle")}
-                description={t("mobile.development.noTestsBody")}
+            {/* The three counts: tests with a result, personal bests, awards. */}
+            <Rise index={1} className="flex-row gap-3">
+              <Count
+                testID="development.count.tests"
+                label={t("mobile.development.testResults")}
+                value={tested}
               />
-            ) : (
-              <View className="gap-3">
-                {p.tests.map((row) => (
-                  <Card key={row.test.key} className="gap-2">
-                    <View className="flex-row items-center gap-2">
-                      <Text className="flex-1 font-body-semibold text-base text-foreground">
-                        {row.test.label}
-                      </Text>
-                      <Pill
-                        label={t(TREND_LABEL[row.trend.direction])}
-                        tone={TREND_TONE[row.trend.direction]}
-                        icon={null}
-                      />
-                    </View>
-                    <View className="flex-row gap-6">
-                      <Stat
-                        label={t("mobile.development.latest")}
-                        value={row.latest?.formatted ?? "—"}
-                      />
-                      <Stat label={t("mobile.development.best")} value={row.bestFormatted} />
-                      <Stat label={t("mobile.development.ageMedian")} value={row.median ?? "—"} />
-                    </View>
-                    {row.latest?.band ? (
-                      <View className="flex-row items-center gap-2">
-                        <Pill
-                          label={t(BAND_LABEL[row.latest.band])}
-                          tone={BAND_TONE[row.latest.band]}
-                          icon={null}
-                        />
-                        {row.latest.percentile !== null ? (
-                          <Text className="font-body text-xs text-muted">
-                            {t("mobile.development.percentile", {
-                              percentile: row.latest.percentile,
-                              gender: p.gender,
-                              age: p.age,
+              <Count
+                testID="development.count.pbs"
+                label={t("mobile.development.personalBests")}
+                value={p.personalBests.length}
+              />
+              <Count
+                testID="development.count.awards"
+                label={t("mobile.development.awards")}
+                value={awards.data?.length ?? 0}
+              />
+            </Rise>
+
+            {/* Skills challenges (behind video.skillsChallenges). */}
+            <SkillsLink programme={sportKey} index={2} />
+
+            <Rise index={3}>
+              <Section title={t("mobile.development.testResults")} pictogram="report">
+                {p.tests.length === 0 ? (
+                  <Empty
+                    illustration="empty-week"
+                    title={t("mobile.development.noTestsTitle")}
+                    description={t("mobile.development.noTestsBody")}
+                  />
+                ) : (
+                  <View className="gap-3">
+                    {p.tests.map((row) => (
+                      <StripeRow
+                        key={row.test.key}
+                        testID={`development.test.${row.test.key}`}
+                        programme={programme}
+                        title={row.test.label}
+                        trailing={
+                          <Pill
+                            label={t(TREND_LABEL[row.trend.direction])}
+                            tone={TREND_TONE[row.trend.direction]}
+                            icon={null}
+                          />
+                        }
+                      >
+                        <View className="flex-row gap-6">
+                          <Stat
+                            label={t("mobile.development.latest")}
+                            value={row.latest?.formatted ?? "—"}
+                          />
+                          <Stat label={t("mobile.development.best")} value={row.bestFormatted} />
+                          <Stat
+                            label={t("mobile.development.ageMedian")}
+                            value={row.median ?? "—"}
+                          />
+                        </View>
+                        {row.latest?.band ? (
+                          <View className="gap-2">
+                            <View className="flex-row flex-wrap items-center gap-2">
+                              <Pill
+                                label={t(BAND_LABEL[row.latest.band])}
+                                tone={BAND_TONE[row.latest.band]}
+                                icon={null}
+                              />
+                              {row.latest.percentile !== null ? (
+                                <Text className="flex-shrink font-body text-xs text-muted">
+                                  {t("mobile.development.percentile", {
+                                    percentile: row.latest.percentile,
+                                    gender: p.gender,
+                                    age: p.age,
+                                  })}
+                                </Text>
+                              ) : null}
+                            </View>
+                            {row.latest.percentile !== null ? (
+                              <PercentileBar
+                                value={row.latest.percentile}
+                                programme={sportKey}
+                                label={t("mobile.development.percentile", {
+                                  percentile: row.latest.percentile,
+                                  gender: p.gender,
+                                  age: p.age,
+                                })}
+                                testID={`development.bar.${row.test.key}`}
+                              />
+                            ) : null}
+                          </View>
+                        ) : null}
+                        {row.history.length > 1 ? (
+                          <Text
+                            className="font-body text-xs text-muted"
+                            accessibilityLabel={t("mobile.development.historyA11y", {
+                              values: row.history.map((h) => h.value).join(", "),
                             })}
+                          >
+                            {row.history
+                              .map(
+                                (h) => `${shortDate(h.recordedAt.slice(0, 10))}${h.pb ? " ★" : ""}`,
+                              )
+                              .join("  ·  ")}
                           </Text>
                         ) : null}
-                      </View>
-                    ) : null}
-                    {row.history.length > 1 ? (
-                      <Text
-                        className="font-body text-xs text-muted"
-                        accessibilityLabel={t("mobile.development.historyA11y", {
-                          values: row.history.map((h) => h.value).join(", "),
-                        })}
-                      >
-                        {row.history
-                          .map((h) => `${shortDate(h.recordedAt.slice(0, 10))}${h.pb ? " ★" : ""}`)
-                          .join("  ·  ")}
-                      </Text>
-                    ) : null}
-                  </Card>
-                ))}
-              </View>
-            )}
-          </Section>
-
-          {p.personalBests.length ? (
-            <Section title={t("mobile.development.personalBests")} pictogram="attendance">
-              <Card className="gap-2">
-                {p.personalBests.map((r) => (
-                  <View key={r.id} className="flex-row items-center gap-2">
-                    <Text className="flex-1 font-body text-sm text-foreground" numberOfLines={1}>
-                      {p.tests.find((x) => x.test.key === r.testKey)?.test.label ?? r.testKey}
-                    </Text>
-                    <DataNum className="text-sm">{r.formatted}</DataNum>
-                    <Text className="w-20 text-right font-body text-xs text-muted">
-                      {shortDate(r.recordedAt.slice(0, 10))}
-                    </Text>
+                      </StripeRow>
+                    ))}
                   </View>
-                ))}
-              </Card>
-            </Section>
-          ) : null}
+                )}
+              </Section>
+            </Rise>
 
-          <AthleteEventMaps athleteId={athleteId} name={p.athleteName} />
-
-          {gradings.data && gradings.data.length > 0 ? (
-            <Section title={t("mobile.development.gradings")} pictogram="class">
-              <View className="gap-2">
-                {gradings.data.map((g) => (
-                  <Card key={g.candidateId} className="flex-row items-center gap-3">
-                    <View className="flex-1 gap-0.5">
-                      <Text className="font-body-semibold text-sm text-foreground">
-                        {g.toGrade ? `${g.fromGrade} → ${g.toGrade}` : g.fromGrade}
-                      </Text>
-                      <Text className="font-body text-xs text-muted">
-                        {g.title} · {shortDate(g.heldOn)}
-                      </Text>
-                    </View>
-                    <Pill
-                      label={
-                        g.outcome === "passed"
-                          ? t("mobile.gradings.outcome.passed")
-                          : g.outcome === "failed"
-                            ? t("mobile.gradings.outcome.failed")
-                            : t("mobile.gradings.outcome.absent")
-                      }
-                      tone={g.outcome === "passed" ? "success" : "neutral"}
-                    />
+            {p.personalBests.length ? (
+              <Rise index={4}>
+                <Section title={t("mobile.development.personalBests")} pictogram="attendance">
+                  <Card className="gap-2">
+                    {p.personalBests.map((r) => (
+                      <View key={r.id} className="flex-row items-center gap-2">
+                        <Text
+                          className="flex-1 font-body text-sm text-foreground"
+                          numberOfLines={1}
+                        >
+                          {p.tests.find((x) => x.test.key === r.testKey)?.test.label ?? r.testKey}
+                        </Text>
+                        <DataNum className="text-sm">{r.formatted}</DataNum>
+                        <Text className="w-20 text-end font-body text-xs text-muted">
+                          {shortDate(r.recordedAt.slice(0, 10))}
+                        </Text>
+                      </View>
+                    ))}
                   </Card>
-                ))}
-              </View>
-            </Section>
-          ) : null}
+                </Section>
+              </Rise>
+            ) : null}
 
-          <Section title={t("mobile.development.awards")} pictogram="report">
-            {awards.data && awards.data.length > 0 ? (
-              <View className="gap-3">
-                {awards.data.map((a) => (
-                  <AwardRow key={a.id} a={a} />
-                ))}
-              </View>
-            ) : (
-              <Empty
-                illustration="team-pennant"
-                title={t("mobile.development.noAwardsTitle")}
-                description={t("mobile.development.noAwardsBody")}
-              />
-            )}
-          </Section>
-        </Screen>
-      )}
+            <AthleteEventMaps athleteId={athleteId} name={p.athleteName} />
+
+            {gradings.data && gradings.data.length > 0 ? (
+              <Rise index={5}>
+                <Section title={t("mobile.development.gradings")} pictogram="class">
+                  <View className="gap-2">
+                    {gradings.data.map((g) => (
+                      <StripeRow
+                        key={g.candidateId}
+                        testID={`development.grading.${g.candidateId}`}
+                        programme={programme}
+                        title={g.toGrade ? `${g.fromGrade} → ${g.toGrade}` : g.fromGrade}
+                        subtitle={`${g.title} · ${shortDate(g.heldOn)}`}
+                        trailing={
+                          <Pill
+                            label={
+                              g.outcome === "passed"
+                                ? t("mobile.gradings.outcome.passed")
+                                : g.outcome === "failed"
+                                  ? t("mobile.gradings.outcome.failed")
+                                  : t("mobile.gradings.outcome.absent")
+                            }
+                            tone={g.outcome === "passed" ? "success" : "neutral"}
+                          />
+                        }
+                      />
+                    ))}
+                  </View>
+                </Section>
+              </Rise>
+            ) : null}
+
+            <Rise index={6}>
+              <Section title={t("mobile.development.awards")} pictogram="report">
+                {awards.data && awards.data.length > 0 ? (
+                  <View className="gap-3">
+                    {awards.data.map((a) => (
+                      <AwardRow key={a.id} a={a} programme={programme} />
+                    ))}
+                  </View>
+                ) : (
+                  <Empty
+                    illustration="team-pennant"
+                    title={t("mobile.development.noAwardsTitle")}
+                    description={t("mobile.development.noAwardsBody")}
+                  />
+                )}
+              </Section>
+            </Rise>
+          </Screen>
+        );
+      }}
     </QueryState>
   );
+}
+
+/** One of the three counts under the poster: the number counts up once, the label says what it is. */
+function Count({ label, value, testID }: { label: string; value: number; testID: string }) {
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityLabel={`${label}, ${value}`}
+      className="min-w-0 flex-1 gap-1 rounded-lg border border-border bg-surface px-3 py-3"
+    >
+      <CountUp value={value} className="text-3xl leading-8" />
+      <Eyebrow numberOfLines={2}>{label}</Eyebrow>
+    </View>
+  );
+}
+
+/** The percentile as a bar that fills once, in the athlete's programme tone. The sentence beside it says the number. */
+function PercentileBar({
+  value,
+  programme,
+  label,
+  testID,
+}: {
+  value: number;
+  programme: string | null;
+  label: string;
+  testID: string;
+}) {
+  const colour = useToneColour(programme);
+  return <SpeedBars value={value} color={colour} label={label} showValue={false} testID={testID} />;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -197,7 +299,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function AwardRow({ a }: { a: AwardView }) {
+function AwardRow({ a, programme }: { a: AwardView; programme: Programme | undefined }) {
   const t = useT();
   const { me } = useSignedIn();
   const athlete = useAthlete(a.athleteId);
@@ -210,14 +312,12 @@ function AwardRow({ a }: { a: AwardView }) {
   const detail = [a.level, a.period].filter(Boolean).join(" · ") || null;
   const date = shortDate(a.issuedAt.slice(0, 10));
   return (
-    <Card className="gap-2">
-      <View className="flex-row items-center gap-2">
-        <Icon as={Trophy} size={18} color="muted" />
-        <Text className="flex-1 font-body-semibold text-base text-foreground">
-          {a.templateName}
-          {a.level ? ` · ${a.level}` : ""}
-        </Text>
-      </View>
+    <StripeRow
+      testID={`development.award.${a.id}`}
+      programme={programme}
+      title={`${a.templateName}${a.level ? ` · ${a.level}` : ""}`}
+      leading={<Icon as={Trophy} size={20} color="muted" />}
+    >
       <Text className="font-body text-sm text-foreground">{a.certificate.body}</Text>
       <Text className="font-body text-xs text-muted">
         {a.period ? `${a.period} · ` : ""}
@@ -245,6 +345,6 @@ function AwardRow({ a }: { a: AwardView }) {
           }
         />
       ) : null}
-    </Card>
+    </StripeRow>
   );
 }

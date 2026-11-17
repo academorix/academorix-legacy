@@ -1,14 +1,18 @@
 import { useAthletePerformance, useAwards, useFixtures } from "@academorix/api/react";
 import type { Id, NormBand } from "@academorix/domain";
 import { router } from "expo-router";
-import { PressableFeedback, Skeleton } from "heroui-native";
-import { ChevronRight, Medal, Trophy } from "lucide-react-native";
+import { Skeleton } from "heroui-native";
+import { ChevronRight, Trophy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { Pictogram } from "@/components/brand/pictogram";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { Card } from "@/components/ui/section";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
+import { programmeOf } from "@/lib/programme";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -17,7 +21,13 @@ import { BAND_TONE } from "./labels";
 import { useRouteOn } from "@/lib/modules";
 
 /** Performance tests & awards: not offered (nor fetched) where its module is off in this environment. */
-export function DevelopmentCard(props: { athleteId: Id<"athlete"> }) {
+export function DevelopmentCard(props: {
+  athleteId: Id<"athlete">;
+  /** A sport key or programme name: the card's stripe. None = the accent. */
+  programme?: string | null;
+  /** Position in the screen's arrival order; given, the card rises in once it has something to show. */
+  index?: number;
+}) {
   return useRouteOn("/development") ? <DevelopmentCardBody {...props} /> : null;
 }
 
@@ -34,7 +44,15 @@ const BAND_KEY: Record<NormBand, AcademorixMessageKey> = {
  * award, and the next fixture / last result. Taps open the full Development screen or the
  * fixtures list. Renders nothing until there is something to show.
  */
-function DevelopmentCardBody({ athleteId }: { athleteId: Id<"athlete"> }) {
+function DevelopmentCardBody({
+  athleteId,
+  programme,
+  index,
+}: {
+  athleteId: Id<"athlete">;
+  programme?: string | null;
+  index?: number;
+}) {
   const { t } = useI18n();
   const perf = useAthletePerformance(athleteId);
   const awards = useAwards({ athleteId });
@@ -45,27 +63,31 @@ function DevelopmentCardBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const latestAward = awards.data?.[0] ?? null;
   if (tested.length === 0 && !latestAward) return null;
   const first = perf.data.athleteName.split(" ")[0];
-  return (
-    <PressableFeedback
+  const card = (
+    <PressableScale
+      testID={`progress.development.${athleteId}`}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.development.card.a11y", { name: first ?? "", pbs })}
       onPress={() => router.push({ pathname: "/development/[athleteId]", params: { athleteId } })}
     >
-      <Card className="gap-3">
-        <View className="flex-row items-center gap-2">
-          <Icon as={Medal} size={18} color="muted" />
-          <Text className="flex-1 font-body-semibold text-base text-foreground">
-            {t("mobile.development.card.title")}
-          </Text>
-          {pbs ? (
-            <Pill
-              label={t("mobile.development.card.pbs", { count: pbs })}
-              tone="success"
-              icon={null}
-            />
-          ) : null}
-          <Icon as={ChevronRight} mirror size={16} color="muted" />
-        </View>
+      <StripeRow
+        testID={`progress.development.${athleteId}.card`}
+        programme={programme ? programmeOf(programme) : undefined}
+        title={t("mobile.development.card.title")}
+        leading={<Pictogram name="report" size={24} color="muted" />}
+        trailing={
+          <View className="flex-row items-center gap-2">
+            {pbs ? (
+              <Pill
+                label={t("mobile.development.card.pbs", { count: pbs })}
+                tone="success"
+                icon={null}
+              />
+            ) : null}
+            <Icon as={ChevronRight} mirror size={16} color="muted" />
+          </View>
+        }
+      >
         {tested.map((row) => (
           <View key={row.test.key} className="flex-row items-center gap-2">
             <Text className="flex-1 font-body text-sm text-muted" numberOfLines={1}>
@@ -91,18 +113,19 @@ function DevelopmentCardBody({ athleteId }: { athleteId: Id<"athlete"> }) {
             </Text>
           </View>
         ) : null}
-      </Card>
-    </PressableFeedback>
+      </StripeRow>
+    </PressableScale>
   );
+  return index === undefined ? card : <Rise index={index}>{card}</Rise>;
 }
 
 /** Competition: not offered (nor fetched) where its module is off in this environment. */
-export function FixturesCard(props: { teamIds: readonly Id<"team">[] }) {
+export function FixturesCard(props: { teamIds: readonly Id<"team">[]; index?: number }) {
   return useRouteOn("/competition") ? <FixturesCardBody {...props} /> : null;
 }
 
 /** The next fixture and the latest result for the teams the viewer follows. */
-function FixturesCardBody({ teamIds }: { teamIds: readonly Id<"team">[] }) {
+function FixturesCardBody({ teamIds, index }: { teamIds: readonly Id<"team">[]; index?: number }) {
   const { t } = useI18n();
   const upcoming = useFixtures({ when: "upcoming" });
   const results = useFixtures({ when: "results" });
@@ -117,20 +140,19 @@ function FixturesCardBody({ teamIds }: { teamIds: readonly Id<"team">[] }) {
     f.away
       ? t("mobile.development.fixtures.versus", { home: f.home.name, away: f.away.name })
       : `${f.competitionName} · ${f.roundLabel}`;
-  return (
-    <PressableFeedback
+  const card = (
+    <PressableScale
+      testID="progress.fixtures"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.development.fixtures.a11y")}
       onPress={() => router.push("/competition")}
     >
-      <Card className="gap-3">
-        <View className="flex-row items-center gap-2">
-          <Icon as={Trophy} size={18} color="muted" />
-          <Text className="flex-1 font-body-semibold text-base text-foreground">
-            {t("mobile.development.fixtures.title")}
-          </Text>
-          <Icon as={ChevronRight} mirror size={16} color="muted" />
-        </View>
+      <StripeRow
+        testID="progress.fixtures.card"
+        title={t("mobile.development.fixtures.title")}
+        leading={<Pictogram name="report" size={24} color="muted" />}
+        trailing={<Icon as={ChevronRight} mirror size={16} color="muted" />}
+      >
         {next ? (
           <View className="gap-0.5">
             <Text className="font-body text-xs text-muted">
@@ -170,7 +192,8 @@ function FixturesCardBody({ teamIds }: { teamIds: readonly Id<"team">[] }) {
             ) : null}
           </View>
         ) : null}
-      </Card>
-    </PressableFeedback>
+      </StripeRow>
+    </PressableScale>
   );
+  return index === undefined ? card : <Rise index={index}>{card}</Rise>;
 }

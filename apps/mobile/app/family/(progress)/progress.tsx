@@ -1,26 +1,31 @@
 import type { AthleteDetail, ChildSummary } from "@academorix/api";
 import { useAthlete, useFamily } from "@academorix/api/react";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { eligibilityPills } from "@/components/athlete-profile/labels";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-
+import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { AthleteProgress } from "@/components/shared/athlete-progress";
-import { Avatar } from "@/components/ui/avatar";
 import { useIsWide, useReadableContentStyle } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { ListSkeleton, QueryState, Screen } from "@/components/ui/screen";
-import { Heading } from "@/components/ui/typography";
-import { Pictogram } from "@/components/brand/pictogram";
-import { SportSurface } from "@/components/brand/sport-surface";
-import { primarySportKey, sportTheme } from "@/lib/sport-theme";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
+import { primarySportKey, sportTheme } from "@/lib/sport-theme";
 
-/** Family Progress — each child's progress cards, attendance and recent record. */
+/**
+ * Family Progress: each child's progress cards, attendance and recent record. One child opens with
+ * a poster in their programme's tone; several children share a tone pool at the top and each
+ * child's section starts with a stripe row (face, name, sport). Blocks arrive in order.
+ */
 export default function FamilyProgress() {
   const { t } = useI18n();
   const q = useFamily();
@@ -43,17 +48,26 @@ export default function FamilyProgress() {
             contentClassName="gap-10"
             contentContainerStyle={d.children.length === 1 ? readable : undefined}
           >
+            <ToneGlow
+              testID="family.progress.glow"
+              programme={primarySportKey(d.children[0]?.enrollments ?? [])}
+            />
             {wide && d.children.length > 1 ? (
               <View className="flex-row flex-wrap gap-6">
-                {d.children.map((c) => (
+                {d.children.map((c, i) => (
                   <View key={c.athlete.id} style={{ flexBasis: "40%", flexGrow: 1, maxWidth: 520 }}>
-                    <ChildProgress child={c} single={false} />
+                    <ChildProgress child={c} single={false} order={i} />
                   </View>
                 ))}
               </View>
             ) : (
-              d.children.map((c) => (
-                <ChildProgress key={c.athlete.id} child={c} single={d.children.length === 1} />
+              d.children.map((c, i) => (
+                <ChildProgress
+                  key={c.athlete.id}
+                  child={c}
+                  single={d.children.length === 1}
+                  order={i}
+                />
               ))
             )}
           </Screen>
@@ -63,33 +77,58 @@ export default function FamilyProgress() {
   );
 }
 
-function ChildProgress({ child, single }: { child: ChildSummary; single: boolean }) {
+function ChildProgress({
+  child,
+  single,
+  order,
+}: {
+  child: ChildSummary;
+  single: boolean;
+  order: number;
+}) {
   const { t } = useI18n();
   const q = useAthlete(child.athlete.id);
-  // Chosen per child: each child's section takes their own sport's pattern and pictogram.
-  const theme = sportTheme(t, primarySportKey(child.enrollments));
+  // Chosen per child: each child's section takes their own sport's tone and words.
+  const sportKey = primarySportKey(child.enrollments);
+  const theme = sportTheme(t, sportKey);
   return (
     <View className="gap-4">
-      {single ? null : (
-        <View className="flex-row items-center gap-3 overflow-hidden rounded-md px-3 py-3">
-          <SportSurface pattern={theme.pattern} opacity={0.7} />
-          <Avatar
-            role="athlete"
-            firstName={child.athlete.firstName}
-            lastName={child.athlete.lastName}
-            photoUrl={child.athlete.photoUrl}
-            seed={child.athlete.id}
-            avatar={child.athlete.avatar}
+      {single ? (
+        <HeroPoster
+          index={0}
+          testID={`family.progress.poster.${child.athlete.id}`}
+          programme={sportKey}
+          eyebrow={theme.name}
+          title={t("mobile.family.progress.posterTitle", { name: child.athlete.firstName })}
+        />
+      ) : (
+        <Rise index={order}>
+          <StripeRow
+            testID={`family.progress.child.${child.athlete.id}`}
+            programme={sportKey ? programmeOf(sportKey) : undefined}
+            title={child.athlete.firstName}
+            subtitle={theme.name}
+            leading={
+              <Face
+                kind="athlete"
+                firstName={child.athlete.firstName}
+                lastName={child.athlete.lastName}
+                photoUrl={child.athlete.photoUrl}
+                seed={child.athlete.id}
+                avatar={child.athlete.avatar}
+                sportKey={sportKey}
+                size="base"
+              />
+            }
+            trailing={sportKey ? <ProgrammeTag sportKey={sportKey} /> : undefined}
           />
-          <Heading className="flex-1 text-xl">{child.athlete.firstName}</Heading>
-          <Pictogram name={theme.pictogram} size={24} color="muted" label={theme.name} />
-        </View>
+        </Rise>
       )}
       <QueryState query={q} skeleton={<ListSkeleton rows={2} />}>
         {(a) => (
           <View className="gap-4">
-            <AthleteProgress detail={a} showRecent={single} />
-            <ProfileLink detail={a} />
+            <AthleteProgress detail={a} showRecent={single} firstIndex={single ? 1 : order + 1} />
+            <ProfileLink detail={a} programme={sportKey} />
           </View>
         )}
       </QueryState>
@@ -98,15 +137,18 @@ function ChildProgress({ child, single }: { child: ChildSummary; single: boolean
 }
 
 /** Into the child profile: documents, consents, guardians, eligibility and career timeline. */
-function ProfileLink({ detail }: { detail: AthleteDetail }) {
+function ProfileLink({ detail, programme }: { detail: AthleteDetail; programme: string | null }) {
   const { t } = useI18n();
   const alerts = detail.documentAlerts.expired + detail.documentAlerts.expiring;
   const pills = detail.eligibility.status ? eligibilityPills(detail.eligibility.status) : [];
   // The family only needs a nudge when something is off; a clean "Eligible" stays quiet.
   const shown = pills.filter((p) => p.tone !== "success");
   return (
-    <PressableFeedback
-      accessibilityRole="button"
+    <StripeRow
+      testID={`family.progress.profile.${detail.athlete.id}`}
+      programme={programme ? programmeOf(programme) : undefined}
+      title={t("mobile.family.progress.profileTitle")}
+      subtitle={t("mobile.family.progress.profileSub")}
       accessibilityLabel={[
         t("mobile.family.progress.profileA11y", { name: detail.athlete.firstName }),
         ...shown.map((p) => t(p.labelKey)),
@@ -115,20 +157,14 @@ function ProfileLink({ detail }: { detail: AthleteDetail }) {
         .filter(Boolean)
         .join(". ")}
       onPress={() => router.push({ pathname: "/players/[id]", params: { id: detail.athlete.id } })}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
-    >
-      <View className="flex-1 gap-1">
-        <Text className="font-body-semibold text-base text-foreground">
-          {t("mobile.family.progress.profileTitle")}
-        </Text>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.family.progress.profileSub")}
-        </Text>
-      </View>
-      {shown.map((p) => (
-        <Pill key={p.labelKey} label={t(p.labelKey)} tone={p.tone} />
-      ))}
-      <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+      trailing={
+        <View className="flex-row items-center gap-2">
+          {shown.map((p) => (
+            <Pill key={p.labelKey} label={t(p.labelKey)} tone={p.tone} />
+          ))}
+          <Icon as={ChevronRight} mirror size={18} color="muted" />
+        </View>
+      }
+    />
   );
 }

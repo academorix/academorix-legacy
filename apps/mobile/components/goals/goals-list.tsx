@@ -9,6 +9,7 @@ import { Text, View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
 
@@ -69,42 +70,48 @@ export function GoalsList({
 
   return (
     <View className="gap-6">
-      <Section
-        title={t("mobile.goals.section.current")}
-        action={onNew ? newLabel : undefined}
-        onAction={onNew ?? undefined}
-        actionTestID="goals.propose"
-      >
-        <Text className="px-1 font-body text-xs text-muted">
-          {t("mobile.goals.limit", { active: data.activeCount, limit: data.limit })}
-        </Text>
-        {current.length ? (
-          <View className="gap-2.5">
-            {current.map((g) => (
-              <GoalRow key={g.id} goal={g} onPress={() => onOpen(g.id)} />
-            ))}
-          </View>
-        ) : (
-          <Text className="px-1 font-body text-sm text-muted">{t("mobile.goals.noCurrent")}</Text>
-        )}
-      </Section>
-
-      {data.past.length ? (
+      <Rise index={0}>
         <Section
-          title={t("mobile.goals.section.past")}
-          action={
-            pastOpen ? t("mobile.goals.hide") : t("mobile.goals.show", { count: data.past.length })
-          }
-          onAction={() => setPastOpen((o) => !o)}
+          title={t("mobile.goals.section.current")}
+          action={onNew ? newLabel : undefined}
+          onAction={onNew ?? undefined}
+          actionTestID="goals.propose"
         >
-          {pastOpen ? (
+          <Text className="px-1 font-body text-xs text-muted">
+            {t("mobile.goals.limit", { active: data.activeCount, limit: data.limit })}
+          </Text>
+          {current.length ? (
             <View className="gap-2.5">
-              {data.past.map((g) => (
+              {current.map((g) => (
                 <GoalRow key={g.id} goal={g} onPress={() => onOpen(g.id)} />
               ))}
             </View>
-          ) : null}
+          ) : (
+            <Text className="px-1 font-body text-sm text-muted">{t("mobile.goals.noCurrent")}</Text>
+          )}
         </Section>
+      </Rise>
+
+      {data.past.length ? (
+        <Rise index={1}>
+          <Section
+            title={t("mobile.goals.section.past")}
+            action={
+              pastOpen
+                ? t("mobile.goals.hide")
+                : t("mobile.goals.show", { count: data.past.length })
+            }
+            onAction={() => setPastOpen((o) => !o)}
+          >
+            {pastOpen ? (
+              <View className="gap-2.5">
+                {data.past.map((g) => (
+                  <GoalRow key={g.id} goal={g} onPress={() => onOpen(g.id)} />
+                ))}
+              </View>
+            ) : null}
+          </Section>
+        </Rise>
       ) : null}
     </View>
   );

@@ -15,21 +15,23 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { Ltr, OfficialLine } from "@/components/case-kit";
+import { ChoiceCards } from "@/components/fields";
 import { Panel, ToneChip } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
-import { SwitchRow } from "@/components/settings/switch-row";
 import { useWriteFail } from "@/components/settings/write-fail";
 import {
   answerBlock,
-  availabilityToggled,
+  AVAILABILITY_CHOICES,
+  availabilityChoice,
   deskMode,
   isFinished,
   loggedTotal,
   mmss,
+  oldestWaitNow,
   secondsLeft,
   secondsRunning,
   type AnswerBlock,
@@ -70,15 +72,18 @@ export function ProviderBanner({ provider }: { provider: CallDesk["provider"] })
   );
 }
 
-/** Who is on the desk, whether the desk takes calls, and the switch that changes it. */
+/**
+ * Who is on the desk and whether it takes calls: the agent chooses available, away (a short break) or
+ * offline. While the agent is on a call the server says busy and the choice waits until it ends.
+ */
 export function AgentBar({ desk }: { desk: CallDesk }) {
   const { t } = useI18n();
   const set = useSetAgentAvailability();
   const fail = useWriteFail("oversight.calls.refused.");
   const { availability } = desk.agent;
-  const next = availabilityToggled(availability);
+  const chosen = availabilityChoice(availability);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-surface bg-surface p-4 shadow-surface">
+    <div className="space-y-4 rounded-surface bg-surface p-4 shadow-surface">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <OfficialLine official={desk.agent.official} />
         <ToneChip
@@ -95,18 +100,24 @@ export function AgentBar({ desk }: { desk: CallDesk }) {
           }
         />
       </div>
-      <div className="w-full max-w-sm sm:w-auto sm:min-w-72">
-        <SwitchRow
-          hint={t(`oversight.calls.availability.${availability}.hint`)}
-          isDisabled={next === null || set.isPending}
-          isSelected={availability === "available" || availability === "busy"}
-          label={t("oversight.calls.takeCalls")}
-          onChange={() => {
-            if (next === null) return;
+      {chosen === null ? (
+        <p className="text-sm text-muted">{t("oversight.calls.availability.busy.hint")}</p>
+      ) : (
+        <ChoiceCards
+          columns={3}
+          label={t("oversight.calls.availability.label")}
+          options={AVAILABILITY_CHOICES.map((choice) => ({
+            id: choice,
+            label: t(`oversight.calls.availability.${choice}`),
+            description: t(`oversight.calls.availability.${choice}.hint`),
+          }))}
+          value={chosen}
+          onChange={(next) => {
+            if (next === chosen || set.isPending) return;
             set.mutate({ availability: next }, { onError: (error) => void fail(error) });
           }}
         />
-      </div>
+      )}
     </div>
   );
 }
@@ -468,11 +479,14 @@ export function DeskState({
     return (
       <div className="space-y-4">
         <ActiveCall answeredAt={answeredAt} now={now} session={desk.session} />
-        {desk.queue.length > 0 ? (
+        {desk.waiting.count > 0 ? (
           <Notice
             kind="info"
             role="status"
-            title={t("oversight.calls.waiting", { count: desk.queue.length })}
+            title={t("oversight.calls.waiting", {
+              count: desk.waiting.count,
+              time: mmss(oldestWaitNow(desk.waiting, answeredAt, now) ?? 0),
+            })}
           />
         ) : null}
       </div>

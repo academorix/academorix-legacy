@@ -3,12 +3,14 @@ import { test } from "node:test";
 
 import {
   answerBlock,
-  availabilityToggled,
+  AVAILABILITY_CHOICES,
+  availabilityChoice,
   deskMode,
   isFinished,
   loggableCallId,
   loggedTotal,
   mmss,
+  oldestWaitNow,
   secondsLeft,
   secondsRunning,
 } from "./call-desk.ts";
@@ -64,11 +66,18 @@ test("the timer reads minutes and seconds", () => {
   assert.equal(mmss(3725), "62:05");
 });
 
-test("the switch takes the desk away or back; busy is the server's", () => {
-  assert.equal(availabilityToggled("available"), "away");
-  assert.equal(availabilityToggled("away"), "available");
-  assert.equal(availabilityToggled("offline"), "available");
-  assert.equal(availabilityToggled("busy"), null);
+test("an agent chooses available, away or offline; busy is the server's and shows no choice", () => {
+  assert.deepEqual([...AVAILABILITY_CHOICES], ["available", "away", "offline"]);
+  assert.equal(availabilityChoice("available"), "available");
+  assert.equal(availabilityChoice("away"), "away");
+  assert.equal(availabilityChoice("offline"), "offline");
+  assert.equal(availabilityChoice("busy"), null);
+});
+
+test("the wait of the oldest call behind this one is the server's, counted on from the answer", () => {
+  assert.equal(oldestWaitNow({ oldestWaitSeconds: 12 }, 1_000, 6_900), 17);
+  assert.equal(oldestWaitNow({ oldestWaitSeconds: 0 }, 1_000, 1_000), 0);
+  assert.equal(oldestWaitNow({ oldestWaitSeconds: null }, 1_000, 6_900), null);
 });
 
 test("a log links to the agent's own call while it is open or wrapping, never to another state", () => {

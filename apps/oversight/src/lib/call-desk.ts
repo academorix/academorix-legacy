@@ -59,11 +59,27 @@ export function secondsRunning(said: number, answeredAtMs: number, nowMs: number
 export const mmss = (seconds: number): string =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
-/** What the switch sets: a desk that takes calls goes away, one that does not takes them. Busy is the server's. */
-export const availabilityToggled = (
-  current: AgentAvailability,
-): Exclude<AgentAvailability, "busy"> | null =>
-  current === "busy" ? null : current === "available" ? "away" : "available";
+/** What an agent sets: on the desk, a short break, or off the desk. `busy` is the server's, never set. */
+export const AVAILABILITY_CHOICES = ["available", "away", "offline"] as const;
+export type AvailabilityChoice = (typeof AVAILABILITY_CHOICES)[number];
+
+/** The choice the chooser shows as picked: the agent's own, or none while the server says busy (on a call). */
+export const availabilityChoice = (current: AgentAvailability): AvailabilityChoice | null =>
+  current === "busy" ? null : current;
+
+/**
+ * Seconds the oldest call behind this one has rung (the server's `waiting.oldestWaitSeconds`), counted
+ * forward with this device's clock since the answer arrived. `null` when nothing waits.
+ */
+export function oldestWaitNow(
+  waiting: { oldestWaitSeconds: number | null },
+  answeredAtMs: number,
+  nowMs: number,
+): number | null {
+  return waiting.oldestWaitSeconds === null
+    ? null
+    : secondsRunning(waiting.oldestWaitSeconds, answeredAtMs, nowMs);
+}
 
 /** The call a log is linked to: the agent's own call while it is open or being wrapped up. */
 export const loggableCallId = (

@@ -161,7 +161,10 @@ describe("actor kind in the audit service", () => {
     });
     const page = await audit.auditLog({}, { authData: owner });
     const bySeq = [...page.items].sort((x, y) => x.seq - y.seq);
-    expect(bySeq.map((e) => e.actor.kind)).toEqual(["user", "agent", "user"]);
+    // the response returns the actor as sealed: no kind on an old or unknown line; a reader
+    // takes the missing kind as "user"
+    expect(bySeq.map((e) => e.actor.kind)).toEqual([undefined, "agent", undefined]);
+    expect(bySeq.map((e) => actorKindOfEvent(e.actor))).toEqual(["user", "agent", "user"]);
     expect(bySeq[1]!.actor.onBehalfOf).toEqual({ userId: member, name: "Sara Haddad" });
   });
 

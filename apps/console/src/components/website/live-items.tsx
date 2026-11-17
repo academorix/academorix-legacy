@@ -6,6 +6,7 @@ import {
   useAdminStructure,
   useAskSiteCoaches,
   useAdminTeams,
+  useMe,
   useSiteReferences,
   useSiteCoachAnswers,
 } from "@academorix/api/react";
@@ -161,6 +162,9 @@ function BranchChoices(props: PanelLiveItemsProps) {
 function CoachChoices(props: PanelLiveItemsProps) {
   const t = useT();
   const q = useAdminStaff();
+  // The 18+ declaration: a section that already shows staff was declared when they were chosen;
+  // an empty one asks before anyone can be chosen.
+  const [confirmed, setConfirmed] = useState(props.section.items.length > 0);
   const options = useMemo<ListedOption[]>(
     () =>
       (q.data ?? [])
@@ -206,8 +210,66 @@ function CoachChoices(props: PanelLiveItemsProps) {
       <p className="type-caption text-muted">{t("console.website.coaches.explain")}</p>
       {/* Marks are never the academy's to set: the server sends them (platform verification). */}
       <p className="type-caption text-muted">{t("console.website.coaches.marksNote")}</p>
-      <ChoiceEditor {...props} options={options} query={q} reference={null} rowChip={chip} />
+      <AdultDeclaration
+        confirmed={confirmed}
+        locked={props.section.items.length > 0}
+        onChange={setConfirmed}
+      />
+      <ChoiceEditor
+        {...props}
+        locked={!confirmed}
+        options={options}
+        query={q}
+        reference={null}
+        rowChip={chip}
+      />
       <AskMoreStaff />
+    </div>
+  );
+}
+
+/**
+ * The staff declaration: only adult staff may appear on a public page, and the person in charge
+ * says so before the section can show anyone (a different thing from each member's own yes). It
+ * is the same checkbox the picture drawer uses for "only our staff". While staff are shown it
+ * stays ticked: take everyone off the section to change it.
+ */
+function AdultDeclaration({
+  confirmed,
+  locked,
+  onChange,
+}: {
+  confirmed: boolean;
+  /** Staff are already shown: the declaration stands. */
+  locked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const t = useT();
+  const me = useMe().data;
+  const name = me ? me.user.preferredName || `${me.user.firstName} ${me.user.lastName}`.trim() : "";
+  return (
+    <div className="grid gap-2 rounded-surface border border-separator p-3">
+      <p className="type-small font-semibold!">{t("console.website.coaches.adult.title")}</p>
+      <p className="type-caption text-muted">{t("console.website.coaches.adult.rule")}</p>
+      <Checkbox isDisabled={locked} isSelected={confirmed} onChange={onChange}>
+        <Checkbox.Content className="flex items-start gap-2">
+          <Checkbox.Control className="mt-0.5">
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <Label className="type-small">{t("console.website.coaches.adult.confirm")}</Label>
+        </Checkbox.Content>
+      </Checkbox>
+      {confirmed && name ? (
+        <p className="type-caption flex items-start gap-1.5 text-muted">
+          <CircleCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          {t("console.website.coaches.adult.by", { name })}
+        </p>
+      ) : null}
+      {locked ? (
+        <p className="type-caption text-muted">{t("console.website.coaches.adult.locked")}</p>
+      ) : !confirmed ? (
+        <p className="type-caption text-muted">{t("console.website.coaches.adult.needed")}</p>
+      ) : null}
     </div>
   );
 }
@@ -312,6 +374,7 @@ function ChoiceEditor({
   query,
   reference,
   rowChip,
+  locked = false,
 }: PanelLiveItemsProps & {
   options: readonly ListedOption[];
   query: ListQuery;
@@ -319,6 +382,8 @@ function ChoiceEditor({
   reference: SiteReferenceKind | null;
   /** A status chip after a chosen row's words (a coach's own answer). */
   rowChip?: (ref: string) => ReactNode;
+  /** The kind needs a declaration first (coaches: the 18+ rule): nothing can be chosen until then. */
+  locked?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -412,6 +477,7 @@ function ChoiceEditor({
       )}
       <Button
         className="justify-self-start"
+        isDisabled={locked}
         size="sm"
         variant="secondary"
         onPress={() => setOpen(true)}

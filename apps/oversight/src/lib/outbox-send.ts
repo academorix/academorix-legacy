@@ -6,7 +6,11 @@ import type {
   FileRef,
   ItemAnswer,
   OversightApi,
+  PauseVisitInput,
   RecordFindingInput,
+  RecordVisitEventsInput,
+  ReportIncidentInput,
+  ResumeVisitInput,
   SaveQuickNoteInput,
   StampVisitInput,
   SubmitItemAnswerInput,
@@ -39,6 +43,10 @@ export type SendApi = Pick<
   | "recordFinding"
   | "closeVisit"
   | "saveQuickNote"
+  | "recordVisitEvents"
+  | "pauseVisit"
+  | "resumeVisit"
+  | "reportIncident"
 >;
 
 export interface SenderDeps {
@@ -118,7 +126,11 @@ export type WriteCall =
   | { call: "attachEvidence"; input: AttachEvidenceInput }
   | { call: "recordFinding"; input: RecordFindingInput }
   | { call: "closeVisit"; input: CloseVisitInput }
-  | { call: "saveQuickNote"; input: SaveQuickNoteInput };
+  | { call: "saveQuickNote"; input: SaveQuickNoteInput }
+  | { call: "recordVisitEvents"; input: RecordVisitEventsInput }
+  | { call: "pauseVisit"; input: PauseVisitInput }
+  | { call: "resumeVisit"; input: ResumeVisitInput }
+  | { call: "reportIncident"; input: ReportIncidentInput };
 
 /** A stamp sent this long after it was taken is a stamp made with no signal (the server does not read the delay as a wrong clock). */
 export const LATE_STAMP_MS = 30_000;
@@ -239,6 +251,48 @@ export function writeFor(
           idempotencyKey,
         },
       };
+    case "addition":
+      // A finding outside the checklist: no item, so no pack to hold the severity to; the inspector's choice stands.
+      return {
+        call: "recordFinding",
+        input: {
+          inspectionId,
+          standardKey: p.standardKey,
+          severity: p.severity,
+          what: p.what,
+          ...(p.space ? { space: p.space } : {}),
+          ...(p.fixedWhileThere !== undefined ? { fixedWhileThere: p.fixedWhileThere } : {}),
+          ...(p.academyTold !== undefined ? { academyTold: p.academyTold } : {}),
+          ...photosOf(item, items),
+          idempotencyKey,
+        },
+      };
+    case "event":
+      // The device's own sequence and time: the server keeps `(device, seq)` once, so a repeat is a duplicate, not a second event.
+      return {
+        call: "recordVisitEvents",
+        input: {
+          inspectionId,
+          events: [{ seq: item.seq, at: item.capturedAt, kind: p.event }],
+          idempotencyKey,
+        },
+      };
+    case "pause":
+      // The clock stopped at the press: the device's time travels with it.
+      return {
+        call: "pauseVisit",
+        input: { inspectionId, reason: p.reason, at: item.capturedAt, idempotencyKey },
+      };
+    case "resume":
+      return {
+        call: "resumeVisit",
+        input: { inspectionId, at: item.capturedAt, idempotencyKey },
+      };
+    case "incident":
+      return {
+        call: "reportIncident",
+        input: { ...p.incident, inspectionId, idempotencyKey },
+      };
     case "close": {
       const stampId = stampIdOf(items, p);
       return {
@@ -349,6 +403,18 @@ export function createSender(deps: SenderDeps): EngineDeps["send"] {
         return;
       case "saveQuickNote":
         await deps.api.saveQuickNote(write.input, options);
+        return;
+      case "recordVisitEvents":
+        await deps.api.recordVisitEvents(write.input, options);
+        return;
+      case "pauseVisit":
+        await deps.api.pauseVisit(write.input, options);
+        return;
+      case "resumeVisit":
+        await deps.api.resumeVisit(write.input, options);
+        return;
+      case "reportIncident":
+        await deps.api.reportIncident(write.input, options);
         return;
     }
   };

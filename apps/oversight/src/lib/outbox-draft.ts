@@ -6,11 +6,19 @@ import type {
   IntegrityLine,
   ItemAnswer,
   LocalizedText,
+  PauseReason,
   Representative,
   VisitChecklist,
 } from "@academorix/oversight-api";
 
-import type { OutboxDraft, OutboxSubject, PhotoPurpose, StampPayload } from "./outbox.ts";
+import type {
+  AppEventKind,
+  IncidentFields,
+  OutboxDraft,
+  OutboxSubject,
+  PhotoPurpose,
+  StampPayload,
+} from "./outbox.ts";
 import type { BlobRecord } from "./outbox-store.ts";
 import { photoWrite } from "./visit-photos.ts";
 
@@ -360,4 +368,123 @@ export function noteDraft(
     payload: { kind: "note", text: input.text },
   };
   return withPhotos(env, parent, input.photo ? [input.photo] : [], "quick_note_photo");
+}
+
+/* ----------------------------------------------------------------------- visit mode and additions */
+
+/** A finding outside the checklist: the standard (or `other`), the pin and the two ticks, its photos after it. */
+export function additionDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  input: {
+    standardKey: string;
+    severity: FindingSeverity;
+    what: string;
+    space?: { x: number; y: number };
+    fixedWhileThere?: boolean;
+    academyTold?: boolean;
+    photos?: readonly PickedPhoto[];
+    key: string;
+  },
+): DraftSet {
+  const parent: OutboxDraft = {
+    id: env.newId(),
+    ownerId: env.ownerId,
+    inspectionId: checklist.inspection.id,
+    key: input.key,
+    subject: subjectOf(checklist),
+    payload: {
+      kind: "addition",
+      standardKey: input.standardKey,
+      severity: input.severity,
+      what: input.what,
+      ...(input.space ? { space: input.space } : {}),
+      ...(input.fixedWhileThere !== undefined ? { fixedWhileThere: input.fixedWhileThere } : {}),
+      ...(input.academyTold !== undefined ? { academyTold: input.academyTold } : {}),
+    },
+  };
+  return withPhotos(env, parent, input.photos ?? [], "visit_photo");
+}
+
+/** The app left or came back: an item of the visit's lane with the device's time and sequence, sent in order. */
+export function eventDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  input: { event: AppEventKind; key: string },
+): DraftSet {
+  return {
+    drafts: [
+      {
+        id: env.newId(),
+        ownerId: env.ownerId,
+        inspectionId: checklist.inspection.id,
+        key: input.key,
+        subject: subjectOf(checklist),
+        payload: { kind: "event", event: input.event },
+      },
+    ],
+    blobs: [],
+  };
+}
+
+/** A pause with its reason: the clock stops at the press, whenever the call arrives. */
+export function pauseDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  input: { reason: PauseReason; key: string },
+): DraftSet {
+  return {
+    drafts: [
+      {
+        id: env.newId(),
+        ownerId: env.ownerId,
+        inspectionId: checklist.inspection.id,
+        key: input.key,
+        subject: subjectOf(checklist),
+        payload: { kind: "pause", reason: input.reason },
+      },
+    ],
+    blobs: [],
+  };
+}
+
+export function resumeDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  input: { key: string },
+): DraftSet {
+  return {
+    drafts: [
+      {
+        id: env.newId(),
+        ownerId: env.ownerId,
+        inspectionId: checklist.inspection.id,
+        key: input.key,
+        subject: subjectOf(checklist),
+        payload: { kind: "resume" },
+      },
+    ],
+    blobs: [],
+  };
+}
+
+/** An incident as the form made it (structured, no person): kept on the phone and sent in order. */
+export function incidentDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  input: { incident: IncidentFields; key: string },
+): DraftSet {
+  return {
+    drafts: [
+      {
+        id: env.newId(),
+        ownerId: env.ownerId,
+        inspectionId: checklist.inspection.id,
+        key: input.key,
+        subject: subjectOf(checklist),
+        payload: { kind: "incident", incident: input.incident },
+      },
+    ],
+    blobs: [],
+  };
 }

@@ -58,6 +58,16 @@ function useItemLine() {
         return t("oversight.inspector.outbox.kind.evidence", { item: itemName(item) });
       case "finding":
         return t("oversight.inspector.outbox.kind.finding", { item: itemName(item) });
+      case "addition":
+        return t("oversight.inspector.outbox.kind.addition");
+      case "event":
+        return t(`oversight.inspector.outbox.kind.event.${p.event}`);
+      case "pause":
+        return t(`oversight.inspector.outbox.kind.pause.${p.reason}`);
+      case "resume":
+        return t("oversight.inspector.outbox.kind.resume");
+      case "incident":
+        return t(`oversight.inspector.outbox.kind.incident.${p.incident.kind}`);
       case "close":
         return t("oversight.inspector.outbox.kind.report");
       case "note":

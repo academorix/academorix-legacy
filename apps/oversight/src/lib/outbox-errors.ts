@@ -87,6 +87,9 @@ export function classifySendError(
       };
     case "failed_precondition":
       if (reason === "already_started" && kind === "start") return { kind: "done" };
+      // The visit is already paused (or already running): what the press wanted is the state it is in.
+      if (reason === "already_paused" && kind === "pause") return { kind: "done" };
+      if (reason === "not_paused" && kind === "resume") return { kind: "done" };
       // A signed upload link that ran out: the upload starts again.
       if (reason === "expired") return { kind: "retry", reason: "expired", offline: false };
       if (reason === "scan_pending")

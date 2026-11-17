@@ -69,7 +69,7 @@ export function replyByDay(
   return d.toISOString().slice(0, 10);
 }
 
-const WRITES = new Set(["start", "answer", "typed", "evidence", "finding", "close"]);
+const WRITES = new Set(["start", "answer", "typed", "evidence", "finding", "addition", "close"]);
 
 /** Whether an item is laid over the visit (see the header). */
 export function isApplied(item: OutboxItem, readAt: number): boolean {
@@ -193,6 +193,25 @@ export function overlayVisit(
         pendingItems.add(p.itemId);
         pendingFindings.add(localId);
       }
+    } else if (p.kind === "addition") {
+      // A finding outside the checklist: it has no item, and "other" has no standard until a supervisor places it.
+      const localId = `local-${item.id}`;
+      findings.push({
+        id: localId,
+        itemId: `local_extra_${item.seq}`,
+        textKey: "",
+        severity: p.severity,
+        what: p.what,
+        replyBy: replyByDay(checklist.severityRules, p.severity, checklist.inspection.date),
+        standardKey: p.standardKey === "other" ? "" : p.standardKey,
+        photoList: withPhotos([], all, item.id),
+        outsideChecklist: true,
+        ...(p.standardKey === "other" ? { needsPlacing: true } : {}),
+        ...(p.space ? { space: p.space } : {}),
+        ...(p.fixedWhileThere !== undefined ? { fixedWhileThere: p.fixedWhileThere } : {}),
+        ...(p.academyTold !== undefined ? { academyTold: p.academyTold } : {}),
+      });
+      if (waiting) pendingFindings.add(localId);
     } else if (p.kind === "close") {
       closePending ||= waiting;
       state = "closed";

@@ -14,6 +14,7 @@ export type ReasonWord =
   | "not_today"
   | "items_unanswered"
   | "person_in_text"
+  | "text_not_accepted"
   | "photo_refused"
   | "photo_unsafe"
   | "too_large"
@@ -43,6 +44,7 @@ const DIRECT: readonly string[] = [
   "not_today",
   "items_unanswered",
   "person_in_text",
+  "text_not_accepted",
   "photo_refused",
   "too_large",
   "unsupported_type",
@@ -133,6 +135,11 @@ export const KIND_ORDER: readonly OutboxKind[] = [
   "typed",
   "evidence",
   "finding",
+  "addition",
+  "event",
+  "pause",
+  "resume",
+  "incident",
   "close",
   "note",
   "photo",

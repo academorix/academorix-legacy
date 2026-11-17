@@ -10,6 +10,7 @@ import {
   type IntegrityLine,
   type ItemAnswer,
   type OversightApi,
+  type PauseReason,
   type QuickNotes,
   type Representative,
   type VisitChecklist,
@@ -39,11 +40,16 @@ import {
 } from "react";
 
 import {
+  additionDraft,
   answerDraft,
   closeDraft,
   evidenceDraft,
+  eventDraft,
   findingDraft,
+  incidentDraft,
   noteDraft,
+  pauseDraft,
+  resumeDraft,
   startDraft,
   typedDraft,
   type DraftEnv,
@@ -56,7 +62,7 @@ import { createOutboxEngine, type EngineSnapshot, type OutboxEngine } from "./ou
 import { openOutboxStore } from "./outbox-idb.ts";
 import { createSender } from "./outbox-send.ts";
 import { META, type OutboxStore } from "./outbox-store.ts";
-import { countsOf, type OutboxItem } from "./outbox.ts";
+import { countsOf, type AppEventKind, type IncidentFields, type OutboxItem } from "./outbox.ts";
 import { storableValue } from "./checklist-draft.ts";
 import {
   readKeptHome,
@@ -454,6 +460,36 @@ export interface VisitWrites {
       raised?: boolean;
     },
   ): Promise<OutboxItem[]>;
+  /** A finding outside the checklist (the standard or `other`, the severity, a pin, the two ticks, photos after it). */
+  addition(
+    checklist: VisitChecklist,
+    input: {
+      standardKey: string;
+      severity: FindingSeverity;
+      what: string;
+      space?: { x: number; y: number };
+      fixedWhileThere?: boolean;
+      academyTold?: boolean;
+      photos?: readonly PickedPhoto[];
+      key: string;
+    },
+  ): Promise<OutboxItem[]>;
+  /** The app left or came back, at the device's own time. */
+  event(
+    checklist: VisitChecklist,
+    input: { event: AppEventKind; key?: string },
+  ): Promise<OutboxItem[]>;
+  /** A pause with its reason, or the resume: the clock follows the press, not the arrival of the call. */
+  pause(
+    checklist: VisitChecklist,
+    input: { reason: PauseReason; key?: string },
+  ): Promise<OutboxItem[]>;
+  resume(checklist: VisitChecklist, input?: { key?: string }): Promise<OutboxItem[]>;
+  /** An incident, structured; the sheet has already refused a note that holds a person. */
+  incident(
+    checklist: VisitChecklist,
+    input: { incident: IncidentFields; key: string },
+  ): Promise<OutboxItem[]>;
   close(
     checklist: VisitChecklist,
     input: {
@@ -521,6 +557,13 @@ export function useVisitWrites(): VisitWrites | null {
         return items;
       },
       finding: (c, item, input) => put(findingDraft(env, c, item, input)),
+      addition: (c, input) => put(additionDraft(env, c, input)),
+      event: (c, input) =>
+        put(eventDraft(env, c, { event: input.event, key: input.key ?? freshKey() })),
+      pause: (c, input) =>
+        put(pauseDraft(env, c, { reason: input.reason, key: input.key ?? freshKey() })),
+      resume: (c, input) => put(resumeDraft(env, c, { key: input?.key ?? freshKey() })),
+      incident: (c, input) => put(incidentDraft(env, c, input)),
       close: (c, input) => put(closeDraft(env, c, input)),
       note: (target, input) => put(noteDraft(env, target, input)),
     };

@@ -5,11 +5,14 @@ import type {
   IntegrityLine,
   ItemAnswer,
   LocalizedText,
+  PauseReason,
+  ReportIncidentInput,
   Representative,
   StampFlag,
   StampKind,
   StampPlaceState,
   StampSignals,
+  VisitEventKind,
 } from "@academorix/oversight-api";
 
 /*
@@ -48,6 +51,11 @@ export type OutboxKind =
   | "typed"
   | "evidence"
   | "finding"
+  | "addition"
+  | "event"
+  | "pause"
+  | "resume"
+  | "incident"
   | "close"
   | "note"
   | "photo";
@@ -96,6 +104,12 @@ export interface StampPayload {
   /** What the server decided, once the stamp is sent. */
   outcome?: StampOutcome;
 }
+
+/** What an incident says, as `reportIncident` takes it: the visit and the key are the item's own. */
+export type IncidentFields = Omit<ReportIncidentInput, "inspectionId" | "idempotencyKey">;
+
+/** The events the app writes by itself (never a place, never a person). */
+export type AppEventKind = Extract<VisitEventKind, "app_left" | "app_returned">;
 
 export type OutboxPayload =
   | StampPayload
@@ -148,6 +162,38 @@ export type OutboxPayload =
       packVersionId?: string;
       /** The inspector raised the severity above the pack's (with a reason, in `what`). */
       raised?: boolean;
+    }
+  | {
+      /**
+       * A finding outside the checklist (`recordFinding` with `standardKey`): the standard it belongs to or `other` for the
+       * supervisor to place, the severity the inspector chose, what was seen, a pin on the plan, and the two ticks.
+       */
+      kind: "addition";
+      standardKey: string;
+      severity: FindingSeverity;
+      what: string;
+      space?: { x: number; y: number };
+      fixedWhileThere?: boolean;
+      academyTold?: boolean;
+    }
+  | {
+      /** The app left or came back (`recordVisitEvents`): the item's own time and local sequence are the event's. */
+      kind: "event";
+      event: AppEventKind;
+    }
+  | {
+      /** A pause with its reason: the on-site clock stopped at the item's own time (`pauseVisit`). */
+      kind: "pause";
+      reason: PauseReason;
+    }
+  | {
+      /** The resume: the clock runs again from the item's own time (`resumeVisit`). */
+      kind: "resume";
+    }
+  | {
+      /** An incident, structured (`reportIncident`): no name, no picture, no text for a worry about a child. */
+      kind: "incident";
+      incident: IncidentFields;
     }
   | {
       kind: "close";
@@ -270,7 +316,8 @@ export function settle(items: readonly OutboxItem[]): OutboxItem[] {
   const blockOf = new Map<string, BlockReason | undefined>();
   for (const lane of lanes.values()) {
     const closed = lane.find((i) => i.kind === "close" && i.state === "sent");
-    const failed = lane.find((i) => i.state === "failed");
+    // A failed event of the app (it left, it came back) is kept and said, but it never holds up the visit's writes.
+    const failed = lane.find((i) => i.state === "failed" && i.kind !== "event");
     for (const item of lane) {
       if (item.state !== "queued" && item.state !== "blocked") continue;
       let why: BlockReason | undefined;
@@ -469,6 +516,7 @@ export function canRetry(item: OutboxItem): boolean {
   return !(
     PHOTO_REFUSALS.includes(reason) ||
     reason === "person_in_text" ||
+    reason === "text_not_accepted" ||
     reason === "visit_closed" ||
     reason === "visit_gone" ||
     reason === "permission_denied" ||

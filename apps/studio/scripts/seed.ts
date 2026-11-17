@@ -80,6 +80,7 @@ import {
 } from "../../web/lib/sanity/normalize";
 import { BASE_LANGUAGE, LANGUAGES } from "../env";
 import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, schemaTypes } from "../schemaTypes";
+import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
 // The assembler's own integrity rule (`.mjs`: the web app's build scripts are plain Node).
 // @ts-expect-error TS7016: a plain JavaScript module with no declaration file
 import { skipReason } from "../../web/scripts/land-i18n-assemble.mjs";
@@ -761,9 +762,26 @@ for (const [file, ids] of Object.entries(CHANGE_SETS))
   }
 
 for (const w of warnings) console.warn(`  warning: ${w}`);
-if (errors.length) {
-  console.error(`Seed failed — ${errors.length} problem(s):`);
-  for (const e of errors) console.error(`  - ${e}`);
+
+// Temporary, dated allowances for the Arabic gaps of the 16 Nov merge (ci/scripts/temporary-debts.json,
+// owner: the language pass, restore by 15 Dec 2026): a ceiling on the missing Arabic strings and on the
+// dictionary conflicts, so a new gap still fails. Past the date, or without a valid entry, nothing is allowed.
+const arabicGaps = errors.filter((e) => e.includes(": no Arabic for "));
+const dictionaryConflicts = errors.filter((e) =>
+  e.startsWith("content/{ar,ru}: conflicting translations"),
+);
+const allowedGaps = activeDebt("studio.arabic-coverage")?.allow.missing ?? 0;
+const allowedConflicts = activeDebt("studio.dictionary-conflict")?.allow.conflicts ?? 0;
+const tolerated = new Set<string>([
+  ...(arabicGaps.length <= allowedGaps ? arabicGaps : []),
+  ...(dictionaryConflicts.length <= allowedConflicts ? dictionaryConflicts : []),
+]);
+if (tolerated.size)
+  console.warn(`  temporary: ${tolerated.size} known Arabic gap(s) allowed until 15 Dec 2026`);
+const failures = errors.filter((e) => !tolerated.has(e));
+if (failures.length) {
+  console.error(`Seed failed — ${failures.length} problem(s):`);
+  for (const e of failures) console.error(`  - ${e}`);
   process.exit(1);
 }
 

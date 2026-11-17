@@ -100,7 +100,7 @@ interface SignInPolicy {
 Stricter-only rule as today: a person in several realms gets the strictest session lengths of the realm whose
 host the session is bound to; the `auth.` parent session uses the existing academy rule.
 
-### identity (migration 27 `realm_sessions`, 28 `authority_members`, 29 `sso`, 30 `sign_in_audit`)
+### identity (migration 28 `realm_sessions`, 29 `authority_members`, 30 `sso`, 31 `session_sign_in_method`, 32 `security_events`; planned as 27 to 30, renumbered on 17 Nov 2026 because `27_operator_sign_in` took 27)
 
 - `session.realmKind text NULL`, `session.realmId text NULL`, `session.lastActiveAt timestamptz NULL` (idle
   timer for realms with an idle limit). Set only on child sessions minted by the realm-host exchange.
@@ -213,14 +213,14 @@ it through its own audit log later).
 | Step | Branch | Content | Tests |
 | --- | --- | --- | --- |
 | a | `feat/signin-realm-registry-2026-11-16` | tenancy 45, `getSignInContext`, `realmByHost`, organization slug, authorities registry (Ops create), realm hosts, domain helpers | context per kind, `unknown_host` sameness, suspended realm, slug namespace, isolation (new global tables code-enforced, hosts of another realm) |
-| b | `feat/signin-realm-hosts-2026-11-16` | identity 27, realm-host authorize / exchange, allow-list generalised, aliases | academy / organization / authority hosts, foreign realm `not_found`, PKCE, single use, removed host revokes sessions |
-| c | `feat/signin-authority-principal-2026-11-16` | identity 28, authority members + invitations, AuthData principal, central refusal, `authorityCaller` | isolation both ways, hint ignored, suspended member, invitation expiry / reuse |
-| d | `feat/signin-sso-2026-11-16` | identity 29, SAML + OIDC, domains, discovery, group mapping, JIT, test, SCIM | signed assertion accepted / tampered refused, wrong audience / expired, OIDC nonce / state, discovery sameness, JIT grants per academy, SCIM create / deactivate, secrets never returned |
+| b | `feat/signin-realm-hosts-2026-11-16` | identity 28, realm-host authorize / exchange, allow-list generalised, aliases | academy / organization / authority hosts, foreign realm `not_found`, PKCE, single use, removed host revokes sessions |
+| c | `feat/signin-authority-principal-2026-11-16` | identity 29, authority members + invitations, AuthData principal, central refusal, `authorityCaller` | isolation both ways, hint ignored, suspended member, invitation expiry / reuse |
+| d | `feat/signin-sso-2026-11-16` | identity 30, SAML + OIDC, domains, discovery, group mapping, JIT, test, SCIM | signed assertion accepted / tampered refused, wrong audience / expired, OIDC nonce / state, discovery sameness, JIT grants per academy, SCIM create / deactivate, secrets never returned |
 | e | `feat/signin-realm-policy-2026-11-16` | policy domain + settings keys + profile endpoints, enforcement in authHandler | idle / absolute per realm, required methods refused, step-up window, invitation domain rule |
-| f | `feat/signin-audit-2026-11-16` | identity 30, audit events | every event recorded with no PII |
+| f | `feat/signin-audit-2026-11-16` | identity 32, audit events | every event recorded with no PII |
 
-Migrations: identity 27–30 and tenancy 45 are new files; nothing applied is edited. If another branch lands a
-tenancy 45 or identity 27 first, the build lane renumbers ours (they are unreleased).
+Migrations: identity 28–32 (first planned as 27–30) and tenancy 45 are new files; nothing applied is edited. If another branch lands a
+tenancy 45 or identity 28 first, the build lane renumbers ours (they are unreleased).
 
 ## What each other session must change
 

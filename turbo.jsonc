@@ -7,49 +7,49 @@
     ".oxfmtrc.jsonc",
     "ci/scripts/check-rtl.mjs",
     "ci/scripts/check-illustrations.mjs",
-    "ci/scripts/illustration-allowlist.json"
+    "ci/scripts/illustration-allowlist.json",
   ],
   "boundaries": {
     "tags": {
       "lib": {
         "dependencies": { "deny": ["app"] },
-        "dependents": { "allow": ["app", "lib"] }
-      }
-    }
+        "dependents": { "allow": ["app", "lib"] },
+      },
+    },
   },
   "tasks": {
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
     },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".expo/**", ".next/**", "!.next/cache/**", ".open-next/**"]
+      "outputs": ["dist/**", ".expo/**", ".next/**", "!.next/cache/**", ".open-next/**"],
     },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
     },
     "e2e": {
       "dependsOn": ["build"],
-      "outputs": ["test-results/**"]
+      "outputs": ["test-results/**"],
     },
     "lint": {
-      "outputs": []
+      "outputs": [],
     },
     "format:check": {
-      "outputs": []
+      "outputs": [],
     },
     "format": {
-      "cache": false
+      "cache": false,
     },
     "gen:client": {
-      "cache": false
+      "cache": false,
     },
     "gen:client:check": {
-      "cache": false
-    }
-  }
+      "cache": false,
+    },
+  },
 }

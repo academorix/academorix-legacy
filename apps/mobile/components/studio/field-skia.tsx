@@ -36,12 +36,12 @@ type Arrow = BoardContent["arrows"][number];
  */
 
 function polyPath(points: readonly number[], close = false): SkPath {
-  const p = Skia.Path.Make();
-  if (points.length < 2) return p;
-  p.moveTo(points[0]!, points[1]!);
-  for (let i = 2; i + 1 < points.length; i += 2) p.lineTo(points[i]!, points[i + 1]!);
-  if (close) p.close();
-  return p;
+  if (points.length < 2) return Skia.Path.Make();
+  const b = Skia.PathBuilder.Make();
+  b.moveTo(points[0]!, points[1]!);
+  for (let i = 2; i + 1 < points.length; i += 2) b.lineTo(points[i]!, points[i + 1]!);
+  if (close) b.close();
+  return b.detach();
 }
 
 function ArrowPath({ arrow, animate }: { arrow: Arrow; animate: boolean }) {

@@ -32,7 +32,7 @@ set -euo pipefail
 ACCOUNT="${ACCOUNT:-393764321955}"
 : "${ALERT_EMAIL:?set ALERT_EMAIL to the address that should receive infra alerts}"
 UAE=me-central-1
-REPO="${REPO:-figentra/academorix-legacy}"
+REPO="${REPO:-academorix/academorix-legacy}"
 POLICY_NAME=academorix-cdk-execution
 POLICY_ARN="arn:aws:iam::$ACCOUNT:policy/$POLICY_NAME"
 BOUNDARY_NAME=academorix-cdk-boundary

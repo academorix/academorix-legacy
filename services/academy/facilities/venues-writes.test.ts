@@ -10,7 +10,7 @@ import { auditRecorded } from "../../platform/audit/events";
 import { opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { VenueModelRow } from "./entities";
 import { getOrm } from "./orm";
-import { cleanVersionNote, DRAFT_AUDIT_WINDOW_MS, supportReason } from "./venues";
+import { actorIdOf, cleanVersionNote, DRAFT_AUDIT_WINDOW_MS, supportReason } from "./venues";
 
 /*
  * Venue in 3D, the writes (ADR 0058): every write is audited and idempotent, a stale or racing save never
@@ -310,6 +310,12 @@ describe("venue audit inside a support session (E8)", () => {
     expect(supportReason({ actingFor: acting })).toBe("support session ims_t1, grant sag_t1");
     expect(supportReason({ actingFor: null })).toBeNull();
     expect(supportReason({})).toBeNull();
+  });
+
+  it("the venue rows name the operator in a support session and the member otherwise", () => {
+    expect(actorIdOf({ userID: "usr_member", actingFor: acting })).toBe("usr_op1");
+    expect(actorIdOf({ userID: "usr_member", actingFor: null })).toBe("usr_member");
+    expect(actorIdOf({ userID: "usr_member" })).toBe("usr_member");
   });
 
   it("the record's actor is the operator, on behalf of the member, with the reason beside it", () => {

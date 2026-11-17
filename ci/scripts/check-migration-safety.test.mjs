@@ -37,6 +37,8 @@ test("every advisory kind is reported, with its line, and none of them blocks", 
       ["create-index", 10],
       ["drop-not-null", 12],
       ["drop-policy", 13],
+      ["create-trigger", 14],
+      ["insert-select", 15],
     ],
   );
   assert.ok(found.every((f) => f.level === "WARN"));
@@ -46,7 +48,7 @@ test("every advisory kind is reported, with its line, and none of them blocks", 
   // CREATE INDEX CONCURRENTLY and ADD COLUMN ... DEFAULT are not reported.
   const r = cli("--files", fx("warn-only.up.sql"));
   assert.equal(r.status, 0);
-  assert.match(r.stdout, /9 risky statement\(s\), 0 blocked/);
+  assert.match(r.stdout, /11 risky statement\(s\), 0 blocked/);
 });
 
 test("DROP TABLE, DROP COLUMN, RENAME, TRUNCATE and DROP SCHEMA block (exit 1) without an allow comment", () => {
@@ -145,6 +147,7 @@ test("the real 87 migrations between main (9d938ae1c) and the base: flagged, non
     "platform/ai/4_ai_credits",
     "platform/ai/8_ai_bedrock_region",
     "platform/ai/9_ai_usage_side_task_step",
+    "academy/people/17_athlete_facts_seq",
     "academy/people/18_athlete_facts_published",
     "money/commerce/43_billing_day1_charge_safety",
     "money/commerce/45_payment_pending_deferred_mark",

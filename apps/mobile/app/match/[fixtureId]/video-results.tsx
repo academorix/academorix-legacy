@@ -1,5 +1,6 @@
 import type { VideoHeatmapView, VideoIdentityView } from "@academorix/api";
 import {
+  useFixture,
   useFlag,
   useMatchCalibration,
   useMatchIdentities,
@@ -10,13 +11,15 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
 import { AiMark } from "@/components/ui/ai-mark";
+import { IdentityReview } from "@/components/video/identity-review";
 import { AskAboutMatch, MatchMomentSection } from "@/components/video/match-moment";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
-import { formatNumber, longDate } from "@/lib/format";
+import { DataNum, Heading } from "@/components/ui/typography";
+import { localizedSport } from "@/lib/domain-labels";
+import { formatNumber, longDate, weekdayDayMonth } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -76,6 +79,9 @@ export default function VideoResultsScreen() {
             durationS={m.durationS}
             fixtureId={fixtureId}
             matchId={m.id}
+            reviewing={m.status === "review"}
+            sportKey={m.sportKey}
+            threshold={m.confidenceThreshold}
             onRefresh={matches.refetch}
           />
         );
@@ -88,11 +94,18 @@ function Results({
   matchId,
   fixtureId,
   durationS,
+  reviewing,
+  sportKey,
+  threshold,
   onRefresh,
 }: {
   matchId: Id<"videoMatch">;
   fixtureId: Id<"fixture">;
   durationS: number | null;
+  /** The match waits for the coach's review: who is who can still be confirmed. */
+  reviewing: boolean;
+  sportKey: string;
+  threshold: number;
   onRefresh: () => unknown;
 }) {
   const { t } = useI18n();
@@ -112,7 +125,22 @@ function Results({
               await Promise.all([q.refetch(), onRefresh()]);
             }}
           >
-            <Stack.Screen options={{ title: t("mobile.video.stats.title") }} />
+            <Stack.Screen
+              options={{
+                title: t("mobile.video.review.title", {
+                  event: localizedSport(t, sportKey).terminology.event,
+                }),
+              }}
+            />
+            <MatchHeader fixtureId={fixtureId} />
+            {reviewing ? (
+              <IdentityReview
+                fixtureId={fixtureId}
+                matchId={matchId}
+                identities={d.identities}
+                threshold={threshold}
+              />
+            ) : null}
             <AskAboutMatch fixtureId={fixtureId} label={t("mobile.video.stats.title")} />
             {calibrationOn && cal.data ? (
               <Text className="px-1 font-body text-sm text-muted">
@@ -144,6 +172,33 @@ function Results({
         );
       }}
     </QueryState>
+  );
+}
+
+/**
+ * "Match video" heading (board 1): the opponent, then our team, the date and the result. Read
+ * from the fixture; while it is not there (or not readable) the heading is left out, never guessed.
+ */
+function MatchHeader({ fixtureId }: { fixtureId: Id<"fixture"> }) {
+  const { t } = useI18n();
+  const q = useFixture(fixtureId);
+  const f = q.data;
+  if (!f) return null;
+  const ours = f.home.ours ? f.home : f.away?.ours ? f.away : null;
+  const theirs = ours === f.home ? f.away : f.home;
+  const head = ours ? (theirs?.name ?? f.competitionName) : f.competitionName;
+  const result =
+    f.scoreLabel && f.outcome
+      ? t(`mobile.video.review.result.${f.outcome}`, { score: f.scoreLabel })
+      : null;
+  const line = [ours?.name, weekdayDayMonth(new Date(f.startsAt)), result]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <View className="gap-1 px-1" testID="videoReview.header">
+      <Heading className="text-2xl">{head}</Heading>
+      <Text className="font-body text-sm text-muted">{line}</Text>
+    </View>
   );
 }
 

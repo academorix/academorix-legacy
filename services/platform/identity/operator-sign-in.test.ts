@@ -16,6 +16,8 @@ import {
   ENROL_START_PATHS,
   enrolmentDecision,
   enrolmentDecisionFor,
+  FACTOR_MANAGE_PATHS,
+  factorManageDecision,
   OPERATOR_PASSWORD_PATHS,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
@@ -301,6 +303,43 @@ describe("Ops sign-in by emailed code", () => {
   });
 
   // --- enrolment ---------------------------------------------------------------------------------
+
+  it("factorManageDecision: a factor on an operator's account changes only from a session that proved one", () => {
+    expect(factorManageDecision({ operator: false, sessionFactor: null })).toBe("allow");
+    expect(factorManageDecision({ operator: true, sessionFactor: null })).toBe("needs_factor");
+    // An unreadable roster refuses.
+    expect(factorManageDecision({ operator: null, sessionFactor: null })).toBe("needs_factor");
+    expect(factorManageDecision({ operator: true, sessionFactor: "passkey" })).toBe("allow");
+    expect(FACTOR_MANAGE_PATHS).toEqual(
+      expect.arrayContaining([
+        "/two-factor/generate-backup-codes",
+        "/two-factor/get-totp-uri",
+        "/two-factor/disable",
+        "/passkey/delete-passkey",
+      ]),
+    );
+  });
+
+  it("an established operator's inbox alone cannot mint backup codes, read the authenticator secret, turn two-step off or get a reset link", async () => {
+    const est = await account("opest", "Omar Established");
+    await support.devAddOperator({ userId: est.userId, capabilities: ["support"] });
+    // Established: an authenticator is already on the account.
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${est.uuid}`;
+    const token = await signInWithCode(est.email);
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    for (const name of ["generateBackupCodes", "getTOTPURI", "disableTwoFactor"]) {
+      const r = await call(name, {}, headers);
+      expect(r.status, name).toBe(403);
+      expect(await errorCode(r), name).toBe("OPERATOR_FACTOR_REQUIRED");
+    }
+    // The reset request gets the neutral answer and makes no token, on any origin.
+    const reset = await call("requestPasswordReset", { email: est.email });
+    expect(reset.status).toBe(200);
+    const tokens = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM verification
+      WHERE identifier LIKE 'reset-password:%' AND value = ${est.uuid}`;
+    expect(tokens!.n).toBe(0);
+  });
 
   it("enrolmentDecision: who may add a second factor", () => {
     const now = Date.parse("2026-11-13T12:00:00Z");

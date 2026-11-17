@@ -415,8 +415,11 @@ function create() {
       // rpID is the console's registrable domain, not the API host (baseURL) — see envConfig.
       passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
       // allowPasswordless: an account with no password (an operator signs in to Ops with a
-      // passkey or an email link) can still turn two-step verification on; an account that has
-      // a password is still asked for it. For an operator, operator-sign-in.ts decides first.
+      // passkey or an emailed code) can still turn two-step verification on; an account that has
+      // a password is still asked for it. Kept because operators have no password: dropping it
+      // would close the authenticator to every operator. For an operator, operator-sign-in.ts
+      // decides first: enrolment only when invited or after a proved factor, and backup codes,
+      // the secret URI and turning it off only after a proved factor (FACTOR_MANAGE_PATHS).
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,

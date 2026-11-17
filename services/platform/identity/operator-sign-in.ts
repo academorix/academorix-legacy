@@ -55,6 +55,16 @@ import { CODE_SIGN_IN_PATH, INVALID_CODE, SIGN_IN_CODE_TTL_SECONDS } from "./sig
  *   operator with `roster` when they invite or reset; seven days). So someone who only controls
  *   the inbox of an established operator cannot enrol a factor of their own.
  *
+ *   Factor management (`operatorFactorGuard`): reading, replacing or removing a factor already on
+ *   an operator's account (new backup codes, the authenticator's secret, turning two-step off,
+ *   deleting or renaming a passkey) needs a session that already proved a factor. Without it, an
+ *   inbox-only session could mint backup codes and prove one at `POST /identity/me/step-up`
+ *   (check BLOCK, 17 Nov). An unreadable roster refuses (fail closed).
+ *
+ *   Password reset: an account on the roster never gets a reset link, on any origin. The request
+ *   gets Better Auth's own neutral answer, and `/reset-password` refuses a token whose account is
+ *   on the roster.
+ *
  *   Enrolment upgrade (`operatorEnrolmentUpgrade`): finishing an enrolment proves possession
  *   (a WebAuthn registration with user verification; a TOTP confirmed with a code), so the
  *   session that just did it, and only one the guard above let through, is stamped with the
@@ -133,7 +143,45 @@ export const ENROL_START_PATHS: readonly string[] = [
   "/passkey/verify-registration",
 ];
 
+/**
+ * Better Auth routes that read, replace or remove a second factor already on the account. An
+ * enrolment does not need them (`/two-factor/enable` returns the secret and the backup codes).
+ */
+export const FACTOR_MANAGE_PATHS: readonly string[] = [
+  "/two-factor/generate-backup-codes",
+  "/two-factor/get-totp-uri",
+  "/two-factor/disable",
+  "/passkey/delete-passkey",
+  "/passkey/update-passkey",
+];
+
+/** Password-reset routes: never for an account on the roster, on any origin. */
+export const OPERATOR_RESET_REQUEST_PATHS: readonly string[] = [
+  "/request-password-reset",
+  "/forget-password",
+];
+export const OPERATOR_RESET_PATH = "/reset-password";
+
+/** Better Auth's own answer to a reset request, the same whether the address exists or not. */
+const RESET_NEUTRAL = {
+  status: true,
+  message: "If this email exists in our system, check your email for the reset link",
+} as const;
+
 export type EnrolmentDecision = "allow" | "not_invited";
+
+/**
+ * Pure: may this session read, replace or remove a factor on its account? A member: yes. An
+ * operator (or an account whose roster could not be read, `operator: null`): only when this
+ * session already proved a factor.
+ */
+export function factorManageDecision(a: {
+  operator: boolean | null;
+  sessionFactor: string | null;
+}): "allow" | "needs_factor" {
+  if (a.operator === false || a.sessionFactor) return "allow";
+  return "needs_factor";
+}
 
 /**
  * Pure: may this signed-in account add a second factor? Not an operator: yes (an ordinary
@@ -350,6 +398,50 @@ export function operatorSignInPlugin(opts: {
             const id = email ? await userIdOf(email) : null;
             if (id && (await onRoster(id))) return;
             throw AuthAPIError.from("BAD_REQUEST", INVALID_CODE);
+          }),
+        },
+        {
+          // A factor already on an operator's account is read, replaced or removed only from a
+          // session that proved one (an emailed code is never a factor).
+          matcher: (ctx) => FACTOR_MANAGE_PATHS.includes(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            const s = await sessionRow(ctx);
+            if (!s) return; // Better Auth answers "no session" itself
+            const operator = s.secondFactor ? true : await rosterMember(s.userId);
+            if (factorManageDecision({ operator, sessionFactor: s.secondFactor }) === "allow")
+              return;
+            throw new AuthAPIError("FORBIDDEN", {
+              code: "OPERATOR_FACTOR_REQUIRED",
+              message: "confirm with your passkey or authenticator before changing a second factor",
+            });
+          }),
+        },
+        {
+          // No reset link for an account on the roster, on any origin: Better Auth's own neutral
+          // answer, after the same dummy lookup it does for an unknown address.
+          matcher: (ctx) => OPERATOR_RESET_REQUEST_PATHS.includes(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            const email = emailOf(ctx.body);
+            const id = email ? await userIdOf(email) : null;
+            // Unreadable roster: refuse the link too (fail closed; a member retries).
+            if (!id || (await rosterMember(id)) === false) return;
+            await ctx.context.internalAdapter.findVerificationValue("dummy-verification-token");
+            return ctx.json(RESET_NEUTRAL);
+          }),
+        },
+        {
+          // A reset token whose account is on the roster (issued before this rule) is refused.
+          matcher: (ctx) => ctx.path === OPERATOR_RESET_PATH,
+          handler: createAuthMiddleware(async (ctx) => {
+            const token = (ctx.body as { token?: unknown } | null | undefined)?.token;
+            if (typeof token !== "string" || token.length > 200) return;
+            const row = await db.queryRow<{ value: string }>`
+              SELECT value FROM verification WHERE identifier = ${`reset-password:${token}`}`;
+            if (!row || (await rosterMember(row.value)) === false) return;
+            throw new AuthAPIError("FORBIDDEN", {
+              code: "OPS_IS_PASSWORDLESS",
+              message: "sign in to Ops with a passkey or a code sent to your work email",
+            });
           }),
         },
         {

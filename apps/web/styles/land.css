@@ -1812,6 +1812,8 @@
      6px blur. The library's Modal and Drawer (React Aria: inert page, Escape, focus return) and any
      native <dialog> opened with showModal() get it here; anything else uses .ld-scrim behind its panel. */
   dialog::backdrop,
+  .modal__backdrop,
+  .drawer__backdrop,
   .ld-scrim {
     background: color-mix(in oklch, var(--background) 55%, transparent);
     /* unprefixed only: the minifier drops one of a prefixed pair (see .ld-header) */
@@ -1858,8 +1860,6 @@
       text-decoration: underline;
       text-underline-offset: 3px;
     }
-    .modal__backdrop,
-    .drawer__backdrop,
     .ld-faq-q:hover {
       color: var(--mark);
     }

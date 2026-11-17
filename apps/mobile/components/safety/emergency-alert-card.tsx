@@ -65,7 +65,8 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
 
   return (
     <View
-      className={`gap-3 rounded-md border p-4 ${needsAnswer ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}
+      testID={`alerts.item.${a.id}`}
+      className={`gap-3 rounded-lg border p-4 ${needsAnswer ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}
     >
       <View
         accessible
@@ -137,6 +138,7 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
           ) : null}
           <View className="flex-row gap-2">
             <Button
+              testID={`alerts.safe.${a.id}`}
               className="flex-1"
               variant={a.myAck?.status === "safe" ? "secondary" : "primary"}
               isDisabled={ack.isPending || a.myAck?.status === "safe"}
@@ -157,6 +159,7 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
               </Button.Label>
             </Button>
             <Button
+              testID={`alerts.needHelp.${a.id}`}
               className="flex-1"
               variant="danger"
               isDisabled={ack.isPending || a.myAck?.status === "need_help"}

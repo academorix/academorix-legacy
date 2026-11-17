@@ -8,28 +8,20 @@ import {
   type IncidentKind,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { router, useLocalSearchParams } from "expo-router";
-import {
-  Button,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  Switch,
-  TextArea,
-  TextField,
-} from "heroui-native";
+import { useLocalSearchParams } from "expo-router";
+import { Description, FieldError, Input, Label, Switch, TextArea, TextField } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
-import { Illustration } from "@/components/brand/illustration";
-import { FilterChip } from "@/components/coach/filter-chip";
+import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { KnownAthlete } from "@/components/safety/known-athlete";
 import { errorText } from "@/components/safety/labels";
 import { PhotoField } from "@/components/shared/photo-field";
-import { RtpProgress } from "@/components/safety/rtp-progress";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { IncidentReview } from "@/components/safety/incident-review";
+import { IncidentSent } from "@/components/safety/incident-sent";
+import { StepFooter } from "@/components/safety/incident-step-footer";
+import { StepHeader } from "@/components/safety/incident-step-header";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
@@ -49,6 +41,9 @@ const KIND_KEY: Record<IncidentKind, AcademorixMessageKey> = {
   other: "mobile.safety.kind.incident.other",
 };
 
+const STEPS = 4;
+type Step = 1 | 2 | 3 | 4;
+
 const hhmm = (d: Date) =>
   `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
@@ -64,7 +59,12 @@ function todayAt(v: string): string | null {
   return d.toISOString();
 }
 
-/** Coach incident report. A native formSheet; validated with `validateIncidentDraft` before sending. */
+/**
+ * Coach incident report, in four calm steps (who and what, when and where, what happened, check and
+ * send). A native formSheet; validated with `validateIncidentDraft` before sending, and a problem
+ * found at the end takes the coach back to the step it belongs to. No motion beyond the sending
+ * spinner and the success tick.
+ */
 export default function ReportIncidentSheet() {
   const { t } = useI18n();
   const params = useLocalSearchParams<{ eventId?: Id<"event">; athleteId?: Id<"athlete"> }>();
@@ -78,6 +78,7 @@ export default function ReportIncidentSheet() {
   const pending = report.isPending || uploading;
   const { toast } = useToast();
 
+  const [step, setStep] = useState<Step>(1);
   const [athleteId, setAthleteId] = useState<Id<"athlete"> | null>(params.athleteId || null);
   const [kind, setKind] = useState<IncidentKind>("injury");
   const [at, setAt] = useState(hhmm(new Date()));
@@ -87,11 +88,11 @@ export default function ReportIncidentSheet() {
   const [firstAid, setFirstAid] = useState("");
   const [concussion, setConcussion] = useState(false);
   const [outcome, setOutcome] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [shownStep, setShownStep] = useState<Step | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState<IncidentView | null>(null);
 
-  if (done) return <Done incident={done} />;
+  if (done) return <IncidentSent incident={done} />;
 
   const roster = session.data?.roster.filter((r) => !r.declined) ?? [];
   const occurredAt = todayAt(at);
@@ -109,22 +110,52 @@ export default function ReportIncidentSheet() {
         outcome: outcome.trim(),
       }
     : null;
-  const problem = !draft
-    ? t("mobile.safety.report.chooseAthlete")
-    : !draft.location
-      ? t("mobile.safety.report.whereHappened")
-      : !draft.outcome
-        ? t("mobile.safety.report.outcomeNeeded")
-        : validationMessage(t, validateIncidentDraft(draft, new Date()));
-  const shown = submitted ? (problem ?? serverError) : null;
 
-  const submit = async () => {
-    setSubmitted(true);
-    setServerError(null);
-    if (problem || !draft) {
+  // The first problem and the step it belongs to (the domain's sentences name their own field).
+  const issue = ((): { step: 1 | 2 | 3; message: string } | null => {
+    if (!draft) return { step: 1, message: t("mobile.safety.report.chooseAthlete") };
+    if (!draft.location) return { step: 2, message: t("mobile.safety.report.whereHappened") };
+    const sentence = validateIncidentDraft(draft, new Date());
+    if (sentence) {
+      const onStep3 =
+        sentence.startsWith("Describe") || sentence.startsWith("Record the first aid");
+      return {
+        step: onStep3 ? 3 : 2,
+        message: validationMessage(t, sentence) ?? t("mobile.validation.generic"),
+      };
+    }
+    if (!draft.outcome) return { step: 3, message: t("mobile.safety.report.outcomeNeeded") };
+    return null;
+  })();
+  const atStep = (s: Step) => (issue && issue.step === s ? issue.message : null);
+  const shown = shownStep === step ? (atStep(step) ?? (step === 4 ? serverError : null)) : null;
+
+  const next = () => {
+    const blocked = atStep(step);
+    if (blocked) {
+      setShownStep(step);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
     }
+    setShownStep(null);
+    void Haptics.selectionAsync();
+    setStep((step + 1) as Step);
+  };
+  const back = () => {
+    setShownStep(null);
+    setStep((step - 1) as Step);
+  };
+
+  const submit = async () => {
+    setServerError(null);
+    if (issue || !draft) {
+      // Take the coach to the step the problem belongs to.
+      setShownStep(issue?.step ?? 1);
+      setStep(issue?.step ?? 1);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return;
+    }
+    setShownStep(4);
     try {
       let fileId = photo;
       if (isLocalUri(fileId)) {
@@ -155,6 +186,14 @@ export default function ReportIncidentSheet() {
     }
   };
 
+  const error = shown ? (
+    <TextField isInvalid>
+      <FieldError testID="incidentReport.error">{shown}</FieldError>
+    </TextField>
+  ) : null;
+
+  const athleteName = roster.find((r) => r.athleteId === athleteId)?.name;
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -162,198 +201,279 @@ export default function ReportIncidentSheet() {
     >
       <ScrollView
         {...verticalScrollProps()}
+        testID="incidentReport.root"
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
           <Title>{t("mobile.safety.report.title")}</Title>
-          <Text className="font-body text-sm text-muted">
-            {session.data ? session.data.session.title : t("mobile.safety.report.subtitle")}
-          </Text>
+          {session.data ? (
+            <Text className="font-body text-sm text-muted">{session.data.session.title}</Text>
+          ) : null}
         </View>
 
-        {eventId ? (
-          // The session roster can be long: the searchable picker, not a wrap of chips (M4).
-          <SearchableSelect
-            isRequired
-            {...optionsQueryState(session)}
-            label={t("mobile.safety.athlete")}
-            options={roster.map((r) => ({ value: r.athleteId, label: r.name }))}
-            value={athleteId}
-            onChange={(id) => {
-              if (id) setAthleteId(id as Id<"athlete">);
-            }}
-          />
-        ) : (
-          <View className="gap-2">
-            <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
-            <AthleteName athleteId={athleteId} />
-          </View>
-        )}
-
-        <View className="gap-2">
-          <Eyebrow className="px-1">{t("mobile.safety.report.whatHappened")}</Eyebrow>
-          <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-            {KINDS.map((k) => (
-              <FilterChip
-                key={k}
-                label={t(KIND_KEY[k])}
-                selected={kind === k}
-                onPress={() => {
-                  setKind(k);
-                  if (k !== "injury") setConcussion(false);
-                }}
-              />
-            ))}
-          </View>
-        </View>
-
-        <View className="flex-row gap-3">
-          <TextField className="w-28" isRequired>
-            <Label>{t("mobile.safety.report.time")}</Label>
-            <Input
-              value={at}
-              onChangeText={setAt}
-              placeholder={t("mobile.safety.report.timePlaceholder")}
-              keyboardType="numbers-and-punctuation"
-              maxLength={5}
+        {step === 1 ? (
+          <>
+            <StepHeader
+              testID="incidentReport.step.1"
+              step={1}
+              total={STEPS}
+              title={t("mobile.safety.report.step.who")}
             />
-          </TextField>
-          <TextField className="flex-1" isRequired>
-            <Label>{t("mobile.safety.report.where")}</Label>
-            <Input
-              value={location}
-              onChangeText={setLocation}
-              placeholder={t("mobile.safety.report.wherePlaceholder")}
-            />
-          </TextField>
-        </View>
+            {eventId ? (
+              // The session roster can be long: the searchable picker, not a wrap of chips (M4).
+              <View testID="incidentReport.athlete">
+                <SearchableSelect
+                  isRequired
+                  {...optionsQueryState(session)}
+                  label={t("mobile.safety.athlete")}
+                  options={roster.map((r) => ({ value: r.athleteId, label: r.name }))}
+                  value={athleteId}
+                  onChange={(id) => {
+                    if (id) setAthleteId(id as Id<"athlete">);
+                  }}
+                />
+              </View>
+            ) : (
+              <View className="gap-2">
+                <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
+                <AthleteName athleteId={athleteId} />
+              </View>
+            )}
 
-        {kind === "injury" ? (
-          <TextField isRequired>
-            <Label>{t("mobile.safety.report.bodyPart")}</Label>
-            <Input
-              value={bodyPart}
-              onChangeText={setBodyPart}
-              placeholder={t("mobile.safety.report.bodyPartPlaceholder")}
-            />
-          </TextField>
-        ) : null}
-
-        <TextField isRequired>
-          <Label>{t("mobile.safety.report.description")}</Label>
-          <TextArea
-            value={description}
-            onChangeText={setDescription}
-            placeholder={t("mobile.safety.report.descriptionPlaceholder")}
-            numberOfLines={4}
-            accessibilityLabel={t("mobile.safety.report.description")}
-            className="font-body"
-          />
-        </TextField>
-
-        <TextField isRequired>
-          <Label>{t("mobile.safety.report.firstAid")}</Label>
-          <Input
-            value={firstAid}
-            onChangeText={setFirstAid}
-            placeholder={t("mobile.safety.report.firstAidPlaceholder")}
-          />
-        </TextField>
-
-        {kind === "injury" ? (
-          <View className="flex-row items-center justify-between gap-3 rounded-md border border-border bg-surface p-3">
-            <View className="flex-1">
-              <Text className="font-body-semibold text-sm text-foreground">
-                {t("mobile.safety.report.concussion")}
-              </Text>
-              <Text className="font-body text-xs text-muted">
-                {t("mobile.safety.report.concussionHint")}
-              </Text>
+            <View className="gap-2">
+              <Eyebrow className="px-1">{t("mobile.safety.report.whatHappened")}</Eyebrow>
+              <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+                {KINDS.map((k) => (
+                  <ChoiceChip
+                    key={k}
+                    testID={`incidentReport.kind.${k}`}
+                    label={t(KIND_KEY[k])}
+                    selected={kind === k}
+                    onPress={() => {
+                      setKind(k);
+                      if (k !== "injury") setConcussion(false);
+                    }}
+                  />
+                ))}
+              </View>
             </View>
-            <Switch
-              isSelected={concussion}
-              onSelectedChange={(v) => {
-                void Haptics.selectionAsync();
-                setConcussion(v);
-              }}
-              accessibilityLabel={t("mobile.safety.report.concussion")}
+            {error}
+            <StepFooter
+              testIDPrefix="incidentReport"
+              onNext={next}
+              nextLabel={t("mobile.safety.step.next")}
             />
-          </View>
+          </>
         ) : null}
 
-        <TextField isRequired>
-          <Label>{t("mobile.safety.report.outcome")}</Label>
-          <Input
-            value={outcome}
-            onChangeText={setOutcome}
-            placeholder={t("mobile.safety.report.outcomePlaceholder")}
-          />
-          <Description>{t("mobile.safety.report.outcomeHint")}</Description>
-        </TextField>
+        {step === 2 ? (
+          <>
+            <StepHeader
+              testID="incidentReport.step.2"
+              step={2}
+              total={STEPS}
+              title={t("mobile.safety.report.step.when")}
+            />
+            <View className="flex-row gap-3">
+              <TextField className="w-28" isRequired>
+                <Label>{t("mobile.safety.report.time")}</Label>
+                <Input
+                  testID="incidentReport.time"
+                  value={at}
+                  onChangeText={setAt}
+                  placeholder={t("mobile.safety.report.timePlaceholder")}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                />
+              </TextField>
+              <TextField className="flex-1" isRequired>
+                <Label>{t("mobile.safety.report.where")}</Label>
+                <Input
+                  testID="incidentReport.where"
+                  value={location}
+                  onChangeText={setLocation}
+                  placeholder={t("mobile.safety.report.wherePlaceholder")}
+                />
+              </TextField>
+            </View>
 
-        <PhotoField
-          purpose="document"
-          label={t("mobile.safety.report.photo")}
-          value={photo}
-          onChange={setPhoto}
-          hint={t("mobile.safety.report.photoHint")}
-        />
+            {kind === "injury" ? (
+              <TextField isRequired>
+                <Label>{t("mobile.safety.report.bodyPart")}</Label>
+                <Input
+                  testID="incidentReport.bodyPart"
+                  value={bodyPart}
+                  onChangeText={setBodyPart}
+                  placeholder={t("mobile.safety.report.bodyPartPlaceholder")}
+                />
+              </TextField>
+            ) : null}
 
-        {shown ? (
-          <TextField isInvalid>
-            <FieldError>{shown}</FieldError>
-          </TextField>
+            {kind === "injury" ? (
+              <View className="flex-row items-center justify-between gap-3 rounded-md border border-border bg-surface p-3">
+                <View className="flex-1">
+                  <Text className="font-body-semibold text-sm text-foreground">
+                    {t("mobile.safety.report.concussion")}
+                  </Text>
+                  <Text className="font-body text-xs text-muted">
+                    {t("mobile.safety.report.concussionHint")}
+                  </Text>
+                </View>
+                <Switch
+                  testID="incidentReport.concussion"
+                  isSelected={concussion}
+                  onSelectedChange={(v) => {
+                    void Haptics.selectionAsync();
+                    setConcussion(v);
+                  }}
+                  accessibilityLabel={t("mobile.safety.report.concussion")}
+                />
+              </View>
+            ) : null}
+            {error}
+            <StepFooter
+              testIDPrefix="incidentReport"
+              onBack={back}
+              onNext={next}
+              nextLabel={t("mobile.safety.step.next")}
+            />
+          </>
         ) : null}
 
-        <Button
-          size="lg"
-          isDisabled={pending}
-          onPress={() => void submit()}
-          accessibilityLabel={t("mobile.safety.report.sendA11y")}
-        >
-          {pending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {pending ? t("mobile.safety.report.sending") : t("mobile.safety.report.send")}
-          </Button.Label>
-        </Button>
+        {step === 3 ? (
+          <>
+            <StepHeader
+              testID="incidentReport.step.3"
+              step={3}
+              total={STEPS}
+              title={t("mobile.safety.report.step.what")}
+            />
+            <TextField isRequired>
+              <Label>{t("mobile.safety.report.description")}</Label>
+              <TextArea
+                testID="incidentReport.description"
+                value={description}
+                onChangeText={setDescription}
+                placeholder={t("mobile.safety.report.descriptionPlaceholder")}
+                numberOfLines={4}
+                accessibilityLabel={t("mobile.safety.report.description")}
+                className="font-body"
+              />
+            </TextField>
+
+            <TextField isRequired>
+              <Label>{t("mobile.safety.report.firstAid")}</Label>
+              <Input
+                testID="incidentReport.firstAid"
+                value={firstAid}
+                onChangeText={setFirstAid}
+                placeholder={t("mobile.safety.report.firstAidPlaceholder")}
+              />
+            </TextField>
+
+            <TextField isRequired>
+              <Label>{t("mobile.safety.report.outcome")}</Label>
+              <Input
+                testID="incidentReport.outcome"
+                value={outcome}
+                onChangeText={setOutcome}
+                placeholder={t("mobile.safety.report.outcomePlaceholder")}
+              />
+              <Description>{t("mobile.safety.report.outcomeHint")}</Description>
+            </TextField>
+            {error}
+            <StepFooter
+              testIDPrefix="incidentReport"
+              onBack={back}
+              onNext={next}
+              nextLabel={t("mobile.safety.step.next")}
+            />
+          </>
+        ) : null}
+
+        {step === 4 ? (
+          <>
+            <StepHeader
+              testID="incidentReport.step.4"
+              step={4}
+              total={STEPS}
+              title={t("mobile.safety.report.step.send")}
+              hint={t("mobile.safety.report.subtitle")}
+            />
+            <View testID="incidentReport.photo">
+              <PhotoField
+                purpose="document"
+                label={t("mobile.safety.report.photo")}
+                value={photo}
+                onChange={setPhoto}
+                hint={t("mobile.safety.report.photoHint")}
+              />
+            </View>
+            <IncidentReview
+              testID="incidentReport.review"
+              rows={[
+                {
+                  key: "athlete",
+                  label: t("mobile.safety.athlete"),
+                  value: athleteName ?? (athleteId ? <KnownAthlete athleteId={athleteId} /> : "-"),
+                },
+                {
+                  key: "kind",
+                  label: t("mobile.safety.report.whatHappened"),
+                  value: t(KIND_KEY[kind]),
+                },
+                {
+                  key: "when",
+                  label: t("mobile.safety.report.time"),
+                  value: `${at} · ${location.trim() || session.data?.session.venue || ""}`,
+                },
+                ...(kind === "injury" && bodyPart.trim()
+                  ? [
+                      {
+                        key: "body",
+                        label: t("mobile.safety.report.bodyPart"),
+                        value: bodyPart.trim(),
+                      },
+                    ]
+                  : []),
+                ...(concussion
+                  ? [
+                      {
+                        key: "concussion",
+                        label: t("mobile.safety.report.concussion"),
+                        value: t("mobile.safety.report.concussionHint"),
+                      },
+                    ]
+                  : []),
+                {
+                  key: "description",
+                  label: t("mobile.safety.report.description"),
+                  value: description.trim(),
+                },
+                {
+                  key: "firstAid",
+                  label: t("mobile.safety.report.firstAid"),
+                  value: firstAid.trim(),
+                },
+                { key: "outcome", label: t("mobile.safety.report.outcome"), value: outcome.trim() },
+              ]}
+            />
+            {error}
+            <StepFooter
+              testIDPrefix="incidentReport"
+              onBack={back}
+              onNext={() => void submit()}
+              nextLabel={
+                pending ? t("mobile.safety.report.sending") : t("mobile.safety.report.send")
+              }
+              nextA11yLabel={t("mobile.safety.report.sendA11y")}
+              pending={pending}
+            />
+          </>
+        ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
-  );
-}
-
-function Done({ incident: i }: { incident: IncidentView }) {
-  const { t } = useI18n();
-  return (
-    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-8">
-      <View accessible accessibilityRole="alert" className="items-center gap-2">
-        <Illustration name="attendance" width={160} />
-        <Title className="text-center">{t("mobile.safety.report.sentTitle")}</Title>
-        <Text className="text-center font-body text-sm text-muted">
-          {t("mobile.safety.report.sentBody", { name: i.athleteName })}
-        </Text>
-      </View>
-      {i.rtp ? (
-        <View className="gap-2">
-          <Text className="font-body-semibold text-base text-foreground">
-            {t("mobile.safety.report.rtpStarted")}
-          </Text>
-          <RtpProgress rtp={i.rtp} />
-        </View>
-      ) : null}
-      <Button
-        size="lg"
-        onPress={() => {
-          router.back();
-          router.push({ pathname: "/safety/incident/[id]", params: { id: i.id } });
-        }}
-      >
-        <Button.Label className="font-body-semibold">{t("mobile.safety.report.open")}</Button.Label>
-      </Button>
-      <Button variant="secondary" onPress={() => router.back()}>
-        <Button.Label className="font-body-semibold">{t("mobile.safety.done")}</Button.Label>
-      </Button>
-    </ScrollView>
   );
 }
 

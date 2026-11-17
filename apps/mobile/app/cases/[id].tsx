@@ -3,19 +3,20 @@ import { useFileUpload, useReplyToCase, useResolutionCase } from "@academorix/ap
 import { formatMoney, type CaseId } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, TextArea } from "heroui-native";
-import { CircleCheck, Clock, ShoppingBag } from "lucide-react-native";
+import { ChevronRight, CircleCheck, Clock, ShoppingBag } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { CASE_STATUS } from "@/components/commerce/labels";
-import { NavRow } from "@/components/commerce/rows";
 import { Callout } from "@/components/safety/callout";
-import { FileChips } from "@/components/shared/file-chips";
+import { CaseMessage } from "@/components/safety/case-message";
 import { PhotoField } from "@/components/shared/photo-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
@@ -100,6 +101,7 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
       key: "opening",
       mine: c.payer.userId === me.user.id,
       byName: c.payer.name,
+      byUserId: c.payer.userId as string | null,
       at: c.openedAt,
       body: c.description,
       fileIds: [] as readonly string[],
@@ -108,6 +110,7 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
       key: `${n.at}-${i}`,
       mine: n.byUserId === me.user.id,
       byName: n.byName,
+      byUserId: n.byUserId as string | null,
       at: n.at,
       body: n.body,
       fileIds: n.fileIds,
@@ -120,7 +123,7 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
       keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}
       className="flex-1 bg-background"
     >
-      <Screen onRefresh={onRefresh} keyboardShouldPersistTaps="handled">
+      <Screen testID="case.root" onRefresh={onRefresh} keyboardShouldPersistTaps="handled">
         <Card className="gap-3">
           <View className="flex-row items-start justify-between gap-3">
             <Heading className="flex-1 text-lg">{c.subject}</Heading>
@@ -169,45 +172,40 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
         ) : null}
 
         {c.orderId ? (
-          <Card className="p-0">
-            <NavRow
-              icon={ShoppingBag}
-              title={
-                c.orderNumber
-                  ? t("mobile.cases.detail.order", { number: c.orderNumber })
-                  : t("mobile.cases.detail.relatedOrder")
-              }
-              onPress={() => router.push({ pathname: "/orders/[id]", params: { id: c.orderId! } })}
-            />
-          </Card>
+          <PressableScale
+            testID="case.order"
+            accessibilityRole="button"
+            accessibilityLabel={
+              c.orderNumber
+                ? t("mobile.cases.detail.order", { number: c.orderNumber })
+                : t("mobile.cases.detail.relatedOrder")
+            }
+            onPress={() => router.push({ pathname: "/orders/[id]", params: { id: c.orderId! } })}
+            className="min-h-14 flex-row items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+          >
+            <Icon as={ShoppingBag} size={18} color="muted" />
+            <Text className="flex-1 font-body-semibold text-base text-foreground">
+              {c.orderNumber
+                ? t("mobile.cases.detail.order", { number: c.orderNumber })
+                : t("mobile.cases.detail.relatedOrder")}
+            </Text>
+            <Icon as={ChevronRight} mirror size={16} color="muted" />
+          </PressableScale>
         ) : null}
 
         <Section title={t("mobile.cases.detail.conversation")}>
           <View className="gap-3" accessibilityRole="list">
             {thread.map((m) => (
-              <View
+              <CaseMessage
                 key={m.key}
-                accessible
-                accessibilityLabel={t("mobile.cases.detail.messageA11y", {
-                  who: m.mine ? t("mobile.cases.detail.you") : m.byName,
-                  when: when(m.at),
-                  body: m.body,
-                })}
-                className={`max-w-[85%] gap-1 rounded-md border p-3 ${
-                  m.mine
-                    ? "self-end border-border bg-surface-secondary"
-                    : "self-start border-border bg-surface"
-                }`}
-              >
-                <Text className="font-body-semibold text-xs text-muted">
-                  {t("mobile.cases.detail.messageMeta", {
-                    who: m.mine ? t("mobile.cases.detail.you") : m.byName,
-                    when: when(m.at),
-                  })}
-                </Text>
-                <Text className="font-body text-sm text-foreground">{m.body}</Text>
-                <FileChips fileIds={m.fileIds} />
-              </View>
+                testID={`case.message.${m.key}`}
+                mine={m.mine}
+                byName={m.byName}
+                byUserId={m.byUserId}
+                when={when(m.at)}
+                body={m.body}
+                fileIds={m.fileIds}
+              />
             ))}
           </View>
         </Section>
@@ -215,6 +213,7 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
         {canReply ? (
           <View className="gap-2">
             <TextArea
+              testID="case.reply"
               value={body}
               onChangeText={setBody}
               placeholder={
@@ -232,6 +231,7 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
               hint={t("mobile.cases.detail.photoHint")}
             />
             <Button
+              testID="case.send"
               isDisabled={!body.trim() || pending}
               onPress={() => void send()}
               accessibilityLabel={t("mobile.cases.detail.sendA11y")}

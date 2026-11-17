@@ -37,9 +37,9 @@ export default function PublishedFormScreen() {
   const doc = q.data.document as StoredForm;
 
   return (
-    <Screen>
+    <Screen testID="form.root">
       <Stack.Screen options={{ title: localize(doc.title, locales) ?? t("mobile.header.form") }} />
-      <View className="gap-1">
+      <View testID="form.version" className="gap-1">
         <Text className="font-body text-sm text-muted">
           {t("mobile.forms.stored.version", { version: q.data.version })}
         </Text>

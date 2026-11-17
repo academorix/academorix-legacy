@@ -827,7 +827,7 @@ function Preview({
       lang={lang}
     >
       <p className="type-caption flex items-center gap-2 text-muted">
-        <b className="rounded-full bg-accent-soft px-2 py-0.5 text-foreground">{label}</b>
+        <b className="rounded-control bg-accent-soft px-2 py-0.5 text-foreground">{label}</b>
         {date}
       </p>
       <h1 className="type-h2 font-heading font-bold!">{title}</h1>

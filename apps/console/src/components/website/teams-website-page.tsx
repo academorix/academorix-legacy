@@ -45,7 +45,8 @@ function TeamsWebsitePage() {
   const discard = useDiscardSiteTeams();
   const publish = usePublishSiteTeams();
   const busy = stage.isPending || discard.isPending || publish.isPending;
-  const title = t("console.website.teams.heading");
+  // The board's heading: where you are, as one line (Teams · Website · the academy).
+  const title = t("console.website.teams.pageTitle", { academy: tenant?.name ?? "" });
   const view = q.data;
   const origin = siteOrigin(tenant?.slug, SITES_APEX, SITES_ORIGIN);
   const host = origin ? new URL(origin).host : null;
@@ -68,11 +69,7 @@ function TeamsWebsitePage() {
         }
         description={
           view
-            ? t("console.website.teams.summary", {
-                academy: tenant?.name ?? "",
-                shown: view.shown,
-                total: view.total,
-              })
+            ? t("console.website.teams.summaryShort", { shown: view.shown, total: view.total })
             : undefined
         }
         title={title}

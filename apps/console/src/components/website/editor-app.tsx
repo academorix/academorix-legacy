@@ -179,7 +179,7 @@ export function AppSettings({
                   <span className="grid min-w-0 flex-1 gap-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <b className="type-small">{ACADEMORIX_APP.name}</b>
-                      <span className="type-caption rounded-full bg-surface-secondary px-2 py-0.5">
+                      <span className="type-caption rounded-control bg-surface-secondary px-2 py-0.5">
                         {t("console.website.app.shared")}
                       </span>
                     </span>
@@ -219,7 +219,7 @@ export function AppSettings({
                   <span className="grid min-w-0 flex-1 gap-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <b className="type-small">{app.name ?? academy}</b>
-                      <span className="type-caption rounded-full bg-surface-secondary px-2 py-0.5">
+                      <span className="type-caption rounded-control bg-surface-secondary px-2 py-0.5">
                         {t("console.website.app.own")}
                       </span>
                     </span>

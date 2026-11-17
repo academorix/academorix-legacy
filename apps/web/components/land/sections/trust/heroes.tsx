@@ -227,7 +227,6 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
   });
   const home = pins.find((p) => p.status === "live")?.geo ?? PIN_GEO.uae;
   const ring = pins.find((p) => p.status === "coming" && p.geo.ring)?.geo;
-  const arcs = pins.flatMap((p) => (p.geo.c ? [{ x: p.geo.x, y: p.geo.y, c: p.geo.c }] : []));
   return (
     <section aria-labelledby={`${id}-heading`} className="tr-hero tr-guides pb" id={id}>
       <Bars className="abs end-34 top-10 max-[899px]:hidden" size="sm" />

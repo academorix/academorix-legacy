@@ -14,6 +14,7 @@
 import type { CtaSection, LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
 import type { ProductShot, ShipStatus } from "../land";
+import type { SafetyHighlightSection } from "../safety";
 
 /**
  * `homePricing` — the home's pricing teaser: the four plans with their price and allowances (from
@@ -240,10 +241,7 @@ export interface HomeSportCardsSection extends SectionBase {
 }
 
 /** `homeSafety` — guardian safety on night: `safetyHighlight` with the zoomed phone and its lift. */
-export interface HomeSafetySection extends Omit<
-  import("../safety").SafetyHighlightSection,
-  "_type"
-> {
+export interface HomeSafetySection extends Omit<SafetyHighlightSection, "_type"> {
   _type: "homeSafety";
   /** The one-time code lifted out in front of the phone. */
   lift?: ProductShot;

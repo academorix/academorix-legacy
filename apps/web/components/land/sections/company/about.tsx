@@ -9,8 +9,8 @@
  *
  * Server components; every word is content.
  */
-import type { IconKey } from "@/lib/marketing/content";
 import type {
+  IconKey,
   AboutCompanySection,
   AboutStorySection,
   AboutTeamSection,

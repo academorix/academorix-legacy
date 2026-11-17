@@ -45,7 +45,8 @@ type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
 export function AdsHero({ section: s, site }: SectionProps<AoAdsHeroSection>) {
   const f = s.flow;
-  let yes = -1;
+  // the index among the adult-said-yes lanes, for each lane
+  const yesAt = f.lanes.map((_, n) => f.lanes.slice(0, n + 1).filter((x) => x.yes).length - 1);
   return (
     <AddOnHeroShell className="ao-ad-hero" section={s} site={site}>
       <div className="ld-wrap">
@@ -58,8 +59,7 @@ export function AdsHero({ section: s, site }: SectionProps<AoAdsHeroSection>) {
             <div className="ao-ad-lanes">
               <i className="ao-ad-pillar" />
               {f.lanes.map((l, i) => {
-                if (l.yes) yes += 1;
-                const target = l.yes ? f.targets[yes] : undefined;
+                const target = l.yes ? f.targets[yesAt[i]] : undefined;
                 return (
                   <div
                     className={cn("ao-ad-lane", l.yes ? "yes" : "no")}

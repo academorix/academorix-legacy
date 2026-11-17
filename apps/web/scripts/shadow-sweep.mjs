@@ -173,7 +173,7 @@ function sweep(min) {
     if (cropMemo.has(box)) return cropMemo.get(box);
     const scale = box.offsetWidth ? box.getBoundingClientRect().width / box.offsetWidth : 1;
     const tol = 3 * (scale || 1);
-    const out = { l: false, r: false, t: false, b: false };
+    const sides = { l: false, r: false, t: false, b: false };
     for (const e of box.querySelectorAll("*")) {
       if (e.closest("svg") && e.tagName.toLowerCase() !== "svg") continue;
       const cs = getComputedStyle(e);
@@ -192,13 +192,13 @@ function sweep(min) {
         };
       }
       if (v.r - v.l < 3 || v.b - v.t < 3) continue;
-      if (area.l - v.l > tol) out.l = true;
-      if (v.r - area.r > tol) out.r = true;
-      if (area.t - v.t > tol) out.t = true;
-      if (v.b - area.b > tol) out.b = true;
+      if (area.l - v.l > tol) sides.l = true;
+      if (v.r - area.r > tol) sides.r = true;
+      if (area.t - v.t > tol) sides.t = true;
+      if (v.b - area.b > tol) sides.b = true;
     }
-    cropMemo.set(box, out);
-    return out;
+    cropMemo.set(box, sides);
+    return sides;
   };
   const leaves = (ax) => {
     const r = ax.getBoundingClientRect();
@@ -221,14 +221,14 @@ function sweep(min) {
   const ground = (node) => {
     const chain = [];
     for (let n = node; n; n = n.parentElement) chain.unshift(n);
-    let out = [255, 255, 255];
+    let acc = [255, 255, 255];
     for (const n of chain) {
       const c = getComputedStyle(n).backgroundColor;
       if (!c || c === "rgba(0, 0, 0, 0)" || c === "transparent") continue;
       const [r, g, b, a] = rgba(c);
-      out = [r * a + out[0] * (1 - a), g * a + out[1] * (1 - a), b * a + out[2] * (1 - a)];
+      acc = [r * a + acc[0] * (1 - a), g * a + acc[1] * (1 - a), b * a + acc[2] * (1 - a)];
     }
-    return out;
+    return acc;
   };
   const edgeMemo = new WeakMap();
   const paintsEdge = (p) => {

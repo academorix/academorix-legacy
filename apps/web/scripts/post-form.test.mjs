@@ -165,6 +165,34 @@ async function oracleSubmitApplication(values) {
   return { ok: false, failure, errors: body.errors };
 }
 
+// orgs/contact-form.tsx and oversight/briefing-form.tsx: the inline `post` (the two were the same
+// text but for the URL: /api/forms/enterprise and /api/forms/oversight)
+const INLINE_FAILURES = {
+  rate_limited: "rateLimited",
+  unavailable: "unavailable",
+  delivery_failed: "deliveryFailed",
+};
+async function oracleInlinePost(url, values) {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
+      },
+      body: JSON.stringify(values),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && body.ok) return { ok: true };
+    const failure =
+      INLINE_FAILURES[body.error ?? ""] ??
+      (res.status === 404 || res.status >= 500 ? "unavailable" : "invalid");
+    return { ok: false, errors: body.errors, failure };
+  } catch {
+    return { ok: false, failure: "offline" };
+  }
+}
+
 /* ------------------------------------------------------------------ the answer rows */
 
 const json = (o) => JSON.stringify(o);
@@ -437,6 +465,19 @@ block("founding/submit submitApplication against the old submitApplication", {
     (await import("../components/land/sections/founding/submit.ts")).submitApplication,
   args: (values) => [values],
   url: () => "/api/forms/demo",
+});
+
+block("inline post of the enterprise form against submitLeadForm", {
+  oracle: (url, values) => oracleInlinePost(url, values),
+  adapter: async () => (await import("../lib/forms/submit.ts")).submitLeadForm,
+  args: (values) => ["/api/forms/enterprise", values],
+  url: () => "/api/forms/enterprise",
+});
+block("inline post of the Oversight briefing form against submitLeadForm", {
+  oracle: (url, values) => oracleInlinePost(url, values),
+  adapter: async () => (await import("../lib/forms/submit.ts")).submitLeadForm,
+  args: (values) => ["/api/forms/oversight", values],
+  url: () => "/api/forms/oversight",
 });
 
 describe("postForm, the table of answers", () => {

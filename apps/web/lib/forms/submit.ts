@@ -33,6 +33,28 @@ export async function submitForm(
 }
 
 /**
+ * The answer of the two inline lead forms (enterprise, Oversight briefing): the same request, but a
+ * missing page (404) or any server fault (5xx) is `unavailable`, and anything else the server
+ * refused is `invalid`. Any failure to read the answer is `offline`, as in `submitForm`.
+ */
+export async function submitLeadForm(
+  url: string,
+  values: Record<string, unknown>,
+): Promise<SubmitResult> {
+  const reply = await sendForm(url, values);
+  if (!reply) return { ok: false, failure: "offline" };
+  try {
+    const { body, status } = reply;
+    if (reply.ok && body.ok) return { ok: true };
+    const failure =
+      FAILURES[body.error ?? ""] ?? (status === 404 || status >= 500 ? "unavailable" : "invalid");
+    return { ok: false, errors: body.errors, failure };
+  } catch {
+    return { ok: false, failure: "offline" };
+  }
+}
+
+/**
  * Field errors from the server, shown in the page's language: a field the server rejected gets
  * the form's own (CMS) message for that field when it has one.
  */

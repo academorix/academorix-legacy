@@ -26897,7 +26897,7 @@
   "error.code.tenancy_staff_photo_clearing": "Your previous photo is still being cleared. Try again in a few hours.",
   "error.code.tenancy_choose_photo_uploaded_as_staff_photo": "This file wasn't uploaded as an official photo. Upload the photo here and try again.",
   "error.code.tenancy_no_staff_role_in_this_academy": "You don't have a staff role in this academy. Ask an admin to add you as staff.",
-  "error.code.step_up_authenticator_required": "Turn on an authenticator app or a passkey in Security first. A code sent by email can't confirm closing the academy.",
+  "error.code.step_up_authenticator_required": "Turn on an authenticator app or a passkey in Security first. A code sent by email can't confirm this.",
   "error.code.tenancy_steps_address_not_allowed": "Send the steps to your own address or to a staff member of this academy. Other addresses are not accepted.",
   "console.kiosk.signOutFailed.why": "The station couldn't sign out, so it stays locked. Check the connection, then try again.",
   "console.kiosk.signOutFailed.retry": "Try again",

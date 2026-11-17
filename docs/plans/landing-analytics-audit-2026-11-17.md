@@ -2,7 +2,7 @@
 
 Scope: `apps/web`, AGENTS.md rule 15 (analytics only through `@academorix/analytics`, only after consent, only catalogued
 events, no personal data; errors only through `lib/error-reporting.ts`; no inline third-party script). Read-only audit plus
-one static guard: `apps/web/scripts/analytics-rules.test.mjs` (20 checks, in the second chain of `test`).
+one static guard: `apps/web/scripts/analytics-rules.test.mjs` (26 checks, in the second chain of `test`).
 
 ## What passes
 

@@ -18,7 +18,7 @@ export function ScopeChip({ onPress }: { onPress: () => void }) {
       accessibilityLabel={`Showing ${current.label}`}
       accessibilityHint="Choose which of your scopes to show"
       hitSlop={8}
-      className="flex-row items-center gap-1 self-start rounded-full border border-border bg-surface px-3 py-1.5"
+      className="flex-row items-center gap-1 self-start rounded-full border border-border bg-surface px-3 py-1.5 active:opacity-70"
       onPress={onPress}
     >
       <Text numberOfLines={1} className="max-w-48 font-body-semibold text-xs text-foreground">

@@ -34,7 +34,7 @@ export function ScopeList({ onPicked }: { onPicked?: (id: string | null) => void
                   accessibilityRole="button"
                   accessibilityLabel={`${o.label}${o.context ? `, ${o.context}` : ""}${selected ? ", selected" : ""}`}
                   accessibilityState={{ selected }}
-                  className={`flex-row items-center gap-3 px-4 py-3 ${j > 0 ? "border-t border-border" : ""}`}
+                  className={`flex-row items-center gap-3 px-4 py-3 active:opacity-70 ${j > 0 ? "border-t border-border" : ""}`}
                   onPress={() => {
                     setScope(o.id);
                     onPicked?.(o.id);

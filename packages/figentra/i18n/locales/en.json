@@ -24922,5 +24922,6 @@
   "console.athletes.transfers.familyTold": "The family is told which team {name} is in.",
   "console.athletes.transfers.completeTitle": "Move to {team} now?",
   "console.athletes.transfers.completeBody": "The old enrolment closes and the new one opens for {name}.",
-  "console.athletes.transfer.familyTold": "Approving now tells the family which team {name} is in."
+  "console.athletes.transfer.familyTold": "Approving now tells the family which team {name} is in.",
+  "console.shell.workSurface.views": "Views"
 }

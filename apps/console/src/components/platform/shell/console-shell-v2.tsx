@@ -37,6 +37,11 @@ import { StripHost } from "./strip-host";
 import { ShellV2Provider } from "../page-info/shell-v2";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { TopBar } from "./top-bar";
+import {
+  WorkSurfaceProvider,
+  useWorkSurfaceRail,
+  useWorkSurfaceRegistration,
+} from "./work-surface";
 
 /**
  * The new console frame (R1-04, R1-05), chosen in app/root.tsx by the `console.shell.v2` flag and
@@ -48,7 +53,9 @@ export default function ConsoleShellV2({ children }: { children: ReactNode }) {
     <ShellV2Provider value>
       <PanelSlotProvider>
         <PageOutletProvider>
-          <Frame>{children}</Frame>
+          <WorkSurfaceProvider>
+            <Frame>{children}</Frame>
+          </WorkSurfaceProvider>
         </PageOutletProvider>
       </PanelSlotProvider>
     </ShellV2Provider>
@@ -64,6 +71,10 @@ function Frame({ children }: { children: ReactNode }) {
   const layout = useShellLayoutState();
   const inSettings = pathname === "/settings" || pathname.startsWith("/settings/");
   const canvas = layout.chrome === "canvas" && !inSettings;
+  // A work surface (W1 to W3): desktop only; the rail folds, the page header goes.
+  const workSurface = useWorkSurfaceRegistration();
+  const onSurface = Boolean(workSurface) && !phone;
+  const rail = useWorkSurfaceRail(onSurface);
   // Support chat (Chatwoot or Intercom by `support.chat.provider`): the one mount point.
   const chat = useSupportChat();
 
@@ -119,19 +130,29 @@ function Frame({ children }: { children: ReactNode }) {
               aside={phone ? undefined : <PanelSlot />}
               asideMobile="sheet"
               asideOpen={slot.openId !== null}
-              className="[&_[data-slot=app-layout-aside]]:[--app-layout-aside-width:400px]"
+              className={`[&_[data-slot=app-layout-aside]]:[--app-layout-aside-width:400px] ${rail.overlayClass}`}
               navbar={
                 <div>
                   <StripHost />
                   <TopBar chat={chat} />
                 </div>
               }
+              sidebarOpen={rail.open}
+              onSidebarOpenChange={rail.onOpenChange}
               onAsideOpenChange={(open) => {
                 if (!open) slot.close();
               }}
               navigate={(href: string) => void navigate(href)}
               scrollMode={canvas ? "content" : "page"}
-              sidebar={<ShellRail />}
+              sidebar={
+                <div
+                  className="contents"
+                  onPointerEnter={rail.onPointerEnter}
+                  onPointerLeave={rail.onPointerLeave}
+                >
+                  <ShellRail />
+                </div>
+              }
               toggleShortcut={false}
             >
               <div
@@ -152,10 +173,11 @@ function Frame({ children }: { children: ReactNode }) {
                   <div
                     className={
                       canvas
-                        ? "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
+                        ? `flex min-h-0 w-full flex-1 flex-col overflow-hidden${onSurface && workSurface?.hideHeader ? " [&_[data-slot=canvas-header]]:hidden" : ""}`
                         : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-6 sm:px-8 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-6 lg:px-12`
                     }
                     data-shell-chrome={layout.chrome}
+                    data-work-surface={onSurface || undefined}
                   >
                     <SuspendedGate>
                       <FactorGate>

@@ -24922,5 +24922,6 @@
   "console.athletes.transfers.familyTold": "تُبلَّغ العائلة بالفريق الذي ينتمي إليه {name}.",
   "console.athletes.transfers.completeTitle": "هل تريد النقل إلى {team} الآن؟",
   "console.athletes.transfers.completeBody": "يُغلق التسجيل القديم ويُفتح تسجيل جديد لـ {name}.",
-  "console.athletes.transfer.familyTold": "الموافقة الآن تُبلِّغ العائلة بالفريق الذي ينتمي إليه {name}."
+  "console.athletes.transfer.familyTold": "الموافقة الآن تُبلِّغ العائلة بالفريق الذي ينتمي إليه {name}.",
+  "console.shell.workSurface.views": "العروض"
 }

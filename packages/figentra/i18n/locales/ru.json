@@ -24922,5 +24922,6 @@
   "console.athletes.transfers.familyTold": "Семью уведомят, в какой команде {name}.",
   "console.athletes.transfers.completeTitle": "Перевести в {team} сейчас?",
   "console.athletes.transfers.completeBody": "Старое зачисление закроется, новое откроется для {name}.",
-  "console.athletes.transfer.familyTold": "Одобрение сейчас сообщит семье, в какой команде {name}."
+  "console.athletes.transfer.familyTold": "Одобрение сейчас сообщит семье, в какой команде {name}.",
+  "console.shell.workSurface.views": "Режимы просмотра"
 }

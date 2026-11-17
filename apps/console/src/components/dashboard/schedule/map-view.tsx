@@ -3,6 +3,7 @@ import { resourceAncestors, sport } from "@academorix/domain";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 
+import type { WorkSurfaceOptions } from "@/components/platform/shell/work-surface";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 
@@ -47,6 +48,7 @@ export function MapView({
   onSelect,
   onClose,
   onCancel,
+  views,
 }: {
   board: ScheduleBoard;
   sessions: readonly BoardSession[];
@@ -57,6 +59,8 @@ export function MapView({
   /** Clears the chosen session. */
   onClose: () => void;
   onCancel: (s: BoardSession) => void;
+  /** The schedule's own view switch, for the top bar (W3): `{ views, view, onView }`. */
+  views?: WorkSurfaceOptions;
 }) {
   const t = useT();
   const [hovered, setHovered] = useState<string | null>(null);
@@ -219,6 +223,7 @@ export function MapView({
         }
         hasSelection={Boolean(selected)}
         kind="schedule"
+        views={views}
         list={listTwin}
         listLabel={t("console.ops.schedule.map.venues")}
         toolbar={

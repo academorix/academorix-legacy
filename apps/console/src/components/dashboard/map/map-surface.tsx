@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { useWorkSurface, type WorkSurfaceOptions } from "@/components/platform/shell/work-surface";
 import { useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud/use-media-query";
@@ -18,8 +19,8 @@ import { useMediaQuery } from "../crud/use-media-query";
  * other when both do not fit. On a phone the surface is the screen, the list is a sheet below
  * it and Details replace the list in the same sheet.
  *
- * The rail folding to icons, the empty page header and the views in the top bar belong to the
- * app shell, not to this frame.
+ * The rail folding to icons (W1), the empty page header (W2) and the views in the top bar (W3)
+ * belong to the app shell: this frame declares itself a work surface with `useWorkSurface`.
  */
 
 const LIST_W = 320;
@@ -54,6 +55,8 @@ export interface MapSurfaceProps {
   toolbar?: ReactNode;
   /** At most one primary action, at the toolbar's end. */
   action?: ReactNode;
+  /** The page's views for the top bar (W3); with them the page header is hidden (W2). */
+  views?: WorkSurfaceOptions;
 }
 
 export function MapSurface({
@@ -66,8 +69,10 @@ export function MapSurface({
   hasSelection = false,
   toolbar,
   action,
+  views,
 }: MapSurfaceProps) {
   const t = useT();
+  useWorkSurface(views);
   const reduce = useReducedMotion();
   const wide = useMediaQuery("(min-width: 900px)");
   const both = useMediaQuery(BOTH_FIT);

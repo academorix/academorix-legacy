@@ -32,6 +32,7 @@ import {
 import { useCurrentPageCrumb } from "./page-crumb";
 import { usePanelRegistered, usePanelSlot } from "./panel-slot";
 import type { PanelId } from "./panel-model";
+import { WorkSurfaceViews, useWorkSurfaceRegistration } from "./work-surface";
 
 /*
  * The glass of the "three places" (ui.md 5e): the sticky top bar. Set here once. A translucent
@@ -166,7 +167,7 @@ function HistoryButtons() {
 }
 
 /** Section › page › record, from the nav registry (1024 px and up); below, the title alone. */
-function Trail() {
+function Trail({ grow = true }: { grow?: boolean }) {
   const t = useT();
   const label = useLabel();
   const lg = useMediaQuery("(min-width: 1024px)");
@@ -194,7 +195,7 @@ function Trail() {
   return (
     <Breadcrumbs
       aria-label={t("console.shell.breadcrumb")}
-      className="min-w-0 flex-1"
+      className={grow ? "min-w-0 flex-1" : "min-w-0 shrink"}
       data-testid="header-breadcrumb"
     >
       {group ? (
@@ -305,6 +306,7 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
   // A phone shows the title only (ui.md 5g.3): the sections are in the bottom bar, search, the
   // panels and the account in its More sheet.
   const phone = useMediaQuery(PHONE_QUERY);
+  const views = (useWorkSurfaceRegistration()?.views.length ?? 0) > 0;
   if (phone) {
     return (
       <div
@@ -323,7 +325,13 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
     >
       <AppLayout.MenuToggle aria-label={t("console.shell.openNavigation")} className="size-11" />
       <HistoryButtons />
-      <Trail />
+      <Trail grow={!views} />
+      {views ? (
+        <>
+          <WorkSurfaceViews />
+          <div className="flex-1" />
+        </>
+      ) : null}
       <PanelButtons chat={chat} />
     </div>
   );

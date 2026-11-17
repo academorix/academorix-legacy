@@ -91,9 +91,7 @@ export default function PaymentFailedEmail(p: PaymentFailedEmailProps) {
           ...(p.pausesOn ? ([[t.pauses, p.pausesOn]] as const) : []),
         ]}
       />
-      <Cta href={p.updateCardUrl} tone="danger">
-        {t.cta}
-      </Cta>
+      <Cta href={p.updateCardUrl}>{t.cta}</Cta>
     </Layout>
   );
 }

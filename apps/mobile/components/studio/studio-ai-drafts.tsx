@@ -24,7 +24,9 @@ import { AiMark } from "@/components/ui/ai-mark";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 import { FormField } from "@/components/ui/form-field";
 
@@ -70,6 +72,9 @@ export function StudioAiDrafts({
   const { toast } = useToast();
   const propose = useProposeStudioBoardChanges();
   const session = useDraftStudioSession();
+  const online = useIsOnline();
+  // The AI answered but proposed nothing: say so instead of leaving the card unchanged.
+  const [noOps, setNoOps] = useState(false);
   const [text, setText] = useState(initialInstruction?.trim().slice(0, 500) ?? "");
   const [state, setState] = useState<AiRunState>({ status: "idle" });
   const [drafts, setDrafts] = useState<readonly StudioDraft[]>([]);
@@ -93,8 +98,9 @@ export function StudioAiDrafts({
   };
   const ask = () => {
     const instruction = text.trim();
-    if (!instruction || pending) return;
+    if (!instruction || pending || !online) return;
     last.current = ask;
+    setNoOps(false);
     setState({ status: "running" });
     onPreview(null);
     propose.mutate(
@@ -104,6 +110,7 @@ export function StudioAiDrafts({
           setState({ status: "idle" });
           setCredits((c) => c + 1);
           setText("");
+          setNoOps(p.ops.length === 0);
           if (p.ops.length)
             setDrafts((cur) => [
               ...cur,
@@ -116,8 +123,9 @@ export function StudioAiDrafts({
     );
   };
   const draftSession = () => {
-    if (!teamId || pending) return;
+    if (!teamId || pending || !online) return;
     last.current = draftSession;
+    setNoOps(false);
     setState({ status: "running" });
     onPreview(null);
     session.mutate(
@@ -126,6 +134,7 @@ export function StudioAiDrafts({
         onSuccess: (r) => {
           setState({ status: "idle" });
           setCredits((c) => c + 1);
+          setNoOps(!r.blocks.some((b) => b.proposal && b.proposal.ops.length));
           setDrafts((cur) => [
             ...cur.filter((d) => d.status === "kept"),
             ...r.blocks
@@ -181,6 +190,7 @@ export function StudioAiDrafts({
           isIconOnly
           size="sm"
           variant="ghost"
+          className="size-11"
           accessibilityLabel={t("mobile.studio.ai.close")}
           onPress={() => {
             stop();
@@ -193,12 +203,18 @@ export function StudioAiDrafts({
 
       {pending ? <AiThinking /> : <AiResult state={state} onRetry={() => last.current()} />}
 
+      {noOps && !pending && !open.length ? (
+        <Text testID="studio.ai.noChanges" className="font-body text-sm text-muted">
+          {t("mobile.studio.ai.empty")}
+        </Text>
+      ) : null}
+
       {open.map((d) => {
         const changed = d.status === "changed";
         return (
           <View key={d.id} className="gap-1.5 rounded-xl border border-separator p-3">
             <Text className="font-body-semibold text-sm text-foreground">
-              {d.title || t("mobile.studio.ai.noSummary")}
+              {d.title ? memberText(d.title) : t("mobile.studio.ai.noSummary")}
             </Text>
             <Text className="font-body text-xs text-muted">
               {t("mobile.studio.ai.changes", { n: d.ops.length })}
@@ -216,6 +232,7 @@ export function StudioAiDrafts({
             <View className="flex-row flex-wrap gap-2">
               <Button
                 size="sm"
+                className="min-h-11"
                 isDisabled={!keepable(d)}
                 accessibilityLabel={t("mobile.studio.ai.v2.keepOne", { title: d.title })}
                 onPress={() => keep(d)}
@@ -228,6 +245,7 @@ export function StudioAiDrafts({
                 <Button
                   size="sm"
                   variant="secondary"
+                  className="min-h-11"
                   onPress={() => onPreview(createPreview(content, d))}
                 >
                   <Button.Label className="font-body-semibold">
@@ -238,6 +256,7 @@ export function StudioAiDrafts({
               <Button
                 size="sm"
                 variant="ghost"
+                className="min-h-11"
                 onPress={() => setDrafts((cur) => setDraftStatus(cur, [d.id], "discarded"))}
               >
                 <Button.Label className="font-body-semibold">
@@ -250,7 +269,7 @@ export function StudioAiDrafts({
       })}
 
       {open.length || pending ? (
-        <Button variant="secondary" onPress={stop}>
+        <Button variant="secondary" className="min-h-11" onPress={stop}>
           <Button.Label className="font-body-semibold">
             {t("mobile.studio.ai.v2.stop")}
           </Button.Label>
@@ -260,7 +279,7 @@ export function StudioAiDrafts({
       {sessionDraftOn && teamId ? (
         <AiAction
           action={t("mobile.studio.ai.v2.draftSession")}
-          isDisabled={pending}
+          isDisabled={pending || !online}
           working={session.isPending}
           onPress={draftSession}
         />
@@ -279,13 +298,20 @@ export function StudioAiDrafts({
         />
         <Button
           isIconOnly
+          className="size-11"
           accessibilityLabel={t("mobile.studio.ai.send")}
-          isDisabled={!text.trim() || pending}
+          isDisabled={!text.trim() || pending || !online}
           onPress={ask}
         >
           <Icon as={Send} mirror size={18} />
         </Button>
       </View>
+
+      {!online ? (
+        <Text testID="studio.ai.offline" className="font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
 
       {credits ? <AiDraftLabel credits={credits} /> : null}
     </Card>

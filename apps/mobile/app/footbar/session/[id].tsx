@@ -46,7 +46,7 @@ export default function FootbarSession() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useWearableSession(id as Id<"wearableSession">);
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.wearables")}>
       {(d) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: "" }} />
@@ -210,7 +210,7 @@ function Timeline({ epts }: { epts: EptsTimelineView }) {
               <View className="flex-1">
                 <SpeedMeter value={b.seconds / longest} height={8} />
               </View>
-              <DataNum className="w-14 text-right text-sm">{formatDuration(b.seconds)}</DataNum>
+              <DataNum className="w-14 text-end text-sm">{formatDuration(b.seconds)}</DataNum>
             </View>
           ))}
         </View>

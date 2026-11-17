@@ -2,11 +2,12 @@ import type { PackOffer } from "@academorix/api";
 import { useBuyPack, useFamily, usePackCatalogue } from "@academorix/api/react";
 import { formatMoney, money } from "@academorix/domain";
 import { router, Stack } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { Ticket } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
@@ -19,7 +20,9 @@ import { DisplayNum } from "@/components/ui/typography";
 import { heroPressAnimation } from "@/components/ui/press";
 import { useReducedMotion } from "@/lib/motion";
 import * as Haptics from "@/lib/haptics";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 
 /*
@@ -76,7 +79,7 @@ export default function PacksScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.packs.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.packs")}>
         {(c) => (
           <Screen onRefresh={() => Promise.all([q.refetch(), family.refetch()])}>
             <HeroPoster
@@ -90,6 +93,9 @@ export default function PacksScreen() {
                 illustration="empty-inbox"
                 title={t("mobile.packs.empty")}
                 description={t("mobile.packs.emptyHint")}
+                actionLabel={t("mobile.queryState.back")}
+                actionTestID="packs.emptyBack"
+                onAction={() => (router.canGoBack() ? router.back() : router.replace("/"))}
               />
             ) : (
               <>
@@ -98,12 +104,33 @@ export default function PacksScreen() {
                     {children.map((k) => (
                       <ChoiceChip
                         key={k.id}
-                        label={k.name}
+                        label={memberText(k.name)}
                         selected={child === k.id}
                         onPress={() => setChildId(k.id)}
                       />
                     ))}
                   </ChoiceGroup>
+                ) : null}
+                {!child && !family.isPending ? (
+                  <View testID="packs.noChild" className="gap-2 px-1">
+                    <Text className="font-body text-sm text-muted">
+                      {family.isError
+                        ? t("mobile.studio.state.packsFamilyFailed")
+                        : t("mobile.studio.state.packsNoChild")}
+                    </Text>
+                    {family.isError ? (
+                      <Button
+                        testID="packs.family.retry"
+                        size="sm"
+                        variant="secondary"
+                        className="min-h-11 self-start"
+                        accessibilityLabel={t("mobile.queryState.retry")}
+                        onPress={() => void family.refetch()}
+                      >
+                        <Button.Label>{t("mobile.queryState.retry")}</Button.Label>
+                      </Button>
+                    ) : null}
+                  </View>
                 ) : null}
                 <Section title={t("mobile.packs.section")}>
                   {c.packs.map((p, i) => (
@@ -144,6 +171,7 @@ function PackCard({
   const reduced = useReducedMotion();
   const { toast } = useToast();
   const buy = useBuyPack();
+  const online = useIsOnline();
   const price = formatMoney(money(pack.priceMinor, pack.currency));
   return (
     <Card className="mb-3 gap-3">
@@ -151,13 +179,15 @@ function PackCard({
         <View className="size-10 items-center justify-center rounded-lg bg-surface-secondary">
           <Icon as={Ticket} size={18} color="muted" />
         </View>
-        <Text className="flex-1 font-heading-semibold text-base text-foreground">{pack.name}</Text>
+        <Text className="flex-1 font-heading-semibold text-base text-foreground">
+          {memberText(pack.name)}
+        </Text>
         <DisplayNum testID={`packs.price.${pack.id}`} className="text-2xl">
           {price}
         </DisplayNum>
       </View>
       {pack.description ? (
-        <Text className="font-body text-sm text-muted">{pack.description}</Text>
+        <Text className="font-body text-sm text-muted">{memberText(pack.description)}</Text>
       ) : null}
       <Text className="font-body text-sm text-foreground">
         {t("mobile.packs.credits", { count: pack.credits, days: pack.validityDays })}
@@ -166,9 +196,10 @@ function PackCard({
       <Button
         testID={`packs.buy.${pack.id}`}
         size="md"
+        className="min-h-11"
         variant={only ? "primary" : "secondary"}
         animation={heroPressAnimation(reduced)}
-        isDisabled={!athleteId || buy.isPending}
+        isDisabled={!athleteId || buy.isPending || !online}
         accessibilityLabel={t("mobile.packs.buyA11y", { name: pack.name, price })}
         onPress={() =>
           buy.mutate(
@@ -192,8 +223,14 @@ function PackCard({
           )
         }
       >
+        {buy.isPending ? only ? <ButtonSpinner /> : <Spinner size="sm" /> : null}
         <Button.Label>{t("mobile.packs.buy", { price })}</Button.Label>
       </Button>
+      {!online ? (
+        <Text testID={`packs.offline.${pack.id}`} className="font-body text-sm text-muted">
+          {t("mobile.offline.payNeedsConnection")}
+        </Text>
+      ) : null}
     </Card>
   );
 }

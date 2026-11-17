@@ -1,5 +1,4 @@
 import type { MyStaffPhoto } from "@academorix/api";
-import { isApiError } from "@academorix/api";
 import { useFileUpload, useMyStaffPhoto, useSubmitMyStaffPhoto } from "@academorix/api/react";
 import { avatarRoleForAny, type Id } from "@academorix/domain";
 import { Button } from "heroui-native";
@@ -7,6 +6,7 @@ import { Camera, ImagePlus, SearchX, Send } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { Callout } from "@/components/safety/callout";
 import { MePhotoStage } from "@/components/staff/me-photo-stage";
@@ -14,7 +14,6 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
-import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Rise } from "@/components/ui/rise";
@@ -23,6 +22,7 @@ import { Title } from "@/components/ui/typography";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { discardLocal, pickImage, type ImageSource } from "@/lib/media";
 import { useSignedIn } from "@/lib/session";
 import { myStaffPhotoView, staffPhotoFailure } from "@/lib/staff-photo";
@@ -44,8 +44,13 @@ const CHECK_POLL_MAX = 30;
  * and images stay in memory only.
  */
 export default function OfficialPhotoSheet() {
+  const t = useT();
   const q = useMyStaffPhoto();
-  return <QueryState query={q}>{(d) => <Body data={d} refetch={q.refetch} />}</QueryState>;
+  return (
+    <QueryState query={q} title={t("mobile.queryState.title.officialPhoto")}>
+      {(d) => <Body data={d} refetch={q.refetch} />}
+    </QueryState>
+  );
 }
 
 function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<unknown> }) {
@@ -103,17 +108,8 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
     );
 
   const fail = (e: unknown) => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     const { reload } = staffPhotoFailure(e);
-    toast.show({
-      variant: "danger",
-      label: t("mobile.labels.error.generic"),
-      description: isApiError(e, "aborted")
-        ? t("mobile.labels.error.aborted")
-        : e instanceof Error
-          ? e.message
-          : undefined,
-    });
+    toastFailure(toast, t("mobile.labels.error.generic"), e);
     // Something changed meanwhile (another device, a reviewer): show what is true now.
     if (reload) void refetch();
   };
@@ -221,7 +217,11 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
         </View>
       </Rise>
 
-      <OfflineBanner />
+      {!online && (picked || v.canWithdraw) ? (
+        <Text testID="officialPhoto.offline" className="font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
 
       {v.blockNotice ? (
         <Callout tone="warning" title={t("staffPhoto.needed")}>
@@ -242,7 +242,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
 
       {v.rejectedReason && !v.waiting && !picked ? (
         <Callout tone="danger" title={t("staffPhoto.status.rejected")}>
-          {t("mobile.staffPhoto.rejected", { reason: v.rejectedReason })}
+          {t("mobile.staffPhoto.rejected", { reason: memberText(v.rejectedReason) })}
         </Callout>
       ) : null}
 
@@ -267,6 +267,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
             </Button>
             <Button
               variant="ghost"
+              className="min-h-11"
               testID="officialPhoto.discard"
               accessibilityLabel={t("common.cancel")}
               isDisabled={disabled}
@@ -279,7 +280,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
         <View className="flex-row gap-2">
           {/* One accent action: taking the photo while nothing is picked, "Send" once one is. */}
           <Button
-            className="flex-1"
+            className="min-h-11 flex-1"
             size={picked ? "md" : "lg"}
             variant={picked ? "secondary" : "primary"}
             testID="officialPhoto.take"
@@ -293,7 +294,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
             </Button.Label>
           </Button>
           <Button
-            className="flex-1"
+            className="min-h-11 flex-1"
             size={picked ? "md" : "lg"}
             variant="secondary"
             testID="officialPhoto.choose"

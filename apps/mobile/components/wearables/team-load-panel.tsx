@@ -10,6 +10,7 @@ import { Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { Sparkline } from "@/components/viz/sparkline";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 import { formatDistance } from "./units";
 import { useRouteOn } from "@/lib/modules";
@@ -61,7 +62,7 @@ function TeamLoadPanelBody({ teamId }: { teamId: Id<"team"> }) {
             >
               <View className="w-28 gap-0.5">
                 <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
-                  {r.athleteName}
+                  {memberText(r.athleteName)}
                 </Text>
                 {r.connection === "needs_reconnect" ? (
                   <View className="flex-row items-center gap-1">
@@ -88,7 +89,7 @@ function TeamLoadPanelBody({ teamId }: { teamId: Id<"team"> }) {
                   accessibilityLabel={t("mobile.wearables.teamLoad.weeklyA11y", { values: weekly })}
                 />
               </View>
-              <DataNum className="w-16 text-right text-sm">{formatDistance(r.distanceM)}</DataNum>
+              <DataNum className="w-16 text-end text-sm">{formatDistance(r.distanceM)}</DataNum>
             </PressableFeedback>
           );
         })}

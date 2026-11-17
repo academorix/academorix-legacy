@@ -25,6 +25,7 @@ import { FormScreen } from "@/components/ui/form-screen";
 import { QueryPending } from "@/components/ui/screen";
 import { Rise } from "@/components/ui/rise";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { clearPendingReferral, readPendingReferral } from "@/lib/referral";
 
@@ -61,6 +62,7 @@ export default function RequestPlace() {
   const family = useFamily();
   const submit = useSubmitRegistration();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [serverError, setServerError] = useState<string | null>(null);
   // Row 12.37: the academy's own questions, when it assigned a form to registration.
   const questions = useRef<StoredFormHandle>(null);
@@ -99,7 +101,13 @@ export default function RequestPlace() {
   const fields = definition.fieldsFor(ctx);
 
   if (options.isPending || family.isPending)
-    return <QueryPending query={[options, family]} rows={4} />;
+    return (
+      <QueryPending
+        query={[options, family]}
+        rows={4}
+        title={t("mobile.queryState.title.registration")}
+      />
+    );
 
   const academyForm = options.data?.form ?? null;
   const send = form.handleSubmit(async (draft) => {
@@ -198,7 +206,7 @@ export default function RequestPlace() {
           size="lg"
           testID="enrollment.register.send"
           accessibilityLabel={t("mobile.enrollment.register.send")}
-          isDisabled={submit.isPending}
+          isDisabled={submit.isPending || !online}
           onPress={() => void send()}
         >
           {submit.isPending ? <ButtonSpinner /> : null}
@@ -208,6 +216,11 @@ export default function RequestPlace() {
               : t("mobile.enrollment.register.send")}
           </Button.Label>
         </Button>
+        {!online ? (
+          <Text testID="enrollment.register.offline" className="pt-2 font-body text-sm text-muted">
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
       </Rise>
     </FormScreen>
   );

@@ -1,4 +1,3 @@
-import { isApiError } from "@academorix/api";
 import { useAthlete, useSaveAthleteAvatar, useSaveMyAvatar } from "@academorix/api/react";
 import {
   AVATAR_BUILDER_STEPS,
@@ -32,8 +31,12 @@ import { QueryState } from "@/components/ui/screen";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { toastFailure } from "@/components/commerce/feedback";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSignedIn } from "@/lib/session";
 import { useToast } from "@/lib/toast";
@@ -69,10 +72,11 @@ function MyAvatar() {
 }
 
 function AthleteAvatar({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const t = useT();
   const q = useAthlete(athleteId);
   const save = useSaveAthleteAvatar();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.player")}>
       {(d) => (
         <Builder
           key={d.athlete.id}
@@ -110,6 +114,7 @@ function Builder({
 }) {
   const t = useT();
   const { toast } = useToast();
+  const online = useIsOnline();
   const audience = avatarAudience(role);
   const [draft, setDraft] = useState<AvatarConfig | null>(stored);
   const [saved, setSaved] = useState<AvatarConfig | null>(stored);
@@ -132,10 +137,8 @@ function Builder({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ label: t("avatar.picker.saved") });
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: isApiError(e) ? e.message : t("avatar.picker.saveFailed"),
+      toastFailure(toast, t("avatar.picker.saveFailed"), e, {
+        fallback: t("mobile.feedback.wentWrong"),
       });
     }
   };
@@ -155,7 +158,7 @@ function Builder({
         <Rise index={0} className="gap-1">
           <Title>
             {audience === "athlete"
-              ? t("avatar.builder.childTitle", { name })
+              ? t("avatar.builder.childTitle", { name: memberText(name) })
               : t("avatar.builder.title")}
           </Title>
           <Text className="font-body text-base text-muted">{t("avatar.builder.body")}</Text>
@@ -273,11 +276,24 @@ function Builder({
         })}
 
         <View className="gap-2">
-          <Button isDisabled={!dirty || pending} onPress={() => void commit(draft)}>
+          <Button
+            testID="avatar.save"
+            className="min-h-11"
+            isDisabled={!dirty || pending || !online}
+            onPress={() => void commit(draft)}
+          >
+            {pending ? <ButtonSpinner /> : null}
             <Button.Label>{t("avatar.builder.save")}</Button.Label>
           </Button>
+          {!online && (dirty || saved) ? (
+            <Text testID="avatar.offline" className="font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
           <Button
             variant="secondary"
+            testID="avatar.surprise"
+            className="min-h-11"
             isDisabled={pending}
             onPress={() => {
               void Haptics.selectionAsync();
@@ -287,11 +303,22 @@ function Builder({
             <Button.Label>{t("avatar.builder.surprise")}</Button.Label>
           </Button>
           {saved ? (
-            <Button variant="ghost" isDisabled={pending} onPress={() => void commit(null)}>
+            <Button
+              variant="ghost"
+              testID="avatar.reset"
+              className="min-h-11"
+              isDisabled={pending || !online}
+              onPress={() => void commit(null)}
+            >
               <Button.Label>{t("avatar.builder.reset")}</Button.Label>
             </Button>
           ) : null}
-          <Button variant="ghost" onPress={() => router.back()}>
+          <Button
+            variant="ghost"
+            testID="avatar.done"
+            className="min-h-11"
+            onPress={() => router.back()}
+          >
             <Button.Label>{t("avatar.picker.done")}</Button.Label>
           </Button>
         </View>

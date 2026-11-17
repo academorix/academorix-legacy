@@ -14,6 +14,7 @@ import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { programmeOf } from "@/lib/programme";
 
@@ -45,7 +46,7 @@ export default function Enrollment() {
   const q = useFamilyEnrollment();
   return (
     <Screen onRefresh={() => q.refetch()}>
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.enrollment")}>
         {(d) => {
           const offers = d.offers.filter(
             (o) => o.state === "sent" || (o.payLink && o.payLink.status !== "paid"),
@@ -79,8 +80,8 @@ export default function Enrollment() {
                       <StripeRow
                         testID={`enrollment.waitlist.row.${w.entryId}`}
                         programme={programmeOf(w.sportKey)}
-                        title={w.childName}
-                        subtitle={`${w.teamName} · ${localizedSport(t, w.sportKey).name}`}
+                        title={memberText(w.childName)}
+                        subtitle={`${memberText(w.teamName)} · ${localizedSport(t, w.sportKey).name}`}
                         trailing={
                           w.status === "offered" ? (
                             <Pill label={t("mobile.enrollment.offered")} tone="warning" />
@@ -124,8 +125,8 @@ export default function Enrollment() {
                         <StripeRow
                           testID={`enrollment.request.row.${r.id}`}
                           programme={programmeOf(r.sportKey)}
-                          title={`${r.child.firstName} ${r.child.lastName}`}
-                          subtitle={`${localizedSport(t, r.sportKey).name}${team ? ` · ${team}` : ""}`}
+                          title={memberText(`${r.child.firstName} ${r.child.lastName}`)}
+                          subtitle={`${localizedSport(t, r.sportKey).name}${team ? ` · ${memberText(team)}` : ""}`}
                           trailing={
                             <Pill
                               label={t(REG_LABEL[r.status])}
@@ -141,7 +142,9 @@ export default function Enrollment() {
                           >
                             <Eyebrow>{t("mobile.enrollment.declinedNote.title")}</Eyebrow>
                             <Text className="font-body text-sm text-foreground">
-                              {r.declineReason ?? t("mobile.enrollment.declinedNote.none")}
+                              {r.declineReason
+                                ? memberText(r.declineReason)
+                                : t("mobile.enrollment.declinedNote.none")}
                             </Text>
                           </View>
                         ) : null}
@@ -160,6 +163,7 @@ export default function Enrollment() {
               <Button
                 size="lg"
                 testID="enrollment.requestPlace"
+                className="min-h-11"
                 accessibilityLabel={t("mobile.enrollment.requestPlace")}
                 onPress={() => router.push("/enrollment/register")}
               >

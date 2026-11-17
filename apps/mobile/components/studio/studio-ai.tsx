@@ -12,6 +12,7 @@ import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { FormField } from "@/components/ui/form-field";
@@ -50,6 +51,7 @@ export function StudioAiPanel({
   const { t, locale } = useI18n();
   const { toast } = useToast();
   const propose = useProposeStudioBoardChanges();
+  const online = useIsOnline();
   const suggested = initialInstruction?.trim().slice(0, 500) ?? "";
   const [draft, setDraft] = useState(suggested);
   const [state, setState] = useState<AiRunState>({ status: "idle" });
@@ -61,7 +63,7 @@ export function StudioAiPanel({
     onPreview(null);
   };
   const ask = (instruction: string) => {
-    if (!instruction || propose.isPending) return;
+    if (!instruction || propose.isPending || !online) return;
     last.current = instruction;
     discard();
     setState({ status: "running" });
@@ -103,6 +105,7 @@ export function StudioAiPanel({
           isIconOnly
           size="sm"
           variant="ghost"
+          className="size-11"
           accessibilityLabel={t("mobile.studio.ai.close")}
           onPress={() => {
             discard();
@@ -132,12 +135,12 @@ export function StudioAiPanel({
                   : ""}
               </Text>
               <View className="flex-row gap-2">
-                <Button size="sm" onPress={apply}>
+                <Button size="sm" className="min-h-11" onPress={apply}>
                   <Button.Label className="font-body-semibold">
                     {t("mobile.studio.ai.apply")}
                   </Button.Label>
                 </Button>
-                <Button size="sm" variant="secondary" onPress={discard}>
+                <Button size="sm" variant="secondary" className="min-h-11" onPress={discard}>
                   <Button.Label className="font-body-semibold">
                     {t("mobile.studio.ai.reject")}
                   </Button.Label>
@@ -171,13 +174,19 @@ export function StudioAiPanel({
         />
         <Button
           isIconOnly
+          className="size-11"
           accessibilityLabel={t("mobile.studio.ai.send")}
-          isDisabled={!draft.trim() || propose.isPending}
+          isDisabled={!draft.trim() || propose.isPending || !online}
           onPress={() => ask(draft.trim())}
         >
           <Icon as={Send} mirror size={18} />
         </Button>
       </View>
+      {!online ? (
+        <Text testID="studio.ai.offline" className="font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
     </Card>
   );
 }

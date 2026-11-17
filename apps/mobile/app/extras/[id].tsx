@@ -3,10 +3,13 @@ import { useGiveExtraAuthorization, useMyExtras } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
+import { SearchX } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { heroPressAnimation } from "@/components/ui/press";
 import { ProductLockup } from "@/components/ui/product-lockup";
@@ -18,7 +21,9 @@ import { DisplayNum, Eyebrow, Title } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { shortDate } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useReducedMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
 import { FormField } from "@/components/ui/form-field";
@@ -54,13 +59,20 @@ export default function ExtraAuthorizationRoute() {
         }}
       />
       {!q.data ? (
-        <QueryPending query={q} rows={3} />
+        <QueryPending query={q} rows={3} title={t("mobile.queryState.title.extras")} />
       ) : extra ? (
         <AuthorizeForm extra={extra} />
       ) : (
-        <Text testID="extras.gone" className="p-6 font-body text-muted">
-          {t("mobile.extras.gone")}
-        </Text>
+        <Empty
+          compact
+          testID="extras.gone"
+          icon={SearchX}
+          title={t("mobile.extras.title")}
+          description={t("mobile.extras.gone")}
+          actionLabel={t("mobile.queryState.back")}
+          actionTestID="extras.goneBack"
+          onAction={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+        />
       )}
     </>
   );
@@ -71,6 +83,7 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
   const { toast } = useToast();
   const reduced = useReducedMotion();
   const give = useGiveExtraAuthorization();
+  const online = useIsOnline();
   const [scope, setScope] = useState<"session" | "standing">("session");
   const [limitText, setLimitText] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -88,6 +101,7 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
           <Button
             testID="extras.close"
             variant="secondary"
+            className="min-h-11"
             accessibilityLabel={t("mobile.extras.close")}
             onPress={() => router.back()}
           >
@@ -111,7 +125,7 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
         <Card className="gap-3">
           <View className="flex-row items-center justify-between gap-3">
             <Text className="min-w-0 flex-1 font-body-semibold text-base text-foreground">
-              {extra.athleteName}
+              {memberText(extra.athleteName)}
             </Text>
             <Pill label={t("mobile.extras.waiting")} tone="warning" />
           </View>
@@ -186,7 +200,7 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
           variant="primary"
           size="lg"
           animation={heroPressAnimation(reduced)}
-          isDisabled={!agreed || limitBad || give.isPending}
+          isDisabled={!agreed || limitBad || give.isPending || !online}
           accessibilityLabel={t("mobile.extras.confirm")}
           onPress={() =>
             give.mutate(
@@ -216,8 +230,14 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
             )
           }
         >
+          {give.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.extras.confirm")}</Button.Label>
         </Button>
+        {!online ? (
+          <Text testID="extras.offline" className="font-body text-sm text-muted">
+            {t("mobile.offline.payNeedsConnection")}
+          </Text>
+        ) : null}
         <Text className="font-body text-xs text-muted">{t("mobile.extras.nothingWithout")}</Text>
       </Rise>
       <ProductLockup product="pay" testID="extras.lockup" />

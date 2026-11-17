@@ -16,8 +16,10 @@ import { Rise } from "@/components/ui/rise";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
 import { relativeFromNow } from "@/lib/format";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 /** Brand name — not translated. */
@@ -65,6 +67,7 @@ function FootbarCardBody({
   const disconnect = useDisconnectFootbar();
   const { toast } = useToast();
   const { t } = useI18n();
+  const online = useIsOnline();
 
   if (q.isPending) return hideUnlessLinked ? null : <Skeleton className="h-28 w-full rounded-md" />;
   // A failed status read is not worth a full error state on a progress screen.
@@ -163,6 +166,8 @@ function FootbarCardBody({
         <Button
           testID="footbar.import"
           variant={primary ? "primary" : "secondary"}
+          className="min-h-11"
+          isDisabled={!online}
           onPress={openConsent}
           accessibilityLabel={t("mobile.wearables.footbar.importA11y", { name: first })}
         >
@@ -170,6 +175,11 @@ function FootbarCardBody({
             {t("mobile.wearables.footbar.import")}
           </Button.Label>
         </Button>
+        {!online ? (
+          <Text testID="footbar.import.offline" className="font-body text-sm text-muted">
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
       </StripeRow>,
     );
   }
@@ -192,7 +202,9 @@ function FootbarCardBody({
     >
       {needsReconnect ? (
         <Text className="font-body text-sm text-foreground">
-          {c?.statusReason ?? t("mobile.wearables.footbar.stoppedSharing")}
+          {c?.statusReason
+            ? memberText(c.statusReason)
+            : t("mobile.wearables.footbar.stoppedSharing")}
         </Text>
       ) : null}
 
@@ -237,6 +249,8 @@ function FootbarCardBody({
             <Button
               testID="footbar.reconnect"
               variant={primary ? "primary" : "secondary"}
+              className="min-h-11"
+              isDisabled={!online}
               onPress={openConsent}
               accessibilityLabel={t("mobile.wearables.footbar.reconnectA11y", { name: first })}
             >
@@ -250,8 +264,9 @@ function FootbarCardBody({
             testID="footbar.disconnect"
             variant="ghost"
             size="sm"
+            className="min-h-11"
             onPress={askDisconnect}
-            isDisabled={disconnect.isPending}
+            isDisabled={disconnect.isPending || !online}
             accessibilityLabel={t("mobile.wearables.footbar.disconnectA11y", { name: first })}
           >
             {disconnect.isPending ? <Spinner size="sm" /> : null}
@@ -259,9 +274,14 @@ function FootbarCardBody({
               {t("mobile.wearables.footbar.disconnect")}
             </Button.Label>
           </Button>
+          {!online ? (
+            <Text testID="footbar.offline" className="font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
         </View>
       ) : v.blockedReason ? (
-        <Text className="font-body text-xs text-muted">{v.blockedReason}</Text>
+        <Text className="font-body text-xs text-muted">{memberText(v.blockedReason)}</Text>
       ) : null}
     </StripeRow>,
   );

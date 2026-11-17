@@ -29,7 +29,7 @@ export default function FootbarSessions() {
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const q = useWearableSessions({ athleteId });
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.wearables")}>
       {(rows) => {
         const first = rows[0]?.athleteName.split(" ")[0];
         const sorted = [...rows].sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));

@@ -1,7 +1,8 @@
+import { isApiError, isNotAvailable } from "@academorix/api";
 import { useFamilyEnrollment } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { AlertTriangle, ChevronRight, ClipboardList } from "lucide-react-native";
+import { AlertTriangle, ChevronRight, ClipboardList, CloudOff } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
@@ -19,6 +20,23 @@ export function EnrollmentEntry() {
   const { t } = useI18n();
   const q = useFamilyEnrollment();
   const d = q.data;
+  // A failed read gets one quiet line with Try again (a switched-off module or a refusal stays hidden).
+  if (!d && q.isError && !isNotAvailable(q.error) && !isApiError(q.error, "permission_denied"))
+    return (
+      <PressableScale
+        testID="enrollment.entry.retry"
+        accessibilityRole="button"
+        accessibilityLabel={`${t("mobile.queryState.title.enrollment")}. ${t("mobile.queryState.retry")}`}
+        onPress={() => void q.refetch()}
+        className="min-h-11 flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+      >
+        <Icon as={CloudOff} size={18} color="muted" />
+        <Text className="flex-1 font-body text-sm text-muted">
+          {t("mobile.queryState.title.enrollment")}
+        </Text>
+        <Text className="font-body-semibold text-sm text-link">{t("mobile.queryState.retry")}</Text>
+      </PressableScale>
+    );
   if (!d) return null;
   const open = d.offers.filter((o) => o.state === "sent" && o.can.respond);
   const waiting = d.waitlist.filter((w) => w.status === "waiting");

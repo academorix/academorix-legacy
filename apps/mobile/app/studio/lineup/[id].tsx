@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
 import { BoardView } from "@/components/studio/board-view";
+import { ReadState } from "@/components/studio/read-state";
 import { PlayerStatus, playerHasStatus } from "@/components/studio/player-status";
 import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { nameParts } from "@/components/competition/player-tile";
@@ -20,13 +21,19 @@ import { Heading } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
 import { setPieceLabel } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 /** Match-day lineup: the starting shape, bench, captain and set-piece takers, with availability. */
 export default function LineupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useStudioLineup(id as Id<"lineup">);
-  return <QueryState query={q}>{(l) => <LineupBody lineup={l} />}</QueryState>;
+  const { t } = useI18n();
+  return (
+    <QueryState query={q} title={t("mobile.queryState.title.lineup")}>
+      {(l) => <LineupBody lineup={l} />}
+    </QueryState>
+  );
 }
 
 function Row({
@@ -57,7 +64,7 @@ function Row({
     <StripeRow
       testID={testID}
       programme={programmeOf(sportKey)}
-      title={p.name}
+      title={memberText(p.name)}
       subtitle={p.number !== null ? `#${p.number} · ${role}` : role}
       leading={
         <Face
@@ -106,6 +113,8 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
       sport(lineup.sportKey).studio.setPieces.find((x) => x.key === k)?.label ?? k,
     );
   const fm = formation(lineup.formationId, pinned);
+  // Until the squad is read, every slot would say "Empty": wait for it, or say it did not load.
+  const squadReady = squadQ.data !== undefined;
 
   return (
     <Screen onRefresh={() => squadQ.refetch()}>
@@ -142,43 +151,54 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
           />
         </Rise>
       ) : null}
-      <Rise index={2}>
-        <Section title={t("mobile.studio.lineup.starting")} pictogram="programme-team">
-          {lineup.slots.map((s) => (
-            <Row
-              key={s.slotId}
-              testID={`lineup.slot.${s.slotId}`}
-              sportKey={lineup.sportKey}
-              captain={!!s.athleteId && s.athleteId === lineup.captainId}
-              p={s.athleteId ? byId.get(s.athleteId) : undefined}
-              role={s.role}
-            />
-          ))}
-        </Section>
-      </Rise>
-      <Rise index={3}>
-        <Section
-          title={t("mobile.studio.lineup.bench", { count: lineup.bench.length })}
-          pictogram="athlete"
-        >
-          {lineup.bench.map((a, i) => (
-            <Row
-              key={a}
-              testID={`lineup.bench.${a}`}
-              sportKey={lineup.sportKey}
-              captain={a === lineup.captainId}
-              p={byId.get(a)}
-              role={t("mobile.studio.lineup.subRole", { n: i + 1 })}
-            />
-          ))}
-          {!lineup.bench.length ? (
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("mobile.studio.lineup.noSubs")}
-            </Text>
-          ) : null}
-        </Section>
-      </Rise>
-      {lineup.setPieces.length ? (
+      {!squadReady ? (
+        <ReadState
+          query={squadQ}
+          testID="lineup.squad"
+          title={t("mobile.queryState.title.lineup")}
+        />
+      ) : null}
+      {squadReady ? (
+        <Rise index={2}>
+          <Section title={t("mobile.studio.lineup.starting")} pictogram="programme-team">
+            {lineup.slots.map((s) => (
+              <Row
+                key={s.slotId}
+                testID={`lineup.slot.${s.slotId}`}
+                sportKey={lineup.sportKey}
+                captain={!!s.athleteId && s.athleteId === lineup.captainId}
+                p={s.athleteId ? byId.get(s.athleteId) : undefined}
+                role={s.role}
+              />
+            ))}
+          </Section>
+        </Rise>
+      ) : null}
+      {squadReady ? (
+        <Rise index={3}>
+          <Section
+            title={t("mobile.studio.lineup.bench", { count: lineup.bench.length })}
+            pictogram="athlete"
+          >
+            {lineup.bench.map((a, i) => (
+              <Row
+                key={a}
+                testID={`lineup.bench.${a}`}
+                sportKey={lineup.sportKey}
+                captain={a === lineup.captainId}
+                p={byId.get(a)}
+                role={t("mobile.studio.lineup.subRole", { n: i + 1 })}
+              />
+            ))}
+            {!lineup.bench.length ? (
+              <Text className="px-1 font-body text-sm text-muted">
+                {t("mobile.studio.lineup.noSubs")}
+              </Text>
+            ) : null}
+          </Section>
+        </Rise>
+      ) : null}
+      {squadReady && lineup.setPieces.length ? (
         <Rise index={4}>
           <Section title={t("mobile.studio.lineup.setPieces")} pictogram="next">
             <Card className="gap-2">
@@ -186,8 +206,8 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
                 <View key={p.kind} className="flex-row justify-between gap-3">
                   <Text className="font-body text-muted">{setPiece(p.kind)}</Text>
                   <Text className="flex-1 text-end font-body-semibold text-foreground">
-                    {p.takerId ? (byId.get(p.takerId)?.name ?? "—") : "—"}
-                    {p.note ? ` · ${p.note}` : ""}
+                    {p.takerId ? memberText(byId.get(p.takerId)?.name ?? "—") : "—"}
+                    {p.note ? ` · ${memberText(p.note)}` : ""}
                   </Text>
                 </View>
               ))}
@@ -199,7 +219,7 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
         <Rise index={5}>
           <Card>
             <Heading className="text-base">{t("mobile.studio.lineup.notes")}</Heading>
-            <Text className="font-body text-foreground">{lineup.notes}</Text>
+            <Text className="font-body text-foreground">{memberText(lineup.notes)}</Text>
           </Card>
         </Rise>
       ) : null}

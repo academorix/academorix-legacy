@@ -21,6 +21,7 @@ import { Icon } from "@/components/ui/icon";
 import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { FormError } from "@/components/ui/form-field";
 
@@ -40,11 +41,13 @@ export default function FootbarConnectSheet() {
   const connect = useConnectFootbar();
   const confirm = useConfirmFootbarConnect();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refresh = usePullRefresh(() => status.refetch());
 
-  if (!status.data) return <QueryPending query={status} rows={3} />;
+  if (!status.data)
+    return <QueryPending query={status} rows={3} title={t("mobile.queryState.title.wearables")} />;
   const v = status.data;
   const first = v.athleteName.split(" ")[0] ?? v.athleteName;
   const busy = connect.isPending || confirm.isPending;
@@ -147,7 +150,8 @@ export default function FootbarConnectSheet() {
         <Button
           size="lg"
           testID="footbar.connect.continue"
-          isDisabled={busy}
+          className="min-h-11"
+          isDisabled={busy || !online}
           onPress={() => void submit()}
           accessibilityLabel={t("mobile.footbar.connect.continue")}
           accessibilityHint={agreed ? undefined : t("mobile.footbar.connect.continueHint")}
@@ -157,6 +161,12 @@ export default function FootbarConnectSheet() {
             {busy ? t("mobile.footbar.connect.connecting") : t("mobile.footbar.connect.continue")}
           </Button.Label>
         </Button>
+      ) : null}
+
+      {v.canConnect && !online ? (
+        <Text testID="footbar.connect.offline" className="font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
       ) : null}
 
       <View className="flex-row items-center justify-center gap-1.5">

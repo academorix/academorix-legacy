@@ -4,11 +4,13 @@ import { formatMoney, type OfferId } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
+import { SearchX } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
 import { heroPressAnimation } from "@/components/ui/press";
@@ -19,8 +21,9 @@ import { Card } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { ToneGlow } from "@/components/ui/tone-glow";
-import { DataNum, Title } from "@/components/ui/typography";
+import { DataNum } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 import { usePriceText } from "@/lib/price";
@@ -42,20 +45,27 @@ export default function OfferSheet() {
   const respond = useRespondOffer();
   const reduced = useReducedMotion();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
   const o = q.data?.offers.find((x) => x.id === id);
   const refresh = usePullRefresh(() => q.refetch());
 
-  if (q.isPending) return <QueryPending query={q} rows={3} />;
+  // A failed or offline read is its own state (retry), never "no longer available".
+  if (q.data === undefined)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.enrollment")} />;
   if (!o)
     return (
-      <View className="gap-2 px-5 pt-6">
-        <Title>{t("mobile.enrollment.offer.title")}</Title>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.enrollment.offer.unavailable")}
-        </Text>
-      </View>
+      <Empty
+        compact
+        testID="offer.gone"
+        icon={SearchX}
+        title={t("mobile.enrollment.offer.title")}
+        description={t("mobile.enrollment.offer.unavailable")}
+        actionLabel={t("mobile.queryState.back")}
+        actionTestID="offer.goneBack"
+        onAction={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+      />
     );
 
   const answer = async (accept: boolean) => {
@@ -228,7 +238,7 @@ export default function OfferSheet() {
             size="lg"
             animation={heroPressAnimation(reduced)}
             accessibilityLabel={t("mobile.enrollment.offer.accept")}
-            isDisabled={respond.isPending}
+            isDisabled={respond.isPending || !online}
             onPress={() => void answer(true)}
           >
             {respond.isPending ? <ButtonSpinner /> : null}
@@ -246,6 +256,11 @@ export default function OfferSheet() {
           >
             <Button.Label>{t("mobile.enrollment.offer.decline")}</Button.Label>
           </Button>
+          {!online ? (
+            <Text testID="offer.offline" className="font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
         </Rise>
       ) : null}
       {open && declining ? (
@@ -265,12 +280,17 @@ export default function OfferSheet() {
             size="lg"
             variant="danger"
             accessibilityLabel={t("mobile.enrollment.offer.declinePlace")}
-            isDisabled={respond.isPending}
+            isDisabled={respond.isPending || !online}
             onPress={() => void answer(false)}
           >
             {respond.isPending ? <ButtonSpinner /> : null}
             <Button.Label>{t("mobile.enrollment.offer.declinePlace")}</Button.Label>
           </Button>
+          {!online ? (
+            <Text testID="offer.offline" className="font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
           <Button
             testID="offer.declineBack"
             variant="ghost"

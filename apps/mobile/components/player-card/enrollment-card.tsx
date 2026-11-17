@@ -36,6 +36,8 @@ import { pickCardPhoto } from "@/lib/card-photo";
 import { discardLocal, pickImage } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { rememberTier, seenTier } from "@/lib/card-tiers";
+import { toastFailure } from "@/components/commerce/feedback";
+import { useIsOnline } from "@/lib/connectivity";
 import { useT } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 import { sportTheme } from "@/lib/sport-theme";
@@ -92,6 +94,7 @@ export function EnrollmentCard({
         <Button
           variant="secondary"
           size="sm"
+          className="min-h-11"
           testID={`progress.card.${enrollment.id}.retry`}
           accessibilityLabel={t("mobile.playerCard.enrollment.retry")}
           onPress={() => void extras.refetch()}
@@ -127,6 +130,7 @@ function Loaded({
   const theme = sportTheme(t, enrollment.sportKey);
   const wide = useIsWide();
   const hide = x.numbersHidden;
+  const online = useIsOnline();
   // The stylised avatar (row 12.25) once its render is signed; the server's portrait until then.
   const portrait = useCardPortrait(x) ?? x.portrait;
 
@@ -282,6 +286,7 @@ function Loaded({
             <Button
               variant="secondary"
               size="sm"
+              className="min-h-11"
               testID={`playerCard.award.${a.id}`}
               onPress={() =>
                 router.push({
@@ -312,6 +317,14 @@ function Loaded({
             }}
           />
         </View>
+        {!online && (x.can.setPhoto || x.can.makeAvatar) ? (
+          <Text
+            testID={`progress.card.${enrollment.id}.offline`}
+            className="px-1 text-end font-body text-xs text-muted"
+          >
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
         {!x.photoConsent && (x.can.awardSpecial || detail.can.editConsents) ? (
           <Text className="px-1 text-end font-body text-xs text-muted">
             {t("mobile.playerCard.enrollment.noPhotoConsent")}
@@ -357,9 +370,12 @@ function PhotoButton({
   const { toast } = useToast();
   const [lifting, setLifting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const online = useIsOnline();
   const has = x.portrait.kind !== "silhouette";
 
-  const fail = (label: string) => {
+  // A refusal or a failed upload goes through the one failure path (server words, error buzz).
+  const fail = (label: string, e?: unknown) => {
+    if (e !== undefined) return toastFailure(toast, label, e);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     toast.show({ variant: "danger", label });
   };
@@ -388,9 +404,7 @@ function PhotoButton({
       photoUri = await send(r.photoUri, "card-photo");
       cutoutUri = photoUri && r.cutoutUri ? await send(r.cutoutUri, "card-cutout") : null;
     } catch (e) {
-      return fail(
-        e instanceof Error ? e.message : t("mobile.playerCard.enrollment.photoSaveFailed"),
-      );
+      return fail(t("mobile.playerCard.enrollment.photoSaveFailed"), e);
     } finally {
       setUploading(false);
       discardLocal(r.photoUri);
@@ -409,8 +423,7 @@ function PhotoButton({
               : t("mobile.playerCard.enrollment.photoAdded"),
           });
         },
-        onError: (e) =>
-          fail(e instanceof Error ? e.message : t("mobile.playerCard.enrollment.photoSaveFailed")),
+        onError: (e) => fail(t("mobile.playerCard.enrollment.photoSaveFailed"), e),
       },
     );
   };
@@ -420,7 +433,9 @@ function PhotoButton({
     <Button
       variant="secondary"
       size="sm"
-      isDisabled={busy}
+      className="min-h-11"
+      testID={`playerCard.photo.${athleteId}`}
+      isDisabled={busy || !online}
       onPress={() => void onPick()}
       accessibilityLabel={
         has
@@ -450,10 +465,13 @@ function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
   const { toast } = useToast();
   const upload = useFileUpload({ purpose: "card_photo" });
   const create = useCreateCardAvatar();
+  const online = useIsOnline();
   const [busy, setBusy] = useState(false);
   const remake = Boolean(x.avatarFileId);
 
-  const fail = (label: string) => {
+  // A refusal or a failed upload goes through the one failure path (server words, error buzz).
+  const fail = (label: string, e?: unknown) => {
+    if (e !== undefined) return toastFailure(toast, label, e);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     toast.show({ variant: "danger", label });
   };
@@ -474,7 +492,7 @@ function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.playerCard.avatar.made", { name }) });
     } catch (e) {
-      fail(e instanceof Error ? e.message : t("mobile.playerCard.avatar.failed"));
+      fail(t("mobile.playerCard.avatar.failed"), e);
     } finally {
       discardLocal(r.uri);
       setBusy(false);
@@ -491,7 +509,8 @@ function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
     <Button
       variant="secondary"
       size="sm"
-      isDisabled={busy}
+      className="min-h-11"
+      isDisabled={busy || !online}
       onPress={ask}
       testID={`playerCard.avatar.${x.athleteId}`}
       accessibilityLabel={

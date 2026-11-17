@@ -8,6 +8,7 @@ import { Pill } from "@/components/ui/pill";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 const STATE: Record<OfferView["state"], StatusSpec> = {
@@ -39,8 +40,8 @@ export function OfferCard({ offer: o }: { offer: OfferView }) {
       <StripeRow
         testID={`offer.row.${o.id}`}
         programme={programmeOf(o.sportKey)}
-        title={o.childName}
-        subtitle={t("mobile.enrollment.offer.place", { team: o.teamName })}
+        title={memberText(o.childName)}
+        subtitle={memberText(t("mobile.enrollment.offer.place", { team: o.teamName }))}
         trailing={<Pill label={t(s.labelKey)} tone={s.tone} />}
         {...(onPress ? { onPress } : {})}
         accessibilityLabel={

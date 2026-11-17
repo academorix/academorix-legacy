@@ -17,7 +17,9 @@ import { EventMapView } from "@/components/studio/event-map-view";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { emptyHistory, pushTag, sessionClock, stepTag } from "@/lib/event-tagging";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 
 /*
@@ -36,7 +38,7 @@ export default function EventMapScreen() {
   const { t } = useI18n();
   const teams = useStudioTeams();
   return (
-    <QueryState query={teams}>
+    <QueryState query={teams} title={t("mobile.queryState.title.eventMap")}>
       {(list) => {
         const team = list.find((x) => x.id === teamId);
         // Not one of this coach's Studio teams (or no map for its sport): the server said no.
@@ -66,6 +68,7 @@ function Tagging({
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
+  const online = useIsOnline();
   const config = sport(team.sportKey).studio.eventMap;
   const map = useTeamEventMap(team.id, session.id);
   const squad = useStudioSquad(team.id, session.id);
@@ -143,7 +146,7 @@ function Tagging({
       <Text className="px-1 font-body text-sm text-muted">
         {t("console.studio.eventMap.privacy")}
       </Text>
-      <QueryState query={map}>
+      <QueryState query={map} title={t("mobile.queryState.title.eventMap")}>
         {() => (
           <EventMapView
             config={config}
@@ -165,7 +168,7 @@ function Tagging({
         })}
       </Text>
 
-      <QueryState query={squad}>
+      <QueryState query={squad} title={t("mobile.queryState.title.eventMap")}>
         {() =>
           !team.canEdit ? (
             <Text className="px-1 font-body text-sm text-muted">
@@ -186,18 +189,29 @@ function Tagging({
                     <Text className="font-body-semibold text-sm text-foreground">
                       {t("console.studio.eventMap.pending")}
                     </Text>
-                    <Button size="sm" isDisabled={busy} onPress={() => record("success")}>
+                    <Button
+                      size="sm"
+                      className="min-h-11"
+                      isDisabled={busy || !online}
+                      onPress={() => record("success")}
+                    >
                       <Button.Label>{kindDef.results.success}</Button.Label>
                     </Button>
                     <Button
                       size="sm"
                       variant="secondary"
-                      isDisabled={busy}
+                      className="min-h-11"
+                      isDisabled={busy || !online}
                       onPress={() => record("fail")}
                     >
                       <Button.Label>{kindDef.results.fail}</Button.Label>
                     </Button>
-                    <Button size="sm" variant="ghost" onPress={() => setPending(null)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="min-h-11"
+                      onPress={() => setPending(null)}
+                    >
                       <Button.Label>{t("console.studio.eventMap.cancel")}</Button.Label>
                     </Button>
                   </>
@@ -211,7 +225,8 @@ function Tagging({
                 <Button
                   size="sm"
                   variant="tertiary"
-                  isDisabled={busy || !history.done.length}
+                  className="min-h-11"
+                  isDisabled={busy || !online || !history.done.length}
                   onPress={() => step("undo")}
                 >
                   <Button.Label>{t("console.studio.eventMap.undo")}</Button.Label>
@@ -219,16 +234,26 @@ function Tagging({
                 <Button
                   size="sm"
                   variant="tertiary"
-                  isDisabled={busy || !history.undone.length}
+                  className="min-h-11"
+                  isDisabled={busy || !online || !history.undone.length}
                   onPress={() => step("redo")}
                 >
                   <Button.Label>{t("console.studio.eventMap.redo")}</Button.Label>
                 </Button>
               </View>
 
+              {!online ? (
+                <Text testID="studio.eventMap.offline" className="font-body text-sm text-muted">
+                  {t("mobile.offline.needsConnection")}
+                </Text>
+              ) : null}
+
               <Choice
                 title={t("console.studio.eventMap.athlete")}
-                options={players.map((p) => ({ id: p.athleteId as string, label: p.label }))}
+                options={players.map((p) => ({
+                  id: p.athleteId as string,
+                  label: memberText(p.label),
+                }))}
                 value={athlete ?? ""}
                 onChange={(id) => setAthleteId(id as Id<"athlete">)}
               />
@@ -277,6 +302,7 @@ function Choice({
           <Button
             key={o.id}
             size="sm"
+            className="min-h-11"
             variant={o.id === value ? "primary" : "secondary"}
             accessibilityState={{ selected: o.id === value }}
             onPress={() => onChange(o.id)}

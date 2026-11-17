@@ -36,6 +36,7 @@ import { Notice } from "@/components/notice";
 import { HandshakeFacts } from "@/components/handshake/handshake-facts";
 import { HandshakeCard } from "@/components/handshake/inspector-handshake";
 import { IncidentSheet } from "@/components/visit-mode/incident-sheet";
+import { VisitTimelineSection } from "@/components/visit-mode/visit-timeline";
 import { VisitModeBar } from "@/components/visit-mode/mode-bar";
 import { StartVisit } from "@/components/presence/start-visit";
 import { OverlaySheet } from "@/components/overlay";
@@ -658,6 +659,9 @@ export function VisitChecklistScreen({ session }: { session: OversightSession })
           )}
         </QueryState>
       )}
+      {session.can.reviewVisits && inspectionId ? (
+        <VisitTimelineSection inspectionId={inspectionId} />
+      ) : null}
     </PageShell>
   );
 }

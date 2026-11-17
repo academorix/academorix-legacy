@@ -615,6 +615,27 @@ beta behaves today, so a reader is not surprised.
   exceptions": the exceptions counted by kind (`getVisitExceptionCounts`) and the starts off site. Not built: an evidence or a close
   stamp with no signal (the pack's challenges are of purpose `start` only), the ways through with no signal (they are live calls),
   a way to decline a start approval (the contract has none).
+- **The handshake with the academy** (inspection spine, wave 6; `docs/oversight/INSPECTION-WAVE-6.md`). A confirmation, never a
+  key: a refusal or a skip is recorded ("not confirmed by the academy") and the visit goes on; never for a mystery visit
+  (`lib/handshake.ts` `offerOf`). The inspector's card (`components/handshake/inspector-handshake.tsx`, `HandshakeCard`, on the
+  visit before the start and inside the sign-off for the close) opens a sheet (inline in the sign-off) that makes the seed
+  (`beginHandshake`, a withheld call) and keeps it in THAT HOOK'S MEMORY ONLY (`use-handshake.ts`): never the outbox, never storage,
+  never the cache. The six digits are worked out on the phone every second from the seed with the contract's own rule
+  (`codeFaceOf` = `handshakeCodeOf`), so they keep changing with no signal; the sheet shows the inspector's own approved photo as
+  the academy will see it, a countdown, "The academy is confirming" (the visit is asked again every 3 s while the code is shown:
+  `stageOf`, an answer already on the visit when the code was made is not this code's answer), the result (confirmed, refused,
+  skipped, each neutral), "The academy can't confirm" (the skip with its reason) and the address for an academy off Academorix
+  (`/confirm-visit#<token>`, shown on request, copyable). The sign-off's academy part (`components/handshake/receipt-section.tsx`,
+  `closePartOf`): Received (never "agreed"), Declined or Refused to sign (recorded, never stops the close), signed on the academy's
+  own screen or on THIS PHONE (the weakest form, flagged `hand_phone`, needs who held it: a role and an adult's name that refuses a
+  person); it travels in the outbox close item (`receipt`, `representative`, `handPhone`). The academy's side is demo only
+  (`screens/academy-side-handshake.tsx`, `academy-side-receipt.tsx`, `/academy-side/handshake`): read the code (`lookupHandshake`,
+  one answer for a code that does not work, the lock counted down), see who is at the door (name and approved photo, authority,
+  kind: `components/handshake/visitor-card.tsx`), confirm with who stands for the academy or say you are not confirming (neutral
+  reasons), and the summary with "Received". The public page (`screens/public-handshake.tsx`, `/confirm-visit`, no sign-in, never
+  indexed: `robotsFor` is `noindex` for every page but the register's): the token is in the fragment, a code is asked for (the same
+  answer for every link), then entered with who stands for the academy; one message for every wrong code, a lock after five. The
+  visit page and the report show the two handshakes as facts (`components/handshake/handshake-facts.tsx`), never as a judgement.
 - **Beta pages and the academy's side.** The invitation-code page (`/beta`, demo build only), request access
   (`/request-access`, `/request-access/invitation`, both modes; `/beta/request` and `/beta/invitation` redirect to them), the pilot set-up
   (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,

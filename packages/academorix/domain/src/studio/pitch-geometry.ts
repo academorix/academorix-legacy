@@ -11,7 +11,7 @@
  * `pitchGeometry(board.surfaceId)` and never branches on a sport's name.
  */
 import {
-  SURFACES,
+  type SURFACES,
   surface,
   type Ground,
   type Marking,

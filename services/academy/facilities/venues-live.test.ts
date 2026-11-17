@@ -5,12 +5,18 @@ import { facilities } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { at, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
-import { computeVenueLive, type LiveBooking, type LiveSession } from "./venue-live-state";
+import {
+  computeVenueLive,
+  groupLine,
+  type LiveBooking,
+  type LiveSession,
+} from "./venue-live-state";
 
 /*
  * Venue in 3D, the live page (L1 to L3): the state of each drawn space at a moment, from sessions, hires,
  * holds and blocks; a session on a whole counts on its parts and back; clashes, "next", floodlights after
- * sunset; no person anywhere in the answer. Written to run under `encore test`.
+ * sunset; no person anywhere in the answer (L2: a free-text title, a hirer or an address never reaches the
+ * wire; a line is a team name or a fixed word). Written to run under `encore test`.
  */
 
 // --- the pure state, at a fixed moment (Dubai, 16 November 2026) -----------------------------------
@@ -42,9 +48,12 @@ const model = (): VenueModel => {
 const T = Date.parse("2026-11-16T13:30:00Z");
 const MIN = 60_000;
 const iso = (ms: number) => new Date(ms).toISOString();
+const TEAM_NAMES = { team_u10: "U10 Boys" };
+const PERSONAL_TITLE = "Birthday for Jane's son, call 0501234567";
 const session = (id: string, resource: string, from: number, to: number): LiveSession => ({
   id,
-  title: `Training ${id}`,
+  // a session's own free-text title: not an input of the live state, so it cannot reach the wire
+  ...({ title: PERSONAL_TITLE } as object),
   teamId: "team_u10",
   start: iso(T + from * MIN),
   end: iso(T + to * MIN),
@@ -68,7 +77,7 @@ const hire = (
   resourceId: resource as never,
   kind,
   status: "confirmed",
-  title: "Birthday for Jane's son",
+  title: PERSONAL_TITLE,
   start: iso(T + from * MIN),
   end: iso(T + to * MIN),
   customer,
@@ -80,6 +89,7 @@ const run = (over: Partial<Parameters<typeof computeVenueLive>[0]> = {}) =>
     resources: RESOURCES,
     sessions: [],
     rosterSizes: { team_u10: 14 },
+    teamNames: TEAM_NAMES,
     bookings: [],
     blocks: [],
     timeZone: TZ,
@@ -87,11 +97,11 @@ const run = (over: Partial<Parameters<typeof computeVenueLive>[0]> = {}) =>
   });
 
 describe("computeVenueLive", () => {
-  it("a session on now is live with its title and the roster as expected; nothing else is free", () => {
+  it("a session on now is live with its team's name and the roster as expected; nothing else is free", () => {
     const r = run({ sessions: [session("a", R.p2, -30, 30)] });
     expect(r.spaces["pitch-2"]).toMatchObject({
       status: "live",
-      line: "Training a",
+      line: "U10 Boys",
       count: { in: 0, expected: 14 },
     });
     expect(r.spaces["pool"]!.status).toBe("free");
@@ -128,7 +138,7 @@ describe("computeVenueLive", () => {
     expect(hired.spaces["pitch-2"]!.status).toBe("clash");
   });
 
-  it("a hire is 'Hired' and never names the hirer; a staff hold shows its title as live", () => {
+  it("a hire is 'Hired' and never names the hirer; a staff hold reads 'Held', never its title", () => {
     const r = run({
       bookings: [
         hire("bk1", R.p2, -10, 50),
@@ -136,11 +146,48 @@ describe("computeVenueLive", () => {
       ],
     });
     expect(r.spaces["pitch-2"]).toMatchObject({ status: "hired", line: "Hired", count: null });
-    expect(r.spaces["pool"]).toMatchObject({ status: "live", line: "Birthday for Jane's son" });
-    expect(JSON.stringify({ ...r, spaces: { "pitch-2": r.spaces["pitch-2"] } })).not.toMatch(
-      /Jane|Hirer/,
-    );
+    expect(r.spaces["pool"]).toMatchObject({ status: "live", line: "Held" });
+    expect(JSON.stringify(r)).not.toMatch(/Jane|Hirer|Birthday|jane@example/);
     expect(r.totals.hires).toBe(1);
+  });
+
+  it("no title, hirer, address or phone reaches the wire, for sessions, holds and hires, now or upcoming", () => {
+    const r = run({
+      sessions: [session("a", R.p2, -10, 50), session("b", R.pool, 20, 80)],
+      bookings: [
+        hire("bk1", R.p1, -10, 50),
+        hire("bk2", R.p1a, 30, 90, "hold", { kind: "internal", label: "Front desk" }),
+        hire("bk3", R.p1b, 30, 90, "hold"),
+        hire("bk4", R.p1b, 100, 120),
+      ],
+    });
+    const wire = JSON.stringify(r);
+    expect(wire).not.toMatch(/Jane|Hirer|Birthday|jane@example|example\.com|0501234567/);
+    expect(wire).not.toContain(PERSONAL_TITLE);
+    // upcoming lines are a team name, a fixed word or null
+    const lines = Object.values(r.spaces).flatMap((sp) => [
+      sp.line,
+      ...sp.upcoming.map((u) => u.line),
+    ]);
+    for (const l of lines)
+      expect([undefined, null, "U10 Boys", "Session", "Held", "Hired"]).toContain(l);
+  });
+
+  it("a session whose team name is unknown, or could reach a person, reads 'Session'", () => {
+    const unknown = run({ teamNames: {}, sessions: [session("a", R.p2, -30, 30)] });
+    expect(unknown.spaces["pitch-2"]!.line).toBe("Session");
+    for (const bad of [
+      "Jane's mum jane@example.com",
+      "Call 0501234567",
+      "<b>x</b>",
+      "x".repeat(80),
+      "  ",
+    ]) {
+      const r = run({ teamNames: { team_u10: bad }, sessions: [session("a", R.p2, -30, 30)] });
+      expect(r.spaces["pitch-2"]!.line).toBe("Session");
+    }
+    expect(groupLine("U10 Boys")).toBe("U10 Boys");
+    expect(groupLine("Elite Squad 2026")).toBe("Elite Squad 2026");
   });
 
   it("a hold made for a person reads 'Hired' too", () => {
@@ -172,10 +219,10 @@ describe("computeVenueLive", () => {
     const r = run({
       sessions: [session("a", R.p2, 45, 105), session("b", R.pool, 90, 150)],
     });
-    expect(r.spaces["pitch-2"]).toMatchObject({ status: "next", line: "Training a" });
+    expect(r.spaces["pitch-2"]).toMatchObject({ status: "next", line: "U10 Boys" });
     expect(r.spaces["pool"]!.status).toBe("free");
     expect(r.spaces["pool"]!.upcoming).toHaveLength(1);
-    expect(r.spaces["pool"]!.upcoming[0]).toMatchObject({ kind: "session", line: "Training b" });
+    expect(r.spaces["pool"]!.upcoming[0]).toMatchObject({ kind: "session", line: "U10 Boys" });
   });
 
   it("cancelled sessions and cancelled bookings count for nothing", () => {
@@ -206,6 +253,7 @@ describe("computeVenueLive", () => {
         { ...session("a", R.p2, 0, 0), start: iso(noon - 30 * MIN), end: iso(noon + 30 * MIN) },
       ],
       rosterSizes: {},
+      teamNames: TEAM_NAMES,
       bookings: [],
       blocks: [],
       timeZone: TZ,
@@ -313,7 +361,7 @@ describe("GET /facilities/venues/:venueId/live", () => {
       );
 
     const during = await q("17:30");
-    expect(during.spaces["pitch-1"]).toMatchObject({ status: "live", line: "Training" });
+    expect(during.spaces["pitch-1"]).toMatchObject({ status: "live", line: "U10 Boys" });
     expect(during.spaces["pitch-1"]!.count!.expected).toBeGreaterThan(0);
     expect(during.spaces["pitch-1"]!.count!.in).toBe(0);
     expect(during.checkInsCounted).toBe(false);
@@ -331,8 +379,10 @@ describe("GET /facilities/venues/:venueId/live", () => {
     const closed = await q("13:00");
     expect(closed.spaces["pool"]!.status).toBe("closed");
 
+    // the session's own title ("Training") and the hire's ("Birthday kickabout") never reach the wire
+    expect(during.spaces["pitch-1"]!.line).not.toBe("Training");
     expect(JSON.stringify([during, hired, closed])).not.toMatch(
-      /Gulf|Corporate|gcl\.example|Birthday/,
+      /Gulf|Corporate|gcl\.example|Birthday|Training/,
     );
   });
 

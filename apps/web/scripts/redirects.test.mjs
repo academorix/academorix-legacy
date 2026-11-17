@@ -63,6 +63,24 @@ describe("next.config.mjs redirects", () => {
         );
   });
 
+  it("the Intercom integration page redirects to /integrations for every language of lib/i18n/locale.ts", () => {
+    const localeSource = readFileSync(join(WEB, "lib", "i18n", "locale.ts"), "utf8");
+    const LOCALES = [
+      ...localeSource
+        .match(/export const LOCALES = \[([\s\S]*?)\] as const;/)[1]
+        .matchAll(/"([^"]+)"/g),
+    ].map((m) => m[1]);
+    assert.equal(LOCALES.length, 15);
+    // English is unprefixed, every other language sits under its own prefix.
+    const root = (l) => (l === "en" ? "" : `/${l}`);
+    for (const l of LOCALES) {
+      const hit = redirects.filter((r) => r.source === `${root(l)}/integrations/intercom`);
+      assert.equal(hit.length, 1, `${root(l)}/integrations/intercom: ${hit.length} redirects`);
+      assert.equal(hit[0].destination, `${root(l)}/integrations`);
+      assert.equal(hit[0].permanent, true);
+    }
+  });
+
   it("no redirect sends an address to itself", () => {
     const same = redirects.filter((r) => r.source === r.destination).map((r) => r.source);
     assert.deepEqual(same, []);

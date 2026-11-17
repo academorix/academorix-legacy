@@ -596,6 +596,11 @@
   .hh-hero {
     padding-block: calc(var(--lk-pbar-h, 0px) + 80px) 0;
   }
+  /* no sideways scroll, but the foot lets a card's shadow out onto the next band (owner W2) */
+  .ld-hero.hh-hero {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
   .hh-eb {
     margin-bottom: 24px;
   }
@@ -1010,7 +1015,8 @@
     .hh-stage {
       height: 330px;
       margin-top: 40px;
-      clip-path: inset(-60px 0 0 0);
+      /* open at the sides too: the page clips the sideways overflow, a lifted card keeps its shadow */
+      clip-path: inset(-60px -60px 0 -60px);
     }
     .hh-fr {
       width: 1040px;

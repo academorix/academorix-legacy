@@ -16712,6 +16712,10 @@ export type SiteSettings = {
       oversight: string;
       shop: string;
       showcase: string;
+      planner: string;
+      community: string;
+      desk: string;
+      video: string;
       signature: string;
     };
     footer: {
@@ -32528,6 +32532,10 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       oversight: string;
       shop: string;
       showcase: string;
+      planner: string;
+      community: string;
+      desk: string;
+      video: string;
       signature: string;
     };
     footer: {

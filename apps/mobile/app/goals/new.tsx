@@ -23,6 +23,7 @@ export default function NewGoalRoute() {
         {t("console.state.loadFailedBody")}
       </Text>
       <Button
+        testID="goals.new.badLink.close"
         variant="secondary"
         onPress={() => router.back()}
         accessibilityLabel={t("mobile.ui.close")}

@@ -51,6 +51,7 @@ function BadLink() {
         {t("console.state.loadFailedBody")}
       </Text>
       <Button
+        testID="goals.action.badLink.close"
         variant="secondary"
         onPress={() => router.back()}
         accessibilityLabel={t("mobile.ui.close")}

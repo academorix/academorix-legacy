@@ -8,28 +8,22 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { NumberStepper } from "heroui-native-pro";
-import { TriangleAlert, X } from "lucide-react-native";
+import { TriangleAlert } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { useReducedMotion } from "@/lib/motion";
 
 import { useToast } from "@/lib/toast";
 import { AiAssessSuggest } from "@/components/ai/ai-assess-suggest";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { nextRating } from "@/components/coach/rating-step";
+import { AssessHead } from "@/components/development/assess-head";
+import { SuggestionQueue } from "@/components/development/suggestion-queue";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { Card } from "@/components/ui/section";
-import { Eyebrow } from "@/components/ui/typography";
+import { Section } from "@/components/ui/section";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -99,6 +93,16 @@ export function AssessEditor({
     setDraft((d) => ({ ...d, [key]: v }));
   };
 
+  // Which suggestions the coach has put into this assessment (a suggestion stays a suggestion:
+  // nothing is saved until Save).
+  const [applied, setApplied] = useState<ReadonlySet<string>>(new Set());
+  const applyValue = (key: string, value: Value) => {
+    set(key, value);
+    if (typeof value === "number")
+      setText((prev) => (key in prev ? { ...prev, [key]: String(value) } : prev));
+    setApplied((prev) => new Set(prev).add(key));
+  };
+
   const save = () => {
     if (!changeCount) return onClose();
     update.mutate(
@@ -126,67 +130,65 @@ export function AssessEditor({
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       className="flex-1 bg-background"
     >
-      <View className="flex-row items-center justify-between border-b border-border px-4 pb-3 pt-4">
-        <View className="flex-1">
-          <Text
-            accessibilityRole="header"
-            className="font-heading-semibold text-lg text-foreground"
-          >
-            {t("mobile.coach.assess.title", { name: athleteName })}
-          </Text>
-          <Text className="font-body text-sm text-muted">
-            {cfg.name} · {teamName}
-          </Text>
-        </View>
-        <Pressable
-          testID="coach.assess.close"
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.coach.assess.closeLabel")}
-          hitSlop={10}
-          onPress={onClose}
-          className="size-9 items-center justify-center rounded-full bg-surface-secondary"
-        >
-          <Icon as={X} size={18} />
-        </Pressable>
-      </View>
+      <AssessHead
+        athleteId={enrollment.athleteId}
+        athleteName={athleteName}
+        sportKey={enrollment.sportKey}
+        sportName={cfg.name}
+        teamName={teamName}
+        onClose={onClose}
+      />
 
       <ScrollView
         {...verticalScrollProps()}
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-6 px-4 pb-10 pt-4"
+        contentContainerClassName="gap-6 px-4 pb-6 pt-4"
       >
+        {/* Card suggestions waiting on this athlete: the coach decides each; nothing moves on its own. */}
+        <SuggestionQueue
+          athleteId={enrollment.athleteId}
+          enrollment={enrollment}
+          sportKey={enrollment.sportKey}
+          appliedKeys={applied}
+          onApply={applyValue}
+        />
         {/* Academorix AI: suggests values; each is applied only when the coach taps it. */}
         <AiAssessSuggest
           athleteId={enrollment.athleteId}
           enrollmentId={enrollment.id}
-          onApply={(s) => {
-            set(s.key, s.value);
-            if (typeof s.value === "number")
-              setText((prev) => (s.key in prev ? { ...prev, [s.key]: String(s.value) } : prev));
-          }}
+          onApply={(s) => applyValue(s.key, s.value)}
         />
-        {groups.map(([group, defs]) => (
-          <View key={group} className="gap-3">
-            <Eyebrow className="px-1">{group}</Eyebrow>
-            <Card className="gap-4">
-              {defs.map((def) => (
-                <Field
-                  key={def.key}
-                  def={def}
-                  value={draft[def.key]}
-                  text={text[def.key] ?? ""}
-                  onText={(s) => {
-                    setText((prev) => ({ ...prev, [def.key]: s }));
-                    const n = Number(s.replace(",", "."));
-                    set(def.key, s.trim() === "" || Number.isNaN(n) ? undefined : n);
-                  }}
-                  onChange={(v) => set(def.key, v)}
-                />
-              ))}
-            </Card>
-          </View>
+        {groups.map(([group, defs], gi) => (
+          <Rise key={group} index={gi + 1}>
+            <Section title={group}>
+              <View className="overflow-hidden rounded-md border border-border bg-surface">
+                {defs.map((def, i) => (
+                  <View
+                    key={def.key}
+                    className={`min-h-14 justify-center px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
+                  >
+                    <Field
+                      def={def}
+                      value={draft[def.key]}
+                      was={enrollment.attributes[def.key]}
+                      text={text[def.key] ?? ""}
+                      onText={(s) => {
+                        setText((prev) => ({ ...prev, [def.key]: s }));
+                        const n = Number(s.replace(",", "."));
+                        set(def.key, s.trim() === "" || Number.isNaN(n) ? undefined : n);
+                      }}
+                      onChange={(v) => set(def.key, v)}
+                    />
+                  </View>
+                ))}
+              </View>
+            </Section>
+          </Rise>
         ))}
+      </ScrollView>
 
+      {/* The one accent action stays in view: Save writes only what changed. */}
+      <View className="gap-3 border-t border-border bg-background px-4 pb-8 pt-3">
         {error ? (
           <View
             accessibilityRole="alert"
@@ -196,8 +198,17 @@ export function AssessEditor({
             <Text className="flex-1 font-body text-sm text-danger">{error}</Text>
           </View>
         ) : null}
-
-        <Button testID="coach.assess.save" onPress={save} isDisabled={update.isPending}>
+        <Button
+          testID="coach.assess.save"
+          size="lg"
+          onPress={save}
+          isDisabled={update.isPending}
+          accessibilityLabel={
+            changeCount
+              ? t("mobile.coach.assess.saveChanges", { count: changeCount })
+              : t("mobile.coach.assess.done")
+          }
+        >
           {update.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {changeCount
@@ -205,7 +216,10 @@ export function AssessEditor({
               : t("mobile.coach.assess.done")}
           </Button.Label>
         </Button>
-      </ScrollView>
+        <Text className="text-center font-body text-xs text-muted">
+          {t("mobile.coachDev.assess.saveNote")}
+        </Text>
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -213,12 +227,15 @@ export function AssessEditor({
 function Field({
   def,
   value,
+  was,
   text,
   onText,
   onChange,
 }: {
   def: AttributeDef;
   value: Value | undefined;
+  /** The rating on the card now (rating attributes show "was" once it is changed). */
+  was: Value | undefined;
   text: string;
   onText: (s: string) => void;
   onChange: (v: Value) => void;
@@ -235,7 +252,14 @@ function Field({
     case "rating":
       return (
         <View className="flex-row items-center justify-between gap-3">
-          <View className="flex-1">{label}</View>
+          <View className="min-w-0 flex-1 gap-0.5">
+            {label}
+            {typeof value === "number" && typeof was === "number" && value !== was ? (
+              <Text className="font-body text-xs text-muted">
+                {t("mobile.coachDev.assess.was", { value: was })}
+              </Text>
+            ) : null}
+          </View>
           <RatingStepper
             label={def.label}
             value={typeof value === "number" ? value : null}

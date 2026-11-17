@@ -1,12 +1,12 @@
 import { useGradings } from "@academorix/api/react";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
 
@@ -23,25 +23,30 @@ function CoachGradingsLinkBody() {
   if (planned.length === 0) return null;
   const toRecord = planned.reduce((n, s) => n + s.tally.pending, 0);
   return (
-    <PressableFeedback
-      accessibilityRole="button"
+    <StripeRow
+      testID="gradings.link"
+      stripe={false}
+      title={t("mobile.gradings.title")}
+      subtitle={t("mobile.gradings.linkNext", { title: planned[0]!.title })}
       accessibilityLabel={t("mobile.gradings.linkA11y", { count: planned.length })}
       onPress={() => router.push("/development/gradings")}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
-    >
-      <Pictogram name="class" size={24} color="muted" />
-      <View className="flex-1 gap-1">
-        <Text className="font-body-semibold text-base text-foreground">
-          {t("mobile.gradings.title")}
-        </Text>
-        <Text className="font-body text-sm text-muted" numberOfLines={1}>
-          {t("mobile.gradings.linkNext", { title: planned[0]!.title })}
-        </Text>
-        {toRecord ? (
-          <Pill label={t("mobile.gradings.toRecord", { count: toRecord })} tone="warning" />
-        ) : null}
-      </View>
-      <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+      leading={
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="size-11 items-center justify-center rounded-md bg-surface-secondary"
+        >
+          <Pictogram name="class" size={24} color="muted" />
+        </View>
+      }
+      trailing={
+        <View className="flex-row items-center gap-2">
+          {toRecord ? (
+            <Pill label={t("mobile.gradings.toRecord", { count: toRecord })} tone="warning" />
+          ) : null}
+          <Icon as={ChevronRight} mirror size={18} color="muted" />
+        </View>
+      }
+    />
   );
 }

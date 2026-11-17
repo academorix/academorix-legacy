@@ -1,12 +1,12 @@
 import { useFixtures } from "@academorix/api/react";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
 
@@ -25,40 +25,41 @@ function CoachFixturesLinkBody() {
     (f) => f.canEnterResult && Date.parse(f.startsAt) < Date.now(),
   ).length;
   const next = fixtures[0]!;
+  const match = next.away
+    ? t("mobile.development.fixtures.versus", { home: next.home.name, away: next.away.name })
+    : next.competitionName;
   return (
-    <PressableFeedback
-      accessibilityRole="button"
+    <StripeRow
+      testID="fixtures.link"
+      stripe={false}
+      title={t("mobile.development.fixtures.title")}
+      subtitle={t("mobile.development.fixturesLink.next", { match })}
       accessibilityLabel={
         due
           ? t("mobile.development.fixturesLink.a11yDue", { count: due })
           : t("mobile.development.fixtures.a11y")
       }
       onPress={() => router.push("/competition")}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
-    >
-      <Pictogram name="report" size={24} color="muted" />
-      <View className="flex-1 gap-1">
-        <Text className="font-body-semibold text-base text-foreground">
-          {t("mobile.development.fixtures.title")}
-        </Text>
-        <Text className="font-body text-sm text-muted" numberOfLines={1}>
-          {t("mobile.development.fixturesLink.next", {
-            match: next.away
-              ? t("mobile.development.fixtures.versus", {
-                  home: next.home.name,
-                  away: next.away.name,
-                })
-              : next.competitionName,
-          })}
-        </Text>
-        {due ? (
-          <Pill
-            label={t("mobile.development.fixturesLink.toEnter", { count: due })}
-            tone="warning"
-          />
-        ) : null}
-      </View>
-      <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+      leading={
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="size-11 items-center justify-center rounded-md bg-surface-secondary"
+        >
+          <Pictogram name="report" size={24} color="muted" />
+        </View>
+      }
+      trailing={
+        <View className="flex-row items-center gap-2">
+          {due ? (
+            <Pill
+              label={t("mobile.development.fixturesLink.toEnter", { count: due })}
+              tone="warning"
+            />
+          ) : null}
+          <Icon as={ChevronRight} mirror size={18} color="muted" />
+        </View>
+      }
+    />
   );
 }

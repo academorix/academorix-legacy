@@ -156,6 +156,9 @@ export default function SkillChallengeScreen() {
             {d.coach && toReview.length ? (
               <Rise index={3}>
                 <Section title={t("mobile.skills.reviewTitle")} pictogram="report">
+                  <Text className="px-1 font-body text-xs text-muted">
+                    {t("mobile.coachDev.skills.reviewNote")}
+                  </Text>
                   {toReview.map((x) => (
                     <ReviewCard key={x.id} x={x} unit={c.unit} programme={c.sportKey} />
                   ))}
@@ -203,6 +206,7 @@ export default function SkillChallengeScreen() {
             {d.coach && c.status === "open" ? (
               <Button
                 variant="danger-soft"
+                className="min-h-11"
                 testID="skills.close"
                 onPress={askClose}
                 accessibilityLabel={t("mobile.skills.close")}
@@ -342,7 +346,7 @@ function ReviewCard({
       <View className="flex-row gap-2">
         {x.value !== null && x.value > 0 ? (
           <Button
-            className="flex-1"
+            className="min-h-11 flex-1"
             variant="secondary"
             testID={`skills.review.accept.${x.id}`}
             isDisabled={review.isPending}
@@ -353,7 +357,7 @@ function ReviewCard({
           </Button>
         ) : null}
         <Button
-          className="flex-1"
+          className="min-h-11 flex-1"
           variant="danger-soft"
           testID={`skills.review.reject.${x.id}`}
           isDisabled={review.isPending}

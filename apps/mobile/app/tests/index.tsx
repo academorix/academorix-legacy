@@ -1,50 +1,26 @@
-import type { TeamSummary } from "@academorix/api";
 import { useMyTeams } from "@academorix/api/react";
-import { router, Stack } from "expo-router";
-import { PressableFeedback } from "heroui-native";
-import { ChevronRight } from "lucide-react-native";
+import { Stack } from "expo-router";
 import { Text, View } from "react-native";
 
-import { Pictogram } from "@/components/brand/pictogram";
+import { TestTeamRow } from "@/components/development/test-team-row";
 import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { OfflineBanner } from "@/components/ui/offline-banner";
+import { Rise } from "@/components/ui/rise";
 import { ListScreen, QueryPending } from "@/components/ui/screen";
-import { localizedSport } from "@/lib/domain-labels";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
-import { sportPictogram } from "@/lib/programme";
 
-function TeamRow({ s }: { s: TeamSummary }) {
-  const { t } = useI18n();
-  const { team } = s;
-  const cfg = localizedSport(t, team.sportKey);
-  return (
-    <PressableFeedback
-      testID={`tests.team.${team.id}`}
-      accessibilityRole="button"
-      accessibilityLabel={t("mobile.tests.teamA11y", { team: team.name, count: s.athleteCount })}
-      onPress={() => router.push({ pathname: "/tests/[teamId]", params: { teamId: team.id } })}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4"
-    >
-      <Pictogram name={sportPictogram(team.sportKey)} size={24} color="foreground" />
-      <View className="flex-1 gap-1">
-        <Text className="font-body-semibold text-base text-foreground">{team.name}</Text>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.tests.teamSub", {
-            squad: cfg.terminology.squad,
-            count: s.athleteCount,
-          })}
-        </Text>
-      </View>
-      <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
-  );
-}
-
-/** Pitch-side testing: pick the team whose test results you are recording. */
+/**
+ * Pitch-side testing: pick the team whose test results you are recording. A poster in the
+ * programme (when every team is in one sport, else the academy's accent) opens the screen, and
+ * each team is a stripe row in its own programme.
+ */
 export default function TestsHome() {
   const { t } = useI18n();
   const q = useMyTeams();
+  const sports = new Set((q.data ?? []).map((s) => s.team.sportKey));
+  const only = sports.size === 1 ? [...sports][0] : null;
   return (
     <View className="flex-1 bg-background">
       <Stack.Screen options={{ title: t("mobile.tests.title") }} />
@@ -53,9 +29,31 @@ export default function TestsHome() {
         onRefresh={q.refetch}
         data={q.data}
         pending={<QueryPending query={q} rows={3} />}
-        header={<OfflineBanner />}
+        header={
+          <View className="gap-4">
+            {/* The tone pool behind the top of the body. */}
+            <View pointerEvents="none" className="absolute -inset-x-4 -top-2">
+              <ToneGlow testID="tests.glow" programme={only} height={240} />
+            </View>
+            <OfflineBanner />
+            <HeroPoster
+              index={0}
+              testID="tests.poster"
+              programme={only}
+              eyebrow={t("mobile.coachDev.tests.posterEyebrow")}
+              title={t("mobile.tests.title")}
+            />
+            <Rise index={1}>
+              <Text className="px-1 font-body text-sm text-muted">{t("mobile.tests.linkSub")}</Text>
+            </Rise>
+          </View>
+        }
         keyExtractor={(s) => s.team.id}
-        renderItem={(s) => <TeamRow s={s} />}
+        renderItem={(s, i) => (
+          <Rise index={Math.min(i + 2, 6)}>
+            <TestTeamRow s={s} />
+          </Rise>
+        )}
         empty={
           <Empty
             illustration="empty-week"

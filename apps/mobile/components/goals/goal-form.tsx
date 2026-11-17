@@ -15,16 +15,18 @@ import { Button, CloseButton, Input, Label, TextArea, TextField } from "heroui-n
 import { NumberField, NumberStepper, Segment, Stepper } from "heroui-native-pro";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 
 import { GoalDateField } from "./goal-date-field";
+import { TeamGoalSheetHead } from "./team-goal-sheet-head";
 import { todayIso, TYPE_HINT_KEY, TYPE_ICON, TYPE_KEY } from "./labels";
 
 type Toast = ReturnType<typeof useToast>["toast"];
@@ -63,17 +65,16 @@ export function GoalForm({
 
   return (
     <View className="flex-1 bg-background px-6 pt-6">
-      <View className="flex-row items-center justify-between gap-3 border-b border-border pb-3">
-        <Text
-          accessibilityRole="header"
-          className="flex-1 font-heading-semibold text-xl text-foreground"
-        >
-          {title}
-        </Text>
-        <CloseButton
-          testID="goalForm.close"
-          onPress={onClose}
-          accessibilityLabel={t("mobile.goals.form.close")}
+      <View className="border-b border-border">
+        <TeamGoalSheetHead
+          title={title}
+          trailing={
+            <CloseButton
+              testID="goalForm.close"
+              onPress={onClose}
+              accessibilityLabel={t("mobile.goals.form.close")}
+            />
+          }
         />
       </View>
       {q.data ? (
@@ -279,6 +280,7 @@ function Steps({
             {types.map((type) => (
               <Choice
                 key={type}
+                testID={`goalForm.type.${type}`}
                 selected={d.type === type}
                 onPress={() => set({ type })}
                 title={t(TYPE_KEY[type])}
@@ -301,6 +303,7 @@ function Steps({
               {options.attributes.map((a) => (
                 <Choice
                   key={a.key}
+                  testID={`goalForm.skill.${a.key}`}
                   selected={d.attribute === a.key}
                   onPress={() => set({ attribute: a.key, skillTarget: nextLevel(a) })}
                   title={a.label}
@@ -342,6 +345,7 @@ function Steps({
                 {options.metrics.map((m) => (
                   <Choice
                     key={m.key}
+                    testID={`goalForm.metric.${m.key}`}
                     selected={d.metricKey === m.key}
                     onPress={() => set({ metricKey: m.key, metricTarget: "" })}
                     title={m.label}
@@ -490,7 +494,12 @@ function Steps({
 
       <View className="flex-row gap-3 border-t border-border pb-8 pt-3">
         {step > 0 ? (
-          <Button variant="secondary" onPress={() => setStep(step - 1)} className="flex-1">
+          <Button
+            testID="goalForm.back"
+            variant="secondary"
+            onPress={() => setStep(step - 1)}
+            className="flex-1"
+          >
             <Icon as={ChevronLeft} mirror size={16} />
             <Button.Label className="font-body-semibold">
               {t("mobile.goals.form.back")}
@@ -498,14 +507,24 @@ function Steps({
           </Button>
         ) : null}
         {step < STEPS - 1 ? (
-          <Button isDisabled={!canNext} onPress={() => setStep(step + 1)} className="flex-1">
+          <Button
+            testID="goalForm.next"
+            isDisabled={!canNext}
+            onPress={() => setStep(step + 1)}
+            className="flex-1"
+          >
             <Button.Label className="font-body-semibold">
               {t("mobile.goals.form.next")}
             </Button.Label>
             <Icon as={ChevronRight} mirror size={16} color="accent-foreground" />
           </Button>
         ) : (
-          <Button isDisabled={create.isPending} onPress={submit} className="flex-1">
+          <Button
+            testID="goalForm.submit"
+            isDisabled={create.isPending}
+            onPress={submit}
+            className="flex-1"
+          >
             {create.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {options.startsAs === "active"
@@ -542,6 +561,7 @@ function Choice({
   hint,
   icon,
   compact = false,
+  testID,
 }: {
   selected: boolean;
   onPress: () => void;
@@ -549,9 +569,11 @@ function Choice({
   hint?: string;
   icon?: ReactNode;
   compact?: boolean;
+  testID: string;
 }) {
   return (
-    <Pressable
+    <PressableScale
+      testID={testID}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={hint ? `${title}, ${hint}` : title}
@@ -559,7 +581,7 @@ function Choice({
         void Haptics.selectionAsync();
         onPress();
       }}
-      className={`flex-row items-center gap-3 rounded-md border bg-surface ${compact ? "p-3" : "p-4"} ${
+      className={`min-h-11 flex-row items-center gap-3 rounded-md border bg-surface ${compact ? "p-3" : "p-4"} ${
         selected ? "border-foreground" : "border-border"
       }`}
     >
@@ -573,6 +595,6 @@ function Choice({
         {hint ? <Text className="font-body text-xs text-muted">{hint}</Text> : null}
       </View>
       {selected ? <Icon as={Check} size={18} strokeWidth={2.5} /> : null}
-    </Pressable>
+    </PressableScale>
   );
 }

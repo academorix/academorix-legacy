@@ -7,8 +7,11 @@ import { ScrollView, Text } from "react-native";
 
 import { skillKindLabel } from "@/components/skills/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
+import { Rise } from "@/components/ui/rise";
 import { QueryPending } from "@/components/ui/screen";
 import { SheetHeader } from "@/components/ui/sheet-header";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -53,13 +56,18 @@ export default function NewSkillChallenge() {
           headerShown: false,
         }}
       />
+      {/* The tone pool in the team's programme sits behind the head. */}
+      <ToneGlow testID="skills.new.glow" programme={q.data?.team.sportKey} height={200} />
       <SheetHeader title={t("mobile.skills.new")} subtitle={q.data?.team.name} />
       {!q.data ? (
         <QueryPending query={q} rows={3} />
       ) : !q.data.coach || q.data.catalogue.length === 0 ? (
-        <Text className="font-body text-sm text-muted">{t("mobile.skills.noCatalogue")}</Text>
+        <Empty compact pictogram="report" title={t("mobile.skills.noCatalogue")} />
       ) : (
-        <>
+        <Rise index={0} className="gap-4">
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.coachDev.skills.newHint")}
+          </Text>
           <Text className="font-body-semibold text-sm text-foreground">
             {t("mobile.skills.kindLabel")}
           </Text>
@@ -100,7 +108,7 @@ export default function NewSkillChallenge() {
             {create.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{t("mobile.skills.create")}</Button.Label>
           </Button>
-        </>
+        </Rise>
       )}
     </ScrollView>
   );

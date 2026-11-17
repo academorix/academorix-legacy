@@ -17,7 +17,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Button, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button, Label, TextArea, TextField } from "heroui-native";
 import { NumberField } from "heroui-native-pro";
 import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";
@@ -34,6 +34,7 @@ import { validationMessage } from "@/lib/validation-messages";
 
 import type { GoalAction } from "./goal-actions";
 import { GoalDateField } from "./goal-date-field";
+import { TeamGoalSheetHead } from "./team-goal-sheet-head";
 import { todayIso } from "./labels";
 
 /*
@@ -56,10 +57,13 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function Frame({
   title,
   description,
+  programme,
   children,
 }: {
   title: string;
   description?: string;
+  /** The goal's sport: the tone pool behind the head. */
+  programme?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -68,10 +72,7 @@ function Frame({
       contentContainerClassName="gap-4 p-6 pb-8"
       className="bg-background"
     >
-      <Text accessibilityRole="header" className="font-heading-semibold text-xl text-foreground">
-        {title}
-      </Text>
-      {description ? <Text className="font-body text-sm text-muted">{description}</Text> : null}
+      <TeamGoalSheetHead title={title} subtitle={description} programme={programme} />
       {children}
     </ScrollView>
   );
@@ -101,6 +102,8 @@ function Submit({
 }) {
   return (
     <Button
+      testID="goals.sheet.submit"
+      size="lg"
       variant={variant}
       isDisabled={disabled || pending}
       onPress={onPress}
@@ -251,7 +254,10 @@ export function CheckInForm({
   goal,
   onDone,
 }: DoneProps & {
-  goal: Pick<GoalView, "id" | "type" | "title" | "numbersHidden" | "startedOn" | "target" | "can">;
+  goal: Pick<
+    GoalView,
+    "id" | "type" | "title" | "sport" | "numbersHidden" | "startedOn" | "target" | "can"
+  >;
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
@@ -316,7 +322,7 @@ export function CheckInForm({
   };
 
   return (
-    <Frame title={t("mobile.goals.checkIn.title")} description={goal.title}>
+    <Frame title={t("mobile.goals.checkIn.title")} description={goal.title} programme={goal.sport}>
       {askValue ? (
         <NumberField
           value={value.trim() === "" ? Number.NaN : Number(value.replace(",", "."))}
@@ -377,7 +383,7 @@ export function CheckInForm({
 export function CheerForm({
   goal,
   onDone,
-}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "athleteName"> }) {
+}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "sport" | "athleteName"> }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useCheerGoal();
@@ -405,6 +411,7 @@ export function CheerForm({
     <Frame
       title={t("mobile.goals.cheer.title", { name: first })}
       description={t("mobile.goals.cheer.hint", { name: first })}
+      programme={goal.sport}
     >
       <TextField>
         <Label className="font-body-semibold">{goal.title}</Label>
@@ -437,7 +444,7 @@ export function ReasonForm({
   goal,
   action,
   onDone,
-}: DoneProps & { goal: Pick<GoalView, "id" | "title">; action: "decline" | "drop" }) {
+}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "sport">; action: "decline" | "drop" }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const decide = useDecideGoal();
@@ -469,6 +476,7 @@ export function ReasonForm({
     <Frame
       title={t(action === "decline" ? "mobile.goals.decline.title" : "mobile.goals.drop.title")}
       description={goal.title}
+      programme={goal.sport}
     >
       <TextField isRequired>
         <Label className="font-body-semibold">{t("mobile.goals.reason.label")}</Label>
@@ -500,7 +508,7 @@ export function ReasonForm({
 export function ExtendForm({
   goal,
   onDone,
-}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "dueDate"> }) {
+}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "sport" | "dueDate"> }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useExtendGoal();
@@ -525,7 +533,7 @@ export function ExtendForm({
     );
 
   return (
-    <Frame title={t("mobile.goals.extend.title")} description={goal.title}>
+    <Frame title={t("mobile.goals.extend.title")} description={goal.title} programme={goal.sport}>
       <GoalDateField
         label={t("mobile.goals.form.dueDate")}
         value={date}

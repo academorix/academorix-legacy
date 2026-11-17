@@ -11,10 +11,13 @@ import type { GradingOutcome, Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { Check, Minus, X } from "lucide-react-native";
+import { Alert, Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
+import { Face } from "@/components/ui/staff-avatar";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Rise } from "@/components/ui/rise";
@@ -46,6 +49,8 @@ const RESULT_LABEL: Record<Exclude<GradingOutcome, "pending">, AcademorixMessage
   failed: "mobile.gradings.notYet",
   absent: "mobile.gradings.absent",
 };
+
+const RESULT_ICON = { passed: Check, failed: X, absent: Minus } as const;
 
 export default function GradingScreen() {
   const { t } = useI18n();
@@ -141,17 +146,31 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
       testID={`grading.candidate.${c.id}`}
       programme={programmeOf(d.session.sportKey)}
       title={c.athleteName}
+      leading={
+        <Face
+          kind="athlete"
+          size="base"
+          firstName={c.athleteName.split(" ")[0] ?? c.athleteName}
+          lastName={c.athleteName.split(" ").slice(1).join(" ")}
+          seed={c.athleteId}
+          sportKey={d.session.sportKey}
+        />
+      }
       subtitle={c.toGrade ? `${c.fromGrade} → ${c.toGrade}` : c.fromGrade}
       trailing={<Pill label={t(OUTCOME[c.outcome].key)} tone={OUTCOME[c.outcome].tone} />}
     >
       {editable ? (
-        <View className="flex-row flex-wrap gap-2">
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t("mobile.coachDev.gradings.resultFor", { name: c.athleteName })}
+          className="flex-row gap-2"
+        >
           {(["passed", "failed", "absent"] as const).map((o) => (
             <Button
               key={o}
               testID={`grading.record.${c.id}.${o}`}
-              size="sm"
-              variant={o === "passed" ? "primary" : "secondary"}
+              variant="secondary"
+              className="min-h-11 flex-1"
               isDisabled={record.isPending || c.outcome === o}
               accessibilityLabel={t("mobile.gradings.recordA11y", {
                 result: t(RESULT_LABEL[o]),
@@ -159,7 +178,8 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
               })}
               onPress={() => choose(o)}
             >
-              <Button.Label>{t(RESULT_LABEL[o])}</Button.Label>
+              <Icon as={RESULT_ICON[o]} size={14} />
+              <Button.Label className="font-body-semibold">{t(RESULT_LABEL[o])}</Button.Label>
             </Button>
           ))}
         </View>
@@ -181,36 +201,56 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
   if (ready.length === 0) return null;
   return (
     <Section title={t("mobile.gradings.ready")} pictogram="class">
-      <View className="gap-2">
+      <View className="gap-2.5">
         {ready.map((s) => {
           const on = picked.has(s.enrollmentId);
           return (
-            <Button
+            <StripeRow
               key={s.enrollmentId}
               testID={`grading.pick.${s.enrollmentId}`}
-              variant={on ? "primary" : "secondary"}
-              accessibilityState={{ selected: on }}
+              programme={programmeOf(d.session.sportKey)}
+              title={s.athleteName}
+              subtitle={`${s.grade} → ${s.next ?? "—"}`}
               accessibilityLabel={t("mobile.gradings.pickA11y", {
                 name: s.athleteName,
                 next: s.next ?? "",
               })}
-              onPress={() =>
+              selected={on}
+              pressableProps={{
+                accessibilityRole: "checkbox",
+                accessibilityState: { checked: on },
+              }}
+              leading={
+                <Face
+                  kind="athlete"
+                  size="base"
+                  firstName={s.athleteName.split(" ")[0] ?? s.athleteName}
+                  lastName={s.athleteName.split(" ").slice(1).join(" ")}
+                  seed={s.athleteId}
+                  sportKey={d.session.sportKey}
+                />
+              }
+              trailing={
+                on ? (
+                  <Pill label={t("mobile.coachDev.gradings.picked")} tone="accent" icon={Check} />
+                ) : null
+              }
+              onPress={() => {
+                void Haptics.selectionAsync();
                 setPicked((p) => {
                   const next = new Set(p);
                   if (on) next.delete(s.enrollmentId);
                   else next.add(s.enrollmentId);
                   return next;
-                })
-              }
-            >
-              <Button.Label>
-                {s.athleteName} · {s.grade} → {s.next ?? "—"}
-              </Button.Label>
-            </Button>
+                });
+              }}
+            />
           );
         })}
         <Button
           testID="grading.enter"
+          variant="secondary"
+          className="min-h-11"
           isDisabled={picked.size === 0 || update.isPending}
           onPress={() =>
             update.mutate(
@@ -241,7 +281,9 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
           }
         >
           {update.isPending ? <ButtonSpinner /> : null}
-          <Button.Label>{t("mobile.gradings.enter", { count: picked.size })}</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {t("mobile.gradings.enter", { count: picked.size })}
+          </Button.Label>
         </Button>
       </View>
     </Section>
@@ -252,32 +294,41 @@ function Complete({ d }: { d: GradingSessionDetail }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const complete = useCompleteGrading();
+  const blocked = d.session.tally.pending > 0 || d.candidates.length === 0;
   return (
-    <Button
-      testID="grading.complete"
-      isDisabled={complete.isPending || d.session.tally.pending > 0 || d.candidates.length === 0}
-      onPress={() =>
-        complete.mutate(
-          { id: d.session.id, version: d.session.version },
-          {
-            onSuccess: () => {
-              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              toast.show({ variant: "success", label: t("mobile.gradings.completed") });
+    <View className="gap-2">
+      <Button
+        testID="grading.complete"
+        size="lg"
+        isDisabled={complete.isPending || blocked}
+        onPress={() =>
+          complete.mutate(
+            { id: d.session.id, version: d.session.version },
+            {
+              onSuccess: () => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                toast.show({ variant: "success", label: t("mobile.gradings.completed") });
+              },
+              onError: (e) => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                toast.show({
+                  variant: "danger",
+                  label: t("mobile.gradings.saveFailed"),
+                  description: isApiError(e) ? e.message : t("mobile.gradings.tryAgain"),
+                });
+              },
             },
-            onError: (e) => {
-              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-              toast.show({
-                variant: "danger",
-                label: t("mobile.gradings.saveFailed"),
-                description: isApiError(e) ? e.message : t("mobile.gradings.tryAgain"),
-              });
-            },
-          },
-        )
-      }
-    >
-      {complete.isPending ? <ButtonSpinner /> : null}
-      <Button.Label>{t("mobile.gradings.complete")}</Button.Label>
-    </Button>
+          )
+        }
+      >
+        {complete.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">{t("mobile.gradings.complete")}</Button.Label>
+      </Button>
+      {blocked ? (
+        <Text className="px-1 text-center font-body text-xs text-muted">
+          {t("mobile.coachDev.gradings.completeHint")}
+        </Text>
+      ) : null}
+    </View>
   );
 }

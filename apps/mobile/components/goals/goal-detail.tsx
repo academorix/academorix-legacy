@@ -329,7 +329,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
   return (
     <View className="gap-2.5">
       {can.approve ? (
-        <Button onPress={approve} isDisabled={decide.isPending}>
+        <Button testID="goal.action.approve" onPress={approve} isDisabled={decide.isPending}>
           {decide.isPending ? (
             <ButtonSpinner />
           ) : (
@@ -341,11 +341,16 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
         </Button>
       ) : null}
       {can.confirmMilestone ? (
-        <Button onPress={confirmMilestone} isDisabled={confirm.isPending}>
+        <Button
+          testID="goal.action.milestone"
+          variant={can.approve ? "secondary" : "primary"}
+          onPress={confirmMilestone}
+          isDisabled={confirm.isPending}
+        >
           {confirm.isPending ? (
             <ButtonSpinner />
           ) : (
-            <Icon as={Trophy} size={16} color="accent-foreground" />
+            <Icon as={Trophy} size={16} color={can.approve ? "foreground" : "accent-foreground"} />
           )}
           <Button.Label className="font-body-semibold">
             {t("mobile.goals.milestone.action")}
@@ -354,6 +359,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
       ) : null}
       {can.checkIn ? (
         <Button
+          testID="goal.action.checkIn"
           variant={can.approve || can.confirmMilestone ? "secondary" : "primary"}
           onPress={() => onSheet("checkIn")}
         >
@@ -368,7 +374,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
         </Button>
       ) : null}
       {can.cheer ? (
-        <Button onPress={() => onSheet("cheer")}>
+        <Button testID="goal.action.cheer" onPress={() => onSheet("cheer")}>
           <Icon as={Heart} size={16} color="accent-foreground" />
           <Button.Label className="font-body-semibold">
             {t("mobile.goals.cheer.action")}
@@ -378,14 +384,24 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
       {can.decline || can.extend || can.drop ? (
         <View className="flex-row flex-wrap gap-2">
           {can.decline ? (
-            <Button variant="secondary" size="sm" onPress={() => onSheet("decline")}>
+            <Button
+              testID="goal.action.decline"
+              variant="secondary"
+              size="sm"
+              onPress={() => onSheet("decline")}
+            >
               <Button.Label className="font-body-semibold">
                 {t("mobile.goals.decline.action")}
               </Button.Label>
             </Button>
           ) : null}
           {can.extend ? (
-            <Button variant="secondary" size="sm" onPress={() => onSheet("extend")}>
+            <Button
+              testID="goal.action.extend"
+              variant="secondary"
+              size="sm"
+              onPress={() => onSheet("extend")}
+            >
               <Icon as={CalendarClock} size={14} />
               <Button.Label className="font-body-semibold">
                 {t("mobile.goals.extend.action")}
@@ -393,7 +409,12 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
             </Button>
           ) : null}
           {can.drop ? (
-            <Button variant="danger-soft" size="sm" onPress={() => onSheet("drop")}>
+            <Button
+              testID="goal.action.drop"
+              variant="danger-soft"
+              size="sm"
+              onPress={() => onSheet("drop")}
+            >
               <Button.Label className="font-body-semibold">
                 {t("mobile.goals.drop.action")}
               </Button.Label>

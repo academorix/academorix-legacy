@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "@gravity-ui/icons";
+import { Navbar } from "@heroui-pro/react/navbar";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
 import {
@@ -10,6 +11,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
   type ReactNode,
 } from "react";
@@ -34,6 +36,9 @@ import { useOtherVolt } from "./volt";
 
 const OPEN_DELAY = 80;
 const CLOSE_DELAY = 180;
+/** The AI menu item keeps its brand tint (never the grey box) while pointed at or current. */
+const ITEM_AI =
+  "hover:bg-accent-soft hover:text-accent-soft-foreground data-[current=true]:bg-accent-soft data-[current=true]:text-accent-soft-foreground";
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function menuActive(pathname: string, menu: NavMenu) {
@@ -335,48 +340,51 @@ export function LandHeader({
           <Wordmark className="h-6 w-auto" locale={locale} />
         </Link>
 
-        <nav
+        <Navbar
           ref={navRef}
           aria-label={chrome.mainNavLabel}
-          className="hidden min-[1100px]:block"
+          className="hidden w-auto bg-transparent min-[1100px]:block"
+          position="static"
           onPointerLeave={() => {
             if (open && !pinned.current) schedule(close, CLOSE_DELAY);
           }}
         >
-          <div className="ld-menu">
+          <Navbar.Content className="ms-2">
             {nav.menus.map((menu) => {
               const active = page ? page.menu === menu.key : menuActive(pathname, menu);
               if (!menu.groups) {
                 return (
-                  // states: styled by `.ld-menu > *` in land.css
-                  <Link
+                  // A link: next/link draws it and handles the click (prefetch, modifier keys), so
+                  // the item leaves the click alone (`forceReload`).
+                  <Navbar.Item
                     key={menu.key}
-                    aria-current={active ? "page" : undefined}
+                    forceReload
                     // AI is a branded item: the Academorix AI mark before the word, brand tint on hover.
-                    className={menu.key === "ai" ? "ai" : undefined}
+                    className={menu.key === "ai" ? ITEM_AI : undefined}
                     data-top=""
                     href={menu.href ?? href("/")}
-                    onKeyDown={(e) => onTriggerKey(e, menu)}
+                    isCurrent={active}
+                    render={(props) => <Link {...props} href={menu.href ?? href("/")} />}
+                    onKeyDown={(e: KeyboardEvent<HTMLElement>) => onTriggerKey(e, menu)}
                     onPointerEnter={() => {
                       if (open && !pinned.current) schedule(close, OPEN_DELAY);
                     }}
                   >
                     {menu.key === "ai" ? <AiMark className="size-4! text-(--ai-ink)!" /> : null}
                     {menu.title}
-                  </Link>
+                  </Navbar.Item>
                 );
               }
               const expanded = open === menu.key;
               return (
-                // states: styled by `.ld-menu > *` in land.css
-                <button
+                <Navbar.Item
                   key={menu.key}
                   aria-controls={`${base}-panel`}
                   aria-expanded={expanded}
-                  className={cn(active && "on")}
+                  className="aria-expanded:text-foreground aria-expanded:[&_svg]:rotate-180"
+                  data-current={active ? "true" : undefined}
                   data-menu={menu.key}
                   data-top=""
-                  type="button"
                   onClick={() => {
                     clear();
                     if (expanded && pinned.current) close();
@@ -385,19 +393,22 @@ export function LandHeader({
                       setOpen(menu.key);
                     }
                   }}
-                  onKeyDown={(e) => onTriggerKey(e, menu)}
-                  onPointerEnter={(e) => {
+                  onKeyDown={(e: KeyboardEvent<HTMLElement>) => onTriggerKey(e, menu)}
+                  onPointerEnter={(e: ReactPointerEvent<HTMLElement>) => {
                     if (e.pointerType !== "mouse") return;
                     if (expanded) clear();
                     else if (!pinned.current || open) schedule(() => setOpen(menu.key), OPEN_DELAY);
                   }}
                 >
                   {menu.title}
-                  <ChevronDown aria-hidden="true" />
-                </button>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-3.5 text-muted transition-transform"
+                  />
+                </Navbar.Item>
               );
             })}
-          </div>
+          </Navbar.Content>
           <div
             ref={panelRef}
             aria-label={openMenu ? land.menu.panel.replace("{menu}", openMenu.title) : undefined}
@@ -409,18 +420,20 @@ export function LandHeader({
           >
             <div className="ld-mega-in">{openMenu ? panels[openMenu.key] : null}</div>
           </div>
-        </nav>
+        </Navbar>
 
         <div className="ms-auto flex items-center gap-1 md:gap-2">
           <LanguageMenu className="hidden min-[1100px]:block" />
           {CONSOLE_AVAILABLE && !signedIn ? (
-            <Link
-              className="inline-flex h-10 items-center rounded-(--radius) px-2.5 text-[15px] font-medium whitespace-nowrap hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              data-cta="cta.header.signIn"
+            <Cta
               href={nav.ctas.signIn.href}
+              size="sm"
+              track="cta.header.signIn"
+              variant="ghost"
+              volt={false}
             >
               {nav.ctas.signIn.label}
-            </Link>
+            </Cta>
           ) : null}
           {/* Same size in both steps: only the colour changes (no layout shift). */}
           <Cta
@@ -428,7 +441,7 @@ export function LandHeader({
             href={demo.href}
             size="sm"
             track={signedIn ? "cta.header.dashboard" : "cta.header.demo"}
-            variant={volt ? "primary" : "outline"}
+            variant={volt ? "primary" : "secondary"}
             volt={false}
           >
             {demo.label}

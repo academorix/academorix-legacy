@@ -20,7 +20,7 @@
     2  Type ............... .ld-eyebrow .ld-hero-t .ld-display .ld-h1 .ld-h2 .ld-h3 .ld-h4 .ld-lead .ld-body
                             .ld-small .ld-fine .ld-label .ld-hl .ld-ph
     3  Actions ............ .ld-actions .ld-more
-    4  Header and menu .... .ld-header .ld-menu .ld-mega .ld-mcol .ld-mlink .ld-fcard
+    4  Header and menu .... .ld-header .ld-mega .ld-mcol .ld-mlink .ld-fcard
     5  Footer ............. .ld-footer .ld-fcols .ld-fcol .ld-legal
     6  Hero bands ......... .ld-hero .ld-slab .ld-bars .ld-rule
     7  Product shots ...... .ld-shot .ld-browser .ld-bbar .ld-url .ld-screen .ld-device .ld-detail
@@ -499,52 +499,6 @@
     padding-inline: var(--ld-gutter);
     max-width: calc(var(--ld-wrap) + 2 * var(--ld-gutter));
     margin-inline: auto;
-  }
-  .ld-menu {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .ld-menu > * {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 40px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--foreground);
-    font: 500 15px/1 var(--font-sans);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .ld-menu > * svg {
-    width: 14px;
-    height: 14px;
-    color: var(--muted);
-    transition: transform 160ms ease-out;
-  }
-  .ld-menu > :is(:hover, .on, [aria-expanded="true"], [aria-current="page"]) {
-    background: var(--default);
-  }
-  .ld-menu > :is(.on, [aria-expanded="true"], [aria-current="page"]) {
-    font-weight: 600;
-  }
-  /* AI is a branded item: the brand tint, never the grey box */
-  .ld-menu > .ai:is(:hover, [aria-current="page"]) {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-  }
-  .ld-menu > [aria-expanded="true"] svg {
-    transform: rotate(180deg);
-  }
-  .ld-menu > :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  [lang="ar"] .ld-menu > * {
-    font-family: var(--font-arabic);
   }
   /* A mega menu is a full-width panel docked to the header's bottom edge, over the page; its
      content sits on the header's container grid (docs/standards/ui.md, "where menus open"). */
@@ -1916,7 +1870,6 @@
     }
   }
   /* pressed: one step further than hover; buttons and pressable cards give a little */
-  .ld-menu > :active,
   .ld-mlink:active,
   a.ld-chip:active,
   button.ld-chip:active {
@@ -1945,7 +1898,6 @@
       transform: none;
     }
     .ld-more svg,
-    .ld-menu > * svg,
     .ld-faq-q svg,
     a.ld-feat {
       transition: none;
@@ -2058,9 +2010,6 @@
   }
   .lk-head .ld-header-in {
     gap: 24px;
-  }
-  .lk-head .ld-menu {
-    margin-inline-start: 8px;
   }
   /* the header's lime action steps down to outline: same box in both steps (no layout shift) */
   .lk-head-cta {

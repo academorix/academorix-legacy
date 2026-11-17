@@ -677,6 +677,8 @@ describe.each(AUTHORITIES)("renewing an expired connection (%s)", (authorityId) 
   it("is in the registry as a write of the settings", () => {
     expect(OVERSIGHT_METHOD_DOMAINS.reconnectConnection).toBe("settings");
     expect(OVERSIGHT_WRITES).toContain("reconnectConnection");
+    expect(OVERSIGHT_METHOD_DOMAINS.disconnectConnection).toBe("settings");
+    expect(OVERSIGHT_WRITES).toContain("disconnectConnection");
   });
 
   it("asks again, is answered by the other system's clock, and is audited", async () => {
@@ -723,6 +725,64 @@ describe.each(AUTHORITIES)("renewing an expired connection (%s)", (authorityId) 
     expect(
       isApiError(
         await failure(() => t.api.reconnectConnection({ id: expired.id, idempotencyKey: key() })),
+        "permission_denied",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe.each(AUTHORITIES)("disconnecting an added connection (%s)", (authorityId) => {
+  const add = (t: ReturnType<typeof makeAuth>, name: string) =>
+    t.api.addConnection({
+      name,
+      purpose: "Checks that a pool is inspected each year",
+      mode: "check",
+      idempotencyKey: key(),
+    });
+
+  it("forgets it in any state, frees the place, is audited, and the next one gets a new id", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const first = await add(t, "Municipal pools registry");
+    const second = await add(t, "Failing coach registry");
+    t.advance(21 * SECOND);
+    const k = key();
+    expect(await t.api.disconnectConnection({ id: first.id, idempotencyKey: k })).toEqual({
+      id: first.id,
+    });
+    // A replay on the same key answers the first answer.
+    expect(await t.api.disconnectConnection({ id: first.id, idempotencyKey: k })).toEqual({
+      id: first.id,
+    });
+    const left = (await t.api.listCustomConnections()).connections.map((c) => c.id);
+    expect(left).toEqual([second.id]);
+    const third = await add(t, "Another pools registry");
+    expect([second.id]).not.toContain(third.id);
+    expect(new Set((await t.api.listCustomConnections()).connections.map((c) => c.id)).size).toBe(
+      2,
+    );
+    // A failing one goes too, and a second disconnect of the same id is not found.
+    await t.api.disconnectConnection({ id: second.id, idempotencyKey: key() });
+    expect(
+      isApiError(
+        await failure(() => t.api.disconnectConnection({ id: second.id, idempotencyKey: key() })),
+        "not_found",
+      ),
+    ).toBe(true);
+    await t.signInAs("auditor");
+    expect((await t.api.listAuditEntries({ limit: 5 })).items.map((i) => i.what.key)).toContain(
+      "disconnected_connection",
+    );
+  });
+
+  it("is for an official who manages settings", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const added = await add(t, "Municipal pools registry");
+    await t.signInAs("analyst");
+    expect(
+      isApiError(
+        await failure(() => t.api.disconnectConnection({ id: added.id, idempotencyKey: key() })),
         "permission_denied",
       ),
     ).toBe(true);

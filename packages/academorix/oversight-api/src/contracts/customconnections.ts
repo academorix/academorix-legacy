@@ -76,6 +76,10 @@ export interface ReconnectConnectionInput extends Idempotent {
   id: string;
 }
 
+export interface DisconnectConnectionInput extends Idempotent {
+  id: string;
+}
+
 export interface CustomConnectionsApi {
   /** The connections the authority added. Needs the settings section. */
   listCustomConnections(): Promise<CustomConnectionsView>;
@@ -101,4 +105,11 @@ export interface CustomConnectionsApi {
    * audit log.
    */
   reconnectConnection(input: ReconnectConnectionInput): Promise<CustomConnection>;
+  /**
+   * Disconnects and forgets an added connection, whatever its state: nothing is called on the other system
+   * and what it sent before stays in the audit log. It frees a place under `options.maxConnections`.
+   * Needs `can.manageSettings`. `not_found` for an id that is not an added connection. A line of the
+   * audit log. Answers the id.
+   */
+  disconnectConnection(input: DisconnectConnectionInput): Promise<{ id: string }>;
 }

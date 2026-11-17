@@ -15,7 +15,7 @@ import { BusinessVerificationRows } from "../people/verification-checks";
 import { CustomDomainsBody } from "./domains-card";
 import { WorkspaceAddressBody } from "./workspace-address-card";
 import { WebsiteEditorBody } from "./website-editor";
-import { SandboxBody } from "./sandbox-card";
+import { PracticeAcademyPanel } from "@/components/dashboard/sandbox/practice-academy-panel";
 import { CloseAcademyBody, DataExportBody, DataRegionRows, RetentionRows } from "./privacy-cards";
 
 /*
@@ -185,7 +185,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           title: t("console.sandbox.title"),
           helper: t("console.sandbox.cardHelper"),
           flush: true,
-          render: () => <SandboxBody />,
+          render: () => <PracticeAcademyPanel />,
         },
       ],
     },

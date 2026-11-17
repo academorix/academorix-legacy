@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/platform/external-link";
 import { isApiError } from "@academorix/api";
 import {
   useAcademyClosure,
@@ -54,14 +55,7 @@ export function DataRegionRows() {
         description={
           <>
             {t("console.settings.privacy.regionRowBody")}{" "}
-            <a
-              className="text-link underline-offset-4 hover:underline"
-              href={DATA_REGION_HELP_URL}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {t("dataRegion.helpLink")}
-            </a>
+            <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
           </>
         }
         label={t("dataRegion.storedIn")}

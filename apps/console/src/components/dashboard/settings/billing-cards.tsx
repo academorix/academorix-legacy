@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/platform/external-link";
 import type { AcademyBillingInvoice, AiTopUpsView } from "@academorix/api";
 import {
   useAcademyBilling,
@@ -8,7 +9,7 @@ import {
 } from "@academorix/api/react";
 import { aiCreditAllowance, formatMoney, isAcademyPlanId, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
-import { Button, Label, Link, ProgressBar } from "@heroui/react";
+import { Button, Label, ProgressBar } from "@heroui/react";
 import { useLocation } from "react-router";
 
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
@@ -536,26 +537,22 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
             tone={INVOICE_TONE[i.status] ?? "default"}
           />
           {i.hostedUrl ? (
-            <Link
+            <ExternalLink
               aria-label={t("console.settings.billing.viewInvoice", { number: i.number ?? "" })}
               className="type-small"
               href={i.hostedUrl}
-              rel="noopener noreferrer"
-              target="_blank"
             >
               {t("console.settings.billing.view")}
-            </Link>
+            </ExternalLink>
           ) : null}
           {i.pdfUrl ? (
-            <Link
+            <ExternalLink
               aria-label={t("console.settings.billing.downloadInvoice", { number: i.number ?? "" })}
               className="type-small"
               href={i.pdfUrl}
-              rel="noopener noreferrer"
-              target="_blank"
             >
               {t("console.settings.billing.pdf")}
-            </Link>
+            </ExternalLink>
           ) : null}
         </span>
       }

@@ -126,3 +126,12 @@ export { AiNotForRole } from "./ai-not-for-role";
 export { AiStatus, type AiState } from "./ai-status";
 export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";
+export { CodeField, type CodeFieldProps } from "./code-field";
+export type { CodeStatus } from "./code-field-model";
+export {
+  ArrowLink,
+  ExternalLink,
+  type ArrowLinkProps,
+  type ExternalLinkProps,
+} from "./external-link";
+export { Figure, MONO, TABULAR, type FigureProps } from "./figure";

@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/platform/external-link";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
@@ -713,14 +714,9 @@ function InjuryMediaLink({ fileId }: { fileId: Id<"file"> }) {
   const u = useFileDownloadUrl(fileId);
   if (!u.data) return null;
   return (
-    <a
-      className="font-semibold text-link underline-offset-4 hover:underline"
-      href={u.data.url}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
+    <ExternalLink className="font-semibold" href={u.data.url}>
       {t("console.care.care.medical.viewInjuryMedia")}
-    </a>
+    </ExternalLink>
   );
 }
 

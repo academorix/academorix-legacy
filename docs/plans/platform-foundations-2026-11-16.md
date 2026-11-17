@@ -293,3 +293,11 @@ Kept current. Each is built and proven with its switch off, then waits for him.
   actions (commerce 87, finance 21, people 7); exposed writes with an audit action 404 to 492. `api-compat` zero wire
   differences; repo:check 0 blocking. A test case is written, not run (box rule). The catalogue is current for this
   branch's base `f2180b7ae`; after a rebase onto `launch/merged-2026-11-16` (439 commits ahead) every generator is re-run.
+- 17 Nov, box: personal preferences P1 to P7 (owner via the design lane, `.claude/worktrees/UI-STANDARD-NOTICE.md`, last
+  section) as member-scope keys in the settings service with an academy default and lock (`services/platform/identity/settings.ts`):
+  new `appearance.recordOpen` (panel or page, console only) and `locale.numberFormat` (follow my language, 1,234.56,
+  1.234,56, 1 234,56); `locale.dateFormat` gains "31 Dec 2026"; `locale.timezone` accepts "device"; date, time, time zone
+  now take the academy default and lock (week start already did). EN and AR labels; `settings:gen` regenerated (310 keys),
+  `settings:gen:check` current, repo:check 0 blocking, zero wire differences. Not here (other lanes): P6 labels that name
+  what "follow" resolves to, the console's and mobile's option lists and formatters (`datetime.ts`, `preferences-model.ts`
+  handle neither "device" nor the new values yet), P1's full-page drawer, B8 "Pictures in settings".

@@ -99,6 +99,7 @@ export * from "./site-org";
 export * from "./site-news";
 export * from "./site-results";
 export * from "./site-teams";
+export * from "./site-staff-declaration";
 export * from "./site-widget-keys";
 export * from "./site-editor-panels";
 export * from "./site-forms";

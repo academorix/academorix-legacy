@@ -16,6 +16,7 @@ import { useApi } from "./api-context";
  * answer; these hooks never decide either.
  *
  *   Ask more staff (editor)       useAskSiteCoaches, useSiteCoachAsks
+ *   The 18+ staff declaration     useStaffDeclaration, useConfirmStaffDeclaration
  *   Website profile (staff app)   useMyWebsiteProfile, useSaveMyWebsiteProfile
  *   Ask a guardian (editor)       useSiteQuoteAsks, useAskSiteQuote
  *   the guardian's answers (app)  useMyQuoteAsks, useMyQuoteAsk, useAnswerQuoteAsk,
@@ -31,6 +32,7 @@ import { useApi } from "./api-context";
 export const siteAskKeys = {
   coachAsks: ["marketing", "site-coach-asks"] as const,
   coachAnswers: ["marketing", "site-coach-answers"] as const,
+  staffDeclaration: ["marketing", "site-staff-declaration"] as const,
   quoteAsks: ["marketing", "site-quote-asks"] as const,
   myProfile: ["marketing", "me", "website-profile"] as const,
   myQuotes: ["marketing", "me", "quote-asks"] as const,
@@ -61,6 +63,31 @@ export function useAskSiteCoaches() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: siteAskKeys.coachAsks });
       void qc.invalidateQueries({ queryKey: siteAskKeys.coachAnswers });
+    },
+  });
+}
+
+// --- the 18+ staff declaration -----------------------------------------------------------------------
+
+/** Whether the academy confirmed that only adult staff appear, when, and by whom (the name now). */
+export function useStaffDeclaration(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: siteAskKeys.staffDeclaration,
+    queryFn: () => api.staffDeclarationStatus(),
+    enabled,
+    retry: false,
+  });
+}
+
+/** The person in charge confirms it. The server records who and when; nothing else is sent. */
+export function useConfirmStaffDeclaration() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.confirmStaffDeclaration(withIdempotencyKey({})),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: siteAskKeys.staffDeclaration });
     },
   });
 }

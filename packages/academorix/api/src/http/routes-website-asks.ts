@@ -27,6 +27,17 @@ export const WEBSITE_ASKS_ROUTES: HttpRoutes = {
     endpoint: "GET /marketing/site/v2/coaches/asks",
     impl: (c) => () => wire(c.enc.marketing.siteCoachAsks()),
   },
+  confirmStaffDeclaration: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/v2/coaches/declaration",
+    impl: (c) => (i) =>
+      wire(c.enc.marketing.confirmStaffDeclaration({ idempotencyKey: i.idempotencyKey })),
+  },
+  staffDeclarationStatus: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/v2/coaches/declaration",
+    impl: (c) => () => wire(c.enc.marketing.staffDeclarationStatus()),
+  },
 
   // --- the staff member's own Website profile (app) -----------------------------------------------
   myWebsiteProfile: {

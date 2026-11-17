@@ -20742,6 +20742,10 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
 
     /**
@@ -22879,6 +22883,7 @@ export namespace marketing {
             this.changeWidgetKeySites = this.changeWidgetKeySites.bind(this)
             this.checkWidgetPage = this.checkWidgetPage.bind(this)
             this.confirmSiteForm = this.confirmSiteForm.bind(this)
+            this.confirmStaffDeclaration = this.confirmStaffDeclaration.bind(this)
             this.copyLinkPicture = this.copyLinkPicture.bind(this)
             this.createAudience = this.createAudience.bind(this)
             this.createAutomation = this.createAutomation.bind(this)
@@ -23022,6 +23027,7 @@ export namespace marketing {
             this.siteVersions = this.siteVersions.bind(this)
             this.siteWords = this.siteWords.bind(this)
             this.siteWordsView = this.siteWordsView.bind(this)
+            this.staffDeclarationStatus = this.staffDeclarationStatus.bind(this)
             this.stageSiteTeams = this.stageSiteTeams.bind(this)
             this.startSiteForm = this.startSiteForm.bind(this)
             this.startSitePolicy = this.startSitePolicy.bind(this)
@@ -23390,6 +23396,21 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/forms/confirm`, JSON.stringify(body), {headers})
             return await resp.json() as src.SiteFormStepResult
+        }
+
+        /**
+         * `POST /marketing/site/v2/coaches/declaration` — the person in charge confirms that only adult
+         * staff appear on the public page. Answers when (the server's clock).
+         */
+        public async confirmStaffDeclaration(params: Idem): Promise<src.StaffDeclarationConfirmed> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/coaches/declaration`, undefined, {headers})
+            return await resp.json() as src.StaffDeclarationConfirmed
         }
 
         /**
@@ -25943,6 +25964,15 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/words`)
             return await resp.json() as SiteWordsView
+        }
+
+        /**
+         * `GET /marketing/site/v2/coaches/declaration` — the academy's latest confirmation, if any.
+         */
+        public async staffDeclarationStatus(): Promise<src.StaffDeclarationStatus> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/coaches/declaration`)
+            return await resp.json() as src.StaffDeclarationStatus
         }
 
         /**
@@ -57414,6 +57444,29 @@ export namespace src {
     export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "volleyball" | "handball" | "padel" | "athletics" | "gymnastics" | "generic"
 
     export type StaffAssignmentRole = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin"
+
+    /**
+     * What confirming answers.
+     */
+    export interface StaffDeclarationConfirmed {
+        confirmedAt: Iso
+    }
+
+    /**
+     * What the editor reads: whether the academy confirmed, when, and who (their name today).
+     */
+    export interface StaffDeclarationStatus {
+        confirmed: boolean
+        /**
+         * The server's clock at the latest confirmation (ISO 8601); null before any.
+         */
+        confirmedAt: Iso | null
+
+        /**
+         * The confirming member's name now; null when nobody confirmed, or the account is erased.
+         */
+        confirmedByName: string | null
+    }
 
     /**
      * What the academy does about staff without an approved photo (`staff.officialPhoto.missing`).

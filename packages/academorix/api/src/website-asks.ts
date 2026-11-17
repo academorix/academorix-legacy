@@ -14,7 +14,12 @@
  * from the session; a member only ever reaches their own answers. Every write carries an
  * idempotency key.
  */
-import type { Iso, SiteLocale } from "@academorix/domain";
+import type {
+  Iso,
+  SiteLocale,
+  StaffDeclarationConfirmed,
+  StaffDeclarationStatus,
+} from "@academorix/domain";
 
 import type { Idempotent } from "./idempotency";
 import type { CustomDomainView } from "./academy-admin";
@@ -139,6 +144,13 @@ export interface WebsiteAsksApi {
     input: Idempotent & { refs?: readonly string[] },
   ): Promise<{ asked: number; waiting: number }>;
   siteCoachAsks(): Promise<{ asks: readonly SiteCoachAskView[] }>;
+  /**
+   * The person in charge confirms that only adult staff (18+) appear on the public page. Who and
+   * when are recorded by the server (audit event); the client sends nothing but the key.
+   */
+  confirmStaffDeclaration(input: Idempotent): Promise<StaffDeclarationConfirmed>;
+  /** Whether the academy confirmed, when, and by whom (the name now; null once erased). */
+  staffDeclarationStatus(): Promise<StaffDeclarationStatus>;
 
   // the staff member's own Website profile (app)
   myWebsiteProfile(): Promise<WebsiteProfileView>;

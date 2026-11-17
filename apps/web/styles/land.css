@@ -3551,28 +3551,6 @@
     background: var(--mark);
     opacity: 0;
   }
-  .lk-next-card.is-next {
-    align-items: flex-end;
-    text-align: end;
-  }
-  .lk-next-card.is-next::before {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
-  .lk-next-dir {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 600 12px/1.2 var(--font-sans);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .lk-next-dir svg {
-    width: 14px;
-    height: 14px;
-    color: var(--mark);
-  }
   .lk-next-card b {
     font: 600 20px/1.25 var(--font-sans);
   }

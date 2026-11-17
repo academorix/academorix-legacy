@@ -22,7 +22,6 @@ components/land/
                · family.tsx (FamilyLockup, FamilyGlyph, Signature) · provider.tsx + provider-marks.ts
                · frames.tsx · oversight.tsx · live-shot.tsx · kanban.tsx + kanban-client.tsx
                · enter-client.ts + enter-format.ts (the enter runtime) · motion.tsx + motion-client.tsx
-               (prev-next.tsx is no longer drawn by any page: the related row replaced it)
   shell/       root-shell, announcement-bar (+ -client, -keys), header (menus, headroom), mega-panel,
                mobile-menu, product-bar (+ -client), footer, theme-switch, language-menu,
                plain-shell (the marker of a transactional page)

@@ -213,8 +213,7 @@ neutral tile, with "Works with" wording, never as a partnership.
 It replaced Previous / Next on every product page (owner, 16 Nov: "feels like e-commerce or a blog"): three plain
 cards from the product bar's sibling group, the pages after this one wrapping round, from the navigation document, with
 the group's "See all" link; no arrows, no direction words. The founding line's tokens are filled from the price book.
-The old `PrevNextFor` (`shell/product-bar.tsx`) and `kit/prev-next.tsx` are no longer drawn by any page: delete them
-with the next kit clean-up.
+The old `PrevNextFor` and `kit/prev-next.tsx` are deleted; nothing draws Previous / Next any more.
 
 ## Public pages and the edge proof
 

@@ -41,12 +41,12 @@ import {
   declarationHash,
   exportsOf,
   hashModel,
-  parseDeclaration,
   refusal,
   validateDeclaration,
   validateFolder,
 } from "./lib/gen-service/declaration.mjs";
 import { emitAll } from "./lib/gen-service/emit.mjs";
+import { readServiceFrom } from "./lib/gen-service/read-service.mjs";
 import {
   DECLARATION_FILE,
   FILES,
@@ -115,23 +115,42 @@ export function findDeclarations(root) {
 
 /**
  * Read, check and render one service. Returns `{ findings, files, hash, declaration }`; `files`
- * is `[{ name, text }]` (formatted, with header) and is empty when anything was refused.
+ * is `[{ name, text }]` (formatted, with header) and is empty when anything was refused. The service
+ * is read by `readServiceFrom` (lib/gen-service/read-service.mjs): `service.declaration.ts` with its
+ * endpoints inline, or with one `*.action.ts` / `*.query.ts` file per endpoint; the model is the same.
+ * `io` = `{ read(repoRel), list(serviceDirRepoRel) -> [path inside the folder] }` replaces the disk
+ * (the codemod proves a conversion on a virtual folder); `legacy: false` refuses the inline format (G19).
  */
-export function generate({ root = toolsRoot, id, ts, unsplit = false, format = oxfmt }) {
+export function generate({
+  root = toolsRoot,
+  id,
+  ts,
+  unsplit = false,
+  format = oxfmt,
+  io = null,
+  legacy = true,
+}) {
   ts ??= loadTypeScript(toolsRoot);
   const serviceDir = `services/${id}`;
   const file = `${serviceDir}/${DECLARATION_FILE}`;
-  const read = (rel) => {
-    try {
-      return readFileSync(join(root, rel), "utf8");
-    } catch {
-      return undefined;
-    }
-  };
-  const text = read(file);
-  if (text === undefined)
+  const read =
+    io?.read ??
+    ((rel) => {
+      try {
+        return readFileSync(join(root, rel), "utf8");
+      } catch {
+        return undefined;
+      }
+    });
+  const list = io?.list ?? ((dir) => walk(join(root, dir)));
+  if (read(file) === undefined)
     return { findings: [refusal("G8", file, null, `${file} does not exist`)], files: [] };
-  const parsed = parseDeclaration(ts, text, file);
+  const parsed = readServiceFrom(ts, {
+    dir: serviceDir,
+    legacy,
+    read: (rel) => read(`${serviceDir}/${rel}`),
+    list: () => list(serviceDir),
+  });
   if (!parsed.value) return { findings: parsed.findings, files: [] };
 
   const entitiesText = read(`${serviceDir}/entities.ts`);
@@ -145,7 +164,7 @@ export function generate({ root = toolsRoot, id, ts, unsplit = false, format = o
       serviceDir,
       unsplit,
       read,
-      list: () => walk(join(root, serviceDir)).map((f) => `${serviceDir}/${f}`),
+      list: () => list(serviceDir).map((f) => `${serviceDir}/${f}`),
       generatedHeader: isGenerated,
     }),
   ];
@@ -156,7 +175,7 @@ export function generate({ root = toolsRoot, id, ts, unsplit = false, format = o
     name,
     text: format(`${serviceDir}/${name}`, `${header(hash)}\n${body}`),
   }));
-  return { findings: [], files, hash, declaration: parsed.value };
+  return { findings: [], files, hash, declaration: parsed.value, extras: parsed.extras };
 }
 
 // ---- check ---------------------------------------------------------------------------------

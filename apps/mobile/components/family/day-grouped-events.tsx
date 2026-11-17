@@ -1,9 +1,11 @@
 import type { EventSummary } from "@academorix/api";
 import { Text, View } from "react-native";
 
+import { SessionRow } from "@/components/schedule/session-row";
+import { Rise } from "@/components/ui/rise";
 import { dayLabel } from "@/lib/format";
 
-import { NextUp } from "./next-up";
+import { RsvpActions, rsvpOpen } from "./rsvp-actions";
 
 const dayKey = (iso: string) => {
   const d = new Date(iso);
@@ -12,7 +14,10 @@ const dayKey = (iso: string) => {
 
 /**
  * Not HeroUI Pro's `Agenda` (a time-grid calendar): rich RSVP cards need a grouped list (audit §9).
- * Events grouped under a day heading (Today / Tomorrow / Sat 27 Sep), with inline quick RSVP. */
+ * Sessions grouped under a day heading (Today / Tomorrow / Sat 27 Sep), each a programme-striped
+ * row with inline quick RSVP buttons for any invitation still awaiting a reply; once answered,
+ * changes happen on the event screen. Each day arrives in order, once.
+ */
 export function DayGroupedEvents({
   events,
   mode,
@@ -38,18 +43,33 @@ export function DayGroupedEvents({
   }
   return (
     <View className="gap-6">
-      {days.map((d) => (
-        <View key={d.key} className="gap-3">
+      {days.map((d, di) => (
+        <Rise key={d.key} index={di} className="gap-3">
           <Text
             accessibilityRole="header"
             className="px-1 font-heading-semibold text-base text-foreground"
           >
             {d.label}
           </Text>
-          {d.items.map((s) => (
-            <NextUp key={s.event.id} summary={s} mode={mode} selfAthleteId={selfAthleteId} />
-          ))}
-        </View>
+          {d.items.map((s) => {
+            const pending = rsvpOpen(s.event) ? s.mine.filter((r) => r.status === "pending") : [];
+            return (
+              <View key={s.event.id} className="gap-2">
+                <SessionRow summary={s} mode={mode} />
+                {pending.map((r) => (
+                  <RsvpActions
+                    key={r.athleteId}
+                    eventId={s.event.id}
+                    rsvp={r}
+                    self={r.athleteId === selfAthleteId}
+                    size="md"
+                    emphasis="neutral"
+                  />
+                ))}
+              </View>
+            );
+          })}
+        </Rise>
       ))}
     </View>
   );

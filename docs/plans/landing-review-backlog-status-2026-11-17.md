@@ -5,7 +5,7 @@ Source: `.claude/worktrees/DESIGN-REVIEW-BACKLOG.md` (batches 1 to 3, 34 items).
 at 1440 and 390 px, mouse never moved, frames kept in `LANDING-SCREENSHOTS-2026-11-16/fixes/backlog-*.png`. Where the lane
 could not tell, the cell says "cannot tell". The design canvases and boards are not on this box.
 
-Counts: done and proven 21, built but unverified 5, owner decision 3, waits for a board 5, not built 0 (34).
+Counts: done and proven 24, built but unverified 2 (H3, A5), owner decision 3, waits for a board 5, not built 0 (34).
 
 ## Table
 
@@ -30,12 +30,12 @@ Counts: done and proven 21, built but unverified 5, owner decision 3, waits for 
 | F1 Close till shadow cut | done and proven | W2, `fixes/shadow-front-desk-closetill-*.png` |
 | F2 animations depend on hover | done and proven | Front desk: 17 of 19 frames visible and played with moving parts at 1440 (the 2 without parts, kiosk-phone and drawer-phone, are the phone copies hidden at that width; at 390 the desktop copies are hidden instead); reduced motion settled |
 | E1 enrolment hero edges cut | done and proven | W2, `fixes/shadow-enrolment-*.png` |
-| E2 one kanban pattern | built but unverified | `e5f2a3bb8`, `kit/kanban.tsx`, `kit/kanban-client.tsx`, `styles/land/kanban.css`, boards in `lib/marketing/content/docs/land/modules.ts:884` and `:1064`; comparison with the console boards (ViewsRule, EnrolmentViews) waits for the boards; the card glide was not checked here |
+| E2 one kanban pattern | done and proven | Browser (family pass 3) on `/product/enrolment`: both boards are the one `kit/kanban.tsx` pattern (column heads with counts, 3 px bar, equal cards, 16 px between columns). 1440: the board is armed before it is in view (the card lifted in its old column, a dashed gap, the old counts), plays once when half in view (card glides, Trial done 3 to 2 and Offer sent 1 to 2 on both boards, the cards under the gap glide up), then settles; `data-kb` armed, playing, settled, never again. 390: one column at a time, 4 column tabs, a tab click scrolls the strip and `aria-current` follows, a swipe moves it back, counts final, no page scroll sideways. Reduced motion (1440 and 390): settled at once with the final counts. `backlog-E2-trial-1440.png`, `backlog-E2-board-390.png`. The hero board is hidden at 390 on purpose (the phone keeps its own composition). Comparison with the console boards ViewsRule and EnrolmentViews still needs the boards |
 | E3 registration form on a panel | done and proven | Browser at 1440 and 390: "Registration you review, not retype" sits on a white surface panel with a hairline and its shadow on the page ground (`mod-figs is-panel`, `docs/land/modules.ts:1195`); `backlog-E3-panel-1440.png`, `backlog-E3-panel-390.png` |
 | E4 signature drawn, then the Signed stamp | done and proven | `enter-client.ts:275`; browser 1440 and 390 on the waiver frame (`modules/enrolment-families-3`): the signature is written in real time over about 2.9 s, then the stamp lands (opacity 0 to 1, scale 1.35 to 1) and the "Signed" chip appears. `backlog-E4-1440.png` |
 | E5 enrolment tiles | waits for a board | draft not on this box |
 | E6 Previous and Next | done and proven | as W8 (enrolment and schedule rows checked at 390) |
-| A1 whole phones in heroes | built but unverified | `593118e49` (add-on heroes), W2 phone-stage fixes; the hero phones at 390 on schedule and front-desk were checked by eye (handover); add-on heroes not looked at |
+| A1 whole phones in heroes | done and proven | `6d3256456`: the WhatsApp hero phone was 340 x 740 (1 : 2.17) but at 390 px wide 326 x 740 (1 : 2.27, too long); the height now follows the width (`aspect-ratio`), 1 : 2.17 at 360, 390, 600, 1024 and 1440 px. Measured for the three heroes with a phone (WhatsApp, SMS sender, Store app) at five widths: whole, no clip by any ancestor, 30 to 48 px inside the hero foot at 1440, no sideways scroll; the other 13 heroes viewed in a sheet at 390 and 1440 (`backlog-A1-heroes-390.png`, `backlog-A1-heroes-1440.png`, `backlog-A1-whatsapp-after-390.png`). Shadow sweep 0 findings (3 heroes and `/product/enrolment`, 1440 and 390) |
 | A2 every hero has motion without hover | done and proven | All 16 add-on heroes change on their own after load (frame difference at 1440, mouse parked; `scripts` in scratchpad, not committed); viewed: Video analysis (tracks draw, players move, numbers 0 to 9 sprints, 3.1 km, 21.4 km/h count), Workforce (shifts snap in, counter rolls 21, open count 1 to 0), Shop. Product heroes: S1, F2 frames. `backlog-A2-video-load-1440.png`, `backlog-A2-workforce-load-1440.png`. Not viewed one by one: the other 13 |
 | A3 Ads connector hero | waits for a board | redrawn hero and real logos (Google, Snapchat files absent) |
 | A4 no Coming or Tell me when on add-ons | done and proven | Browser at 1440 and 390 on 16 add-on pages: no "Coming", "Tell me when" or "on the way" in the page text; hero actions are Book a demo (checked Shop, WhatsApp number, Ads connector, Live streaming, Showcase studio, Workforce). `593118e49`, `addon-status-overlay.ts` |
@@ -44,7 +44,7 @@ Counts: done and proven 21, built but unverified 5, owner decision 3, waits for 
 | D2 Workforce and Inventory | done and proven | Browser: `/pricing/add-ons/operations` answers 308 to `/pricing/add-ons/workforce` (also with `/ar`); title "Workforce: The week, staffed"; no "Operations" on the add-on pages or the hub (4 "Workforce"); the Workforce page says "Stock and equipment are in Inventory, on every plan"; `593118e49`, `next.config.mjs:104` |
 | D3 work-surface frames | waits for a board | frames are recaptured from redrawn boards |
 | D4 Venue 3D hero | waits for a board | `LandModuleVenueP1` not on the box |
-| D5 one kanban pattern | built but unverified | as E2 |
+| D5 one kanban pattern | done and proven | as E2 (one pattern, no second kanban in `components/land`: only `kit/kanban.tsx` draws a board); closes E2 on the web side |
 
 ## Findings of the motion family check (browser, this pass)
 
@@ -66,8 +66,19 @@ Counts: done and proven 21, built but unverified 5, owner decision 3, waits for 
   `tours-grow/marketing-journeys-2`, `marketing-next-1|2|3`, `modules/staff-hero`, `staff-workforce-1|2|3`, `staff-photos-3`,
   `front-desk-approvals-3`, `tours-run/fin-hero`, `fin-books-2`. Never hand-edited.
 
+## Owed to the design lane (cannot be fixed on this box)
+
+1. Copy question: the related row's heading reads "Keep exploring Run the day" (template "Keep exploring {group}" in
+   `lib/marketing/content/docs/site.ts:524` plus the group name from the product bar). It reads as a clash of a verb and a title;
+   a change needs the design lane's wording and then a translation delta for the twelve languages.
+2. Captured frames that still draw "Coming" for things that ship on day one (they are generated from the boards, never hand
+   edited; recapture needs the design canvas): `pricing/apps-add-ons`, `pricing/billing-usage`, `tours-grow/apps-hero`,
+   `tours-grow/websites-overview-2|3`, `websites-editor-1|2|3`, `tours-grow/marketing-journeys-2`, `marketing-next-1|2|3`,
+   `modules/staff-hero`, `staff-workforce-1|2|3`, `staff-photos-3`, `front-desk-approvals-3`, `tours-run/fin-hero`, `fin-books-2`.
+
 ## Next family
 
-Kanban and phones: E2 and D5 (card glide, phone column tabs, one pattern at 1440 and 390, reduced motion) and A1 (whole phones
-in the add-on heroes at 390), then H3 once the board shows the check mark. The recapture of the frames listed above and E5, A3, D1,
-D3 and D4 wait for the boards.
+Nothing left that a browser can settle without a board except two rows: H3 (the check mark fault, needs the board) and A5 (one
+athlete character, a design answer). Recommended next: a right-to-left pass (Arabic at 390 and 1440 for the kanban, the related
+row, the WhatsApp hero and the home chat; this box has no Arabic font, so the build box must install one first), and the first
+paint blink on above-the-fold entrances (shell lane). E5, A3, D1, D3, D4 and the frame recapture wait for the boards.

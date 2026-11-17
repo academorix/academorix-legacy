@@ -3716,5 +3716,196 @@
     "method": "GET",
     "path": "/studio/athletes/:athleteId/event-map",
     "resource": "studio"
+  },
+  "support.listGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/grants",
+    "resource": "support"
+  },
+  "support.operatorLeads": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/leads",
+    "resource": "support"
+  },
+  "support.operatorFlags": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/flags",
+    "resource": "support"
+  },
+  "support.operatorAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/announcement",
+    "resource": "support"
+  },
+  "support.operatorHealth": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/health",
+    "resource": "support"
+  },
+  "support.operatorTenants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tenants",
+    "resource": "support"
+  },
+  "support.operatorSubscriptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/subscriptions",
+    "resource": "support"
+  },
+  "support.operatorGrowth": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/growth",
+    "resource": "support"
+  },
+  "support.operatorPayments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/payments",
+    "resource": "support"
+  },
+  "support.operatorGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/grants",
+    "resource": "support"
+  },
+  "support.createTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/tickets",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.postTicketMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/tickets/:id/messages",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.resolveCountryReview": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/operator/tenants/:id/billing-review",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.setGlobalFlag": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/flags",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.setAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/announcement",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.setUserFlag": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/users/:userId/flags",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "tenancy.tenantTheme": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/theme",
+    "resource": "theming"
+  },
+  "identity.myAppearance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/appearance",
+    "resource": "theming"
+  },
+  "tenancy.themeDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/theme/draft",
+    "resource": "theming"
+  },
+  "commerce.connectStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect",
+    "resource": "connect"
+  },
+  "commerce.connectPayouts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect/payouts",
+    "resource": "connect"
+  },
+  "commerce.connectBalance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect/balance",
+    "resource": "connect"
+  },
+  "tenancy.businessEntities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/account/entities",
+    "resource": "businessEntities"
+  },
+  "tenancy.createBusinessEntity": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/account/entities",
+    "resource": "businessEntities",
+    "invalidates": ["businessEntities"],
+    "idempotent": true
+  },
+  "tenancy.updateBusinessEntity": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/account/entities/:id",
+    "resource": "businessEntities",
+    "invalidates": ["businessEntities"],
+    "idempotent": true
   }
 }

@@ -2206,6 +2206,54 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  onboarding: {
+    /** `GET /commerce/admin/connect/balance` (commerce.connectBalance) */
+    connectBalance: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-balance"],
+    },
+    /** `GET /commerce/admin/connect/payouts` (commerce.connectPayouts) */
+    connectPayouts: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-payouts"],
+    },
+    /** `GET /commerce/admin/connect` (commerce.connectStatus) */
+    connectStatus: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-status"],
+    },
+    /** `GET /account/entities` (tenancy.businessEntities) */
+    businessEntities: {
+      resource: "businessEntities",
+      op: "list",
+      method: "GET",
+      key: ["admin", "business-entities"],
+    },
+    /** `POST /account/entities` (tenancy.createBusinessEntity) */
+    createBusinessEntity: {
+      resource: "businessEntities",
+      op: "create",
+      method: "POST",
+      params: ["address", "country", "crNumber", "legalName", "type", "vatNumber"],
+      invalidates: ["businessEntities", "admin"],
+      idempotent: true,
+    },
+    /** `PATCH /account/entities/:id` (tenancy.updateBusinessEntity) */
+    updateBusinessEntity: {
+      resource: "businessEntities",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "patch"],
+      invalidates: ["businessEntities", "admin"],
+      idempotent: true,
+    },
+  },
   opsConsole: {
     /** `GET /support/operator/jobs` (support.operatorJobs) */
     operatorJobs: {
@@ -3196,6 +3244,140 @@ export const endpointSpecs = {
       key: ["studio", "teams"],
     },
   },
+  support: {
+    /** `POST /support/tickets` (support.createTicket) */
+    createSupportTicket: {
+      resource: "support",
+      op: "create",
+      method: "POST",
+      params: [
+        "appVersion",
+        "category",
+        "locale",
+        "message",
+        "route",
+        "screenshotRef",
+        "surface",
+      ],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `GET /support/grants` (support.listGrants) */
+    supportGrants: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "grants"],
+    },
+    /** `GET /support/operator/announcement` (support.operatorAnnouncement) */
+    operatorAnnouncement: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-announcement"],
+    },
+    /** `GET /support/operator/flags` (support.operatorFlags) */
+    operatorFlags: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-flags"],
+    },
+    /** `GET /support/operator/grants` (support.operatorGrants) */
+    operatorGrantsQuery: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-grants"],
+    },
+    /** `GET /support/operator/growth` (support.operatorGrowth) */
+    operatorGrowthQuery: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-growth"],
+    },
+    /** `GET /support/operator/health` (support.operatorHealth) */
+    operatorHealth: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-health"],
+    },
+    /** `GET /support/operator/leads` (support.operatorLeads) */
+    operatorLeads: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-leads"],
+    },
+    /** `GET /support/operator/payments` (support.operatorPayments) */
+    operatorPaymentsQuery: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-payments"],
+    },
+    /** `GET /support/operator/subscriptions` (support.operatorSubscriptions) */
+    operatorSubscriptionsQuery: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-subscriptions"],
+    },
+    /** `GET /support/operator/tenants` (support.operatorTenants) */
+    operatorTenantsQuery: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operator-tenants"],
+    },
+    /** `POST /support/tickets/:id/messages` (support.postTicketMessage) */
+    postSupportTicketMessage: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id", "body", "fileRefs"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `POST /support/operator/tenants/:id/billing-review` (support.resolveCountryReview) */
+    resolveCountryReview: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id", "action", "country", "reason"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/announcement` (support.setAnnouncement) */
+    setAnnouncement: {
+      resource: "support",
+      op: "update",
+      method: "PUT",
+      params: ["message", "reason", "state", "until"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/flags` (support.setGlobalFlag) */
+    setGlobalFlag: {
+      resource: "support",
+      op: "update",
+      method: "PUT",
+      params: ["key", "reason", "value"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/users/:userId/flags` (support.setUserFlag) */
+    setUserFlag: {
+      resource: "support",
+      op: "update",
+      method: "PUT",
+      params: ["userId", "key", "reason", "value"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+  },
   tenancy: {
     /** `POST /tenancy/close/cancel` (tenancy.cancelClosing) */
     cancelAcademyClosure: {
@@ -3244,6 +3426,29 @@ export const endpointSpecs = {
       params: ["id", "name", "parentId", "type"],
       invalidates: ["tenancy", "regions", "data", "admin", "audit"],
       idempotent: true,
+    },
+  },
+  theming: {
+    /** `GET /identity/me/appearance` (identity.myAppearance) */
+    myAppearance: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "appearance"],
+    },
+    /** `GET /tenancy/theme` (tenancy.tenantTheme) */
+    tenantTheme: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "tenant"],
+    },
+    /** `GET /tenancy/theme/draft` (tenancy.themeDraft) */
+    themeDraft: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "draft"],
     },
   },
   trialVideo: {
@@ -4385,6 +4590,12 @@ export const endpointKeys = {
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
   },
+  onboarding: {
+    connectBalance: () => endpointKey(endpointSpecs.onboarding.connectBalance),
+    connectPayouts: () => endpointKey(endpointSpecs.onboarding.connectPayouts),
+    connectStatus: () => endpointKey(endpointSpecs.onboarding.connectStatus),
+    businessEntities: () => endpointKey(endpointSpecs.onboarding.businessEntities),
+  },
   opsConsole: {
     operatorJobs: () => endpointKey(endpointSpecs.opsConsole.operatorJobs),
     operatorReleases: () => endpointKey(endpointSpecs.opsConsole.operatorReleases),
@@ -4467,9 +4678,26 @@ export const endpointKeys = {
     studioProps: () => endpointKey(endpointSpecs.studio.studioProps),
     studioTeams: () => endpointKey(endpointSpecs.studio.studioTeams),
   },
+  support: {
+    supportGrants: () => endpointKey(endpointSpecs.support.supportGrants),
+    operatorAnnouncement: () => endpointKey(endpointSpecs.support.operatorAnnouncement),
+    operatorFlags: () => endpointKey(endpointSpecs.support.operatorFlags),
+    operatorGrantsQuery: () => endpointKey(endpointSpecs.support.operatorGrantsQuery),
+    operatorGrowthQuery: () => endpointKey(endpointSpecs.support.operatorGrowthQuery),
+    operatorHealth: () => endpointKey(endpointSpecs.support.operatorHealth),
+    operatorLeads: () => endpointKey(endpointSpecs.support.operatorLeads),
+    operatorPaymentsQuery: () => endpointKey(endpointSpecs.support.operatorPaymentsQuery),
+    operatorSubscriptionsQuery: () => endpointKey(endpointSpecs.support.operatorSubscriptionsQuery),
+    operatorTenantsQuery: () => endpointKey(endpointSpecs.support.operatorTenantsQuery),
+  },
   tenancy: {
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
+  },
+  theming: {
+    myAppearance: () => endpointKey(endpointSpecs.theming.myAppearance),
+    tenantTheme: () => endpointKey(endpointSpecs.theming.tenantTheme),
+    themeDraft: () => endpointKey(endpointSpecs.theming.themeDraft),
   },
   trialVideo: {
     trialVideoSettings: () => endpointKey(endpointSpecs.trialVideo.trialVideoSettings),
@@ -4542,8 +4770,10 @@ export const resourceRoots = {
   assistant: ["assistant"],
   athleteDevelopment: ["athlete"],
   athletes: ["admin", "athlete"],
+  businessEntities: ["admin"],
   coachNotes: ["coachNotes"],
   competition: ["competition"],
+  connect: ["admin"],
   "custom-attributes": ["custom-attributes"],
   dataExport: ["dataExport"],
   development: ["development"],
@@ -4580,7 +4810,9 @@ export const resourceRoots = {
   skills: ["skills"],
   staff: ["admin"],
   studio: ["studio"],
+  support: ["support"],
   tenancy: ["tenancy"],
+  theming: ["theming"],
   "trial-video": ["trial-video"],
   trials: ["trials"],
   verification: ["verification"],

@@ -1,0 +1,521 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+} from "@tanstack/react-query";
+
+import { newIdempotencyKey } from "../../idempotency";
+import type {
+  CountryReviewAction,
+  OperatorChangeQuery,
+  SupportApi,
+  SupportTicketInput,
+  SupportTicketStatus,
+} from "../../support";
+import {
+  useCreateSupportTicketMutation,
+  usePostSupportTicketMessageMutation,
+  useResolveCountryReviewMutation,
+  useSetAnnouncementMutation,
+  useSetGlobalFlagMutation,
+  useSetUserFlagMutation,
+  useOperatorGrantsQuery,
+  useOperatorGrowthQuery,
+  useOperatorPaymentsQuery,
+  useOperatorSubscriptionsQuery,
+  useOperatorTenantsQuery,
+} from "../../generated/hooks/support";
+import { useApi } from "../api-context";
+
+/*
+ * Support access + help hooks (spec 046). Keys sit under "support". The session marker is
+ * refetched every minute and on focus (the banner's countdown and an ended session); grants and
+ * activity are never cached across mounts. Writes carry a fresh idempotency key per intent.
+ *
+ * Generated (F15h): the reads without an argument (grants, leads, flags, announcement, health),
+ * the five operator reads that take `opts.enabled` and six writes (ticket, ticket message, country
+ * review, global flag, announcement, user flag) come from `generated/hooks/support.ts`
+ * (`pnpm gen:hooks`). This file keeps the screens' arguments: the gated reads and the writes are
+ * thin wrappers (the generated read takes `enabled` itself; a generated write also accepts an
+ * optional idempotency key, which these do not). What stays hand-written: the reads that take an id
+ * or a route, the grant writes (a grant carries a target scope, which the generator refuses as a
+ * parameter), the change history (it filters by `tenantId`), the academy actions and the session
+ * writes. The file next to this one (`../support.tsx`) re-exports everything under the old names.
+ */
+
+export const supportKeys = {
+  session: ["support", "session"] as const,
+  grants: ["support", "grants"] as const,
+  activity: (id: string) => ["support", "activity", id] as const,
+  help: (route: string, locale?: string) => ["support", "help", route, locale ?? ""] as const,
+  allTickets: ["support", "tickets"] as const,
+  tickets: (status?: SupportTicketStatus) => ["support", "tickets", status ?? ""] as const,
+  ticket: (id: string) => ["support", "ticket", id] as const,
+  intercom: (locale?: string) => ["support", "intercom", locale ?? ""] as const,
+  chat: (locale?: string) => ["support", "chat", locale ?? ""] as const,
+  // The reads below `operator-*` are generated (their key is `[root, name, {}]`): these are the
+  // prefixes a write refreshes.
+  operatorTenants: ["support", "operator-tenants"] as const,
+  operatorSubscriptions: ["support", "operator-subscriptions"] as const,
+  operatorGrowth: ["support", "operator-growth"] as const,
+  operatorPayments: ["support", "operator-payments"] as const,
+  operatorGrants: ["support", "operator-grants"] as const,
+  operatorTenant: (id: string) => ["support", "operator", "tenant", id] as const,
+  /**
+   * Outside the "support" root on purpose: this read is audited (every fetch is a trail row) and
+   * the generated writes refresh the whole "support" root, which would run it again.
+   */
+  operatorTenantPayments: (id: string) => ["supportOperatorPayments", id] as const,
+  operatorLeads: ["support", "operator-leads"] as const,
+  operatorFlags: ["support", "operator-flags"] as const,
+  operatorAnnouncement: ["support", "operator-announcement"] as const,
+  operatorHealth: ["support", "operator-health"] as const,
+  operatorChangeHistory: ["support", "operator", "change-history"] as const,
+  operatorUserFlags: (userId: string) => ["support", "operator", "user-flags", userId] as const,
+  // Under the health read's prefix, as before: a refresh of the health read refreshes its history.
+  operatorHealthHistory: (days: number) => ["support", "operator-health", "history", days] as const,
+};
+
+/**
+ * A generated write takes its input with an optional idempotency key; the screens never passed one
+ * here. The wrapper keeps their narrower input type (the compiler checks it still fits).
+ */
+function narrowInput<V>() {
+  return <O, I>(
+    mutation: UseMutationResult<O, Error, I, unknown>,
+    ..._check: [V] extends [I] ? [] : [never]
+  ): UseMutationResult<O, Error, V, unknown> =>
+    mutation as unknown as UseMutationResult<O, Error, V, unknown>;
+}
+
+/** The Operator Flag and the Acting-For Marker (the Impersonation Banner reads this). */
+export const useSupportSession = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.session,
+    queryFn: () => api.supportSession(),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    retry: false,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+export const useSupportGrantActivity = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.activity(id ?? ""),
+    queryFn: () => api.supportGrantActivity(id!),
+    enabled: !!id,
+    staleTime: 0,
+  });
+};
+
+type CreateGrantInput = Omit<Parameters<SupportApi["createSupportGrant"]>[0], "idempotencyKey">;
+
+export const useCreateSupportGrant = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateGrantInput) =>
+      api.createSupportGrant({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.grants }),
+  });
+};
+
+export const useRevokeSupportGrant = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.revokeSupportGrant({ id, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["support"] }),
+  });
+};
+
+/** Help for the current route; articles empty → show the Help Centre search (6.6). */
+export const useHelpForRoute = (
+  route: string,
+  locale?: string,
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.help(route, locale),
+    queryFn: () => api.helpForRoute({ route, ...(locale ? { locale } : {}) }),
+    staleTime: 5 * 60_000,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/** "My requests" (row 2.50): own tickets; owners / admins also see the academy's. */
+export const useSupportTickets = (
+  status?: SupportTicketStatus,
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.tickets(status),
+    queryFn: () => api.supportTickets(status ? { status } : {}),
+    staleTime: 0,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/** One ticket and its thread; refetched on focus so an operator reply shows up. */
+export const useSupportTicket = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.ticket(id ?? ""),
+    queryFn: () => api.supportTicket(id!),
+    enabled: !!id,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
+};
+
+const ticketChanged = (qc: ReturnType<typeof useQueryClient>, id: string) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: supportKeys.ticket(id) }),
+    qc.invalidateQueries({ queryKey: supportKeys.allTickets }),
+  ]);
+
+export const useCloseSupportTicket = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.closeSupportTicket({ id, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (_t, id) => ticketChanged(qc, id),
+  });
+};
+
+/** Whether (and how) the console may load the Intercom Messenger for this staff member. */
+export const useIntercomIdentity = (locale?: string, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.intercom(locale),
+    queryFn: () => api.intercomIdentity(locale ? { locale } : {}),
+    staleTime: 10 * 60_000,
+    retry: false,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/**
+ * Which support chat runs (`support.chat.provider`) and, for Chatwoot, whether the widget may load
+ * for this member and with what server-signed identity. Intercom's identity stays
+ * `useIntercomIdentity` (asked only while the provider is "intercom").
+ */
+export const useSupportChatIdentity = (locale?: string, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.chat(locale),
+    queryFn: () => api.supportChatIdentity(locale ? { locale } : {}),
+    staleTime: 10 * 60_000,
+    retry: false,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+// --- Operator Console -------------------------------------------------------------------------
+
+/** The operator trail's list (`useOperatorTrail`, ops-console.tsx): its key starts with this. */
+const OPS_TRAIL = ["opsTrail"] as const;
+
+export type OpsWrite = "tenantAction" | "suspend" | "globalFlag" | "announcement";
+
+/**
+ * What an ops write makes stale (the hooks below refetch exactly these). Every one of them lands
+ * in the operator trail (`operator_tenant_log`), so the trail screen and the dashboard's activity
+ * refresh too; an account action can also move an academy's lead stage (trial, plan) and its
+ * subscription. Before, the trail and the leads kept the old answer until a reload.
+ */
+export function opsWriteRefreshes(write: OpsWrite, tenantId = ""): readonly (readonly string[])[] {
+  // Every one of these writes is a line of the trail and of the Change history.
+  const history = [OPS_TRAIL, supportKeys.operatorChangeHistory] as const;
+  switch (write) {
+    case "tenantAction":
+      return [
+        supportKeys.operatorTenant(tenantId),
+        supportKeys.operatorTenants,
+        supportKeys.operatorSubscriptions,
+        supportKeys.operatorLeads,
+        ...history,
+      ];
+    case "suspend":
+      return [supportKeys.operatorTenants, supportKeys.operatorTenant(tenantId), ...history];
+    case "globalFlag":
+      return [supportKeys.operatorFlags, ...history];
+    case "announcement":
+      return [supportKeys.operatorAnnouncement, supportKeys.operatorHealth, ...history];
+  }
+}
+
+const refresh = (qc: ReturnType<typeof useQueryClient>, keys: readonly (readonly string[])[]) =>
+  Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey })));
+
+export const useOperatorTenants = (opts: { enabled?: boolean } = {}) =>
+  useOperatorTenantsQuery(opts.enabled ?? true);
+
+export const useOperatorSubscriptions = (opts: { enabled?: boolean } = {}) =>
+  useOperatorSubscriptionsQuery(opts.enabled ?? true);
+
+export const useOperatorGrowth = (opts: { enabled?: boolean } = {}) =>
+  useOperatorGrowthQuery(opts.enabled ?? true);
+
+export const useOperatorPayments = (opts: { enabled?: boolean } = {}) =>
+  useOperatorPaymentsQuery(opts.enabled ?? true);
+
+export const useOperatorGrants = (opts: { enabled?: boolean } = {}) =>
+  useOperatorGrantsQuery(opts.enabled ?? true);
+
+export const useEnterSupportGrant = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (id: string) => api.enterSupportGrant({ id, idempotencyKey: newIdempotencyKey() }),
+  });
+};
+
+/** Suspend (or reinstate) an academy from the ops console, with a reason (row 2.41). */
+export const useSetAcademySuspended = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ suspend, ...i }: { id: string; suspend: boolean; reason: string }) => {
+      const input = { ...i, idempotencyKey: newIdempotencyKey() };
+      return suspend ? api.suspendAcademy(input) : api.reinstateAcademy(input);
+    },
+    onSuccess: (_r, i) => refresh(qc, opsWriteRefreshes("suspend", i.id)),
+  });
+};
+
+/** One academy's ops page (feedback #62). */
+export const useOperatorTenant = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorTenant(id ?? ""),
+    queryFn: () => api.operatorTenant(id!),
+    enabled: !!id,
+    staleTime: 0,
+  });
+};
+
+/**
+ * One academy's live Stripe balance and recent payouts (row 20.19). Every fetch is recorded in
+ * the operator trail, so it runs only once the operator asks (`enabled`), never on focus or
+ * reconnect, and is not kept after the page closes; `refetch()` is the explicit "refresh".
+ */
+export const useOperatorTenantPayments = (id: string | null, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: supportKeys.operatorTenantPayments(id ?? ""),
+    queryFn: async () => {
+      const r = await api.operatorTenantPayments(id!);
+      // The read added a trail row: the academy page's trail is now out of date.
+      void qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(id!) });
+      return r;
+    },
+    enabled: !!id && (opts.enabled ?? true),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
+  });
+};
+
+/** The ops dashboard's health history (I3): hourly samples, refreshed every 10 minutes. */
+export const useOperatorHealthHistory = (days = 7) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorHealthHistory(days),
+    queryFn: () => api.operatorHealthHistory(days),
+    staleTime: 5 * 60_000,
+    refetchInterval: 10 * 60_000,
+  });
+};
+
+/**
+ * Every operator action on one academy (trial, plan, credit, owner email, access request,
+ * flag, note): a fresh idempotency key per intent, then the academy page and lists refetch.
+ */
+export type OperatorTenantAction =
+  | { kind: "trial"; id: string; reason: string; days: number }
+  | { kind: "plan"; id: string; reason: string; plan: string }
+  /** L13: set (a catalogue key) or clear (null) the founding offer before the first checkout. */
+  | { kind: "foundingOffer"; id: string; reason: string; offer: string | null }
+  | { kind: "credit"; id: string; reason: string; amountMinor: number }
+  | { kind: "ownerEmail"; id: string; reason: string; userId: string }
+  | { kind: "accessRequest"; id: string; reason: string }
+  | {
+      kind: "flag";
+      id: string;
+      reason: string;
+      key: string;
+      value: boolean | number | string | null;
+    }
+  | { kind: "note"; id: string; body: string };
+
+export const useOperatorTenantAction = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: OperatorTenantAction): Promise<unknown> => {
+      const idempotencyKey = newIdempotencyKey();
+      switch (a.kind) {
+        case "trial":
+          return api.extendAcademyTrial({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            days: a.days,
+          });
+        case "foundingOffer":
+          return api.setAcademyFoundingOffer({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            offer: a.offer,
+          });
+        case "plan":
+          return api.changeAcademyPlan({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            plan: a.plan,
+          });
+        case "credit":
+          return api.applyAcademyCredit({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            amountMinor: a.amountMinor,
+          });
+        case "ownerEmail":
+          return api.resendOwnerEmail({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            userId: a.userId,
+          });
+        case "accessRequest":
+          return api.requestSupportAccess({ idempotencyKey, id: a.id, reason: a.reason });
+        case "flag":
+          return api.setAcademyFlag({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            key: a.key,
+            value: a.value,
+          });
+        case "note":
+          return api.addOperatorNote({ idempotencyKey, id: a.id, body: a.body });
+      }
+    },
+    onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("tenantAction", a.id)),
+  });
+};
+
+/**
+ * "Change history" (ops auth hardening): one source at a time, filtered by key, academy and
+ * actor. Never kept across mounts: it is read to answer "what changed just now".
+ */
+export const useOperatorChangeHistory = (
+  q: OperatorChangeQuery,
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [
+      ...supportKeys.operatorChangeHistory,
+      q.source,
+      q.key ?? "",
+      q.tenantId ?? "",
+      q.actorId ?? "",
+      q.limit ?? 0,
+    ],
+    queryFn: () => api.operatorChangeHistory(q),
+    staleTime: 0,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/** One account's user-layer flag overrides (roster `platform_config`); runs once an id is given. */
+export const useOperatorUserFlags = (userId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorUserFlags(userId ?? ""),
+    queryFn: () => api.operatorUserFlags(userId!),
+    enabled: !!userId,
+    staleTime: 0,
+    retry: false,
+  });
+};
+
+/**
+ * Lock this session's operator authority (the Ops app's idle timer, or "Lock"). The session
+ * marker is refetched so the shell shows its lock screen at once.
+ */
+export const useLockOperatorSession = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.lockOperatorSession({ idempotencyKey: newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries({ queryKey: supportKeys.session }),
+  });
+};
+
+export const useExitSupportSession = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.exitSupportSession(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["support"] }),
+  });
+};
+
+// --- generated writes, under the names and inputs the screens use ----------------------------
+
+export const useCreateSupportTicket = () =>
+  narrowInput<Omit<SupportTicketInput, "idempotencyKey">>()(useCreateSupportTicketMutation());
+
+export const usePostSupportTicketMessage = () =>
+  narrowInput<{ id: string; body: string }>()(usePostSupportTicketMessageMutation());
+
+/**
+ * Resolve a billing-country review (row 20.17): clear the flag, re-quote on the billing
+ * country's own price book, or correct the pinned billing country. One idempotency key per
+ * intent; the support reads (subscriptions, academies, the academy page) refetch.
+ */
+export const useResolveCountryReview = () =>
+  narrowInput<{
+    id: string;
+    action: CountryReviewAction;
+    country?: string;
+    reason: string;
+  }>()(useResolveCountryReviewMutation());
+
+export const useSetGlobalFlag = () =>
+  narrowInput<{ key: string; value: boolean | number | string | null; reason: string }>()(
+    useSetGlobalFlagMutation(),
+  );
+
+export const useSetAnnouncement = () =>
+  narrowInput<{
+    state: "operational" | "maintenance";
+    message: string | null;
+    until: string | null;
+    /** Why (10–500 characters): kept with the status history and the operator trail. */
+    reason: string;
+  }>()(useSetAnnouncementMutation());
+
+export const useSetUserFlag = () =>
+  narrowInput<{
+    userId: string;
+    key: string;
+    value: boolean | number | string | null;
+    reason: string;
+  }>()(useSetUserFlagMutation());

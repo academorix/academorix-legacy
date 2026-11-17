@@ -6,7 +6,7 @@ domain below is agreed with them first, then moved in its own pull request. Two 
 
 ## Converted so far
 
-On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2; F15f, the next three, C3, C4 and C5; F15g, the next three, C6, C7 and C8) sixteen domains moved. The proof for each:
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2; F15f, the next three, C3, C4 and C5; F15g, the next three, C6, C7 and C8; F15h, the next two, C9 and C10) eighteen domains moved. The proof for each:
 `pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
 and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
 names as seen through `src/react/index.tsx`, identical before and after.
@@ -328,13 +328,78 @@ names as seen through `src/react/index.tsx`, identical before and after.
   queue, approve and reject, set or remove a photo on someone's behalf, avatars showing the approved photo) and mobile
   staff photo; console Coach Studio (teams, boards and the save of a board, drills, plans, curricula, lineups, props,
   the session studio, the AI proposal and the session draft, event maps) and the athlete role cards and event map on mobile.
-- Next in order: wave C (C9 support, then C10). Wave D and E wait.
+- C9 Support (`support.tsx`), F15h: split between generated and hand-written; names and signatures are identical
+  (defaulted: the operator app imports it most, so no app changes). Generated (registry resource `support`, one
+  domain, 16 hooks, 5 reads + 5 gated reads + 6 writes): `useSupportGrants`, `useOperatorLeads`, `useOperatorFlags`,
+  `useOperatorAnnouncement`, `useOperatorHealth` (re-exported as they are); `useOperatorTenants`,
+  `useOperatorSubscriptions`, `useOperatorGrowth`, `useOperatorPayments`, `useOperatorGrants` (the screens pass
+  `{ enabled }`, the generated read takes a boolean, so `custom/support.tsx` wraps them in one line each);
+  `useCreateSupportTicket`, `usePostSupportTicketMessage`, `useResolveCountryReview`, `useSetGlobalFlag`,
+  `useSetAnnouncement`, `useSetUserFlag` (a generated write also accepts an optional idempotency key, which the old
+  hooks did not; the wrapper `narrowInput` keeps the old input type and the compiler checks it still fits). Stays
+  hand-written in `react/custom/support.tsx`, moved unchanged: the reads that take an id or a route (session,
+  grant activity, help, tickets, ticket, intercom and chat identity, an academy, an academy's payments, user flags,
+  health history), the grant writes (`createSupportGrant` carries a target `scope`, which the generator refuses as a
+  parameter), `useOperatorChangeHistory` (it filters by `tenantId`, refused for the same reason), the writes that
+  take an id as the argument (revoke, enter, close, exit), the two academy writes that pick one of several
+  endpoints (suspend or reinstate, the eight academy actions) and `useLockOperatorSession` (an identity endpoint).
+  `supportKeys` and `opsWriteRefreshes` are still exported and used by the hand writes.
+- C10 Theming and onboarding (`theming.tsx`, `onboarding.tsx`), F15h: theming generates its three reads (resource
+  `theming`, key roots unchanged): `useTenantTheme`, `useMyAppearance`, `useThemeDraft`; all their signatures are
+  already `(enabled = true)`. The writes stay hand-written in `react/custom/theming.tsx` (they write the answer into
+  the cache with `setQueryData`, one is optimistic, one also writes the Member Config), and so do the two brand import
+  hooks. `themingKeys` is now built from the generated keys, so the cache write and the read always meet on one key.
+  Onboarding is the sign-up path (defaulted: keep every hook whose signature or behaviour would change
+  hand-written). Generated (domain `onboarding`, resources `connect` and `businessEntities`, 6 hooks):
+  `useConnectStatus`, `useConnectPayouts`, `useConnectBalance`, `useBusinessEntities` (all `(enabled = true)`, the
+  three Connect reads with `retry: false`, keys unchanged under "admin") and `useCreateBusinessEntity`,
+  `useUpdateBusinessEntity` (their input was already `Omit<..., "idempotencyKey"> & { idempotencyKey?: string }`).
+  Stays hand-written in `react/custom/onboarding.tsx`, moved unchanged: `useJourney`, the summary, start and save
+  position, the analytics, the sample data (reads and both writes), the Connect writes (`startConnectOAuth` has no
+  key), the settings pages. `onboardingKeys` is unchanged.
+- Proof for C9 and C10 (F15h): `pnpm gen:hooks` (16 + 3 + 6 hooks, 3 hook files, 3 fixture files, the fixture index
+  and the query keys written) then `pnpm gen:hooks:check` current (102 files), the typecheck of
+  `packages/academorix/api` clean (0 errors before and after), the same 40, 12 and 25 exported names of
+  `support.tsx`, `theming.tsx` and `onboarding.tsx` before and after (also through `src/react/index.tsx`), and a strict
+  type-identity file for every export (a copy of the old file next to the new one, `Eq<typeof old.x, typeof new.x>`,
+  149 comparisons, each also through the index). All 77 pass except the two key constants `supportKeys` and `themingKeys`, whose literal key types
+  changed on purpose (listed below); the negative control (two different hooks compared) failed as expected; the
+  scratch files are deleted. `api-compat --base HEAD`: zero wire differences. The query-keys baseline
+  (`ci/scripts/query-keys-baseline.json`) was lowered and moved to the `custom/` files (`check-query-keys --write`).
+  25 entries were added to `services/endpoints.json` (16 support, 3 theming, 3 connect, 3 invoicing entity). `docs/api/actions.json` was NOT regenerated in this run: `pnpm api:catalogue` is needed at the commit step.
+  Tests written, not run (box rule): `support-theming-onboarding-hooks.test.ts` in `packages/academorix/api/src/react/`;
+  `ops-refresh.test.ts`, `live.test.ts` and `site-features.test.ts` import `supportKeys` and `themingKeys` and must
+  stay green.
+- Changed query keys (all still start with the old root, except the one called out): generated reads are
+  `[root, name, {}]`. Support: `["support","operator","tenants"]` is `["support","operator-tenants",{}]`, and likewise
+  `operator-subscriptions`, `operator-growth`, `operator-payments`, `operator-grants`, `operator-leads`,
+  `operator-flags`, `operator-announcement`, `operator-health`; `["support","grants"]` is `["support","grants",{}]`; the
+  health history is `["support","operator-health","history",days]` so it stays under the health read's prefix.
+  The academy payments key moved from `["support","operator","tenant-payments",id]` to `["supportOperatorPayments",id]`
+  on purpose: that read is audited (each fetch is a trail row) and the generated writes refresh the whole "support" root.
+  Theming: `["theming","tenant"]`, `["theming","appearance"]` and `["theming","draft"]` gained `{}`. Onboarding:
+  `["admin","connect-status"]`, `connect-payouts`, `connect-balance` and `business-entities` gained `{}`. Nothing in
+  `apps` builds any of these keys (apps use `themingKeys.tenant` in the sign-in prefetch, which follows). Behaviour
+  changes: the six generated support writes refresh the whole "support" root (and the operator trail for the
+  global flag, announcement and user flag), where the hand hooks refreshed named keys: more refetches of mounted
+  support reads, never fewer; generated writes refresh on settle, not on success (the same change as in the earlier
+  domains). No `gcTime` changed; no read is marked sensitive.
+- Operator, console and mobile screens the check lane should run for C9 and C10: operator (every screen that lists
+  academies, subscriptions, growth, payments or grants; the academy page with its actions, the country review, the
+  global flags and the user flags, the announcement and the health page with its history; the academy payments
+  panel must fetch only when asked and must not refetch after a flag or announcement write), console (the help
+  panel, my requests: create a ticket and post a reply, the grant list and a new grant, the Intercom and chat
+  widget, the impersonation banner), mobile (my requests, the same two writes), console and mobile theming (the
+  Branding page: load, save, reset; the appearance setting; the website editor's staged brand), the sign-in page
+  prefetch of the academy theme, and the onboarding fees step (Stripe Connect status, payouts, balance, the
+  invoicing entity create and edit) end to end for a new academy.
+- Next in order: wave C is done. Wave D and E wait.
 
 ## Where we are
 
-- 47 domains are generated (`packages/academorix/api/hooks.config.json`, recount on 17 Nov after F15g): 443 hooks in
+- 50 domains are generated (`packages/academorix/api/hooks.config.json`, recount on 17 Nov after F15h): 468 hooks in
   `src/generated/hooks/`, and a hand file that re-exports them under the old names.
-- 753 hand-written hooks remain in 60 files under `packages/academorix/api/src/react/` and `custom/` (recounted on 17 Nov
+- 739 hand-written hooks remain in 60 files under `packages/academorix/api/src/react/` and `custom/` (recounted on 17 Nov
   after F15f, as `export function use...` or `export const use...`; the earlier 928 was counted before wave B). That figure includes the hand hooks left in files whose
   domain is only partly generated (assistant 32, identity 1, medical 1, ops-console 6, scheduling 4, tenancy 2,
   verification 2, competition 12, player-card 2, security 1, search 1, trials 1, person-links 1).

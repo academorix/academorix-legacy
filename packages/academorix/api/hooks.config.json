@@ -2196,6 +2196,153 @@
           ]
         }
       }
+    },
+    "support": {
+      "resources": ["support"],
+      "$comment": "C9 (F15h). The hand hooks keep their names and arguments (custom/support.tsx wraps the gated reads and the writes); every key stays under the \"support\" root.",
+      "endpoints": {
+        "support.listGrants": {
+          "hooks": [
+            {
+              "name": "useSupportGrants",
+              "call": "supportGrants",
+              "key": ["support", "grants"],
+              "staleTime": 0
+            }
+          ]
+        },
+        "support.operatorLeads": {
+          "hooks": [{ "key": ["support", "operator-leads"], "staleTime": 60000 }]
+        },
+        "support.operatorFlags": {
+          "hooks": [{ "key": ["support", "operator-flags"], "staleTime": 0 }]
+        },
+        "support.operatorAnnouncement": {
+          "hooks": [{ "key": ["support", "operator-announcement"], "staleTime": 0 }]
+        },
+        "support.operatorHealth": {
+          "hooks": [
+            { "key": ["support", "operator-health"], "staleTime": 0, "refetchInterval": 60000 }
+          ]
+        },
+        "support.operatorTenants": {
+          "hooks": [
+            {
+              "name": "useOperatorTenantsQuery",
+              "call": "operatorTenants",
+              "key": ["support", "operator-tenants"],
+              "gate": true,
+              "staleTime": 30000
+            }
+          ]
+        },
+        "support.operatorSubscriptions": {
+          "hooks": [
+            {
+              "name": "useOperatorSubscriptionsQuery",
+              "call": "operatorSubscriptions",
+              "key": ["support", "operator-subscriptions"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "support.operatorGrowth": {
+          "hooks": [
+            {
+              "name": "useOperatorGrowthQuery",
+              "call": "operatorGrowth",
+              "key": ["support", "operator-growth"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "support.operatorPayments": {
+          "hooks": [
+            {
+              "name": "useOperatorPaymentsQuery",
+              "call": "operatorPayments",
+              "key": ["support", "operator-payments"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "support.operatorGrants": {
+          "hooks": [
+            {
+              "name": "useOperatorGrantsQuery",
+              "call": "operatorGrants",
+              "key": ["support", "operator-grants"],
+              "gate": true,
+              "staleTime": 0,
+              "refetchInterval": 30000
+            }
+          ]
+        },
+        "support.createTicket": {
+          "op": "create",
+          "hooks": [{ "name": "useCreateSupportTicketMutation", "call": "createSupportTicket" }]
+        },
+        "support.postTicketMessage": {
+          "op": "action",
+          "hooks": [
+            { "name": "usePostSupportTicketMessageMutation", "call": "postSupportTicketMessage" }
+          ]
+        },
+        "support.resolveCountryReview": {
+          "op": "action",
+          "hooks": [{ "name": "useResolveCountryReviewMutation", "call": "resolveCountryReview" }]
+        },
+        "support.setGlobalFlag": {
+          "op": "update",
+          "hooks": [{ "name": "useSetGlobalFlagMutation", "legacyInvalidates": ["opsTrail"] }]
+        },
+        "support.setAnnouncement": {
+          "op": "update",
+          "hooks": [{ "name": "useSetAnnouncementMutation", "legacyInvalidates": ["opsTrail"] }]
+        },
+        "support.setUserFlag": {
+          "op": "update",
+          "hooks": [{ "name": "useSetUserFlagMutation", "legacyInvalidates": ["opsTrail"] }]
+        }
+      }
+    },
+    "theming": {
+      "resources": ["theming"],
+      "$comment": "C10 (F15h). Reads only: the writes set the cache by hand (setQueryData) and stay in custom/theming.tsx.",
+      "endpoints": {
+        "tenancy.tenantTheme": {
+          "hooks": [{ "key": ["theming", "tenant"], "gate": true, "staleTime": 60000 }]
+        },
+        "identity.myAppearance": {
+          "hooks": [{ "key": ["theming", "appearance"], "gate": true, "staleTime": 300000 }]
+        },
+        "tenancy.themeDraft": {
+          "hooks": [{ "key": ["theming", "draft"], "gate": true, "refetchOnFocus": false }]
+        }
+      }
+    },
+    "onboarding": {
+      "resources": ["connect", "businessEntities"],
+      "$comment": "C10 (F15h): the fees step's reads and the invoicing entity. The journey hooks, the sample data, the settings pages and the Stripe Connect writes stay hand-written (sign-up path).",
+      "endpoints": {
+        "commerce.connectStatus": {
+          "hooks": [{ "key": ["admin", "connect-status"], "gate": true, "retry": false }]
+        },
+        "commerce.connectPayouts": {
+          "hooks": [{ "key": ["admin", "connect-payouts"], "gate": true, "retry": false }]
+        },
+        "commerce.connectBalance": {
+          "hooks": [{ "key": ["admin", "connect-balance"], "gate": true, "retry": false }]
+        },
+        "tenancy.businessEntities": {
+          "hooks": [{ "key": ["admin", "business-entities"], "gate": true }]
+        },
+        "tenancy.createBusinessEntity": { "op": "create", "hooks": [{}] },
+        "tenancy.updateBusinessEntity": { "op": "update", "hooks": [{}] }
+      }
     }
   }
 }

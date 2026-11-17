@@ -257,3 +257,18 @@ test("an old file path that appears as a string under services/ is found, and re
   assert.match(text, /"care\/demo\/api\.tsx"/); // a longer name is not the same path
   assert.match(text, /"x\/care\/demo\/api\.ts"/); // part of a longer path
 });
+
+test("the hand-written files a service declaration names by string are rewritten with the move", () => {
+  put(
+    `${D}/service.declaration.ts`,
+    'export const declaration = defineService({\n  resources: { topics: [{ name: "t", export: "topic", file: "./events" }] },\n  endpoints: [{ typeImports: [{ from: "./entities", names: ["Demo"] }], handler: { file: "./helpers", export: "h" } }],\n  database: { migrations: "./migrations" },\n});\n',
+  );
+  const map = { ...MAP, keep: [...MAP.keep, "service.declaration.ts"] };
+  const plan = planMove({ repo, unit: D, map, scan: ["services"] });
+  applyPlan(plan, { repo, git: false });
+  const text = read(`${D}/service.declaration.ts`);
+  assert.match(text, /file: "\.\/src\/modules\/demo\/events\/demo\.event"/);
+  assert.match(text, /from: "\.\/src\/modules\/demo\/models\/demo\.model"/);
+  assert.match(text, /file: "\.\/src\/modules\/demo\/functions\/helpers\.function"/);
+  assert.match(text, /migrations: "\.\/migrations"/); // a folder that stays is not a file specifier
+});

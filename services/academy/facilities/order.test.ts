@@ -1,6 +1,6 @@
 import { newPublicId } from "@academorix/db";
 import { ERROR_CODE_FIELD } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from "vitest";
 import { facilities } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
@@ -49,7 +49,9 @@ const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
 };
 
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
-const noKey = undefined as unknown as string;
+// An empty key (the header present, its value empty): a missing header is refused by Encore
+// while decoding the request, before any code of ours runs, so it cannot show our order.
+const noKey = "";
 
 const MISSING_KEY = "Idempotency-Key header is required";
 const DENIED = {
@@ -64,9 +66,12 @@ beforeAll(async () => {
 });
 
 describe("order of setFacilitySettings (generated write)", () => {
-  const audits = vi.spyOn(auditRecorded, "publish");
-
-  beforeAll(() => audits.mockClear());
+  // The spy is made in a hook, once Encore's runtime has set its topics up; one made while the
+  // file is collected wraps a publish that is not wired yet (a suite error, not a test failure).
+  let audits: MockInstance<typeof auditRecorded.publish>;
+  beforeAll(() => {
+    audits = vi.spyOn(auditRecorded, "publish").mockResolvedValue("msg");
+  });
   afterAll(() => audits.mockRestore());
 
   /** The `facility.updated` lines about the settings row this tenant published, oldest first. */
@@ -244,12 +249,13 @@ describe("order of the app reads (generated)", () => {
 describe("order of the venue reads (generated)", () => {
   it("F6 an unknown venue is not_found before any right is asked for", async () => {
     const gone = { code: "not_found", message: "venue not found" };
-    for (const p of [
-      facilities.venueModel({ venueId: "res_nope", draft: true }, { authData: w.owner }),
-      facilities.venueVersions({ venueId: "res_nope" }, { authData: w.owner }),
-      facilities.venueLive({ venueId: "res_nope" }, { authData: w.owner }),
+    // one call at a time: calls started together reject before they are awaited (unhandled)
+    for (const call of [
+      () => facilities.venueModel({ venueId: "res_nope", draft: true }, { authData: w.owner }),
+      () => facilities.venueVersions({ venueId: "res_nope" }, { authData: w.owner }),
+      () => facilities.venueLive({ venueId: "res_nope" }, { authData: w.owner }),
     ])
-      expect(await failure(p)).toMatchObject(gone);
+      expect(await failure(call())).toMatchObject(gone);
   });
 
   it("F7 the draft and the versions need facilities.manage, the published model does not", async () => {

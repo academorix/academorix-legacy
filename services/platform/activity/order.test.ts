@@ -1,6 +1,6 @@
 import { newPublicId } from "@academorix/db";
 import { ERROR_CODE_FIELD } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from "vitest";
 import { activity } from "~encore/clients";
 
 import { authAs, idem } from "../../lib/testing";
@@ -46,7 +46,9 @@ const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
 };
 
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
-const noKey = undefined as unknown as string;
+// An empty key (the header present, its value empty): a missing header is refused by Encore
+// while decoding the request, before any code of ours runs, so it cannot show our order.
+const noKey = "";
 
 const denied = (key: string): Stable => ({
   code: "permission_denied",
@@ -70,9 +72,12 @@ beforeAll(async () => {
 });
 
 describe("order of issueRecordQr and revokeRecordQr (generated writes)", () => {
-  const audits = vi.spyOn(auditRecorded, "publish");
-
-  beforeAll(() => audits.mockClear());
+  // The spy is made in a hook, once Encore's runtime has set its topics up; one made while the
+  // file is collected wraps a publish that is not wired yet (a suite error, not a test failure).
+  let audits: MockInstance<typeof auditRecorded.publish>;
+  beforeAll(() => {
+    audits = vi.spyOn(auditRecorded, "publish").mockResolvedValue("msg");
+  });
   afterAll(() => audits.mockRestore());
 
   /** The audit lines this tenant published for `action`, oldest first. */

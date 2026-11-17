@@ -1,5 +1,6 @@
+import { newPublicId } from "@academorix/db";
 import { ERROR_CODE_FIELD } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from "vitest";
 import { notifications } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
@@ -48,7 +49,9 @@ const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
 };
 
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
-const noKey = undefined as unknown as string;
+// An empty key (the header present, its value empty): a missing header is refused by Encore
+// while decoding the request, before any code of ours runs, so it cannot show our order.
+const noKey = "";
 const MISSING_KEY = {
   code: "invalid_argument",
   message: "Idempotency-Key header is required",
@@ -199,12 +202,13 @@ describe("order of the SMS provider settings (generated)", () => {
 });
 
 describe("replay of the generated writes", () => {
-  const audits = vi.spyOn(auditRecorded, "publish");
-  const live = vi.spyOn(recordChanged, "publish");
-
+  // The spies are made in a hook, once Encore's runtime has set its topics up (see the other
+  // order tests).
+  let audits: MockInstance<typeof auditRecorded.publish>;
+  let live: MockInstance<typeof recordChanged.publish>;
   beforeAll(() => {
-    audits.mockClear();
-    live.mockClear();
+    audits = vi.spyOn(auditRecorded, "publish").mockResolvedValue("msg");
+    live = vi.spyOn(recordChanged, "publish").mockResolvedValue("msg");
   });
   afterAll(() => {
     audits.mockRestore();
@@ -257,7 +261,8 @@ describe("replay of the generated writes", () => {
             recipientUserId: w.family.userID,
             title: "Order",
             body: "Order test",
-            data: { announcementId: "ann_x" },
+            // a well-formed id: emitIntents refuses a malformed one before anything is stored
+            data: { announcementId: newPublicId("announcement") },
           },
         ],
       },

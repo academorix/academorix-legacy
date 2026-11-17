@@ -2,6 +2,7 @@ import { formatMoney, RecordHandle, type Money } from "@academorix/domain";
 import { commerce } from "~encore/clients";
 import { z } from "zod";
 
+import { withAgentActor } from "../../../../lib/agent-actor";
 import type { AuthData } from "../../../../lib/auth-data";
 import { logAiAccess } from "../../ai-access-log";
 import { aiAllowedAthletes } from "../../ai-consent";
@@ -143,9 +144,11 @@ export function financeTools(a: Caller): AgentTool[] {
         const channel = confirmed.binding.channel;
         const invoiceIds = (subject.invoiceIds as string[]).map(String);
         const key = writeKey(token, channel);
+        // The write is the assistant's, made for the member with the member's own rights.
+        const agent = withAgentActor(a, "send_payment_reminder");
         const r = await commerce.remindInvoices(
           { idempotencyKey: key, invoiceIds },
-          { authData: a },
+          { authData: agent },
         );
         await auditToolWrite(a, {
           tool: "send_payment_reminder",

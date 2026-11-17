@@ -115,13 +115,13 @@ async function setSlider(page: Page, slider: Locator, value: number, min: number
   await expect(slider).toHaveValue(String(value));
 }
 
-/** A stepper's value: its output sits between the Fewer and More buttons. */
+/** A stepper's value: the number field's input sits between the Fewer and More buttons. */
 async function setStepper(estimator: Locator, label: string, value: number) {
-  const output = estimator.getByRole("group", { name: label }).getByRole("status");
+  const output = estimator.getByRole("spinbutton", { name: label });
   const fewer = estimator.getByRole("button", { name: `Fewer: ${label}` });
   const more = estimator.getByRole("button", { name: `More: ${label}` });
   for (let i = 0; i < 80; i++) {
-    const now = Number(await output.textContent());
+    const now = Number(await output.inputValue());
     if (now === value) return;
     await (now > value ? fewer : more).click();
   }

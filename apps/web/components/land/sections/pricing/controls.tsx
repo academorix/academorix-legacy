@@ -8,12 +8,13 @@
  */
 import { Segment } from "@heroui-pro/react/segment";
 import { Minus, Plus } from "@gravity-ui/icons";
-import { cn } from "@heroui/styles";
+import { NumberField } from "@heroui/react";
 import { useId } from "react";
 
 import { fill } from "@/lib/marketing/copy";
 
 import { useSiteCopy } from "../../util/site-copy";
+import { SliderLocale } from "./slider-locale";
 import { monthsSaved, type Billing } from "./pricing-math";
 
 export function BillingSwitch({
@@ -57,7 +58,10 @@ export function BillingSwitch({
   );
 }
 
-/** A whole-number stepper: "Fewer", the value, "More". Buttons are 44 px on touch screens. */
+/**
+ * A whole-number stepper: "Fewer", the value, "More" (the library's NumberField: a well with two flat
+ * buttons; typing a number works too). Latin digits on every page (`SliderLocale`).
+ */
 export function Stepper({
   label,
   value,
@@ -78,43 +82,33 @@ export function Stepper({
   more: string;
 }) {
   const id = useId();
-  const btn = cn(
-    "inline-grid size-9 place-items-center rounded-(--radius) bg-surface-secondary text-foreground max-md:size-11 [&_svg]:size-4",
-    "transition-[color,background-color,box-shadow] duration-150 ease-out",
-    // hover (pointer devices), pressed (one step further, a little give), focus visible
-    "enabled:hover:bg-default enabled:active:bg-surface-tertiary motion-safe:enabled:active:scale-[0.97]",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-    // disabled: 50%, no hover or press
-    "disabled:cursor-(--cursor-disabled) disabled:opacity-50",
-  );
   return (
     <div className="flex min-h-11 items-center justify-between gap-4">
       <span className="text-sm" id={id}>
         {label}
       </span>
-      <span aria-labelledby={id} className="flex items-center gap-2" role="group">
-        <button
-          aria-label={`${fewer}: ${label}`}
-          className={btn}
-          disabled={value <= min}
-          type="button"
-          onClick={() => onChange(Math.max(min, value - step))}
+      <SliderLocale>
+        <NumberField
+          aria-labelledby={id}
+          maxValue={max}
+          minValue={min}
+          step={step}
+          value={value}
+          onChange={(n) => {
+            if (Number.isFinite(n)) onChange(n);
+          }}
         >
-          <Minus aria-hidden="true" />
-        </button>
-        <output aria-live="polite" className="min-w-9 text-center font-semibold tabular-nums">
-          {value}
-        </output>
-        <button
-          aria-label={`${more}: ${label}`}
-          className={btn}
-          disabled={value >= max}
-          type="button"
-          onClick={() => onChange(Math.min(max, value + step))}
-        >
-          <Plus aria-hidden="true" />
-        </button>
-      </span>
+          <NumberField.Group className="w-36 max-md:h-11">
+            <NumberField.DecrementButton aria-label={`${fewer}: ${label}`}>
+              <Minus aria-hidden="true" />
+            </NumberField.DecrementButton>
+            <NumberField.Input className="text-center" />
+            <NumberField.IncrementButton aria-label={`${more}: ${label}`}>
+              <Plus aria-hidden="true" />
+            </NumberField.IncrementButton>
+          </NumberField.Group>
+        </NumberField>
+      </SliderLocale>
     </div>
   );
 }

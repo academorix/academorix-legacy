@@ -16,7 +16,12 @@ inputs:
 runs:
   using: composite
   steps:
+    # Standalone: pnpm's own installer needs no node. The self-hosted runners (label academorix-ci) have
+    # none on PATH before setup-node below, and pnpm 12's preinstall failed there with "node: not found".
+    # setup-node's `cache: pnpm` still needs pnpm on PATH, so pnpm has to come first.
     - uses: pnpm/action-setup@v4 # reads packageManager from package.json
+      with:
+        standalone: true
     - uses: actions/setup-node@v4
       with:
         node-version: 24

@@ -142,6 +142,7 @@ interface Academy {
   branchId: string;
   branchPath: string;
   rootPath: string;
+  rootScopeId: string;
 }
 
 /** A fresh academy: one branch, football on, and (optionally) the current season active. */
@@ -179,6 +180,7 @@ async function academy(label: string, withSeason: boolean, setupMode = false): P
     branchId: branch.id,
     branchPath: branch.path,
     rootPath: t.rootPath,
+    rootScopeId: t.rootScopeId,
   };
 }
 
@@ -586,7 +588,50 @@ describe(
       );
       seen.guardianCreated = g.created.length;
       seen.guardianFailed = g.failed;
-      // 6. readiness and Mark live
+      // 6. a membership for the first child, paid by the first guardian (what the create flow does)
+      const payer = first.guardians.find((x) => x.isPrimary) ?? first.guardians[0]!;
+      const plan = await commerce.upsertPlan(
+        {
+          idempotencyKey: idem(),
+          name: "Rehearsal monthly",
+          cadence: "monthly",
+          priceMinor: 45_000,
+          currency: "AED",
+          description: "",
+          active: true,
+        },
+        { authData: C.owner },
+      );
+      const startsOn = new Date().toISOString().slice(0, 10);
+      const membership = await commerce.startMembership(
+        {
+          athleteId: first.athlete.id,
+          payerUserId: payer.userId,
+          scopeId: C.rootScopeId,
+          planId: plan.id,
+          planName: "Rehearsal monthly",
+          priceMinor: 45_000,
+          cadence: "monthly",
+          startsOn,
+          sourceKey: `rehearsal:${first.athlete.id}`,
+        },
+        { authData: C.owner },
+      );
+      seen.membership = { status: membership.status, priceMinor: membership.price.amountMinor };
+      // 7. the opening balance of that child: now it has a payer
+      const balance = await commerce.importOpeningBalances(
+        {
+          idempotencyKey: idem(),
+          csv: `athlete,amount,due_on,note\n${first.athlete.id},450.00,2026-12-01,Term 1`,
+          dryRun: true,
+        },
+        { authData: C.owner },
+      );
+      seen.balance = {
+        valid: balance.valid,
+        rows: balance.rows.map((r) => ({ kind: r.kind, errors: r.errors.map((e) => e.code) })),
+      };
+      // 8. readiness and Mark live
       const ready = await tenancy.getReadiness({ authData: C.owner });
       seen.readiness = {
         live: ready.live,

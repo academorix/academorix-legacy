@@ -114,6 +114,19 @@ test("check: every requested id once, nothing else, each passing the rules", () 
   assert.equal(shape.problems[0].kind, "shape");
 });
 
+test("check: ids named like Object.prototype members are unknown, not requested", () => {
+  const master = { s1: "One" };
+  const todo = { s1: "One" };
+  const value = JSON.parse('{"s1":"Eins","constructor":"x","toString":"y","__proto__":"z"}');
+  const r = checkChunks(todo, [{ name: "chunk-01.json", value }], master);
+  assert.deepEqual(r.problems.map((p) => `${p.id}:${p.kind}`).sort(), [
+    "__proto__:unknown-id",
+    "constructor:unknown-id",
+    "toString:unknown-id",
+  ]);
+  assert.equal(r.ok, false);
+});
+
 test("what the check passes, the assembler keeps", () => {
   const master = { s1: "Pay {{price:a.b}} now", s2: "Call us" };
   const out = { s1: "Zahle {{price:a.b}} jetzt", s2: "Ruf uns an" };

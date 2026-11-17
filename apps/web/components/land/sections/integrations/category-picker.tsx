@@ -6,21 +6,36 @@
  * filters the list as you type, a listbox of the options, a check on the chosen one, keyboard first
  * (arrows, Enter, Escape, type to filter). It only reports the chosen key; the filter state lives in
  * the directory, the same as the buttons beside it.
+ *
+ * Typing focuses the first match, so Enter chooses it without an arrow press. Escape and leaving the
+ * field put the chosen label back. When nothing matches, the line under the list is a plain element
+ * and a polite live region (outside the listbox) says the same words, so a screen reader announces
+ * "no matches" as you type instead of reading an empty list.
  */
 import { ComboBox, Input, Label, ListBox } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ComboBoxStateContext } from "react-aria-components";
 
-export interface CategoryOption {
-  id: string;
-  label: string;
-}
+import { matchOptions, type CategoryOption } from "./category-match";
 
-/** Case and accent insensitive "contains", so a search in any script behaves the same. */
-const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+export type { CategoryOption };
 
-export function matchOptions(options: readonly CategoryOption[], query: string) {
-  const needle = fold(query.trim());
-  return needle ? options.filter((o) => fold(o.label).includes(needle)) : [...options];
+/** Puts the list's focus on the first match each time the typed words change (the field keeps the caret). */
+function FocusFirstMatch({
+  typed,
+  firstId,
+}: {
+  typed: string | null;
+  firstId: string | undefined;
+}) {
+  const state = useContext(ComboBoxStateContext);
+  const latest = useRef(state);
+  latest.current = state;
+  useEffect(() => {
+    if (typed === null || firstId === undefined) return;
+    latest.current?.selectionManager.setFocusedKey(firstId);
+  }, [typed, firstId]);
+  return null;
 }
 
 export function CategoryPicker({
@@ -66,15 +81,15 @@ export function CategoryPicker({
         <Input className="w-full" placeholder={label} />
         <ComboBox.Trigger />
       </ComboBox.InputGroup>
+      <FocusFirstMatch firstId={visible[0]?.id} typed={typed} />
+      <p aria-live="polite" className="sr-only">
+        {visible.length === 0 ? emptyLabel : ""}
+      </p>
       <ComboBox.Popover>
         <ListBox
           aria-label={label}
           className="max-h-80 overflow-y-auto"
-          renderEmptyState={() => (
-            <div className="px-3 py-2 text-sm text-muted" role="status">
-              {emptyLabel}
-            </div>
-          )}
+          renderEmptyState={() => <div className="px-3 py-2 text-sm text-muted">{emptyLabel}</div>}
         >
           {visible.map((o) => (
             <ListBox.Item key={o.id} id={o.id} textValue={o.label}>

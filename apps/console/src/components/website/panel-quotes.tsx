@@ -1,5 +1,5 @@
 import type { SiteQuoteAskView } from "@academorix/api";
-import { useApi, useAskSiteQuote, useSiteQuoteAsks } from "@academorix/api/react";
+import { useAskSiteQuote, useSiteGuardianSearch, useSiteQuoteAsks } from "@academorix/api/react";
 import {
   SITE_V2_LIMITS,
   type SiteQuoteItem,
@@ -280,7 +280,7 @@ function AskGuardianDialog({
 
 function AskGuardianBody({ onDone }: { onDone: () => void }) {
   const t = useT();
-  const api = useApi();
+  const search = useSiteGuardianSearch();
   const ask = useAskSiteQuote();
   const [guardian, setGuardian] = useState<string | null>(null);
   const [quote, setQuote] = useState("");
@@ -289,13 +289,11 @@ function AskGuardianBody({ onDone }: { onDone: () => void }) {
   // of their children names the team in a role-only naming, never the child.
   const childOf = useRef(new Map<string, string | undefined>());
   const load = async (q: string) => {
-    const page = await api.adminHouseholds(q.trim() ? { q: q.trim() } : undefined);
-    return page.items.flatMap((h) =>
-      h.guardians.map((g) => {
-        childOf.current.set(g.userId, h.children[0]?.athleteId);
-        return { id: g.userId, label: g.name, description: h.name };
-      }),
-    );
+    const hits = await search(q);
+    return hits.map((g) => {
+      childOf.current.set(g.userId, g.childAthleteId);
+      return { id: g.userId, label: g.name, description: g.household };
+    });
   };
   const ready = !!guardian && quote.trim().length > 0 && quote.length <= SITE_V2_LIMITS.quote;
 

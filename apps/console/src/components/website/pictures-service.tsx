@@ -1,6 +1,5 @@
 import type { SiteImageView } from "@academorix/api";
 import {
-  useApi,
   useFileUpload,
   useRegisterSiteImage,
   useSiteImages,
@@ -19,7 +18,8 @@ import {
  * The Website editor's picture service (content contract §2; canvas EditorImages, EditorPhotoGate)
  * over the API's website picture hooks: the site's pictures (`useSiteImages`), an upload through
  * platform/files with purpose `site_image` then `registerSiteImage` with who is in it, a change of
- * the declaration (`updateSiteImage`), and a 5-minute thumbnail link (`siteImagePreviewUrl`).
+ * the declaration (`updateSiteImage`). The 5-minute thumbnail link is `useSitePictureThumb`, read
+ * where the thumbnail is drawn.
  * Marketing answers each picture's consent check ("Checked at save: N of M"); the editor never
  * decides it. Mounted once around the editor (slots.tsx).
  */
@@ -42,7 +42,6 @@ const declaration = (d: PictureDeclaration) => ({
 });
 
 export function SitePicturesService({ children }: { children: ReactNode }) {
-  const api = useApi();
   const list = useSiteImages();
   const { mutateAsync: register } = useRegisterSiteImage();
   const { mutateAsync: update } = useUpdateSiteImage();
@@ -62,19 +61,8 @@ export function SitePicturesService({ children }: { children: ReactNode }) {
         return toPicture(await register({ fileId: ref.id, ...declaration(d) }));
       },
       declare: async (key, d) => toPicture(await update({ key, ...declaration(d) })),
-      thumbnail: async (key, width) => (await api.siteImagePreviewUrl(key, width)).url,
     }),
-    [
-      api,
-      list.data,
-      list.isPending,
-      list.isError,
-      list.error,
-      list.refetch,
-      upload,
-      register,
-      update,
-    ],
+    [list.data, list.isPending, list.isError, list.error, list.refetch, upload, register, update],
   );
   return <SitePicturesProvider value={service}>{children}</SitePicturesProvider>;
 }

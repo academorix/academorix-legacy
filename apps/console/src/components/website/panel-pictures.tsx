@@ -1,4 +1,9 @@
-import { useAdminAthletes, useApi, useMe } from "@academorix/api/react";
+import {
+  useAdminAthletes,
+  useMe,
+  useSiteAthleteSearch,
+  useSitePictureThumb,
+} from "@academorix/api/react";
 import {
   SITE_IMAGE_MAX_ATHLETES,
   SITE_IMAGE_MAX_BYTES,
@@ -62,8 +67,8 @@ import { EditorCrumb, EditorDrawer } from "./editor-bits";
  *   other      anyone else: the picture can't be used, and nothing is uploaded for it
  *
  * The draft keeps `SiteImage` (key, alt per language, people, athletes); the athlete tags never
- * reach the public site. The picture service (list, upload and register, change the declaration,
- * a short-lived thumbnail link) comes from `SitePicturesProvider`; without it the controls say
+ * reach the public site. The picture service (list, upload and register, change the declaration)
+ * comes from `SitePicturesProvider` (the thumbnail link is `useSitePictureThumb`); without it the controls say
  * plainly that pictures can't be added yet (never a pretend upload).
  */
 
@@ -105,8 +110,6 @@ export interface SitePictureService {
   ) => Promise<SitePicture>;
   /** Change who is in a picture already on the site. */
   declare: (key: string, d: PictureDeclaration) => Promise<SitePicture>;
-  /** A short-lived link to one width, for the editor's own thumbnails. */
-  thumbnail: (key: string, width: 480 | 960) => Promise<string>;
 }
 
 const SitePicturesContext = createContext<SitePictureService | null>(null);
@@ -119,25 +122,9 @@ export const useSitePictures = () => useContext(SitePicturesContext);
 /** A thumbnail link for a stored picture, renewed before its five minutes run out. */
 function usePictureThumb(key: string | null | undefined, width: 480 | 960 = 480) {
   const service = useSitePictures();
-  const [url, setUrl] = useState<{ key: string; url: string } | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  useEffect(() => {
-    if (!service || !key) return;
-    let live = true;
-    const load = () =>
-      service.thumbnail(key, width).then(
-        (u) => live && setUrl({ key, url: u }),
-        () => live && setFailed(key),
-      );
-    void load();
-    const timer = setInterval(() => void load(), 4 * 60_000);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [service, key, width]);
+  const link = useSitePictureThumb(key, width, !!service);
   if (!key) return { url: null, failed: false };
-  return { url: url?.key === key ? url.url : null, failed: failed === key };
+  return { url: link.data ?? null, failed: link.isError };
 }
 
 // --- small parts ------------------------------------------------------------------------------
@@ -1046,7 +1033,7 @@ function AthleteTags({
   onChange: (ids: string[]) => void;
 }) {
   const t = useT();
-  const api = useApi();
+  const search = useSiteAthleteSearch();
   // Names for children already tagged (the draft keeps ids only): the roster read, cached, with
   // its refusal said in a toast; the ones found by searching below are kept beside it.
   const roster = useAdminAthletes({});
@@ -1087,26 +1074,17 @@ function AthleteTags({
         isDisabled={full}
         label={t("console.website.picture.find")}
         load={async (q) => {
-          const rows = await api.adminAthletes(q ? { q } : {});
-          return rows
-            .filter((r) => !athletes.includes(r.athlete.id))
+          const hits = await search(q);
+          return hits
+            .filter((a) => !athletes.includes(a.id))
             .slice(0, 50)
-            .map((r) => {
-              const name = `${r.athlete.firstName} ${r.athlete.lastName}`.trim();
+            .map((a) => {
               setFound((m) =>
-                m.has(r.athlete.id)
+                m.has(a.id)
                   ? m
-                  : new Map(m).set(r.athlete.id, {
-                      name,
-                      team: r.teams.map((x) => x.name).join(", "),
-                      avatar: r.athlete.avatar ?? null,
-                    }),
+                  : new Map(m).set(a.id, { name: a.name, team: a.team, avatar: a.avatar }),
               );
-              return {
-                id: r.athlete.id,
-                label: name,
-                description: r.teams.map((x) => x.name).join(", ") || undefined,
-              };
+              return { id: a.id, label: a.name, description: a.team || undefined };
             });
         }}
         placeholder={t("console.website.picture.find")}

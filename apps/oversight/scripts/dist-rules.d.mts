@@ -12,4 +12,5 @@ export function productionFindings(input: {
   html: string;
   build: { id?: string; mode?: string } | null;
   flags: readonly string[];
+  demoPhrases?: readonly string[];
 }): string[];

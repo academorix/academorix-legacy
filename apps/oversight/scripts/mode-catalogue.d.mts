@@ -6,3 +6,7 @@ export function catalogueForMode(
   mode: "demo" | "production",
 ): Record<string, string>;
 export function modeCatalogueProblems(catalogue: Readonly<Record<string, string>>): string[];
+export function demoOnlyPhrases(
+  catalogue: Readonly<Record<string, string>>,
+  minLength?: number,
+): string[];

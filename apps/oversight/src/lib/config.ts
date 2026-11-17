@@ -124,19 +124,6 @@ export function hostOf(url: string): string {
   }
 }
 
-/** The origins the tiles, glyphs and sprite come from, the way the Worker's `MAP_TILE_ORIGINS` names them. */
-export function tileOriginsOf(styles: { light: string; dark: string }): string[] {
-  const origins = new Set<string>();
-  for (const url of [styles.light, styles.dark]) {
-    try {
-      origins.add(new URL(url).origin);
-    } catch {
-      /* not a URL: the config problem says so */
-    }
-  }
-  return [...origins];
-}
-
 export interface ConfigVariable {
   name: string;
   /** `build`: a Vite variable, baked in when the app is built. `worker`: a Worker binding, read at run time. */

@@ -15,7 +15,6 @@ import { parseConfig } from "./config";
  * chunks are never emitted. Test for it with `isDemo ? <Demo /> : null`, never with a stored copy of it.
  */
 export const isDemo: boolean = import.meta.env.VITE_OVERSIGHT_MODE !== "production";
-export const isProduction: boolean = !isDemo;
 
 /** The checked configuration of this build (`lib/config.ts`). */
 const parsed = parseConfig(import.meta.env);

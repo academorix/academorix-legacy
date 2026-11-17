@@ -51,14 +51,20 @@ export function mockFlags(env, argv = []) {
 
 /**
  * What is wrong with a built production app. `files` is `[{ name, text }]` of every script, `public` the relative
- * paths of the files copied from `public/`, `html` the text of `index.html`, `build` the parsed `build.json` (or null).
+ * paths of the files copied from `public/`, `html` the text of `index.html`, `build` the parsed `build.json` (or null),
+ * `demoPhrases` the sentences only the demo says (optional).
  */
-export function productionFindings({ scripts, publicFiles, html, build, flags }) {
+export function productionFindings({ scripts, publicFiles, html, build, flags, demoPhrases = [] }) {
   const findings = [];
   for (const flag of flags) findings.push(`a production build was made with ${flag}`);
   for (const needle of [...FIXTURE_ONLY, ...DEMO_ONLY])
     for (const s of scripts)
       if (s.text.includes(needle)) findings.push(`${s.name} holds "${needle}"`);
+  // The demo's own sentences (`mode-catalogue.mjs` `demoOnlyPhrases`): one finding per sentence, naming the first file.
+  for (const phrase of demoPhrases) {
+    const at = scripts.find((s) => s.text.includes(phrase));
+    if (at) findings.push(`${at.name} holds the demo's sentence "${phrase.slice(0, 60)}"`);
+  }
   for (const f of publicFiles)
     if (isDemoPublicFile(f))
       findings.push(`dist/${f} is sample content (a production build ships none)`);

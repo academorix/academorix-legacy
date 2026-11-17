@@ -18,7 +18,7 @@
  *   node scripts/check-no-fixtures.mjs --dist --mode production
  *                                               a production build (VITE_OVERSIGHT_MODE=production, also read
  *                                               from the environment) holds nothing of the demo: no fixture
- *                                               string, no demo menu, beta or academy-side string, no mock
+ *                                               string, no demo menu, beta or academy-side string or sentence, no mock
  *                                               flag, no sample crest or portrait, no robots meta tag in the
  *                                               page, and `build.json` says production (`scripts/dist-rules.mjs`
  *                                               is the list; a demo build is checked as above).
@@ -28,6 +28,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { FIXTURE_ONLY, mockFlags, productionFindings } from "./dist-rules.mjs";
+import { demoOnlyPhrases } from "./mode-catalogue.mjs";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ALLOWED = new Set(["src/lib/backend.ts"]);
@@ -95,6 +96,11 @@ if (process.argv.includes("--dist")) {
         return null;
       }
     };
+    // The sentences only the demo says, in the two languages the product is written in.
+    const locales = join(app, "../../packages/figentra/i18n/locales");
+    const demoPhrases = ["en", "ar"].flatMap((code) =>
+      demoOnlyPhrases(JSON.parse(readFileSync(join(locales, code, "oversight.json"), "utf8"))),
+    );
     const buildText = read("build.json");
     const findings = productionFindings({
       scripts,
@@ -102,6 +108,7 @@ if (process.argv.includes("--dist")) {
       html: read("index.html") ?? "",
       build: buildText ? JSON.parse(buildText) : null,
       flags: mockFlags(process.env, process.argv),
+      demoPhrases,
     });
     if (findings.length) {
       console.error("check-no-fixtures: the production build holds the demo:");

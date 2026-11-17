@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 
 import {
   catalogueForMode,
+  demoOnlyPhrases,
   isDemoOnlyKey,
   modeCatalogueProblems,
   PRODUCTION_SUFFIX,
@@ -60,6 +61,23 @@ describe("the catalogue of a build mode", () => {
     assert.match(problems.join("\n"), /demo-only/);
   });
 
+  it("lists the sentences only the demo says: demo-only keys and the demo wording of a key with a production one", () => {
+    const phrases = demoOnlyPhrases({
+      "oversight.demo.reset": "Everything returns to the sample world",
+      "oversight.demo.short": "Demo",
+      "oversight.demo.quote": 'Say "demo" out loud, please',
+      "oversight.pricing.accept": "Nothing is signed or sent in this demo",
+      "oversight.pricing.accept@production": "The acceptance is recorded",
+      "oversight.shared": "A phrase both modes say, word for word",
+      "oversight.demo.shared": "A phrase both modes say, word for word",
+      "oversight.plain": "Plain words, no production wording",
+    });
+    assert.deepEqual(phrases.sort(), [
+      "Everything returns to the sample world",
+      "Nothing is signed or sent in this demo",
+    ]);
+  });
+
   it("knows the demo's prefixes", () => {
     assert.equal(isDemoOnlyKey("oversight.demo.reset"), true);
     assert.equal(isDemoOnlyKey("oversight.academySide.title"), true);
@@ -99,6 +117,10 @@ describe("the real catalogues", () => {
         !/\b(this demo|the demo|demo data|sample world|beta preview|this beta)\b/i.test(value),
         `${key}: ${value}`,
       );
+  });
+
+  it("hold demo sentences that no production message contains, so the build check has something to find", () => {
+    for (const catalogue of [en, ar]) assert.ok(demoOnlyPhrases(catalogue).length > 20);
   });
 
   it("keep every key of a production wording in the same places as the demo's", () => {

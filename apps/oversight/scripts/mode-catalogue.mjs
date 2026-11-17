@@ -34,6 +34,26 @@ export function catalogueForMode(catalogue, mode) {
   return out;
 }
 
+/**
+ * The sentences only the demo says, for `check-no-fixtures --dist` to look for in a production build: the words of
+ * every demo-only key and the demo wording of every key that has a production one. A sentence is left out when it
+ * is too short to be telling, when it holds a character a bundle writes differently (a quote, a backslash, a line
+ * break), or when a message the production build keeps contains it (a shared phrase proves nothing).
+ */
+export function demoOnlyPhrases(catalogue, minLength = 16) {
+  const production = catalogueForMode(catalogue, "production");
+  const kept = Object.values(production);
+  const phrases = new Set();
+  for (const [key, value] of Object.entries(catalogue)) {
+    if (key.endsWith(PRODUCTION_SUFFIX)) continue;
+    if (!(isDemoOnlyKey(key) || production[key] !== value)) continue;
+    if (value.length < minLength || /["\\\n\r]/.test(value)) continue;
+    if (kept.some((message) => message.includes(value))) continue;
+    phrases.add(value);
+  }
+  return [...phrases];
+}
+
 const values = (message) =>
   new Set([...message.matchAll(/\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*[,}]/g)].map((m) => m[1]));
 

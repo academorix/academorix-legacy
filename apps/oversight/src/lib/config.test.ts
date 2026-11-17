@@ -2,13 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import {
-  CONFIG_VARIABLES,
-  DEFAULT_MAP_STYLES,
-  hostOf,
-  parseConfig,
-  tileOriginsOf,
-} from "./config.ts";
+import { CONFIG_VARIABLES, DEFAULT_MAP_STYLES, hostOf, parseConfig } from "./config.ts";
 
 const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
 
@@ -94,10 +88,9 @@ describe("the build's configuration", () => {
     }
   });
 
-  it("names the hosts the map's styles come from, for the rules page and the Worker's list", () => {
+  it("names the host the map's style comes from, for the rules page", () => {
     assert.equal(hostOf(DEFAULT_MAP_STYLES.light), "basemaps.cartocdn.com");
     assert.equal(hostOf("nonsense"), "");
-    assert.deepEqual(tileOriginsOf(DEFAULT_MAP_STYLES), ["https://basemaps.cartocdn.com"]);
   });
 });
 

@@ -33,6 +33,19 @@ describe("what a production build may hold", () => {
     }
   });
 
+  it("fails on a sentence only the demo says, once, naming the first file that holds it", () => {
+    const findings = productionFindings({
+      ...clean,
+      demoPhrases: ["Nothing is signed or sent in this demo", "Never in the build at all"],
+      scripts: [
+        { name: "assets/a.js", text: 'x="Nothing is signed or sent in this demo"' },
+        { name: "assets/b.js", text: 'y="Nothing is signed or sent in this demo"' },
+      ],
+    });
+    assert.equal(findings.length, 1);
+    assert.match(findings[0]!, /^assets\/a\.js holds the demo's sentence/);
+  });
+
   it("fails on the demo menu's keys and words and the beta's old names", () => {
     for (const text of [
       '"oversight.demo.menu"',

@@ -9,7 +9,9 @@ The shared logic without UI. Every app wrote small pieces of it for itself (the 
 | Entry                     | What it gives                                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `@academorix/logic`       | Everything in `./model`                                                                                        |
-| `@academorix/logic/model` | `statusTone(kind, value)`, `statusTones(kind)`, `toWebTone`, `fromWebTone`, `STATUS_TONE_DRIFT`, `initialsOf`, `humanId`, `capitalise`, `firstNameOnly`, `parseMinor`, `minorToInput`, `sumByCurrency`, `formatTotals`, `pad2`, `localIsoDate`, `todayIn`, `hhmmToMinutes`, `minutesToHhmm`, the domain's day maths re-exported (`daysBetween`, `addDays`, `localDateOf`, `utcToLocal` ...), `isEmail`, `isPhone`, `PHONE` |
+| `@academorix/logic/react` | `useDebounced`, `useMediaQuery`, `useReducedMotion`, `prefersReducedMotion`, `useInView`, `useCopy`, `copyText`, `webStorageBackend`, `createWebSafeStore` |
+| `@academorix/logic/native` | `asyncStorageBackend(AsyncStorage)`, `secureStoreBackend(SecureStore)` (the modules are passed in; no dependency on them) |
+| `@academorix/logic/model` | `statusTone(kind, value)`, `statusTones(kind)`, `toWebTone`, `fromWebTone`, `STATUS_TONE_DRIFT`, `initialsOf`, `humanId`, `capitalise`, `firstNameOnly`, `parseMinor`, `minorToInput`, `sumByCurrency`, `formatTotals`, `pad2`, `localIsoDate`, `todayIn`, `hhmmToMinutes`, `minutesToHhmm`, the domain's day maths re-exported (`daysBetween`, `addDays`, `localDateOf`, `utcToLocal` ...), `isEmail`, `isPhone`, `PHONE`, `createSafeStore`, `createAsyncSafeStore`, `memoryBackend`, `allowed`, `allAllowed` |
 
 ## Status tones
 
@@ -38,6 +40,18 @@ holds one value for each; an app adopts those entries only after the Build Box d
 - `todayIn(zone)` is the academy's day. `toISOString().slice(0, 10)` is the UTC day and is yesterday
   after 20:00 in the Gulf: use `todayIn`.
 - `isEmail`, `PHONE` and `isPhone` are the domain's athlete-draft patterns; an app declares none of its own.
+
+## Safe storage
+
+`createSafeStore(backend, { prefix })` never throws: `get(key, { fallback, validate })` answers the
+fallback when nothing is stored, the JSON is broken, the validator refuses or storage throws; `set` and
+`remove` answer `false`. Web: `createWebSafeStore("local" | "session")`. Phone:
+`createAsyncSafeStore(asyncStorageBackend(AsyncStorage))`. Keep a session token in the secure store, not here.
+
+## Allowed
+
+`allowed(can, reason)` is the one `{ can, reason }` shape a screen uses to disable an action and say why.
+`can` still comes from the server's answer or the app's role matrix (rule 5), never from here.
 
 ## Adding to it
 

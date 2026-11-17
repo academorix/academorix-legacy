@@ -1,7 +1,7 @@
 # @academorix/logic — agent rules
 
 - Plain TypeScript in `./model`: no React, no DOM, no storage, no `fetch`. A hook or a store belongs
-  in `./react` or `./native` (added with the hooks in step 3), never in `./model`.
+  in `./react` or `./native`, never in `./model`. `./native` takes the native module as an argument and imports nothing from React Native.
 - Never import from `apps/` or `services/`. This package depends on `@academorix/domain` and
   nothing else; domain never imports it.
 - A rule that already lives in `@academorix/domain` stays there (`firstNameOnly`, `isEmail`,
@@ -21,3 +21,10 @@
 
 None. Nothing here stores, logs or sends data; the functions take strings and return strings.
 Initials are computed from a name the caller already has and are never kept.
+
+## Tests
+
+There is no DOM test environment in the workspace (no jsdom, no testing library). Keep each hook's
+logic in a plain function that takes its environment (`settleAfter`, `subscribeMediaQuery`,
+`observeInView`, `copyText`) and test that with fakes; test the hook itself by rendering it on the
+server. Do not add a test dependency without the Build Box's yes.

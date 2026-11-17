@@ -15,7 +15,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import type { ActionContext, ActionResult } from "../../lib/kit/action";
+import type { ActionContext } from "../../lib/kit/action";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { academyOf, rememberTenant } from "./core";
@@ -120,56 +120,64 @@ export async function messagingUsageHandler(
   return { items: await managedUsage(em, limit) };
 }
 
-export interface SmsProviderInputWire {
+interface SmsProviderInputWire extends Idem {
   version: number;
   provider: string;
   accountModel: string;
   sender: string;
-  idempotencyKey: Header<"Idempotency-Key">;
 }
 
-/** Before `updateSmsProviderConfig`: provider, account model and sender are checked; the sender to store is returned. */
-export function prepareUpdateSmsProviderConfig(req: SmsProviderInputWire): { sender: string } {
-  if (!isSmsProvider(req.provider))
-    throw coded.invalidArgument("notifications_pick_unifonic_or_twilio", "Pick Unifonic or Twilio");
-  if (!(ACCOUNT_MODELS as readonly string[]).includes(req.accountModel))
-    throw coded.invalidArgument(
-      "notifications_pick_managed_or_your_own_account",
-      "Pick managed or your own account",
-    );
-  const sender = req.sender.trim();
-  if (!smsProvider(req.provider).validateSender(sender))
-    throw coded.invalidArgument(
-      "notifications_invalid_argument",
-      req.provider === "twilio"
-        ? "Use a Messaging Service SID (MG…), an E.164 number or a sender ID of up to 11 letters and digits"
-        : "Use a registered sender ID of up to 11 characters or an E.164 number",
-    );
-  return { sender };
-}
-
-/** Body of `updateSmsProviderConfig` — `PUT /notifications/admin/providers/sms`: choose provider, account model and sender. */
-export async function updateSmsProviderConfigHandler(
-  { a, em }: ActionContext,
-  req: SmsProviderInputWire,
-  { sender }: { sender: string },
-): Promise<ActionResult<SmsProviderViewWire>> {
-  await rememberTenant(em, a.tenantID);
-  const before = await loadSmsConfig(em);
-  if ((before?.version ?? 0) !== req.version)
-    throw coded.aborted(
-      "notifications_sms_settings_changed_reload_and_try",
-      "The SMS settings changed — reload and try again",
-    );
-  const changed =
-    !before ||
-    before.provider !== req.provider ||
-    before.accountModel !== req.accountModel ||
-    before.sender !== sender;
-  // Any change needs a fresh verification before SMS sends again (7.3).
-  const status = changed ? "unverified" : before.status;
-  await em.execute(
-    `INSERT INTO provider_configs (tenant_id, channel, provider, account_model, sender, status,
+/** `PUT /notifications/admin/providers/sms` — choose provider, account model and sender. */
+export const updateSmsProviderConfig = api(
+  { expose: true, auth: true, method: "PUT", path: "/notifications/admin/providers/sms" },
+  async (req: SmsProviderInputWire): Promise<SmsProviderViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      if (!isSmsProvider(req.provider))
+        throw coded.invalidArgument(
+          "notifications_pick_unifonic_or_twilio",
+          "Pick Unifonic or Twilio",
+        );
+      if (!(ACCOUNT_MODELS as readonly string[]).includes(req.accountModel))
+        throw coded.invalidArgument(
+          "notifications_pick_managed_or_your_own_account",
+          "Pick managed or your own account",
+        );
+      const sender = req.sender.trim();
+      if (!smsProvider(req.provider).validateSender(sender))
+        throw coded.invalidArgument(
+          "notifications_invalid_argument",
+          req.provider === "twilio"
+            ? "Use a Messaging Service SID (MG…), an E.164 number or a sender ID of up to 11 letters and digits"
+            : "Use a registered sender ID of up to 11 characters or an E.164 number",
+        );
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateSmsProvider",
+          key: req.idempotencyKey,
+        },
+        () =>
+          inTenant(a, async (em) => {
+            await rememberTenant(em, a.tenantID);
+            const before = await loadSmsConfig(em);
+            if ((before?.version ?? 0) !== req.version)
+              throw coded.aborted(
+                "notifications_sms_settings_changed_reload_and_try",
+                "The SMS settings changed — reload and try again",
+              );
+            const changed =
+              !before ||
+              before.provider !== req.provider ||
+              before.accountModel !== req.accountModel ||
+              before.sender !== sender;
+            // Any change needs a fresh verification before SMS sends again (7.3).
+            const status = changed ? "unverified" : before.status;
+            await em.execute(
+              `INSERT INTO provider_configs (tenant_id, channel, provider, account_model, sender, status,
                                              paused_reason, verified_at, version, updated_by, updated_at)
                VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'sms', ?, ?, ?, ?, NULL, NULL, 1, ?, now())
                ON CONFLICT (tenant_id, channel) DO UPDATE
@@ -179,40 +187,43 @@ export async function updateSmsProviderConfigHandler(
                      verified_at = CASE WHEN ? THEN NULL ELSE provider_configs.verified_at END,
                      version = provider_configs.version + 1, updated_by = EXCLUDED.updated_by,
                      updated_at = now()`,
-    [
-      req.provider,
-      req.accountModel,
-      sender,
-      status,
-      fromPublicId("user", a.userID),
-      status,
-      changed,
-      changed,
-    ],
-  );
-  return {
-    out: await view(em, a),
-    audit: {
-      scopePath: rootOf(a),
-      target: { type: "provider_config", id: "sms", label: "SMS provider" },
-      changes: [
-        {
-          field: "provider",
-          before: before?.provider ?? null,
-          after: req.provider,
-          class: "public",
-        },
-        {
-          field: "accountModel",
-          before: before?.accountModel ?? null,
-          after: req.accountModel,
-          class: "public",
-        },
-        { field: "sender", before: before?.sender ?? null, after: sender, class: "public" },
-      ],
-    },
-  };
-}
+              [
+                req.provider,
+                req.accountModel,
+                sender,
+                status,
+                fromPublicId("user", a.userID),
+                status,
+                changed,
+                changed,
+              ],
+            );
+            await recordAudit(a, a.tenantID, {
+              action: "provider_config.changed",
+              scopePath: rootOf(a),
+              target: { type: "provider_config", id: "sms", label: "SMS provider" },
+              changes: [
+                {
+                  field: "provider",
+                  before: before?.provider ?? null,
+                  after: req.provider,
+                  class: "public",
+                },
+                {
+                  field: "accountModel",
+                  before: before?.accountModel ?? null,
+                  after: req.accountModel,
+                  class: "public",
+                },
+                { field: "sender", before: before?.sender ?? null, after: sender, class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return view(em, a);
+          }),
+      );
+    }),
+);
 
 interface SmsCredentialsWire extends Idem {
   provider: string;
@@ -283,91 +294,95 @@ export const setSmsProviderCredentials = api(
     }),
 );
 
-export interface SmsVerifyWire {
+interface SmsVerifyWire extends Idem {
   testNumber: string;
-  idempotencyKey: Header<"Idempotency-Key">;
-}
-
-/** Before `verifySmsProviderConfig`: the test number is read as E.164 (spaces, brackets and dashes dropped). */
-export function prepareVerifySmsProviderConfig(req: SmsVerifyWire): { to: string } {
-  const to = req.testNumber.replace(/[\s()-]/g, "");
-  if (!isE164(to))
-    throw coded.invalidArgument(
-      "notifications_enter_your_number_as_971501234567",
-      "Enter your number as +971501234567",
-    );
-  return { to };
 }
 
 /**
- * Body of `verifySmsProviderConfig` — `POST /notifications/admin/providers/sms/verify`: a provider
- * call proving the credentials, then a test SMS to the admin's own number; `verified` only when
- * both succeed (7.3). Resumes a paused channel (7.7). Only a verified outcome carries an audit line.
+ * `POST /notifications/admin/providers/sms/verify` — a provider call proving the credentials,
+ * then a test SMS to the admin's own number; `verified` only when both succeed (7.3). Resumes
+ * a paused channel (7.7).
  */
-export async function verifySmsProviderConfigHandler(
-  { a, em }: ActionContext,
-  req: SmsVerifyWire,
-  { to }: { to: string },
-): Promise<ActionResult<{ status: SmsProviderViewWire["status"]; message: string }>> {
-  const cfg = await loadSmsConfig(em);
-  if (!cfg)
-    throw coded.failedPrecondition(
-      "notifications_choose_provider_and_sender_first",
-      "Choose a provider and a sender first",
-    );
-  const creds = await credentialsFor(em, a.tenantID, cfg);
-  if (!creds)
-    return {
-      out: {
-        status: cfg.status,
-        message:
-          cfg.accountModel === "managed"
-            ? "The Academorix account for this provider isn't available yet — choose your own account or ask support."
-            : "Add your provider credentials first.",
-      },
-      audit: null,
-    };
-  const provider = smsProvider(cfg.provider);
-  const academy = await academyOf(a.tenantID);
-  try {
-    await provider.verifyCredentials(creds);
-    await provider.send(
-      {
-        to,
-        from: cfg.sender,
-        body: `${academy.name}: SMS from Academorix is set up. / تم إعداد الرسائل النصية.`,
-        idempotencyKey: `verify:${req.idempotencyKey}`,
-        statusCallbackUrl: null,
-      },
-      creds,
-    );
-  } catch (e) {
-    const code = e instanceof ProviderError ? e.code : "UNKNOWN";
-    const pc = e instanceof ProviderError ? e.providerCode : "error";
-    warn("sms verification failed", { provider: cfg.provider, code: pc });
-    await setSmsStatus(em, cfg.status === "paused" ? "paused" : "unverified", pc);
-    return {
-      out: {
-        status: cfg.status === "paused" ? ("paused" as const) : ("unverified" as const),
-        message:
-          code === "AUTH"
-            ? `${cfg.provider === "twilio" ? "Twilio" : "Unifonic"} refused the credentials.`
-            : code === "SENDER_INVALID"
-              ? "The provider refused the sender — check it is registered for this account."
-              : code === "RECIPIENT_INVALID"
-                ? "The provider refused the test number."
-                : `The provider answered ${pc}. Try again in a minute.`,
-      },
-      audit: null,
-    };
-  }
-  await setSmsStatus(em, "verified", null);
-  return {
-    out: { status: "verified" as const, message: "Test SMS sent — SMS is ready." },
-    audit: {
-      scopePath: rootOf(a),
-      target: { type: "provider_config", id: "sms", label: "SMS provider" },
-      changes: [{ field: "status", before: cfg.status, after: "verified", class: "public" }],
-    },
-  };
-}
+export const verifySmsProviderConfig = api(
+  { expose: true, auth: true, method: "POST", path: "/notifications/admin/providers/sms/verify" },
+  async (req: SmsVerifyWire): Promise<{ status: SmsProviderViewWire["status"]; message: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      const to = req.testNumber.replace(/[\s()-]/g, "");
+      if (!isE164(to))
+        throw coded.invalidArgument(
+          "notifications_enter_your_number_as_971501234567",
+          "Enter your number as +971501234567",
+        );
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "verifySms",
+          key: req.idempotencyKey,
+        },
+        () =>
+          inTenant(a, async (em) => {
+            const cfg = await loadSmsConfig(em);
+            if (!cfg)
+              throw coded.failedPrecondition(
+                "notifications_choose_provider_and_sender_first",
+                "Choose a provider and a sender first",
+              );
+            const creds = await credentialsFor(em, a.tenantID, cfg);
+            if (!creds)
+              return {
+                status: cfg.status,
+                message:
+                  cfg.accountModel === "managed"
+                    ? "The Academorix account for this provider isn't available yet — choose your own account or ask support."
+                    : "Add your provider credentials first.",
+              };
+            const provider = smsProvider(cfg.provider);
+            const academy = await academyOf(a.tenantID);
+            try {
+              await provider.verifyCredentials(creds);
+              await provider.send(
+                {
+                  to,
+                  from: cfg.sender,
+                  body: `${academy.name}: SMS from Academorix is set up. / تم إعداد الرسائل النصية.`,
+                  idempotencyKey: `verify:${req.idempotencyKey}`,
+                  statusCallbackUrl: null,
+                },
+                creds,
+              );
+            } catch (e) {
+              const code = e instanceof ProviderError ? e.code : "UNKNOWN";
+              const pc = e instanceof ProviderError ? e.providerCode : "error";
+              warn("sms verification failed", { provider: cfg.provider, code: pc });
+              await setSmsStatus(em, cfg.status === "paused" ? "paused" : "unverified", pc);
+              return {
+                status: cfg.status === "paused" ? ("paused" as const) : ("unverified" as const),
+                message:
+                  code === "AUTH"
+                    ? `${cfg.provider === "twilio" ? "Twilio" : "Unifonic"} refused the credentials.`
+                    : code === "SENDER_INVALID"
+                      ? "The provider refused the sender — check it is registered for this account."
+                      : code === "RECIPIENT_INVALID"
+                        ? "The provider refused the test number."
+                        : `The provider answered ${pc}. Try again in a minute.`,
+              };
+            }
+            await setSmsStatus(em, "verified", null);
+            await recordAudit(a, a.tenantID, {
+              action: "provider_config.verified",
+              scopePath: rootOf(a),
+              target: { type: "provider_config", id: "sms", label: "SMS provider" },
+              changes: [
+                { field: "status", before: cfg.status, after: "verified", class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return { status: "verified" as const, message: "Test SMS sent — SMS is ready." };
+          }),
+      );
+    }),
+);

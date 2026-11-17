@@ -7,10 +7,10 @@
   "exposedWrites": 766,
   "exposedWritesByPermissionSource": {
    "check": 83,
-   "declared": 41,
+   "declared": 39,
    "dynamic": 3,
    "helper": 147,
-   "literal": 197,
+   "literal": 199,
    "none": 295
   },
   "exposedWritesWithPermission": 365,
@@ -47117,7 +47117,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "declared",
+   "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -47145,7 +47145,7 @@
     "type": "SmsProviderViewWire",
     "hash": "fbf8de202cbd"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/sms-api.ts"
   },
   {
    "key": "notifications.verifySmsProviderConfig",
@@ -47165,7 +47165,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "declared",
+   "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -47193,7 +47193,7 @@
     "type": null,
     "hash": "9175be17bd09"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/sms-api.ts"
   },
   {
    "key": "notifications.whatsappWebhook",

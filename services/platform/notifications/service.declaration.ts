@@ -85,8 +85,6 @@ announcements with audiences; daily digests.`,
     "revokeShortLink",
     "smsProviderConfig",
     "messagingUsage",
-    "updateSmsProviderConfig",
-    "verifySmsProviderConfig",
   ],
   handWritten: {
     endpoints: [
@@ -160,6 +158,10 @@ announcements with audiences; daily digests.`,
       { export: "goRedirect", file: "./short-links" },
       // the endpoint is `sensitive: true` (it keeps the request out of traces), which the generator does not know; the credential values are write-only
       { export: "setSmsProviderCredentials", file: "./sms-api" },
+      // audit is recorded inside the transaction (a failed publish rolls the write back); the generator records after commit
+      { export: "updateSmsProviderConfig", file: "./sms-api" },
+      // audit is recorded inside the transaction (a failed publish rolls the write back); the generator records after commit
+      { export: "verifySmsProviderConfig", file: "./sms-api" },
       // internal (expose: false); preview-only test inbox
       { export: "recordTestOutbox", file: "./test-outbox-internal" },
       // internal (expose: false); preview-only test inbox

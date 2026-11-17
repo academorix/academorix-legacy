@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -127,15 +128,17 @@ describe("website migrations", () => {
   });
 
   it("migration 7: the ten sport AI and analysis topic chips are Live and have no code ceiling", async () => {
+    // Only the ten known keys, never a LIKE over every sport: another test file sharing the database may
+    // write its own sport chips at the same time.
+    const keys = SPORTS.map((s) => `/sports/${s}#ai-and-analysis`);
     await withGlobal(await getOrm(), async (em) => {
       const chips = await em
         .getConnection()
         .execute<{ key: string; kind: string; status: string }[]>(
-          `SELECT key, kind, status FROM website_status_chips WHERE key LIKE '/sports/%#ai-and-analysis'`,
+          `SELECT key, kind, status FROM website_status_chips WHERE key = ANY(?::text[])`,
+          [keys],
         );
-      expect(chips.map((c) => c.key).sort()).toEqual(
-        SPORTS.map((s) => `/sports/${s}#ai-and-analysis`).sort(),
-      );
+      expect(chips.map((c) => c.key).sort()).toEqual([...keys].sort());
       for (const chip of chips) {
         expect(chip.kind, chip.key).toBe("topic");
         expect(chip.status, chip.key).toBe("live");
@@ -149,8 +152,12 @@ describe("website migrations", () => {
       join(__dirname, "migrations", "7_sport_ai_topics_live.up.sql"),
       "utf8",
     );
-    const edited = "/sports/zz-edited#ai-and-analysis";
-    const seeded = "/sports/zz-seeded#ai-and-analysis";
+    // Keys unique to this test, so a parallel test file never sees them. Re-running the whole migration SQL
+    // updates every unedited Coming sport AI chip, not only these two, so the assertions below read only
+    // these two rows.
+    const suffix = randomUUID().slice(0, 8);
+    const edited = `/sports/zz-migration7-test-edited-${suffix}#ai-and-analysis`;
+    const seeded = `/sports/zz-migration7-test-seeded-${suffix}#ai-and-analysis`;
     await withGlobal(await getOrm(), async (em) => {
       const c = em.getConnection();
       const status = async (key: string) =>

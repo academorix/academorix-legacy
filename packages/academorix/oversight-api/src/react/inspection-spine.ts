@@ -8,6 +8,7 @@ import type {
   CheckPlaceInput,
   ListBoundDevicesQuery,
   ListVisitExceptionsQuery,
+  VisitExceptionCountsQuery,
 } from "../contracts/presence";
 import type { ListVisitReviewsQuery } from "../contracts/visit-mode";
 import { useOversightInfiniteList, useOversightRead, useOversightWrite } from "./hooks";
@@ -103,6 +104,10 @@ export const useRescheduleVisit = () => useOversightWrite("rescheduleVisit", OFF
 /** The exceptions and decisions waiting for the office, a cursor page at a time. */
 export const useVisitExceptions = (query: Omit<ListVisitExceptionsQuery, "cursor"> = {}) =>
   useOversightInfiniteList("inspections", "listVisitExceptions", query);
+
+/** The exceptions counted by kind (and the starts off site) over a period, for the reports and the inbox. */
+export const useVisitExceptionCounts = (query: VisitExceptionCountsQuery = {}, enabled = true) =>
+  useOversightRead("inspections", "getVisitExceptionCounts", query, { enabled });
 
 /* ---- Bound devices -------------------------------------------------------------------------- */
 

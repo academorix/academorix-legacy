@@ -1928,6 +1928,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     }),
   },
   listVisitExceptions: { as: HEAD },
+  getVisitExceptionCounts: { as: HEAD },
   decideVisitException: {
     as: HEAD,
     input: async (w, key) => {

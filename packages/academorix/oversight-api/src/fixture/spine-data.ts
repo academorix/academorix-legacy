@@ -210,6 +210,8 @@ export interface StoredException {
     attempts?: number;
     measureEndsAt?: IsoDateTime;
     secondPersonDueBy?: IsoDateTime;
+    /** `start_approval`: why the inspector asks. */
+    reason?: string;
   };
   /** An immediate measure's own steps. */
   measure?: ImmediateMeasure & { startedBy?: OfficialKey; confirmedBy?: OfficialKey };

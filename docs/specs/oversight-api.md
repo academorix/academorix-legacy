@@ -36,7 +36,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
 | ACADEMIES (registration applications, compare and the score guide are in this domain) | 18 | 5 |
-| INSPECTIONS (the field app and the corrective actions are in this domain) | 61 | 37 |
+| INSPECTIONS (the field app and the corrective actions are in this domain) | 62 | 37 |
 | CASES (appeals and the ladder are in this domain) | 13 | 7 |
 | SAFEGUARDING (the referral hand-off is in this domain) | 5 | 2 |
 | REPORTS (schedules, runs and deliveries are in this domain) | 13 | 7 |
@@ -58,7 +58,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **353** | **186** |
+| **All** | **354** | **186** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -2783,6 +2783,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
 | `recordAttemptedVisit({ inspectionId, gateFileId, reason })` | `POST /oversight/inspections/:inspectionId/attempts` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `gateFileId`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | nobody there or closed: an attempt is counted for the academy; a revisit is suggested, and after `attemptsBeforeNotice` a notice goes out |
 | `reportVisitException({ inspectionId, kind, evidenceFileId?, refusedByRole?, nameAsGiven?, note? })` | `POST /oversight/inspections/:inspectionId/exceptions` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`, `evidenceFileId`, `refusedByRole`, `nameAsGiven`, `note`; `X-Oversight-Request`, `Idempotency-Key` | `appears_permanently_closed` (with a photo) or `entry_refused` (by role, an adult's name as given is optional, a refusal opens a finding). Never automatic: a licensing officer decides a closure. Free text refuses a person |
 | `listVisitExceptions({ kind?, state?, inspectorId?, cursor?, limit? })` | `GET /oversight/visit-exceptions` | B | `can.reviewVisits` | no | 200; session official; query `kind`, `state`, `inspectorId`, `cursor`, `limit` | the exceptions and decisions waiting for the office, open first then newest, paged by cursor: place proposals, attempted visits, closures, refused entries, start approvals, visits an inspector cannot make, conflicts, requests for help and immediate measures. Each says whether the caller may decide it |
+| `getVisitExceptionCounts({ from?, to? })` | `GET /oversight/visit-exceptions/counts` | B | `can.reviewVisits`, or the `reports` section | no | 200; session official; query `from`, `to` | the exceptions counted by kind over a period and the caller's reach (every kind, a kind with none as zero, and how many are still waiting) and the start stamps off site: what the reports say of the ways through the lock and what the inbox's kinds show |
 | `decideVisitException({ exceptionId, decision, reason? })` | `POST /oversight/visit-exceptions/:exceptionId/decision` | B | `can.reviewVisits`; a closure needs `can.decideClosures` | yes | 200; session official; body `decision`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | decides an exception: `confirm` or `dismiss` a closure, `acknowledge` the others, `confirm` an immediate measure (the first confirmation starts it for a fixed time, a second person confirms it, never the same one: `same_approver`) or `lift` it. A place proposal or a start approval has its own call (`invalid_argument` `wrong_kind`) |
 | `cannotMakeVisit({ inspectionId, reason, safetyAcknowledged })` | `POST /oversight/inspections/:inspectionId/cannot-attend` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `reason`, `safetyAcknowledged`; `X-Oversight-Request`, `Idempotency-Key` | "I can't make this visit": the safety prompt must be answered first (`safety_unconfirmed`); the visit goes back to the pool, the stop is reassigned and the day's route is worked out again |
 | `declareConflict({ inspectionId, kind })` | `POST /oversight/inspections/:inspectionId/conflicts` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`; `X-Oversight-Request`, `Idempotency-Key` | a conflict of interest found on site: the visit is reassigned and the declaration kept; the planner reads it (`InspectionPlanOptions.inspectors[].conflict`) and refuses the pair (`conflict_of_interest`) |
@@ -2795,11 +2796,11 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
 | Method | Route | Level | Who | Write | Wire | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | `issuePresenceChallenge({ purpose, inspectionId })` | `POST /identity/presence/challenges` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `purpose`, `inspectionId`; `X-Oversight-Request`, `Idempotency-Key`; service identity | a one-time challenge for a stamp (`start`, `evidence`, `close`) or a handshake, for five minutes. A secret: withheld from the mutation cache. Owned by identity (ask A12) |
-| `listBoundDevices({ scope? })` | `GET /identity/devices` | B | a signed-in official; `scope=authority` needs `can.reviewVisits` | no | 200; session official; query `scope`; service identity | the caller's bound devices (a name and a key id: no biometric data) and the rebinds waiting; `scope=authority` reads every official's for a manager |
+| `listBoundDevices({ scope? })` | `GET /identity/devices` | B | a signed-in official; `scope=authority` needs `can.reviewVisits` | no | 200; session official; query `scope`; service identity | the caller's bound devices (a name and a key id: no biometric data) and the rebinds waiting; `scope=authority` reads, for a manager, the devices of the officials whose reach meets theirs (an official outside it is not listed) |
 | `beginDeviceBinding({ name, kind, platform })` | `POST /identity/devices/bindings` | B | a signed-in official | yes, step-up `security_setting` | 201; session official; body `name`, `kind`, `platform`; `X-Oversight-Request`, `Idempotency-Key`; service identity | starts binding this phone or browser to the caller's account; answers the options its key is made with. A secret: withheld |
 | `completeDeviceBinding({ bindingId, publicKeyId, attestation? })` | `POST /identity/devices/bindings/:bindingId/completion` | B | a signed-in official | yes, step-up `security_setting` | 201; session official; body `publicKeyId`, `attestation`; `X-Oversight-Request`, `Idempotency-Key`; service identity | stores the new key's id with what the operating system said about the app and the device. Audited (`device_bound`) |
 | `requestRebind({ deviceId, reason })` | `POST /identity/devices/:deviceId/rebind` | B | a signed-in official, for the caller's own device | yes | 201; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key`; service identity | a new phone or changed biometrics: asks a manager to approve binding again; the device is `rebind_pending`. `already_requested` while one waits |
-| `approveRebind({ rebindId, decision })` | `POST /identity/devices/rebinds/:rebindId/approval` | B | `can.reviewVisits` | yes, step-up `approval` | 200; session official; body `decision`; `X-Oversight-Request`, `Idempotency-Key`; service identity | a manager approves (the old key stops working) or declines (it works as before); never one's own request (`same_approver`). Audited (`rebind_decided`) |
+| `approveRebind({ rebindId, decision })` | `POST /identity/devices/rebinds/:rebindId/approval` | B | `can.reviewVisits` | yes, step-up `approval` | 200; session official; body `decision`; `X-Oversight-Request`, `Idempotency-Key`; service identity | a manager approves (the old key stops working) or declines (it works as before); never one's own request (`same_approver`); a rebind of an official outside the manager's reach is `not_found`. Audited (`rebind_decided`) |
 <!-- gen:routes:end -->
 
 - A visit starts on site: the bound phone signs a one-time challenge after Face ID (`issuePresenceChallenge`, then `stampVisit`); the
@@ -2823,6 +2824,14 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
   `invalid_argument` `wrong_kind`. Every way through is counted (`VisitException.counted`).
 - Binding (`beginDeviceBinding`, `completeDeviceBinding`, step-up `security_setting`), `requestRebind` and `approveRebind` (step-up
   `approval`; never one's own request) are identity's routes (`/identity/...`).
+- **Wave 4 (web).** The devices an authority-wide read shows are the devices of the officials whose reach meets the caller's
+  (`listBoundDevices({ scope: "authority" })`); a rebind of an official outside it is `not_found` for `approveRebind`, as an id that does
+  not exist. `VisitException.detail` carries `proposalId` for a place proposal (the exception has no decision call: `decideVisitPlace`
+  takes the proposal) and `reason` for a start approval (why the inspector asks). `getVisitExceptionCounts({ from?, to? })` counts the
+  exceptions by kind, zeros included, over the caller's reach, with the start stamps off site; it feeds the reports' "visit exceptions"
+  view and the inbox's kinds. `VISIT_RULES_LIMITS` gives the range of every number of the rules for visits (`saveVisitRules` refuses one
+  outside it at its field). Pre-issued challenges (`VisitPack.challenges`) are for a `start` stamp only: an evidence or close stamp with
+  no signal needs a challenge per purpose (open item in `docs/oversight/INSPECTION-WAVE-4.md`).
 
 ### 12.4 Visit mode, time, incidents, rules and reviews
 

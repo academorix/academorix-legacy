@@ -28151,6 +28151,81 @@
     }
    }
   },
+  "/oversight/visit-exceptions/counts": {
+   "get": {
+    "operationId": "getVisitExceptionCounts",
+    "tags": [
+     "inspections"
+    ],
+    "summary": "The exceptions counted by kind (and the starts off site) over a period and the caller's reach, for the reports and the inbox's kinds.",
+    "description": "the exceptions counted by kind over a period and the caller's reach (every kind, a kind with none as zero, and how many are still waiting) and the start stamps off site: what the reports say of the ways through the lock and what the inbox's kinds show\n\nContract: The exceptions counted by kind (and the starts off site) over a period and the caller's reach, for the reports and the inbox's kinds. Needs `can.reviewVisits` or the `reports` section. `invalid_argument` for a day that is not one or a period that ends before it starts.\n\nWho: `can.reviewVisits`, or the `reports` section. Levels: B.",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VisitExceptionCounts"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.reviewVisits`, or the `reports` section",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
   "/oversight/visit-exceptions/{exceptionId}/decision": {
    "post": {
     "operationId": "decideVisitException",
@@ -28804,7 +28879,7 @@
      "service:identity"
     ],
     "summary": "The caller's own bound devices (or every official's with `scope: \"authority\"`) and the rebinds waiting.",
-    "description": "the caller's bound devices (a name and a key id: no biometric data) and the rebinds waiting; `scope=authority` reads every official's for a manager\n\nContract: The caller's own bound devices (or every official's with `scope: \"authority\"`) and the rebinds waiting.\n\nWho: a signed-in official; `scope=authority` needs `can.reviewVisits`. Levels: B.",
+    "description": "the caller's bound devices (a name and a key id: no biometric data) and the rebinds waiting; `scope=authority` reads, for a manager, the devices of the officials whose reach meets theirs (an official outside it is not listed)\n\nContract: The caller's own bound devices (or every official's with `scope: \"authority\"`) and the rebinds waiting.\n\nWho: a signed-in official; `scope=authority` needs `can.reviewVisits`. Levels: B.",
     "parameters": [
      {
       "name": "scope",
@@ -29202,7 +29277,7 @@
      "service:identity"
     ],
     "summary": "A manager approves or declines a rebind.",
-    "description": "a manager approves (the old key stops working) or declines (it works as before); never one's own request (`same_approver`). Audited (`rebind_decided`)\n\nContract: A manager approves or declines a rebind. Needs `can.reviewVisits`; step-up `approval`.\n\nWho: `can.reviewVisits`. Levels: B.",
+    "description": "a manager approves (the old key stops working) or declines (it works as before); never one's own request (`same_approver`); a rebind of an official outside the manager's reach is `not_found`. Audited (`rebind_decided`)\n\nContract: A manager approves or declines a rebind. Needs `can.reviewVisits`; step-up `approval`.\n\nWho: `can.reviewVisits`. Levels: B.",
     "parameters": [
      {
       "name": "rebindId",
@@ -83211,6 +83286,14 @@
        },
        "secondPersonDueBy": {
         "type": "string"
+       },
+       "proposalId": {
+        "type": "string",
+        "description": "`place_proposal`: the proposal `decideVisitPlace` decides (the exception itself has no decision call)."
+       },
+       "reason": {
+        "type": "string",
+        "description": "`start_approval`: why the inspector asks, as they wrote it (10 to 500 characters, never a person)."
        }
       },
       "additionalProperties": false
@@ -83228,6 +83311,77 @@
      "counted",
      "canDecide"
     ],
+    "additionalProperties": false
+   },
+   "VisitExceptionCount": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/VisitExceptionKind"
+     },
+     "total": {
+      "type": "number"
+     },
+     "open": {
+      "type": "number",
+      "description": "Still waiting for the office."
+     }
+    },
+    "required": [
+     "kind",
+     "total",
+     "open"
+    ],
+    "additionalProperties": false
+   },
+   "VisitExceptionCounts": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     },
+     "total": {
+      "type": "number"
+     },
+     "open": {
+      "type": "number"
+     },
+     "byKind": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VisitExceptionCount"
+      },
+      "description": "Every kind, a kind with none included (zeros), in the order of `VISIT_EXCEPTION_KINDS`."
+     },
+     "offSiteStarts": {
+      "type": "number",
+      "description": "Start stamps off site, whether the lock was off (flagged) or a way through was used."
+     }
+    },
+    "required": [
+     "total",
+     "open",
+     "byKind",
+     "offSiteStarts"
+    ],
+    "additionalProperties": false,
+    "description": "What the reports say of the ways through the lock: every kind counted, and the starts that were not at the place."
+   },
+   "VisitExceptionCountsQuery": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "string",
+      "description": "A day (`YYYY-MM-DD`): exceptions from this day on."
+     },
+     "to": {
+      "type": "string",
+      "description": "A day: exceptions up to and including this day."
+     }
+    },
     "additionalProperties": false
    },
    "VisitExceptionDecision": {

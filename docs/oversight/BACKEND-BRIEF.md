@@ -18,7 +18,7 @@ When the real API exists, **only the adapter is swapped** (`VITE_OVERSIGHT_DATA=
 `VITE_OVERSIGHT_DATA_<DOMAIN>`): no screen, hook or contract type changes. The backend's job is therefore to answer the
 contract exactly. The proof is the parity suite (section 5), run against `services/oversight`.
 
-The contract today: **353 calls in 27 domains, 186 of them writes** (294 and 146 before the inspection spine's 59 calls, `docs/specs/oversight-api.md` section 12) (`OVERSIGHT_ROUTES`; the contents table in spec
+The contract today: **354 calls in 27 domains, 186 of them writes** (294 and 146 before the inspection spine's 59 calls, `docs/specs/oversight-api.md` section 12) (`OVERSIGHT_ROUTES`; the contents table in spec
 section "Contents" is generated). By owner of the route (`RouteSpec.service`): 307 are Oversight's own
 (`services/oversight`), 44 are identity's (the authority principal, members, invitations, single sign-on, sessions,
 passkeys, step-up, the sign-in conversation, presence challenges and bound devices) and 2 are tenancy's (`getSignInContext`, `saveSignInPolicy`). 15 calls are
@@ -111,7 +111,7 @@ are **not** in it.
 | Asset | Where | Use |
 | --- | --- | --- |
 | The contract | `packages/academorix/oversight-api/src/contracts/*` (`OversightApi`) | request and response types; `Count`, `Rate`, `BandedCount`, `Page<T>` |
-| The route table | `src/http/routes.ts` (`OVERSIGHT_ROUTES`, 353 `RouteSpec`s) | verb, path, where each field travels, level, who, step-up, idempotent, `success`, `async`, `governed`, `service`, `providerSide`. The source of truth (ADR 0062) |
+| The route table | `src/http/routes.ts` (`OVERSIGHT_ROUTES`, 354 `RouteSpec`s) | verb, path, where each field travels, level, who, step-up, idempotent, `success`, `async`, `governed`, `service`, `providerSide`. The source of truth (ADR 0062) |
 | Generated OpenAPI 3.1 | `docs/specs/oversight-api.openapi.json` | review artefact; `x-oversight` carries level, who, step-up, idempotent, async, governed |
 | Generated JSON Schemas | `src/http/schemas.generated.json` | one schema per input and output |
 | Generated spec tables | `docs/specs/oversight-api.md` section 4 (between the `gen:routes` markers) and the contents table | `pnpm --filter @academorix/oversight-api gen:spec`; `gen:spec:check` and `contract.spec-drift.test.ts` fail on drift |

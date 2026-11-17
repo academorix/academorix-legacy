@@ -6209,6 +6209,20 @@
     "$ref": "#/$defs/Page_VisitException"
    }
   },
+  "getVisitExceptionCounts": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "from": false,
+    "to": false
+   },
+   "input": {
+    "$ref": "#/$defs/VisitExceptionCountsQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitExceptionCounts"
+   }
+  },
   "decideVisitException": {
    "deprecated": false,
    "inputOptional": false,
@@ -57859,6 +57873,14 @@
       },
       "secondPersonDueBy": {
        "type": "string"
+      },
+      "proposalId": {
+       "type": "string",
+       "description": "`place_proposal`: the proposal `decideVisitPlace` decides (the exception itself has no decision call)."
+      },
+      "reason": {
+       "type": "string",
+       "description": "`start_approval`: why the inspector asks, as they wrote it (10 to 500 characters, never a person)."
       }
      },
      "additionalProperties": false
@@ -57876,6 +57898,77 @@
     "counted",
     "canDecide"
    ],
+   "additionalProperties": false
+  },
+  "VisitExceptionCount": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "$ref": "#/$defs/VisitExceptionKind"
+    },
+    "total": {
+     "type": "number"
+    },
+    "open": {
+     "type": "number",
+     "description": "Still waiting for the office."
+    }
+   },
+   "required": [
+    "kind",
+    "total",
+    "open"
+   ],
+   "additionalProperties": false
+  },
+  "VisitExceptionCounts": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    },
+    "total": {
+     "type": "number"
+    },
+    "open": {
+     "type": "number"
+    },
+    "byKind": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/VisitExceptionCount"
+     },
+     "description": "Every kind, a kind with none included (zeros), in the order of `VISIT_EXCEPTION_KINDS`."
+    },
+    "offSiteStarts": {
+     "type": "number",
+     "description": "Start stamps off site, whether the lock was off (flagged) or a way through was used."
+    }
+   },
+   "required": [
+    "total",
+    "open",
+    "byKind",
+    "offSiteStarts"
+   ],
+   "additionalProperties": false,
+   "description": "What the reports say of the ways through the lock: every kind counted, and the starts that were not at the place."
+  },
+  "VisitExceptionCountsQuery": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string",
+     "description": "A day (`YYYY-MM-DD`): exceptions from this day on."
+    },
+    "to": {
+     "type": "string",
+     "description": "A day: exceptions up to and including this day."
+    }
+   },
    "additionalProperties": false
   },
   "VisitExceptionDecision": {

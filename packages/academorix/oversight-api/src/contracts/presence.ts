@@ -280,8 +280,51 @@ export interface VisitException {
     attempts?: number;
     measureEndsAt?: IsoDateTime;
     secondPersonDueBy?: IsoDateTime;
+    /** `place_proposal`: the proposal `decideVisitPlace` decides (the exception itself has no decision call). */
+    proposalId?: string;
+    /** `start_approval`: why the inspector asks, as they wrote it (10 to 500 characters, never a person). */
+    reason?: string;
   };
 }
+
+export interface VisitExceptionCountsQuery {
+  /** A day (`YYYY-MM-DD`): exceptions from this day on. */
+  from?: IsoDate;
+  /** A day: exceptions up to and including this day. */
+  to?: IsoDate;
+}
+
+export interface VisitExceptionCount {
+  kind: VisitExceptionKind;
+  total: number;
+  /** Still waiting for the office. */
+  open: number;
+}
+
+/** What the reports say of the ways through the lock: every kind counted, and the starts that were not at the place. */
+export interface VisitExceptionCounts {
+  from?: IsoDate;
+  to?: IsoDate;
+  total: number;
+  open: number;
+  /** Every kind, a kind with none included (zeros), in the order of `VISIT_EXCEPTION_KINDS`. */
+  byKind: readonly VisitExceptionCount[];
+  /** Start stamps off site, whether the lock was off (flagged) or a way through was used. */
+  offSiteStarts: number;
+}
+
+/** The kinds of exception, in the order the reports and the inbox list them. */
+export const VISIT_EXCEPTION_KINDS = [
+  "place_proposal",
+  "attempted_visit",
+  "appears_permanently_closed",
+  "entry_refused",
+  "start_approval",
+  "cannot_make",
+  "conflict",
+  "help_requested",
+  "incident_measure",
+] as const satisfies readonly VisitExceptionKind[];
 
 export interface ListVisitExceptionsQuery extends PageQuery {
   kind?: VisitExceptionKind;
@@ -521,6 +564,12 @@ export interface PresenceApi {
   reportVisitException(input: ReportVisitExceptionInput): Promise<VisitException>;
   /** Exceptions and decisions waiting for the office. Needs `can.reviewVisits`. */
   listVisitExceptions(query?: ListVisitExceptionsQuery): Promise<Page<VisitException>>;
+  /**
+   * The exceptions counted by kind (and the starts off site) over a period and the caller's reach, for the reports
+   * and the inbox's kinds. Needs `can.reviewVisits` or the `reports` section. `invalid_argument` for a day that
+   * is not one or a period that ends before it starts.
+   */
+  getVisitExceptionCounts(query?: VisitExceptionCountsQuery): Promise<VisitExceptionCounts>;
   /**
    * Decides an exception: a closure needs `can.decideClosures`, an immediate measure a second person
    * (`same_approver` for the one who started it). `invalid_argument` with reason `wrong_kind` for a place

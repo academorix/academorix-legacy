@@ -258,6 +258,16 @@ export interface VisitRules extends Revisioned {
   canEdit: boolean;
 }
 
+/** What each number of `VisitRules` may be (the server refuses a number outside it with `invalid_argument` at the field). */
+export const VISIT_RULES_LIMITS = {
+  placeMarginMeters: { min: 20, max: 1000 },
+  attemptsBeforeNotice: { min: 1, max: 10 },
+  reviewSamplePct: { min: 0, max: 100 },
+  mysteryRevealDays: { min: 1, max: 90 },
+  maxVisitsPerInspectorInARow: { min: 1, max: 10 },
+  reportDays: { min: 1, max: 60 },
+} as const;
+
 export interface SaveVisitRulesInput extends Idempotent, Revisioned {
   presenceLock?: VisitRules["presenceLock"];
   placeMarginMeters?: number;

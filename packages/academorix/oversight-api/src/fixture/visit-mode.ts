@@ -19,6 +19,7 @@ import type {
   VisitTime,
   VisitTimeline,
 } from "../contracts/visit-mode";
+import { VISIT_RULES_LIMITS } from "../contracts/visit-mode";
 import {
   analyseEvents,
   inRandomSample,
@@ -548,28 +549,19 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
             invalid("presenceLock", "Choose on or off.");
           next.presenceLock = input.presenceLock;
         }
-        if (input.placeMarginMeters !== undefined)
-          next.placeMarginMeters = int(input.placeMarginMeters, "placeMarginMeters", 20, 1000);
-        if (input.attemptsBeforeNotice !== undefined)
-          next.attemptsBeforeNotice = int(
-            input.attemptsBeforeNotice,
-            "attemptsBeforeNotice",
-            1,
-            10,
-          );
-        if (input.reviewSamplePct !== undefined)
-          next.reviewSamplePct = int(input.reviewSamplePct, "reviewSamplePct", 0, 100);
-        if (input.mysteryRevealDays !== undefined)
-          next.mysteryRevealDays = int(input.mysteryRevealDays, "mysteryRevealDays", 1, 90);
-        if (input.maxVisitsPerInspectorInARow !== undefined)
-          next.maxVisitsPerInspectorInARow = int(
-            input.maxVisitsPerInspectorInARow,
-            "maxVisitsPerInspectorInARow",
-            1,
-            10,
-          );
-        if (input.reportDays !== undefined)
-          next.reportDays = int(input.reportDays, "reportDays", 1, 60);
+        for (const field of [
+          "placeMarginMeters",
+          "attemptsBeforeNotice",
+          "reviewSamplePct",
+          "mysteryRevealDays",
+          "maxVisitsPerInspectorInARow",
+          "reportDays",
+        ] as const) {
+          const value = input[field];
+          if (value === undefined) continue;
+          const { min, max } = VISIT_RULES_LIMITS[field];
+          next[field] = int(value, field, min, max);
+        }
         const changed = Object.keys(next).some(
           (k) =>
             (next as Record<string, unknown>)[k] !==

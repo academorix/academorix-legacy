@@ -287,6 +287,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   recordAttemptedVisit: "inspections",
   reportVisitException: "inspections",
   listVisitExceptions: "inspections",
+  getVisitExceptionCounts: "inspections",
   decideVisitException: "inspections",
   cannotMakeVisit: "inspections",
   declareConflict: "inspections",

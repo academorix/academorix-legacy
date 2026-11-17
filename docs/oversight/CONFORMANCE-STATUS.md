@@ -49,7 +49,7 @@ MISSING 23, N-A 32. What is left is listed at the end of this file.
 
 | Item | Was | Now | Evidence |
 | --- | --- | --- | --- |
-| 1, 2, 4, 5, 6, 7, 7a, 7c, 8, 9, 10, 12 | OK | OK | contract-first discipline kept; 353 calls |
+| 1, 2, 4, 5, 6, 7, 7a, 7c, 8, 9, 10, 12 | OK | OK | contract-first discipline kept; 354 calls |
 | 3 privacy is the server's, one pure module | DEVIATION-ACCIDENTAL | OK | `@academorix/oversight-api/privacy` (suppression, reach, person-in-text, export guard `assertExportable`) and `/approvals` exported and tested; the fixture imports them |
 | 3a sports | (new) | OK | see R2 |
 | 4 `dataRegion` | DEVIATION-ACCIDENTAL | OK | `dataRegion: { key: DataRegionId; label }` from the domain registry; both sample authorities in `uae` |

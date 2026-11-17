@@ -17,8 +17,10 @@ import type {
   StampResult,
   StartApproval,
   VisitException,
+  VisitExceptionCounts,
   VisitRescheduled,
 } from "../contracts/presence";
+import { VISIT_EXCEPTION_KINDS } from "../contracts/presence";
 import {
   contentHashOf,
   demoAssertionOf,
@@ -32,6 +34,7 @@ import {
 import { INSPECTION_ASSUMPTIONS } from "../contracts/visit-kinds";
 import { ApiError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
+import { officialInReach } from "./presence-reach";
 import { LOCAL_TODAY, type AcademyKey, type OfficialKey } from "./base";
 import { claimFile, officialUploader } from "./files";
 import { inspectionRow } from "./inspections";
@@ -42,6 +45,7 @@ import type { Caller, FixtureRuntime } from "./runtime";
 import {
   auditVisit,
   invalid,
+  isDate,
   myVisit,
   nextId,
   nowIso,
@@ -155,7 +159,9 @@ export function presenceFixture(rt: FixtureRuntime): PresenceApi {
       summary: { key: e.kind },
       counted: true,
       canDecide: Boolean(decidable),
-      ...(e.detail ? { detail: e.detail } : {}),
+      ...(e.detail || e.proposalId
+        ? { detail: { ...e.detail, ...(e.proposalId ? { proposalId: e.proposalId } : {}) } }
+        : {}),
     };
   };
   const addException = (
@@ -575,6 +581,56 @@ export function presenceFixture(rt: FixtureRuntime): PresenceApi {
         };
       }),
 
+    getVisitExceptionCounts: (query = {}) =>
+      rt.read("getVisitExceptionCounts", (): VisitExceptionCounts => {
+        const caller = rt.caller();
+        if (!caller.official.can.reviewVisits && !caller.official.can.sections.includes("reports"))
+          throw new ApiError("permission_denied", "Your role cannot read these counts.");
+        for (const field of ["from", "to"] as const) {
+          const value = query[field];
+          if (value !== undefined && !isDate(value))
+            invalid(field, "A day as YYYY-MM-DD is expected.");
+        }
+        if (query.from !== undefined && query.to !== undefined && query.to < query.from)
+          invalid("to", "The period cannot end before it starts.");
+        const within = (at: string) =>
+          (query.from === undefined || at.slice(0, 10) >= query.from) &&
+          (query.to === undefined || at.slice(0, 10) <= query.to);
+        const reachable = (inspectionId: string) => {
+          try {
+            visitInReach(rt, caller, inspectionId);
+            return true;
+          } catch {
+            return false;
+          }
+        };
+        const rows = rt.state.spine.exceptions.filter(
+          (e) => within(e.at) && reachable(e.inspectionId),
+        );
+        const byKind = VISIT_EXCEPTION_KINDS.map((kind) => {
+          const mine = rows.filter((e) => e.kind === kind);
+          return { kind, total: mine.length, open: mine.filter((e) => e.state === "open").length };
+        });
+        const offSiteStarts = Object.entries(rt.state.spine.visits).reduce(
+          (n, [id, v]) =>
+            n +
+            (reachable(id)
+              ? v.stamps.filter(
+                  (s) => s.kind === "start" && s.place === "off_site" && within(s.serverReceivedAt),
+                ).length
+              : 0),
+          0,
+        );
+        return {
+          ...(query.from !== undefined ? { from: query.from } : {}),
+          ...(query.to !== undefined ? { to: query.to } : {}),
+          total: rows.length,
+          open: rows.filter((e) => e.state === "open").length,
+          byKind,
+          offSiteStarts,
+        };
+      }),
+
     decideVisitException: (input) =>
       rt.write("decideVisitException", input.idempotencyKey, (): VisitException => {
         const caller = reviewer(rt);
@@ -689,7 +745,12 @@ export function presenceFixture(rt: FixtureRuntime): PresenceApi {
           )
         )
           throw precondition("already_asked", "A start is already waiting for approval.");
-        return exceptionView(caller, addException(visit, caller, "start_approval"));
+        return exceptionView(
+          caller,
+          addException(visit, caller, "start_approval", {
+            detail: { reason: reasonOf(input.reason, "reason", true) },
+          }),
+        );
       }),
 
     approveVisitStart: (input) =>
@@ -774,7 +835,11 @@ export function presenceFixture(rt: FixtureRuntime): PresenceApi {
             "permission_denied",
             "Your role cannot read every official's devices.",
           );
-        const mine = (key: OfficialKey) => all || key === caller.official.key;
+        // The authority's view is the view of the officials the caller's reach meets, never every official's.
+        const mine = (key: OfficialKey) =>
+          all
+            ? officialInReach(caller.official, caller.world.official(key))
+            : key === caller.official.key;
         return {
           devices: rt.state.spine.devices
             .filter((d) => mine(d.official))
@@ -879,7 +944,9 @@ export function presenceFixture(rt: FixtureRuntime): PresenceApi {
       rt.write("approveRebind", input.idempotencyKey, (): RebindRequest => {
         const caller = reviewer(rt);
         const r = rt.state.spine.rebinds.find((x) => x.id === input.rebindId);
-        if (!r) throw new ApiError("not_found", "Not found.");
+        // A rebind of an official the caller's reach does not meet is not found, as one that does not exist.
+        if (!r || !officialInReach(caller.official, caller.world.official(r.official)))
+          throw new ApiError("not_found", "Not found.");
         if (r.state !== "waiting")
           throw precondition("already_decided", "That was already decided.");
         if (r.official === caller.official.key)

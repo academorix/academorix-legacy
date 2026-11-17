@@ -519,7 +519,18 @@ export function directoryFixture(rt: FixtureRuntime): DirectoryApi {
             details.push({ field: "saml.entityId", message: "The provider's entity id." });
           if (!httpsUrl(input.saml?.signInUrl))
             details.push({ field: "saml.signInUrl", message: "An https address." });
-          const cert = certificateOf(input.saml?.certificate, details);
+          // Left out, the saved certificate stays (the sample's own counts as saved).
+          const before = effectiveDirectory(rt, world);
+          const keep =
+            input.saml?.certificate === undefined && before.saml
+              ? {
+                  fingerprint:
+                    before.saved?.saml?.fingerprint ??
+                    CERTIFICATE.ending.replace(/:/g, "").toLowerCase(),
+                  validTo: before.saml.validTo,
+                }
+              : null;
+          const cert = keep ?? certificateOf(input.saml?.certificate, details);
           if (entityId && cert && httpsUrl(input.saml?.signInUrl))
             saml = {
               entityId,

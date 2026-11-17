@@ -17,4 +17,7 @@ export const useCustomConnections = (enabled = true, waiting = false) =>
   });
 export const useAddConnection = () => useOversightWrite("addConnection", ["settings", "audit"]);
 /** Checks an added connection now; it is `testing` until the server's clock brings the result. */
+/** Asks the other system to renew an expired connection; it is `asked` again until it answers. */
+export const useReconnectConnection = () =>
+  useOversightWrite("reconnectConnection", ["settings", "audit"]);
 export const useTestConnection = () => useOversightWrite("testConnection", ["settings", "audit"]);

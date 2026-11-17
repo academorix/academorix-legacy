@@ -122,6 +122,7 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   not_confirmable: ["failed_precondition"],
   not_connected: ["failed_precondition"],
   not_directory: ["invalid_argument"],
+  not_expired: ["failed_precondition"],
   not_failed: ["failed_precondition"],
   not_in_progress: ["failed_precondition"],
   not_late: ["failed_precondition"],

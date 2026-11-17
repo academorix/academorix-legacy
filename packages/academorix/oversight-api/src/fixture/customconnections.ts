@@ -199,5 +199,30 @@ export function customConnectionsFixture(rt: FixtureRuntime): CustomConnectionsA
         });
         return view(rt, caller, stored);
       }),
+
+    reconnectConnection: ({ id, idempotencyKey }) =>
+      rt.write("reconnectConnection", idempotencyKey, () => {
+        const caller = reader();
+        const stored = adminOf(rt).customConnections.find((c) => c.id === id);
+        if (!stored) throw new ApiError("not_found", "Not found.");
+        const sim = simOf(rt, stored);
+        const now = rt.now();
+        if (stateOf(sim, now) !== "expired")
+          throw refused("Only an expired connection is renewed.", "not_expired");
+        // Renewing asks again: the other system answers on its clock and the agreement is new.
+        sim.state = "asked";
+        sim.askedAt = now;
+        sim.answerAt = now + ANSWER_MS;
+        sim.willAnswer = "connected";
+        sim.testStartedAt = null;
+        sim.testedAt = null;
+        sim.expiresAt = null;
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "settings",
+          what: { key: "reconnected_connection", params: { name: stored.name } },
+          academy: "all",
+        });
+        return view(rt, caller, stored);
+      }),
   };
 }

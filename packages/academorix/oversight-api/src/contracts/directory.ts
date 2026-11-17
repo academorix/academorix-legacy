@@ -98,8 +98,12 @@ export interface DirectoryConnection {
 export interface SaveDirectoryConnectionInput extends Idempotent, Revisioned {
   protocol: DirectoryProtocol;
   label: string;
-  /** For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public certificate (PEM). */
-  saml?: { entityId: string; signInUrl: string; certificate: string };
+  /**
+   * For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public
+   * certificate (PEM text, read from a chosen file on the device and never uploaded as a file). `certificate`
+   * may be left out to keep the saved one (like `oidc.clientSecret`); the first save of a SAML connection needs one.
+   */
+  saml?: { entityId: string; signInUrl: string; certificate?: string };
   /** For `oidc`, and only then. `clientSecret` is kept server side and never read back; it may be left out to keep the saved one. */
   oidc?: { issuer: string; clientId: string; clientSecret?: string };
   attributeMap: DirectoryAttributeMap;
@@ -196,7 +200,7 @@ export interface DirectoryApi {
   /**
    * Saves the connection and answers it (identity: `PUT /authority/sso`). `invalid_argument` with
    * fields `label`, `saml.entityId`, `saml.signInUrl`, `saml.certificate` (a public certificate: a private
-   * key is refused), `oidc.issuer`, `oidc.clientId`, `oidc.clientSecret` (required the first time),
+   * key is refused; required when no certificate is saved), `oidc.issuer`, `oidc.clientId`, `oidc.clientSecret` (required the first time),
    * `attributeMap` (a field missing, or an attribute that carries a national identity number, a phone
    * number or a photo), `groupToRole` (an unknown role, office, area or sport; too many); `aborted` with
    * reason `stale_revision`. Audited. Asks for a step-up (`security_setting`).

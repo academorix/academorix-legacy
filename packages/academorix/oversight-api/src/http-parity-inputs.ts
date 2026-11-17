@@ -979,6 +979,18 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       return { id: added.id, idempotencyKey: key };
     },
   },
+  reconnectConnection: {
+    input: async (w, key) => {
+      const added = await w.api.addConnection({
+        name: "Expired lifeguard registry",
+        purpose: "Checks that a lifeguard certificate is in date",
+        mode: "check",
+        idempotencyKey: `${key}-add`,
+      });
+      w.clock.now += 10 * 60_000;
+      return { id: added.id, idempotencyKey: key };
+    },
+  },
   getConnection: { input: () => ({ id: "con_fines" }) },
   retryConnection: { input: (_w, key) => ({ id: "con_coach_register", idempotencyKey: key }) },
   askToConnect: { input: (_w, key) => ({ id: "con_background_checks", idempotencyKey: key }) },

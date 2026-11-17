@@ -257,7 +257,7 @@
      "service:identity"
     ],
     "summary": "The authority's security log (identity: `GET /authority/security-events`), newest first, for its administrators: ids, actions and words o...",
-    "description": "the authority's security log, newest first: sign-ins and their refusals, single sign-on changes and tests, SCIM, passkeys, sessions ended, step-ups, policy and member changes. Ids, actions and words only (an actor is an id and a role word; `counts` are numbers); never an address, a name or a value. `permission_denied` for anyone but an administrator\n\nContract: The authority's security log (identity: `GET /authority/security-events`), newest first, for its administrators: ids, actions and words only. `permission_denied` for anyone else.\n\nWho: an administrator of the authority. Levels: B.",
+    "description": "the authority's security log, newest first: sign-ins and their refusals, single sign-on changes and tests, SCIM, passkeys, sessions ended, step-ups, policy and member changes. Ids, actions and words only (an actor is an id and a role word; `counts` are numbers; `device` is the device label of a session's own events); never an address, a name or a value. Paged by cursor (`limit`, `cursor`; `total`, `nextCursor` absent on the last page). `permission_denied` for anyone but an administrator\n\nContract: The authority's security log (identity: `GET /authority/security-events`), newest first, for its administrators: ids, actions and words only. `permission_denied` for anyone else. Paged by cursor (`limit` 1 to 100, default 50); `total` is every event the log holds for the caller. A server that does not page answers one page: `total` is its length and there is no `nextCursor`. `invalid_argument` (field `cursor`) for a cursor the server did not make.\n\nWho: an administrator of the authority. Levels: B.",
     "parameters": [
      {
       "name": "limit",
@@ -269,6 +269,15 @@
        "maximum": 100,
        "default": 25,
        "description": "Rows per page (1 to 100)."
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "description": "Opaque: send back exactly the `nextCursor` of the last page; never build one."
       }
      },
      {
@@ -284,19 +293,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object",
-         "properties": {
-          "items": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/SecurityEvent"
-           }
-          }
-         },
-         "required": [
-          "items"
-         ],
-         "additionalProperties": false
+         "$ref": "#/components/schemas/Page_SecurityEvent"
         }
        }
       }
@@ -329,7 +326,8 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
-     "service": "identity"
+     "service": "identity",
+     "paginated": true
     }
    }
   },
@@ -14364,7 +14362,7 @@
      "evidence"
     ],
     "summary": "Opens the document through a signed link and records the opening.",
-    "description": "a signed link (`expiresAt`, `lastsSeconds`, `download: false`) and the opening's id; the opening is written to both logs. `failed_precondition` `document_removed` when there is no file or it was returned unread\n\nContract: Opens the document through a signed link and records the opening.\n\nWho: `can.reviewEvidence`, item in reach. Levels: B.",
+    "description": "the opening (`expiresAt`, `lastsSeconds`, `download: false`, its id) and `fileId`, the stored file behind it: the app asks `createDownload` for the signed link (5 minutes, never cached, opened in a new tab); the opening is written to both logs. `failed_precondition` `document_removed` when there is no file or it was returned unread\n\nContract: Opens the document through a signed link and records the opening.\n\nWho: `can.reviewEvidence`, item in reach. Levels: B.",
     "parameters": [
      {
       "name": "itemId",
@@ -16979,7 +16977,7 @@
      "service:identity"
     ],
     "summary": "Saves the connection and answers it (identity: `PUT /authority/sso`).",
-    "description": "`protocol`, `label`, `saml` (`entityId`, `signInUrl`, `certificate`: a public PEM, a private key is refused) or `oidc` (`issuer`, `clientId`, `clientSecret`: write-only, never read back), `attributeMap` (`email`, `name`, `groups`: never an identity number, phone or photo), `jit`, `groupToRole` (`group`, `role`, `reach`: a role and a reach, never administration). `aborted` `stale_revision`. Audited (`saved_directory_connection`). Asks for a step-up\n\nContract: Saves the connection and answers it (identity: `PUT /authority/sso`). `invalid_argument` with fields `label`, `saml.entityId`, `saml.signInUrl`, `saml.certificate` (a public certificate: a private key is refused), `oidc.issuer`, `oidc.clientId`, `oidc.clientSecret` (required the first time), `attributeMap` (a field missing, or an attribute that carries a national identity number, a phone number or a photo), `groupToRole` (an unknown role, office, area or sport; too many); `aborted` with reason `stale_revision`. Audited. Asks for a step-up (`security_setting`).\n\nWho: `can.manageSettings`. Levels: B.",
+    "description": "`protocol`, `label`, `saml` (`entityId`, `signInUrl`, `certificate`: a public PEM, a private key is refused) or `oidc` (`issuer`, `clientId`, `clientSecret`: write-only, never read back), `attributeMap` (`email`, `name`, `groups`: never an identity number, phone or photo), `jit`, `groupToRole` (`group`, `role`, `reach`: a role and a reach, never administration). `aborted` `stale_revision`. Audited (`saved_directory_connection`). Asks for a step-up\n\nContract: Saves the connection and answers it (identity: `PUT /authority/sso`). `invalid_argument` with fields `label`, `saml.entityId`, `saml.signInUrl`, `saml.certificate` (a public certificate: a private key is refused; required when no certificate is saved), `oidc.issuer`, `oidc.clientId`, `oidc.clientSecret` (required the first time), `attributeMap` (a field missing, or an attribute that carries a national identity number, a phone number or a photo), `groupToRole` (an unknown role, office, area or sport; too many); `aborted` with reason `stale_revision`. Audited. Asks for a step-up (`security_setting`).\n\nWho: `can.manageSettings`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -17025,8 +17023,7 @@
           },
           "required": [
            "entityId",
-           "signInUrl",
-           "certificate"
+           "signInUrl"
           ],
           "additionalProperties": false
          },
@@ -18142,6 +18139,90 @@
     ],
     "summary": "Checks the connection now: it is `testing` until the server's clock says the result is in, then `connected`, `failing` or `expired`.",
     "description": "checks an added connection now: `testing`, then its result by the server's clock (section 10.4). `failed_precondition` `not_answered`, `already_testing`, `not_connected`. Audited (`tested_connection`)\n\nContract: Checks the connection now: it is `testing` until the server's clock says the result is in, then `connected`, `failing` or `expired`. Needs `can.manageSettings`. `not_found` for an id that is not an added connection; `failed_precondition`: `not_answered` (still `asked`), `already_testing`, `not_connected`. A line of the audit log.\n\nWho: `can.manageSettings`. Levels: B.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomConnection"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.manageSettings`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
+  "/oversight/settings/connections/added/{id}/reconnections": {
+   "post": {
+    "operationId": "reconnectConnection",
+    "tags": [
+     "settings"
+    ],
+    "summary": "Asks the other system to renew an `expired` connection: it is `asked` again until the other system answers (the server's clock), then `co...",
+    "description": "asks the other system to renew an `expired` connection: `asked` again until it answers by the server's clock (section 10.4). `failed_precondition` `not_expired` for any other state. Audited (`reconnected_connection`)\n\nContract: Asks the other system to renew an `expired` connection: it is `asked` again until the other system answers (the server's clock), then `connected`, `failing` or `expired`. Nothing is called until it answers. Needs `can.manageSettings`. `not_found` for an id that is not an added connection; `failed_precondition` with reason `not_expired` for a connection in any other state. A line of the audit log.\n\nWho: `can.manageSettings`. Levels: B.",
     "parameters": [
      {
       "name": "id",
@@ -21582,7 +21663,7 @@
      "academy_record"
     ],
     "summary": "Opens one document through a signed link that works for `linkSeconds`.",
-    "description": "a signed link that works for `linkSeconds` (300); the opening is kept in the academy's log and the authority's and shows in the Shared tab; writes an audit line. `failed_precondition` `not_sent` for a document the academy never sent\n\nContract: Opens one document through a signed link that works for `linkSeconds`. The opening is kept in the academy's log and the authority's. `failed_precondition` `not_sent` for a document the academy never sent.\n\nWho: `academies` section. Levels: B.",
+    "description": "the opening (`lastsSeconds` 300) with `fileId`, the stored file behind it, for `createDownload` to sign a link for the opener; the opening is kept in the academy's log and the authority's and shows in the Shared tab; writes an audit line. `failed_precondition` `not_sent` for a document the academy never sent\n\nContract: Opens one document through a signed link that works for `linkSeconds`. The opening is kept in the academy's log and the authority's. `failed_precondition` `not_sent` for a document the academy never sent.\n\nWho: `academies` section. Levels: B.",
     "parameters": [
      {
       "name": "academyId",
@@ -24767,7 +24848,7 @@
      "exports"
     ],
     "summary": "Starts an export.",
-    "description": "`surface` is one of `EXPORT_SURFACE_IDS` (`export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands`) or the id of a catalogue report. `format` is `csv`, `xlsx` or `pdf` among the ones the surface is made in (the surfaces: CSV and PDF; a report: its card's `formats`). `filters` keys are the surface's (`EXPORT_SURFACES[surface].filters`), `columns` are picked from its `columns` in the order given. Answers `ExportJob { exportId, surface, format, state, reason?, requestedAt, suppression, file?, expiresAt?, etag, retryAfterSeconds? }`. Idempotent per intent, written to the exports log and the audit log (`kind: export`, `exported_report`)\n\nContract: Starts an export. `invalid_argument` (fields `surface`, `format`, `columns`, `filters`, `language`; reasons `unknown_surface`, `unsupported_format`, `unknown_column`, `unknown_filter`); `permission_denied` without `can.exportReports`, or for another role's report; `not_found` for an academy of `filters.academyIds` outside reach; `resource_exhausted` (`too_many_exports`) past `MAX_OPEN_EXPORTS`. Replays on its key, writes the exports log line and the audit line.\n\nWho: a signed-in official: the surface's section (8.2). Levels: B, C.",
+    "description": "`surface` is one of `EXPORT_SURFACE_IDS` (`export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands`, `export_contract`) or the id of a catalogue report. `format` is `csv`, `xlsx` or `pdf` among the ones the surface is made in (the surfaces: CSV and PDF; a report: its card's `formats`). `filters` keys are the surface's (`EXPORT_SURFACES[surface].filters`), `columns` are picked from its `columns` in the order given. Answers `ExportJob { exportId, surface, format, state, reason?, requestedAt, suppression, file?, expiresAt?, etag, retryAfterSeconds? }`. Idempotent per intent, written to the exports log and the audit log (`kind: export`, `exported_report`). A `sensitive` surface (`export_safeguarding`, `export_roles`) answers 403 `permission_denied`, reason `reauth_required`, `details: [{ field: \"purpose\", message: \"export_sensitive\" }]` while the step-up is stale (the route's `stepUp` stays `null`: only these surfaces ask). `export_contract` is for whoever may read the plan, not only `can.exportReports`\n\nContract: Starts an export. `invalid_argument` (fields `surface`, `format`, `columns`, `filters`, `language`; reasons `unknown_surface`, `unsupported_format`, `unknown_column`, `unknown_filter`); `permission_denied` without `can.exportReports` (the contract summary's own surface is for whoever may read the plan), or for another role's report; `permission_denied` with reason `reauth_required` for a `sensitive` surface while the step-up is stale; `not_found` for an academy of `filters.academyIds` outside reach; `resource_exhausted` (`too_many_exports`) past `MAX_OPEN_EXPORTS`. Replays on its key, writes the exports log line and the audit line.\n\nWho: a signed-in official: the surface's section (8.2). Levels: B, C.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -43176,6 +43257,10 @@
      },
      "by": {
       "$ref": "#/components/schemas/OfficialRef"
+     },
+     "fileId": {
+      "type": "string",
+      "description": "The stored file behind the opening, readable by the opener only: `createDownload({ fileId })`\nanswers the signed link (5 minutes, a new one per press, never cached)."
      }
     },
     "required": [
@@ -43702,6 +43787,10 @@
        "sizeKb"
       ],
       "additionalProperties": false
+     },
+     "fileId": {
+      "type": "string",
+      "description": "The stored file behind the opening, for the opener only. The app asks `createDownload` for a\nsigned link with it (never cached, opened in a new tab, a new link per press) and shows\n`page` meanwhile. Absent when the server keeps no file for the item."
      },
      "page": {
       "type": "object",
@@ -52923,6 +53012,31 @@
     "additionalProperties": false,
     "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
    },
+   "Page_SecurityEvent": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SecurityEvent"
+      }
+     },
+     "nextCursor": {
+      "type": "string",
+      "description": "Opaque. Absent on the last page."
+     },
+     "total": {
+      "type": "number",
+      "description": "Rows matching the query across all pages."
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "additionalProperties": false,
+    "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
+   },
    "ParticipationFilters": {
     "type": "object",
     "properties": {
@@ -58328,6 +58442,22 @@
     "additionalProperties": false,
     "description": "An open finding the visit re-checks, with what the academy replied."
    },
+   "ReconnectConnectionInput": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
    "RecordAdult": {
     "type": "object",
     "properties": {
@@ -63732,11 +63862,10 @@
       },
       "required": [
        "entityId",
-       "signInUrl",
-       "certificate"
+       "signInUrl"
       ],
       "additionalProperties": false,
-      "description": "For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public certificate (PEM)."
+      "description": "For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public\ncertificate (PEM text, read from a chosen file on the device and never uploaded as a file). `certificate`\nmay be left out to keep the saved one (like `oidc.clientSecret`); the first save of a SAML connection needs one."
      },
      "oidc": {
       "type": "object",
@@ -65613,6 +65742,9 @@
        "type": "number"
       },
       "description": "Counts of what it did (`{ joiners: 1 }`), never a value."
+     },
+     "device": {
+      "$ref": "#/components/schemas/SessionDevice"
      }
     },
     "required": [

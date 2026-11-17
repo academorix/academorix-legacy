@@ -272,6 +272,53 @@ describe.each(AUTHORITIES)("the security log (%s)", (authorityId) => {
     expect((await apiFailure(() => t.api.listSecurityEvents())).code).toBe("permission_denied");
   });
 
+  it("pages by cursor: every event once, the total from the first page, a made-up cursor refused", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    await t.api.changeDirectoryDomain({
+      action: "add",
+      domain: "paged.example.org",
+      idempotencyKey: key(),
+    });
+    await t.api.setProvisioning({ enabled: false, idempotencyKey: key() });
+    await t.api.setProvisioning({ enabled: true, idempotencyKey: key() });
+    const whole = await t.api.listSecurityEvents({ limit: 100 });
+    expect(whole.total).toBe(whole.items.length);
+    expect(whole.total).toBeGreaterThanOrEqual(3);
+    expect(whole.nextCursor).toBeUndefined();
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const page = await t.api.listSecurityEvents({ limit: 2, ...(cursor ? { cursor } : {}) });
+      expect(page.total).toBe(whole.total);
+      expect(page.items.length).toBeLessThanOrEqual(2);
+      seen.push(...page.items.map((e) => e.id));
+      cursor = page.nextCursor;
+      pages++;
+    } while (cursor);
+    expect(seen).toEqual(whole.items.map((e) => e.id));
+    expect(pages).toBe(Math.ceil(whole.total / 2));
+    expect(
+      (await apiFailure(() => t.api.listSecurityEvents({ cursor: "not-a-cursor" }))).code,
+    ).toBe("invalid_argument");
+  });
+
+  it("labels the events a session makes with the device label, never an address", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const other = (await t.api.listMySessions()).find((s) => !s.current)!;
+    await t.api.revokeSession({ token: other.id, idempotencyKey: key() });
+    const { items } = await t.api.listSecurityEvents();
+    const own = items.find((e) => e.action === "session.revoked");
+    expect(own?.device).toMatchObject({ kind: expect.any(String), browser: expect.any(String) });
+    // A change of a setting has no device, and no event carries an address.
+    expect(items.filter((e) => e.action === "sso.domain.changed").every((e) => !e.device)).toBe(
+      true,
+    );
+    expect(JSON.stringify(items)).not.toMatch(/\d+\.\d+\.\d+\.\d+|@/);
+  });
+
   it("records every revoke and sign-out as session.revoked", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");

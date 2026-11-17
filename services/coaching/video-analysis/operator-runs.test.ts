@@ -56,7 +56,8 @@ beforeAll(async () => {
       stage: "frames",
       status: "failed",
       attempts: 1,
-      runner: "fake",
+      // A real runner that held the GPU for 120 seconds, then failed (the fake holds none).
+      runner: "batch",
       gpuSeconds: 120,
       credits: 0,
       errorCode: "runner_failed",
@@ -82,14 +83,18 @@ describe("the operator's video runs", () => {
     expect(r.month.budgetMicros).toBe(150_000_000);
     expect(r.month.perDay).toHaveLength(14);
     expect(r.month.spendMicros).toBeGreaterThanOrEqual(mine.estimatedCostMicros);
-    // The fake runner is never metered: no video used, none held, no credits.
+    // The fake run was never metered and the real one failed: no video used, none held, no credits.
     expect(mine).toMatchObject({ videosUsed: 0, videosHeld: 0, credits: 0 });
     expect(mine.gpuSeconds).toBeGreaterThanOrEqual(120);
     expect(r.failures.find((x) => x.errorCode === "runner_failed")!.count).toBeGreaterThanOrEqual(
       1,
     );
     const run = r.recent.find((x) => x.tenantId === w.tenantId && x.status === "failed")!;
-    expect(run).toMatchObject({ runner: "fake", errorCode: "runner_failed", gpuSeconds: 120 });
+    expect(run).toMatchObject({ runner: "batch", errorCode: "runner_failed", gpuSeconds: 120 });
+    expect(run.estimatedCostMicros).toBeGreaterThan(0);
+    // The fake runner's succeeded run holds no GPU: no cost.
+    const fakeRun = r.recent.find((x) => x.tenantId === w.tenantId && x.runner === "fake")!;
+    expect(fakeRun.estimatedCostMicros).toBe(0);
     // Newest first, capped.
     const times = r.recent.map((x) => x.createdAt);
     expect(times).toEqual(times.slice().sort((a, b) => b.localeCompare(a)));

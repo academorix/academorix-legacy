@@ -24602,5 +24602,7 @@
   "console.shell.moreSearch": "Поиск",
   "ops.code.invalid": "Этот код не подошёл. Проверьте его и попробуйте снова.",
   "ops.code.verifying": "Проверяем код.",
-  "ops.code.valid": "Код принят."
+  "ops.code.valid": "Код принят.",
+  "console.settingsBanner.play": "Воспроизвести ролик",
+  "console.settingsBanner.pause": "Приостановить ролик"
 }

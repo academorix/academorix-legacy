@@ -24602,5 +24602,7 @@
   "console.shell.moreSearch": "Search",
   "ops.code.invalid": "That code did not work. Check it and try again.",
   "ops.code.verifying": "Checking the code.",
-  "ops.code.valid": "Code accepted."
+  "ops.code.valid": "Code accepted.",
+  "console.settingsBanner.play": "Play the clip",
+  "console.settingsBanner.pause": "Pause the clip"
 }

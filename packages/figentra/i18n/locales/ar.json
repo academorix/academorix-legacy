@@ -24602,5 +24602,7 @@
   "console.shell.moreSearch": "بحث",
   "ops.code.invalid": "هذا الرمز غير صحيح. تحقق منه وأعد المحاولة.",
   "ops.code.verifying": "جارٍ التحقق من الرمز.",
-  "ops.code.valid": "تم قبول الرمز."
+  "ops.code.valid": "تم قبول الرمز.",
+  "console.settingsBanner.play": "تشغيل المقطع",
+  "console.settingsBanner.pause": "إيقاف المقطع مؤقتًا"
 }

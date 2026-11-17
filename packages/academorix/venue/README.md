@@ -24,7 +24,7 @@ scene from one set of data. Nobody models by hand; people are never drawn.
   the same scene, sizes per kind (padel 20 x 10 m, tennis lines 23.77 x 10.97 m, basketball 28 x 15 m, the pool
   25 m), levels, every space found by a ray from above, object counts per sample (snapshot), the campus under a
   second.
-- `pnpm --filter @academorix/venue pictures`: T3, the picture test. Six fixed views of each sample in Chromium
+- `pnpm --filter @academorix/venue pictures`: T3, the picture test. Six fixed views of each sample (plus "inside the pool" for the two with a pool) in Chromium
   (software WebGL), compared with `picture/approved/*.webp`; a side-by-side report in `picture/out/report.html`.
   Reporting mode by default; `--blocking` once the pictures are stable; `pictures:approve` after a person looked.
 

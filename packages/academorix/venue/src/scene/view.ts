@@ -20,7 +20,7 @@ import {
   type SpaceRecord,
   type VenueScene,
 } from "./build";
-import { fitDistance, SPACE_FILL } from "./camera";
+import { fitDistance, insidePose, SPACE_FILL } from "./camera";
 import { createLighting, type Place } from "./lighting";
 import { createMaterials } from "./materials";
 import { initialQuality, type Quality } from "./quality";
@@ -102,6 +102,8 @@ export interface VenueView {
   fitAll(): void;
   /** Look at the whole venue from a compass-free pose: azimuth from the plan's down side, polar from straight up. */
   setPose(azimuthDeg: number, polarDeg: number, target?: string | null): void;
+  /** Stand inside a space at eye height and look across it (G3, "inside the pool"); a no-op for an unknown space. */
+  setEye(spaceId: string, azimuthDeg: number, eyeHeight?: number): void;
   /** Frames rendered since the last model was set (pictures wait for a few). */
   framesSinceModel(): number;
   zoomBy(factor: number): void;
@@ -887,6 +889,16 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     setPose(az, polar, target = null) {
       const box = target ? spaceBox(target) : null;
       flyTo(poseFor(box ?? venueBox(), (az * Math.PI) / 180, (polar * Math.PI) / 180), 0);
+    },
+    setEye(id, az, eyeHeight = 1.7) {
+      const box = spaceBox(id);
+      if (!box) return;
+      const p = insidePose(
+        { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] },
+        az,
+        eyeHeight,
+      );
+      flyTo({ target: new THREE.Vector3(...p.target), pos: new THREE.Vector3(...p.pos) }, 0);
     },
     framesSinceModel: () => framesSinceModel,
     zoomBy(f) {

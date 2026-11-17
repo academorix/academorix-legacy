@@ -9,7 +9,7 @@ The shared logic without UI. Every app wrote small pieces of it for itself (the 
 | Entry                     | What it gives                                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `@academorix/logic`       | Everything in `./model`                                                                                        |
-| `@academorix/logic/model` | `statusTone(kind, value)`, `statusTones(kind)`, `toWebTone`, `fromWebTone`, `STATUS_TONE_DRIFT`, `initialsOf`, `humanId`, `capitalise`, `firstNameOnly` |
+| `@academorix/logic/model` | `statusTone(kind, value)`, `statusTones(kind)`, `toWebTone`, `fromWebTone`, `STATUS_TONE_DRIFT`, `initialsOf`, `humanId`, `capitalise`, `firstNameOnly`, `parseMinor`, `minorToInput`, `sumByCurrency`, `formatTotals`, `pad2`, `localIsoDate`, `todayIn`, `hhmmToMinutes`, `minutesToHhmm`, the domain's day maths re-exported (`daysBetween`, `addDays`, `localDateOf`, `utcToLocal` ...), `isEmail`, `isPhone`, `PHONE` |
 
 ## Status tones
 
@@ -28,6 +28,16 @@ holds one value for each; an app adopts those entries only after the Build Box d
 - `humanId("own_domain")` → "Own domain" (camelCase, `_`, `-` and `.` read as words; English only,
   always behind a catalog key).
 - `firstNameOnly` is the domain's own function, re-exported.
+
+## Amounts, days and patterns
+
+- `parseMinor("12.50", "AED")` → 1250: typed text to integer minor units, strings and integers only
+  (moved from the phone app, which had no test). A lone trailing comma group is a decimal mark:
+  `"1,250"` is 1.250, so AED refuses it and KWD reads 1250.
+- `sumByCurrency` never adds across currencies; `formatTotals` shows the sums through `formatMoney`.
+- `todayIn(zone)` is the academy's day. `toISOString().slice(0, 10)` is the UTC day and is yesterday
+  after 20:00 in the Gulf: use `todayIn`.
+- `isEmail`, `PHONE` and `isPhone` are the domain's athlete-draft patterns; an app declares none of its own.
 
 ## Adding to it
 

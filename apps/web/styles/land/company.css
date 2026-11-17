@@ -58,7 +58,8 @@
     text-transform: uppercase;
     letter-spacing: -0.005em;
   }
-  [lang="ar"] .co-hx-quote {
+  [lang="ar"] .co-hx-quote,
+  [lang="ar"] .ld-co-pull q {
     font-family: var(--font-arabic-display);
     font-style: normal;
     font-weight: 800;
@@ -256,13 +257,6 @@
     font: italic 900 var(--ld-h2-size) / 0.95 var(--font-display);
     text-transform: uppercase;
     quotes: none;
-  }
-  [lang="ar"] .ld-co-pull q {
-    font-family: var(--font-arabic-display);
-    font-style: normal;
-    font-weight: 800;
-    text-transform: none;
-    line-height: 1.3;
   }
   [lang="ru"] .ld-co-pull q {
     font-weight: 800;

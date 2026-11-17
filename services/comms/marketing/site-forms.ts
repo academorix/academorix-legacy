@@ -169,6 +169,18 @@ export function smsRuleFor(channel: string | null | undefined): RateLimitRule | 
   return channel === "sms" ? START_SMS_TENANT : null;
 }
 
+/**
+ * The channel a resend's new code goes out on: the one asked for when it differs from the
+ * request's current one (a switch), else the current one. The text cap is read for THIS channel
+ * before the code rotates (pure; exported for tests).
+ */
+export function resendChannel(
+  current: string | null | undefined,
+  wanted: string | null | undefined,
+): string | null {
+  return wanted && wanted !== current ? wanted : (current ?? null);
+}
+
 export const STEP_IP: RateLimitRule = { bucket: "site-form-step-ip", max: 60, windowMs: 600_000 };
 export const CONFIG_IP: RateLimitRule = {
   bucket: "site-form-config-ip",
@@ -1147,9 +1159,15 @@ export const resendSiteForm = api(
         if (switching) {
           if (!channels.includes(wanted) || !r.contact_masks[wanted])
             return { error: "invalid" as const, r, code: null };
-          r.channel = wanted;
         } else if (r.resend_at && new Date(r.resend_at) > now)
           return { error: "resend_wait" as const, r, code: null };
+        // A resend by text spends the same per-academy text allowance as a first send. It is
+        // counted BEFORE the code rotates: at the cap the visitor's current code stays alive
+        // (nothing rotated, nothing counted as a send) and the answer is rate_limited.
+        const smsRule = smsRuleFor(resendChannel(r.channel, wanted));
+        if (smsRule && !(await limit(smsRule, site.tenantId)))
+          return { error: "rate_limited" as const, r, code: null };
+        if (switching) r.channel = wanted;
         return { error: null, r, code: await newCode(em, k, r, now) };
       });
       if (res.error || !res.r)
@@ -1160,10 +1178,6 @@ export const resendSiteForm = api(
       if (!res.code) return step(null, { handle: req.handle, view: viewOf(res.r, channels, true) });
       const d = res.r.details!;
       const to = res.r.channel === "sms" ? d.phone : d.email;
-      // A resend by text spends the same per-academy text allowance as a first send.
-      const smsRule = smsRuleFor(res.r.channel);
-      if (smsRule && !(await limit(smsRule, site.tenantId)))
-        return step("rate_limited", { handle: req.handle, view: viewOf(res.r, channels) });
       if (!to || !(await sendCode(site, res.r, to, res.code)))
         return step("unavailable", { handle: req.handle, view: viewOf(res.r, channels) });
       return step(null, { handle: req.handle, view: viewOf(res.r, channels) });

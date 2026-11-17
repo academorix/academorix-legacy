@@ -115,6 +115,17 @@ export async function staffDeclared(tenantId: string): Promise<boolean> {
 }
 
 /**
+ * One read of the declaration for a batch of `coachesLive` calls (one public data request makes
+ * several, in parallel: trial coaches, team coaches, every coaches section). The read happens on
+ * the first ask, once, and every ask in the batch shares it. Scope it to ONE request: never keep it
+ * in a module variable (the gate must be read fresh by every request; nothing is cached across them).
+ */
+export function staffDeclaredOnce(tenantId: string): () => Promise<boolean> {
+  let read: Promise<boolean> | undefined;
+  return () => (read ??= staffDeclared(tenantId));
+}
+
+/**
  * Publish gate: a document with a visible Coaches section that lists staff goes live only after the
  * academy confirmed the declaration. Refuses with `marketing_staff_declaration_required`, the
  * message naming the section (`pages[i].sections[j]: ...`) so the console can open it.
@@ -165,12 +176,16 @@ async function approvedPhotos(tenantId: string, refs: readonly string[]): Promis
  * The live items of a `coaches` section: only the chosen refs, only coaches who said yes, in the
  * academy's order. `salt` is the published version's data salt (site-v2.ts `publicKey`), so a
  * coach's key matches every other live key of the site; without it the key is derived from the
- * tenant (still never the staff id).
+ * tenant (still never the staff id). The staff declaration is a server-side gate read through
+ * `declared` (RLS, the tenant's own row): one read per request when the caller passes the same
+ * `staffDeclaredOnce(tenantId)` to every call of its batch.
  */
 export async function coachesLive(
   tenantId: string,
   refs: readonly CoachChoice[],
   salt?: string,
+  /** The batch's shared declaration read (`staffDeclaredOnce`); alone, the call reads it itself. */
+  declared: () => Promise<boolean> = () => staffDeclared(tenantId),
 ): Promise<CoachLiveItem[]> {
   const seen = new Set<string>();
   const chosen = refs
@@ -178,7 +193,7 @@ export async function coachesLive(
     .slice(0, MAX_COACHES);
   if (!chosen.length) return [];
   // No confirmation that only adult staff appear: nobody appears, however the coach answered.
-  if (!(await staffDeclared(tenantId))) return [];
+  if (!(await declared())) return [];
   const { staff } = await tenancy.siteStaff({ tenantId, refs: chosen.map((c) => c.ref) });
   const facts = new Map(staff.map((s) => [s.ref, s]));
   const photos = await approvedPhotos(

@@ -22,6 +22,12 @@ import { tid } from "./tenant-sql";
  * adult staff (18 or over) may appear on a public page, and the person in charge confirms it
  * before the section can show anyone. The tick was a screen gate only; this records it.
  *
+ * It is an academy-level SELF-DECLARATION, not an age check: no staff date of birth is held in this
+ * service (or checked against it), the confirmation says "the academy declares that only adult
+ * staff appear", the row is never removed once made (only `confirmed_by` is cleared on an account's
+ * erasure), and it is enforced on the server (publish, schedule and the public coach read) so that
+ * a screen cannot skip it.
+ *
  *   POST /marketing/site/v2/coaches/declaration   confirm (who and when come from the session and
  *                                                 the server's clock; the client sends nothing)
  *   GET  /marketing/site/v2/coaches/declaration   whether the academy confirmed, when, and by whom

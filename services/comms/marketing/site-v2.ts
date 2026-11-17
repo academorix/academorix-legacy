@@ -44,7 +44,12 @@ import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { brandedAppOf } from "./site-app";
 import { noteDownloadUse } from "./site-downloads";
 import { gonePostsOf } from "./site-post-checks";
-import { coachesLive, requireStaffDeclared, trialCoachChoices } from "./site-coaches";
+import {
+  coachesLive,
+  requireStaffDeclared,
+  staffDeclaredOnce,
+  trialCoachChoices,
+} from "./site-coaches";
 import { siteMarksOf } from "./site-marks";
 import { placedAiDrafts } from "./site-assistant";
 import { dayIn, liveOffers } from "./site-offers";
@@ -951,6 +956,8 @@ export async function liveData(
     ]),
   ];
   const coachSections = sections.filter((s) => s.kind === "coaches");
+  // The staff declaration is read once for every coaches read of this request.
+  const declared = staffDeclaredOnce(tenantId);
   // Every coach the payload shows by name (a coaches section, a trial's coach, a programme card's
   // coach): staff ref to public key. Only these are asked about for a mark (site-marks.ts).
   const shownCoaches = new Map<string, string>();
@@ -960,7 +967,7 @@ export async function liveData(
     if (!trialRefs.length) return new Map();
     const choices = await trialCoachChoices(tenantId, doc, trialRefs);
     const uniq = [...new Map([...choices.values()].map((c) => [c.ref, c])).values()];
-    const live = await coachesLive(tenantId, uniq, salt);
+    const live = await coachesLive(tenantId, uniq, salt, declared);
     // A shown coach's key is the HMAC of their ref under this salt (site-coaches.ts).
     const byKey = new Map(live.map((c) => [c.key, c]));
     const out = new Map<string, SiteLiveCoach>();
@@ -989,6 +996,7 @@ export async function liveData(
     }),
     salt,
     shownCoaches,
+    declared,
   ).catch(() => new Map<string, SiteLiveCoach>());
   // The latest result on each programme card: only for a team on the site whose results show.
   const latest = await latestResultsLive(
@@ -1006,7 +1014,7 @@ export async function liveData(
     placeRefs.length
       ? tenancy.siteTeamPlaces({ tenantId, refs: placeRefs }).then((r) => r.teams)
       : Promise.resolve([]),
-    Promise.all(coachSections.map((s) => coachesLive(tenantId, s.items, salt))),
+    Promise.all(coachSections.map((s) => coachesLive(tenantId, s.items, salt, declared))),
   ]);
   const team = new Map(teams.teams.map((t) => [t.ref, t]));
   const week = new Map(weeks.teams.map((w) => [w.teamRef, w.slots]));
@@ -1175,6 +1183,7 @@ async function teamCoachesLive(
   salt: string,
   /** Every coach shown (staff ref to public key), filled here for the marks (site-marks.ts). */
   shown: Map<string, string> = new Map(),
+  declared?: () => Promise<boolean>,
 ): Promise<Map<string, SiteLiveCoach>> {
   const out = new Map<string, SiteLiveCoach>();
   if (!teamRefs.length) return out;
@@ -1184,6 +1193,7 @@ async function teamCoachesLive(
     tenantId,
     uniq.map((ref) => ({ ref, label: {} })),
     salt,
+    declared,
   );
   // A shown coach's key is the HMAC of their staff ref under this salt (site-coaches.ts).
   const byKey = new Map(live.map((c) => [c.key, c]));

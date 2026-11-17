@@ -26,6 +26,7 @@ import {
   noticeLists,
   setSiteFormCodeForTests,
   smsCodeText,
+  resendChannel,
   smsRuleFor,
   START_SMS_TENANT,
   START_TENANT,
@@ -202,6 +203,16 @@ describe("site forms: pure rules", () => {
     expect(smsRuleFor("sms")).toBe(START_SMS_TENANT);
     expect(smsRuleFor("email")).toBeNull();
     expect(smsRuleFor(undefined)).toBeNull();
+  });
+
+  it("a resend reads the text cap for the channel the new code goes on, before the code rotates", () => {
+    // Switching email -> text is a text send; staying on text is one; email stays under the shared cap.
+    expect(smsRuleFor(resendChannel("email", "sms"))).toBe(START_SMS_TENANT);
+    expect(smsRuleFor(resendChannel("sms", undefined))).toBe(START_SMS_TENANT);
+    expect(smsRuleFor(resendChannel("sms", "sms"))).toBe(START_SMS_TENANT);
+    expect(smsRuleFor(resendChannel("sms", "email"))).toBeNull();
+    expect(smsRuleFor(resendChannel("email", undefined))).toBeNull();
+    expect(smsRuleFor(resendChannel(null, null))).toBeNull();
   });
 
   it("the stamp: signed per host, too fast or too old or forged is stale", () => {

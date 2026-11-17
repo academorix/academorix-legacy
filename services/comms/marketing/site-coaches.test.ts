@@ -15,6 +15,7 @@ import {
   coachPhotoUrl,
   coachesLive,
   labelOr,
+  staffDeclaredOnce,
   type CoachChoice,
 } from "./site-coaches";
 import { declareStaff } from "./test-fixtures";
@@ -322,6 +323,29 @@ describe("the staff declaration gates the public read", () => {
     ).toBeNull();
     await declareStaff(U.tenantId);
     expect((await live(U, [choice(p)])).map((c) => c.label)).toEqual([{ en: "Coach" }]);
+  });
+
+  it("one request reads the declaration once, for every coaches read in it; the next request reads it fresh", async () => {
+    const U = await academy("scw", false);
+    const p = await person(U, "coach", "Lina Faro");
+    await coaches(U, [p.staffId]);
+    await answer(p, true);
+    const batch = staffDeclaredOnce(U.tenantId);
+    // Three reads in parallel (a coaches section, the trial coach, the team coach) share one answer.
+    const [a, b, c] = await Promise.all([
+      coachesLive(U.tenantId, [choice(p)], SALT, batch),
+      coachesLive(U.tenantId, [choice(p)], SALT, batch),
+      coachesLive(U.tenantId, [choice(p)], SALT, batch),
+    ]);
+    expect([a, b, c]).toEqual([[], [], []]);
+    await declareStaff(U.tenantId);
+    // The same batch keeps its one answer (nothing is cached beyond it)...
+    expect(await coachesLive(U.tenantId, [choice(p)], SALT, batch)).toEqual([]);
+    // ...and the next request, with its own read, sees the confirmation at once.
+    const next = staffDeclaredOnce(U.tenantId);
+    expect((await coachesLive(U.tenantId, [choice(p)], SALT, next)).length).toBe(1);
+    // A call with no batch reads for itself, as before.
+    expect((await live(U, [choice(p)])).length).toBe(1);
   });
 
   it("another academy's confirmation does not open this one", async () => {

@@ -1028,6 +1028,82 @@
     "path": "/person-registry/link-requests/:id/shared",
     "resource": "personLinks"
   },
+  "reports.attendanceAnalytics": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/attendance",
+    "resource": "reports"
+  },
+  "reports.ownerSnapshot": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/snapshot",
+    "resource": "reports"
+  },
+  "reports.removeSavedReport": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/reports/saved/:id",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
+  },
+  "reports.reportCatalog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/catalog",
+    "resource": "reports"
+  },
+  "reports.reportRecipients": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/recipients",
+    "resource": "reports"
+  },
+  "reports.reportSchedules": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/schedules",
+    "resource": "reports"
+  },
+  "reports.saveReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/reports/saved",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
+  },
+  "reports.saveReportSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/reports/schedules",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
+  },
+  "reports.savedReports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/saved",
+    "resource": "reports"
+  },
+  "reports.termReviewAthletes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/term-review/athletes",
+    "resource": "reports"
+  },
   "scheduling.acceptPrivateSession": {
     "expose": true,
     "auth": true,
@@ -1761,6 +1837,14 @@
     "resource": "wearables",
     "invalidates": ["wearables"],
     "idempotent": true
+  },
+  "wearables.wearableSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/sessions",
+    "resource": "wearables",
+    "sensitive": true
   },
   "webhooks.catalog": {
     "expose": true,

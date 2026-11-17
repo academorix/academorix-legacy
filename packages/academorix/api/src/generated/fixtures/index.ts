@@ -24,6 +24,7 @@ export * from "./policies";
 export * from "./private-sessions";
 export * from "./regions";
 export * from "./registers";
+export * from "./reports";
 export * from "./rosters";
 export * from "./scheduling";
 export * from "./search";

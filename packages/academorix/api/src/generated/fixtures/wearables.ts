@@ -72,10 +72,41 @@ export const fetchEptsFixture: Res<wearables.ServiceClient, "fetchEpts"> = {
   error: null,
 };
 
+/** `GET /wearables/sessions` (wearables.wearableSessions) */
+export const wearableSessionsFixture: Res<wearables.ServiceClient, "wearableSessions"> = {
+  sessions: [
+    {
+      id: "id",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      title: "title",
+      activity: "activity",
+      startsAt: "startsAt",
+      endsAt: "endsAt",
+      durationS: 1,
+      distanceM: 1,
+      hsrPlusM: null,
+      sprintCount: 1,
+      maxSprintSpeedMps: null,
+      shotCount: 1,
+      match: {
+        kind: "event",
+        eventId: "eventId",
+        eventKind: "eventKind",
+        teamId: "teamId",
+        overlap: 1,
+      },
+      matchLabel: "matchLabel",
+      eptsStatus: "none",
+    },
+  ],
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const wearablesFixtures = {
   "wearables.confirmFootbarConnect": { method: "POST", path: "/wearables/footbar/confirm", response: confirmFootbarConnectFixture },
   "wearables.connectFootbar": { method: "POST", path: "/wearables/footbar/connect", response: connectFootbarFixture },
   "wearables.disconnectFootbar": { method: "POST", path: "/wearables/footbar/disconnect", response: disconnectFootbarFixture },
   "wearables.fetchEpts": { method: "POST", path: "/wearables/epts/fetch", response: fetchEptsFixture },
+  "wearables.wearableSessions": { method: "GET", path: "/wearables/sessions", response: wearableSessionsFixture },
 } as const;

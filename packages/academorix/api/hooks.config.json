@@ -1252,6 +1252,71 @@
         },
         "wearables.fetchEpts": {
           "hooks": [{}]
+        },
+        "wearables.wearableSessions": {
+          "hooks": [
+            {
+              "name": "useWearableSessions",
+              "key": ["wearables", "sessions"],
+              "arg": { "kind": "object", "optional": false },
+              "gate": true
+            }
+          ]
+        }
+      }
+    },
+    "reports": {
+      "resources": ["reports"],
+      "legacyInvalidates": ["audit"],
+      "endpoints": {
+        "reports.reportCatalog": {
+          "hooks": [{ "name": "useReportCatalog", "key": ["reports", "catalog"], "gate": true }]
+        },
+        "reports.attendanceAnalytics": {
+          "hooks": [
+            {
+              "name": "useAttendanceAnalytics",
+              "key": ["reports", "attendance"],
+              "arg": { "kind": "object", "optional": false },
+              "keepPrevious": true,
+              "gate": true
+            }
+          ]
+        },
+        "reports.termReviewAthletes": {
+          "hooks": [
+            { "name": "useTermReviewAthletes", "key": ["reports", "term-review"], "gate": true }
+          ]
+        },
+        "reports.savedReports": {
+          "hooks": [{ "name": "useSavedReports", "key": ["reports", "saved"], "gate": true }]
+        },
+        "reports.reportSchedules": {
+          "hooks": [{ "name": "useReportSchedules", "key": ["reports", "schedules"], "gate": true }]
+        },
+        "reports.reportRecipients": {
+          "hooks": [
+            { "name": "useReportRecipients", "key": ["reports", "recipients"], "gate": true }
+          ]
+        },
+        "reports.ownerSnapshot": {
+          "hooks": [
+            {
+              "name": "useOwnerSnapshot",
+              "key": ["reports", "snapshot"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "reports.saveReport": {
+          "hooks": [{}]
+        },
+        "reports.removeSavedReport": {
+          "hooks": [{}]
+        },
+        "reports.saveReportSchedule": {
+          "hooks": [{}]
         }
       }
     }

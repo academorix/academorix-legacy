@@ -1395,6 +1395,104 @@ export const endpointSpecs = {
       params: ["eventIds"],
     },
   },
+  reports: {
+    /** `GET /reports/attendance` (reports.attendanceAnalytics) */
+    attendanceAnalytics: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: [
+        "branchScopeId",
+        "coachStaffId",
+        "from",
+        "groupBy",
+        "period",
+        "sportKey",
+        "teamId",
+        "to",
+      ],
+      key: ["reports", "attendance"],
+    },
+    /** `GET /reports/snapshot` (reports.ownerSnapshot) */
+    ownerSnapshot: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "snapshot"],
+    },
+    /** `DELETE /reports/saved/:id` (reports.removeSavedReport) */
+    removeSavedReport: {
+      resource: "reports",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `GET /reports/catalog` (reports.reportCatalog) */
+    reportCatalog: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "catalog"],
+    },
+    /** `GET /reports/recipients` (reports.reportRecipients) */
+    reportRecipients: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "recipients"],
+    },
+    /** `GET /reports/schedules` (reports.reportSchedules) */
+    reportSchedules: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "schedules"],
+    },
+    /** `POST /reports/saved` (reports.saveReport) */
+    saveReport: {
+      resource: "reports",
+      op: "create",
+      method: "POST",
+      params: ["filters", "groupBy", "id", "key", "name", "shared"],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `POST /reports/schedules` (reports.saveReportSchedule) */
+    saveReportSchedule: {
+      resource: "reports",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "attachCsv",
+        "cadence",
+        "dayOfMonth",
+        "hour",
+        "id",
+        "recipientUserIds",
+        "savedReportId",
+        "weekday",
+      ],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `GET /reports/saved` (reports.savedReports) */
+    savedReports: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "saved"],
+    },
+    /** `GET /reports/term-review/athletes` (reports.termReviewAthletes) */
+    termReviewAthletes: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "term-review"],
+    },
+  },
   rosters: {
     /** `POST /people/rosters/entries` (people.addToRoster) */
     addToRoster: {
@@ -2091,6 +2189,15 @@ export const endpointSpecs = {
       params: ["confirmationToken", "wearableSessionId"],
       invalidates: ["wearables"],
       idempotent: true,
+    },
+    /** `GET /wearables/sessions` (wearables.wearableSessions) */
+    wearableSessions: {
+      resource: "wearables",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "teamId", "to"],
+      sensitive: true,
+      key: ["wearables", "sessions"],
     },
   },
   webhooks: {
@@ -2872,6 +2979,15 @@ export const endpointKeys = {
   registers: {
     attendanceRegisters: (params: object = {}) => endpointKey(endpointSpecs.registers.attendanceRegisters, params),
   },
+  reports: {
+    attendanceAnalytics: (params: object = {}) => endpointKey(endpointSpecs.reports.attendanceAnalytics, params),
+    ownerSnapshot: () => endpointKey(endpointSpecs.reports.ownerSnapshot),
+    reportCatalog: () => endpointKey(endpointSpecs.reports.reportCatalog),
+    reportRecipients: () => endpointKey(endpointSpecs.reports.reportRecipients),
+    reportSchedules: () => endpointKey(endpointSpecs.reports.reportSchedules),
+    savedReports: () => endpointKey(endpointSpecs.reports.savedReports),
+    termReviewAthletes: () => endpointKey(endpointSpecs.reports.termReviewAthletes),
+  },
   rosters: {
     adminRosters: (params: object = {}) => endpointKey(endpointSpecs.rosters.adminRosters, params),
   },
@@ -2923,6 +3039,7 @@ export const endpointKeys = {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
   },
   wearables: {
+    wearableSessions: (params: object = {}) => endpointKey(endpointSpecs.wearables.wearableSessions, params),
   },
   webhooks: {
     webhookCatalog: () => endpointKey(endpointSpecs.webhooks.webhookCatalog),
@@ -2994,6 +3111,7 @@ export const resourceRoots = {
   privateSessions: ["privateSessions"],
   regions: ["regions"],
   registers: ["registers"],
+  reports: ["reports"],
   rosters: ["rosters"],
   schedule: ["schedule"],
   search: ["search"],
@@ -3006,6 +3124,7 @@ export const resourceRoots = {
   verification: ["verification"],
   video: ["video"],
   walletPasses: ["walletPasses"],
+  wearables: ["wearables"],
   webhooks: ["webhooks"],
   websiteActivity: ["websiteActivity"],
   websiteCatalogue: ["websiteCatalogue"],

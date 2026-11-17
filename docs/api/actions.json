@@ -18,7 +18,7 @@
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
   "withRisk": 597,
-  "withResource": 277,
+  "withResource": 288,
   "withApp": 19,
   "live": 234,
   "sensitive": 70,
@@ -54798,7 +54798,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "reports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -55332,7 +55332,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "reports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -55555,8 +55555,10 @@
    "audit": [
     "report.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "reports",
+   "invalidates": [
+    "reports"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -55602,7 +55604,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "reports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -55646,7 +55648,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "reports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -55693,7 +55695,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "reports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -55960,8 +55962,10 @@
    "audit": [
     "report.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "reports",
+   "invalidates": [
+    "reports"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -56008,8 +56012,10 @@
    "audit": [
     "report_schedule.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "reports",
+   "invalidates": [
+    "reports"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -56054,7 +56060,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "reports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -56478,7 +56484,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "reports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -84625,7 +84631,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "wearables",
    "invalidates": [],
    "app": "wearables",
    "live": false,

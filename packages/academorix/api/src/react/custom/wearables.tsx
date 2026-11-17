@@ -7,8 +7,9 @@ import { useApi } from "../api-context";
 
 /*
  * Wearables (Footbar) hooks. Generated (F15): the connect, confirm, disconnect and EPTS fetch
- * writes come from `generated/hooks/wearables.ts`; the file next to this one (`../wearables.tsx`)
- * re-exports them under the names screens import. What stays here is hand-written: the reads
+ * writes and the sessions read (`useWearableSessions`, sensitive: never cached) come from
+ * `generated/hooks/wearables.ts`; the file next to this one (`../wearables.tsx`) re-exports them
+ * under the names screens import. What stays here is hand-written: the other reads
  * (optional ids and their own argument shapes), `useDecideSuggestion` (the client composes two
  * endpoints: the decision and the suggestions list), the cost quote, and `wearableKeys`. Every key
  * sits under "wearables". An approved
@@ -38,15 +39,6 @@ export const useFootbarStatus = (athleteId: Id<"athlete"> | undefined) => {
     queryKey: wearableKeys.status(athleteId ?? ""),
     queryFn: () => api.footbarStatus(athleteId!),
     enabled: !!athleteId,
-  });
-};
-
-export const useWearableSessions = (q: WearableSessionQuery, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: wearableKeys.sessions(q),
-    queryFn: () => api.wearableSessions(q),
-    enabled,
   });
 };
 

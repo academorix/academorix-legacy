@@ -6,7 +6,7 @@ domain below is agreed with them first, then moved in its own pull request. Two 
 
 ## Converted so far
 
-On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6) six domains moved. The proof for each:
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read) eight domains moved. The proof for each:
 `pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
 and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
 names as seen through `src/react/index.tsx`, identical before and after.
@@ -66,7 +66,7 @@ names as seen through `src/react/index.tsx`, identical before and after.
   key as the old helper did, although the service marks it optional or unused). Hand-written, moved
   unchanged to `src/react/custom/`: `useStoryDrafts` (maps its filter defaults, takes `(q = {}, enabled = true)`), all
   wearables reads, `useDecideSuggestion` (the client method composes the decision and the suggestions list, two
-  endpoints), `useQuoteEpts` and `wearableKeys`. `useWearableSessions` could not move: the generator's type reader
+  endpoints), `useQuoteEpts` and `wearableKeys`. `useWearableSessions` could not move at the time (it moved in F15d, see below): the generator's type reader
   cuts an alias made of several object members (`SessionMatchWire`, a `{ ... } | { ... }` union written over several
   lines) at the first closing brace, so the fixture for the read fails. Fix the reader in `readTypes`
   (`tools/scripts/hooks-generator.mjs`) first, then add the read with `arg: { optional: false }`, `gate` and
@@ -78,7 +78,43 @@ names as seen through `src/react/index.tsx`, identical before and after.
   `src/react/index.tsx`) before and after, and a strict type-identity file for all 55 value exports of the five hand
   files (deleted after; a negative control failed as expected). `api-compat --base HEAD`: zero wire differences.
   `docs/api/actions.json` regenerated: 27 rows gained `resource` and `invalidates` (nothing else changed).
-- Next in order: B7 (website), B8 (reports), then wave C. Wave D and E wait.
+- B6 follow-up, `useWearableSessions` (F15d): the reader fix (105c7c3bd) made it possible, and it is now generated:
+  `useWearableSessions(q, enabled = true)` keeps its exact type (a strict type-identity check against the old type
+  passed; only the parameter's name in the generated file is `params`). The registry gained `wearables.wearableSessions`
+  (`GET /wearables/sessions`, resource `wearables`, `sensitive`, so it is never cached: health-adjacent performance
+  data, as the wearables PII table says), `hooks.config.json` gained the entry (`key: ["wearables", "sessions"]`,
+  `arg: { kind: "object", optional: false }`, `gate`) and `custom/wearables.tsx` lost the hand hook. The query key is
+  unchanged (`["wearables", "sessions", q]`). One difference on purpose: gcTime 0, as the plan asked.
+- B7 Website (`website.tsx`), F15d: nothing to generate, the file moved unchanged to `src/react/custom/website.tsx`
+  (import paths and a header note only) and the hand file is `export * from "./custom/website"`. Why: the save, publish
+  and revert writes put their answer in the cache (`setQueryData`) and refresh `marketing` by hand (the generator only
+  refreshes declared resources); `useSiteReferences` derives a `Set` with `select`; `useSitePreview`, `useMintPreviewView`
+  and `endSitePreviewIfOpen` are a token lifecycle with module state (not one endpoint); `useSiteEditorV2(opts)` and the
+  two writes with an optional input (`useRevertSiteV2`, `useUnpublishSite`) have argument shapes a generated hook does not
+  have. The seven site endpoints stay out of the registry until the service declares a shared resource for them.
+- B8 Reports (`reports.tsx`), F15d: split between generated and hand-written. Generated (registry resource `reports`,
+  one domain in `hooks.config.json`, `legacyInvalidates: ["audit"]`): the reads `useReportCatalog`, `useTermReviewAthletes`,
+  `useSavedReports`, `useReportSchedules`, `useReportRecipients` and `useOwnerSnapshot` (each `(enabled = true)`; the
+  snapshot keeps `staleTime: 60000`), `useAttendanceAnalytics(q, enabled = true)` (keeps the previous result), and the
+  writes `useSaveReport`, `useRemoveSavedReport` and `useSaveReportSchedule` (they refresh `reports` and `audit`, as the
+  old `useReportsWrite` did). Each read keeps its old `[root, name]` through `key`; the term-review athletes read is
+  `["reports", "term-review"]`, so a refresh of every term review still reaches it. Hand-written, moved unchanged to
+  `src/react/custom/reports.tsx`: the reads with a positional argument (`useAthleteAttendance`, `useTermReview`,
+  `useReportDigestPreview`), `useReport` (a POST that only reads), the five dashboard analytics reads
+  (`useAnalyticsOverview`, `useAttendanceStats`, `useFinanceStats`, `useEnrollmentStats`, `useEngagementStats`: they take
+  a `branchScopeId`, a target scope, which waits for the owner's scope rule; the registry validator would accept the name,
+  but wave E says do not start), `useDevelopmentStats` and `useFrontDeskToday` (other services), the two exports
+  (`useExportReport` follows the job in the notification centre, `useExportTermReview` hands the file to the screen) and
+  `reportKeys`. Reports hold personal data, so the permission checks stay on the server; the reads are not marked
+  `sensitive` because the hand hooks did not (that would change caching), say so if the privacy lane wants it.
+- Proof for B7, B8 and the wearables read (F15d): `pnpm gen:hooks` (6 files written) then `pnpm gen:hooks:check` current
+  (80 files), the typecheck of `packages/academorix/api` clean (0 errors before and after), the same 1,340 exported names
+  for `reports.tsx`, `website.tsx`, `wearables.tsx` and `src/react/index.tsx` before and after (the printed form differs
+  only in the spelling of the `WithoutKey` alias and in the order of union members), and a strict type-identity file for
+  the five changed hooks (`useAttendanceAnalytics`, `useSaveReport`, `useSaveReportSchedule`, `useRemoveSavedReport`,
+  `useWearableSessions`; deleted after; a negative control failed as expected). `api-compat --base HEAD`: zero wire
+  differences. `docs/api/actions.json` regenerated: 11 rows gained `resource` (nothing else changed).
+- Next in order: wave C (C1 development, C2 documents, C3 facilities, then C4 to C10). Wave D and E wait.
 
 ## Where we are
 

@@ -3,15 +3,16 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation } from "../../react/endpoint-hooks";
+import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * wearables: hooks for 4 registry endpoint(s). Tenant and scope are never parameters
+ * wearables: hooks for 5 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
 type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: infer A) => unknown ? A : never;
+type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...args: never[]) => Promise<infer R> ? R : never;
 const E = endpointSpecs.wearables;
 
 /** `POST /wearables/footbar/confirm` (wearables.confirmFootbarConnect); the idempotency key is added here. Refreshes: wearables. */
@@ -29,3 +30,7 @@ export const useDisconnectFootbarMutation = () =>
 /** `POST /wearables/epts/fetch` (wearables.fetchEpts); the idempotency key is added here. Refreshes: wearables. */
 export const useFetchEptsMutation = () =>
   useEndpointMutation(E.fetchEpts, (api, input: In<"fetchEpts">) => api.fetchEpts(input));
+
+/** `GET /wearables/sessions` (wearables.wearableSessions). Never cached (gcTime 0). Idle while `enabled` is false. */
+export const useWearableSessions = (params: In<"wearableSessions">, enabled = true) =>
+  useEndpointQuery<In<"wearableSessions">, Out<"wearableSessions">>(E.wearableSessions, params, (api, p) => api.wearableSessions(p), { enabled });

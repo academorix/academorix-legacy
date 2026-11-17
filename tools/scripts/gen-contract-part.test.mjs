@@ -521,11 +521,11 @@ test("a query object, a union input and a named input type are written", () => {
 test("a field sent through its own expression, and a wide call expanded one member to a line", () => {
   const routes = wide().files[1].text;
   assert.ok(
-    routes.includes("        idempotencyKey: i.idempotencyKey,\n        teamId: i.teamId,"),
+    routes.includes("          idempotencyKey: i.idempotencyKey,\n          teamId: i.teamId,"),
   );
   assert.ok(
     routes.includes(
-      "        note: i.note ?? null,\n        points: i.points.map((p) => p.trim()),",
+      "          note: i.note ?? null,\n          points: i.points.map((p) => p.trim()),",
     ),
   );
   assert.ok(routes.includes("      wire(\n        c.enc.demo.create({"));
@@ -545,7 +545,11 @@ test("a union input is sent by the field it carries", () => {
   const routes = wide().files[1].text;
   assert.ok(
     routes.includes(
-      '"candidateId" in i ? { candidateId: i.candidateId } : { registrationId: i.registrationId }',
+      [
+        '          "candidateId" in i',
+        "            ? { candidateId: i.candidateId }",
+        "            : { registrationId: i.registrationId },",
+      ].join("\n"),
     ),
   );
 });

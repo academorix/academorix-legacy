@@ -89,6 +89,7 @@ export function firstDifference(actual, expected) {
   while (i < actual.length && i < expected.length && actual[i] === expected[i]) i++;
   if (i === actual.length && i === expected.length) return null;
   const show = (list) => {
+    if (i >= list.length) return "the end of the file";
     const s = list.slice(Math.max(0, i - 2), i + 6).join(" ");
     return s === "" ? "the end of the file" : `\`${s.length > 90 ? `${s.slice(0, 90)}…` : s}\``;
   };

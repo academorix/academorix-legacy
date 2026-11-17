@@ -149,7 +149,8 @@ describe("the declaration", () => {
   test("it is the split format: one query file, `order`, no `endpoints`", () => {
     const { dir } = scaffolded();
     const decl = readFileSync(join(dir, "service.declaration.ts"), "utf8");
-    assert.doesNotMatch(decl, /\bendpoints:\s*\[/);
+    // no top-level endpoints list (the split format); handWritten keeps its own empty list
+    assert.doesNotMatch(decl, /^ {2}endpoints:\s*\[/m);
     assert.match(decl, /order: \["listItems"\]/);
     assert.match(decl, /mode: "standard"/);
     assert.match(decl, /idempotency: \{ keyspace: "idempotencyStore", hours: 24 \}/);
@@ -185,7 +186,8 @@ describe("the declaration", () => {
     assert.doesNotMatch(wire, /tenant|scope/i);
     assert.match(items, /MAX_LIMIT = 100/);
     assert.match(items, /limit: pageSize\(req\.limit\)/);
-    assert.doesNotMatch(items, /encore\.dev/);
+    // no import from encore.dev (its comment may name it)
+    assert.doesNotMatch(items, /from ["']encore\.dev/);
   });
 });
 

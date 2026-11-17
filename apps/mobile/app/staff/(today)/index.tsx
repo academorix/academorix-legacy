@@ -1,12 +1,16 @@
 import { useAdminIncidents, useNotificationCounts } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Bell, ClipboardList } from "lucide-react-native";
 
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
 import { SnapshotCards } from "@/components/reports/snapshot-cards";
-import { LinkRow, RowGroup } from "@/components/safety/link-row";
+import { useNow } from "@/components/coach/use-now";
+import { NeedsActionList, useNeedsAction } from "@/components/staff/needs-action-list";
+import { TodayPoster } from "@/components/staff/today-poster";
+import { TodayStats } from "@/components/staff/today-stats";
+import { OfflineBanner } from "@/components/ui/offline-banner";
+import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { weekdayDayMonth } from "@/lib/format";
@@ -16,53 +20,60 @@ import { useSignedIn } from "@/lib/session";
 import { openIncidentCount, workspaceProfiles } from "@/lib/staff";
 
 /**
- * Staff Today (spec 054 D5): the academy header with the scope chip, unread alerts, open
- * incidents (manager, the same rule as the Incidents tab), the owner snapshot (`reports.view`)
- * and the front-desk entry (`reception.checkin`). Each block renders only for those the server's
- * grants allow; only counts show here, never a child's name. Approvals join with the Inbox
- * "Needs action" slice (row 15.12).
+ * Staff Today (spec 054 D5; board MobileStaffToday frames 1, 2 and 9 to 13): the academy header
+ * with the scope chip, a poster saying how many requests wait, counted tiles for requests, unread
+ * alerts and open incidents (manager, the same rule as the Incidents tab), the first requests
+ * to decide, the owner snapshot (`reports.view`) and the front-desk entry (`reception.checkin`).
+ * Each block renders only for those the server's grants and the academy's modules allow; only
+ * counts show here, never a child's name. Loading, offline, failed and all-clear states are the
+ * list's own (skeleton, offline, retry, "nothing is waiting"). Blocks arrive in order.
  */
 export default function StaffToday() {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const now = useNow(60_000);
   const { me } = useSignedIn();
-  const unread = useNotificationCounts().data?.unread ?? 0;
+  const unread = useNotificationCounts().data?.unread ?? null;
   const incidentsOn = useModuleOn("incidents");
   const showIncidents = incidentsOn && workspaceProfiles(me).has("manager");
   const incidents = useAdminIncidents(showIncidents);
   const open = showIncidents && incidents.data ? openIncidentCount(incidents.data) : null;
+  const needs = useNeedsAction();
+  const hasRequests = needs.queries.length > 0;
+  const waiting = hasRequests ? (needs.loading ? null : needs.items.length) : undefined;
   return (
-    <Screen onRefresh={() => qc.refetchQueries({ type: "active" })}>
-      <AcademyHeader title={t("mobile.tab.today")} subtitle={weekdayDayMonth(new Date())} />
-      <Section title={t("mobile.staff.today.attention")}>
-        <RowGroup>
-          <LinkRow
-            first
-            testID="staffToday.alerts"
-            icon={Bell}
-            title={t("mobile.staff.today.alerts")}
-            detail={
-              unread
-                ? t("mobile.staff.today.alertsUnread", { count: unread })
-                : t("mobile.staff.today.alertsNone")
-            }
-            onPress={() => router.navigate("/staff/inbox")}
-          />
-          {open !== null ? (
-            <LinkRow
-              testID="staffToday.incidents"
-              icon={ClipboardList}
-              title={t("mobile.staff.today.incidents")}
-              detail={
-                open
-                  ? t("mobile.staff.today.incidentsOpen", { count: open })
-                  : t("mobile.staff.today.incidentsNone")
-              }
-              onPress={() => router.navigate("/staff/incidents")}
-            />
-          ) : null}
-        </RowGroup>
-      </Section>
+    <Screen onRefresh={() => qc.refetchQueries({ type: "active" })} testID="staffToday.screen">
+      <Rise index={0}>
+        <AcademyHeader title={t("mobile.tab.today")} subtitle={weekdayDayMonth(now)} />
+      </Rise>
+      <OfflineBanner />
+      <TodayPoster
+        waiting={waiting ?? null}
+        hasRequests={hasRequests}
+        unread={unread}
+        now={now}
+        index={1}
+      />
+      <Rise index={2}>
+        <TodayStats
+          waiting={waiting}
+          unread={unread}
+          incidents={showIncidents ? open : undefined}
+        />
+      </Rise>
+      {hasRequests ? (
+        <Rise index={3}>
+          <Section
+            title={t("mobile.staff.needsAction.title")}
+            pictogram="invoice"
+            action={t("mobile.staff.inbox.seeAll")}
+            actionTestID="staffToday.needsAction.seeAll"
+            onAction={() => router.navigate("/staff/needs-action")}
+          >
+            <NeedsActionList data={needs} limit={3} compact />
+          </Section>
+        </Rise>
+      ) : null}
       <SnapshotCards />
       <FrontDeskEntry />
     </Screen>

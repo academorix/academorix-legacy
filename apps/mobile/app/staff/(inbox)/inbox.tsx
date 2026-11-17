@@ -1,6 +1,6 @@
 import { useMyEmergencyAlerts, useNotifications } from "@academorix/api/react";
 import { router } from "expo-router";
-import { Bell, Inbox } from "lucide-react-native";
+import { Bell } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -9,17 +9,21 @@ import { CATEGORY_SHORT } from "@/components/notifications/labels";
 import { NotificationRow } from "@/components/notifications/notification-row";
 import { EmergencyAlertCard } from "@/components/safety/emergency-alert-card";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
+import { NeedsActionList, useNeedsAction } from "@/components/staff/needs-action-list";
 import { Empty } from "@/components/ui/empty";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
 import { mergeAlerts, STAFF_ALERT_CATEGORIES } from "@/lib/staff";
 
 /**
- * Staff Inbox, Alerts (spec 054 D6): open emergency alerts to answer, then the notifications of
- * the safeguarding, staff and account categories newest first, each acknowledged inline by
- * `NotificationRow`. Titles come from the server, which keeps child names out of staff kinds.
- * "Needs action" (approvals + expenses) and Messages join with row 15.12.
+ * Staff Inbox (spec 054 D6; board MobileStaffToday frames 3 to 5, 14, 15): a tone pool behind the
+ * top, open emergency alerts to answer, the first requests under "Needs action" (the full list is
+ * one tap away), then the notifications of the safeguarding, staff and account categories newest
+ * first, each acknowledged inline by `NotificationRow`. Titles come from the server, which keeps
+ * child names out of staff kinds: no child name is passed to a row here. Blocks arrive in order.
  */
 export default function StaffInbox() {
   const { t } = useI18n();
@@ -39,7 +43,9 @@ export default function StaffInbox() {
   // The first query not yet loaded (or failed) drives the loading / error / offline state.
   const gate = pages.find((q) => !q.isSuccess) ?? pages[0]!;
   const open = (emergency.data ?? []).filter((a) => !a.closedAt);
-  const refresh = () => Promise.all([emergency.refetch(), ...pages.map((q) => q.refetch())]);
+  const needs = useNeedsAction();
+  const refresh = () =>
+    Promise.all([emergency.refetch(), needs.refetch(), ...pages.map((q) => q.refetch())]);
 
   return (
     <>
@@ -50,14 +56,30 @@ export default function StaffInbox() {
         onChange: setShow,
       })}
       <Screen onRefresh={refresh} contentClassName="gap-4" testID="staffInbox.screen">
+        <ToneGlow testID="staffInbox.glow" />
         {open.length ? (
-          <Section title={t("mobile.staff.inbox.emergency")}>
-            <View className="gap-3">
-              {open.map((a) => (
-                <EmergencyAlertCard key={a.id} alert={a} />
-              ))}
-            </View>
-          </Section>
+          <Rise index={0}>
+            <Section title={t("mobile.staff.inbox.emergency")}>
+              <View className="gap-3">
+                {open.map((a) => (
+                  <EmergencyAlertCard key={a.id} alert={a} />
+                ))}
+              </View>
+            </Section>
+          </Rise>
+        ) : null}
+        {needs.queries.length ? (
+          <Rise index={1}>
+            <Section
+              title={t("mobile.staff.needsAction.title")}
+              pictogram="invoice"
+              action={t("mobile.staff.inbox.seeAll")}
+              actionTestID="staffInbox.needsAction.seeAll"
+              onAction={() => router.push("/staff/needs-action")}
+            >
+              <NeedsActionList data={needs} limit={3} compact />
+            </Section>
+          </Rise>
         ) : null}
         <FilterSegment options={options} value={show} onChange={setShow} />
         <Section title={t("mobile.staff.inbox.alerts")}>
@@ -68,14 +90,17 @@ export default function StaffInbox() {
               );
               return alerts.length === 0 ? (
                 <Empty
-                  icon={Inbox}
+                  compact
+                  illustration="empty-inbox"
                   title={t("mobile.staff.inbox.emptyTitle")}
                   description={t("mobile.staff.inbox.emptyBody")}
                 />
               ) : (
                 <View className="gap-3">
-                  {alerts.map((n) => (
-                    <NotificationRow key={n.id} n={n} />
+                  {alerts.map((n, i) => (
+                    <Rise key={n.id} index={i}>
+                      <NotificationRow n={n} />
+                    </Rise>
                   ))}
                 </View>
               );

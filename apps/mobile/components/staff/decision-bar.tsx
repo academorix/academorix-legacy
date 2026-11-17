@@ -3,12 +3,16 @@ import { useTenant } from "@academorix/tenancy";
 import { router } from "expo-router";
 import { Button, TextArea } from "heroui-native";
 import { ExternalLink, Lock, WifiOff } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { errorText } from "@/components/safety/labels";
+import { InboxKindTile } from "@/components/staff/inbox-kind-tile";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { Card } from "@/components/ui/section";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
@@ -42,10 +46,17 @@ export function DecisionBar({
   item,
   target,
   decide,
+  onDecided,
 }: {
   item: NeedsActionItem;
   target: ConsoleTarget;
   decide: (approve: boolean, reason: string) => Promise<Result>;
+  /**
+   * Called after an approval went through, in place of closing the sheet at once: the screen
+   * shows its settled "Approved" state (the success tick) and closes itself. A rejection always
+   * closes the sheet as before.
+   */
+  onDecided?: (approved: boolean) => void;
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
@@ -89,7 +100,8 @@ export function DecisionBar({
         variant: "success",
         label: t(approve ? "mobile.staff.decide.approved" : "mobile.staff.decide.rejected"),
       });
-      router.back();
+      if (approve && onDecided) onDecided(true);
+      else router.back();
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({ variant: "danger", label: errorText(t, e) });
@@ -162,31 +174,51 @@ export function DecisionBar({
   );
 }
 
-/** The detail sheet body: what is asked, by whom, how much, then the decision. */
+/**
+ * The detail sheet body: what is asked, by whom, how much, then the decision. A tone pool sits
+ * behind the top (the sheet opens a flow), the kind's pictogram leads the card, and `after` takes
+ * what belongs between the card and the decision (an expense's receipt).
+ */
 export function NeedsActionDetail({
   item,
   kindLabel,
   target,
   decide,
+  onDecided,
   children,
+  after,
 }: {
   item: NeedsActionItem;
   kindLabel: string;
   target: ConsoleTarget;
   decide: (approve: boolean, reason: string) => Promise<Result>;
+  onDecided?: (approved: boolean) => void;
   children?: ReactNode;
+  after?: ReactNode;
 }) {
   const { t } = useI18n();
   return (
-    <View className="gap-4">
-      <Card className="gap-1">
-        <Text className="font-body text-xs uppercase text-muted">{kindLabel}</Text>
-        <Text className="font-heading-semibold text-xl text-foreground">{item.title}</Text>
+    <View className="-mx-4 gap-4 px-4" testID="staffInbox.detail">
+      <ToneGlow height={220} />
+      <Card className="gap-3">
+        <View className="flex-row items-center gap-3">
+          <InboxKindTile kind={item.kind} size={48} />
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text className="font-body-semibold text-xs uppercase tracking-wider text-muted">
+              {kindLabel}
+            </Text>
+            <Text className="font-heading-semibold text-xl text-foreground">{item.title}</Text>
+          </View>
+        </View>
         {item.summary ? (
           <Text className="font-body text-sm text-foreground">{item.summary}</Text>
         ) : null}
         {item.amount ? (
-          <Text className="font-body-semibold text-lg text-foreground">
+          <Text
+            className="font-display text-3xl text-foreground"
+            style={{ fontVariant: ["tabular-nums"] }}
+            accessibilityLabel={formatMoney(item.amount)}
+          >
             {formatMoney(item.amount)}
           </Text>
         ) : null}
@@ -198,7 +230,46 @@ export function NeedsActionDetail({
         </Text>
         {children}
       </Card>
-      <DecisionBar item={item} target={target} decide={decide} />
+      {after}
+      <DecisionBar item={item} target={target} decide={decide} onDecided={onDecided} />
+    </View>
+  );
+}
+
+/**
+ * The settled "Approved" state of a decision sheet: the success tick draws once, the words say
+ * what happened, and the sheet closes itself after a moment (or at once from Done). The decision
+ * itself already went through the server; this is only what the member sees afterwards.
+ */
+export function InboxDecided({ title }: { title: string }) {
+  const { t } = useI18n();
+  useEffect(() => {
+    const id = setTimeout(() => router.back(), 1600);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <View className="items-center gap-4 px-6 py-12" testID="staffInbox.decided">
+      <SuccessTick size={72} label={title} testID="staffInbox.decided.tick" />
+      <Text
+        accessibilityRole="header"
+        className="text-center font-heading-semibold text-xl text-foreground"
+      >
+        {title}
+      </Text>
+      <Text className="text-center font-body text-sm text-muted">
+        {t("mobile.staff.decide.decidedBody")}
+      </Text>
+      <PressableScale
+        testID="decision-done"
+        accessibilityRole="button"
+        accessibilityLabel={t("mobile.staff.decide.done")}
+        onPress={() => router.back()}
+        className="min-h-11 items-center justify-center rounded-full bg-surface-secondary px-6"
+      >
+        <Text className="font-body-semibold text-base text-foreground">
+          {t("mobile.staff.decide.done")}
+        </Text>
+      </PressableScale>
     </View>
   );
 }

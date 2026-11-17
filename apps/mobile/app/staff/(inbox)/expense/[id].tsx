@@ -2,21 +2,27 @@ import { useDecideExpenses, useExpenses } from "@academorix/api/react";
 import type { ExpenseId } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { CheckCircle } from "lucide-react-native";
-import { Text } from "react-native";
+import { useState } from "react";
 
-import { NeedsActionDetail } from "@/components/staff/decision-bar";
+import { InboxDecided, NeedsActionDetail } from "@/components/staff/decision-bar";
+import { InboxExpenseFacts } from "@/components/staff/inbox-expense-facts";
+import { InboxReceipt } from "@/components/staff/inbox-receipt";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { expenseItem } from "@/lib/needs-action";
 
-/** Expense detail sheet (spec 054 Requirement 5): approve (confirming over the threshold) or reject. */
+/**
+ * Expense detail sheet (spec 054 Requirement 5, board MobileStaffToday frame 6): the expense, its
+ * receipt as a file reference opened through a signed URL, then approve (confirming over the
+ * threshold) or reject. The decision is `DecisionBar`'s, unchanged.
+ */
 export default function ExpenseSheet() {
   const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: ExpenseId }>();
   const q = useExpenses({ status: "submitted" });
   const decide = useDecideExpenses();
+  const [approved, setApproved] = useState(false);
   return (
     <>
       <Stack.Screen
@@ -27,30 +33,39 @@ export default function ExpenseSheet() {
           sheetGrabberVisible: true,
         }}
       />
-      <Screen onRefresh={() => q.refetch()}>
-        <QueryState query={q}>
-          {(rows) => {
-            const e = rows.find((r) => r.id === id);
-            if (!e) return <Empty icon={CheckCircle} title={t("mobile.staff.needsAction.gone")} />;
-            return (
-              <NeedsActionDetail
-                item={expenseItem(e)}
-                kindLabel={t("mobile.staff.kind.expense")}
-                target={{ kind: "expense", id: e.id }}
-                decide={(approve, note) =>
-                  decide.mutateAsync({ expenseIds: [e.id], approve, note: note || undefined })
-                }
-              >
-                <Text className="font-body text-sm text-muted">
-                  {t("mobile.staff.needsAction.expenseMeta", {
-                    branch: e.branch.name,
-                    date: shortDate(e.incurredOn),
-                  })}
-                </Text>
-              </NeedsActionDetail>
-            );
-          }}
-        </QueryState>
+      <Screen onRefresh={() => q.refetch()} testID="staffExpense.sheet">
+        {approved ? (
+          <InboxDecided title={t("mobile.staff.decide.approved")} />
+        ) : (
+          <QueryState query={q}>
+            {(rows) => {
+              const e = rows.find((r) => r.id === id);
+              if (!e)
+                return (
+                  <Empty
+                    testID="staffExpense.gone"
+                    icon={CheckCircle}
+                    title={t("mobile.staff.needsAction.gone")}
+                    description={t("mobile.staff.needsAction.goneBody")}
+                  />
+                );
+              return (
+                <NeedsActionDetail
+                  item={expenseItem(e)}
+                  kindLabel={t("mobile.staff.kind.expense")}
+                  target={{ kind: "expense", id: e.id }}
+                  onDecided={() => setApproved(true)}
+                  decide={(approve, note) =>
+                    decide.mutateAsync({ expenseIds: [e.id], approve, note: note || undefined })
+                  }
+                  after={<InboxReceipt receipt={e.receipt} />}
+                >
+                  <InboxExpenseFacts expense={e} />
+                </NeedsActionDetail>
+              );
+            }}
+          </QueryState>
+        )}
       </Screen>
     </>
   );

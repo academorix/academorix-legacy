@@ -1,17 +1,19 @@
 import { useAdminAthleteInfinite } from "@academorix/api/react";
-import { router, Stack } from "expo-router";
-import { Users } from "lucide-react-native";
+import { Stack } from "expo-router";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { FilterSegment, bottomToolbarOn, filterToolbar } from "@/components/bottom-toolbar";
-import { LinkRow } from "@/components/safety/link-row";
+import { AthleteRow } from "@/components/staff/athletes-row";
+import { AthletesPoster } from "@/components/staff/athletes-poster";
 import { Empty } from "@/components/ui/empty";
+import { Rise } from "@/components/ui/rise";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * Staff Athletes lookup (spec 054 D3): search the academy's athletes by name and open one in a
- * sheet. The server answers only within the caller's grants and scope; this screen filters nothing
+ * Staff Athletes lookup (spec 054 D3; board MobileStaffToday frames 7 and 8): a poster with the
+ * count the server found, then the academy's athletes as stripe rows with their characters, to
+ * search by name and open one in a sheet. The server answers only within the caller's grants and scope; this screen filters nothing
  * itself. Rows render through FlashList (ListScreen) and further pages load as the list nears its
  * end (cursor paging, 50 per page).
  */
@@ -32,6 +34,7 @@ export default function StaffAthletes() {
     limit: 50,
   });
   const rows = useMemo(() => page.data?.pages.flatMap((p) => p.items), [page.data]);
+  const total = page.data?.pages[0]?.total;
   return (
     <>
       {/* Native header search under the large title, as in Messages (row 4.24). */}
@@ -50,11 +53,19 @@ export default function StaffAthletes() {
         testID="staffAthletes.list"
         data={rows}
         header={
-          bottomToolbarOn ? undefined : (
-            <FilterSegment options={options} value={show} onChange={setShow} />
+          total === undefined && bottomToolbarOn ? undefined : (
+            <>
+              {total === undefined ? null : (
+                <Rise index={0}>
+                  <AthletesPoster total={total} documents={show === "documents"} searching={!!q} />
+                </Rise>
+              )}
+              {bottomToolbarOn ? null : (
+                <FilterSegment options={options} value={show} onChange={setShow} />
+              )}
+            </>
           )
         }
-        grouped
         keyExtractor={(row) => row.athlete.id}
         onRefresh={() => page.refetch()}
         onEndReached={() => {
@@ -65,25 +76,12 @@ export default function StaffAthletes() {
         empty={
           <Empty
             compact
-            icon={Users}
+            pictogram="athlete"
             title={t("mobile.staff.athletes.emptyTitle")}
             description={q ? t("mobile.staff.athletes.emptyBody") : undefined}
           />
         }
-        renderItem={(row, n) => (
-          <LinkRow
-            first={n === 0}
-            icon={Users}
-            title={`${row.athlete.firstName} ${row.athlete.lastName}`}
-            detail={[
-              t("mobile.staff.athletes.age", { age: row.age }),
-              ...row.teams.map((team) => team.name),
-            ].join(" · ")}
-            onPress={() =>
-              router.push({ pathname: "/staff/athlete/[id]", params: { id: row.athlete.id } })
-            }
-          />
-        )}
+        renderItem={(row) => <AthleteRow row={row} />}
       />
     </>
   );

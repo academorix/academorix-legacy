@@ -311,49 +311,53 @@ export function TemplatePage({
         ) : null}
 
         {extra?.how ? (
-          <section aria-labelledby="how-heading" className="ld-sec tight pt-0!" id="how">
-            <div className="ld-wrap">
-              <div className="rs-sh">
-                <div>
-                  <p className="ld-eyebrow">{t.howEyebrow}</p>
-                  <Title id="how-heading" mark={extra.how.titleMark}>
-                    {extra.how.title}
-                  </Title>
-                </div>
-                {extra.how.link ? (
-                  <More className="flex-none" href={localePath(extra.how.link.href, locale)}>
-                    {extra.how.link.label}
-                  </More>
-                ) : null}
+          <Section bare className="pt-0!" head={false} id="how" labelledBy="how-heading" tight>
+            <div className="rs-sh">
+              <div>
+                <p className="ld-eyebrow">{t.howEyebrow}</p>
+                <Title id="how-heading" mark={extra.how.titleMark}>
+                  {extra.how.title}
+                </Title>
               </div>
-              <ol className="rs-how">
-                {extra.how.steps.map((s, i) => (
-                  <li key={s._key}>
-                    <i aria-hidden="true">{i + 1}</i>
-                    <b>{s.title}</b>
-                    <p>{s.body}</p>
-                  </li>
-                ))}
-              </ol>
+              {extra.how.link ? (
+                <More className="flex-none" href={localePath(extra.how.link.href, locale)}>
+                  {extra.how.link.label}
+                </More>
+              ) : null}
             </div>
-          </section>
+            <ol className="rs-how">
+              {extra.how.steps.map((s, i) => (
+                <li key={s._key}>
+                  <i aria-hidden="true">{i + 1}</i>
+                  <b>{s.title}</b>
+                  <p>{s.body}</p>
+                </li>
+              ))}
+            </ol>
+          </Section>
         ) : null}
 
         {extra?.use ? (
-          <section aria-labelledby="use-heading" className="ld-sec alt overflow-hidden" id="use">
-            <div className="ld-wrap rs-useit">
-              <div className="flex flex-col items-start gap-5">
-                <p className="ld-eyebrow">{t.useEyebrow}</p>
-                <Title id="use-heading" mark={extra.use.titleMark}>
-                  {extra.use.title}
-                </Title>
-                <p className="ld-body text-muted">{extra.use.body}</p>
-                <Checks items={extra.use.checks} />
-                <More href={localePath(extra.use.link.href, locale)}>{extra.use.link.label}</More>
-              </div>
-              <CutShot shot={extra.use.shot} width={900} x={40} y={44} />
+          <Section
+            bare
+            className="overflow-hidden"
+            head={false}
+            id="use"
+            labelledBy="use-heading"
+            tone="muted"
+            wrapClassName="rs-useit"
+          >
+            <div className="flex flex-col items-start gap-5">
+              <p className="ld-eyebrow">{t.useEyebrow}</p>
+              <Title id="use-heading" mark={extra.use.titleMark}>
+                {extra.use.title}
+              </Title>
+              <p className="ld-body text-muted">{extra.use.body}</p>
+              <Checks items={extra.use.checks} />
+              <More href={localePath(extra.use.link.href, locale)}>{extra.use.link.label}</More>
             </div>
-          </section>
+            <CutShot shot={extra.use.shot} width={900} x={40} y={44} />
+          </Section>
         ) : null}
       </article>
 

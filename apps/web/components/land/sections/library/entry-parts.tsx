@@ -18,7 +18,7 @@ import type {
   SiteSettingsDoc,
 } from "@/lib/marketing/content";
 
-import { More, Title } from "../../kit/base";
+import { More, Section, Title } from "../../kit/base";
 import { CtaBand } from "../core";
 import type { SiteContext } from "../types";
 import { DocCard } from "./cards";
@@ -72,35 +72,33 @@ export function Related({
   const docs = related.items.map((s) => index.get(s)).filter((d): d is LibraryDoc => Boolean(d));
   if (!docs.length) return null;
   return (
-    <section aria-labelledby="rs-rl" className="ld-sec tight" id="related">
-      <div className="ld-wrap">
-        <div className="rs-sh">
-          <div>
-            {related.eyebrow ? <p className="ld-eyebrow">{related.eyebrow}</p> : null}
-            <Title id="rs-rl" mark={related.titleMark}>
-              {related.title}
-            </Title>
-          </div>
-          <More className="flex-none" href={localePath(kit.words.allResources.href, locale)}>
-            {kit.words.allResources.label}
-          </More>
+    <Section bare head={false} id="related" labelledBy="rs-rl" tight>
+      <div className="rs-sh">
+        <div>
+          {related.eyebrow ? <p className="ld-eyebrow">{related.eyebrow}</p> : null}
+          <Title id="rs-rl" mark={related.titleMark}>
+            {related.title}
+          </Title>
         </div>
-        <div className={cn("rs-trio", columns === 4 && "c4")}>
-          {docs.map((d) => (
-            <DocCard
-              key={d._id}
-              doc={d}
-              height={220}
-              kit={kit}
-              labels={labels}
-              locale={locale}
-              style="kind"
-              summary={false}
-            />
-          ))}
-        </div>
+        <More className="flex-none" href={localePath(kit.words.allResources.href, locale)}>
+          {kit.words.allResources.label}
+        </More>
       </div>
-    </section>
+      <div className={cn("rs-trio", columns === 4 && "c4")}>
+        {docs.map((d) => (
+          <DocCard
+            key={d._id}
+            doc={d}
+            height={220}
+            kit={kit}
+            labels={labels}
+            locale={locale}
+            style="kind"
+            summary={false}
+          />
+        ))}
+      </div>
+    </Section>
   );
 }
 

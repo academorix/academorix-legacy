@@ -5,6 +5,7 @@ import {
 } from "@academorix/i18n/definitions";
 import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nProvider } from "@academorix/i18n/react";
+import { createWebSafeStore } from "@academorix/logic/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 /*
@@ -22,13 +23,11 @@ const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
   ru: () => import("@academorix/i18n/locales/ru.json").then((m) => m.default),
 };
 
+const store = createWebSafeStore("local");
+
 function saved(): AcademorixLocale {
-  try {
-    const l = window.localStorage.getItem(LOCALE_KEY);
-    return (OPS_LOCALES as readonly string[]).includes(l ?? "") ? (l as AcademorixLocale) : "en";
-  } catch {
-    return "en";
-  }
+  const l = store.getString(LOCALE_KEY);
+  return (OPS_LOCALES as readonly string[]).includes(l ?? "") ? (l as AcademorixLocale) : "en";
 }
 
 export function OpsI18n({ children }: { children: ReactNode }) {
@@ -43,11 +42,8 @@ export function OpsI18n({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((l: AcademorixLocale) => {
     setLocaleState(l);
-    try {
-      window.localStorage.setItem(LOCALE_KEY, l);
-    } catch {
-      /* storage blocked — the choice lasts for this tab */
-    }
+    // Storage blocked: the choice lasts for this tab.
+    store.setString(LOCALE_KEY, l);
   }, []);
 
   return (

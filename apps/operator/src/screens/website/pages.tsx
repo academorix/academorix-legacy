@@ -1,5 +1,6 @@
 import type { WebsiteLocaleStatus, WebsitePageKind, WebsitePageRow } from "@academorix/api";
 import { useUnscheduleWebsitePage, useWebsitePages } from "@academorix/api/react";
+import { useDebounced } from "@academorix/logic/react";
 import {
   Calendar,
   Copy,
@@ -12,7 +13,7 @@ import {
 } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Dropdown, Tabs } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Picker } from "@/components/picker";
@@ -61,16 +62,6 @@ import { ActionDialog, FrameEmpty, isNoPermission, ReadOnlyNote, toastDone } fro
  */
 
 const ALL = "__all";
-
-/** A value that settles after the operator stops typing (the search box does not ask per key). */
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
 
 export function WebsitePagesScreen() {
   const w = useWebsiteT(pagesStrings);

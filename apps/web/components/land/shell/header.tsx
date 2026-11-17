@@ -28,8 +28,8 @@ import { isActiveHref } from "../util/nav-utils";
 import { usePagePath } from "../util/page-path";
 import { useSignedInHint } from "../util/signed-in-hint";
 import { useSiteCopy } from "../util/site-copy";
+import { LanguageSwitch } from "../util/preferences";
 import { useAfterChange } from "../util/use-after-change";
-import { LanguageMenu } from "./language-menu";
 import { MobileMenu } from "./mobile-menu";
 import { useStageTone } from "./stage-tone";
 import { useOtherVolt } from "./volt";
@@ -423,7 +423,9 @@ export function LandHeader({
         </Navbar>
 
         <div className="ms-auto flex items-center gap-1 md:gap-2">
-          <LanguageMenu className="hidden min-[1100px]:block" />
+          <div className="hidden min-[1100px]:block" data-shell-lang="">
+            <LanguageSwitch />
+          </div>
           {CONSOLE_AVAILABLE && !signedIn ? (
             <Cta
               href={nav.ctas.signIn.href}

@@ -184,7 +184,7 @@ test("the plain public shell: the page asks for it, the stylesheet strips the ma
     assert.ok(rule.includes(hidden), hidden);
   // The language menu stays at every width.
   assert.ok(rule.includes("[data-shell-lang]"));
-  assert.match(read("components", "land", "shell", "language-menu.tsx"), /data-shell-lang/);
+  assert.match(read("components", "land", "shell", "header.tsx"), /data-shell-lang/);
   assert.match(read("components", "land", "shell", "mobile-menu.tsx"), /data-shell-menu/);
 });
 

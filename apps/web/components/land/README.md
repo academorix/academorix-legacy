@@ -23,7 +23,7 @@ components/land/
                · frames.tsx · oversight.tsx · live-shot.tsx · kanban.tsx + kanban-client.tsx
                · enter-client.ts + enter-format.ts (the enter runtime) · motion.tsx + motion-client.tsx
   shell/       root-shell, announcement-bar (+ -client, -keys), header (menus, headroom), mega-panel,
-               mobile-menu, product-bar (+ -client), footer, theme-switch, language-menu,
+               mobile-menu, product-bar (+ -client), footer, theme-switch,
                plain-shell (the marker of a transactional page)
   sections/    core.tsx + land-core.tsx (generic sections) · <area>/index.tsx (one folder per area)
                registry.tsx maps a section `_type` to its component

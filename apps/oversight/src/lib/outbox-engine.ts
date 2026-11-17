@@ -351,7 +351,6 @@ export function createOutboxEngine(deps: EngineDeps): OutboxEngine {
   return {
     async init() {
       const loaded = await deps.store.load();
-      // What was on its way when the page closed goes again: its key makes a second send harmless.
       // Another official's packs, day and sent items go when this one signs in (their unsent items stay).
       await deps.store
         .clearOthers(deps.ownerId)
@@ -383,8 +382,17 @@ export function createOutboxEngine(deps: EngineDeps): OutboxEngine {
     },
     getSnapshot: () => snapshot,
     async enqueue({ drafts, blobs = [] }) {
+      // The key is checked first: a press that was already queued (a double press, a press after a reload)
+      // stores no bytes at all, so a duplicate leaves nothing behind.
+      const seen = new Set(items.filter((i) => i.ownerId === deps.ownerId).map((i) => i.key));
+      const fresh = drafts.filter((d) => {
+        if (d.ownerId === deps.ownerId && seen.has(d.key)) return false;
+        if (d.ownerId === deps.ownerId) seen.add(d.key);
+        return true;
+      });
+      const wanted = new Set(fresh.map((d) => d.id));
       // The bytes are kept first: an item that names a photo is never stored without it.
-      for (const blob of blobs) await deps.store.putBlob(blob);
+      for (const blob of blobs) if (wanted.has(blob.id)) await deps.store.putBlob(blob);
       let next: readonly OutboxItem[] = items;
       const out: OutboxItem[] = [];
       for (const draft of drafts) {

@@ -382,6 +382,46 @@ const photoPayload = (name: string): OutboxPayload => ({
   sha256: "00",
 });
 
+test("a sent photo's bytes are deleted only after its 'sent' write, on the same chain", async () => {
+  const store = createMemoryStore();
+  const log: string[] = [];
+  const spied = {
+    ...store,
+    putItems: async (list: readonly OutboxItem[]) => {
+      await store.putItems(list);
+      for (const i of list) if (i.id === "p1") log.push(`put:${i.state}`);
+    },
+    deleteBlobs: async (ids: readonly string[]) => {
+      log.push(`blobs:${ids.join(",")}`);
+      await store.deleteBlobs(ids);
+    },
+  };
+  const h = await harness({ store: spied }, store);
+  await h.engine.enqueue({
+    drafts: [draft(photoPayload("a.jpg"), { id: "p1" })],
+    blobs: [{ id: "p1", ownerId: "o1", blob: new Blob(["a"]), sha256: "00" }],
+  });
+  await h.engine.idle();
+  await h.engine.purgeDevice();
+  const sentAt = log.indexOf("put:sent");
+  const blobsAt = log.indexOf("blobs:p1");
+  assert.ok(sentAt >= 0 && blobsAt > sentAt, log.join(" > "));
+  assert.equal(await store.getBlob("p1"), undefined);
+});
+
+test("a duplicate press stores no bytes: the key is checked before the blobs are kept", async () => {
+  const h = await harness({ browserOnline: () => false });
+  const d = draft(photoPayload("a.jpg"), { id: "p1" });
+  const bytes = { id: "p1", ownerId: "o1", blob: new Blob(["a"]), sha256: "00" };
+  await h.engine.enqueue({ drafts: [d], blobs: [bytes] });
+  // The same intent again, as another item with its own bytes: nothing is added, nothing is left behind.
+  const again = { ...d, id: "p2" };
+  await h.engine.enqueue({ drafts: [again], blobs: [{ ...bytes, id: "p2" }] });
+  assert.equal(h.engine.getSnapshot().items.length, 1);
+  assert.notEqual(await h.store.getBlob("p1"), undefined);
+  assert.equal(await h.store.getBlob("p2"), undefined);
+});
+
 test("another official's sign-in forgets the previous packs, day and sent items, and keeps what was never sent", async () => {
   const store = createMemoryStore();
   const first = await harness({ browserOnline: () => false }, store);
@@ -425,31 +465,4 @@ test("the same official's own packs and day are kept at sign-in", async () => {
   await harness({}, store);
   assert.notEqual(await store.getPack("o1", "v1"), undefined);
   assert.notEqual(await store.getMeta("home:o1"), undefined);
-});
-
-test("a sent photo's bytes are deleted only after its 'sent' write, on the same chain", async () => {
-  const store = createMemoryStore();
-  const log: string[] = [];
-  const spied = {
-    ...store,
-    putItems: async (list: readonly OutboxItem[]) => {
-      await store.putItems(list);
-      for (const i of list) if (i.id === "p1") log.push(`put:${i.state}`);
-    },
-    deleteBlobs: async (ids: readonly string[]) => {
-      log.push(`blobs:${ids.join(",")}`);
-      await store.deleteBlobs(ids);
-    },
-  };
-  const h = await harness({ store: spied }, store);
-  await h.engine.enqueue({
-    drafts: [draft(photoPayload("a.jpg"), { id: "p1" })],
-    blobs: [{ id: "p1", ownerId: "o1", blob: new Blob(["a"]), sha256: "00" }],
-  });
-  await h.engine.idle();
-  await h.engine.purgeDevice();
-  const sentAt = log.indexOf("put:sent");
-  const blobsAt = log.indexOf("blobs:p1");
-  assert.ok(sentAt >= 0 && blobsAt > sentAt, log.join(" > "));
-  assert.equal(await store.getBlob("p1"), undefined);
 });

@@ -19,9 +19,13 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Rise } from "@/components/ui/rise";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { formatNumber, longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
 
 /**
  * The coach's highlight reel approvals on the phone (video.highlights). Each reel shows one
@@ -51,6 +55,12 @@ export default function HighlightQueueScreen() {
       {(reels) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.video.highlights.queueTitle") }} />
+          <HeroPoster
+            index={0}
+            testID="video.highlights.poster"
+            eyebrow={t("mobile.video.highlights.title")}
+            title={t("mobile.video.highlights.queueTitle")}
+          />
           {reels.length === 0 ? (
             <Empty
               pictogram="athlete"
@@ -58,7 +68,11 @@ export default function HighlightQueueScreen() {
               description={t("mobile.video.highlights.queueEmpty.body")}
             />
           ) : (
-            reels.map((r) => <QueueItem key={r.id} reel={r} />)
+            reels.map((r, i) => (
+              <Rise key={r.id} index={i + 1}>
+                <QueueItem reel={r} />
+              </Rise>
+            ))
           )}
         </Screen>
       )}
@@ -70,43 +84,58 @@ function QueueItem({ reel: r }: { reel: HighlightReelView }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const reviewLabel = t("mobile.video.highlights.review");
+  const name = r.firstName;
   return (
-    <Section title={t("mobile.video.highlights.reelOf", { name: r.firstName })} pictogram="athlete">
-      <Card className="gap-3">
-        <Text className="font-body text-sm text-foreground">
-          {t("mobile.video.highlights.summary", {
-            date: longDate(r.startsAt),
-            clips: r.clipCount,
-            seconds: formatNumber(r.durationMs / 1000, { maximumFractionDigits: 0 }),
-          })}
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
-          <Pill
-            label={t("mobile.video.highlights.blurred", { count: r.blurredTracks })}
-            tone="neutral"
-            icon={null}
-          />
-          <Pill
-            label={t("mobile.video.highlights.othersVisible", { count: r.othersVisible })}
-            tone="neutral"
-            icon={null}
-          />
+    <StripeRow
+      testID={`video.highlights.reel.${r.id}`}
+      title={t("mobile.video.highlights.reelOf", { name })}
+      subtitle={t("mobile.video.highlights.summary", {
+        date: longDate(r.startsAt),
+        clips: r.clipCount,
+        seconds: formatNumber(r.durationMs / 1000, { maximumFractionDigits: 0 }),
+      })}
+      subtitleLines={2}
+      programme={programmeOf(r.sportKey)}
+      leading={
+        <Face
+          kind="athlete"
+          size="base"
+          firstName={name}
+          lastName=""
+          seed={r.athleteId}
+          sportKey={r.sportKey}
+        />
+      }
+    >
+      <View className="flex-row flex-wrap gap-2">
+        <Pill
+          label={t("mobile.video.highlights.blurred", { count: r.blurredTracks })}
+          tone="neutral"
+          icon={null}
+          rowHeight
+        />
+        <Pill
+          label={t("mobile.video.highlights.othersVisible", { count: r.othersVisible })}
+          tone="neutral"
+          icon={null}
+          rowHeight
+        />
+      </View>
+      {open ? (
+        <Decision reelId={r.id} name={name} onDone={() => setOpen(false)} />
+      ) : (
+        <View className="flex-row">
+          <Button
+            variant="secondary"
+            testID={`video.highlights.review.${r.id}`}
+            accessibilityLabel={`${reviewLabel}: ${name}`}
+            onPress={() => setOpen(true)}
+          >
+            <Button.Label className="font-body-semibold">{reviewLabel}</Button.Label>
+          </Button>
         </View>
-        {open ? (
-          <Decision reelId={r.id} name={r.firstName} onDone={() => setOpen(false)} />
-        ) : (
-          <View className="flex-row">
-            <Button
-              variant="secondary"
-              accessibilityLabel={`${reviewLabel}: ${r.firstName}`}
-              onPress={() => setOpen(true)}
-            >
-              <Button.Label className="font-body-semibold">{reviewLabel}</Button.Label>
-            </Button>
-          </View>
-        )}
-      </Card>
-    </Section>
+      )}
+    </StripeRow>
   );
 }
 
@@ -163,6 +192,7 @@ function Decision({
         <Button
           variant="secondary"
           isDisabled={play.isPending}
+          testID={`video.highlights.preview.${reelId}`}
           accessibilityLabel={`${previewLabel}: ${name}`}
           onPress={() => void preview()}
         >
@@ -172,6 +202,7 @@ function Decision({
         <Button
           variant="primary"
           isDisabled={!token || approve.isPending}
+          testID={`video.highlights.share.${reelId}`}
           accessibilityLabel={`${shareLabel}: ${name}`}
           onPress={() => void share()}
         >
@@ -181,6 +212,7 @@ function Decision({
         <Button
           variant="ghost"
           isDisabled={reject.isPending}
+          testID={`video.highlights.reject.${reelId}`}
           accessibilityLabel={`${rejectLabel}: ${name}`}
           onPress={() => void keepBack()}
         >

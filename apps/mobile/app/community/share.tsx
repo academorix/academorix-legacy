@@ -1,4 +1,4 @@
-import { useCommunityHome, useCreatePost } from "@academorix/api/react";
+import { useCommunityHome, useCommunityPost, useCreatePost } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, TextArea, TextField } from "heroui-native";
@@ -7,14 +7,19 @@ import { ScrollView, Text, View } from "react-native";
 
 import { AudiencePicker } from "@/components/community/audience-picker";
 import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
+import { useCommunityOn } from "@/components/community/on";
+import { AuthorAvatar } from "@/components/community/post-card";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { QueryState } from "@/components/ui/screen";
-import { Title } from "@/components/ui/typography";
+import { SheetHeader } from "@/components/ui/sheet-header";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { useTrack } from "@academorix/analytics/native";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
+import { programmeOf } from "@/lib/programme";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 
@@ -29,6 +34,7 @@ export default function ShareSheet() {
   const guard = useRulesGate();
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const home = useCommunityHome();
+  const original = useCommunityPost(postId as Id<"communityPost">, useCommunityOn());
   const create = useCreatePost();
   const postPaths = useReachableAudiences(home.data?.postPaths);
   const [path, setPath] = useState<string | null>(null);
@@ -78,7 +84,21 @@ export default function ShareSheet() {
       keyboardShouldPersistTaps="handled"
       contentContainerClassName="gap-4 px-5 pb-10 pt-6"
     >
-      <Title>{t("mobile.community.share.title")}</Title>
+      <SheetHeader title={t("mobile.community.share.title")} />
+      {original.data ? (
+        <StripeRow
+          testID="community.share.original"
+          title={original.data.author.name}
+          subtitle={
+            original.data.body ? memberText(original.data.body) : original.data.audience.label
+          }
+          subtitleLines={2}
+          leading={<AuthorAvatar author={original.data.author} />}
+          {...(original.data.audience.sportKey
+            ? { programme: programmeOf(original.data.audience.sportKey) }
+            : {})}
+        />
+      ) : null}
       <QueryState query={home}>
         {(h) => (
           <View className="gap-4">

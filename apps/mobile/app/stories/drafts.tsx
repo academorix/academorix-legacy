@@ -17,7 +17,9 @@ import { AiDraftLabel } from "@/components/ui/ai-draft-label";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Rise } from "@/components/ui/rise";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -41,7 +43,12 @@ export default function StoryDraftsScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: t("mobile.stories.title") }} />
-        <Text className="font-body text-sm text-muted">{t("mobile.stories.unavailable")}</Text>
+        <Empty
+          pictogram="coach"
+          title={t("mobile.stories.title")}
+          description={t("mobile.stories.unavailable")}
+          testID="stories.drafts.off"
+        />
       </Screen>
     );
   return (
@@ -49,14 +56,22 @@ export default function StoryDraftsScreen() {
       {(r) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.stories.title") }} />
-          <Text className="font-body text-sm text-muted">
-            {t(r.autoPublishScoreCards ? "mobile.stories.autoOn" : "mobile.stories.autoOff")}
-          </Text>
-          {r.communityReady ? null : (
+          <HeroPoster
+            index={0}
+            testID="stories.drafts.poster"
+            eyebrow={t("mobile.community.title")}
+            title={t("mobile.stories.title")}
+          />
+          <Rise index={1} className="gap-2">
             <Text className="font-body text-sm text-muted">
-              {t("mobile.stories.communityPending")}
+              {t(r.autoPublishScoreCards ? "mobile.stories.autoOn" : "mobile.stories.autoOff")}
             </Text>
-          )}
+            {r.communityReady ? null : (
+              <Text className="font-body text-sm text-muted">
+                {t("mobile.stories.communityPending")}
+              </Text>
+            )}
+          </Rise>
           {r.drafts.length === 0 ? (
             <Empty
               pictogram="coach"
@@ -64,7 +79,11 @@ export default function StoryDraftsScreen() {
               description={t("mobile.stories.emptyBody")}
             />
           ) : (
-            r.drafts.map((d) => <DraftCard key={d.id} draft={d} canApprove={r.canApprove} />)
+            r.drafts.map((d, i) => (
+              <Rise key={d.id} index={i + 2}>
+                <DraftCard draft={d} canApprove={r.canApprove} />
+              </Rise>
+            ))
           )}
         </Screen>
       )}
@@ -140,16 +159,17 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
     },
   });
   return (
-    <Card className="gap-3">
-      <View className="flex-row items-center justify-between gap-2">
-        <Text className="flex-1 font-body-semibold text-base text-foreground">
-          {t(`mobile.stories.trigger.${draft.trigger}` as never)} · {draft.teamName}
-        </Text>
+    <StripeRow
+      testID={`stories.draft.${draft.id}`}
+      title={t(`mobile.stories.trigger.${draft.trigger}` as never)}
+      subtitle={draft.teamName}
+      trailing={
         <Pill
           label={t(`mobile.stories.status.${draft.status}` as never)}
           tone={draft.status === "needs_approval" ? "warning" : "neutral"}
         />
-      </View>
+      }
+    >
       <Preview draft={draft} />
 
       <View className="gap-1">
@@ -331,6 +351,6 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
           </View>
         )
       ) : null}
-    </Card>
+    </StripeRow>
   );
 }

@@ -7,28 +7,50 @@ import { useEffect, useRef, useState } from "react";
 import { I18nManager, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { myReaction, useReact } from "@/components/community/hooks";
 import { MediaCarousel } from "@/components/community/media";
 import { AuthorAvatar, HeldNotice } from "@/components/community/post-card";
 import { usePostMenu } from "@/components/community/post-menu";
+import {
+  ChromeChip,
+  ChromeIconButton,
+  StoryReactions,
+  StorySegments,
+} from "@/components/story/chrome";
+import { AlwaysDark, useChalk } from "@/components/story/dark";
+import { ToneGround } from "@/components/ui/media-stage";
+import { CountUp } from "@/components/ui/count-up";
 import { Icon } from "@/components/ui/icon";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
+import { programmeOf } from "@/lib/programme";
 
 /*
- * Story viewer: full screen, one story at a time. Tap the end half to go on, the start half to go
- * back (mirrored in RTL); past the last story it closes. Seen is marked as each story shows. The
- * author sees how many members saw it, never who. No auto-advance: nothing moves unless you tap.
+ * Story viewer: full screen, one story at a time, always dark. Tap the end half to go on, the start
+ * half to go back (mirrored in RTL); past the last story it closes. Seen is marked as each story
+ * shows. The author sees how many members saw it, never who. No auto-advance: nothing moves unless
+ * you tap. Who may react, report or open the menu is the server's answer on each story.
  */
 export default function StoryViewer() {
+  return (
+    <AlwaysDark>
+      <StoryViewerBody />
+    </AlwaysDark>
+  );
+}
+
+function StoryViewerBody() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const chalk = useChalk();
   const track = useTrack();
   const { scope } = useLocalSearchParams<{ scope: string }>();
   const stories = useCommunityStories(useCommunityOn());
   const view = useViewStory();
   const menu = usePostMenu();
+  const { react, quickAll } = useReact();
   const group = stories.data?.find((g) => g.audience.scopePath === scope);
   const [index, setIndex] = useState<number | null>(null);
   const marked = useRef(new Set<string>());
@@ -66,28 +88,48 @@ export default function StoryViewer() {
 
   if (!story)
     return (
-      <View className="flex-1 items-center justify-center bg-black">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.community.close")}
-          onPress={() => router.back()}
-          className="rounded-full bg-black/60 border border-white/40 px-5 py-3"
-        >
-          <Text className="font-body-semibold text-white">
-            {stories.isPending ? t("mobile.community.loading") : t("mobile.community.story.gone")}
-          </Text>
-        </Pressable>
+      <View
+        className="flex-1 items-center justify-center gap-4 bg-night px-8"
+        testID="community.story.empty"
+      >
+        <Text className="text-center font-body-semibold text-base text-chalk">
+          {stories.isPending
+            ? t("mobile.community.loading")
+            : stories.isError
+              ? t("mobile.community.story.loadFailed")
+              : t("mobile.community.story.gone")}
+        </Text>
+        <View className="flex-row gap-3">
+          {stories.isError ? (
+            <ChromeChip
+              testID="community.story.retry"
+              label={t("mobile.community.story.retry")}
+              onPress={() => void stories.refetch()}
+            />
+          ) : null}
+          <ChromeChip
+            testID="community.story.close"
+            icon={X}
+            label={t("mobile.community.close")}
+            onPress={() => router.back()}
+          />
+        </View>
       </View>
     );
 
+  const programme = story.audience.sportKey ? programmeOf(story.audience.sportKey) : undefined;
+  const mine = myReaction(story.reactions);
+
   return (
-    <View className="flex-1 bg-black" testID="community.story">
+    <View className="flex-1 bg-night" testID="community.story">
       <View className="absolute inset-0">
+        <ToneGround programme={programme} />
         {story.media.length ? (
           <MediaCarousel media={story.media} fill active wholePhotos />
         ) : (
-          <View className="flex-1 items-center justify-center bg-surface-secondary px-8">
-            <Text className="text-center font-heading-semibold text-3xl text-foreground">
+          <View className="flex-1 items-center justify-center gap-5 px-8">
+            <View className="h-1 w-12 rounded-full bg-accent" />
+            <Text className="text-center font-heading-semibold text-3xl text-chalk">
               {memberText(story.body)}
             </Text>
           </View>
@@ -114,93 +156,90 @@ export default function StoryViewer() {
 
       <View
         pointerEvents="box-none"
-        className="absolute inset-x-0 top-0 gap-3 bg-black/45 px-4 pb-4"
+        className="absolute inset-x-0 top-0 gap-3 bg-ink/45 px-4 pb-4"
         style={{ paddingTop: insets.top + 8 }}
       >
-        <View
-          className="flex-row gap-1"
-          accessible
-          accessibilityLabel={t("mobile.community.story.position", { n: (index ?? 0) + 1, total })}
-        >
-          {group!.stories.map((s, i) => (
-            <View
-              key={s.id}
-              className={`h-1 flex-1 rounded-full ${i <= (index ?? 0) ? "bg-accent" : "bg-muted/50"}`}
-            />
-          ))}
-        </View>
+        <StorySegments
+          testID="community.story.segments"
+          count={total}
+          current={index ?? 0}
+          label={t("mobile.community.story.position", { n: (index ?? 0) + 1, total })}
+        />
         <View className="flex-row items-center gap-3">
-          <AuthorAvatar author={story.author} className="size-9" />
+          <AuthorAvatar author={story.author} className="size-10" />
           <View className="flex-1">
-            <Text className="font-body-semibold text-sm text-white" numberOfLines={1}>
+            <Text className="font-body-semibold text-base text-chalk" numberOfLines={1}>
               {story.author.name}
             </Text>
-            <Text className="font-body text-xs text-white/80" numberOfLines={1}>
+            <Text className="font-body text-sm text-chalk/80" numberOfLines={1}>
               {story.audience.label} · {relativeFromNow(story.createdAt)}
             </Text>
           </View>
-          <Pressable
+          <ChromeIconButton
             testID="community.story.menu"
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.community.menu.open")}
-            hitSlop={10}
+            icon={EllipsisVertical}
+            label={t("mobile.community.menu.open")}
             onPress={() => menu.open(story)}
-          >
-            <Icon as={EllipsisVertical} size={22} rawColor="white" />
-          </Pressable>
-          <Pressable
+          />
+          <ChromeIconButton
             testID="community.story.close"
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.community.close")}
-            hitSlop={10}
+            icon={X}
+            label={t("mobile.community.close")}
             onPress={() => router.back()}
-          >
-            <Icon as={X} size={24} rawColor="white" />
-          </Pressable>
+          />
         </View>
       </View>
 
       <View
         pointerEvents="box-none"
-        className="absolute inset-x-0 bottom-0 gap-3 bg-black/45 px-4 pt-4"
+        className="absolute inset-x-0 bottom-0 gap-3 bg-ink/45 px-4 pt-4"
         style={{ paddingBottom: insets.bottom + 12 }}
       >
         <HeldNotice post={story} />
         {story.body && story.media.length ? (
-          <Text className="font-body text-base text-white">{memberText(story.body)}</Text>
+          <Text className="font-body text-base text-chalk">{memberText(story.body)}</Text>
+        ) : null}
+        {story.canReact ? (
+          <StoryReactions
+            testID="community.story.react"
+            emojis={quickAll.slice(0, 5)}
+            mine={mine}
+            labelFor={(emoji, selected) =>
+              selected
+                ? t("mobile.community.emoji.remove", { emoji })
+                : t("mobile.community.emoji.set", { emoji })
+            }
+            onPick={(emoji) => react("post", story.id, emoji, story.reactions)}
+          />
         ) : null}
         <View className="flex-row items-center gap-3">
           {story.mine && story.viewCount !== null ? (
             <View
-              className="flex-row items-center gap-1.5"
+              testID="community.story.views"
+              className="min-h-11 flex-row items-center gap-1.5"
               accessible
               accessibilityLabel={t("mobile.community.story.views", { count: story.viewCount })}
             >
-              <Icon as={Eye} size={16} rawColor="white" />
-              <Text className="font-body-semibold text-sm text-white">
-                {t("mobile.community.story.views", { count: story.viewCount })}
+              <Icon as={Eye} size={16} rawColor={chalk} />
+              <CountUp value={story.viewCount} className="text-base text-chalk" />
+              <Text className="font-body-semibold text-sm text-chalk">
+                {t("mobile.community.story.viewsWord")}
               </Text>
             </View>
           ) : null}
           <View className="flex-1" />
           {story.canReport ? (
-            <Pressable
+            <ChromeChip
               testID="community.story.report"
-              accessibilityRole="button"
-              accessibilityLabel={t("mobile.community.menu.report")}
+              icon={Flag}
+              label={t("mobile.community.menu.report")}
               onPress={() =>
                 router.push({
                   pathname: "/community/report",
                   params: { targetType: "post", targetId: story.id, kind: "story" },
                 })
               }
-              className="flex-row items-center gap-1.5 rounded-full bg-black/60 border border-white/40 px-4 py-2"
-            >
-              <Icon as={Flag} size={16} rawColor="white" />
-              <Text className="font-body-semibold text-sm text-white">
-                {t("mobile.community.menu.report")}
-              </Text>
-            </Pressable>
+            />
           ) : null}
         </View>
       </View>

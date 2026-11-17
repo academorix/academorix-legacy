@@ -5,9 +5,9 @@ import { router, useIsFocused } from "expo-router";
 import { expoVideo } from "@/lib/community-native";
 import { Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { ChromeChip, ChromeIconButton } from "@/components/story/chrome";
 import { setClipHandoff } from "@/lib/clip-handoff";
 import { pickPlaybackUrl, EXPIRY_MARGIN_MS, type SignedUrl } from "@/lib/clip-url";
 import { useI18n } from "@/lib/i18n";
@@ -184,7 +184,7 @@ function NativeClipPlayer({
 
   return (
     <View
-      className={`${className} ${landscape ? "bg-black" : ""}`}
+      className={`${className} ${landscape ? "bg-night" : ""}`}
       testID={testID}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
@@ -202,8 +202,7 @@ function NativeClipPlayer({
           accessibilityRole="progressbar"
           accessibilityLabel={t("mobile.community.clip.progress")}
           accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
-          className="absolute inset-x-0 bottom-0 h-0.5"
-          style={{ backgroundColor: "rgba(255,255,255,0.25)" }}
+          className="absolute inset-x-0 bottom-0 h-0.5 bg-chalk/25"
         >
           <View className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
         </View>
@@ -214,49 +213,30 @@ function NativeClipPlayer({
           className="absolute inset-x-0 items-center"
           style={{ top: (box.h + frameH) / 2 + 12 }}
         >
-          <Pressable
+          <ChromeChip
             testID={`${testID}.fullscreen`}
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.community.clip.fullScreen")}
-            hitSlop={8}
+            icon={Maximize2}
+            label={t("mobile.community.clip.fullScreen")}
             onPress={openFullScreen}
-            className="flex-row items-center gap-1.5 rounded-full bg-black/55 px-3 py-2"
-          >
-            <Icon as={Maximize2} size={16} rawColor="white" />
-            <Text className="font-body-semibold text-sm text-white">
-              {t("mobile.community.clip.fullScreen")}
-            </Text>
-          </Pressable>
+          />
         </View>
       ) : null}
       <View
         className="absolute start-3 flex-row gap-2"
         style={controlsTop !== undefined ? { top: controlsTop } : { bottom: controlsBottom }}
       >
-        <Pressable
+        <ChromeIconButton
           testID={`${testID}.sound`}
-          accessibilityRole="button"
-          accessibilityLabel={
-            muted ? t("mobile.community.clip.soundOn") : t("mobile.community.clip.soundOff")
-          }
-          hitSlop={8}
+          icon={muted ? VolumeX : Volume2}
+          label={muted ? t("mobile.community.clip.soundOn") : t("mobile.community.clip.soundOff")}
           onPress={() => setMuted((m) => !m)}
-          className="size-10 items-center justify-center rounded-full bg-black/55"
-        >
-          <Icon as={muted ? VolumeX : Volume2} size={20} rawColor="white" />
-        </Pressable>
-        <Pressable
+        />
+        <ChromeIconButton
           testID={`${testID}.play`}
-          accessibilityRole="button"
-          accessibilityLabel={
-            playing ? t("mobile.community.clip.pause") : t("mobile.community.clip.play")
-          }
-          hitSlop={8}
+          icon={playing ? Pause : Play}
+          label={playing ? t("mobile.community.clip.pause") : t("mobile.community.clip.play")}
           onPress={() => setUserPlaying(!playing)}
-          className="size-10 items-center justify-center rounded-full bg-black/55"
-        >
-          <Icon as={playing ? Pause : Play} size={20} rawColor="white" />
-        </Pressable>
+        />
       </View>
     </View>
   );

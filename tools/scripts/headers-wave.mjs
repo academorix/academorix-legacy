@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Academorix file contract:
-// Purpose: adds the contract header to the hand-written source files that stay at the root of a kit service and to its per-action files, as ONE reversible commit proved against the generator, the generated surface and the typed Encore client.
-// Boundary: edits only the top of files in one service folder (a `//` header is not a doc comment, so no client type text changes); skips generated files, tests, declaration files and files that already have a header; resets its own change when a gate fails; never pushes or merges.
+// Purpose: adds the contract header to the hand-written source files that stay at the root of a kit service, to its service.declaration.ts and to its per-action files, as ONE reversible commit proved against the generator, the generated surface and the typed Encore client.
+// Boundary: edits only the top of files in one service folder (a `//` header is not a doc comment, so no client type text changes); skips generated files, tests and files that already have a header; resets its own change when a gate fails; never pushes or merges.
 // Runtime: node
 // Governing contract: Stackra ADR 0007 (every authored file opens with a contract header), our prefix `Academorix file contract:`
 //
@@ -91,7 +91,11 @@ function main(service, kitless = false) {
     throw new Error("the working tree has uncommitted changes");
   const rootTargets = filesNeedingHeader(unitDir);
   const actionTargets = hasKit ? actionFilesNeedingHeader(unitDir) : [];
-  const targets = [...rootTargets, ...actionTargets];
+  const declTargets =
+    hasKit && !readFileSync(join(unitDir, "service.declaration.ts"), "utf8").includes(HEADER_MARK)
+      ? ["service.declaration.ts"]
+      : [];
+  const targets = [...rootTargets, ...declTargets, ...actionTargets];
   if (!targets.length) {
     console.log(`${service}: every root file already has a header`);
     return;
@@ -118,7 +122,11 @@ function main(service, kitless = false) {
     for (const n of targets) {
       const file = join(unitDir, n);
       const text = readFileSync(file, "utf8");
-      const purpose = actionTargets.includes(n) ? actionPurpose(text) : leadingPurpose(text);
+      const purpose = declTargets.includes(n)
+        ? `The declaration of the ${service.split("/")[1]} service, the one file encore-gen generates the root files from.`
+        : actionTargets.includes(n)
+          ? actionPurpose(text)
+          : leadingPurpose(text);
       writeFileSync(file, withHeader(text, n, purpose));
     }
     run("pnpm", ["exec", "oxfmt", ...targets.map((n) => `${unit}/${n}`)]);

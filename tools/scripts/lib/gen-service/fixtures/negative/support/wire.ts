@@ -19,6 +19,11 @@ export interface ThingOptionalKeyWire {
   idempotencyKey?: Header<"Idempotency-Key">;
 }
 
+export interface ThingMistypedKeyWire {
+  name: string;
+  idempotencyKey: Header<"X-Other">;
+}
+
 export interface ThingStringKeyWire {
   name: string;
   idempotencyKey: string;

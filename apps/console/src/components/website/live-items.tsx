@@ -6,11 +6,14 @@ import {
   useAdminStructure,
   useAskSiteCoaches,
   useAdminTeams,
+  useConfirmStaffDeclaration,
   useMe,
   useSiteReferences,
   useSiteCoachAnswers,
+  useStaffDeclaration,
 } from "@academorix/api/react";
 import {
+  declarationStartsTicked,
   sport,
   SITE_GROUP_FLOOR,
   SITE_LIMITS,
@@ -34,7 +37,7 @@ import { clsx } from "clsx";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { OverlaySheet } from "@/components/dashboard/drawer";
-import { formatDateTime } from "@/components/dashboard/format";
+import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { StatusChip, notify } from "@/components/platform";
@@ -162,9 +165,13 @@ function BranchChoices(props: PanelLiveItemsProps) {
 function CoachChoices(props: PanelLiveItemsProps) {
   const t = useT();
   const q = useAdminStaff();
-  // The 18+ declaration: a section that already shows staff was declared when they were chosen;
-  // an empty one asks before anyone can be chosen.
-  const [confirmed, setConfirmed] = useState(props.section.items.length > 0);
+  // The 18+ declaration is recorded by the server (who and when, as an audit event): the box starts
+  // ticked when the academy confirmed, or when the section already shows staff (chosen before the
+  // confirmation was recorded). Ticking confirms; a recorded confirmation is not taken back here.
+  const declaration = useStaffDeclaration();
+  const confirm = useConfirmStaffDeclaration();
+  const staffShown = props.section.items.length;
+  const confirmed = declarationStartsTicked(declaration.data, staffShown) || confirm.isSuccess;
   const options = useMemo<ListedOption[]>(
     () =>
       (q.data ?? [])
@@ -211,9 +218,12 @@ function CoachChoices(props: PanelLiveItemsProps) {
       {/* Marks are never the academy's to set: the server sends them (platform verification). */}
       <p className="type-caption text-muted">{t("console.website.coaches.marksNote")}</p>
       <AdultDeclaration
+        busy={confirm.isPending}
         confirmed={confirmed}
-        locked={props.section.items.length > 0}
-        onChange={setConfirmed}
+        locked={staffShown > 0}
+        status={declaration.data ?? null}
+        justConfirmed={confirm.isSuccess}
+        onConfirm={() => confirm.mutate(undefined, { onError: (e) => notify.apiError(e) })}
       />
       <ChoiceEditor
         {...props}
@@ -231,27 +241,54 @@ function CoachChoices(props: PanelLiveItemsProps) {
 /**
  * The staff declaration: only adult staff may appear on a public page, and the person in charge
  * says so before the section can show anyone (a different thing from each member's own yes). It
- * is the same checkbox the picture drawer uses for "only our staff". While staff are shown it
- * stays ticked: take everyone off the section to change it.
+ * is the same checkbox the picture drawer uses for "only our staff". Ticking records it on the
+ * server (who and when, never in the site document), and after a reload the line says who and
+ * when from the server. While staff are shown it stays ticked: take everyone off the section to
+ * change it.
  */
 function AdultDeclaration({
+  busy,
   confirmed,
   locked,
-  onChange,
+  status,
+  justConfirmed,
+  onConfirm,
 }: {
+  /** The confirmation is being recorded. */
+  busy: boolean;
   confirmed: boolean;
   /** Staff are already shown: the declaration stands. */
   locked: boolean;
-  onChange: (next: boolean) => void;
+  /** The server's record: who and when (the name is null once that account is erased). */
+  status: { confirmed: boolean; confirmedAt: string | null; confirmedByName: string | null } | null;
+  /** Recorded just now, before the status is read again. */
+  justConfirmed: boolean;
+  onConfirm: () => void;
 }) {
   const t = useT();
   const me = useMe().data;
   const name = me ? me.user.preferredName || `${me.user.firstName} ${me.user.lastName}`.trim() : "";
+  const at = status?.confirmed ? status.confirmedAt : null;
+  const recorded = at !== null;
+  const by = status?.confirmedByName ?? null;
+  const line = at
+    ? by
+      ? t("console.website.coaches.adult.byOn", { name: by, date: formatDate(at) })
+      : t("console.website.coaches.adult.on", { date: formatDate(at) })
+    : justConfirmed && name
+      ? t("console.website.coaches.adult.by", { name })
+      : null;
   return (
     <div className="grid gap-2 rounded-surface border border-separator p-3">
       <p className="type-small font-semibold!">{t("console.website.coaches.adult.title")}</p>
       <p className="type-caption text-muted">{t("console.website.coaches.adult.rule")}</p>
-      <Checkbox isDisabled={locked} isSelected={confirmed} onChange={onChange}>
+      <Checkbox
+        isDisabled={locked || busy || recorded || justConfirmed}
+        isSelected={confirmed || busy}
+        onChange={(next) => {
+          if (next && !confirmed) onConfirm();
+        }}
+      >
         <Checkbox.Content className="flex items-start gap-2">
           <Checkbox.Control className="mt-0.5">
             <Checkbox.Indicator />
@@ -259,15 +296,15 @@ function AdultDeclaration({
           <Label className="type-small">{t("console.website.coaches.adult.confirm")}</Label>
         </Checkbox.Content>
       </Checkbox>
-      {confirmed && name ? (
+      {line ? (
         <p className="type-caption flex items-start gap-1.5 text-muted">
           <CircleCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {t("console.website.coaches.adult.by", { name })}
+          {line}
         </p>
       ) : null}
       {locked ? (
         <p className="type-caption text-muted">{t("console.website.coaches.adult.locked")}</p>
-      ) : !confirmed ? (
+      ) : !confirmed && !busy ? (
         <p className="type-caption text-muted">{t("console.website.coaches.adult.needed")}</p>
       ) : null}
     </div>

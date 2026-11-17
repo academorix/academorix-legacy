@@ -10,14 +10,19 @@ import { test } from "node:test";
 
 const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
-test("the Coaches section asks the 18+ declaration before any staff can be chosen", () => {
+test("the Coaches section asks the 18+ declaration before any staff can be chosen, and the server records it", () => {
   const s = read("components/website/live-items.tsx");
   assert.match(s, /function AdultDeclaration\(/);
-  // Empty section: unconfirmed; a section that already shows staff was declared when they were chosen.
-  assert.match(s, /useState\(props\.section\.items\.length > 0\)/);
+  // Empty section: unconfirmed; a section that already shows staff, or a recorded confirmation, starts ticked.
+  assert.match(s, /declarationStartsTicked\(declaration\.data, staffShown\)/);
   assert.match(s, /locked=\{!confirmed\}/);
-  assert.match(s, /isDisabled=\{locked\}/);
+  assert.match(s, /isDisabled=\{locked \|\| busy/);
   assert.match(s, /console\.website\.coaches\.adult\.rule/);
+  // Ticking calls the mutation (no words sent); the line says who and when from the server.
+  assert.match(s, /useConfirmStaffDeclaration\(\)/);
+  assert.match(s, /confirm\.mutate\(undefined/);
+  assert.match(s, /console\.website\.coaches\.adult\.byOn/);
+  assert.match(s, /formatDate\(at\)/);
 });
 
 test("the approval page shows the region and sends the name only when it is ticked", () => {

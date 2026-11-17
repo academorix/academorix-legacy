@@ -340,6 +340,63 @@ test("isPrivatePath: every private form, with a language prefix, query, hash and
     assert.equal(P.isPrivatePath(p), P.maskPrivatePath(p) !== p, p);
 });
 
+test("isPrivatePath and maskPrivatePath: the way a path is written does not make a private page public", () => {
+  const T = "Xk3_aB9-LmN0pQ";
+  const cases = [
+    // repeated slashes
+    [`//pay/${T}`, "/pay/:token"],
+    [`///ar//pay///${T}`, "/ar/pay/:token"],
+    [`/pay//${T}`, "/pay/:token"],
+    // percent-encoded letters, in the route and in the language prefix
+    [`/%70ay/${T}`, "/pay/:token"],
+    [`/%50AY/${T}`, "/pay/:token"],
+    [`/%61r/%6Aoin/${T}`, "/ar/join/:token"],
+    [`/documents/%73ign/${T}`, "/documents/sign/:id"],
+    // an encoded slash inside a segment
+    [`/pay%2F${T}`, "/pay/:token"],
+    [`%2Fpay%2F${T}`, "/pay/:token"],
+    [`/documents%2Fsign%2Fdoc_1`, "/documents/sign/:id"],
+    // case: Next paths are case-sensitive, a case-insensitive match is the safe side
+    [`/PAY/${T}`, "/pay/:token"],
+    [`/Documents/Sign/doc_1`, "/documents/sign/:id"],
+    // trailing slash, query, hash
+    [`/pay/${T}/`, "/pay/:token/"],
+    [`//pay/${T}/?redirect_status=succeeded#x`, "/pay/:token/"],
+    // dot segments, plain and encoded
+    [`/./pay/${T}`, "/pay/:token"],
+    [`/a/../pay/${T}`, "/pay/:token"],
+    [`/pay/./${T}`, "/pay/:token"],
+    [`/x/%2e%2e/pay/${T}`, "/pay/:token"],
+    [`/ar/./s/${T}`, "/ar/s/:token"],
+    // a malformed escape keeps the raw segment, and the rest is still tested
+    [`/pay/%E0%A4%A`, "/pay/:token"],
+    [`/%zz/../pay/${T}`, "/pay/:token"],
+  ];
+  for (const [path, masked] of cases) {
+    assert.equal(P.isPrivatePath(path), true, path);
+    assert.equal(P.maskPrivatePath(path), masked, path);
+    assert.equal(P.maskPrivatePath(path).includes(T), false, path);
+  }
+  assert.equal(P.isPrivatePath("//auth//magic?token=abcdefgh12"), true);
+  assert.equal(P.maskPrivatePath("//%61uth/magic?token=abcdefgh12"), "/auth/magic");
+  assert.equal(P.isPrivatePath("/./auth/magic/"), true);
+  // Public paths stay public and come back unchanged, however they are written.
+  for (const p of [
+    "//pricing",
+    "/%70ricing",
+    "/pay/../pricing",
+    "/a/../pay",
+    "/%zz",
+    "/pay%2F",
+    "//check",
+    "/payroll//abc",
+    "/%70ayroll/abc",
+  ]) {
+    assert.equal(P.isPrivatePath(p), false, p);
+    assert.equal(P.maskPrivatePath(p), p, p);
+  }
+});
+
 test("formatDay and formatMoment: Latin digits, the page's language, day first in English", () => {
   assert.equal(F.formatDay("2026-11-02", "en"), "2 Nov 2026");
   assert.equal(F.formatDay("nope", "en"), "");

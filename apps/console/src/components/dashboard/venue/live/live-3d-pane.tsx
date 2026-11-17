@@ -277,6 +277,7 @@ export default function Live3DPane(p: Live3DPaneProps) {
       const isSel = place.id === sel;
       if (c.selected !== isSel) {
         c.selected = isSel;
+        c.el.dataset.selected = String(isSel);
         c.el.style.borderColor = isSel ? "var(--accent)" : "";
       }
     }
@@ -284,7 +285,7 @@ export default function Live3DPane(p: Live3DPaneProps) {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <div ref={host} className="absolute inset-0" />
+      <div ref={host} className="absolute inset-0" data-testid="venue-canvas" />
       <div ref={labels} aria-hidden className="pointer-events-none absolute inset-0" />
     </div>
   );

@@ -12511,6 +12511,7 @@
   "console.venue.upcoming.hire": "إيجار",
   "console.venue.upcoming.hold": "حجز مؤقت",
   "console.venue.upcoming.closed": "مغلقة",
+  "console.venue.modeLevels": "الطوابق",
   "console.venueWall.back": "العودة إلى المرافق",
   "console.venueWall.noMotion": "تظهر الخريطة لأن جهازك يطلب حركة أقل. العرض ثلاثي الأبعاد متوقف على هذه الشاشة.",
   "console.venueWall.noLive": "لا توجد معلومات مباشرة بعد. تتم إعادة المحاولة.",

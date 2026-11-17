@@ -12511,6 +12511,7 @@
   "console.venue.upcoming.hire": "Аренда",
   "console.venue.upcoming.hold": "Бронь",
   "console.venue.upcoming.closed": "Закрыто",
+  "console.venue.modeLevels": "Этажи",
   "console.venueWall.back": "Назад к площадке",
   "console.venueWall.noMotion": "Показан план, потому что устройство просит меньше движения. 3D на этом экране выключен.",
   "console.venueWall.noLive": "Данных в реальном времени пока нет. Пробуем снова.",

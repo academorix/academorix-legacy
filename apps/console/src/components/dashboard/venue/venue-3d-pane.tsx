@@ -201,7 +201,7 @@ export default function Venue3DPane(p: Venue3DPaneProps) {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <div ref={host} className="absolute inset-0" />
+      <div ref={host} className="absolute inset-0" data-testid="venue-canvas" />
       <div ref={labels} aria-hidden className="pointer-events-none absolute inset-0" />
     </div>
   );

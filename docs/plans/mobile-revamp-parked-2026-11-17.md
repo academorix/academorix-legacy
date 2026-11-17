@@ -5,8 +5,8 @@ Each step: build the piece once in apps/mobile/components/ui, replace the hand-w
 2. [DONE `080853c57`, check requested] StatTile (9 copies) and the duplicated progress ring / speed bar drawings (3 each): only where the look and behaviour are identical (the card front keeps its static meter).
 3. [DONE `57dce2ae6`, check requested] LinkCard (11 copies) and NavRow (8): 17 copies replaced: the grouped navigation row.
 4. [DONE `386de4207`, check requested] ChoiceChip / ChoiceGroup: 4 copies replaced, 23 importers delegate (FilterChip and ChoiceChip both wrap the Pro ToggleButton; 13 copies of the selectable chip).
-5. [DONE, check requested] Notice (11 copies of the notice box; reuse components/safety/callout.tsx as the base) and BannerBar.
-6. [RUNNING] FormField (100 TextField blocks in 58 files), FormScreen (19 copies of the form page shell), MessageScreen (the centred message screen).
+5. [DONE `9fbaf8c11`; sweep check PASSED for pieces 3 to 5 at `47267045a`: 2 WARN: haptic fixed, look change OPEN for the design lane] Notice (11 copies of the notice box; reuse components/safety/callout.tsx as the base) and BannerBar.
+6. [FormField RUNNING; MessageScreen DONE (22 copies in 17 files), to be committed with FormField because they share files] FormField (100 TextField blocks in 58 files), FormScreen (19 copies of the form page shell), MessageScreen (the centred message screen).
 Free items from the sweep that are not on the revamp list and can start any time: makeTabStack, the formSheet registration table (697 lines in app/_layout.tsx and two staff layouts), toastFailure adoption (525 lines in 78 files), media-picker, status-spec-type.
 Landing (lead's working rule): when a step's check has passed, tell the build-box session in one line (branch, commit, what it covers); it opens and lands the pull request after a green verify; then merge the new base into this branch. HIGH RISK in a check request: consent and money screens touched by a swap (the SwitchRow step touches consents, payment methods, onboarding consent).
 

@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 
 import { ShownOnWebsite } from "@/components/website/shown-on-website";
 
+import { SessionFunding } from "../commerce/session-funding";
 import { RecordPresence } from "../presence/record-presence";
 import { colorOf } from "./agenda-board";
 import { ConflictList } from "./move-dialog";
@@ -97,6 +98,9 @@ export function SessionPanel({
         ) : null}
       </dl>
       <ConflictList conflicts={session.conflicts} />
+      {teamScoped || session.status === "cancelled" ? null : (
+        <SessionFunding eventId={session.eventId} startsAt={session.start} />
+      )}
       {session.canEdit ? (
         <div className="flex flex-wrap gap-2">
           <p className="type-small w-full text-muted">{t("console.ops.schedule.panel.dragHint")}</p>

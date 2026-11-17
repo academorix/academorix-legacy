@@ -1,0 +1,214 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  affectedPeople,
+  exceptionFacts,
+  filterPlayers,
+  heldLots,
+  holdingSummary,
+  namesLine,
+  PANEL_KINDS,
+  PANEL_RESOLUTIONS,
+  reportWindow,
+  resolutionCost,
+  sessionFunding,
+  sumAmounts,
+  sumUnits,
+} from "./session-money-model";
+
+const player = (name: string, o: Partial<Parameters<typeof filterPlayers>[0][number]> = {}) => ({
+  athleteName: name,
+  available: 4,
+  reserved: 0,
+  expiringSoon: 0,
+  openExtras: 0,
+  openExceptions: 0,
+  ...o,
+});
+
+describe("filterPlayers", () => {
+  const rows = [
+    player("Adam Saleh"),
+    player("Sara Khan", { expiringSoon: 2 }),
+    player("Omar Ali", { available: 0, openExceptions: 1 }),
+  ];
+  it("searches the name and keeps one filter", () => {
+    assert.deepEqual(
+      filterPlayers(rows, " sara ", "all").map((r) => r.athleteName),
+      ["Sara Khan"],
+    );
+    assert.deepEqual(
+      filterPlayers(rows, "", "expiring").map((r) => r.athleteName),
+      ["Sara Khan"],
+    );
+    assert.deepEqual(
+      filterPlayers(rows, "", "waiting").map((r) => r.athleteName),
+      ["Omar Ali"],
+    );
+    assert.deepEqual(
+      filterPlayers(rows, "", "none_left").map((r) => r.athleteName),
+      ["Omar Ali"],
+    );
+    assert.equal(filterPlayers(rows, "", "all").length, 3);
+  });
+});
+
+const lot = (id: string, o: Record<string, unknown> = {}) => ({
+  id,
+  source: "pack",
+  units: 10,
+  available: 6,
+  expiresOn: "2026-12-31" as string | null,
+  isExpired: false,
+  expiringSoon: false,
+  ...o,
+});
+
+describe("heldLots and holdingSummary", () => {
+  it("drops expired and empty lots and sorts soonest expiry first, no expiry last", () => {
+    const lots = [
+      lot("c", { expiresOn: null }),
+      lot("b", { expiresOn: "2026-12-01" }),
+      lot("a", { expiresOn: "2026-11-20", expiringSoon: true }),
+      lot("x", { isExpired: true }),
+      lot("y", { available: 0 }),
+    ];
+    assert.deepEqual(
+      heldLots(lots).map((l) => l.id),
+      ["a", "b", "c"],
+    );
+  });
+  it("names the total and the first lot to lapse", () => {
+    const s = holdingSummary([lot("a", { expiresOn: null }), lot("b", { available: 3 })]);
+    assert.equal(s.left, 9);
+    assert.deepEqual(s.next, { on: "2026-12-31", units: 3, source: "pack" });
+    assert.equal(holdingSummary([lot("a", { expiresOn: null })]).next, null);
+    assert.equal(holdingSummary([]).left, 0);
+  });
+});
+
+describe("exceptions", () => {
+  it("offers what the server accepts for each kind", () => {
+    assert.deepEqual(PANEL_RESOLUTIONS.payg_held, ["invoice", "waive"]);
+    assert.deepEqual(PANEL_RESOLUTIONS.pack_reversed, ["keep"]);
+    assert.deepEqual(PANEL_RESOLUTIONS.payment_pending, ["keep"]);
+    assert.equal(new Set(PANEL_KINDS).size, 5);
+  });
+  it("costs by consequence", () => {
+    assert.equal(resolutionCost("invoice"), "money");
+    assert.equal(resolutionCost("waive"), "people");
+    assert.equal(resolutionCost("release"), "people");
+    assert.equal(resolutionCost("keep"), "reversible");
+  });
+  const rows = [
+    {
+      kind: "payg_held",
+      athleteId: "a1",
+      athleteName: "Adam",
+      units: 1,
+      amount: { amountMinor: 5000, currency: "AED" },
+    },
+    {
+      kind: "payg_held",
+      athleteId: "a1",
+      athleteName: "Adam",
+      units: 1,
+      amount: { amountMinor: 2500, currency: "AED" },
+    },
+    { kind: "payg_held", athleteId: "a2", athleteName: "Sara", units: null, amount: null },
+  ];
+  it("adds only what was sent, per currency, in minor units", () => {
+    assert.deepEqual(sumAmounts(rows), [{ amountMinor: 7500, currency: "AED" }]);
+    assert.equal(sumUnits(rows), 2);
+    assert.deepEqual(exceptionFacts(rows[2]!), { units: null, amount: null, invoiceId: null });
+  });
+  it("lists each person once and cuts long name lists", () => {
+    assert.deepEqual(affectedPeople(rows), ["Adam", "Sara"]);
+    assert.deepEqual(namesLine(["a", "b", "c", "d", "e"]), { shown: ["a", "b", "c"], more: 2 });
+    assert.deepEqual(namesLine(["a"]), { shown: ["a"], more: 0 });
+  });
+});
+
+describe("sessionFunding", () => {
+  const bookings = [
+    { id: "b1", athleteId: "a1", athleteName: "Sara", status: "booked" as const },
+    {
+      id: "b2",
+      athleteId: "a2",
+      athleteName: "Adam",
+      status: "booked" as const,
+      waitingForPayment: { invoiceId: "inv_1", amountMinor: 4000, currency: "AED" },
+    },
+    { id: "b3", athleteId: "a3", athleteName: "Omar", status: "cancelled" as const },
+    { id: "b4", athleteId: "a4", athleteName: "Lina", status: "booked" as const },
+  ];
+  const rows = [
+    {
+      bookingId: "b1",
+      sessionId: "ev1",
+      source: "credits",
+      status: "reserved",
+      units: 1,
+      amountMinor: null,
+      currency: null,
+      listMinor: null,
+      siblingMinor: 0,
+      promotionMinor: 0,
+    },
+    {
+      bookingId: "b4",
+      sessionId: "ev1",
+      source: "payg",
+      status: "reserved",
+      units: 0,
+      amountMinor: 4000,
+      currency: "AED",
+      listMinor: 5000,
+      siblingMinor: 500,
+      promotionMinor: 500,
+    },
+    {
+      bookingId: "b1",
+      sessionId: "other",
+      source: "allowance",
+      status: "consumed",
+      units: 1,
+      amountMinor: null,
+      currency: null,
+      listMinor: null,
+      siblingMinor: 0,
+      promotionMinor: 0,
+    },
+  ];
+  it("matches by booking and session; states what is unknown instead of guessing", () => {
+    const out = sessionFunding("ev1", bookings, rows);
+    const by = (n: string) => out.find((f) => f.athleteName === n)!;
+    assert.equal(by("Sara").state, "funded");
+    assert.equal(by("Sara").source, "credits");
+    assert.equal(by("Adam").state, "waiting");
+    assert.equal(by("Adam").owed?.amountMinor, 4000);
+    assert.equal(by("Omar").state, "cancelled");
+    assert.equal(by("Lina").discountMinor, 1000);
+    assert.equal(by("Lina").listMinor, 5000);
+    assert.equal(
+      sessionFunding("ev1", bookings, null).find((f) => f.athleteName === "Sara")!.state,
+      "unpriced",
+    );
+  });
+  it("sorts by name", () => {
+    assert.deepEqual(
+      sessionFunding("ev1", bookings, rows).map((f) => f.athleteName),
+      ["Adam", "Lina", "Omar", "Sara"],
+    );
+  });
+});
+
+describe("reportWindow", () => {
+  it("covers the day and one either side", () => {
+    assert.deepEqual(reportWindow("2026-11-20T16:00:00.000Z"), {
+      from: "2026-11-19",
+      to: "2026-11-21",
+    });
+  });
+});

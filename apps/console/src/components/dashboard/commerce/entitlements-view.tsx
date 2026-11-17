@@ -1,4 +1,4 @@
-import type { EntitlementPlayerRow } from "@academorix/api";
+import type { EntitlementLot, EntitlementPlayerRow } from "@academorix/api";
 import {
   useAdjustEntitlement,
   useDeferredRevenue,
@@ -19,7 +19,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
 import type { FieldValue, FormField, FormValues } from "../crud/types";
-import { SearchFilter } from "../filters";
+import { ALL, FilterSelect, SearchFilter } from "../filters";
 import {
   DrawerSection,
   OverlayForm,
@@ -31,6 +31,14 @@ import { PageShell } from "../layout";
 import { SettingsFields } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { NoAccess, useCommerceToasts } from "./kit";
+import {
+  ENTITLEMENT_FILTERS,
+  type EntitlementFilter,
+  filterPlayers,
+  heldLots,
+  holdingSummary,
+  isEntitlementFilter,
+} from "./session-money-model";
 
 /*
  * Spec 058 E.27 — Finance › Entitlements: session units per player (entitlements.view).
@@ -51,12 +59,27 @@ export function EntitlementsView() {
   const [params, setParams] = useSearchParams();
   const players = useEntitlementPlayers();
   const deferred = useDeferredRevenue();
-  const [search, setSearch] = useState("");
+  // The search and the filter live in the address, so a reload or a shared link keeps them.
+  const search = params.get("q") ?? "";
+  const rawShow = params.get("show");
+  const show: EntitlementFilter = isEntitlementFilter(rawShow) ? rawShow : "all";
   const open = params.get("athleteId");
-  const rows = useMemo(() => {
-    const s = search.trim().toLowerCase();
-    return (players.data ?? []).filter((p) => !s || p.athleteName.toLowerCase().includes(s));
-  }, [players.data, search]);
+  const change = (patch: Record<string, string | null>) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(patch)) {
+          if (v) next.set(k, v);
+          else next.delete(k);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  const rows = useMemo(
+    () => filterPlayers(players.data ?? [], search, show),
+    [players.data, search, show],
+  );
   const title = t("console.entitlements.title");
 
   if (players.isError && denied(players.error))
@@ -88,12 +111,24 @@ export function EntitlementsView() {
             })}
           </p>
         ) : null}
-        <SearchFilter
-          label={t("console.entitlements.search")}
-          placeholder={t("console.entitlements.searchPlaceholder")}
-          value={search}
-          onChange={setSearch}
-        />
+        <div className="flex flex-wrap items-end gap-3">
+          <SearchFilter
+            label={t("console.entitlements.search")}
+            placeholder={t("console.entitlements.searchPlaceholder")}
+            value={search}
+            onChange={(v) => change({ q: v })}
+          />
+          <FilterSelect
+            allLabel={t("console.money.r164.filter.all")}
+            label={t("console.money.r164.filter.label")}
+            options={ENTITLEMENT_FILTERS.filter((f) => f !== "all").map((f) => ({
+              id: f,
+              label: t.dynamic(`console.money.r164.filter.${f}`, f),
+            }))}
+            value={show === "all" ? ALL : show}
+            onChange={(v) => change({ show: v === ALL ? null : v })}
+          />
+        </div>
         {players.isError ? (
           <ErrorNote error={players.error} onRetry={() => void players.refetch()} />
         ) : !players.data ? (
@@ -104,14 +139,14 @@ export function EntitlementsView() {
             why={t("console.entitlements.emptyWhy")}
           />
         ) : (
-          <PlayersTable rows={rows} onOpen={(id) => setParams({ athleteId: id })} />
+          <PlayersTable rows={rows} onOpen={(id) => change({ athleteId: id })} />
         )}
       </div>
       <OverlaySheet
         ariaLabel={t("console.entitlements.player")}
         isOpen={!!open}
         size="lg"
-        onOpenChange={(o) => !o && setParams({})}
+        onOpenChange={(o) => !o && change({ athleteId: null })}
       >
         {open ? <PlayerDrawer athleteId={open} /> : null}
       </OverlaySheet>
@@ -201,6 +236,52 @@ const KIND_KEY: Record<string, string> = {
 
 const sourceLabel = (t: T, s: string) => t.dynamic(`console.entitlements.source.${s}`, s);
 
+/** What the family can still use, in words: the total, the first lot to lapse, then lot by lot. */
+function Holdings({ lots }: { lots: readonly EntitlementLot[] }) {
+  const t = useT();
+  const held = heldLots(lots);
+  const sum = holdingSummary(lots);
+  if (!held.length)
+    return <p className="type-small text-muted">{t("console.money.r164.holds.none")}</p>;
+  return (
+    <div className="space-y-2">
+      <p className="type-small font-medium">
+        {t("console.money.r164.holds.left", { count: sum.left })}
+        {" · "}
+        <span className="font-normal text-muted">
+          {sum.next
+            ? t("console.money.r164.holds.next", {
+                units: sum.next.units,
+                source: sourceLabel(t, sum.next.source),
+                date: sum.next.on,
+              })
+            : t("console.money.r164.holds.noneLapse")}
+        </span>
+      </p>
+      <ul className="type-small space-y-1">
+        {held.map((l) => (
+          <li key={l.id} className="text-muted">
+            {t("console.money.r164.holds.lot", {
+              left: l.left,
+              of: l.of,
+              source: sourceLabel(t, l.source),
+            })}
+            {" · "}
+            {l.expiresOn
+              ? t(
+                  l.soon
+                    ? "console.money.r164.holds.expiresSoon"
+                    : "console.money.r164.holds.expiresOn",
+                  { date: l.expiresOn },
+                )
+              : t("console.money.r164.holds.never")}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function PlayerDrawer({ athleteId }: { athleteId: string }) {
   const t = useT();
   const q = usePlayerEntitlements(athleteId);
@@ -224,6 +305,9 @@ function PlayerDrawer({ athleteId }: { athleteId: string }) {
         <RowsSkeleton rows={5} />
       ) : (
         <div className="space-y-6">
+          <DrawerSection title={t("console.money.r164.holds.title")}>
+            <Holdings lots={c.lots} />
+          </DrawerSection>
           <DrawerSection title={t("console.entitlements.cycle")}>
             <p className="type-small">
               {c.thisCycle

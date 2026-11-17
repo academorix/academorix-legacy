@@ -1,20 +1,6 @@
+// Sanity Studio app: role preset plus this app's own include and exclude (tools/typescript-config/README.md).
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "module": "Preserve",
-    "moduleResolution": "bundler",
-    "customConditions": ["academorix-source"],
-    "jsx": "preserve",
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "forceConsistentCasingInFileNames": true,
-    "types": ["node"]
-  },
+  "extends": "../../tools/typescript-config/sanity-app.json",
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": ["node_modules", "dist", ".sanity"]
 }

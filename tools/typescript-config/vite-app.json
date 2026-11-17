@@ -1,0 +1,24 @@
+// Academorix file contract:
+// Purpose: Role preset for the Vite single-page apps with a Cloudflare worker (operator, oversight): their shared options, unchanged.
+// Boundary: Holds only options that read the same in every Vite app; each app keeps its own include, exclude and @/* path.
+// Runtime: Read by the TypeScript compiler and editors when a member's tsconfig.json extends it; never run.
+// Governing contract: .claude/worktrees/MEMBER-STANDARD.md
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "types": ["vite/client", "node"],
+    "skipLibCheck": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "customConditions": ["academorix-source"],
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx"
+  }
+}

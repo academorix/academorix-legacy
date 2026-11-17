@@ -253,6 +253,41 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
       a refusal arrives whole, a rate limit is counted down, a failed run asks again, a lost connection reconnects
       (`lib/assistant-run.ts`). `askAssistant` is not used.
 
+17. **States: one behaviour for every data view** (ui.md 5g.7; rules in `lib/error-view.ts`, `lib/network.ts`,
+    `lib/countdown.ts`, `lib/failure-message.ts`, `lib/failure-bus.ts`, `lib/replay.ts`, all tested). A screen never makes
+    up a state of its own:
+    - **Reading a failure.** `errorViewOf(error)` is the one reading of a failed call (duck-typed: `code`, `reason`, `kind`,
+      `retryAfterSeconds`, `requestId`): the category the state is drawn as, its one next step (retry, reload, step-up,
+      wait, none) and the server's request id. `ErrorState` draws it; `LoadError error={q.error}` and `QueryState` use
+      it, so a failed read says no access, "Not available" (`principal_not_allowed` / `authority_principal_required`, no
+      reason given), no connection, a wait to count down (`resource_exhausted`) or a step-up to confirm, never a bare
+      "This didn't load". A cancelled call draws nothing.
+    - **Reads and rows.** `QueryState` draws rows (with the stale line above them), else the failure, else "Waiting for a
+      connection" (`fetchStatus === "paused"`), else the skeleton; `ResourceTable` does the same through `isPaused`.
+      The stale line (`components/stale-line.tsx`, `QueryStale`) says why rows may be old (no network, a refresh that
+      failed, older than a live surface allows: `surface=` or `staleAfterSeconds=`) with the time and Refresh. A
+      part of a page with its own read passes `compact`; a figure, panel or tile that can fail while it draws sits in
+      `Widget` (`components/widget.tsx`), so one part never takes the page down.
+    - **No network.** Reads pause offline (`networkMode: "online"`) and run again on return. Writes are never queued
+      (the standard queues only a desk check-in): they fail at once (`networkMode: "always"`) and say "No connection.
+      Nothing was saved."; the person presses again with the form's own intent key. The app strip
+      (`components/offline-strip.tsx`: offline, or the live status says the server is not answering) takes the place of
+      the beta or set-up strip in the shell, the wall, the portal and the splash; the beta notice becomes its chip.
+    - **Refused writes.** The mutation cache tells `failureBus` before the screen's own `onError`; `FailureHost` (mounted
+      once) says what every screen says the same way (no connection, "try again in 0:45", "Not available"; a step-up or
+      a 401 gets no toast, the sheet or the sign-in is the answer) and hushes the screen's own toast for that press.
+      A screen with a better sentence (fields to mark, a stale revision, a named refusal) keeps it:
+      `writeFailureOf` says what the failure is, `failureMessageOf` which catalogue sentence, `useWriteFail` raises it.
+    - **A wait is counted down.** `useRetryAfter(write.error)` (`components/retry-after.tsx`) gives `waiting` and the
+      clock: disable the action while it is true; `<RateLimitNotice error={write.error} />` is the notice in a sheet
+      (a screen reader hears one sentence, not the ticking). Wired on the decision, create, issue, change and open
+      sheets; use the same pair on a new write sheet.
+    - **"Already done".** The server answers a repeated key with the first result and `Idempotency-Replayed: true`.
+      `lib/backend.ts` wraps the adapter's `fetch` (`observeReplays`) and tells the bus; `FailureHost` says "Already done.
+      Nothing was changed this time." and hushes the screen's "Saved". No screen reads a header.
+    - **Not available.** A page the official cannot open, or an address with no page, is `NotAvailableScreen`
+      ("Not available", who to ask, the way back); only an unknown address in the beta preview keeps the beta words.
+
 ## What the beta does and does not do
 
 Open work is never listed here: it is `REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the

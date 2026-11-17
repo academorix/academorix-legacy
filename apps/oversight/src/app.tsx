@@ -32,6 +32,7 @@ import { LiveProvider } from "./components/live-feed";
 import { BetaStrip } from "./components/beta-strip";
 import { FailureHost } from "./components/failure-host";
 import { OfflineStrip, useOfflineBanner } from "./components/offline-strip";
+import { OfflineState } from "./components/stale-line";
 import { LoadError, Loading } from "./components/kit";
 import { PublicLayout } from "./components/public-layout";
 import { RouteError } from "./components/route-error";
@@ -396,7 +397,17 @@ function Gate() {
   if (!context.data || session.isPending)
     return (
       <Splash>
-        <Loading rows={4} />
+        {/* No network at the very start: say so, never a skeleton that does not end. */}
+        {context.fetchStatus === "paused" || session.fetchStatus === "paused" ? (
+          <OfflineState
+            onRetry={() => {
+              void context.refetch();
+              void session.refetch();
+            }}
+          />
+        ) : (
+          <Loading rows={4} />
+        )}
       </Splash>
     );
   // The beta gate is a demo flag: while it is locked the demo asks for its invitation code first.

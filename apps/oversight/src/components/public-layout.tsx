@@ -14,6 +14,7 @@ import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
 import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
 import { PoweredBy } from "@/components/powered-by";
+import { OfflineState } from "@/components/stale-line";
 import { Pressable } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useMode } from "@/lib/brand";
@@ -332,6 +333,8 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
         <div className="mx-auto w-full max-w-xl flex-1 px-4 py-16">
           {context.isError ? (
             <LoadError error={context.error} onRetry={() => void context.refetch()} />
+          ) : context.fetchStatus === "paused" ? (
+            <OfflineState onRetry={() => void context.refetch()} />
           ) : (
             <Loading rows={4} />
           )}

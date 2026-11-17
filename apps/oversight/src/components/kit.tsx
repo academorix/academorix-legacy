@@ -41,6 +41,7 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { OfflineState, QueryStale } from "@/components/stale-line";
 import { useI18n, useT } from "@/lib/i18n";
 import { queryPhaseOf } from "@/lib/network";
+import { useOnline } from "@/lib/use-online";
 
 /*
  * The Oversight kit (design canvas, board CcKit, on HeroUI parts): band and level chips, the
@@ -515,19 +516,25 @@ export function Panel({
   );
 }
 
-/** A page or block loading: skeleton rows in one status region (ui.md §5). */
+/**
+ * A page or block loading: skeleton rows in one status region (ui.md §5). With no network whatever is
+ * loading is waiting for it (reads pause offline), so the region says so in words above the rows: a
+ * skeleton alone would look like a page that is about to arrive.
+ */
 export function Loading({ rows = 6 }: { rows?: number }) {
   const t = useT();
+  const online = useOnline();
   // More, thinner rows where the person chose a denser view.
   const { density } = useDensity();
   const count = Math.round((rows * skeletonRows(density)) / skeletonRows("comfortable"));
   return (
     <div
       aria-busy="true"
-      aria-label={t("oversight.state.loading")}
+      aria-label={t(online ? "oversight.state.loading" : "oversight.state.offline.title")}
       className="space-y-3 py-6"
       role="status"
     >
+      {online ? null : <p className="text-sm text-muted">{t("oversight.state.offline.body")}</p>}
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} className="h-9 w-full rounded-control" />
       ))}

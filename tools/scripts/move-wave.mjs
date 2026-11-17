@@ -47,9 +47,11 @@ export function renamedTypes(before, after) {
   return [...new Set(gone.map((k) => k.split(".")[1]))];
 }
 
-/** The unit's files (relative to the repo) that declare `name` as an exported interface, type, enum or const. */
+/** The unit's files that declare `name` as an interface, type, enum or const, exported or not (Encore names a client type by the directory of an unexported request interface too). */
 export function declaringFiles(unitDir, name) {
-  const re = new RegExp(`export\\s+(?:interface|type|enum|const)\\s+${name}\\b`);
+  const re = new RegExp(
+    `(?:export\\s+)?(?:declare\\s+)?(?:interface|type|enum|const)\\s+${name}\\b`,
+  );
   return codeFiles(unitDir).filter((f) => re.test(readFileSync(f, "utf8")));
 }
 

@@ -11,7 +11,7 @@ export { recordSecurityEvent, SECURITY_ACTIONS } from "./security-events-store";
 export type { SecurityAction, SecurityEventInput } from "./security-events-store";
 
 /*
- * Security events (sign-in by realm, step f; migration 31). Recorded best effort: a failure to
+ * Security events (sign-in by realm, step f; migration 32). Recorded best effort: a failure to
  * record never fails the sign-in or change it describes (it is logged as a warning, by kind).
  *
  *   GET /identity/me/security/events          the person's own (as actor or subject)  [personal]

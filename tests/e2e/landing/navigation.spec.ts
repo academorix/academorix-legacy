@@ -67,10 +67,7 @@ test.describe("landing navigation", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/[؀-ۿ]/);
     // The footer language picker offers English again.
     await declineConsent(page);
-    await page
-      .locator("footer")
-      .getByRole("button", { name: /اللغة/ })
-      .click();
+    await page.locator("footer").getByRole("button", { name: /اللغة/ }).click();
     await expect(page.getByRole("option", { name: "English" })).toBeVisible();
   });
 

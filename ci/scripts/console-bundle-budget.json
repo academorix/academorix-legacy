@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
-  "initialGzip": 1373184,
-  "totalGzip": 3993600,
+  "initialGzip": 1433600,
+  "totalGzip": 4096000,
   "largestChunkGzip": 524288,
   "venue3dGzip": 716800,
   "history": [
@@ -83,6 +83,23 @@
       "date": "2026-11-17",
       "venue3dGzip": 716800,
       "note": "New number venue3dGzip = 700 KiB: the gzip size of the JS chunks that hold three.js (the lazy 3D of the Venue pages, ADR 0058, G12). A generous placeholder set without a build: after the first build tighten it to the measured size + 10% (node ci/scripts/console-bundle-budget.mjs --report prints it). The check also fails when any file of the first load (dist/index.html) holds three.js. Initial, total and largest budgets unchanged."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-17",
+      "initialGzip": 1433600,
+      "totalGzip": 4096000,
+      "note": "TEMPORARY until 2026-12-15, owner approved 17 Nov 2026: initial 1341 -> 1400 KiB, total 3900 -> 4000 KiB (restore 1341 / 3900). The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load). Measured after the Pro-chunk and KPI lazy fixes: see handover/reports/green-base-2026-11-17.md section 9."
     }
-  ]
+  ],
+  "temporary": {
+    "until": "2026-12-15",
+    "approvedBy": "owner",
+    "approved": "2026-11-17",
+    "restore": {
+      "initialGzip": 1373184,
+      "totalGzip": 3993600
+    },
+    "note": "The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load)."
+  }
 }

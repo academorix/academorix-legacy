@@ -4,10 +4,9 @@ import { clsx } from "clsx";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { KpiStrip } from "@/components/dashboard/analytics/kpi-strip";
-import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { useT } from "@/lib/i18n";
 
+import { LazyKpiStrip } from "./lazy-kpi-strip";
 import { autoCloseSeconds, usePreferences } from "./preferences";
 import {
   autoDismisses,
@@ -129,16 +128,16 @@ export function SuccessState({
         <h3 className="type-h3">{title}</h3>
       </div>
       {keys.length ? (
-        <KpiStrip label={t("console.success.countsLabel")}>
-          {keys.map((k) => (
-            <MetricKpi
-              key={k}
-              label={countLabels?.[k] ?? t(`console.success.count.${k}`)}
-              tone={k === "failed" ? "danger" : undefined}
-              value={counts?.[k] ?? 0}
-            />
-          ))}
-        </KpiStrip>
+        <LazyKpiStrip
+          count={keys.length}
+          label={t("console.success.countsLabel")}
+          tiles={keys.map((k) => ({
+            id: k,
+            label: countLabels?.[k] ?? t(`console.success.count.${k}`),
+            tone: k === "failed" ? "danger" : undefined,
+            value: counts?.[k] ?? 0,
+          }))}
+        />
       ) : null}
       {next ? (
         <section aria-labelledby={nextId} className="space-y-1">

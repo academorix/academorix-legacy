@@ -16235,6 +16235,7 @@
   "mobile.keyboardBar.bullet": "Bulleted list",
   "mobile.keyboardBar.numbered": "Numbered list",
   "mobile.keyboardBar.mention": "Mention someone",
+  "mobile.kit.progress.valueText": "{value}%",
   "mobile.keyboardBar.hide": "Hide keyboard",
   "mobile.coach.roster.filterAll": "All teams",
   "mobile.coach.roster.filterActive": "Active teams",

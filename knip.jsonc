@@ -1,4 +1,4 @@
 {
   "$schema": "https://unpkg.com/knip@latest/schema-jsonc.json",
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
 }

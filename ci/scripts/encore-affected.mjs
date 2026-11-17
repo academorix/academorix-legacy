@@ -93,7 +93,10 @@ export const ALWAYS = [
   "lib/env-config.test.ts",
   "lib/error-codes-coverage.test.ts",
   "lib/error-codes-platform.test.ts",
+  // Scan every service's sources (the principal guard on each encore.service.ts; read-only tags).
+  "lib/principal-guard.test.ts",
   "lib/provider-mode.test.ts",
+  "lib/read-only.test.ts",
   "lib/secrets.test.ts",
   "money/commerce/financial-tags.test.ts",
   "platform/ai/sensitive-endpoints.test.ts",
@@ -126,6 +129,10 @@ export const READS = {
   "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
   "platform/iam/catalog-coverage.test.ts": ["apps/console/src/", "apps/mobile/", "packages/"],
   "platform/tenancy/domain-connect.test.ts": ["docs/domain-connect/"],
+  "platform/website/locales.test.ts": [
+    "packages/academorix/api/src/website.ts",
+    "apps/web/lib/i18n/locale.ts",
+  ],
 };
 
 /** Tests that read files of their own service only (covered as tests of a changed service). */

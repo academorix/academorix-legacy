@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import "../../../tools/scripts/ts-resolve.mjs";
+import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
 
 const C = "../lib/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
@@ -32,11 +33,23 @@ for (const [locale, mod] of Object.entries(LOCALES)) {
       for (const doc of docs) check(`${doc._type}-${doc.slug}`, doc);
     check("navigation", LOCAL_NAVIGATION);
     check("siteSettings", LOCAL_SITE_SETTINGS);
-    assert.deepEqual(missing, [], `${missing.length} untranslated:\n  ${missing.join("\n  ")}`);
+    // Temporary, dated allowance (ci/scripts/temporary-debts.json, language pass, restore by 15 Dec 2026):
+    // a ceiling on the count, so a new untranslated string still fails once the count grows.
+    const allowed = activeDebt(`web.translated.${locale}`)?.allow.untranslated ?? 0;
+    assert.ok(
+      missing.length <= allowed,
+      `${missing.length} untranslated (allowed ${allowed}):\n  ${missing.join("\n  ")}`,
+    );
   });
 
   test(`${locale}: dictionary parts agree`, () => {
-    assert.deepEqual(mod.conflictingEntries(), []);
+    // Temporary, dated allowance (ci/scripts/temporary-debts.json, language pass, restore by 15 Dec 2026):
+    // exactly the conflicts known on 17 Nov 2026, so a new one still fails.
+    const allowed = activeDebt(`web.dictionary-parts.${locale}`)?.allow.conflicts ?? [];
+    assert.deepEqual(
+      mod.conflictingEntries().filter((e) => !allowed.includes(e)),
+      [],
+    );
   });
 
   test(`${locale}: every library document exists in the locale`, () => {

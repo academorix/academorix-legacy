@@ -5,6 +5,6 @@
   "tasks": {
     "test": { "cache": false },
     "gen:client": { "cache": false },
-    "gen:client:check": { "cache": false }
-  }
+    "gen:client:check": { "cache": false },
+  },
 }

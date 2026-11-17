@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { lock, PANE_CHUNK, ratchet, venue3d } from "./console-bundle-budget.mjs";
+import { effective, lock, PANE_CHUNK, ratchet, venue3d } from "./console-bundle-budget.mjs";
 
 const base = {
   version: "0.0.1",
@@ -92,4 +92,23 @@ test("venue3d lists the lazy 3D pane chunks, so a pane with no three.js in it ca
   assert.deepEqual(r.names, []);
   assert.equal(PANE_CHUNK.test("wall-3d-pane-9f8e.js"), true);
   assert.equal(PANE_CHUNK.test("venue-plan-1a2b.js"), false);
+});
+
+const temporary = {
+  until: "2026-12-15",
+  restore: { initialGzip: 900_000, totalGzip: 2_800_000 },
+};
+
+test("a temporary budget holds its limits through its end date, then the restore values return", () => {
+  const b = { ...base, initialGzip: 1_100_000, totalGzip: 3_200_000, temporary };
+  assert.equal(effective(b, "2026-11-17").initialGzip, 1_100_000);
+  assert.equal(effective(b, "2026-12-15").totalGzip, 3_200_000);
+  const after = effective(b, "2026-12-16");
+  assert.equal(after.initialGzip, 900_000);
+  assert.equal(after.totalGzip, 2_800_000);
+  assert.equal(after.largestChunkGzip, 700_000);
+});
+
+test("a budget without a temporary block is unchanged", () => {
+  assert.equal(effective(base, "2030-01-01"), base);
 });

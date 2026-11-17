@@ -5,7 +5,7 @@
 // Governing contract: encore-gen's rule that a moved service leaves the typed client byte-identical
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { renamedTypes, typeKeys } from "../move-wave.mjs";
+import { renamedTypes, typeKeys, wrap } from "../move-wave.mjs";
 
 const BEFORE = `export namespace structure {
     export interface OrganizationWire {
@@ -62,4 +62,11 @@ test("a new type in a new namespace alone is not a rename", () => {
     ),
     [],
   );
+});
+
+test("a long message line is wrapped at word boundaries and a short one is left alone", () => {
+  assert.deepEqual(wrap("short line", 20), ["short line"]);
+  const lines = wrap("one two three four five six seven eight nine ten", 15);
+  assert.ok(lines.every((l) => l.length <= 15));
+  assert.equal(lines.join(" "), "one two three four five six seven eight nine ten");
 });

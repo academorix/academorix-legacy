@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The home academy issues an ID for one of its athletes (idempotent per athlete).
+// Boundary: what register-person.action declares and nothing the rest of the person_registry module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The home academy issues an ID for one of its athletes (idempotent per athlete). */

@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The caller's academy's requests (requester side).
+// Boundary: what sent-links.query declares and nothing the rest of the person_registry module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 /** The caller's academy's requests (requester side). */

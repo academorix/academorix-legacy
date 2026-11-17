@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The family revokes, or the requesting academy withdraws / ends.
+// Boundary: what end-link-request.action declares and nothing the rest of the person_registry module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The family revokes, or the requesting academy withdraws / ends. */

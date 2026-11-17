@@ -177,20 +177,20 @@ const unwrap = (e) => {
 /** The registry maps (`RENDERERS` and what it spreads) → section `_type` → { file, name }. */
 function registryComponents() {
   const out = new Map();
-  const walk = (file, name, seen = new Set()) => {
+  const walkRegistry = (file, name, seen = new Set()) => {
     const hit = resolveName(file, name);
     assert.ok(hit, `registry: cannot resolve ${name} from ${rel(file)}`);
     const id = `${hit.file}#${hit.name}`;
     if (seen.has(id)) return;
     seen.add(id);
-    let obj = unwrap(parseFile(hit.file).decls.get(hit.name));
-    if (obj && ts.isIdentifier(obj)) return walk(hit.file, obj.text, seen);
+    const obj = unwrap(parseFile(hit.file).decls.get(hit.name));
+    if (obj && ts.isIdentifier(obj)) return walkRegistry(hit.file, obj.text, seen);
     assert.ok(obj && ts.isObjectLiteralExpression(obj), `registry: ${name} is not an object`);
     for (const p of obj.properties) {
       if (ts.isSpreadAssignment(p)) {
         const t = unwrap(p.expression);
         assert.ok(ts.isIdentifier(t), `registry: spread in ${rel(hit.file)}: ${p.getText()}`);
-        walk(hit.file, t.text, seen);
+        walkRegistry(hit.file, t.text, seen);
       } else if (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) {
         const key = p.name.text;
         const v = ts.isShorthandPropertyAssignment(p) ? p.name : unwrap(p.initializer);
@@ -205,7 +205,7 @@ function registryComponents() {
       }
     }
   };
-  walk(join(WEB, "components/land/sections/registry.tsx"), "RENDERERS");
+  walkRegistry(join(WEB, "components/land/sections/registry.tsx"), "RENDERERS");
   return out;
 }
 

@@ -15,10 +15,6 @@
       "to": "src/database/seeders/demo-purge.seeder.ts"
     },
     {
-      "from": "entities.ts",
-      "to": "src/modules/documents/models/entities.model.ts"
-    },
-    {
       "from": "family.ts",
       "to": "src/modules/documents/actions/family.action.ts"
     },
@@ -49,10 +45,6 @@
     {
       "from": "views.ts",
       "to": "src/modules/documents/services/views.service.ts"
-    },
-    {
-      "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts"
     },
     {
       "from": "documents.test.ts",
@@ -103,6 +95,9 @@
     "orm.ts",
     "service.declaration.ts",
     "subscriptions.ts",
-    "support-recorder.ts"
-  ]
+    "support-recorder.ts",
+    "entities.ts",
+    "wire.ts"
+  ],
+  "keptAtRootForTheClient": ["entities.ts", "wire.ts"]
 }

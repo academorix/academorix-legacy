@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: update notices function, part of the documents module.
+// Boundary: what update-notices.function declares and nothing the rest of the documents module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { documentUpdateIntents, type Iso, type NotificationIntent } from "@academorix/domain";
 
 /*

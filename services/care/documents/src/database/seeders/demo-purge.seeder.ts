@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: demo purge seeder, part of this unit.
+// Boundary: what demo-purge.seeder declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {
@@ -6,13 +11,13 @@ import {
   type PurgeAllRequest,
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
-} from "../../lib/seed/purge-all";
+} from "../../../../../lib/seed/purge-all";
 import {
   purgeSampleRows,
   type PurgeSampleRequest,
   type PurgeSampleResponse,
-} from "../../lib/seed/sample-data";
-import { getOrm } from "./orm";
+} from "../../../../../lib/seed/sample-data";
+import { getOrm } from "../../../orm";
 
 /*
  * `purgeAll` — the full wipe of this service's own database for `POST /ops/reset-demo`

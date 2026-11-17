@@ -1,9 +1,9 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { DocRow } from "./entities";
-import { getOrm } from "./orm";
-import { onDocumentChanged } from "./records";
+import { DocRow } from "../../entities";
+import { getOrm } from "../../orm";
+import { onDocumentChanged } from "../modules/documents/services/records.service";
 
 describe("documents ← people.document-changed", () => {
   it("creates a DocRow on pending; updates expiry and resets reminders; clears rejection on non-rejected state; deleted removes the row", async () => {

@@ -1,14 +1,19 @@
+// Academorix file contract:
+// Purpose: family action, part of the documents module.
+// Boundary: what family.action declares and nothing the rest of the documents module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { effectiveSignatureStatus } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { safety } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
-import type { ActionContext, Caller } from "../../lib/kit/action";
-import { DocRow, RequestRow } from "./entities";
-import { getOrm } from "./orm";
-import type { QueueDocumentWire, SignatureRequestWire } from "./wire";
-import { careAthletes, queueRows, requestWire, today } from "./views";
+import { guard } from "../../../../../../lib/errors";
+import type { ActionContext, Caller } from "../../../../../../lib/kit/action";
+import { DocRow, RequestRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import type { QueueDocumentWire, SignatureRequestWire } from "../../../../wire";
+import { careAthletes, queueRows, requestWire, today } from "../services/views.service";
 
 /*
  * The family's view: `myDocuments` (generated; `prepareFamily` is what it reads from other services

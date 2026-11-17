@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: queue action, part of the documents module.
+// Boundary: what queue.action declares and nothing the rest of the documents module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   checkReviewDecision,
   sortReviewQueue,
@@ -10,19 +15,19 @@ import { api, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
 import { files, iam, people } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import type { ActionContext, Caller } from "../../lib/kit/action";
-import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
-import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import { DocRow, type Doc } from "./entities";
-import { getOrm } from "./orm";
-import { uploadedNotices } from "./update-notices";
-import { careAthletes, notify, queueRows, today } from "./views";
-import type { DocumentQueueWire, QueueDocumentWire } from "./wire";
+import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
+import { coded, guard } from "../../../../../../lib/errors";
+import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { ActionContext, Caller } from "../../../../../../lib/kit/action";
+import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { recordChanged } from "../../../../../../platform/live/events";
+import { recordAudit } from "../../../../audit-publish";
+import { idempotencyStore } from "../../../../cache";
+import { DocRow, type Doc } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { uploadedNotices } from "../functions/update-notices.function";
+import { careAthletes, notify, queueRows, today } from "../services/views.service";
+import type { DocumentQueueWire, QueueDocumentWire } from "../../../../wire";
 
 /*
  * The review queue. `documentQueue` is generated (prepareQueue, documentQueueHandler and finishQueue

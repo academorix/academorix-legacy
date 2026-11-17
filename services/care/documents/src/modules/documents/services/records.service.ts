@@ -1,12 +1,17 @@
+// Academorix file contract:
+// Purpose: records service, part of the documents module.
+// Boundary: what records.service declares and nothing the rest of the documents module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { withTenant } from "@academorix/db";
 import { UniqueConstraintViolationException } from "@mikro-orm/postgresql";
 
-import { announce, recordChange } from "../../lib/realtime/changes";
-import type { DocumentChangedV1 } from "../../academy/people/events";
-import { recordChanged } from "../../platform/live/events";
-import { DocRow } from "./entities";
-import { getOrm } from "./orm";
-import { rememberTenant } from "./views";
+import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import type { DocumentChangedV1 } from "../../../../../../academy/people/events";
+import { recordChanged } from "../../../../../../platform/live/events";
+import { DocRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { rememberTenant } from "./views.service";
 
 /*
  * people's records (read model): the handler of the generated `documents-records` subscription

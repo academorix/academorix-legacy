@@ -3,13 +3,13 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { documents, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { forgetIdempotency, idempotencyActor } from "../../lib/idempotency";
-import { idem } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
-import { auditRecorded } from "../../platform/audit/events";
-import { idempotencyStore } from "./cache";
-import { onDocumentChanged } from "./records";
+import type { AuthData } from "../../../../lib/auth-data";
+import { forgetIdempotency, idempotencyActor } from "../../../../lib/idempotency";
+import { idem } from "../../../../lib/testing";
+import { buildTestWorld, draft, type TestWorld } from "../../../../academy/people/testing";
+import { auditRecorded } from "../../../../platform/audit/events";
+import { idempotencyStore } from "../../cache";
+import { onDocumentChanged } from "../modules/documents/services/records.service";
 
 /*
  * The order of the writes of this service and of its six reads, pinned through what a caller and

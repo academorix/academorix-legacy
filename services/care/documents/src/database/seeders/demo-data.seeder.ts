@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: demo data seeder, part of this unit.
+// Boundary: what demo-data.seeder declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {
@@ -5,8 +10,8 @@ import {
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../lib/seed/tenant-data";
-import { getOrm } from "./orm";
+} from "../../../../../lib/seed/tenant-data";
+import { getOrm } from "../../../orm";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):

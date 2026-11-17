@@ -2,16 +2,16 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { documents, files, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { idem } from "../../lib/testing";
-import { careFiles } from "../../platform/files/bucket";
-import { onFileUploaded } from "../../platform/files/scan";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
-import { onDocumentChanged } from "./records";
-import { forgetIdempotency, idempotencyActor } from "../../lib/idempotency";
-import { idempotencyStore } from "./cache";
-import { DocRow, SignatureRow } from "./entities";
-import { getOrm } from "./orm";
+import type { AuthData } from "../../../../lib/auth-data";
+import { idem } from "../../../../lib/testing";
+import { careFiles } from "../../../../platform/files/bucket";
+import { onFileUploaded } from "../../../../platform/files/scan";
+import { buildTestWorld, draft, type TestWorld } from "../../../../academy/people/testing";
+import { onDocumentChanged } from "../modules/documents/services/records.service";
+import { forgetIdempotency, idempotencyActor } from "../../../../lib/idempotency";
+import { idempotencyStore } from "../../cache";
+import { DocRow, SignatureRow } from "../../entities";
+import { getOrm } from "../../orm";
 
 /* Ported from the retired fixture adapter's documents tests, over people's real records. */
 

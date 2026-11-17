@@ -2,22 +2,28 @@ import type { ChildSummary, HouseholdGuardian } from "@academorix/api";
 import { useFamily } from "@academorix/api/react";
 import type { Relationship } from "@academorix/domain";
 import { router } from "expo-router";
-import { PressableFeedback, Skeleton } from "heroui-native";
+import { Skeleton } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
-import { Fragment } from "react";
 import { Text, View } from "react-native";
 
-import { ProgrammeTag } from "@/components/brand/programme-tag";
-import { Avatar } from "@/components/ui/avatar";
+import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
+import { CountUp } from "@/components/ui/count-up";
+import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { Card, Section } from "@/components/ui/section";
-
-import { FamilyServices } from "./family-services";
-import { Empty } from "@/components/ui/empty";
 import { QueryState } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
+import { Card, Section } from "@/components/ui/section";
+import { AvatarGroup, Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { programmeOf } from "@/lib/programme";
+
+import { FamilyServices } from "./family-services";
 
 const RELATIONSHIP: Record<Relationship, AcademorixMessageKey> = {
   mother: "mobile.labels.relation.mother",
@@ -29,9 +35,75 @@ const RELATIONSHIP: Record<Relationship, AcademorixMessageKey> = {
   other: "mobile.family.household.relationOther",
 };
 
+type FamilyData = NonNullable<ReturnType<typeof useFamily>["data"]>;
+
+/** Opens the add-a-child sheet (the same registration request the Places screen starts). */
+const openAddChild = () =>
+  router.push({ pathname: "/enrollment/register", params: { add: "child" } });
+
+/** The one sport every child's first team shares: it tones the poster; none when they differ. */
+function sharedSport(children: readonly ChildSummary[]): string | undefined {
+  const sports = new Set<string>();
+  for (const c of children) {
+    const first = c.enrollments[0]?.sportKey;
+    if (first) sports.add(first);
+  }
+  return sports.size === 1 ? [...sports][0] : undefined;
+}
+
+/**
+ * The Family tab's opening (the board's frame 1, 8 and 9): the tone pool behind the top of the
+ * body and, once there are children, a poster with the household in the programme's tone, their
+ * drawn faces on the end side and the screen's one accent action, "Add a child". With no child the
+ * pool stays and the empty state below carries the action. It sits first inside the screen.
+ */
+export function FamilyLead() {
+  const { t } = useI18n();
+  const family = useFamily();
+  const data = family.data;
+  const programme = data ? sharedSport(data.children) : undefined;
+  return (
+    <>
+      <ToneGlow testID="household.glow" programme={programme} height={280} />
+      {data && data.children.length > 0 ? (
+        <HeroPoster
+          testID="household.poster"
+          index={0}
+          programme={programme}
+          eyebrow={t("mobile.family.household.poster.eyebrow", {
+            children: data.children.length,
+            guardians: data.guardians.length,
+          })}
+          title={t("mobile.family.household.poster.title")}
+          action={{
+            label: t("mobile.family.household.addChild"),
+            onPress: openAddChild,
+            testID: "household.addChild",
+          }}
+          cutout={
+            <AvatarGroup
+              size="lg"
+              max={3}
+              people={data.children.map((c) => ({
+                id: c.athlete.id,
+                kind: "athlete" as const,
+                firstName: c.athlete.firstName,
+                lastName: c.athlete.lastName,
+                photoUrl: c.athlete.photoUrl,
+                seed: c.athlete.id,
+                avatar: c.athlete.avatar,
+                sportKey: c.enrollments[0]?.sportKey,
+              }))}
+            />
+          }
+        />
+      ) : null}
+    </>
+  );
+}
+
 /** The family's household: the children on the account, then the guardians linked to them. */
 export function Household() {
-  const { t } = useI18n();
   const family = useFamily();
   return (
     <QueryState query={family} skeleton={<Skeleton className="h-40 w-full rounded-md" />}>
@@ -40,26 +112,80 @@ export function Household() {
   );
 }
 
-function HouseholdBody({ data }: { data: NonNullable<ReturnType<typeof useFamily>["data"]> }) {
+function HouseholdBody({ data }: { data: FamilyData }) {
   const { t } = useI18n();
   const children = data.children;
-  if (children.length === 0) return null;
+  if (children.length === 0)
+    return (
+      <Empty
+        illustration="empty-week"
+        title={t("mobile.family.noChildren.title")}
+        description={t("mobile.family.noChildren.description")}
+        actionLabel={t("mobile.family.household.addChild")}
+        onAction={openAddChild}
+        actionTestID="household.addChild"
+        testID="household.empty"
+      />
+    );
   return (
     <View className="gap-6">
-      <Section title={t("mobile.family.household.children")} pictogram="athlete">
-        <Card className="p-0">
-          {children.map((c, i) => (
-            <Fragment key={c.athlete.id}>
-              {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
-              <ChildRow child={c} />
-            </Fragment>
-          ))}
-        </Card>
-      </Section>
-      <Section title={t("mobile.family.household.guardians")} pictogram="guardian">
-        <Guardians guardians={data.guardians} single={children.length === 1} />
-      </Section>
-      <FamilyServices />
+      <Rise index={1}>
+        <View className="flex-row gap-3">
+          <Stat
+            id="children"
+            value={children.length}
+            label={t("mobile.family.household.children")}
+          />
+          <Stat
+            id="guardians"
+            value={data.guardians.length}
+            label={t("mobile.family.household.guardians")}
+          />
+        </View>
+      </Rise>
+      <Rise index={2}>
+        <Section
+          title={t("mobile.family.household.children")}
+          pictogram="athlete"
+          action={t("mobile.family.household.addChild")}
+          onAction={openAddChild}
+          actionTestID="household.children.add"
+        >
+          <View className="gap-2">
+            {children.map((c) => (
+              <ChildRow key={c.athlete.id} child={c} />
+            ))}
+          </View>
+        </Section>
+      </Rise>
+      <Rise index={3}>
+        <Section title={t("mobile.family.household.guardians")} pictogram="guardian">
+          <Guardians guardians={data.guardians} single={children.length === 1} />
+        </Section>
+      </Rise>
+      <Rise index={4}>
+        <Section title={t("mobile.family.household.places")}>
+          <EnrollmentEntry />
+        </Section>
+      </Rise>
+      <Rise index={5}>
+        <FamilyServices />
+      </Rise>
+    </View>
+  );
+}
+
+/** A household figure that counts up once (children, guardians). */
+function Stat({ id, value, label }: { id: string; value: number; label: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${value} ${label}`}
+      testID={`household.stat.${id}`}
+      className="min-h-11 flex-1 gap-1 rounded-lg border border-border bg-surface px-4 py-3"
+    >
+      <CountUp value={value} className="text-3xl text-foreground" />
+      <Eyebrow>{label}</Eyebrow>
     </View>
   );
 }
@@ -68,43 +194,31 @@ function ChildRow({ child }: { child: ChildSummary }) {
   const { t } = useI18n();
   const { athlete, age, enrollments } = child;
   const sports = [...new Set(enrollments.map((e) => e.sportKey))];
+  const teams = enrollments.map((e) => e.team.name).join(" · ");
+  const name = `${athlete.firstName} ${athlete.lastName}`;
   return (
-    <PressableFeedback
-      accessibilityRole="button"
-      accessibilityLabel={t("mobile.family.household.childA11y", {
-        name: `${athlete.firstName} ${athlete.lastName}`,
-        age,
-      })}
+    <StripeRow
+      testID={`household.child.${athlete.id}`}
+      programme={sports[0] ? programmeOf(sports[0]) : undefined}
+      title={name}
+      subtitle={`${t("mobile.family.childCard.age", { age })} · ${
+        teams || t("mobile.family.childCard.noTeamYet")
+      }`}
+      accessibilityLabel={t("mobile.family.household.childA11y", { name, age })}
       onPress={() => router.push({ pathname: "/players/[id]", params: { id: athlete.id } })}
-      className="flex-row items-center gap-3 px-4 py-3"
-    >
-      <Avatar
-        role="athlete"
-        firstName={athlete.firstName}
-        lastName={athlete.lastName}
-        photoUrl={athlete.photoUrl}
-        seed={athlete.id}
-        avatar={athlete.avatar}
-        sportKey={sports[0]}
-      />
-      <View className="flex-1 gap-1">
-        <Text className="font-body-semibold text-base text-foreground">
-          {athlete.firstName} {athlete.lastName}
-        </Text>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.family.childCard.age", { age })}
-          {enrollments.length ? ` · ${enrollments.map((e) => e.team.name).join(" · ")}` : ""}
-        </Text>
-        {sports.length ? (
-          <View className="flex-row flex-wrap gap-1.5">
-            {sports.map((s) => (
-              <ProgrammeTag key={s} sportKey={s} />
-            ))}
-          </View>
-        ) : null}
-      </View>
-      <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+      leading={
+        <Face
+          kind="athlete"
+          firstName={athlete.firstName}
+          lastName={athlete.lastName}
+          photoUrl={athlete.photoUrl}
+          seed={athlete.id}
+          avatar={athlete.avatar}
+          sportKey={sports[0]}
+        />
+      }
+      trailing={<Icon as={ChevronRight} mirror size={18} color="muted" />}
+    />
   );
 }
 
@@ -127,8 +241,8 @@ function Guardians({
       </Card>
     );
   return (
-    <Card className="p-0">
-      {guardians.map((g, i) => {
+    <View className="gap-2">
+      {guardians.map((g) => {
         const rolesList = [...new Set(g.children.map((c) => t(RELATIONSHIP[c.relationship])))].join(
           " · ",
         );
@@ -142,49 +256,48 @@ function Guardians({
         const primary = g.children.some((c) => c.isPrimary);
         const pays = g.children.filter((c) => c.isPayer).map((c) => c.firstName);
         return (
-          <Fragment key={g.user.id}>
-            {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
-            <View
-              accessible
-              accessibilityLabel={t("mobile.family.household.guardianA11y", {
-                name: fullName,
-                isYou: g.isYou ? "yes" : "no",
-                roles: rolesText,
-                primary: primary ? "yes" : "no",
-                hasPays: pays.length ? "yes" : "no",
-                payees: pays.join(" & "),
-              })}
-              className="flex-row items-center gap-3 px-4 py-3"
-            >
-              <Avatar
-                role="guardian"
-                firstName={g.user.firstName}
-                lastName={g.user.lastName}
-                seed={g.user.id}
-              />
-              <View className="flex-1">
-                <Text className="font-body-semibold text-base text-foreground">
-                  {t("mobile.family.household.guardianName", {
-                    name: fullName,
-                    isYou: g.isYou ? "yes" : "no",
-                  })}
+          <View
+            key={g.user.id}
+            testID={`household.guardian.${g.user.id}`}
+            accessible
+            accessibilityLabel={t("mobile.family.household.guardianA11y", {
+              name: fullName,
+              isYou: g.isYou ? "yes" : "no",
+              roles: rolesText,
+              primary: primary ? "yes" : "no",
+              hasPays: pays.length ? "yes" : "no",
+              payees: pays.join(" & "),
+            })}
+            className="min-h-14 flex-row items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2.5"
+          >
+            <Face
+              kind="guardian"
+              firstName={g.user.firstName}
+              lastName={g.user.lastName}
+              seed={g.user.id}
+            />
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text className="font-body-semibold text-base text-foreground">
+                {t("mobile.family.household.guardianName", {
+                  name: fullName,
+                  isYou: g.isYou ? "yes" : "no",
+                })}
+              </Text>
+              <Text className="font-body text-sm text-muted">{rolesText}</Text>
+              {pays.length ? (
+                <Text className="font-body text-xs text-muted">
+                  {single
+                    ? t("mobile.family.household.paysMembership")
+                    : t("mobile.family.household.paysFor", { names: pays.join(" & ") })}
                 </Text>
-                <Text className="font-body text-sm text-muted">{rolesText}</Text>
-                {pays.length ? (
-                  <Text className="font-body text-xs text-muted">
-                    {single
-                      ? t("mobile.family.household.paysMembership")
-                      : t("mobile.family.household.paysFor", { names: pays.join(" & ") })}
-                  </Text>
-                ) : null}
-              </View>
-              {primary ? (
-                <Pill label={t("mobile.family.household.primaryContact")} tone="accent" />
               ) : null}
             </View>
-          </Fragment>
+            {primary ? (
+              <Pill label={t("mobile.family.household.primaryContact")} tone="accent" />
+            ) : null}
+          </View>
         );
       })}
-    </Card>
+    </View>
   );
 }

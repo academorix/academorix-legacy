@@ -10,10 +10,10 @@ import {
   type RegistrationRequestValues,
 } from "@academorix/forms/schemas";
 import * as Haptics from "@/lib/haptics";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { familySafeMessage } from "@/components/commerce/feedback";
@@ -22,6 +22,8 @@ import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { StoredFormFields, type StoredFormHandle } from "@/components/shared/stored-form-fields";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { QueryPending } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { clearPendingReferral, readPendingReferral } from "@/lib/referral";
@@ -46,9 +48,16 @@ const SERVER_PATHS: Record<string, keyof RegistrationRequestValues> = {
  * Request a place (a native formSheet). The signed-in guardian asks for a child they already
  * have at the academy or a new one; fields and rules come from `registrationRequestForm`
  * (@academorix/forms → the domain's `validateRegistrationRequest`, which the API runs too).
+ *
+ * The look (mobile revamp B9, `MobileFamilyHousehold` frame 2): the tone pool behind the top in the
+ * chosen programme's tone (accent until a sport is picked), the title and what happens next, the
+ * fields, then the one accent action; the blocks arrive in order once. Opened from the Family tab
+ * (`?add=child`) it is titled "Add a child"; from Places it keeps "Request a place". Same form,
+ * same request, same errors either way.
  */
 export default function RequestPlace() {
   const { t } = useI18n();
+  const { add } = useLocalSearchParams<{ add?: string }>();
   const options = useRegistrationOptions();
   const family = useFamily();
   const submit = useSubmitRegistration();
@@ -149,49 +158,64 @@ export default function RequestPlace() {
         contentContainerClassName="gap-4 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="gap-1">
-          <Title>{t("mobile.enrollment.requestPlace")}</Title>
+        <ToneGlow testID="register.glow" programme={sportKey || undefined} height={220} />
+        <Rise index={0} className="gap-1">
+          <Title>
+            {add === "child"
+              ? t("mobile.family.household.addChild")
+              : t("mobile.enrollment.requestPlace")}
+          </Title>
           <Text className="font-body text-sm text-muted">
             {t("mobile.enrollment.register.intro")}
           </Text>
-        </View>
-        {fields.map((f) =>
-          f.hidden?.(values) ? null : (
-            <LocalizedFormField
-              key={f.name}
-              form="register"
-              control={form.control}
-              field={f}
+        </Rise>
+        <Rise index={1} className="gap-4">
+          {fields.map((f) =>
+            f.hidden?.(values) ? null : (
+              <LocalizedFormField
+                key={f.name}
+                form="register"
+                control={form.control}
+                field={f}
+                slots={SLOTS}
+              />
+            ),
+          )}
+          {academyForm ? (
+            <StoredFormFields
+              key={`${academyForm.key}:${academyForm.version}`}
+              ref={questions}
+              document={academyForm.document}
               slots={SLOTS}
             />
-          ),
-        )}
-        {academyForm ? (
-          <StoredFormFields
-            key={`${academyForm.key}:${academyForm.version}`}
-            ref={questions}
-            document={academyForm.document}
-            slots={SLOTS}
-          />
-        ) : null}
-        {referralCode ? (
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.enrollment.register.referral", { code: referralCode })}
-          </Text>
-        ) : null}
-        {serverError ? (
-          <Text accessibilityRole="alert" className="font-body text-sm text-danger">
-            {serverError}
-          </Text>
-        ) : null}
-        <Button size="lg" isDisabled={submit.isPending} onPress={() => void send()}>
-          {submit.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {submit.isPending
-              ? t("mobile.enrollment.register.sending")
-              : t("mobile.enrollment.register.send")}
-          </Button.Label>
-        </Button>
+          ) : null}
+          {referralCode ? (
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.enrollment.register.referral", { code: referralCode })}
+            </Text>
+          ) : null}
+          {serverError ? (
+            <Text accessibilityRole="alert" className="font-body text-sm text-danger">
+              {serverError}
+            </Text>
+          ) : null}
+        </Rise>
+        <Rise index={2}>
+          <Button
+            size="lg"
+            testID="enrollment.register.send"
+            accessibilityLabel={t("mobile.enrollment.register.send")}
+            isDisabled={submit.isPending}
+            onPress={() => void send()}
+          >
+            {submit.isPending ? <ButtonSpinner /> : null}
+            <Button.Label className="font-body-semibold">
+              {submit.isPending
+                ? t("mobile.enrollment.register.sending")
+                : t("mobile.enrollment.register.send")}
+            </Button.Label>
+          </Button>
+        </Rise>
       </ScrollView>
     </KeyboardAvoidingView>
   );

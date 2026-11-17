@@ -40,7 +40,17 @@ import { isStaffPersona, staffPhotoPill } from "@/lib/staff-photo";
  * The "Me" tab body shared by every persona (S2): profile, academy, switcher, links, sign out.
  * The family's "Family" tab passes its household (children, guardians) as `household`.
  */
-export function MeScreen({ household }: { household?: ReactNode } = {}) {
+export function MeScreen({
+  household,
+  lead,
+  householdFirst = false,
+}: {
+  household?: ReactNode;
+  /** Rendered first inside the screen (the Family tab's tone pool and poster). */
+  lead?: ReactNode;
+  /** Put the household straight after `lead`, above the profile block (the Family tab). */
+  householdFirst?: boolean;
+} = {}) {
   const { me, persona, signOut } = useSignedIn();
   const tenant = useTenantContext();
   const queryClient = useQueryClient();
@@ -85,6 +95,8 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
 
   return (
     <Screen onRefresh={() => queryClient.refetchQueries({ type: "active" })}>
+      {lead}
+      {householdFirst ? household : null}
       <View
         accessible
         accessibilityLabel={t("mobile.me.profileA11y", {
@@ -199,7 +211,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
         )}
       </View>
 
-      {household}
+      {householdFirst ? null : household}
 
       {me.personas.length > 1 ? (
         <ListGroup className="rounded-md">

@@ -1,5 +1,9 @@
-import { ROLE_AVATAR_BOX, ROLE_AVATAR_RADIUS } from "@academorix/brand/avatars";
-import type { AvatarRole, AvatarShape } from "@academorix/domain";
+import {
+  ROLE_AVATAR_BOX,
+  ROLE_AVATAR_RADIUS,
+  type AvatarRole,
+  type AvatarShape,
+} from "@academorix/domain";
 import { Avatar as HeroAvatar } from "heroui-native";
 import { BadgeCheck } from "lucide-react-native";
 import { useState } from "react";

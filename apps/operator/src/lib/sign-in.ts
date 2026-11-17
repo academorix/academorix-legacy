@@ -1,11 +1,11 @@
 /*
- * Operator sign-in rules (pure). The server decides everything that matters (password, second
- * factor, the roster); this keeps the flow's steps and the wording of a failure in one place.
- * Nothing here holds, stores or logs a password, code or token.
+ * Operator sign-in rules (pure). The server decides everything that matters (the roster, the
+ * second factor); this keeps the flow's steps and the wording of a failure in one place. There is
+ * no password. Nothing here holds, stores or logs a code or a token.
  */
 
-/** email → password → (code | backup) once the account asks for a second factor. */
-export type Step = "email" | "password" | "code" | "backup";
+/** email → the six-digit code mailed to it. A passkey is the other way in, from any step. */
+export type Step = "email" | "code";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const validEmail = (value: string): boolean =>
@@ -13,36 +13,32 @@ export const validEmail = (value: string): boolean =>
 
 export interface OutcomeLike {
   status: string;
-  factors?: readonly string[];
 }
 
-export type AfterSignIn =
-  | { kind: "signed_in" }
-  | { kind: "second_factor"; step: "code" | "backup" }
-  | { kind: "failed" };
-
-/** What a password answer (or a passkey answer) leads to. */
-export function afterSignIn(outcome: OutcomeLike): AfterSignIn {
-  if (outcome.status === "signed_in") return { kind: "signed_in" };
-  if (outcome.status === "two_factor_required") {
-    const factors = outcome.factors ?? [];
-    const authenticator = factors.length === 0 || factors.some((f) => f === "totp" || f === "otp");
-    return { kind: "second_factor", step: authenticator ? "code" : "backup" };
-  }
-  return { kind: "failed" };
+/** What a passkey answer leads to: the session, or nothing usable (never a second prompt here). */
+export function afterSignIn(outcome: OutcomeLike): "signed_in" | "failed" {
+  return outcome.status === "signed_in" ? "signed_in" : "failed";
 }
 
-/** The second-factor step the person can switch to. */
-export const otherFactor = (step: "code" | "backup"): "code" | "backup" =>
-  step === "code" ? "backup" : "code";
-
-/** A code as typed: an authenticator code is six digits, a backup code is kept as printed. */
+/**
+ * A code as typed: six digits (Latin or Arabic-Indic) for an emailed or authenticator code; a
+ * backup code is kept as printed.
+ */
 export function cleanCode(step: "code" | "backup", value: string): string {
-  return step === "code" ? value.replace(/\D/g, "").slice(0, 6) : value.trim().slice(0, 32);
+  if (step === "backup") return value.trim().slice(0, 32);
+  const latin = value.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
+  return latin.replace(/\D/g, "").slice(0, 6);
 }
 
 export const codeComplete = (step: "code" | "backup", value: string): boolean =>
   step === "code" ? /^\d{6}$/.test(value) : value.trim().length >= 6;
+
+/** The wait before "Send a new code" is offered again: the server's cooldown, 45 s if unreadable. */
+export function resendWait(resendInSeconds: unknown): number {
+  return typeof resendInSeconds === "number" && resendInSeconds > 0
+    ? Math.min(Math.ceil(resendInSeconds), 300)
+    : 45;
+}
 
 export type Problem =
   | "credentials"
@@ -79,15 +75,4 @@ export function classify(e: unknown): Classified {
   if (code === "link_expired") return { problem: "expired", detail: null };
   if (code === "cancelled") return { problem: "cancelled", detail: null };
   return { problem: "generic", detail };
-}
-
-/** The reset page: a spent or expired link, from the server's refusal. */
-export function resetLinkExpired(e: unknown): boolean {
-  if (classify(e).problem === "expired") return true;
-  const code = field(e, "code");
-  const message = String(field(e, "message") ?? "").toLowerCase();
-  return (
-    (code === "invalid_argument" || code === "failed_precondition") &&
-    (message.includes("expired") || message.includes("invalid"))
-  );
 }

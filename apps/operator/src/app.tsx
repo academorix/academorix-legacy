@@ -22,7 +22,6 @@ import { AiSpendScreen } from "./screens/ai-spend";
 import { AnnouncementsScreen } from "./screens/announcements";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
-import { ForgotPasswordScreen } from "./screens/forgot-password";
 import { HealthScreen } from "./screens/health";
 import { HistoryScreen } from "./screens/history";
 import { InvitesScreen } from "./screens/invites";
@@ -32,7 +31,6 @@ import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
-import { ResetPasswordScreen } from "./screens/reset-password";
 import { SignIn } from "./screens/sign-in";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { SupportScreen } from "./screens/support";
@@ -77,9 +75,7 @@ const SCREENS: Record<string, ReactNode> = {
 };
 
 const router = createBrowserRouter([
-  // Public: the password-reset journey (no session needed).
-  { path: "/forgot-password", element: <ForgotPasswordScreen /> },
-  { path: "/reset-password", element: <ResetPasswordScreen /> },
+  // No password anywhere: the old reset routes land on the sign-in like any other address.
   {
     element: <Shell />,
     children: [

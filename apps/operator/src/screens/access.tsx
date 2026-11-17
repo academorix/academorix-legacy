@@ -48,16 +48,18 @@ export function AccessScreen({
               {t(
                 locked
                   ? "ops.lock.title"
-                  : factor
-                    ? "ops.gate.factorRequired"
-                    : "ops.gate.notOperator",
+                  : !factor
+                    ? "ops.gate.notOperator"
+                    : confirming
+                      ? "ops.gate.secondStepTitle"
+                      : "ops.gate.addSecondStep",
               )}
             </h1>
             {locked ? (
               <p className="text-sm text-muted">{t("ops.lock.body")}</p>
             ) : confirming ? null : (
               <p className="text-sm text-muted">
-                {t(factor ? "ops.gate.factorBody" : "ops.access.notOperatorBody")}
+                {t(factor ? "ops.gate.addSecondStepBody" : "ops.access.notOperatorBody")}
               </p>
             )}
           </div>
@@ -92,11 +94,12 @@ export function AccessScreen({
             </>
           ) : (
             <>
+              {/* A new operator cannot skip this: the server refuses every action until a second
+                  step exists. Signing out is the only other way out of the screen. */}
               <TwoStepSetup onSignOut={onSignOut} />
-              <div className="space-y-2 border-t border-separator pt-4">
-                <p className="text-sm text-muted">{t("ops.enrol.haveOne")}</p>
-                <Button size="sm" variant="secondary" onPress={onSignOut}>
-                  {t("ops.access.signOutAgain")}
+              <div className="border-t border-separator pt-4">
+                <Button size="sm" variant="ghost" onPress={onSignOut}>
+                  {t("ops.signOut")}
                 </Button>
               </div>
             </>

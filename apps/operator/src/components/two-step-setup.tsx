@@ -1,10 +1,9 @@
 import { passkeyErrorName } from "@academorix/identity";
 import { Copy, FileArrowDown, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Checkbox, InputOTP, Label, REGEXP_ONLY_DIGITS } from "@heroui/react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { PasswordField } from "@/components/password-field";
 import { identity } from "@/lib/backend";
 import {
   backupCodesText,
@@ -39,7 +38,6 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
   const navigate = useNavigate();
   const [step, setStep] = useState<EnrolStep>("choose");
   const [method, setMethod] = useState<Method>("totp");
-  const [password, setPassword] = useState("");
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [codes, setCodes] = useState<readonly string[]>([]);
   const [code, setCode] = useState("");
@@ -66,8 +64,8 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
       typeof code === "string" ? code : undefined,
       typeof field(e, "status") === "number" ? (field(e, "status") as number) : undefined,
     );
-    return p === "password"
-      ? t("auth.security.wrongPassword")
+    return p === "closed"
+      ? t("ops.enrol.windowClosed")
       : p === "code"
         ? t("auth.twoFactor.invalid")
         : p === "rate_limited"
@@ -79,7 +77,6 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
 
   const reset = () => {
     setStep("choose");
-    setPassword("");
     setSetup(null);
     setCodes([]);
     setCode("");
@@ -87,18 +84,17 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
     setError(null);
   };
 
-  async function enable(e: FormEvent) {
-    e.preventDefault();
-    if (!password) return;
+  // An operator has no password: the server's enrolment guard (a window for an invited operator,
+  // or a proved factor) is the check, so the request carries nothing.
+  async function enable() {
     setBusy(true);
     setError(null);
     try {
-      const r = await identity.enrollTwoFactor({ password });
+      const r = await identity.enrollTwoFactor({});
       const parsed = parseTotpUri(r.totpURI);
       if (!parsed) throw new Error("no setup key");
       setSetup(parsed);
       setCodes(r.backupCodes);
-      setPassword("");
       setStep("scan");
     } catch (err) {
       setError(problemText(err));
@@ -173,7 +169,7 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
             onPress={() => {
               setMethod("totp");
               setError(null);
-              setStep("password");
+              void enable();
             }}
           >
             <span className="flex items-center gap-2 font-semibold">
@@ -184,8 +180,8 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
           </Button>
           <Button
             className="h-auto flex-col items-start gap-1 py-3 text-start"
-            isDisabled={!canPasskey}
-            isPending={busy}
+            isDisabled={!canPasskey || busy}
+            isPending={busy && method === "passkey"}
             variant="secondary"
             onPress={() => void addPasskey()}
           >
@@ -205,35 +201,6 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
           </p>
         ) : null}
       </div>
-    );
-
-  if (step === "password")
-    return (
-      <form className="space-y-3" onSubmit={(e) => void enable(e)}>
-        <h2 className="text-lg font-semibold">{t("ops.enrol.totp")}</h2>
-        <p className="text-sm text-muted">{t("auth.security.confirmPasswordBody")}</p>
-        <PasswordField
-          autoFocus
-          autoComplete="current-password"
-          errorMessage={error}
-          isInvalid={Boolean(error)}
-          label={t("auth.security.confirmPassword")}
-          name="password"
-          value={password}
-          onChange={(v) => {
-            setPassword(v);
-            setError(null);
-          }}
-        />
-        <div className="flex gap-2">
-          <Button isPending={busy} type="submit" variant="primary">
-            {t("auth.security.continue")}
-          </Button>
-          <Button variant="ghost" onPress={reset}>
-            {t("ops.enrol.back")}
-          </Button>
-        </div>
-      </form>
     );
 
   if (step === "scan" && setup)

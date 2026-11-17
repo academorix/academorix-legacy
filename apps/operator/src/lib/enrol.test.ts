@@ -36,7 +36,7 @@ test("passkeys need WebAuthn in a secure context", () => {
 });
 
 test("enrolment errors map to a line", () => {
-  assert.equal(enrolProblem("invalid_credentials"), "password");
+  assert.equal(enrolProblem(undefined, 403), "closed");
   assert.equal(enrolProblem("invalid_code"), "code");
   assert.equal(enrolProblem("rate_limited"), "rate_limited");
   assert.equal(enrolProblem(undefined, 0), "network");

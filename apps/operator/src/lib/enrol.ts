@@ -5,8 +5,8 @@
  * component state: never storage, a URL, a log or a query key.
  */
 
-/** choose → (password → scan → codes) → done; the passkey path goes choose → passkey → done. */
-export type EnrolStep = "choose" | "password" | "scan" | "codes" | "passkey" | "done";
+/** choose → (scan → codes) → done; the passkey path goes choose → passkey → done. */
+export type EnrolStep = "choose" | "scan" | "codes" | "passkey" | "done";
 
 export interface TotpSetup {
   /** The otpauth:// link (what the QR code encodes). */
@@ -50,12 +50,13 @@ export function passkeysSupported(env: {
   return env.hasWebAuthn && env.isSecureContext;
 }
 
-export type EnrolProblem = "password" | "code" | "rate_limited" | "network" | "generic";
+export type EnrolProblem = "closed" | "code" | "rate_limited" | "network" | "generic";
 
 /** An identity error from the enrolment calls → which line to show. */
 export function enrolProblem(code: string | undefined, status?: number): EnrolProblem {
   if (status === 0) return "network";
-  if (code === "invalid_credentials") return "password";
+  // The server refuses enrolment outside an invited operator's window (and with no proved factor).
+  if (status === 403) return "closed";
   if (code === "invalid_code") return "code";
   if (code === "rate_limited") return "rate_limited";
   if (code === "network") return "network";

@@ -43,6 +43,7 @@ import { canDo } from "@/lib/capabilities";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
+import { timelineOf } from "@/lib/timeline";
 import {
   ActionError,
   Empty,
@@ -576,7 +577,7 @@ function EmailVerifiedChip({ verified }: { verified: boolean }) {
   );
 }
 
-/** Notes and every operator action on this academy, newest first, with a note box. */
+/** The academy's timeline: created, live, notes and every operator action, newest first, with a note box. */
 function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
   const { t, format } = useI18n();
   const act = useOperatorTenantAction();
@@ -603,29 +604,34 @@ function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
         </Button>
       </div>
       <ActionError error={act.error} />
-      {detail.log.length === 0 ? (
-        <p className="text-sm text-muted">{t("ops.detail.noTrail")}</p>
-      ) : (
-        <Trail
-          getKey={(e) => e.id}
-          items={detail.log}
-          render={(e) => (
-            <>
-              <p className="flex flex-wrap items-center gap-2">
-                <Chip size="sm" variant="soft" color={e.kind === "note" ? "default" : "accent"}>
-                  <Chip.Label>
-                    {e.kind === "note" ? t("ops.detail.kind.note") : (e.action ?? "")}
-                  </Chip.Label>
-                </Chip>
-                <span className="text-muted">
-                  {t("ops.detail.by", { name: e.operatorName, at: format.date(e.at) })}
-                </span>
-              </p>
-              <p dir="auto">{e.body}</p>
-            </>
-          )}
-        />
-      )}
+      <Trail
+        getKey={(e) => e.id}
+        items={timelineOf(detail)}
+        label={t("ops.detail.trail")}
+        render={(e) => (
+          <>
+            <p className="flex flex-wrap items-center gap-2">
+              <Chip size="sm" variant="soft" color={e.kind === "action" ? "accent" : "default"}>
+                <Chip.Label>
+                  {e.kind === "note"
+                    ? t("ops.detail.kind.note")
+                    : e.kind === "created"
+                      ? t("ops.detail.kind.created")
+                      : e.kind === "live"
+                        ? t("ops.detail.kind.live")
+                        : (e.action ?? "")}
+                </Chip.Label>
+              </Chip>
+              <span className="text-muted">
+                {e.who
+                  ? t("ops.detail.by", { name: e.who, at: format.date(e.at) })
+                  : format.date(e.at)}
+              </span>
+            </p>
+            {e.body ? <p dir="auto">{e.body}</p> : null}
+          </>
+        )}
+      />
     </Section>
   );
 }

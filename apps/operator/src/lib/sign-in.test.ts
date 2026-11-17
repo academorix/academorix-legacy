@@ -7,8 +7,7 @@ import {
   classify,
   cleanCode,
   codeComplete,
-  otherFactor,
-  resetLinkExpired,
+  resendWait,
   validEmail,
 } from "./sign-in.ts";
 
@@ -18,27 +17,26 @@ test("an email must look like one before the password step", () => {
   assert.equal(validEmail(""), false);
 });
 
-test("a password answer leads to the session, a second factor, or a failure", () => {
-  assert.deepEqual(afterSignIn({ status: "signed_in" }), { kind: "signed_in" });
-  assert.deepEqual(
-    afterSignIn({ status: "two_factor_required", factors: ["totp", "otp", "backup_code"] }),
-    { kind: "second_factor", step: "code" },
-  );
-  assert.deepEqual(afterSignIn({ status: "two_factor_required", factors: ["backup_code"] }), {
-    kind: "second_factor",
-    step: "backup",
-  });
-  assert.deepEqual(afterSignIn({ status: "redirect" }), { kind: "failed" });
+test("a passkey answer leads to the session or nothing usable", () => {
+  assert.equal(afterSignIn({ status: "signed_in" }), "signed_in");
+  assert.equal(afterSignIn({ status: "two_factor_required" }), "failed");
+  assert.equal(afterSignIn({ status: "redirect" }), "failed");
 });
 
-test("codes are cleaned per factor and checked for completeness", () => {
+test("the emailed code is six digits, whatever digits were typed", () => {
   assert.equal(cleanCode("code", "12a3 456789"), "123456");
-  assert.equal(cleanCode("backup", "  abcd-efgh "), "abcd-efgh");
+  assert.equal(cleanCode("code", "\u0661\u0662\u0663\u0664\u0665\u0666"), "123456");
   assert.equal(codeComplete("code", "12345"), false);
   assert.equal(codeComplete("code", "123456"), true);
+  assert.equal(cleanCode("backup", "  abcd-efgh "), "abcd-efgh");
   assert.equal(codeComplete("backup", "abc"), false);
-  assert.equal(otherFactor("code"), "backup");
-  assert.equal(otherFactor("backup"), "code");
+});
+
+test("the resend wait follows the server's cooldown", () => {
+  assert.equal(resendWait(45), 45);
+  assert.equal(resendWait(12.2), 13);
+  assert.equal(resendWait(undefined), 45);
+  assert.equal(resendWait(99999), 300);
 });
 
 test("errors map to a problem line; unknown ones keep the server's words", () => {
@@ -54,15 +52,6 @@ test("errors map to a problem line; unknown ones keep the server's words", () =>
   assert.equal(other.problem, "generic");
   assert.equal(other.detail, "Database is busy");
   assert.equal(classify("nope").detail, null);
-});
-
-test("a spent or expired reset link is recognised", () => {
-  assert.equal(resetLinkExpired({ name: "IdentityError", code: "link_expired" }), true);
-  assert.equal(
-    resetLinkExpired({ code: "invalid_argument", message: "Token is invalid or has expired" }),
-    true,
-  );
-  assert.equal(resetLinkExpired({ code: "resource_exhausted" }), false);
 });
 
 test("access follows the server's answer: roster first, then the second factor", () => {

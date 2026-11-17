@@ -5,11 +5,13 @@ import { CATALOGUE_PATH, buildFromDisk, catalogueFindings, render } from "../act
 import { finding } from "../lib/findings.mjs";
 
 export async function run({ root }) {
-  const doc = buildFromDisk(root);
+  const declarationFindings = [];
+  const doc = buildFromDisk(root, { findings: declarationFindings });
   const target = join(root, CATALOGUE_PATH);
   // Report-only: an unread handler count comes back as an error finding (rule handler-unread)
   // with blocking: false, from catalogueFindings. The build lane decides when it blocks.
-  const out = catalogueFindings(doc);
+  // Findings from the declarations (declaration-disagrees, meta-risk-disagrees, ...) are report-only too.
+  const out = [...catalogueFindings(doc), ...declarationFindings];
   if (!existsSync(target) || readFileSync(target, "utf8") !== render(doc))
     out.push(
       finding({

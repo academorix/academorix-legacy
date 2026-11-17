@@ -1,12 +1,15 @@
 // node --test tools/scripts/action-catalogue.test.mjs  (pnpm api:catalogue:test)
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   actorsOf,
+  applyDeclaration,
   buildCatalogue,
   catalogueFindings,
+  declarationReadFindings,
   idempotencyOf,
   parseRiskTable,
   render,
@@ -16,6 +19,7 @@ import {
   unreadCount,
   writeDecision,
 } from "./action-catalogue.mjs";
+import { declaredIndex, readDeclarations, readDeclarationsFrom } from "./lib/declaration-facts.mjs";
 import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -353,4 +357,338 @@ test("an unread handler is an error finding that never blocks", () => {
   assert.equal(f[0].severity, "error");
   assert.equal(f[0].blocking, false);
   assert.equal(catalogueFindings(build()).filter((x) => x.rule === "handler-unread").length, 0);
+});
+
+// ---- declared endpoints (encore-gen declarations): permission, audit, idempotency, meta ------
+const SERVICE_FILE = `import { defineService } from "../../lib/kit/declaration";
+export const declaration = defineService({ name: "things", summary: "things", middlewares: [], handWritten: { endpoints: [] } });
+`;
+const CREATE_FILE = `import { defineAction } from "../../../lib/kit/declaration";
+export const create = defineAction({
+  key: "thing.create",
+  doc: "Create.",
+  endpoint: { method: "POST", path: "/things" },
+  permission: { key: "things.manage", scope: null },
+  idempotency: { op: "create" },
+  audit: { action: "thing.created" },
+  input: "Idem & CreateThingRequest",
+  output: "{ id: string }",
+  typeImports: [],
+  handler: { file: "../things", export: "createHandler" },
+  meta: {
+    risk: "L3",
+    live: false,
+    tool: { name: "things_make", default: false, description: "Add a thing." },
+  },
+});
+`;
+const LIST_FILE = `import { defineQuery } from "../../../lib/kit/declaration";
+export const list = defineQuery({
+  key: "thing.list",
+  doc: null,
+  endpoint: { method: "GET", path: "/things" },
+  permission: { key: "things.view", scope: null },
+  input: null,
+  output: "{ items: string[]; canEdit: boolean }",
+  typeImports: [],
+  handler: { file: "../things", export: "listHandler" },
+  meta: {
+    risk: "L0",
+    actors: ["user", "agent"],
+    app: "facilities",
+    resource: "thing_list",
+    invalidates: ["thing_summary"],
+    sensitive: true,
+  },
+});
+`;
+const UPDATE_FILE = `import { defineAction } from "../../../lib/kit/declaration";
+export const update = defineAction({
+  key: "thing.update",
+  doc: null,
+  endpoint: { method: "PUT", path: "/things/:id" },
+  permission: { key: "things.other", scope: null },
+  idempotency: { op: "update:{req.id}" },
+  audit: { action: "thing.updated" },
+  input: "{ id: string }",
+  output: "{ id: string }",
+  typeImports: [],
+  handler: { file: "../things", export: "updateHandler" },
+});
+`;
+const declare = (extra = {}) =>
+  declaredIndex(
+    readDeclarationsFrom({
+      ts,
+      files: {
+        "services/g/things/service.declaration.ts": SERVICE_FILE,
+        "services/g/things/actions/create.action.ts": CREATE_FILE,
+        "services/g/things/queries/list.query.ts": LIST_FILE,
+        ...extra,
+      },
+    }),
+  ).index;
+const withDeclared = (over = {}) => {
+  const findings = [];
+  const doc = build({ declared: declare(), findings, ...over });
+  return { doc, findings, rows: byKey(doc) };
+};
+
+test("a declared write takes permission, audit and idempotency from its declaration", () => {
+  const { rows } = withDeclared();
+  const a = rows["things.create"];
+  assert.deepEqual(a.permission, ["things.manage"]);
+  assert.equal(a.permissionSource, "declared");
+  assert.deepEqual(a.audit, ["thing.created"]);
+  assert.equal(a.idempotency, "required");
+  assert.deepEqual(a.permissionChecks, []);
+});
+
+test("meta wins: risk over the permission-risk table, actors, app, live, sensitive, tool, resource", () => {
+  const { rows } = withDeclared();
+  const create = rows["things.create"];
+  assert.equal(create.risk, "L3"); // the table says L2
+  assert.equal(create.live, false); // the handler announces, meta says no
+  assert.deepEqual(create.tool, {
+    name: "things_make",
+    default: false,
+    description: "Add a thing.",
+  });
+  assert.equal(create.resource, "things"); // meta has none: the registry's stays
+  const list = rows["things.list"];
+  assert.deepEqual(list.actors, ["user", "agent"]);
+  assert.equal(list.app, "facilities");
+  assert.equal(list.resource, "thing_list");
+  assert.deepEqual(list.invalidates, ["thing_summary"]);
+  assert.equal(list.sensitive, true);
+  assert.equal(list.risk, "L0");
+  assert.deepEqual(list.permission, ["things.view"]);
+  // a check that is not the permission stays a check
+  assert.deepEqual(list.permissionChecks, ["things.manage"]);
+  assert.equal(list.permissionSource, "declared");
+  assert.equal(list.write, false);
+});
+
+test("a meta risk that differs from the permission-risk table is a warn finding, and meta wins", () => {
+  const { findings } = withDeclared();
+  const f = findings.filter((x) => x.rule === "meta-risk-disagrees");
+  assert.equal(f.length, 1);
+  assert.equal(f[0].severity, "warn");
+  assert.equal(f[0].blocking, false);
+  assert.match(
+    f[0].message,
+    /things\.create: meta\.risk is L3 but the permission-risk table says L2/,
+  );
+  assert.equal(findings.filter((x) => x.rule === "declaration-disagrees").length, 0);
+});
+
+test("rows without a declaration keep today's reading, byte for byte", () => {
+  const plain = byKey(build());
+  const { rows } = withDeclared();
+  for (const key of Object.keys(plain))
+    if (!["things.create", "things.list"].includes(key))
+      assert.deepEqual(rows[key], plain[key], key);
+  // and the declared rows differ only in the fields the declaration decides
+  for (const key of ["things.create", "things.list"]) {
+    const changed = Object.keys(plain[key]).filter(
+      (k) => JSON.stringify(plain[key][k]) !== JSON.stringify(rows[key][k]),
+    );
+    for (const k of changed)
+      assert.ok(
+        [
+          "permissionSource",
+          "risk",
+          "live",
+          "tool",
+          "actors",
+          "app",
+          "resource",
+          "invalidates",
+          "sensitive",
+        ].includes(k),
+        `${key}.${k}`,
+      );
+  }
+  assert.deepEqual(rows["things.list"].permission, plain["things.list"].permission);
+  assert.deepEqual(rows["things.create"].permission, plain["things.create"].permission);
+  assert.deepEqual(rows["things.create"].audit, plain["things.create"].audit);
+});
+
+test("a wrapper that does not do what its declaration says is an error finding that never blocks", () => {
+  const findings = [];
+  const doc = build({
+    declared: declare({ "services/g/things/actions/update.action.ts": UPDATE_FILE }),
+    findings,
+  });
+  const f = findings.filter((x) => x.rule === "declaration-disagrees");
+  assert.ok(f.length >= 1);
+  assert.ok(f.every((x) => x.severity === "error" && x.blocking === false));
+  assert.ok(f.every((x) => x.path === "services/things/api.ts"));
+  const permission = f.filter((x) => /permission things\.other/.test(x.message));
+  assert.equal(permission.length, 1);
+  assert.match(
+    permission[0].message,
+    /things\.update: the declaration \(services\/g\/things\/actions\/update\.action\.ts\) says permission things\.other but the generated wrapper does not check it/,
+  );
+  // update's wrapper delegates to a helper and has no key on the wire: the replay is named too
+  assert.ok(f.some((x) => /does not replay/.test(x.message)));
+  // the row still reads, as a declared row, with what the declaration and the helper both say
+  const a = byKey(doc)["things.update"];
+  assert.equal(a.permissionSource, "declared");
+  assert.deepEqual(a.permission, ["things.manage", "things.other"]);
+});
+
+test("a declared audit action, method, path or replay that the wrapper or wire lacks is named", () => {
+  const rowCreate = inventory.endpoints.find((e) => e.endpoint === "create");
+  const decl = declare().get("things.create");
+  const call = (over, wire = rowCreate) =>
+    applyDeclaration({
+      row: wire,
+      facts: factsFor(wire),
+      decl: { ...decl, ...over },
+      riskTable: {},
+    }).findings.map((x) => x.message);
+  assert.deepEqual(call({}), []);
+  assert.match(
+    call({ audit: "thing.other" })[0],
+    /audit action thing\.other but the generated wrapper does not record it/,
+  );
+  assert.match(call({ method: "PATCH" })[0], /PATCH but the inventory has POST/);
+  assert.match(call({ path: "/other" })[0], /path \/other but the inventory has \/things/);
+  assert.match(
+    call({ permission: { member: true, keys: [], scope: null } })[0],
+    /permission "member" but the generated wrapper checks a permission/,
+  );
+  assert.match(call({ kind: "query" })[0], /a query but the generated wrapper replays/);
+  assert.match(
+    call({}, { ...rowCreate, fields: [] })[0],
+    /idempotent write but its request has no Idempotency-Key header/,
+  );
+});
+
+test("a declared op takes the wire's required or optional key; with no key on the wire it is required", () => {
+  const optional = {
+    ...inventory,
+    endpoints: inventory.endpoints.map((e) =>
+      e.endpoint === "create" ? { ...e, fields: [{ ...IDEM, required: false }] } : e,
+    ),
+  };
+  assert.equal(
+    byKey(build({ declared: declare(), inventory: optional }))["things.create"].idempotency,
+    "optional",
+  );
+  const none = {
+    ...inventory,
+    endpoints: inventory.endpoints.map((e) => (e.endpoint === "create" ? { ...e, fields: [] } : e)),
+  };
+  assert.equal(
+    byKey(build({ declared: declare(), inventory: none }))["things.create"].idempotency,
+    "required",
+  );
+});
+
+test("a row whose handler was not found stays unread even when it is declared", () => {
+  const findings = [];
+  const doc = build({ declared: declare(), factsFor: () => null, findings });
+  assert.equal(byKey(doc)["things.create"].permissionSource, "unread");
+  assert.equal(unreadCount(doc), doc.total);
+  assert.equal(writeDecision({ doc, committed: null }).ok, false);
+  assert.equal(findings.filter((x) => x.rule === "declaration-disagrees").length, 0);
+});
+
+test("a declared endpoint the inventory does not have is a warn finding", () => {
+  const ghost = `import { defineQuery } from "../../../lib/kit/declaration";
+export const ghost = defineQuery({ key: "thing.ghost", doc: null, endpoint: { method: "GET", path: "/ghost" }, permission: "member", input: null, output: "{}", typeImports: [], handler: { file: "../x", export: "y" } });
+`;
+  const findings = [];
+  build({ declared: declare({ "services/g/things/queries/ghost.query.ts": ghost }), findings });
+  const f = findings.filter((x) => x.rule === "declaration-not-in-inventory");
+  assert.equal(f.length, 1);
+  assert.equal(f[0].severity, "warn");
+  assert.match(f[0].message, /things\.ghost is declared but the inventory has no such endpoint/);
+});
+
+test("an invalid meta value is ignored with a warn finding", () => {
+  const decl = declare().get("things.create");
+  const create = inventory.endpoints.find((e) => e.endpoint === "create");
+  const { patch, findings } = applyDeclaration({
+    row: create,
+    facts: factsFor(create),
+    decl: { ...decl, meta: { risk: "L9", actors: [], app: 3, invalidates: "x", tool: {} } },
+    riskTable: { "things.manage": "L2" },
+  });
+  assert.equal(patch.risk, "L2");
+  assert.equal("actors" in patch, false);
+  assert.equal("app" in patch, false);
+  assert.deepEqual(
+    findings.map((x) => x.rule),
+    [
+      "declaration-invalid",
+      "declaration-invalid",
+      "declaration-invalid",
+      "declaration-invalid",
+      "declaration-invalid",
+    ],
+  );
+  assert.ok(findings.every((x) => x.severity === "warn" && x.blocking === false));
+});
+
+test("a declaration that turns a tool on is caught by the existing tool findings", () => {
+  const files = {
+    "services/g/things/actions/create.action.ts": CREATE_FILE.replace(
+      "default: false",
+      "default: true",
+    ),
+  };
+  const doc = build({ declared: declare(files) });
+  assert.equal(byKey(doc)["things.create"].tool.default, true);
+  assert.ok(
+    catalogueFindings(doc).some((x) => x.rule === "tool-on-by-default" && x.severity === "error"),
+  );
+});
+
+test("the output with declarations is deterministic", () => {
+  const one = render(withDeclared().doc);
+  const two = render(
+    build({ declared: declare(), inventory: { endpoints: [...inventory.endpoints].reverse() } }),
+  );
+  assert.equal(one, two);
+});
+
+test("declaration read problems become warn findings that never block", () => {
+  const read = readDeclarationsFrom({
+    ts,
+    files: {
+      "services/g/things/service.declaration.ts": SERVICE_FILE,
+      "services/g/things/actions/create.action.ts": CREATE_FILE.replace(
+        'key: "things.manage"',
+        "key: KEY",
+      ),
+    },
+  });
+  const f = declarationReadFindings(read, ["things.create"]);
+  assert.deepEqual(f.map((x) => x.rule).sort(), [
+    "declaration-duplicate",
+    "declaration-unreadable",
+    "declaration-unreadable",
+  ]);
+  assert.ok(f.every((x) => x.severity === "warn" && x.blocking === false));
+  const unreadable = f.find((x) => x.rule === "declaration-unreadable");
+  assert.equal(unreadable.path, "services/g/things/actions/create.action.ts");
+  assert.ok(Number.isInteger(unreadable.line));
+});
+
+test("the committed catalogue: every declared endpoint of the repository is a declared row", () => {
+  const { index } = declaredIndex(readDeclarations(root, ts));
+  assert.ok(index.size >= 33, "the seven converted services declare 33 endpoints");
+  const committed = JSON.parse(readFileSync(resolve(root, "docs/api/actions.json"), "utf8"));
+  const rows = byKey(committed);
+  for (const [key, decl] of index) {
+    assert.ok(rows[key], `${key} has a catalogue row`);
+    assert.equal(rows[key].permissionSource, "declared", key);
+    assert.deepEqual(rows[key].permission, [...rows[key].permission].sort(), key);
+    for (const k of decl.permission.keys)
+      assert.ok(rows[key].permission.includes(k), `${key} ${k}`);
+    if (decl.audit) assert.ok(rows[key].audit.includes(decl.audit), `${key} audit`);
+  }
 });

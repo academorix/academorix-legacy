@@ -6,17 +6,18 @@
   "exposed": 1348,
   "exposedWrites": 766,
   "exposedWritesByPermissionSource": {
-   "check": 93,
+   "check": 86,
+   "declared": 20,
    "dynamic": 3,
    "helper": 151,
-   "literal": 213,
-   "none": 306
+   "literal": 206,
+   "none": 300
   },
-  "exposedWritesWithPermission": 364,
+  "exposedWritesWithPermission": 365,
   "exposedWritesWithGuardOnly": 138,
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
-  "withRisk": 595,
+  "withRisk": 597,
   "withResource": 244,
   "withApp": 19,
   "live": 234,
@@ -31052,7 +31053,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -31142,7 +31143,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -31232,7 +31233,7 @@
    "permission": [
     "settings.tenant.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L0",
@@ -31274,7 +31275,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -31318,7 +31319,7 @@
    "permission": [
     "settings.tenant.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L0",
@@ -31362,7 +31363,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -31410,7 +31411,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -47269,7 +47270,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -47315,7 +47316,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "assertInReview"
@@ -47361,7 +47362,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -47537,7 +47538,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -47584,7 +47585,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -47718,7 +47719,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -47760,7 +47761,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -47806,7 +47807,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -47938,7 +47939,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -47985,7 +47986,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -48031,7 +48032,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -54025,7 +54026,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -54071,7 +54072,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "person_links.request"
    ],
@@ -54379,13 +54380,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "check",
-   "permissionChecks": [
+   "permission": [
     "athletes.edit"
    ],
+   "permissionSource": "declared",
+   "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "optional",
    "audit": [
     "global_person.registered"
@@ -54518,13 +54519,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "check",
-   "permissionChecks": [
+   "permission": [
     "person_links.view"
    ],
+   "permissionSource": "declared",
+   "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -64248,7 +64249,7 @@
    "permission": [
     "structure.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [
     "structure.edit"
    ],
@@ -64294,7 +64295,7 @@
    "permission": [
     "structure.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -64342,7 +64343,7 @@
    "permission": [
     "structure.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -64432,7 +64433,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "structure.edit"
    ],
@@ -64650,7 +64651,7 @@
    "permission": [
     "structure.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -80383,7 +80384,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -80731,7 +80732,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -80820,7 +80821,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -80953,7 +80954,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -83614,7 +83615,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -83698,7 +83699,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,

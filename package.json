@@ -64,6 +64,8 @@
     "units:move:test": "node --test tools/scripts/lib/__tests__/move-engine.test.mjs tools/scripts/__tests__/move-unit.test.mjs tools/scripts/__tests__/propose-map.test.mjs",
     "units:propose-map": "node tools/scripts/propose-map.mjs",
     "units:maps": "node tools/scripts/check-maps.mjs",
+    "units:wave": "node tools/scripts/move-wave.mjs",
+    "units:wave:test": "node --test tools/scripts/__tests__/move-wave.test.mjs",
     "units:maps:test": "node --test tools/scripts/__tests__/check-maps.test.mjs",
     "databases:test": "node --test tools/scripts/lib/__tests__/encore-databases.test.mjs tools/scripts/restore-check.test.mjs",
     "privacy:field-classes": "node tools/scripts/field-classes.mjs",

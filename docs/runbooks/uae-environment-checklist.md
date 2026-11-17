@@ -21,16 +21,27 @@ This page is a checklist. It reuses the commands of the existing runbooks and ad
 >    `ks-admin`. Agents write and review the code; they never run `cdk`, `aws`, `encore secret set` or a
 >    sync script against this account, and never comment on a `production-approval` issue.
 > 2. **All personal data stays in the UAE (me-central-1).** Every database, cache, bucket and log with
->    personal data is created in me-central-1. Two stacks sit elsewhere on purpose and hold no personal
->    data: the status page in eu-west-1 (check results only, so it survives a UAE outage) and the budgets
->    in us-east-1 (AWS Budgets lives there). AI processing in the EU or the US is an allowed exception;
->    storage stays in the UAE.
+>    personal data is created in me-central-1. AI processing in the EU or the US is an allowed exception;
+>    storage stays in the UAE. What sits or travels outside me-central-1, on purpose:
+>    - the status page in eu-west-1 (check results and its own VPC flow logs, no personal data), so it
+>      survives a UAE outage;
+>    - the budgets in us-east-1 (AWS Budgets lives there); they hold the alert email address as their
+>      subscriber;
+>    - Encore's public `brand-assets` bucket is served through CloudFront's global edge (academy logos only;
+>      the bucket itself is in me-central-1);
+>    - Encore Cloud's own traces and logs of `staging-aws` / `prod-aws`: where Encore stores them is not
+>      stated in the repository. **Confirm it in Encore before production data moves to `prod-aws`.**
 > 3. **No secret values anywhere.** Values live in Infisical first. The repository's sync scripts copy them
 >    to AWS or Encore through stdin, never printed. This page names secrets; it never shows a value. Never
 >    type a value into `aws secretsmanager put-secret-value` or `encore secret set` by hand.
 > 4. **Production is reached only through the GitHub production approval.** Every production deploy runs in
->    the GitHub Environment `production` and waits for your `/approve` on the "Approve production" issue
->    (`approve-production.yml`; GitHub's own required reviewers need Enterprise on this private repository).
+>    the GitHub Environment `production` and waits for your `/approve` on the issue
+>    "Approve production: `<workflow>` `<sha>` `<what>`" (`approve-production.yml`; GitHub's own required
+>    reviewers need Enterprise on this private repository). Two exceptions, both yours:
+>    - the one-time bootstrap of the CI roles in step 2 (ADR 0044 §10): before it, no CI role exists to
+>      deploy through the gate;
+>    - right-sizing `prod-aws` on Encore's Infrastructure page (step 12): a production change you make in the
+>      Encore dashboard, outside the gate.
 
 Every AWS command on this page starts with
 `AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy`. Run commands from the repository root, on an

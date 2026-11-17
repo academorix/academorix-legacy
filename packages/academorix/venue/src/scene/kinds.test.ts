@@ -612,11 +612,19 @@ describe("painted floors of the new kinds", () => {
     expect(surfaceCanvas(P, NEW[0]!)).not.toBeNull();
     expect(surfaceCanvas(P, { ...NEW[0]!, buildingId: "hall", level: 0 })).not.toBeNull();
   });
-  it("the campus, with every new kind, builds with a painter (every material and floor)", () => {
-    const scene = buildVenueScene(campus, { painter: stubPainter(), brand: { accent: "#12ab34" } });
-    expect(sceneCounts(scene).choosable).toBe(30);
-    scene.dispose();
-  });
+  // Per-pixel texture work even with the stub painter (about 2.4 s on a loaded machine): a limit for a busy runner.
+  it(
+    "the campus, with every new kind, builds with a painter (every material and floor)",
+    { timeout: 30_000 },
+    () => {
+      const scene = buildVenueScene(campus, {
+        painter: stubPainter(),
+        brand: { accent: "#12ab34" },
+      });
+      expect(sceneCounts(scene).choosable).toBe(30);
+      scene.dispose();
+    },
+  );
   it("the academy's name is painted on the front sign when there is a painter", () => {
     const scene = buildVenueScene(downtown, {
       painter: stubPainter(),

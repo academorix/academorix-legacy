@@ -230,6 +230,12 @@ const PublicAcademyScreen = lazy(async () => ({
 const PortalHomeScreen = lazy(async () => ({
   default: (await import("./screens/portal-home")).PortalHomeScreen,
 }));
+const PortalCasesScreen = lazy(async () => ({
+  default: (await import("./screens/portal-cases")).PortalCasesScreen,
+}));
+const PortalAppealScreen = lazy(async () => ({
+  default: (await import("./screens/portal-appeal")).PortalAppealScreen,
+}));
 const PortalReportScreen = lazy(async () => ({
   default: (await import("./screens/portal-report")).PortalReportScreen,
 }));
@@ -548,6 +554,8 @@ const router = createBrowserRouter([
         children: guarded([
           { path: "/portal", element: <PortalHomeScreen /> },
           { path: "/portal/report", element: <PortalReportScreen /> },
+          { path: "/portal/cases", element: <PortalCasesScreen /> },
+          { path: "/portal/cases/:caseId/appeal", element: <PortalAppealScreen /> },
           { path: "/portal/api", element: <PortalApiScreen /> },
         ]),
       },

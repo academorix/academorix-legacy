@@ -266,6 +266,7 @@ function PortalBar() {
   const items = [
     { to: "/portal", label: t("oversight.portal.nav.home") },
     { to: "/portal/report", label: t("oversight.portal.nav.report") },
+    { to: "/portal/cases", label: t("oversight.portal.nav.cases") },
   ];
   return (
     <div className="border-b border-separator bg-surface">

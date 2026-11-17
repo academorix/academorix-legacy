@@ -129,6 +129,8 @@ export const ROUTE_SHEETS = [
   "start-registration",
   // Over an application (`?sheet=decide-application&ref=<applicationId>`).
   "decide-application",
+  // The academy files its appeal from the portal (`?sheet=portal-appeal&ref=<caseId>`).
+  "portal-appeal",
   "request-information",
   "alert-rules",
   "standard-versions",

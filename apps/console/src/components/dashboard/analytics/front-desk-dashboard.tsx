@@ -14,6 +14,7 @@ import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studi
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
+import { useIsKiosk } from "../studio/kiosk-privacy";
 
 /*
  * Home for the front desk: today only — sessions, arrivals, pick-ups and payments due —
@@ -76,6 +77,8 @@ export function FrontDeskDashboard() {
 function DeskKpis() {
   const { t } = useI18n();
   const q = useFrontDeskToday();
+  // A wall is read by the room: no money on it (kiosk-model.ts).
+  const kiosk = useIsKiosk();
   const d = q.data;
   if (q.isError)
     return (
@@ -105,7 +108,7 @@ function DeskKpis() {
         label={t("console.analytics.desk.pickedUp")}
         value={d.pickedUp}
       />
-      {d.paymentsDue ? (
+      {d.paymentsDue && !kiosk ? (
         <MetricKpi
           currency={d.paymentsDue.currency}
           detail={

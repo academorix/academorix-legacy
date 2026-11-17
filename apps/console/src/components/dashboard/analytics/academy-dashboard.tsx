@@ -35,6 +35,7 @@ import { useMetricFormat } from "./format";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
 import { useAnalyticsScope } from "./scope";
+import { useIsKiosk } from "../studio/kiosk-privacy";
 
 /*
  * Home for owners, admins and branch managers, built on Dashboard Studio (spec 051 §7): a
@@ -215,6 +216,8 @@ function Kpis() {
   const { t } = useI18n();
   const { q, o } = useOverviewData();
   const k = o?.kpis;
+  // A wall is read by the room: no money on it, whoever is signed in (kiosk-model.ts).
+  const kiosk = useIsKiosk();
   if (q.isError)
     return (
       <Panel title={t("console.analytics.overview.kpis")}>
@@ -240,7 +243,7 @@ function Kpis() {
         spark={o.attendanceWeekly.map((p) => p.rate)}
         value={k.attendanceRate.value}
       />
-      {k.collectedThisMonth ? (
+      {k.collectedThisMonth && !kiosk ? (
         <MetricKpi
           comparison={t("console.analytics.vsLastMonthToDate")}
           currency={o.currency}
@@ -252,7 +255,7 @@ function Kpis() {
           value={k.collectedThisMonth.value}
         />
       ) : null}
-      {k.overdue ? (
+      {k.overdue && !kiosk ? (
         <MetricKpi
           comparison={t("console.analytics.vs30dAgo")}
           currency={o.currency}
@@ -526,7 +529,9 @@ function BranchComparison({ o }: { o: AnalyticsOverview }) {
   const f = useMetricFormat();
   const { setScope } = useActiveScope();
   const { scopes } = useScopeLevels();
-  const money = o.can.finance;
+  // A wall is read by the room: no money on it (kiosk-model.ts).
+  const kiosk = useIsKiosk();
+  const money = o.can.finance && !kiosk;
   return (
     <Panel
       bodyClassName="px-0 pb-0"

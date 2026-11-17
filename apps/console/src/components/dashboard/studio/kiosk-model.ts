@@ -6,7 +6,10 @@ import type { DashboardWidgetInstance } from "@academorix/domain";
  * widgets on the allow-list below go on it: figures and charts that name no person and show no
  * money, medical or safeguarding detail. Every other widget is left out altogether (never shown,
  * not even as "no access"), whatever the viewer may see on their own screen. A widget is added to
- * the list only after checking it prints no person's name.
+ * the list only after checking it prints no person's name and no money. Three listed widgets carry
+ * money for a finance viewer on their own screen (academy.kpis: collected and overdue;
+ * academy.branches: the collected and overdue columns; desk.kpis: payments due); each drops it
+ * when `useIsKiosk()` is true (kiosk-privacy.tsx), so the wall shows the rest.
  */
 
 /** The widgets a wall may show (aggregates only). */

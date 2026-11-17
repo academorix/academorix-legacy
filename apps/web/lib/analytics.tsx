@@ -29,9 +29,11 @@ import { LandConsent } from "@/components/land/states/consent";
 import { useSiteCopy } from "@/components/site/site-copy";
 import { localePath } from "@/lib/i18n/locale";
 import {
+  enforcePrivatePath,
   fbqOptOut,
   gtagOptOut,
   guardDestination,
+  watchHistoryNavigation,
   type GuardedDestination,
 } from "@/lib/analytics-private-guard";
 import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
@@ -51,6 +53,17 @@ import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition
  * so a token in the path would reach them. Every destination adapter is wrapped by
  * `guardDestination` (`lib/analytics-private-guard.ts`); `PrivatePathGuard` below re-evaluates on
  * each navigation and forces a full page load when a loaded destination meets a private path.
+ * Back and Forward (and a back-forward cache restore) are not link clicks and not router pushes:
+ * `watchHistoryNavigation` (installed in `buildAnalytics`, before any destination can load) listens
+ * to `popstate` and `pageshow` in the capture phase and applies the opt-out flags and the reload
+ * synchronously, before a destination's own history listener runs. The adapters already ask for no
+ * automatic page view (GA4 `send_page_view: false`, Meta `autoConfig` off).
+ *
+ * Residual risk (owed to the analytics package lane, owner checklist item 18): a destination that
+ * is already loaded can still read the private address in the instant between the history change
+ * and its own handler, and GA4's enhanced measurement "page changes based on browser history
+ * events" is a property setting this app cannot switch off. The proper fix is an explicit masked
+ * `page_location` on every destination event, in the package.
  */
 const onPrivatePath = () =>
   typeof window !== "undefined" && isPrivatePath(window.location.pathname);
@@ -62,6 +75,9 @@ const OFFER_ADVERTISING = Boolean(metaPixelId || (googleAdsId && googleAdsSignup
 /** The landing's one ad conversion: a sign-up CTA clicked (the sign-up itself is server-side). */
 const isSignupStart = (e: TrackedEvent) =>
   e.name === "funnel_step" && e.props.step === "sign_up_started";
+
+/** The listeners of the last `buildAnalytics` call (a second call, as in dev strict mode, replaces them). */
+let detachHistoryWatch: (() => void) | undefined;
 
 function buildAnalytics() {
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
@@ -92,6 +108,16 @@ function buildAnalytics() {
       }),
       gtagOptOut([googleAdsId]),
     );
+  // Before the consent store can start any destination: Back or Forward onto a private page.
+  if (typeof window !== "undefined") {
+    detachHistoryWatch?.();
+    detachHistoryWatch = watchHistoryNavigation(window, () =>
+      enforcePrivatePath(guards, {
+        isPrivate: onPrivatePath,
+        reload: () => window.location.reload(),
+      }),
+    );
+  }
   if (adapters.length === 0 || process.env.NODE_ENV !== "production")
     adapters.push(debugAdapter({ silent: process.env.NODE_ENV === "production" }));
   const analytics = createAnalytics({
@@ -116,8 +142,10 @@ function PrivatePathGuard({ guards }: { guards: readonly GuardedDestination[] })
   const path = usePathname();
   useEffect(() => {
     if (path === undefined) return; // `path` is the trigger: every navigation re-evaluates
-    for (const g of guards) g.sync();
-    if (onPrivatePath() && guards.some((g) => g.started)) window.location.reload();
+    enforcePrivatePath(guards, {
+      isPrivate: onPrivatePath,
+      reload: () => window.location.reload(),
+    });
   }, [guards, path]);
   useEffect(() => {
     const onClick = (e: MouseEvent) => {

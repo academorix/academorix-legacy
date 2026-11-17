@@ -13,6 +13,18 @@ import type { AnalyticsAdapter, ConsentChoices } from "@academorix/analytics";
  *   `fbq("consent", "revoke")` for Meta) and `onLoadedOnPrivate` lets the caller force a full page
  *   load, which is the only way to stop a loaded script from reading `location.href`.
  *
+ * History navigation that is not a link click (Back or Forward onto a private page, a restore from
+ * the back-forward cache) is handled by `watchHistoryNavigation`: it listens on the window in the
+ * capture phase, before any destination's own listener, and applies the opt-out flags and the full
+ * reload synchronously in the handler (`enforcePrivatePath`).
+ *
+ * Residual risk, owed to the analytics package lane (owner checklist item 18): the landing cannot
+ * stop a destination that is already loaded from reading `location.href` in the instant between the
+ * history change and its own handler. The package adapters already ask for no automatic page view
+ * (GA4 `send_page_view: false`, Meta `autoConfig` off), but GA4's enhanced measurement "page changes
+ * based on browser history events" is a property setting, and nothing here sends an explicit masked
+ * `page_location`. The proper fix is in the package: an explicit masked address on every event.
+ *
  * Pure (no React, no imports beyond types), so the node test can run it with a fake window.
  */
 export interface GuardedDestination extends AnalyticsAdapter {
@@ -111,5 +123,45 @@ export function fbqOptOut() {
     if (typeof window === "undefined") return;
     const fbq = (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq;
     if (off) fbq?.("consent", "revoke");
+  };
+}
+
+/**
+ * Re-evaluate every guard for the address bar as it is now: start a destination on a public path,
+ * switch it off (opt-out flags) on a private one, and when a loaded destination meets a private path
+ * ask for a full page load, which is the only way to stop a loaded script reading `location.href`.
+ * Synchronous and idempotent. Returns true when a reload was asked for.
+ */
+export function enforcePrivatePath(
+  guards: readonly GuardedDestination[],
+  { isPrivate, reload }: { isPrivate: () => boolean; reload: () => void },
+): boolean {
+  for (const g of guards) g.sync();
+  if (!isPrivate() || !guards.some((g) => g.started)) return false;
+  reload();
+  return true;
+}
+
+interface HistoryTarget {
+  addEventListener(type: string, listener: (e: Event) => void, options?: boolean | object): void;
+  removeEventListener(type: string, listener: (e: Event) => void, options?: boolean | object): void;
+}
+
+/**
+ * Back, Forward and a restore from the back-forward cache change the address without a click and
+ * without a router call. Listens for `popstate` and `pageshow` (only when `persisted`) on the window
+ * in the capture phase, so it runs before a destination's own history listener, and enforces the
+ * private-path rule synchronously. Returns the function that removes the listeners.
+ */
+export function watchHistoryNavigation(target: HistoryTarget, enforce: () => void): () => void {
+  const onPop = () => enforce();
+  const onShow = (e: Event) => {
+    if ((e as Event & { persisted?: boolean }).persisted) enforce();
+  };
+  target.addEventListener("popstate", onPop, { capture: true });
+  target.addEventListener("pageshow", onShow, { capture: true });
+  return () => {
+    target.removeEventListener("popstate", onPop, { capture: true });
+    target.removeEventListener("pageshow", onShow, { capture: true });
   };
 }

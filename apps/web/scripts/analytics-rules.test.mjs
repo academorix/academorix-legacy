@@ -35,7 +35,8 @@ const analytics = await import("@academorix/analytics");
 const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
 const { maskPrivatePath, maskClickHref, isPrivatePath } =
   await import("../lib/recognition/private-path.ts");
-const { guardDestination } = await import("../lib/analytics-private-guard.ts");
+const { guardDestination, enforcePrivatePath, watchHistoryNavigation } =
+  await import("../lib/analytics-private-guard.ts");
 
 /* ------------------------------------------------------------------------------------ sources */
 
@@ -414,6 +415,81 @@ describe("analytics only after consent", () => {
       assert.equal(isPrivatePath(p), true, p);
     for (const p of ["/", "/pricing", "/check", "/pay", "/documents/sign", "/payroll/abc"])
       assert.equal(isPrivatePath(p), false, p);
+  });
+
+  it("Back or Forward onto a private page (not a click, not a router push) is enforced synchronously, before the destinations", () => {
+    const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+    const guard = FILES.find((f) => f.rel === "lib/analytics-private-guard.ts").text;
+    // Installed while the tracker is built, before the consent store can start a destination.
+    assert.match(src, /watchHistoryNavigation\(window,/);
+    assert.ok(
+      src.indexOf("watchHistoryNavigation(window,") < src.indexOf("createAnalytics({"),
+      "the history listener is installed before the tracker (and its stored consent) starts",
+    );
+    assert.match(src, /enforcePrivatePath\(guards,/);
+    // Capture phase on the window, popstate and a persisted pageshow.
+    assert.match(guard, /addEventListener\("popstate", onPop, \{ capture: true \}\)/);
+    assert.match(guard, /addEventListener\("pageshow", onShow, \{ capture: true \}\)/);
+    assert.match(guard, /\.persisted/);
+    // The residual risk is written down where the next person looks.
+    for (const [name, text] of [
+      ["analytics.tsx", src],
+      ["analytics-private-guard.ts", guard],
+      ["AGENTS.md", readFileSync(join(WEB, "AGENTS.md"), "utf8")],
+    ])
+      assert.match(text, /[Rr]esidual risk/, `${name} names the residual risk`);
+  });
+
+  it("enforcePrivatePath and watchHistoryNavigation: opt-out flags and the reload happen inside the popstate handler", () => {
+    const listeners = new Map();
+    const target = {
+      addEventListener: (t, fn, o) => listeners.set(t, { fn, o }),
+      removeEventListener: (t) => listeners.delete(t),
+    };
+    let privateNow = false;
+    const flags = [];
+    let reloads = 0;
+    const g = guardDestination(
+      { id: "ga4", category: "analytics", track: () => {}, setConsent: () => {} },
+      { isPrivate: () => privateNow, setOptOut: (o) => flags.push(o) },
+    );
+    g.setConsent({ necessary: true, analytics: true, replay: false, advertising: false });
+    assert.equal(g.started, true);
+    const stop = watchHistoryNavigation(target, () =>
+      enforcePrivatePath([g], { isPrivate: () => privateNow, reload: () => reloads++ }),
+    );
+    assert.deepEqual([...listeners.keys()].sort(), ["pageshow", "popstate"]);
+    assert.equal(
+      listeners.get("popstate").o.capture,
+      true,
+      "capture phase: before the destinations",
+    );
+    // A public Back: nothing happens.
+    listeners.get("popstate").fn({});
+    assert.deepEqual(flags, []);
+    assert.equal(reloads, 0);
+    // Back onto a private page: the flag is set and the reload asked for, inside the one call.
+    privateNow = true;
+    listeners.get("popstate").fn({});
+    assert.deepEqual(flags, [true]);
+    assert.equal(reloads, 1);
+    // A restore from the cache counts only when persisted.
+    listeners.get("pageshow").fn({ persisted: false });
+    assert.equal(reloads, 1);
+    listeners.get("pageshow").fn({ persisted: true });
+    assert.equal(reloads, 2);
+    // A private path with nothing started (a direct visit) asks for no reload.
+    const idle = guardDestination(
+      { id: "ga4", category: "analytics", track: () => {}, setConsent: () => {} },
+      { isPrivate: () => true },
+    );
+    assert.equal(
+      enforcePrivatePath([idle], { isPrivate: () => true, reload: () => reloads++ }),
+      false,
+    );
+    assert.equal(reloads, 2);
+    stop();
+    assert.equal(listeners.size, 0);
   });
 });
 

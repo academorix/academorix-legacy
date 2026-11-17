@@ -29,7 +29,7 @@ import {
   quotableVersionAt,
   quotedMonthlyMinor,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../plan-facts";
 import type { AmountsWire, PublicCatalogue } from "@academorix/api";
 
 import { exampleLines } from "./example";

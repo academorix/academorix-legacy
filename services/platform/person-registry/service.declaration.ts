@@ -63,11 +63,18 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       permission: { key: "athletes.edit", scope: "anyGranted" },
       idempotency: { op: "registerPerson" },
       audit: { action: "global_person.registered" },
-      prepare: { file: "./links", export: "prepareRegisterPerson", phase: "beforePermission" },
+      prepare: {
+        file: "./src/modules/person_registry/services/link-handlers.service",
+        export: "prepareRegisterPerson",
+        phase: "beforePermission",
+      },
       request: "RegisterRequest",
       response: "{ academorixId: string; created: boolean }",
       typeImports: [{ from: "./wire", names: ["RegisterRequest"] }],
-      handler: { file: "./links", export: "registerPersonHandler" },
+      handler: {
+        file: "./src/modules/person_registry/services/link-handlers.service",
+        export: "registerPersonHandler",
+      },
     },
     {
       kind: "query",
@@ -83,7 +90,10 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       request: null,
       response: "{ links: LinkRequestWire[] }",
       typeImports: [{ from: "./wire", names: ["LinkRequestWire"] }],
-      handler: { file: "./links", export: "sentLinksHandler" },
+      handler: {
+        file: "./src/modules/person_registry/services/link-handlers.service",
+        export: "sentLinksHandler",
+      },
     },
     {
       kind: "action",
@@ -98,11 +108,17 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       permission: "member",
       idempotency: { op: "decideLink:{req.id}" },
       audit: { action: "person_link.decided" },
-      prepare: { file: "./links", export: "prepareLinkId" },
+      prepare: {
+        file: "./src/modules/person_registry/services/link-handlers.service",
+        export: "prepareLinkId",
+      },
       request: "DecideRequest",
       response: "LinkRequestWire",
       typeImports: [{ from: "./wire", names: ["DecideRequest", "LinkRequestWire"] }],
-      handler: { file: "./links", export: "decideLinkRequestHandler" },
+      handler: {
+        file: "./src/modules/person_registry/services/link-handlers.service",
+        export: "decideLinkRequestHandler",
+      },
     },
     {
       kind: "action",
@@ -117,11 +133,17 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       permission: "member",
       idempotency: { op: "endLink:{req.id}" },
       audit: { action: "person_link.ended" },
-      prepare: { file: "./links", export: "prepareLinkId" },
+      prepare: {
+        file: "./src/modules/person_registry/services/link-handlers.service",
+        export: "prepareLinkId",
+      },
       request: '{ idempotencyKey?: Header<"Idempotency-Key">; id: string }',
       response: "LinkRequestWire",
       typeImports: [{ from: "./wire", names: ["LinkRequestWire"] }],
-      handler: { file: "./links", export: "endLinkRequestHandler" },
+      handler: {
+        file: "./src/modules/person_registry/services/link-handlers.service",
+        export: "endLinkRequestHandler",
+      },
     },
   ],
   handWritten: {
@@ -133,8 +155,8 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       { export: "linksOverview", file: "./views" },
       { export: "sharedRecord", file: "./views" },
       { export: "myAcademorixIds", file: "./views" },
-      { export: "purgeAll", file: "./demo-purge" },
-      { export: "purgeReviewTenant", file: "./demo-purge" },
+      { export: "purgeAll", file: "./src/database/seeders/demo-purge.seeder" },
+      { export: "purgeReviewTenant", file: "./src/database/seeders/demo-purge.seeder" },
     ],
   },
 });

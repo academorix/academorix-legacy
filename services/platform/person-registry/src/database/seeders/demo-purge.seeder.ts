@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Declares the internal endpoints that delete all of the registry's rows for the demo reset and the review tenant's rows for the App Store review refresh.
+// Boundary: what demo-purge.seeder declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {
@@ -6,8 +11,8 @@ import {
   type PurgeAllRequest,
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
-} from "../../lib/seed/purge-all";
-import { getOrm } from "./orm";
+} from "../../../../../lib/seed/purge-all";
+import { getOrm } from "../../../orm";
 
 /*
  * `purgeAll` — the full wipe of this service's own database for `POST /ops/reset-demo`

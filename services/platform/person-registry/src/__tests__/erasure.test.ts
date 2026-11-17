@@ -2,9 +2,9 @@ import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
-import { onTenantErasure } from "./erasure";
-import { getOrm } from "./orm";
+import type { TenantErasureRequestedV1 } from "../../../tenancy/events";
+import { onTenantErasure } from "../../erasure";
+import { getOrm } from "../../orm";
 
 /*
  * person-registry's tenant-erasure handler: `due` removes the erased academy's links (its home

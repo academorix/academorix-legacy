@@ -5,11 +5,11 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { person_registry } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { auditRecorded } from "../audit/events";
-import { getOrm } from "./orm";
-import { setRegistryRelationsForTests } from "./registry";
+import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { auditRecorded } from "../../../audit/events";
+import { getOrm } from "../../orm";
+import { setRegistryRelationsForTests } from "../../registry";
 
 /*
  * The order of the registry's writes, pinned through what a caller, the tables and the audit topic

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { rlsState } from "@academorix/backend-kit/schema-checks";
-import { getOrm } from "./orm";
+import { getOrm } from "../../orm";
 
 describe("person-registry migrations", () => {
   // No entities (plain SQL via withGlobal), so there is no entity/migration drift to check.

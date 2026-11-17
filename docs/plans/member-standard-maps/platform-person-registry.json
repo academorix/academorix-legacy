@@ -19,11 +19,6 @@
   ],
   "moves": [
     {
-      "from": "registry.ts",
-      "to": "src/modules/person_registry/actions/registry.action.ts",
-      "purpose": "Declares the lookup, link-request, received-links and link-expiry endpoints together with the registry gate, the date-of-birth hash, the relations and academy-name lookups and the link row helpers the other files share."
-    },
-    {
       "from": "links.ts",
       "to": "src/modules/person_registry/services/link-handlers.service.ts",
       "purpose": "Holds the handlers and input checks of the generated register, sent-links, decide and end endpoints, which run SQL on the transaction's entity manager and return the result and the audit line for the generated wrapper."
@@ -73,7 +68,9 @@
     "service.declaration.ts",
     "support-recorder.ts",
     "views.ts",
-    "wire.ts"
+    "wire.ts",
+    "registry.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": ["registry.ts"]
 }

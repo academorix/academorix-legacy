@@ -2,10 +2,10 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { person_registry } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { getOrm } from "./orm";
-import { expireLinks, setRegistryRelationsForTests } from "./registry";
+import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { getOrm } from "../../orm";
+import { expireLinks, setRegistryRelationsForTests } from "../../registry";
 
 /*
  * The Academorix ID registry against the real service (enabled in tests; blocked elsewhere

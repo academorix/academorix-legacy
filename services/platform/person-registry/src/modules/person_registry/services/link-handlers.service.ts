@@ -1,11 +1,16 @@
+// Academorix file contract:
+// Purpose: Holds the handlers and input checks of the generated register, sent-links, decide and end endpoints, which run SQL on the transaction's entity manager and return the result and the audit line for the generated wrapper.
+// Boundary: what link-handlers.service declares and nothing the rest of the person_registry module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { randomBytes } from "node:crypto";
 
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { decideLink, endLink, type PersonLink } from "@academorix/domain";
 
-import { can } from "../../lib/authz";
-import { coded } from "../../lib/errors";
-import type { ActionContext, ActionResult } from "../../lib/kit/action";
+import { can } from "../../../../../../lib/authz";
+import { coded } from "../../../../../../lib/errors";
+import type { ActionContext, ActionResult } from "../../../../../../lib/kit/action";
 import {
   dobHash,
   ISO_DATE,
@@ -17,8 +22,8 @@ import {
   saveLink,
   toLink,
   type LinkDbRow,
-} from "./registry";
-import type { DecideRequest, LinkRequestWire, RegisterRequest } from "./wire";
+} from "../../../../registry";
+import type { DecideRequest, LinkRequestWire, RegisterRequest } from "../../../../wire";
 
 /*
  * The handlers of the endpoints api.ts generates (service.declaration.ts): plain functions, the

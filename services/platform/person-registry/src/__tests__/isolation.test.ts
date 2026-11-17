@@ -2,10 +2,10 @@ import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { people, person_registry } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
-import { setRegistryRelationsForTests } from "./registry";
+import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { buildTestWorld, draft, type TestWorld } from "../../../../academy/people/testing";
+import { setRegistryRelationsForTests } from "../../registry";
 
 /*
  * Cross-academy isolation for the Academorix ID registry. Its tables are global by design (no

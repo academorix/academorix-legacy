@@ -38,8 +38,17 @@ Contact keeps `postForm` (through `fromAnswer`), the banner, the countdown and t
 
 Result of the last `--check` on 797800979 plus this change: PASS for contact, enterprise and briefing, 57 steps equal and 3 expected differences each.
 
-## Left (stage B)
+## Stage B (17 Nov): the other six forms
 
-Beta, DPA (same shape as Enterprise), Newsletter and Notify (small state), Founding and Demo (extra state), the Oversight briefing endpoint (missing, owner decision pending, not touched), Arabic behaviour (the local Chromium crashes on Arabic pages). Next step: extend `FORMS` in the harness with the form's route, region and fill, take the golden on the old code twice, then switch.
+Harness: `beta` (page `/download`, with an `event` flow for the notify-me buttons elsewhere on the page that tick a device) and `dpa` (page `/trust`) added; goldens recorded on the unchanged code twice, identical (beta 69 steps in 14 flows, DPA 60 steps in 13), fixtures `beta.json` and `dpa.json`; the no-browser test covers five forms.
 
-Doc line for `apps/web/AGENTS.md` (not edited here): "A landing form that holds its own state is moved to `useLandForm` only with `scripts/land-form-behaviour.mjs` equal to its golden."
+Switched, one commit each, `--check` PASS (only the documented double-submit difference), request byte equal in every flow, html-snapshot en and ar identical:
+- Beta (`apps/beta-form.tsx`): 66 of 69 steps equal. The machine gained one move, `adopt` (the hook's `adopt(update)`): the page's notify-me buttons change the values from outside, which takes the sent view away and re-validates nothing; a machine test pins it. The post adapter keeps the request order (`name`, `email`, `role`, `consent`, `platforms`, `website`) and the server's `platforms` error is mapped to the choices field as before.
+- Data processing request (`trust/dpa-form.tsx`): 57 of 60 steps equal.
+
+Left on the old code, with the reason (the machine cannot reproduce them exactly, and a "close" version would move a state):
+- Newsletter (`library/subscribe-form.tsx`) and Notify (`addons/shared/notify.tsx`): the sent view and the "already subscribed" view are two different views (the machine has one `sent`); the one error line is a plain string that is NOT re-checked when the visitor types (the machine re-validates on change after a submit, so the line would disappear early); a rate limit shows the server's words with the "Try again" button and no countdown (the machine starts a countdown); the client-side email check does not set the "Try again" state. Changing these would change what the visitor sees.
+- Founding (`founding/apply-form.tsx`): checks run when a field loses focus (a `shown` set), a separate list of server errors, an attention counter, focus to a notice on failure and to the first named field after a render; none of this is in the machine.
+- Demo (`demo/booking-client.tsx`, `demo/form.tsx`): phases (form, failed, done), a summary list of fields, its own wait-until countdown, blur checks and a plan from the URL; none of this is in the machine.
+Next step for these four: extend the machine on purpose (a second kind of "sent", blur-shown errors, a phase), record the goldens first (the harness takes a new form in a few lines), then switch one by one; this needs the owner or the forms lane to accept a wider machine.
+

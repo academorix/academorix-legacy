@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `GET /wallet/passes` query (key `pass.list`).
+// Boundary: what list-passes.query declares and nothing the rest of the wallet module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 /** The `GET /wallet/passes` query (key `pass.list`). */

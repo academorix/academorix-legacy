@@ -17,6 +17,30 @@
 - Interim approval requests (playing-up, discount, leave) move to their modules when those
   ship a request API; the inbox row shape doesn't change.
 
+## Generated files
+
+- The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
+  `node tools/scripts/gen-service.mjs academy/front-desk` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`, `subscriptions.ts`, `cron.ts` and `api.ts`; `--check` exits 1
+  when one is stale, missing or edited by hand. **Never edit those ten files**: change the declaration and run the command.
+- Generated endpoints: the six reads `dayPassVenues`, `dayPasses`, `tillState`, `tillDay`, `tillReceipt` and `approvals`
+  (the role check, and the date, id or settings step that needs the caller or another service, run first as `prepare`,
+  then one transaction) and the write `openTill` (tag `financial`; permission, float check, key and replay, the tenancy
+  read as `before` inside the replay, one transaction, `till.opened`). Their handlers are plain functions in `passes.ts`,
+  `till.ts` and `approvals.ts`, their wire types in `wire.ts`. The order in each wrapper is fixed by the declaration and
+  pinned by `order.test.ts`.
+- Everything else is written by hand and listed under `handWritten`: the visitor log, the check-in station and the desk
+  check-in (child-safety tags: `services/lib/read-only.test.ts` pins the file of each, so they stay in `visitors.ts`,
+  `station.ts`, `reception.ts`), the writes that call another service between or inside transactions (`sellDayPass`,
+  `takeTillPayment`, `raiseApprovalRequest`, `decideApprovals`), the till writes with a dynamic audit action or a second
+  transaction, and the internal endpoints.
+- `stationLookups` (the station's rate-limit keyspace, `station-cache.ts`) and `recordSystemAudit` (the cron's audit
+  line, whose request id comes from the call's trace, `system-audit.ts`) are not in the generated shape: they live in
+  their own hand-written files. The six subscriptions and the visitor-retention cron are generated; their handlers
+  (`onRefundChanged` ... in `approvals.ts`, `onSettingsChanged` in `settings-read.ts`, `redactVisitorsDaily` in
+  `visitors.ts`) are not.
+- Tenant erasure reports the word `front-desk` (not `frontdesk`) to tenancy: `erasure.name` in the declaration keeps it.
+
 ## PII
 
 | Data                                              | Table                                                                                                                        | Class    | Notes                                                                                                         |

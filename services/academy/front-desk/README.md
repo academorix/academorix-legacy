@@ -59,3 +59,13 @@ falls back to the desk's own record (`desk_arrivals`).
 
 Tests: `front-desk.test.ts` (reception, walk-in via people, visitors + retention, day passes
 via commerce, approvals, isolation), `migrations.test.ts`.
+
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the six
+subscriptions, the retention cron and the seven generated endpoints). `node tools/scripts/gen-service.mjs academy/front-desk`
+turns it into `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`,
+`subscriptions.ts`, `cron.ts` and `api.ts`; add `--check` to verify them (exit 1 if one is stale, missing or edited by hand).
+These ten files are generated: edit the declaration, never them. The generated endpoints are `dayPassVenues`, `dayPasses`,
+`tillState`, `openTill`, `tillDay`, `tillReceipt` and `approvals` (handlers in `passes.ts`, `till.ts`, `approvals.ts`); the
+other endpoints are written by hand in their files. `order.test.ts` pins the order of the generated ones.

@@ -11,11 +11,12 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import type { ActionContext, ActionResult, Caller } from "../../lib/kit/action";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
@@ -28,7 +29,7 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { receiptPrefix, tillReviewThreshold } from "./settings-read";
-import { deskDay } from "./shared";
+import { deskDay, type DeskDay } from "./shared";
 import type {
   TillDayWire,
   TillMovementWire,
@@ -157,98 +158,92 @@ async function present(em: EntityManager, a: AuthData, s: CashierSession) {
   return sessionWire(a, s, await movesOfOne(em, s));
 }
 
+/** The role check and the settings read that ran before the connection; returns the threshold. */
+export async function prepareTillState(a: Caller): Promise<number> {
+  requireTillReader(a);
+  return tillReviewThreshold(a.tenantID);
+}
+
 /** The caller's till (open or waiting for review) and what they may do. */
-export const tillState = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/till" },
-  async (): Promise<TillStateWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireTillReader(a);
-      const threshold = await tillReviewThreshold(a.tenantID);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const s = await em.findOne(
-          CashierSessionRow,
-          { cashierUserId: a.userID as never, status: { $in: ["open", "pending_review"] } },
-          { orderBy: { openedAt: "desc" } },
-        );
-        const pending = can(a, "finance.manage", null)
-          ? await em.count(CashierSessionRow, {
-              status: "pending_review",
-              cashierUserId: { $ne: a.userID as never },
-            })
-          : 0;
-        return {
-          session: s ? await present(em, a, s) : null,
-          reviewThreshold: moneyOf(threshold, s?.currency ?? "AED"),
-          awaitingReview: pending,
-          can: { run: can(a, DESK, null), review: can(a, "finance.manage", null) },
-        };
-      });
-    }),
-);
+export async function tillStateHandler(
+  { a, em }: ActionContext,
+  threshold: number,
+): Promise<TillStateWire> {
+  const s = await em.findOne(
+    CashierSessionRow,
+    { cashierUserId: a.userID as never, status: { $in: ["open", "pending_review"] } },
+    { orderBy: { openedAt: "desc" } },
+  );
+  const pending = can(a, "finance.manage", null)
+    ? await em.count(CashierSessionRow, {
+        status: "pending_review",
+        cashierUserId: { $ne: a.userID as never },
+      })
+    : 0;
+  return {
+    session: s ? await present(em, a, s) : null,
+    reviewThreshold: moneyOf(threshold, s?.currency ?? "AED"),
+    awaitingReview: pending,
+    can: { run: can(a, DESK, null), review: can(a, "finance.manage", null) },
+  };
+}
+
+/** The float check that ran after the permission and before the key checks. */
+export function prepareOpenTill(req: { floatMinor: number }): void {
+  if (!Number.isSafeInteger(req.floatMinor) || req.floatMinor < 0)
+    throw coded.invalidArgument(
+      "front_desk_float_is_whole_non",
+      "The float is a whole, non-negative amount",
+    );
+}
+
+/** The academy's reporting currency source: tenancy is called inside the replay, ahead of the database. */
+export async function openTillBefore(_a: Caller, _req: { floatMinor: number }) {
+  return (await tenancy.context()).tenant;
+}
 
 /** Open a till with the float counted into the drawer. One live till per cashier. */
-export const openTill = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/till/open", tags: ["financial"] },
-  async (req: {
-    idempotencyKey: Header<"Idempotency-Key">;
-    floatMinor: number;
-  }): Promise<TillSessionWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireDesk(a);
-      if (!Number.isSafeInteger(req.floatMinor) || req.floatMinor < 0)
-        throw coded.invalidArgument(
-          "front_desk_float_is_whole_non",
-          "The float is a whole, non-negative amount",
-        );
-      return idempotent(
-        idempotencyStore,
-        { tenant: a.tenantID, actor: idempotencyActor(a), op: "openTill", key: req.idempotencyKey },
-        async () => {
-          const { tenant } = await tenancy.context();
-          const orm = await getOrm();
-          const s = await withTenant(orm, a, async (em) => {
-            const live = await em.findOne(CashierSessionRow, {
-              cashierUserId: a.userID as never,
-              status: { $in: ["open", "pending_review"] },
-            });
-            if (live?.status === "open")
-              throw coded.failedPrecondition(
-                "front_desk_your_till_is_already_open",
-                "Your till is already open",
-              );
-            if (live)
-              throw coded.failedPrecondition(
-                "front_desk_your_last_till_is_waiting",
-                "Your last till is waiting for a variance review before you open another",
-              );
-            const row = em.create(CashierSessionRow, {
-              id: newPublicId("cashierSession"),
-              tenantId: a.tenantID as never,
-              cashierUserId: a.userID as never,
-              cashierName: a.displayName,
-              status: "open",
-              currency: tenant.reportingCurrency,
-              floatMinor: req.floatMinor,
-              openedAt: new Date(),
-            });
-            await em.flush();
-            return present(em, a, row);
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "till.opened",
-            scopePath: auditPath(a),
-            target: { type: "cashier_session", id: s.id, label: s.cashierName },
-            changes: [{ field: "floatMinor", after: req.floatMinor, class: "internal" }],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return s;
-        },
-      );
-    }),
-);
+export async function openTillHandler(
+  { a, em }: ActionContext,
+  req: { floatMinor: number },
+  _prepared: void,
+  tenant: Awaited<ReturnType<typeof openTillBefore>>,
+): Promise<ActionResult<TillSessionWire>> {
+  const live = await em.findOne(CashierSessionRow, {
+    cashierUserId: a.userID as never,
+    status: { $in: ["open", "pending_review"] },
+  });
+  if (live?.status === "open")
+    throw coded.failedPrecondition(
+      "front_desk_your_till_is_already_open",
+      "Your till is already open",
+    );
+  if (live)
+    throw coded.failedPrecondition(
+      "front_desk_your_last_till_is_waiting",
+      "Your last till is waiting for a variance review before you open another",
+    );
+  const row = em.create(CashierSessionRow, {
+    id: newPublicId("cashierSession"),
+    tenantId: a.tenantID as never,
+    cashierUserId: a.userID as never,
+    cashierName: a.displayName,
+    status: "open",
+    currency: tenant.reportingCurrency,
+    floatMinor: req.floatMinor,
+    openedAt: new Date(),
+  });
+  await em.flush();
+  const s = await present(em, a, row);
+  return {
+    out: s,
+    audit: {
+      scopePath: auditPath(a),
+      target: { type: "cashier_session", id: s.id, label: s.cashierName },
+      changes: [{ field: "floatMinor", after: req.floatMinor, class: "internal" }],
+    },
+  };
+}
 
 /** Cash put into (change from the safe) or taken out of (to the safe, petty cash) the drawer. */
 export const recordTillMovement = api(
@@ -583,91 +578,95 @@ export const reviewTill = api(
     }),
 );
 
+/** The role check and the date check that ran before the connection; returns the day it resolved. */
+export async function prepareTillDay(a: Caller, q: { date?: string }): Promise<DeskDay> {
+  requireTillReader(a);
+  return deskDay(q.date);
+}
+
 /**
  * The day at the desk (end of day / Z-report): every till opened that day with its movements,
  * plus the day's totals and the tills still waiting for a review (any day).
  */
-export const tillDay = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/till/day" },
-  async (q: { date?: Query<"date"> }): Promise<TillDayWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireTillReader(a);
-      const day = await deskDay(q.date);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(
-          CashierSessionRow,
-          {
-            $or: [
-              { openedAt: { $gte: day.start, $lt: day.end } },
-              { status: { $in: ["open", "pending_review"] } },
-            ],
-          },
-          { orderBy: { openedAt: "asc" } },
-        );
-        const moves = await movesOf(
-          em,
-          rows.map((r) => r.id),
-        );
-        const sessions = rows.map((r) => sessionWire(a, r, moves.get(r.id)!));
-        const all = rows.flatMap((r) =>
-          moves
-            .get(r.id)!
-            .filter((m) => m.at >= day.start && m.at < day.end)
-            .map(asMove),
-        );
-        const currency = rows[0]?.currency ?? (await tenancy.context()).tenant.reportingCurrency;
-        const today = rows.filter((r) => r.openedAt >= day.start && r.openedAt < day.end);
-        const sum = (f: (r: CashierSession) => number | null | undefined) =>
-          today.reduce((n, r) => n + (f(r) ?? 0), 0);
-        return {
-          date: day.date,
-          sessions,
-          totals: totalsWire(
-            tillTotals(
-              sum((r) => r.floatMinor),
-              all,
-            ),
-            currency,
-          ),
-          counted: moneyOf(
-            sum((r) => r.countedMinor),
-            currency,
-          ),
-          variance: moneyOf(
-            sum((r) => r.varianceMinor),
-            currency,
-          ),
-          openTills: rows.filter((r) => r.status === "open").length,
-          awaitingReview: rows.filter((r) => r.status === "pending_review").length,
-        };
-      });
-    }),
-);
+export async function tillDayHandler(
+  { a, em }: ActionContext,
+  _q: { date?: string },
+  day: DeskDay,
+): Promise<TillDayWire> {
+  const rows = await em.find(
+    CashierSessionRow,
+    {
+      $or: [
+        { openedAt: { $gte: day.start, $lt: day.end } },
+        { status: { $in: ["open", "pending_review"] } },
+      ],
+    },
+    { orderBy: { openedAt: "asc" } },
+  );
+  const moves = await movesOf(
+    em,
+    rows.map((r) => r.id),
+  );
+  const sessions = rows.map((r) => sessionWire(a, r, moves.get(r.id)!));
+  const all = rows.flatMap((r) =>
+    moves
+      .get(r.id)!
+      .filter((m) => m.at >= day.start && m.at < day.end)
+      .map(asMove),
+  );
+  const currency = rows[0]?.currency ?? (await tenancy.context()).tenant.reportingCurrency;
+  const today = rows.filter((r) => r.openedAt >= day.start && r.openedAt < day.end);
+  const sum = (f: (r: CashierSession) => number | null | undefined) =>
+    today.reduce((n, r) => n + (f(r) ?? 0), 0);
+  return {
+    date: day.date,
+    sessions,
+    totals: totalsWire(
+      tillTotals(
+        sum((r) => r.floatMinor),
+        all,
+      ),
+      currency,
+    ),
+    counted: moneyOf(
+      sum((r) => r.countedMinor),
+      currency,
+    ),
+    variance: moneyOf(
+      sum((r) => r.varianceMinor),
+      currency,
+    ),
+    openTills: rows.filter((r) => r.status === "open").length,
+    awaitingReview: rows.filter((r) => r.status === "pending_review").length,
+  };
+}
+
+/**
+ * The role check, the id check and the tenancy read that ran before the connection; returns the
+ * academy (its name is on the receipt).
+ */
+export async function prepareTillReceipt(a: Caller, req: { movementId: string }) {
+  requireTillReader(a);
+  fromPublicId("tillMovement", req.movementId);
+  const { tenant } = await tenancy.context();
+  return tenant;
+}
 
 /** One receipt (a desk payment), for print. */
-export const tillReceipt = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/till/receipts/:movementId" },
-  async (req: { movementId: string }): Promise<TillReceiptWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireTillReader(a);
-      fromPublicId("tillMovement", req.movementId);
-      const { tenant } = await tenancy.context();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const m = await em.findOne(TillMovementRow, {
-          id: req.movementId as never,
-          kind: "payment",
-        });
-        if (!m || !m.receiptNumber)
-          throw coded.notFound("front_desk_receipt_not_found", "receipt not found");
-        return {
-          ...movementWire(m),
-          receiptNumber: m.receiptNumber,
-          academyName: tenant.name,
-        };
-      });
-    }),
-);
+export async function tillReceiptHandler(
+  { em }: ActionContext,
+  req: { movementId: string },
+  tenant: Awaited<ReturnType<typeof prepareTillReceipt>>,
+): Promise<TillReceiptWire> {
+  const m = await em.findOne(TillMovementRow, {
+    id: req.movementId as never,
+    kind: "payment",
+  });
+  if (!m || !m.receiptNumber)
+    throw coded.notFound("front_desk_receipt_not_found", "receipt not found");
+  return {
+    ...movementWire(m),
+    receiptNumber: m.receiptNumber,
+    academyName: tenant.name,
+  };
+}

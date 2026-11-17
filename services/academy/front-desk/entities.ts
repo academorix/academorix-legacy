@@ -214,17 +214,6 @@ export const TillMovementRow = defineEntity({
   },
 });
 
-export const ENTITIES = [
-  ArrivalRow,
-  VisitorRow,
-  VenueRow,
-  PassRow,
-  ApprovalRow,
-  InvoiceRefRow,
-  SettingsRow,
-  CashierSessionRow,
-  TillMovementRow,
-];
 export type CashierSession = InferEntity<typeof CashierSessionRow>;
 export type TillMovement = InferEntity<typeof TillMovementRow>;
 export type Arrival = InferEntity<typeof ArrivalRow>;

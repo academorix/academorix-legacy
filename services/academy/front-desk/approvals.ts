@@ -22,30 +22,22 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
-import { Subscription } from "encore.dev/pubsub";
 import { commerce, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
 
-import {
-  extraSessionChanged,
-  invoiceChanged,
-  refundChanged,
-  type ExtraSessionChangedV1,
-  type RefundChangedV1,
-  type InvoiceChangedV1,
+import type {
+  ExtraSessionChangedV1,
+  RefundChangedV1,
+  InvoiceChangedV1,
 } from "../../money/commerce/events";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
+import type { ActionContext } from "../../lib/kit/action";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import {
-  documentChanged,
-  transferChanged,
-  type TransferChangedV1,
-  type DocumentChangedV1,
-} from "../people/events";
+import type { TransferChangedV1, DocumentChangedV1 } from "../people/events";
 import {
   approverIntents,
   approversScope,
@@ -199,32 +191,30 @@ export async function pendingApprovalCount(a: AuthData & { tenantID: string }): 
   return withTenant(orm, a, async (em) => (await visibleRows(em, a)).length);
 }
 
+/** The inbox permission check that ran first (the caller's roles decide; sync). */
+export const prepareApprovals = (a: AuthData, _q: { kind?: string }): void => requireInbox(a);
+
 /** Everything waiting for a decision the caller can see. `approvals.view`. */
-export const approvals = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/approvals" },
-  async (q: { kind?: Query<"kind"> }): Promise<ApprovalInboxWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireInbox(a);
-      const orm = await getOrm();
-      const now = new Date();
-      return withTenant(orm, a, async (em) => {
-        const rows = sortApprovals(
-          (await visibleRows(em, a)).map((r) => approvalView(a, r, now)) as (ApprovalWire & {
-            priority: "high" | "normal";
-          })[],
-        );
-        const counts = countApprovals(rows as unknown as Parameters<typeof countApprovals>[0]);
-        return {
-          rows: q.kind ? rows.filter((r) => r.kind === q.kind) : rows,
-          counts,
-          hiddenKinds: APPROVAL_KIND_ORDER.filter(
-            (k) => !seesKind(a, k) || (!hasInbox(a) && k !== "schedule_conflict"),
-          ),
-        };
-      });
-    }),
-);
+export async function approvalsHandler(
+  { a, em }: ActionContext,
+  q: { kind?: string },
+  _prepared: void,
+): Promise<ApprovalInboxWire> {
+  const now = new Date();
+  const rows = sortApprovals(
+    (await visibleRows(em, a)).map((r) => approvalView(a, r, now)) as (ApprovalWire & {
+      priority: "high" | "normal";
+    })[],
+  );
+  const counts = countApprovals(rows as unknown as Parameters<typeof countApprovals>[0]);
+  return {
+    rows: q.kind ? rows.filter((r) => r.kind === q.kind) : rows,
+    counts,
+    hiddenKinds: APPROVAL_KIND_ORDER.filter(
+      (k) => !seesKind(a, k) || (!hasInbox(a) && k !== "schedule_conflict"),
+    ),
+  };
+}
 
 interface RaiseRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -856,10 +846,6 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
   );
 }
 
-export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {
-  handler: onRefundChanged,
-});
-
 /**
  * Spec 058 E.28: an extra session waiting for staff review is a row here; any other status
  * (invoiced, waived, voided, back to the family's authorization) closes it. Ids and the amount
@@ -894,12 +880,6 @@ export async function onExtraSessionChanged(m: ExtraSessionChangedV1): Promise<v
   }));
 }
 
-export const _extraSessions = new Subscription(
-  extraSessionChanged,
-  "frontdesk-approvals-extra-sessions",
-  { handler: onExtraSessionChanged },
-);
-
 export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
   const soon = new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10);
   await upsert(m.tenantId, `transfer:${m.transferId}`, m.status === "requested", () => ({
@@ -919,10 +899,6 @@ export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
     payload: {},
   }));
 }
-
-export const _transfers = new Subscription(transferChanged, "frontdesk-approvals-transfers", {
-  handler: onTransferChanged,
-});
 
 export async function onDocumentChanged(m: DocumentChangedV1): Promise<void> {
   const type = DOCUMENT_TYPES[m.type as DocumentType]?.label ?? "Document";
@@ -944,10 +920,6 @@ export async function onDocumentChanged(m: DocumentChangedV1): Promise<void> {
     payload: {},
   }));
 }
-
-export const _documents = new Subscription(documentChanged, "frontdesk-approvals-documents", {
-  handler: onDocumentChanged,
-});
 
 /** Open invoices per payer, for the walk-in lookup's balance. */
 export async function onInvoiceChanged(m: InvoiceChangedV1): Promise<void> {
@@ -975,7 +947,3 @@ export async function onInvoiceChanged(m: InvoiceChangedV1): Promise<void> {
     await em.flush();
   });
 }
-
-export const _invoices = new Subscription(invoiceChanged, "frontdesk-invoices", {
-  handler: onInvoiceChanged,
-});

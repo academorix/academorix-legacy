@@ -1,7 +1,6 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { TILL_REVIEW_THRESHOLD_MINOR } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
-import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
 import {
@@ -9,7 +8,7 @@ import {
   createSettingsClient,
   type SettingsClient,
 } from "../../lib/settings-client";
-import { settingsChanged } from "../../platform/settings/events";
+import type { SettingsChangedV1 } from "../../platform/settings/events";
 import { DEFAULT_PICKUP_OFFLINE_FALLBACK } from "./settings-definitions";
 
 /*
@@ -27,11 +26,9 @@ const getClient = () =>
     }),
   ));
 
-export const _frontDeskSettingsCache = new Subscription(
-  settingsChanged,
-  "frontdesk-settings-cache",
-  { handler: async (e) => (await getClient()).invalidate(e.tenantId) },
-);
+/** The `settings-changed` handler (the subscription is generated into subscriptions.ts). */
+export const onSettingsChanged = async (e: SettingsChangedV1) =>
+  (await getClient()).invalidate(e.tenantId);
 
 /** A stored value that isn't a whole, non-negative amount falls back to the default. */
 export const reviewThresholdOf = (v: unknown): number =>

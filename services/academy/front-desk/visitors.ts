@@ -13,7 +13,6 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
@@ -22,12 +21,13 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { recordAudit, recordSystemAudit } from "./audit-publish";
+import { recordAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
 import { VisitorRow, type Visitor } from "./entities";
 import { getOrm } from "./orm";
 import { deskDay, rememberTenant, requireDeskOrVisitors } from "./shared";
+import { recordSystemAudit } from "./system-audit";
 import type { VisitorLogWire, VisitorViewWire } from "./wire";
 
 /*
@@ -397,9 +397,3 @@ export const redactVisitorsDaily = api(
     return { redacted };
   },
 );
-
-export const _visitorRetention = new CronJob("frontdesk-visitor-retention", {
-  title: "Redact visitor names 30 days after sign-out",
-  schedule: "30 2 * * *",
-  endpoint: redactVisitorsDaily,
-});

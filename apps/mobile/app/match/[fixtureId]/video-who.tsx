@@ -2,10 +2,10 @@ import type { VideoIdentityView, VideoIdentities } from "@academorix/api";
 import { useMatchIdentities, useSetTrackIdentity, useVideoMatch } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
-import { Check, Lock } from "lucide-react-native";
+import { Button, Radio, RadioGroup } from "heroui-native";
+import { Lock } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -163,16 +163,18 @@ function WhoSheet({
         </Button>
       </View>
       <Text className="font-body text-sm text-muted">{readLine}</Text>
-      <View accessibilityRole="radiogroup" className="gap-2">
+      <RadioGroup
+        value={pick ?? ""}
+        onValueChange={(v) => {
+          void Haptics.selectionAsync();
+          setPick(v);
+        }}
+        className="gap-2"
+      >
         {options.map((o) => (
-          <OptionRow
-            key={o.athleteId}
-            option={o}
-            selected={o.athleteId === pick}
-            onPick={setPick}
-          />
+          <OptionRow key={o.athleteId} option={o} selected={o.athleteId === pick} />
         ))}
-      </View>
+      </RadioGroup>
       <Text className="font-body text-xs text-muted">{t("mobile.video.review.noFace")}</Text>
       <Button
         variant="primary"
@@ -196,36 +198,25 @@ function WhoSheet({
   );
 }
 
-function OptionRow({
-  option: o,
-  selected,
-  onPick,
-}: {
-  option: SheetOption;
-  selected: boolean;
-  onPick: (id: string) => void;
-}) {
+function OptionRow({ option: o, selected }: { option: SheetOption; selected: boolean }) {
   const { t } = useI18n();
   const number = o.shirtNumber !== null ? String(o.shirtNumber) : "–";
   return (
-    <Pressable
+    <RadioGroup.Item
+      value={o.athleteId}
+      isDisabled={!o.pickable}
+      hitSlop={0}
       testID={`videoWho.option.${o.athleteId}`}
-      accessibilityRole="radio"
       accessibilityLabel={
         o.pickable
           ? `${o.name}, ${t("mobile.video.stats.shirt", { number })}`
           : `${o.name}. ${t("mobile.video.review.noConsent")}`
       }
-      accessibilityState={{ selected, disabled: !o.pickable }}
-      disabled={!o.pickable}
-      onPress={() => {
-        void Haptics.selectionAsync();
-        onPick(o.athleteId);
-      }}
-      className={`min-h-14 flex-row items-center gap-3 rounded-md border px-3 py-2 active:opacity-70 ${
+      className={`min-h-14 justify-start gap-3 rounded-md border px-3 py-2 ${
         selected ? "border-foreground bg-accent-soft" : "border-border bg-surface-secondary"
       } ${o.pickable ? "" : "opacity-60"}`}
     >
+      {o.pickable ? <Radio /> : <Icon as={Lock} size={16} color="muted" />}
       <View className="h-8 min-w-8 items-center justify-center rounded-md bg-surface-tertiary px-1.5">
         <DataNum className="text-sm">{number}</DataNum>
       </View>
@@ -235,13 +226,6 @@ function OptionRow({
           <Text className="font-body text-xs text-muted">{t("mobile.video.review.noConsent")}</Text>
         )}
       </View>
-      {o.pickable ? (
-        selected ? (
-          <Icon as={Check} size={20} color="foreground" strokeWidth={2.5} />
-        ) : null
-      ) : (
-        <Icon as={Lock} size={16} color="muted" />
-      )}
-    </Pressable>
+    </RadioGroup.Item>
   );
 }

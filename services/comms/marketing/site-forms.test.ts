@@ -26,6 +26,9 @@ import {
   noticeLists,
   setSiteFormCodeForTests,
   smsCodeText,
+  smsRuleFor,
+  START_SMS_TENANT,
+  START_TENANT,
   workerAuthorised,
 } from "./site-forms";
 import { publicKey } from "./site-v2";
@@ -188,6 +191,17 @@ describe("site forms: pure rules", () => {
     expect(workerAuthorised(undefined, undefined, false)).toBe(false);
     expect(workerAuthorised("x", "y", false)).toBe(false);
     expect(workerAuthorised("abc", "abc", false)).toBe(true);
+  });
+
+  it("text messages have their own lower per-academy cap; email and in-app keep the shared one", () => {
+    expect(START_SMS_TENANT.max).toBe(60);
+    expect(START_SMS_TENANT.max).toBeLessThan(START_TENANT.max);
+    expect(START_SMS_TENANT.bucket).not.toBe(START_TENANT.bucket);
+    expect(START_SMS_TENANT.windowMs).toBe(3_600_000);
+    expect(START_TENANT.max).toBe(300);
+    expect(smsRuleFor("sms")).toBe(START_SMS_TENANT);
+    expect(smsRuleFor("email")).toBeNull();
+    expect(smsRuleFor(undefined)).toBeNull();
   });
 
   it("the stamp: signed per host, too fast or too old or forged is stale", () => {

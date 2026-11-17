@@ -152,6 +152,23 @@ export const START_TENANT: RateLimitRule = {
   max: 300,
   windowMs: 3_600_000,
 };
+/**
+ * Text messages only: a lower per-academy cap than `START_TENANT`, because every text is billed
+ * to the academy's own provider account and rotating addresses get past the per-address limit.
+ * Counted in its own bucket, so email and in-app requests keep the 300 an hour above.
+ */
+export const SITE_FORM_SMS_PER_HOUR = 60;
+export const START_SMS_TENANT: RateLimitRule = {
+  bucket: "site-form-sms-tenant",
+  max: SITE_FORM_SMS_PER_HOUR,
+  windowMs: 3_600_000,
+};
+
+/** The extra per-academy rule a send on `channel` falls under: only the text channel has one. */
+export function smsRuleFor(channel: string | null | undefined): RateLimitRule | null {
+  return channel === "sms" ? START_SMS_TENANT : null;
+}
+
 export const STEP_IP: RateLimitRule = { bucket: "site-form-step-ip", max: 60, windowMs: 600_000 };
 export const CONFIG_IP: RateLimitRule = {
   bucket: "site-form-config-ip",
@@ -688,6 +705,9 @@ export const startSiteForm = api(
       const contactKey = sha((channel === "sms" ? phone : details.email) ?? "");
       if (!(await limit(START_CONTACT, contactKey))) return step("rate_limited");
       if (!(await limit(START_TENANT, site.tenantId))) return step("rate_limited");
+      // Text messages cost the academy money: their own, lower cap (tenant from the host).
+      const smsRule = smsRuleFor(channel);
+      if (smsRule && !(await limit(smsRule, site.tenantId))) return step("rate_limited");
 
       const choice: SiteFormChoice & { ageBand: string | null } = {
         trial: kind === "trial" ? cleanKey(req.choice?.trial) : null,
@@ -1140,6 +1160,10 @@ export const resendSiteForm = api(
       if (!res.code) return step(null, { handle: req.handle, view: viewOf(res.r, channels, true) });
       const d = res.r.details!;
       const to = res.r.channel === "sms" ? d.phone : d.email;
+      // A resend by text spends the same per-academy text allowance as a first send.
+      const smsRule = smsRuleFor(res.r.channel);
+      if (smsRule && !(await limit(smsRule, site.tenantId)))
+        return step("rate_limited", { handle: req.handle, view: viewOf(res.r, channels) });
       if (!to || !(await sendCode(site, res.r, to, res.code)))
         return step("unavailable", { handle: req.handle, view: viewOf(res.r, channels) });
       return step(null, { handle: req.handle, view: viewOf(res.r, channels) });

@@ -5,6 +5,7 @@ import { fromPublicId, toPublicId, uuidv7, withGlobal, withTenant } from "@acade
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { iam, identity } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -14,6 +15,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { assertPlanFeature } from "../../lib/plan-limits";
 import { hasAddOn } from "./add-ons";
+import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { customHostnames, type CustomHostnames } from "./cloudflare";
@@ -782,6 +784,42 @@ const STEPS_LIMIT = {
   windowMs: 60 * 60_000,
 } as const satisfies RateLimitRule;
 
+/**
+ * The permission whose holders may be sent the steps: the one a manager needs to open the
+ * Domains page (`manager()` above). An active holder is staff of the academy with a live role.
+ */
+const STEPS_RECIPIENT_PERMISSION = "settings.tenant.edit";
+
+/** Pure: whether a typed address is one of the allowed ones (case-insensitive, trimmed). */
+export function stepsRecipientAllowed(typed: string, allowed: readonly string[]): boolean {
+  const want = typed.trim().toLowerCase();
+  return !!want && allowed.some((x) => x.trim().toLowerCase() === want);
+}
+
+/**
+ * The addresses the steps may go to: the signed-in member's own, and those of the academy's
+ * people who hold `settings.tenant.edit` now (iam resolves roles, custom roles and direct
+ * grants, active ones only). Read per send from identity, never stored; the client's string is
+ * only compared against these. If they cannot be read the answer is "none" (fail closed).
+ */
+async function allowedStepsAddresses(a: AuthData & { tenantID: string }): Promise<string[]> {
+  try {
+    const { userIds } = await iam.effectiveHolders(
+      { permission: STEPS_RECIPIENT_PERMISSION },
+      { authData: authAs({ tenantID: a.tenantID, name: "Domain steps" }) },
+    );
+    const { users } = await identity.userDirectory({
+      userIds: [...new Set([a.userID, ...userIds])],
+    });
+    return users.map((u) => u.email).filter(Boolean);
+  } catch (e) {
+    warn("tenancy: steps recipients not read", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+    return [];
+  }
+}
+
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 /** `POST /tenancy/domains/:domainId/email-steps` — "Send these steps by email". */
@@ -790,7 +828,10 @@ export const emailDomainSteps = api(
   async (req: {
     domainId: string;
     idempotencyKey: Header<"Idempotency-Key">;
-    /** Another address (the person who runs the DNS); default: the caller's own. */
+    /**
+     * Another address (the person who runs the DNS); default: the caller's own. It must be the
+     * caller's own or a staff member's of this academy (`tenancy_steps_address_not_allowed`).
+     */
     to?: string;
   }): Promise<{ sentTo: string }> =>
     guard(async () => {
@@ -816,6 +857,14 @@ export async function sendSteps(
         fields: [{ field: "to", message: "invalid" }],
       }),
       "tenancy_enter_email_address",
+    );
+  // Never a mail relay: only the caller's own address or an academy staff member's.
+  if (typed && !stepsRecipientAllowed(typed, await allowedStepsAddresses(a)))
+    throw withCode(
+      APIError.invalidArgument(
+        "Send the steps to your own address or to a staff member of this academy",
+      ).withDetails({ fields: [{ field: "to", message: "not_allowed" }] }),
+      "tenancy_steps_address_not_allowed",
     );
   return idempotent(
     idempotencyStore,

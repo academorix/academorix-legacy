@@ -15,6 +15,7 @@ import {
   recordsOf,
   refreshDomain,
   stageOf,
+  stepsRecipientAllowed,
   tenantByCustomHost,
   type Resolver,
 } from "./domains";
@@ -278,6 +279,46 @@ describe("custom domains: endpoints", () => {
     expect((await tenancy.customDomains(A.owner)).domains.map((x) => x.hostname)).not.toContain(
       host,
     );
+  });
+});
+
+describe("custom domains: the steps mail is never a relay", () => {
+  it("an address is allowed only when it is on the list, ignoring case and spaces", () => {
+    const allowed = ["Owner@Academy.test", "coach@academy.test"];
+    expect(stepsRecipientAllowed("owner@academy.test", allowed)).toBe(true);
+    expect(stepsRecipientAllowed("  COACH@academy.test ", allowed)).toBe(true);
+    expect(stepsRecipientAllowed("someone@else.test", allowed)).toBe(false);
+    expect(stepsRecipientAllowed("owner@academy.test.evil.test", allowed)).toBe(false);
+    expect(stepsRecipientAllowed("", allowed)).toBe(false);
+    expect(stepsRecipientAllowed("owner@academy.test", [])).toBe(false);
+  });
+
+  it("an address that belongs to nobody in the academy is refused with a code, nothing is sent", async () => {
+    const A = await academy("dm");
+    const d = await tenancy.addCustomDomain(
+      { idempotencyKey: idem(), hostname: `${testSlug("steps")}.example.test` },
+      A.owner,
+    );
+    let refused: { code?: string; details?: unknown } = {};
+    try {
+      await tenancy.emailDomainSteps(
+        { domainId: d.id, idempotencyKey: idem(), to: "stranger@elsewhere.test" },
+        A.owner,
+      );
+    } catch (e) {
+      refused = e as { code?: string; details?: unknown };
+    }
+    expect(refused.code).toBe("invalid_argument");
+    expect(JSON.stringify(refused.details ?? {})).toContain("tenancy_steps_address_not_allowed");
+    // The shape check still answers first for text that is not an address.
+    expect(
+      await code(
+        tenancy.emailDomainSteps(
+          { domainId: d.id, idempotencyKey: idem(), to: "not-an-address" },
+          A.owner,
+        ),
+      ),
+    ).toBe("invalid_argument");
   });
 });
 

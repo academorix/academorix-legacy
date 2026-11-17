@@ -567,6 +567,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_status_is_upcoming_active_closed",
   "tenancy_still_has_active_team_archive",
   "tenancy_still_plays_here_keep_sport",
+  "tenancy_steps_address_not_allowed",
   "tenancy_steps_not_sent",
   "tenancy_subscription_billing_is_not_configured",
   "tenancy_switch_to_live_academy_first",

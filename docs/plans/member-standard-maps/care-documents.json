@@ -1,7 +1,7 @@
 {
   "service": "care/documents",
   "reviewed": {
-    "by": "lane lead only (the second-agent review was impossible: Claude subscription access disabled for the worker agents)",
+    "by": "lane lead only (no second agent was available)",
     "on": "2026-11-17"
   },
   "note": "Draft by tools/scripts/propose-map.mjs, corrected by the lane lead. The wave tool's proofs (generator check, byte-identical typed client, lint) are the gate; purposes are generic. ",

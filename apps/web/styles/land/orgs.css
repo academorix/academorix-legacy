@@ -472,7 +472,8 @@
     background: none;
     border-top: 2px dotted color-mix(in oklch, var(--foreground) 50%, transparent);
   }
-  .en-w-dot > .en-w-drop {
+  .en-w-dot > .en-w-drop,
+  .en-tw.setup .en-tw-v {
     width: 0;
     background: none;
     border-inline-start: 2px dotted color-mix(in oklch, var(--foreground) 50%, transparent);
@@ -612,11 +613,6 @@
     width: 8px;
     height: 8px;
     background: var(--mark);
-  }
-  .en-tw.setup .en-tw-v {
-    width: 0;
-    background: none;
-    border-inline-start: 2px dotted color-mix(in oklch, var(--foreground) 50%, transparent);
   }
   .en-tw.setup .en-tw-h {
     height: 0;

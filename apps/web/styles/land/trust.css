@@ -596,7 +596,8 @@
   .tr-anchor {
     scroll-margin-top: calc(var(--ld-header-h) + 56px);
   }
-  .tr-row {
+  .tr-row,
+  .tr-split {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 96px;
@@ -607,12 +608,6 @@
   }
   .tr-row.flip > :first-child {
     order: 2;
-  }
-  .tr-split {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 96px;
-    align-items: start;
   }
   .tr-g2,
   .tr-g3,
@@ -693,7 +688,9 @@
     font-size: 15px;
     line-height: 1.45;
   }
-  .tr-rules li svg {
+  .tr-rules li svg,
+  .tr-clist li svg,
+  .tr-who4 li svg {
     width: 18px;
     height: 18px;
     margin-top: 2px;
@@ -936,13 +933,6 @@
     gap: 10px;
     font-size: 15px;
     line-height: 1.45;
-  }
-  .tr-clist li svg {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
-    flex: none;
-    color: var(--mark);
   }
 
   /* ── the heroes of /security and /trust/data-residency (light, no slab) ──────────────────── */
@@ -1646,13 +1636,6 @@
     gap: 10px;
     font-size: 15px;
     line-height: 1.45;
-  }
-  .tr-who4 li svg {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
-    flex: none;
-    color: var(--mark);
   }
   .tr-qa-split {
     display: grid;

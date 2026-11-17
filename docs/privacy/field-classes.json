@@ -10,18 +10,18 @@
  ],
  "summary": {
   "services": 40,
-  "servicesWithClasses": 19,
+  "servicesWithClasses": 36,
   "entities": 349,
   "fields": 4001,
-  "classed": 2863,
+  "classed": 3704,
   "missing": 19,
   "unknown": 0,
   "byClass": {
-   "public": 18,
-   "internal": 2480,
-   "personal": 267,
-   "special": 76,
-   "secret": 22
+   "public": 57,
+   "internal": 3229,
+   "personal": 311,
+   "special": 81,
+   "secret": 26
   }
  },
  "services": {
@@ -4773,84 +4773,1351 @@
    "unknownEntities": []
   },
   "platform/activity": {
-   "file": null,
-   "entities": 4,
-   "fields": 39
+   "file": "services/platform/activity/field-classes.ts",
+   "entities": {
+    "CommentRow": {
+     "table": "activity_comments",
+     "fields": {
+      "anchor": "internal",
+      "attachments": "personal",
+      "authorName": "personal",
+      "authorUserId": "internal",
+      "body": "personal",
+      "createdAt": "internal",
+      "deletedAt": "internal",
+      "editedAt": "internal",
+      "entityId": "internal",
+      "entityType": "internal",
+      "id": "internal",
+      "mentions": "personal",
+      "parentId": "internal",
+      "pinnedAt": "internal",
+      "pinnedBy": "internal",
+      "resolvedAt": "internal",
+      "resolvedBy": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ReactionRow": {
+     "table": "activity_reactions",
+     "fields": {
+      "commentId": "internal",
+      "createdAt": "internal",
+      "emoji": "internal",
+      "id": "internal",
+      "tenantId": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RecordQrRow": {
+     "table": "record_qr_tokens",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "createdByName": "personal",
+      "id": "internal",
+      "publicId": "internal",
+      "recordType": "internal",
+      "revokedAt": "internal",
+      "revokedBy": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RecordRefRow": {
+     "table": "record_refs",
+     "fields": {
+      "createdAt": "internal",
+      "id": "internal",
+      "publicId": "internal",
+      "recordType": "internal",
+      "seq": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/ai": {
-   "file": null,
-   "entities": 9,
-   "fields": 93
+   "file": "services/platform/ai/field-classes.ts",
+   "entities": {
+    "AiCreditAlertRow": {
+     "table": "ai_credit_alerts",
+     "fields": {
+      "id": "internal",
+      "month": "internal",
+      "pool": "internal",
+      "sentAt": "internal",
+      "tenantId": "internal",
+      "threshold": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AiCreditHoldRow": {
+     "table": "ai_credit_holds",
+     "fields": {
+      "createdAt": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "source": "internal",
+      "tenantId": "internal",
+      "turnId": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AiExternalUsageRow": {
+     "table": "ai_external_usage",
+     "fields": {
+      "capability": "internal",
+      "costMicros": "internal",
+      "createdAt": "internal",
+      "credits": "internal",
+      "gpuSeconds": "internal",
+      "id": "internal",
+      "priceVersion": "internal",
+      "provider": "internal",
+      "refId": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AiMemberCapRow": {
+     "table": "ai_member_caps",
+     "fields": {
+      "cap": "internal",
+      "id": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AiPlatformUsageRow": {
+     "table": "ai_platform_usage",
+     "fields": {
+      "bucket": "internal",
+      "capability": "internal",
+      "costMicros": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "inputTokens": "internal",
+      "model": "internal",
+      "outcome": "internal",
+      "outputTokens": "internal",
+      "provider": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AiSettingsRow": {
+     "table": "ai_settings",
+     "fields": {
+      "enabled": "internal",
+      "id": "internal",
+      "monthlyCap": "internal",
+      "provider": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AiUsageMonthlyRow": {
+     "table": "ai_usage_monthly",
+     "fields": {
+      "calls": "internal",
+      "capability": "internal",
+      "costMicros": "internal",
+      "credits": "internal",
+      "id": "internal",
+      "inputTokens": "internal",
+      "month": "internal",
+      "outcome": "internal",
+      "outputTokens": "internal",
+      "provider": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AiUsageRow": {
+     "table": "ai_usage",
+     "fields": {
+      "cacheReadTokens": "internal",
+      "cacheWriteTokens": "internal",
+      "capability": "internal",
+      "contextRecords": "internal",
+      "conversationId": "internal",
+      "costMicros": "internal",
+      "createdAt": "internal",
+      "credits": "internal",
+      "id": "internal",
+      "inputTokens": "internal",
+      "model": "internal",
+      "outcome": "internal",
+      "outputTokens": "internal",
+      "priceVersion": "internal",
+      "provider": "internal",
+      "redactions": "internal",
+      "region": "internal",
+      "serverToolUses": "internal",
+      "source": "internal",
+      "step": "internal",
+      "tenantId": "internal",
+      "turnId": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AiVideoUsageRow": {
+     "table": "ai_video_usage",
+     "fields": {
+      "createdAt": "internal",
+      "id": "internal",
+      "minutes": "internal",
+      "planVideos": "internal",
+      "refId": "internal",
+      "releaseReason": "internal",
+      "releasedAt": "internal",
+      "settledAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "topUpVideos": "internal",
+      "userId": "internal",
+      "videos": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/audit": {
-   "file": null,
-   "entities": 2,
-   "fields": 27
+   "file": "services/platform/audit/field-classes.ts",
+   "entities": {
+    "AuditEventRow": {
+     "table": "audit_events",
+     "fields": {
+      "action": "internal",
+      "actorKind": "internal",
+      "actorUserId": "internal",
+      "athleteId": "internal",
+      "dedupeKey": "internal",
+      "event": "special",
+      "hash": "internal",
+      "id": "internal",
+      "module": "internal",
+      "occurredAt": "internal",
+      "prevHash": "internal",
+      "scopePath": "internal",
+      "seq": "internal",
+      "targetId": "internal",
+      "targetType": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AuditHead": {
+     "table": "audit_heads",
+     "fields": {
+      "anchorHash": "internal",
+      "anchorSeq": "internal",
+      "brokenEventId": "internal",
+      "brokenReason": "internal",
+      "brokenSeq": "internal",
+      "hash": "internal",
+      "seq": "internal",
+      "tenantId": "internal",
+      "verifiedAt": "internal",
+      "verifiedCount": "internal",
+      "verifiedOk": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/config": {
-   "file": null,
-   "entities": 7,
-   "fields": 45
+   "file": "services/platform/config/field-classes.ts",
+   "entities": {
+    "FlagOverrideGlobalRow": {
+     "table": "flag_overrides_global",
+     "fields": {
+      "key": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "value": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FlagOverrideTenantRow": {
+     "table": "flag_overrides_tenant",
+     "fields": {
+      "key": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "value": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FlagOverrideUserRow": {
+     "table": "flag_overrides_user",
+     "fields": {
+      "key": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "userId": "internal",
+      "value": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OverrideHistoryRow": {
+     "table": "override_history",
+     "fields": {
+      "actor": "internal",
+      "after": "internal",
+      "at": "internal",
+      "before": "internal",
+      "id": "internal",
+      "idempotencyKey": "internal",
+      "key": "internal",
+      "layer": "internal",
+      "reason": "internal",
+      "subject": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PlatformChangeHistoryRow": {
+     "table": "platform_change_history",
+     "fields": {
+      "actor": "internal",
+      "after": "internal",
+      "at": "internal",
+      "before": "internal",
+      "id": "internal",
+      "idempotencyKey": "internal",
+      "kind": "internal",
+      "reason": "internal",
+      "subject": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PlatformStatusRow": {
+     "table": "platform_status",
+     "fields": {
+      "id": "internal",
+      "message": "public",
+      "state": "public",
+      "until": "public",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ReleasePolicyRow": {
+     "table": "release_policies",
+     "fields": {
+      "forceUpdateBelow": "public",
+      "minimumVersion": "public",
+      "platform": "public",
+      "updateUrl": "public",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/files": {
-   "file": null,
-   "entities": 1,
-   "fields": 18
+   "file": "services/platform/files/field-classes.ts",
+   "entities": {
+    "FileRow": {
+     "table": "files",
+     "fields": {
+      "createdAt": "internal",
+      "durationSeconds": "internal",
+      "id": "internal",
+      "mime": "internal",
+      "name": "personal",
+      "objectKey": "internal",
+      "ownerId": "internal",
+      "purpose": "internal",
+      "readers": "internal",
+      "requestKey": "internal",
+      "scannedAt": "internal",
+      "sha256": "internal",
+      "sizeBytes": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "uploadedAt": "internal",
+      "uploadedBy": "internal",
+      "variants": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/forms": {
-   "file": null,
-   "entities": 2,
-   "fields": 17
+   "file": "services/platform/forms/field-classes.ts",
+   "entities": {
+    "FormAssignmentRow": {
+     "table": "form_assignments",
+     "fields": {
+      "formKey": "internal",
+      "target": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FormDefinitionRow": {
+     "table": "form_definitions",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "document": "internal",
+      "formKey": "internal",
+      "id": "internal",
+      "publishedAt": "internal",
+      "publishedBy": "internal",
+      "status": "internal",
+      "submitTarget": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/iam": {
-   "file": null,
-   "entities": 3,
-   "fields": 30
+   "file": "services/platform/iam/field-classes.ts",
+   "entities": {
+    "CustomRoleRow": {
+     "table": "custom_roles",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "description": "internal",
+      "groups": "internal",
+      "id": "internal",
+      "name": "internal",
+      "permissions": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "GrantRow": {
+     "table": "grants",
+     "fields": {
+      "conditions": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "note": "personal",
+      "originAccountId": "internal",
+      "permission": "internal",
+      "revokedAt": "internal",
+      "revokedBy": "internal",
+      "role": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "startsAt": "internal",
+      "subjectUserId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "GrantVersion": {
+     "table": "grant_versions",
+     "fields": {
+      "tenantId": "internal",
+      "userId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/identity": {
-   "file": null,
-   "entities": 2,
-   "fields": 12
+   "file": "services/platform/identity/field-classes.ts",
+   "entities": {
+    "MembershipRow": {
+     "table": "memberships",
+     "fields": {
+      "createdAt": "internal",
+      "factorGraceStartedAt": "internal",
+      "id": "internal",
+      "lastActiveAt": "internal",
+      "personas": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PersonRow": {
+     "table": "persons",
+     "fields": {
+      "createdAt": "internal",
+      "familyName": "personal",
+      "givenName": "personal",
+      "id": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/notifications": {
-   "file": null,
-   "entities": 5,
-   "fields": 79
+   "file": "services/platform/notifications/field-classes.ts",
+   "entities": {
+    "AnnouncementRow": {
+     "table": "announcements",
+     "fields": {
+      "audience": "internal",
+      "audienceLabel": "public",
+      "body": "personal",
+      "channels": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "pinned": "internal",
+      "recipientIds": "internal",
+      "recipients": "internal",
+      "sendAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "title": "personal",
+      "translations": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "BackgroundJobRow": {
+     "table": "background_jobs",
+     "fields": {
+      "attempts": "internal",
+      "dedupeKey": "internal",
+      "done": "internal",
+      "error": "internal",
+      "fileId": "internal",
+      "finishedAt": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "label": "internal",
+      "link": "internal",
+      "lockKey": "internal",
+      "resumable": "internal",
+      "service": "internal",
+      "startedAt": "internal",
+      "status": "internal",
+      "step": "internal",
+      "tenantId": "internal",
+      "total": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "DeliveryRow": {
+     "table": "deliveries",
+     "fields": {
+      "accountModel": "internal",
+      "attempts": "internal",
+      "channel": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "lastError": "internal",
+      "mode": "internal",
+      "nextRetryAt": "internal",
+      "notificationId": "internal",
+      "provider": "internal",
+      "providerRef": "internal",
+      "recipientUserId": "internal",
+      "sendAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "toHash": "personal",
+      "units": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "NotificationRow": {
+     "table": "notifications",
+     "fields": {
+      "actedWith": "internal",
+      "actions": "internal",
+      "ai": "internal",
+      "archivedAt": "internal",
+      "athleteId": "internal",
+      "body": "personal",
+      "category": "internal",
+      "createdAt": "internal",
+      "data": "internal",
+      "dedupeKey": "internal",
+      "deepLink": "internal",
+      "id": "internal",
+      "inInbox": "internal",
+      "kind": "internal",
+      "mandatory": "internal",
+      "readAt": "internal",
+      "recipientUserId": "internal",
+      "tenantId": "internal",
+      "title": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PushDeviceRow": {
+     "table": "push_devices",
+     "fields": {
+      "createdAt": "internal",
+      "id": "internal",
+      "platform": "internal",
+      "revokedAt": "internal",
+      "tenantId": "internal",
+      "token": "secret",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/ocr": {
-   "file": null,
-   "entities": 2,
-   "fields": 20
+   "file": "services/platform/ocr/field-classes.ts",
+   "entities": {
+    "OcrFieldRow": {
+     "table": "ocr_fields",
+     "fields": {
+      "confidence": "internal",
+      "issue": "internal",
+      "jobId": "internal",
+      "key": "internal",
+      "source": "internal",
+      "tenantId": "internal",
+      "value": "special"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OcrJobRow": {
+     "table": "ocr_jobs",
+     "fields": {
+      "createdAt": "internal",
+      "failureReason": "internal",
+      "fileId": "internal",
+      "finishedAt": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "provider": "internal",
+      "reviewDueAt": "internal",
+      "rootPath": "internal",
+      "status": "internal",
+      "submittedBy": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/onboarding": {
-   "file": null,
-   "entities": 2,
-   "fields": 26
+   "file": "services/platform/onboarding/field-classes.ts",
+   "entities": {
+    "JourneyRunRow": {
+     "table": "journey_runs",
+     "fields": {
+      "answers": "personal",
+      "completedAt": "internal",
+      "completedSteps": "internal",
+      "createdAt": "internal",
+      "currentStep": "internal",
+      "deferredAt": "internal",
+      "draft": "personal",
+      "id": "internal",
+      "journey": "internal",
+      "lastStep": "internal",
+      "skippedSteps": "internal",
+      "startedAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SampleLoadRow": {
+     "table": "sample_loads",
+     "fields": {
+      "counts": "internal",
+      "error": "internal",
+      "id": "internal",
+      "loadedAt": "internal",
+      "loadedBy": "internal",
+      "removedAt": "internal",
+      "removedCounts": "internal",
+      "size": "internal",
+      "status": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/settings": {
-   "file": null,
-   "entities": 7,
-   "fields": 56
+   "file": "services/platform/settings/field-classes.ts",
+   "entities": {
+    "GlobalHistoryRow": {
+     "table": "global_history",
+     "fields": {
+      "actor": "internal",
+      "after": "personal",
+      "at": "internal",
+      "before": "personal",
+      "id": "internal",
+      "key": "internal",
+      "layer": "internal",
+      "reason": "internal",
+      "ref": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PlatformValueRow": {
+     "table": "platform_values",
+     "fields": {
+      "cleared": "internal",
+      "enforced": "internal",
+      "key": "internal",
+      "seq": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "value": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ScopeValueRow": {
+     "table": "scope_values",
+     "fields": {
+      "cleared": "internal",
+      "enforced": "internal",
+      "key": "internal",
+      "scopeKind": "internal",
+      "scopeRef": "internal",
+      "seq": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "value": "personal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SecretValueRow": {
+     "table": "secret_values",
+     "fields": {
+      "ciphertext": "secret",
+      "key": "internal",
+      "seq": "internal",
+      "setAt": "internal",
+      "setBy": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TenantDataKeyRow": {
+     "table": "tenant_data_keys",
+     "fields": {
+      "createdAt": "internal",
+      "kekId": "internal",
+      "tenantId": "internal",
+      "wrappedKey": "secret"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "UserValueRow": {
+     "table": "user_values",
+     "fields": {
+      "cleared": "internal",
+      "key": "internal",
+      "seq": "internal",
+      "updatedAt": "internal",
+      "userId": "internal",
+      "value": "personal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ValueHistoryRow": {
+     "table": "value_history",
+     "fields": {
+      "actor": "internal",
+      "after": "personal",
+      "at": "internal",
+      "before": "personal",
+      "id": "internal",
+      "key": "internal",
+      "scopeKind": "internal",
+      "scopeRef": "internal",
+      "tenantId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/support": {
-   "file": null,
-   "entities": 9,
-   "fields": 104
+   "file": "services/platform/support/field-classes.ts",
+   "entities": {
+    "AccountGrantRow": {
+     "table": "account_grants",
+     "fields": {
+      "createdAt": "internal",
+      "endedAt": "internal",
+      "endedBy": "internal",
+      "expiresAt": "internal",
+      "grantorName": "personal",
+      "grantorUserId": "internal",
+      "hours": "internal",
+      "id": "internal",
+      "originRootPath": "internal",
+      "originTenantId": "internal",
+      "reason": "personal",
+      "special": "internal",
+      "status": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ImpersonationRequestRow": {
+     "table": "impersonation_requests",
+     "fields": {
+      "endedAt": "internal",
+      "endpoint": "internal",
+      "grantId": "internal",
+      "id": "internal",
+      "memberUserId": "internal",
+      "method": "internal",
+      "operatorUserId": "internal",
+      "outcome": "internal",
+      "path": "internal",
+      "service": "internal",
+      "sessionId": "internal",
+      "startedAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ImpersonationSessionRow": {
+     "table": "impersonation_sessions",
+     "fields": {
+      "endReason": "internal",
+      "endedAt": "internal",
+      "expiresAt": "internal",
+      "grantId": "internal",
+      "grantKind": "internal",
+      "id": "internal",
+      "memberName": "personal",
+      "memberUserId": "internal",
+      "operatorName": "personal",
+      "operatorUserId": "internal",
+      "rootPath": "internal",
+      "special": "internal",
+      "startedAt": "internal",
+      "status": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OperatorRosterChangeRow": {
+     "table": "operator_roster_changes",
+     "fields": {
+      "capabilities": "internal",
+      "change": "internal",
+      "changedAt": "internal",
+      "changedBy": "internal",
+      "id": "internal",
+      "reason": "personal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OperatorRosterRow": {
+     "table": "operator_roster",
+     "fields": {
+      "addedAt": "internal",
+      "addedBy": "internal",
+      "capabilities": "internal",
+      "enrolUntil": "internal",
+      "name": "personal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OperatorTenantLogRow": {
+     "table": "operator_tenant_log",
+     "fields": {
+      "action": "internal",
+      "after": "internal",
+      "before": "internal",
+      "body": "personal",
+      "createdAt": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "operatorName": "personal",
+      "operatorUserId": "internal",
+      "subjectKey": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SupportGrantRow": {
+     "table": "support_grants",
+     "fields": {
+      "createdAt": "internal",
+      "endedAt": "internal",
+      "endedBy": "internal",
+      "expiresAt": "internal",
+      "grantorName": "personal",
+      "grantorUserId": "internal",
+      "hours": "internal",
+      "id": "internal",
+      "impersonatedName": "personal",
+      "impersonatedUserId": "internal",
+      "reason": "personal",
+      "rootPath": "internal",
+      "special": "internal",
+      "status": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SupportTicketMessageRow": {
+     "table": "support_ticket_messages",
+     "fields": {
+      "authorKind": "internal",
+      "authorName": "personal",
+      "authorUserId": "internal",
+      "body": "special",
+      "createdAt": "internal",
+      "fileRefs": "personal",
+      "id": "internal",
+      "tenantId": "internal",
+      "ticketId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SupportTicketRow": {
+     "table": "support_tickets",
+     "fields": {
+      "appVersion": "internal",
+      "assigneeUserId": "internal",
+      "category": "internal",
+      "closedAt": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "locale": "internal",
+      "message": "special",
+      "route": "personal",
+      "screenshotRef": "personal",
+      "status": "internal",
+      "surface": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/tenancy": {
-   "file": null,
-   "entities": 9,
-   "fields": 99
+   "file": "services/platform/tenancy/field-classes.ts",
+   "entities": {
+    "AcademyRollupRow": {
+     "table": "academy_rollups",
+     "fields": {
+      "activeAthletes": "internal",
+      "collected30dMinor": "internal",
+      "currency": "internal",
+      "dirty": "internal",
+      "overdueInvoices": "internal",
+      "overdueMinor": "internal",
+      "refreshedAt": "internal",
+      "safeguardingConcerns30d": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AccountMemberRow": {
+     "table": "account_members",
+     "fields": {
+      "academyIds": "internal",
+      "accountId": "internal",
+      "addedBy": "internal",
+      "createdAt": "internal",
+      "role": "internal",
+      "source": "internal",
+      "updatedAt": "internal",
+      "userId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AccountRow": {
+     "table": "accounts",
+     "fields": {
+      "createdAt": "internal",
+      "id": "internal",
+      "name": "public",
+      "slug": "public",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "BusinessEntityRow": {
+     "table": "business_entities",
+     "fields": {
+      "accountId": "internal",
+      "address": "personal",
+      "assignedScopeIds": "internal",
+      "bankAccountName": "personal",
+      "bankName": "internal",
+      "country": "internal",
+      "crNumber": "internal",
+      "createdAt": "internal",
+      "documents": "internal",
+      "iban": "personal",
+      "id": "internal",
+      "legalName": "personal",
+      "status": "internal",
+      "tenantId": "internal",
+      "type": "internal",
+      "updatedAt": "internal",
+      "vatEffectiveFrom": "internal",
+      "vatNumber": "internal",
+      "vatStatus": "internal",
+      "verificationStatus": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RollupConcernRow": {
+     "table": "rollup_concerns",
+     "fields": {
+      "alertKey": "internal",
+      "occurredAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ScopeConfigRow": {
+     "table": "scope_configs",
+     "fields": {
+      "enabled": "internal",
+      "labels": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ScopeRow": {
+     "table": "scopes",
+     "fields": {
+      "createdAt": "internal",
+      "id": "internal",
+      "name": "public",
+      "parentId": "internal",
+      "path": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "type": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TenantPlanRow": {
+     "table": "tenant_plans",
+     "fields": {
+      "offer": "internal",
+      "offerGrantedAt": "internal",
+      "plan": "internal",
+      "source": "internal",
+      "startedAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "trialEndsAt": "internal",
+      "trialReminderDay": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TenantRow": {
+     "table": "tenants",
+     "fields": {
+      "accountId": "internal",
+      "brandColor": "public",
+      "businessType": "internal",
+      "closingAt": "internal",
+      "closureReason": "personal",
+      "closureSource": "internal",
+      "country": "internal",
+      "createdAt": "internal",
+      "dataRegion": "public",
+      "defaultLocale": "internal",
+      "eraseAfter": "internal",
+      "erasedAt": "internal",
+      "flags": "internal",
+      "id": "internal",
+      "isDemo": "internal",
+      "liveAt": "internal",
+      "logoUrl": "public",
+      "name": "public",
+      "previousSlug": "public",
+      "previousSlugUntil": "internal",
+      "reportingCurrency": "internal",
+      "retentionAuditYears": "internal",
+      "retentionFinancialYears": "internal",
+      "retentionSafeguardingYears": "internal",
+      "retentionVatPeriod": "internal",
+      "sandboxOf": "internal",
+      "slug": "public",
+      "sports": "internal",
+      "status": "internal",
+      "theme": "public"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/verification": {
-   "file": null,
-   "entities": 7,
-   "fields": 71
+   "file": "services/platform/verification/field-classes.ts",
+   "entities": {
+    "VerificationAttemptRow": {
+     "table": "verification_attempts",
+     "fields": {
+      "attemptNo": "internal",
+      "caseId": "internal",
+      "completedAt": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "provider": "internal",
+      "providerSessionId": "internal",
+      "reason": "internal",
+      "result": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VerificationCaseRow": {
+     "table": "verification_cases",
+     "fields": {
+      "attemptAllowance": "internal",
+      "country": "internal",
+      "createdAt": "internal",
+      "escalatedAt": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "policyVersion": "internal",
+      "purpose": "internal",
+      "reason": "internal",
+      "requestedBy": "internal",
+      "rootPath": "internal",
+      "status": "internal",
+      "subjectKind": "internal",
+      "subjectUserId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "verifiedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VerificationConsentRow": {
+     "table": "verification_consents",
+     "fields": {
+      "caseId": "internal",
+      "id": "internal",
+      "locale": "internal",
+      "noticeVersion": "internal",
+      "purpose": "internal",
+      "recordedAt": "internal",
+      "subjectUserId": "internal",
+      "tenantId": "internal",
+      "withdrawnAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VerificationEvidenceRow": {
+     "table": "verification_evidence",
+     "fields": {
+      "caseId": "internal",
+      "collectedAt": "internal",
+      "deleteAfter": "internal",
+      "deletedAt": "internal",
+      "evidenceType": "internal",
+      "id": "internal",
+      "provider": "internal",
+      "providerRef": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VerificationPartyRow": {
+     "table": "verification_parties",
+     "fields": {
+      "caseId": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "linkedCaseId": "internal",
+      "personRef": "personal",
+      "required": "internal",
+      "role": "internal",
+      "source": "internal",
+      "subjectUserId": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VerificationReviewRow": {
+     "table": "verification_reviews",
+     "fields": {
+      "action": "internal",
+      "actorKind": "internal",
+      "actorUserId": "internal",
+      "caseId": "internal",
+      "decidedAt": "internal",
+      "id": "internal",
+      "notes": "special",
+      "policyVersion": "internal",
+      "reasonCode": "internal",
+      "statusAfter": "internal",
+      "statusBefore": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "WebhookEventRow": {
+     "table": "verification_webhook_events",
+     "fields": {
+      "eventKey": "internal",
+      "provider": "internal",
+      "receivedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/wallet": {
-   "file": null,
-   "entities": 1,
-   "fields": 11
+   "file": "services/platform/wallet/field-classes.ts",
+   "entities": {
+    "WalletPassRow": {
+     "table": "wallet_passes",
+     "fields": {
+      "createdAt": "internal",
+      "holderUserId": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "revokedAt": "internal",
+      "revokedBy": "internal",
+      "rootPath": "internal",
+      "status": "internal",
+      "subjectId": "internal",
+      "tenantId": "internal",
+      "tokenHash": "secret"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "platform/webhooks": {
    "file": null,
@@ -4858,9 +6125,160 @@
    "fields": 27
   },
   "platform/website": {
-   "file": null,
-   "entities": 8,
-   "fields": 94
+   "file": "services/platform/website/field-classes.ts",
+   "entities": {
+    "CatalogueVersionRow": {
+     "table": "website_catalogue_versions",
+     "fields": {
+      "approvedAt": "internal",
+      "approvedBy": "internal",
+      "basedOn": "internal",
+      "content": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "effectiveAt": "internal",
+      "id": "internal",
+      "note": "internal",
+      "rejectionReason": "internal",
+      "scheduledAt": "internal",
+      "scheduledBy": "internal",
+      "state": "internal",
+      "submittedAt": "internal",
+      "submittedBy": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ChangeRow": {
+     "table": "website_changes",
+     "fields": {
+      "action": "internal",
+      "actorUserId": "internal",
+      "at": "internal",
+      "fields": "internal",
+      "fromState": "internal",
+      "id": "internal",
+      "reason": "internal",
+      "subject": "internal",
+      "subjectId": "internal",
+      "subjectKey": "internal",
+      "toState": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ContentCountRow": {
+     "table": "website_content_counts",
+     "fields": {
+      "day": "internal",
+      "firstAt": "internal",
+      "hits": "internal",
+      "kind": "internal",
+      "lastAt": "internal",
+      "locale": "internal",
+      "path": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PageScheduleRow": {
+     "table": "website_page_schedules",
+     "fields": {
+      "docType": "internal",
+      "locales": "internal",
+      "publishAt": "internal",
+      "scheduledAt": "internal",
+      "scheduledBy": "internal",
+      "slug": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PromotionRow": {
+     "table": "website_promotions",
+     "fields": {
+      "approvedAt": "internal",
+      "approvedBy": "internal",
+      "copy": "public",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "endedAt": "internal",
+      "endedBy": "internal",
+      "endsAt": "public",
+      "id": "internal",
+      "key": "internal",
+      "kind": "public",
+      "linkHref": "public",
+      "liveSource": "internal",
+      "name": "public",
+      "offerKey": "internal",
+      "pausedAt": "internal",
+      "priority": "internal",
+      "rejectionReason": "internal",
+      "revision": "internal",
+      "revisionOf": "internal",
+      "startsAt": "public",
+      "state": "internal",
+      "submittedAt": "internal",
+      "submittedBy": "internal",
+      "supersededAt": "internal",
+      "targets": "public",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ProviderRow": {
+     "table": "website_providers",
+     "fields": {
+      "changedAt": "internal",
+      "changedBy": "internal",
+      "key": "public",
+      "processingLocation": "public",
+      "purpose": "public",
+      "showOnSite": "public",
+      "subprocessor": "public",
+      "wording": "public"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RedirectDbRow": {
+     "table": "website_redirects",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "fromPath": "public",
+      "id": "internal",
+      "locales": "public",
+      "status": "public",
+      "toPath": "public",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StatusChipRow": {
+     "table": "website_status_chips",
+     "fields": {
+      "changedAt": "internal",
+      "changedBy": "internal",
+      "key": "public",
+      "kind": "public",
+      "label": "public",
+      "notes": "internal",
+      "reason": "internal",
+      "status": "public"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   }
  }
 }

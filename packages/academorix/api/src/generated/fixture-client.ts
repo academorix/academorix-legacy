@@ -1180,6 +1180,7 @@ export function createFixtureClient(
     videoEvents: (...args) => run("videoEvents", args),
     videoMatch: (...args) => run("videoMatch", args),
     videoMatches: (...args) => run("videoMatches", args),
+    videoOperatorRuns: (...args) => run("videoOperatorRuns", args),
     videoSummary: (...args) => run("videoSummary", args),
     viewStory: (...args) => run("viewStory", args),
     visitorLog: (...args) => run("visitorLog", args),

@@ -76,6 +76,10 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `source` `coach_corrected` / `coach_added` (`detected` otherwise) with `edited_by` / `edited_at`; each change is audited with the
   event's kind and time only (`video_event.added|corrected|removed`). At most 3000 events per match. A retry replaces every event,
   edits included. Tests: `events.test.ts`.
+- **The operator's runs view** (`operator-runs-api.ts`, served by support as `GET /support/operator/video/runs`, like the AI spend
+  view): platform operators only (roster flag, second factor, never inside a support session). Per academy (known tenants, each read
+  inside `withTenant`): runs, succeeded, failed, open, GPU seconds, credits; failures by stable error code; the newest 50 runs. Counts,
+  runner words, codes and seconds only: no athlete, no video, no name, no error text. Tests: `operator-runs.test.ts`.
 - **A failed analysis and its retry.** Match states: `awaiting_upload` → `processing` → `review` → `approved`, or `failed`
   (a failed job moves a `processing` match to `failed`: runner error, invalid result, timeout, lost callback, GPU stack refusal).
   The coach is told once per job (`video_analysis_failed`: "Video analysis not finished" / "The analysis could not finish. Open the

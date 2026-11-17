@@ -19,6 +19,7 @@ export const videoKeys = {
   match: (id: string) => ["video", "match", id] as const,
   identities: (id: string) => ["video", "identities", id] as const,
   events: (id: string) => ["video", "events", id] as const,
+  operatorRuns: (days: number) => ["video", "operator-runs", days] as const,
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
   calibration: (id: string) => ["video", "calibration", id] as const,
   moment: (id: string, tMs: number) => ["video", "moment", id, tMs] as const,
@@ -72,6 +73,17 @@ export const useMatchIdentities = (id: Id<"videoMatch"> | undefined, enabled = t
     queryKey: videoKeys.identities(id ?? ""),
     queryFn: () => api.matchIdentities(id!),
     enabled: enabled && !!id,
+  });
+};
+
+/** Platform operators: video runs per academy, failures by code and GPU seconds (Ops app). */
+export const useVideoOperatorRuns = (days = 30, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.operatorRuns(days),
+    queryFn: () => api.videoOperatorRuns({ days }),
+    enabled,
+    refetchInterval: 60_000,
   });
 };
 

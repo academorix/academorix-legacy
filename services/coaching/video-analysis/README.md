@@ -58,6 +58,7 @@ Coach Studio moments (`video.studioMoment`) have their own flags, on in staging,
 | `GET /video/trials/trialist` | registration reviewer | one trialist by trial candidate or registration id (next to the coach's outcome) |
 | `POST /video/trials/clips/:id/play` | registration reviewer | a five-minute signed link (consent re-checked) |
 | `GET` / `PUT /video/trials/settings` | reviewer reads, owner / admin edits | days a closed trial's clips and stats are kept (default 30) |
+| `GET /support/operator/video/runs` (support; internal `POST /internal/video/operator-runs`) | platform operators (roster + second factor) | runs per academy, failures by stable code, GPU seconds, the newest 50 runs (Ops app) |
 | `GET /video/jobs` | any member | the video work the caller started (analyses, highlight builds, skills attempts), newest 50, for the Activity panel |
 | `POST /video/worker/callback` | the GPU worker (signed per job, no session) | `start` (spec + presigned GET URLs), `outputs` (presigned PUT URLs), `complete` (ADR 0045) |
 | `POST /internal/video/batch/poll` | internal (cron `video-batch-poll`, every 10 min) | AWS Batch reconcile: timeouts, Batch failures, lost callbacks; sweep of settled jobs' outputs |

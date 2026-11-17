@@ -17921,6 +17921,17 @@ export namespace video_analysis {
         }[]
     }
 
+    export interface VideoOperatorRunsWire {
+        /**
+         * The window in days.
+         */
+        days: number
+
+        academies: VideoRunsAcademyWire[]
+        failures: VideoRunFailureWire[]
+        recent: VideoRunWire[]
+    }
+
     export interface VideoRosterEntryWire {
         athleteId: string
         name: string
@@ -17929,6 +17940,71 @@ export namespace video_analysis {
          * A current video analysis consent: only these can be identified.
          */
         consented: boolean
+    }
+
+    /**
+     * Why runs failed, by stable code, across the academies.
+     */
+    export interface VideoRunFailureWire {
+        errorCode: string
+        count: number
+    }
+
+    /**
+     * One run, newest first: what ran, how it ended, how long the GPU held it.
+     */
+    export interface VideoRunWire {
+        jobId: string
+        tenantId: string
+        name: string
+        /**
+         * fake | rfdetr | batch
+         */
+        runner: string
+
+        /**
+         * queued | running | succeeded | failed
+         */
+        status: string
+
+        /**
+         * The stable error code of a failed run (runner_failed, invalid_result, timeout …), else null.
+         */
+        errorCode: string | null
+
+        attempts: number
+        gpuSeconds: number
+        createdAt: string
+        finishedAt: string | null
+    }
+
+    /**
+     * One academy's runs in the window.
+     */
+    export interface VideoRunsAcademyWire {
+        tenantId: string
+        /**
+         * The academy's name (tenancy, read per request).
+         */
+        name: string
+
+        runs: number
+        succeeded: number
+        failed: number
+        /**
+         * Queued or running now.
+         */
+        open: number
+
+        /**
+         * GPU seconds of the runs that finished or ran (cost tracking; the fake runner reports its own).
+         */
+        gpuSeconds: number
+
+        /**
+         * Credits recorded on the runs (0 while the Video Analytics allowance pays).
+         */
+        credits: number
     }
 
     export interface VideoSummaryAthleteWire {
@@ -40990,6 +41066,7 @@ export namespace support {
             this.operatorTickets = this.operatorTickets.bind(this)
             this.operatorTrail = this.operatorTrail.bind(this)
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
+            this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
@@ -41779,6 +41856,19 @@ export namespace support {
         updatedAt: string
     }[]
 }
+        }
+
+        public async operatorVideoRuns(params: {
+    days?: number
+}): Promise<video_analysis.VideoOperatorRunsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                days: params.days === undefined ? undefined : String(params.days),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/video/runs`, undefined, {query})
+            return await resp.json() as video_analysis.VideoOperatorRunsWire
         }
 
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {

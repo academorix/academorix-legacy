@@ -12,6 +12,7 @@ import type {
   VideoMatchView,
   VideoMoment,
   VideoMomentBoard,
+  VideoOperatorRuns,
   VideoSummary,
   VideoUploadStart,
 } from "../video";
@@ -100,6 +101,16 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
     impl: (c) => (i) =>
       wire<VideoMatchView>(
         c.enc.video_analysis.approveMatch(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  // The Ops app's view is served by support (a tenant service answers an operator not_found outside
+  // a support session); video-analysis re-checks the operator and the second factor.
+  videoOperatorRuns: {
+    service: "support",
+    endpoint: "GET /support/operator/video/runs",
+    impl: (c) => (q) =>
+      wire<VideoOperatorRuns>(
+        c.enc.support.operatorVideoRuns(q?.days !== undefined ? { days: q.days } : {}),
       ),
   },
   videoEvents: {

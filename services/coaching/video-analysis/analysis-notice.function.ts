@@ -50,7 +50,8 @@ export async function noticeCoach(
             recipientUserId: n.startedBy,
             title: copy.title,
             body: copy.body,
-            channels: ["in_app", "push"],
+            // Ready: the inbox only; could not finish: the inbox and a push.
+            channels: n.outcome === "ready" ? ["in_app"] : ["in_app", "push"],
             data: { matchId: n.matchId, fixtureId: n.fixtureId },
           },
         ],

@@ -5,12 +5,13 @@ import {
   useTestNotificationChannel,
 } from "@academorix/api/react";
 import { dirOf } from "@academorix/i18n";
-import { Button, Input, Label, Tabs, TextArea, TextField } from "@heroui/react";
+import { Button, Input, Label, Tabs, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
+import { RichTextEditor } from "@/components/platform/rich-text";
 import { LifecycleChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
@@ -18,13 +19,7 @@ import { ConfirmDialog, errorMessage } from "../crud";
 import { FormSkeleton } from "../ui";
 import { DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { useNotificationLabels } from "./labels";
-import {
-  COPY_LOCALES,
-  editableChannels,
-  fillSample,
-  insertVariable,
-  type CopyLocale,
-} from "./template-copy-model";
+import { COPY_LOCALES, editableChannels, fillSample, type CopyLocale } from "./template-copy-model";
 
 /*
  * Backlog 2.47: the academy's own wording for one catalogue notification, per language and
@@ -289,30 +284,18 @@ function Editor({
               <Input maxLength={SUBJECT_MAX} />
             </TextField>
           ) : null}
-          <TextField isReadOnly={!canEdit} isRequired value={body} onChange={setBody}>
-            <Label>{t("console.ops.notifications.copy.body")}</Label>
-            <TextArea maxLength={BODY_MAX} rows={5} />
-          </TextField>
-
-          <DrawerSection title={t("console.ops.notifications.copy.variables")}>
-            <p className="type-small text-muted">
-              {t("console.ops.notifications.copy.variablesHint")}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {copy!.variables.map((v) => (
-                <Button
-                  key={v.name}
-                  aria-label={t("console.ops.notifications.copy.insert", { name: v.name })}
-                  isDisabled={!canEdit}
-                  size="sm"
-                  variant="tertiary"
-                  onPress={() => setBody((b) => insertVariable(b, v.name))}
-                >
-                  <bdi>{`{{${v.name}}}`}</bdi>
-                </Button>
-              ))}
-            </div>
-          </DrawerSection>
+          <RichTextEditor
+            capabilities="sms"
+            dir={dirOf(locale)}
+            isReadOnly={!canEdit}
+            isRequired
+            label={t("console.ops.notifications.copy.body")}
+            lang={locale}
+            limit={{ kind: "characters", max: BODY_MAX, hard: true }}
+            tokens={copy!.variables.map((v) => ({ name: v.name, label: v.name, sample: v.sample }))}
+            value={body}
+            onChange={setBody}
+          />
 
           <DrawerSection title={t("console.ops.notifications.copy.preview")}>
             <div

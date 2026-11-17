@@ -1,4 +1,5 @@
 import { notify } from "@/components/platform/notify";
+import { RichTextEditor } from "@/components/platform/rich-text";
 import type { AudienceOptions } from "@academorix/api";
 import {
   useAdminAudienceOptions,
@@ -185,19 +186,17 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
             />
           </div>
           {/* Body field */}
-          <div>
-            <label className="mb-2 block type-small font-medium">
-              {t("console.ops.notifications.announce.message")}
-            </label>
-            <textarea
-              className="w-full rounded-control border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
-              rows={5}
-              value={values.translations[tab].body}
-              onChange={(e) => set(`translations.${tab}.body` as const, e.target.value)}
-              placeholder={tab === "ar" ? "الرسالة بالعربية" : "Сообщение на русском"}
-              maxLength={4000}
-            />
-          </div>
+          <RichTextEditor
+            capabilities={{ tokens: false, mentions: false }}
+            dir={tab === "ar" ? "rtl" : "ltr"}
+            label={t("console.ops.notifications.announce.message")}
+            lang={tab}
+            limit={{ kind: "characters", max: 4000, hard: true }}
+            placeholder={tab === "ar" ? "الرسالة بالعربية" : "Сообщение на русском"}
+            rows={5}
+            value={values.translations[tab].body}
+            onChange={(v) => set(`translations.${tab}.body` as const, v)}
+          />
           {/* Hint */}
           <p className="type-small text-muted">
             {t("console.ops.notifications.announce.translation.hint")}

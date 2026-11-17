@@ -13,10 +13,12 @@
  */
 import { ArrowRight, FileText, Magnifier, Xmark } from "@gravity-ui/icons";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { fill } from "@/lib/marketing/copy";
+
+import { useMounted } from "../../util/use-mounted";
 
 type Kind = "all" | "articles" | "playbooks" | "templates";
 type Counts = Record<Exclude<Kind, "all">, number>;
@@ -47,24 +49,66 @@ export interface HubSuggestion {
 
 const KINDS: readonly Exclude<Kind, "all">[] = ["articles", "playbooks", "templates"];
 
-/** Hide what the filter and the query rule out; count what the query alone finds, by kind. */
-function apply(kind: Kind, query: string): { shown: number; found: Counts } {
+/** What the filter and the query rule out, and what the query alone finds, by kind. */
+function scan(kind: Kind, query: string) {
   const q = query.trim().toLocaleLowerCase();
   const found: Counts = { articles: 0, playbooks: 0, templates: 0 };
   let shown = 0;
+  const rows: { el: HTMLElement; ok: boolean }[] = [];
   for (const el of document.querySelectorAll<HTMLElement>("[data-rs-item]")) {
     const own = el.dataset.rsItem as string;
     const matches = !q || (el.dataset.rsText ?? "").includes(q);
     if (matches && own in found) found[own as keyof Counts] += 1;
     const ok = (kind === "all" || own === kind) && matches;
-    el.toggleAttribute("data-rs-hidden", !ok);
     if (ok) shown += 1;
+    rows.push({ el, ok });
   }
+  return { shown, found, rows };
+}
+
+/** Hide what the filter and the query rule out, and a section left with no card. */
+function apply(kind: Kind, query: string) {
+  for (const { el, ok } of scan(kind, query).rows) el.toggleAttribute("data-rs-hidden", !ok);
   for (const sec of document.querySelectorAll<HTMLElement>("[data-rs-sec]")) {
     const any = sec.querySelector("[data-rs-item]:not([data-rs-hidden])");
     sec.toggleAttribute("data-rs-hidden", !any);
   }
-  return { shown, found };
+}
+
+/**
+ * The filter, the search and what they find. The address's filter is read once the page is on the
+ * client (`useMounted`: false in the server and hydrating render, so the markup matches), the
+ * slot for the empty state is found then, and the counts come from the cards already drawn.
+ */
+function useHubFilter(counts: Counts) {
+  const mounted = useMounted();
+  const [kind, setKind] = useState<Kind>("all");
+  const [query, setQuery] = useState("");
+  const [addressRead, setAddressRead] = useState(false);
+  // Open on the address's filter (`?type=`), once.
+  if (mounted && !addressRead) {
+    setAddressRead(true);
+    const t = new URLSearchParams(window.location.search).get("type");
+    if (t && (KINDS as readonly string[]).includes(t)) setKind(t as Kind);
+  }
+  const slot = mounted ? document.getElementById("rs-empty-slot") : null;
+  const tally = useMemo(() => (mounted ? scan(kind, query) : null), [mounted, kind, query]);
+
+  // Hide what the filter and the query rule out; leave the page as drawn when the component goes.
+  useEffect(() => {
+    apply(kind, query);
+  }, [kind, query]);
+  useEffect(() => () => apply("all", ""), []);
+
+  return {
+    kind,
+    setKind,
+    query,
+    setQuery,
+    slot,
+    empty: tally ? tally.shown === 0 : false,
+    found: tally ? tally.found : counts,
+  };
 }
 
 export function HubControls({
@@ -76,36 +120,19 @@ export function HubControls({
   counts: Counts;
   suggestions: HubSuggestion[];
 }) {
-  const [kind, setKind] = useState<Kind>("all");
-  const [query, setQuery] = useState("");
-  const [empty, setEmpty] = useState(false);
-  const [found, setFound] = useState<Counts>(counts);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const { kind, setKind, query, setQuery, slot, empty, found } = useHubFilter(counts);
   const id = useId();
 
-  // Open on the address's filter (`?type=`), once; find the slot for the empty state.
-  useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("type");
-    if (t && (KINDS as readonly string[]).includes(t)) setKind(t as Kind);
-    setSlot(document.getElementById("rs-empty-slot"));
-  }, []);
-
-  useEffect(() => {
-    const r = apply(kind, query);
-    setEmpty(r.shown === 0);
-    setFound(r.found);
-  }, [kind, query]);
-
-  // Leave the page as drawn when the component goes.
-  useEffect(() => () => void apply("all", ""), []);
-
-  const choose = useCallback((k: Kind) => {
-    setKind(k);
-    const url = new URL(window.location.href);
-    if (k === "all") url.searchParams.delete("type");
-    else url.searchParams.set("type", k);
-    window.history.replaceState(window.history.state, "", url);
-  }, []);
+  const choose = useCallback(
+    (k: Kind) => {
+      setKind(k);
+      const url = new URL(window.location.href);
+      if (k === "all") url.searchParams.delete("type");
+      else url.searchParams.set("type", k);
+      window.history.replaceState(window.history.state, "", url);
+    },
+    [setKind],
+  );
 
   const clear = () => {
     setQuery("");

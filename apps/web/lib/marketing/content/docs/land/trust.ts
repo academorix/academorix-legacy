@@ -15,9 +15,8 @@
  * in AGENTS.md. Nothing here claims a certification, audit or regulator approval. What could not be
  * checked stays off the page (see the trust area's hand-over notes).
  */
-import { TRIAL_DAYS } from "@academorix/domain";
-
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { TRIAL_DAYS } from "../../../plan-facts";
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc } from "../../schema";
 

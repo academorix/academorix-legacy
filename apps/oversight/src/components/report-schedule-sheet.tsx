@@ -1,28 +1,41 @@
 import type {
   OversightSession,
   ReportFormat,
+  ReportRecipientInput,
   ReportSchedule,
   ReportScheduleOptions,
+  ScheduledReport,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import {
   useIntentKey,
+  useReports,
   useReportScheduleOptions,
   useScheduleReport,
+  useUpdateReportSchedule,
 } from "@academorix/oversight-api/react";
 import { Button, Checkbox } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 
+import { useEditGuard } from "@/components/conflict-guard";
 import { ChoiceCards } from "@/components/fields";
-import { Loading, LoadError, PersonAvatar } from "@/components/kit";
+import { Loading, LoadError } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
+import { ReportRecipients } from "@/components/report-recipients";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import {
+  errorsAfterRemoval,
+  recipientErrors,
+  recipientsToInput,
+  sameRecipients,
+  type RecipientErrors,
+} from "@/lib/report-recipients";
 import { useEditionNames, useReportWords } from "@/components/report-words";
 
 /*
@@ -34,49 +47,87 @@ import { useEditionNames, useReportWords } from "@/components/report-words";
  * that is the same as one that exists; the first send's time is the server's answer. "Send the first copy
  * now" asks for a copy at once as well as at the schedule's times; what became of each message is under
  * "Sent reports". The form has one intent key, so a retry after a lost answer never schedules it twice.
+ *
+ * Recipients are officials, everyone who holds a role, or a shared mailbox (`ReportRecipients`); the
+ * server names the one it refuses and the row says why. The same sheet changes a schedule that exists
+ * (`scheduleId`): the report stays, everything else is the form's, the revision it opened on goes back
+ * with the save and "This changed while you were editing" (the shared guard) answers a stale one. The
+ * first copy is the row's "Send it now", not a switch here.
  */
 
-type Field = "reportId" | "schedule" | "recipientIds" | "format" | "editions";
-const FIELDS: readonly Field[] = ["reportId", "schedule", "recipientIds", "format", "editions"];
+type Field = "reportId" | "schedule" | "format" | "editions";
+const FIELDS: readonly Field[] = ["reportId", "schedule", "format", "editions"];
+const NO_ERRORS: RecipientErrors = { list: false, at: new Set() };
 const FORM_ID = "oversight-schedule-report";
 const WEEKDAYS = ["1", "2", "3", "4", "5", "6", "7"] as const;
 const DAYS = Array.from({ length: 28 }, (_, i) => String(i + 1));
 const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, "0")}:00`);
 
+/** The schedule's own times as the form holds them: every, weekday, day of month, clock. */
+function timesOf(schedule: ScheduledReport["schedule"] | null) {
+  return {
+    every: schedule?.every ?? null,
+    weekday: schedule?.every === "week" ? String(schedule.weekday) : null,
+    dayOfMonth: schedule?.every === "month" ? String(schedule.dayOfMonth) : null,
+    clock: schedule?.time ?? "07:00",
+  };
+}
+
 function Form({
   options,
   session,
   preset,
-  mutation,
+  existing,
+  reload,
+  create,
+  update,
   onDirty,
   onDone,
 }: {
   options: ReportScheduleOptions;
   session: OversightSession;
   preset: string | null;
-  mutation: ReturnType<typeof useScheduleReport>;
+  /** The schedule being changed, or `null` for a new one. */
+  existing: ScheduledReport | null;
+  reload: () => Promise<string | undefined>;
+  create: ReturnType<typeof useScheduleReport>;
+  update: ReturnType<typeof useUpdateReportSchedule>;
   onDirty: (dirty: boolean) => void;
   onDone: (sentence: string, firstSend: string, sentNow: boolean) => void;
 }) {
-  const { t, td, text } = useI18n();
+  const { t, td } = useI18n();
   const { n, day, time } = useFmt();
   const words = useReportWords();
   const editionName = useEditionNames();
   const intent = useIntentKey();
+  const guard = useEditGuard({ revision: existing?.revision, reload, intent });
 
-  const first = options.reports.find((r) => r.id === preset) ?? null;
-  const [reportId, setReportId] = useState<string | null>(first?.id ?? null);
-  const [every, setEvery] = useState<"week" | "month" | null>(null);
-  const [weekday, setWeekday] = useState<string | null>(null);
-  const [dayOfMonth, setDayOfMonth] = useState<string | null>(null);
-  const [clock, setClock] = useState<string | null>("07:00");
-  const [recipients, setRecipients] = useState<readonly string[]>(
-    options.recipients.some((r) => r.id === session.official.id) ? [session.official.id] : [],
+  // The form works on the version it opened on: a later answer does not rewrite what was typed,
+  // the guard is what says the schedule moved on (`existing.revision` is the live one).
+  const [opened] = useState(existing);
+  const first = options.reports.find((r) => r.id === (opened?.reportId ?? preset)) ?? null;
+  const start = timesOf(opened?.schedule ?? null);
+  const [startRecipients] = useState<readonly ReportRecipientInput[]>(() =>
+    opened
+      ? recipientsToInput(opened.recipients)
+      : options.recipients.some((r) => r.id === session.official.id)
+        ? [{ kind: "official", id: session.official.id }]
+        : [],
   );
-  const [format, setFormat] = useState<ReportFormat | null>(null);
-  const [editions, setEditions] = useState<readonly string[]>(options.editions.slice(0, 1));
+  const [startEditions] = useState<readonly string[]>(
+    () => opened?.editions ?? options.editions.slice(0, 1),
+  );
+  const [reportId, setReportId] = useState<string | null>(first?.id ?? null);
+  const [every, setEvery] = useState<"week" | "month" | null>(start.every);
+  const [weekday, setWeekday] = useState<string | null>(start.weekday);
+  const [dayOfMonth, setDayOfMonth] = useState<string | null>(start.dayOfMonth);
+  const [clock, setClock] = useState<string | null>(start.clock);
+  const [recipients, setRecipients] = useState<readonly ReportRecipientInput[]>(startRecipients);
+  const [format, setFormat] = useState<ReportFormat | null>(opened?.format ?? null);
+  const [editions, setEditions] = useState<readonly string[]>(startEditions);
   const [sendNow, setSendNow] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, true>>>({});
+  const [recipientError, setRecipientError] = useState<RecipientErrors>(NO_ERRORS);
   const [refusal, setRefusal] = useState<string | null>(null);
 
   const report = options.reports.find((r) => r.id === reportId) ?? null;
@@ -87,13 +138,14 @@ function Form({
 
   const dirty =
     reportId !== (first?.id ?? null) ||
-    every !== null ||
-    weekday !== null ||
-    dayOfMonth !== null ||
-    clock !== "07:00" ||
-    chosenFormat !== null ||
-    recipients.length !== 1 ||
-    editions.length !== 1 ||
+    every !== start.every ||
+    weekday !== start.weekday ||
+    dayOfMonth !== start.dayOfMonth ||
+    clock !== start.clock ||
+    chosenFormat !== (opened?.format ?? (formats.length === 1 ? formats[0]! : null)) ||
+    !sameRecipients(recipients, startRecipients) ||
+    editions.length !== startEditions.length ||
+    editions.some((e) => !startEditions.includes(e)) ||
     sendNow;
   useEffect(() => {
     onDirty(dirty);
@@ -105,44 +157,57 @@ function Form({
 
   // Nothing is checked here: the server answers what is missing or wrong, field by field.
   const submit = () => {
+    if (guard.changed) return;
     setFieldErrors({});
+    setRecipientError(NO_ERRORS);
     setRefusal(null);
-    const schedule =
+    const schedule = (
       every === "month"
         ? { every: "month" as const, dayOfMonth: Number(dayOfMonth ?? 0), time: clock ?? "" }
-        : { every: "week" as const, weekday: Number(weekday ?? 0), time: clock ?? "" };
-    mutation.mutate(
-      {
-        reportId: reportId ?? "",
-        schedule: (every ? schedule : { every: "" }) as ReportSchedule,
-        recipientIds: recipients,
-        format: chosenFormat ?? ("" as ReportFormat),
-        editions,
-        ...(sendNow ? { sendNow: true } : {}),
-      },
-      {
-        intentKey: intent,
-        onSuccess: (line) =>
-          onDone(
-            t("oversight.reportSchedule.done", { report: words.title(line.reportId) }),
-            t("oversight.reports.when", { date: day(line.nextSend), time: time(line.nextSend) }),
-            sendNow,
-          ),
-        onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length) {
-            const next: Partial<Record<Field, true>> = {};
-            for (const d of error.details) {
-              const field = FIELDS.find((f) => f === d.field);
-              if (field) next[field] = true;
-            }
-            setFieldErrors(next);
-          } else if (isApiError(error, "failed_precondition") && error.reason)
-            setRefusal(error.reason);
-          else if (isApiError(error, "permission_denied")) setRefusal("permission_denied");
-          else notify.error(t("oversight.reportSchedule.error.generic"));
-        },
-      },
-    );
+        : every === "week"
+          ? { every: "week" as const, weekday: Number(weekday ?? 0), time: clock ?? "" }
+          : { every: "" }
+    ) as ReportSchedule;
+    const done = (line: ScheduledReport) => {
+      guard.saved(line.revision);
+      onDone(
+        t(existing ? "oversight.reportSchedule.done.edit" : "oversight.reportSchedule.done", {
+          report: words.title(line.reportId),
+        }),
+        t("oversight.reports.when", { date: day(line.nextSend), time: time(line.nextSend) }),
+        !existing && sendNow,
+      );
+    };
+    const failed = (error: unknown) => {
+      if (guard.failed(error)) return;
+      if (isApiError(error, "invalid_argument") && error.details.length) {
+        const next: Partial<Record<Field, true>> = {};
+        for (const d of error.details) {
+          const field = FIELDS.find((f) => f === d.field);
+          if (field) next[field] = true;
+        }
+        setFieldErrors(next);
+        setRecipientError(recipientErrors(error.details.map((d) => d.field)));
+      } else if (isApiError(error, "failed_precondition") && error.reason) setRefusal(error.reason);
+      else if (isApiError(error, "permission_denied")) setRefusal("permission_denied");
+      else notify.error(t("oversight.reportSchedule.error.generic"));
+    };
+    const common = {
+      schedule,
+      recipients,
+      format: chosenFormat ?? ("" as ReportFormat),
+      editions,
+    };
+    if (existing)
+      update.mutate(
+        { scheduleId: existing.id, ...common, ...guard.field },
+        { intentKey: intent, onSuccess: done, onError: failed },
+      );
+    else
+      create.mutate(
+        { reportId: reportId ?? "", ...common, ...(sendNow ? { sendNow: true } : {}) },
+        { intentKey: intent, onSuccess: done, onError: failed },
+      );
   };
 
   const reportOptions = useMemo(
@@ -152,6 +217,8 @@ function Form({
   const scheduleError = fieldErrors.schedule
     ? t("oversight.reportSchedule.error.schedule")
     : undefined;
+  // A time that is not on the hour (a saved one) is still offered, so it can stay.
+  const clocks = HOURS.includes(start.clock) ? HOURS : [...HOURS, start.clock].sort();
 
   return (
     <form
@@ -163,6 +230,7 @@ function Form({
         submit();
       }}
     >
+      {guard.notice}
       {refusal ? (
         <Notice
           kind="danger"
@@ -174,17 +242,25 @@ function Form({
         />
       ) : null}
 
-      <Picker
-        isRequired
-        errorMessage={
-          fieldErrors.reportId ? t("oversight.reportSchedule.error.reportId") : undefined
-        }
-        isInvalid={Boolean(fieldErrors.reportId)}
-        label={t("oversight.reportSchedule.report")}
-        options={reportOptions}
-        value={reportId}
-        onChange={setReportId}
-      />
+      {existing ? (
+        <div className="space-y-1">
+          <p className="text-sm font-medium">{t("oversight.reportSchedule.report")}</p>
+          <p className="text-sm">{words.title(existing.reportId)}</p>
+          <p className="text-xs text-muted">{t("oversight.reportSchedule.report.fixed")}</p>
+        </div>
+      ) : (
+        <Picker
+          isRequired
+          errorMessage={
+            fieldErrors.reportId ? t("oversight.reportSchedule.error.reportId") : undefined
+          }
+          isInvalid={Boolean(fieldErrors.reportId)}
+          label={t("oversight.reportSchedule.report")}
+          options={reportOptions}
+          value={reportId}
+          onChange={setReportId}
+        />
+      )}
 
       <div className="space-y-2">
         <ChoiceCards
@@ -231,45 +307,19 @@ function Form({
           description={t("oversight.reportSchedule.time.hint", { zone: options.timeZone })}
           isInvalid={Boolean(scheduleError)}
           label={t("oversight.reportSchedule.time")}
-          options={HOURS.map((h) => ({ id: h, label: h }))}
+          options={clocks.map((h) => ({ id: h, label: h }))}
           value={clock}
           onChange={setClock}
         />
       </div>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("oversight.reportSchedule.recipients")}</legend>
-        <p className="text-xs text-muted">
-          {t("oversight.reportSchedule.recipients.hint", { max: n(options.maxRecipients) })}
-        </p>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {options.recipients.map((o) => (
-            <li key={o.id}>
-              <Checkbox
-                className="w-full"
-                isSelected={recipients.includes(o.id)}
-                variant="secondary"
-                onChange={() => setRecipients((list) => toggle(list, o.id))}
-              >
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <span className="flex min-w-0 items-center gap-2 text-sm">
-                    <PersonAvatar person={o} size="sm" />
-                    <span className="min-w-0 truncate">{text(o.name)}</span>
-                  </span>
-                </Checkbox.Content>
-              </Checkbox>
-            </li>
-          ))}
-        </ul>
-        {fieldErrors.recipientIds ? (
-          <p className="text-sm text-danger" role="alert">
-            {t("oversight.reportSchedule.error.recipientIds")}
-          </p>
-        ) : null}
-      </fieldset>
+      <ReportRecipients
+        errors={recipientError}
+        options={options}
+        value={recipients}
+        onChange={setRecipients}
+        onRemoved={(index) => setRecipientError((e) => errorsAfterRemoval(e, index))}
+      />
 
       <div className="space-y-2">
         <ChoiceCards
@@ -318,12 +368,14 @@ function Form({
         </fieldset>
       ) : null}
 
-      <SwitchRow
-        hint={t("oversight.reportSchedule.sendNow.hint")}
-        isSelected={sendNow}
-        label={t("oversight.reportSchedule.sendNow")}
-        onChange={setSendNow}
-      />
+      {existing ? null : (
+        <SwitchRow
+          hint={t("oversight.reportSchedule.sendNow.hint")}
+          isSelected={sendNow}
+          label={t("oversight.reportSchedule.sendNow")}
+          onChange={setSendNow}
+        />
+      )}
 
       <p className="text-xs text-muted">{t("oversight.reportSchedule.note")}</p>
     </form>
@@ -333,16 +385,21 @@ function Form({
 export function ReportScheduleSheet({
   session,
   reportId,
+  scheduleId = null,
   onClose,
 }: {
   session: OversightSession;
   /** The report the sheet was opened from, or `null` to choose one here. */
   reportId: string | null;
+  /** The schedule to change; `null` makes a new one. */
+  scheduleId?: string | null;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const options = useReportScheduleOptions();
-  const mutation = useScheduleReport();
+  const reports = useReports();
+  const create = useScheduleReport();
+  const update = useUpdateReportSchedule();
   const [formDirty, setFormDirty] = useState(false);
   // The last step: what was scheduled, as a sentence, and when the first send is.
   const [done, setDone] = useState<{
@@ -350,6 +407,12 @@ export function ReportScheduleSheet({
     firstSend: string;
     sentNow: boolean;
   } | null>(null);
+  const editing = scheduleId !== null;
+  // The schedule as the catalogue last read it (the sheet works on the version it opened on).
+  const line = editing ? (reports.data?.scheduled.find((s) => s.id === scheduleId) ?? null) : null;
+  const ready = options.data !== undefined && (!editing || reports.data !== undefined);
+  const gone = editing && reports.data !== undefined && line === null && done === null;
+  const pending = editing ? update.isPending : create.isPending;
 
   return (
     <OverlaySheet
@@ -364,18 +427,22 @@ export function ReportScheduleSheet({
             <OverlayCancel>{t("oversight.reportSchedule.cancel")}</OverlayCancel>
             <Button
               form={FORM_ID}
-              isDisabled={!options.data}
-              isPending={mutation.isPending}
+              isDisabled={!ready || gone}
+              isPending={pending}
               size="sm"
               type="submit"
               variant="primary"
             >
-              {t("oversight.reportSchedule.action")}
+              {t(
+                editing
+                  ? "oversight.reportSchedule.action.edit"
+                  : "oversight.reportSchedule.action",
+              )}
             </Button>
           </>
         )
       }
-      title={t("oversight.reportSchedule.title")}
+      title={t(editing ? "oversight.reportSchedule.title.edit" : "oversight.reportSchedule.title")}
       onClose={onClose}
     >
       {done !== null ? (
@@ -387,25 +454,39 @@ export function ReportScheduleSheet({
               : []),
           ]}
           next={t(
-            done.sentNow
-              ? "oversight.reportSchedule.doneNextNow"
-              : "oversight.reportSchedule.doneNext",
+            editing
+              ? "oversight.reportSchedule.doneNext.edit"
+              : done.sentNow
+                ? "oversight.reportSchedule.doneNextNow"
+                : "oversight.reportSchedule.doneNext",
             { when: done.firstSend },
           )}
           title={done.sentence}
           onFinish={onClose}
         />
-      ) : options.data ? (
+      ) : gone ? (
+        <Notice kind="info" role="note" title={t("oversight.reportSchedule.gone")} />
+      ) : ready && options.data ? (
         <Form
+          create={create}
+          existing={line}
           options={options.data}
           preset={reportId}
+          reload={async () =>
+            (await reports.refetch()).data?.scheduled.find((s) => s.id === scheduleId)?.revision
+          }
           session={session}
-          mutation={mutation}
+          update={update}
           onDirty={setFormDirty}
           onDone={(sentence, firstSend, sentNow) => setDone({ sentence, firstSend, sentNow })}
         />
-      ) : options.isError ? (
-        <LoadError onRetry={() => void options.refetch()} />
+      ) : options.isError || (editing && reports.isError) ? (
+        <LoadError
+          onRetry={() => {
+            void options.refetch();
+            if (editing) void reports.refetch();
+          }}
+        />
       ) : (
         <Loading rows={6} />
       )}

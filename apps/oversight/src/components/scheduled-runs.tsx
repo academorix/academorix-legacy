@@ -5,7 +5,11 @@ import type {
   OversightSession,
   ScheduledRun,
 } from "@academorix/oversight-api";
-import { useReports, useRetryDelivery } from "@academorix/oversight-api/react";
+import {
+  useReports,
+  useReportScheduleOptions,
+  useRetryDelivery,
+} from "@academorix/oversight-api/react";
 import {
   ArrowRotateRight,
   CircleCheck,
@@ -177,12 +181,16 @@ export function ScheduledRuns({
     tableId: "report-runs",
     getId: (r) => r.id,
   });
-  // The officials the schedules name: a message to an official shows their name and face.
+  // The officials who may open reports, and the ones the schedules name: a message to an official
+  // (named, or reached through a role) shows their name and face.
+  const options = useReportScheduleOptions(session.can.exportReports);
   const officials = useMemo(() => {
     const map = new Map<string, OfficialRef>();
-    for (const s of catalogue.data?.scheduled ?? []) for (const o of s.recipients) map.set(o.id, o);
+    for (const o of options.data?.recipients ?? []) map.set(o.id, o);
+    for (const s of catalogue.data?.scheduled ?? [])
+      for (const r of s.recipients) if (r.kind === "official") map.set(r.official.id, r.official);
     return map;
-  }, [catalogue.data]);
+  }, [catalogue.data, options.data]);
   const waiting = hasQueued(runs.data);
   const { refresh } = paging;
   // A message is on its way: ask again until it is settled.

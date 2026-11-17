@@ -1,0 +1,39 @@
+{
+  "name": "@academorix/logic",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The shared logic without UI: status tones, initials, words from ids, and (next steps) amounts, dates, patterns, safe storage and the small hooks every app wrote for itself. Plain TypeScript in ./model; ./react and ./native adapters only where a store is needed.",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./model": {
+      "academorix-source": "./src/model/index.ts",
+      "types": "./dist/model/index.d.mts",
+      "default": "./dist/model/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src",
+    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
+  },
+  "dependencies": {
+    "@academorix/domain": "workspace:^"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

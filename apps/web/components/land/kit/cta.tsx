@@ -12,8 +12,8 @@ export type CtaVariant = "primary" | "secondary" | "outline" | "ghost";
 
 /**
  * A navigation link dressed as a HeroUI button (a link that looks like a button is still a link).
- * Tight 4px radius per the brand; a lime fill carries the keyline on paper. `data-cta` names the
- * click for analytics; `data-volt` lets the header know a lime action is on screen.
+ * Corner, focus ring, size and the key's edge come from the library button and the shared layer
+ * (`size="lg"` is the library's own large button). `data-cta` names the click for analytics; `data-volt` lets the header know a lime action is on screen.
  */
 export function Cta({
   href,
@@ -44,13 +44,7 @@ export function Cta({
   volt?: boolean;
 }) {
   const cls = String(
-    cn(
-      buttonVariants({ variant, size, fullWidth: block }),
-      "rounded-(--radius) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-      variant === "primary" && "shadow-[0_0_0_1.5px_var(--keyline)]",
-      size === "lg" && "h-12 px-5 text-base",
-      className,
-    ) ?? "",
+    cn(buttonVariants({ variant, size, fullWidth: block }), "whitespace-nowrap", className) ?? "",
   );
   const props = {
     className: cls,

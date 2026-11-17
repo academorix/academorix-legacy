@@ -9,6 +9,7 @@ import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { useT } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 /** Coach Studio: not offered (nor fetched) where its module is off in this environment. */
@@ -38,8 +39,8 @@ function MyRoleSectionBody() {
           key={`${r.kind}:${r.id}:${r.athleteId}`}
           testID={`athlete.home.role.${r.id}`}
           programme={programmeOf(r.sportKey)}
-          title={r.title}
-          {...(r.note ? { subtitle: r.note, subtitleLines: 2 } : {})}
+          title={memberText(r.title)}
+          {...(r.note ? { subtitle: memberText(r.note), subtitleLines: 2 } : {})}
           accessibilityLabel={
             r.role
               ? t("mobile.studio.myRole.rowA11yRole", { title: r.title, role: r.role })

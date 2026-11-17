@@ -36,7 +36,7 @@ function GoalsBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const q = useAthleteGoals(athleteId);
   const readable = useReadableContentStyle();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.goals")}>
       {(data) => {
         const onNew = data.can.propose || data.can.create ? () => openGoalForm(athleteId) : null;
         const empty = !data.current.length && !data.past.length;

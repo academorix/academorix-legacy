@@ -3,14 +3,18 @@ import { useAthleteGoals } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
 import { Button, Skeleton } from "heroui-native";
-import { Plus } from "lucide-react-native";
+import { CloudOff, Plus, WifiOff } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
+import { queryView } from "@/components/ui/query-view";
 import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 
 import { openGoalForm } from "./goal-form";
@@ -126,25 +130,71 @@ export function GoalsList({
  */
 export function ProfileGoalsSection({ athleteId }: { athleteId: Id<"athlete"> }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const q = useAthleteGoals(athleteId);
-  if (q.isError) return null;
   const data = q.data;
+  const view = queryView(q, online);
+  // A failed or paused read says so (with Try again) instead of the section quietly vanishing.
+  if (!data && (view === "error" || view === "offline" || view === "notFound")) {
+    const copy = ERROR_COPY[errorKind(q.error, online)];
+    return (
+      <Section title={t("mobile.goals.section.goals")}>
+        <Notice
+          testID="goals.failed"
+          tone={online ? "danger" : "warning"}
+          icon={online ? CloudOff : WifiOff}
+          role="alert"
+          title={t("mobile.queryState.title.goals")}
+          {...(copy.action === "retry"
+            ? {
+                action: (
+                  <Button
+                    testID="goals.retry"
+                    variant="secondary"
+                    size="sm"
+                    className="min-h-11 self-start"
+                    accessibilityLabel={t("mobile.queryState.retry")}
+                    onPress={() => void q.refetch()}
+                  >
+                    <Button.Label className="font-body-semibold">
+                      {t("mobile.queryState.retry")}
+                    </Button.Label>
+                  </Button>
+                ),
+              }
+            : {})}
+        >
+          {t(copy.descriptionKey)}
+        </Notice>
+      </Section>
+    );
+  }
   const onNew =
     data && (data.can.create || data.can.propose) ? () => openGoalForm(athleteId) : null;
   return !data ? (
     <Section title={t("mobile.goals.section.goals")}>
-      <Skeleton className="h-20 w-full rounded-md" />
+      <Skeleton testID="goals.loading" className="h-20 w-full rounded-md" />
     </Section>
   ) : !data.current.length && !data.past.length ? (
     <Section title={t("mobile.goals.section.goals")}>
       <View className="gap-3 rounded-md border border-border bg-surface p-4">
-        <Text className="font-body text-sm text-muted">
-          {t(data.can.create ? "mobile.goals.empty.coach" : "mobile.goals.empty.body", {
+        <Empty
+          compact
+          testID="goals.empty"
+          pictogram="athlete"
+          title={t("mobile.goals.empty.title")}
+          description={t(data.can.create ? "mobile.goals.empty.coach" : "mobile.goals.empty.body", {
             name: data.athleteName.split(" ")[0] ?? data.athleteName,
           })}
-        </Text>
+        />
         {onNew ? (
-          <Button variant="secondary" size="sm" onPress={onNew} className="self-start">
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={onNew}
+            className="min-h-11 self-center"
+            testID="goals.propose"
+          >
             <Icon as={Plus} size={14} />
             <Button.Label className="font-body-semibold">
               {data.can.create ? t("mobile.goals.create") : t("mobile.goals.propose")}

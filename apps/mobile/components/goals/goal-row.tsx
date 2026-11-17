@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 import { GoalRing } from "./goal-ring";
@@ -55,7 +56,7 @@ export function GoalRow({
     <StripeRow
       testID={`goals.item.${goal.id}`}
       programme={programmeOf(goal.sport)}
-      title={goal.title}
+      title={memberText(goal.title)}
       subtitle={[who, what, dueLine].filter(Boolean).join("\n")}
       subtitleLines={who ? 3 : 2}
       accessibilityLabel={[

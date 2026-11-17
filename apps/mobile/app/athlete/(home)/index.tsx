@@ -2,12 +2,13 @@ import type { EventQuery } from "@academorix/api";
 import { useAnnouncements, useAthlete, useEvents } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
+import { Button, Skeleton } from "heroui-native";
+import { CloudOff, WifiOff } from "lucide-react-native";
 import { useMemo } from "react";
-import { Text } from "react-native";
 
 import { CommunityStrip } from "@/components/community/home-strip";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
-import { nextUpBlock, pickNext, teamsBlock, topBlock } from "@/components/athlete/home-model";
+import { pickNext, teamsBlock, topBlock } from "@/components/athlete/home-model";
 import { AthleteHomePoster } from "@/components/athlete/home-poster";
 import { TeamCard } from "@/components/athlete/team-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
@@ -16,12 +17,16 @@ import { MatchDayCard } from "@/components/family/match-day-card";
 import { NextUp } from "@/components/family/next-up";
 import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
+import { Notice } from "@/components/ui/notice";
+import { queryView } from "@/components/ui/query-view";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
+import { Section } from "@/components/ui/section";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { AttendancePanel } from "@/components/shared/attendance-panel";
 import { MyRoleSection } from "@/components/studio/my-role-section";
+import { useIsOnline } from "@/lib/connectivity";
 import { useSignedIn } from "@/lib/session";
 import { primarySportKey, sportTheme } from "@/lib/sport-theme";
 import { useI18n } from "@/lib/i18n";
@@ -59,6 +64,7 @@ function AthleteHomeBody({
   firstName: string;
 }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const athlete = useAthlete(athleteId);
   const news = useAnnouncements();
   const day = new Date().toDateString();
@@ -74,7 +80,16 @@ function AthleteHomeBody({
 
   const next = useMemo(() => pickNext(events.data), [events.data]);
   const top = topBlock(next);
-  const nextUp = nextUpBlock(next, events.isLoading);
+  // A failed or paused read is never "nothing in the next 15 days": only a read that answered is empty.
+  const eventsView = queryView(events, online);
+  const nextUp = next
+    ? "session"
+    : eventsView === "data" || eventsView === "notAvailable"
+      ? "empty"
+      : eventsView === "loading"
+        ? "loading"
+        : "failed";
+  const newsView = queryView(news, online);
   const announcement = news.data?.[0];
   const programme = primarySportKey(athlete.data?.enrollments ?? []);
 
@@ -119,11 +134,20 @@ function AthleteHomeBody({
                         />
                       </>
                     ) : nextUp === "loading" ? (
-                      <Card>
-                        <Text className="font-body text-sm text-muted">
-                          {t("mobile.athlete.home.loading")}
-                        </Text>
-                      </Card>
+                      <Skeleton
+                        testID="athlete.home.nextUp.loading"
+                        accessible
+                        accessibilityLabel={t("mobile.athlete.home.loading")}
+                        className="h-24 w-full rounded-md"
+                      />
+                    ) : nextUp === "failed" ? (
+                      <ReadFailed
+                        testID="athlete.home.nextUp.failed"
+                        title={t("mobile.queryState.title.schedule")}
+                        error={events.error}
+                        online={online}
+                        onRetry={() => void events.refetch()}
+                      />
                     ) : (
                       <Empty
                         compact
@@ -181,6 +205,16 @@ function AthleteHomeBody({
                     >
                       <AnnouncementPreview announcement={announcement} />
                     </Section>
+                  ) : newsView === "error" || newsView === "offline" ? (
+                    <Section title={t("mobile.athlete.home.news")} pictogram="message">
+                      <ReadFailed
+                        testID="athlete.home.news.failed"
+                        title={t("mobile.athlete.state.newsFailed")}
+                        error={news.error}
+                        online={online}
+                        onRetry={() => void news.refetch()}
+                      />
+                    </Section>
                   ) : null}
                 </Rise>
               }
@@ -189,5 +223,55 @@ function AthleteHomeBody({
         );
       }}
     </QueryState>
+  );
+}
+
+/**
+ * A read that did not answer: what did not load, the shared description for the kind of failure (the
+ * connection one while offline) and Try again only when trying again can help.
+ */
+function ReadFailed({
+  title,
+  error,
+  online,
+  onRetry,
+  testID,
+}: {
+  title: string;
+  error: unknown;
+  online: boolean;
+  onRetry: () => void;
+  testID: string;
+}) {
+  const { t } = useI18n();
+  const copy = ERROR_COPY[errorKind(error, online)];
+  return (
+    <Notice
+      testID={testID}
+      tone={online ? "danger" : "warning"}
+      icon={online ? CloudOff : WifiOff}
+      role="alert"
+      title={title}
+      {...(copy.action === "retry"
+        ? {
+            action: (
+              <Button
+                testID={`${testID}.retry`}
+                variant="secondary"
+                size="sm"
+                className="min-h-11 self-start"
+                accessibilityLabel={t("mobile.queryState.retry")}
+                onPress={onRetry}
+              >
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.queryState.retry")}
+                </Button.Label>
+              </Button>
+            ),
+          }
+        : {})}
+    >
+      {t(copy.descriptionKey)}
+    </Notice>
   );
 }

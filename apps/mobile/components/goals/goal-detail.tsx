@@ -17,6 +17,8 @@ import {
 } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
+import { useIsOnline } from "@/lib/connectivity";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -68,7 +70,7 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
           <View className="flex-row items-center gap-4">
             <GoalRing goal={goal} size={96} />
             <View className="flex-1 gap-1.5">
-              <Title className="text-2xl leading-7 normal-case">{goal.title}</Title>
+              <Title className="text-2xl leading-7 normal-case">{memberText(goal.title)}</Title>
               <Text className="font-body text-sm text-muted">
                 {typeLine(t(TYPE_KEY[goal.type]), goal.targetLabel)}
               </Text>
@@ -87,14 +89,16 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
             value={goal.createdByName}
           />
           {goal.description ? (
-            <Text className="font-body text-sm text-foreground">{goal.description}</Text>
+            <Text className="font-body text-sm text-foreground">
+              {memberText(goal.description)}
+            </Text>
           ) : null}
           {goal.reason ? (
             <View className="rounded-sm bg-surface-secondary p-3">
               <Text className="font-body-semibold text-xs text-muted">
                 {t("mobile.goals.detail.reason")}
               </Text>
-              <Text className="font-body text-sm text-foreground">{goal.reason}</Text>
+              <Text className="font-body text-sm text-foreground">{memberText(goal.reason)}</Text>
             </View>
           ) : null}
           {/* For the athlete / family; the coach deciding sees the Approve button instead. */}
@@ -160,7 +164,7 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
                     ) : null}
                   </View>
                   {c.note ? (
-                    <Text className="font-body text-sm text-foreground">{c.note}</Text>
+                    <Text className="font-body text-sm text-foreground">{memberText(c.note)}</Text>
                   ) : null}
                   {/* Signed URLs minted for this read (5 minutes): shown as they came, never cached. */}
                   {c.photos.length ? (
@@ -229,7 +233,9 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
                 >
                   <Icon as={Heart} size={18} color="muted" />
                   <View className="flex-1 gap-0.5">
-                    <Text className="font-body text-sm text-foreground">{c.message}</Text>
+                    <Text className="font-body text-sm text-foreground">
+                      {memberText(c.message)}
+                    </Text>
                     <Text className="font-body text-xs text-muted">
                       {c.byName} · {format.relative(c.createdAt)}
                     </Text>
@@ -268,7 +274,9 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
                       </Text>
                       <Text className="font-body text-xs text-muted">{date(e.at)}</Text>
                       {e.note ? (
-                        <Text className="font-body text-sm text-foreground">{e.note}</Text>
+                        <Text className="font-body text-sm text-foreground">
+                          {memberText(e.note)}
+                        </Text>
                       ) : null}
                     </View>
                   </View>
@@ -299,6 +307,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
   const { toast } = useToast();
   const decide = useDecideGoal();
   const confirm = useConfirmMilestone();
+  const online = useIsOnline();
   const { can } = goal;
   if (!Object.values(can).some(Boolean)) return null;
 
@@ -326,10 +335,25 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
       },
     ]);
 
+  // The offline note covers the buttons that need the server now (the sheets guard their own Submit).
+  const needsServer = can.approve || can.confirmMilestone || can.checkIn;
   return (
     <View className="gap-2.5">
+      {!online && needsServer ? (
+        <Text
+          testID="goal.offline"
+          accessibilityLiveRegion="polite"
+          className="px-1 font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       {can.approve ? (
-        <Button testID="goal.action.approve" onPress={approve} isDisabled={decide.isPending}>
+        <Button
+          testID="goal.action.approve"
+          onPress={approve}
+          isDisabled={decide.isPending || !online}
+        >
           {decide.isPending ? (
             <ButtonSpinner />
           ) : (
@@ -345,7 +369,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
           testID="goal.action.milestone"
           variant={can.approve ? "secondary" : "primary"}
           onPress={confirmMilestone}
-          isDisabled={confirm.isPending}
+          isDisabled={confirm.isPending || !online}
         >
           {confirm.isPending ? (
             <ButtonSpinner />
@@ -360,6 +384,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
       {can.checkIn ? (
         <Button
           testID="goal.action.checkIn"
+          isDisabled={!online}
           variant={can.approve || can.confirmMilestone ? "secondary" : "primary"}
           onPress={() => onSheet("checkIn")}
         >
@@ -388,6 +413,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
               testID="goal.action.decline"
               variant="secondary"
               size="sm"
+              className="min-h-11"
               onPress={() => onSheet("decline")}
             >
               <Button.Label className="font-body-semibold">
@@ -400,6 +426,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
               testID="goal.action.extend"
               variant="secondary"
               size="sm"
+              className="min-h-11"
               onPress={() => onSheet("extend")}
             >
               <Icon as={CalendarClock} size={14} />
@@ -413,6 +440,7 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
               testID="goal.action.drop"
               variant="danger-soft"
               size="sm"
+              className="min-h-11"
               onPress={() => onSheet("drop")}
             >
               <Button.Label className="font-body-semibold">

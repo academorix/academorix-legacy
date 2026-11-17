@@ -27,6 +27,7 @@ import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/per
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { discardLocal, pickImage, type ImageSource } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
@@ -101,18 +102,32 @@ function Submit({
   onPress: () => void;
   variant?: "primary" | "danger";
 }) {
+  const { t } = useI18n();
+  const online = useIsOnline();
+  // Check in, cheer, decline, extend and drop all send straight to the server (nothing is queued).
   return (
-    <Button
-      testID="goals.sheet.submit"
-      size="lg"
-      variant={variant}
-      isDisabled={disabled || pending}
-      onPress={onPress}
-      accessibilityLabel={label}
-    >
-      {pending ? <ButtonSpinner /> : null}
-      <Button.Label className="font-body-semibold">{label}</Button.Label>
-    </Button>
+    <View className="gap-2">
+      <Button
+        testID="goals.sheet.submit"
+        size="lg"
+        variant={variant}
+        isDisabled={disabled || pending || !online}
+        onPress={onPress}
+        accessibilityLabel={label}
+      >
+        {pending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">{label}</Button.Label>
+      </Button>
+      {!online ? (
+        <Text
+          testID="goals.sheet.offline"
+          accessibilityLiveRegion="polite"
+          className="px-1 text-center font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -199,6 +214,7 @@ function CheckInPhotoPicker({
               <Button
                 variant="ghost"
                 size="sm"
+                className="min-h-11 min-w-11"
                 isIconOnly
                 isDisabled={disabled}
                 onPress={() => {
@@ -215,7 +231,7 @@ function CheckInPhotoPicker({
       ) : null}
       <View className="flex-row gap-2">
         <Button
-          className="flex-1"
+          className="min-h-11 flex-1"
           variant="secondary"
           size="sm"
           isDisabled={busy || disabled || full}
@@ -226,7 +242,7 @@ function CheckInPhotoPicker({
           <Button.Label className="font-body-semibold">{t("mobile.photoField.take")}</Button.Label>
         </Button>
         <Button
-          className="flex-1"
+          className="min-h-11 flex-1"
           variant="secondary"
           size="sm"
           isDisabled={busy || disabled || full}

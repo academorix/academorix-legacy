@@ -6,8 +6,8 @@
 | Route | Data (read hooks) | Module flag | Writes (mutation hooks) |
 | --- | --- | --- | --- |
 | `/` | MySecurity, OnboardingSummary | — | — |
-| `/academorix-id/[linkId]` | DecidePersonLink, MyAcademorixIds | globalIds | RevokePersonLink |
-| `/academorix-id` | MyAcademorixIds | globalIds | — |
+| `/academorix-id/[linkId]` | DecidePersonLink, MyAcademorixIds, StaffPhoto | globalIds | RevokePersonLink |
+| `/academorix-id` | MyAcademorixIds, StaffPhoto | globalIds | — |
 | `/account-deletion` | — | — | RequestAccountDeletion |
 | `/ai/connect` | — | — | ConnectorConsent, CreateConnectorGrant |
 | `/ai/connected-apps` | — | — | ConnectorGrants, RevokeConnectorGrant |
@@ -19,19 +19,19 @@
 | `/assess` | Athlete, TenantContext | — | UpdateAttributes |
 | `/athlete/goal/[id]` | DecideGoal, Goal | — | ConfirmMilestone |
 | `/athlete/goals` | AthleteGoals, GoalOptions | goals | CreateGoal |
-| `/athlete/me` | Family, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
-| `/athlete/progress` | AssistantAvailability, Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
+| `/athlete/me` | Athlete, Family, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
+| `/athlete/progress` | AssistantAvailability, Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras, StaffPhoto | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
 | `/athlete/schedule` | Events | — | — |
-| `/athlete` | Announcements, Athlete, CommunityHome, CommunityStories, Events, LiveSessions, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary | — | — |
-| `/attendance/[eventId]` | Attendance, EffectiveSettings, Event, Team | attendance | SaveAttendance |
+| `/athlete` | Announcements, Athlete, CommunityHome, CommunityStories, Events, LiveSessions, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary, StaffPhoto | — | — |
+| `/attendance/[eventId]` | Attendance, EffectiveSettings, Event, StaffPhoto, Team | attendance | SaveAttendance |
 | `/avatar` | Athlete | — | SaveAthleteAvatar, SaveMyAvatar |
 | `/calendar-subscribe` | CalendarFeeds | schedule | CreateCalendarFeed, RevokeCalendarFeed |
-| `/cases/[id]` | FileDownloadUrl, FileUpload, ReplyToCase, ResolutionCase | financeOps | — |
+| `/cases/[id]` | FileDownloadUrl, FileUpload, ReplyToCase, ResolutionCase, StaffPhoto | financeOps | — |
 | `/cases/new` | Family, MyOrders, OpenCase | financeOps | — |
 | `/cases` | MyCases | financeOps | — |
-| `/checklist/[athleteId]` | ConsentCenter, FamilySafety, MedicalCard, MyDocuments, PickupOverview | — | — |
+| `/checklist/[athleteId]` | ConsentCenter, FamilySafety, MedicalCard, MyDocuments, PickupOverview, StaffPhoto | — | — |
 | `/coach/me` | Family, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
-| `/coach/notes` | AthleteNotes, CoachNotes | — | AddCoachNote, SetCoachNoteVisibility |
+| `/coach/notes` | AthleteNotes, CoachNotes, MyTeams, StaffPhoto | — | AddCoachNote, SetCoachNoteVisibility |
 | `/coach/plans` | StudioBoards, StudioLineups, StudioPlan, StudioPlans | studio | — |
 | `/coach/roster` | MyTeams, StaffPhoto, Team, TeamGoals, TeamLoad | — | — |
 | `/coach/schedule` | Events, MyTeams | — | — |
@@ -51,8 +51,8 @@
 | `/community/reactions` | — | community | — |
 | `/community/report` | CommunityHome | community | ReportContent |
 | `/community/rules` | CommunityHome | community | AcceptCommunityRules |
-| `/community/share` | CommunityHome | community | CreatePost, SetReaction |
-| `/community/story` | CommunityFollows, CommunityStories, ViewStory | community | DeletePost, SetBlock, SetFollow |
+| `/community/share` | CommunityHome, CommunityPost | community | CreatePost, SetReaction |
+| `/community/story` | CommunityFollows, CommunityHome, CommunityStories, ViewStory | community | DeletePost, SetBlock, SetFollow, SetReaction |
 | `/community` | CommunityFeed, CommunityFollows, CommunityHome, CommunityStories, LiveSessions | community | DeletePost, SetBlock, SetFollow, SetReaction |
 | `/competition/[fixtureId]` | Athlete, EnterFixtureResult, Fixture, Flag | competition | CancelFixture, CreateShareLink |
 | `/competition/ladders/[ladderId]` | ChallengeLadderPlayer, Ladder, WithdrawLadderChallenge | competition | — |
@@ -60,7 +60,7 @@
 | `/competition/table/[competitionId]` | Competition | competition | — |
 | `/competition` | Competitions, Fixtures, Ladders | competition | — |
 | `/consent` | — | — | — |
-| `/contact-preferences/[athleteId]` | Athlete | — | SetGuardianPreferences |
+| `/contact-preferences/[athleteId]` | Athlete, StaffPhoto | — | SetGuardianPreferences |
 | `/development/[athleteId]` | Athlete, AthleteEventMap, AthleteGradings, AthletePerformance, Awards, Flag | performance | CreateShareLink |
 | `/development/gradings/[gradingId]` | CompleteGrading, Grading, GradingReadiness, RecordGradingResult | performance | UpdateGrading |
 | `/development/gradings` | Gradings | performance | — |
@@ -70,16 +70,16 @@
 | `/development/skills` | Flag, SkillTeams, TeamSkillChallenges | performance | — |
 | `/documents/new` | Athlete, AttachDocumentFile, DiscardOcrJob, FileDownloadUrl, FileUpload, Flag, OcrJob, ReplaceDocument | documents | AddDocument, ConfirmOcrJob, RetryOcrJob, SubmitOcrJob |
 | `/documents/sign/[id]` | DeclineSignature | documents | SignDocument, SignatureRequest |
-| `/documents` | AttachDocumentFile, MyDocuments | documents | — |
-| `/enrollment/offer/[id]` | FamilyEnrollment, RespondOffer | enrollment | — |
+| `/documents` | AttachDocumentFile, MyDocuments, StaffPhoto | documents | — |
+| `/enrollment/offer/[id]` | FamilyEnrollment, RespondOffer, StaffPhoto | enrollment | — |
 | `/enrollment/register` | Family, RegistrationOptions | enrollment | SubmitRegistration |
 | `/enrollment` | FamilyEnrollment | enrollment | — |
 | `/events/[id]` | BookSession, Event, EventLoad, MyEntitlements, SessionBookingQuote, SessionBookings, SessionWaitlist, StaffPhoto | schedule | CancelEvent, CancelSessionBooking, ChaseRsvps, JoinSessionWaitlist, LeaveSessionWaitlist |
 | `/extras/[id]` | GiveExtraAuthorization, MyExtras | — | — |
 | `/facilities` | BookFacility, BookableFacilities, FacilityAvailability, MyFacilityBookings | facilities | CancelMyFacilityBooking |
-| `/family/family` | Family, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
-| `/family/payments` | Family, Invoices, MyCases, MyOrders, Wallet | — | — |
-| `/family/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, Family, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
+| `/family/family` | Family, FamilyEnrollment, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, OnboardingSummary, SampleData, StaffPhoto, TenantContext | — | MarketingOverview |
+| `/family/payments` | Family, Invoices, MyCases, MyOrders, StaffPhoto, Wallet | — | — |
+| `/family/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, Family, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras, StaffPhoto | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
 | `/family/schedule` | Events, Family | — | — |
 | `/family` | Announcements, AssistantAvailability, CommunityHome, CommunityStories, Family, FamilyEnrollment, FamilySafety, LiveSessions, LogoUrl, MedicalCardPrompts, MyDocuments, NotificationCounts, NotificationPreferences, OnboardingSummary, PostponeMedicalCardPrompt, StaffPhoto | — | — |
 | `/find-academy` | BootstrapConfig | — | — |
@@ -103,7 +103,7 @@
 | `/help/grant` | — | — | CreateSupportGrant, RevokeSupportGrant |
 | `/help` | HelpForRoute, SupportGrants | — | — |
 | `/invite-friend` | MyReferral | — | — |
-| `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, Wallet | invoices | CreateMyInvoicePayLink |
+| `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, StaffPhoto, Wallet | invoices | CreateMyInvoicePayLink |
 | `/join/[token]` | DeclineFamilyInvite, FamilyInvitePreview | — | AcceptFamilyInvite |
 | `/magic-link` | — | — | — |
 | `/match/[fixtureId]/highlights` | FixtureHighlights, Flag, PlayHighlight | competition | — |
@@ -112,12 +112,12 @@
 | `/match/[fixtureId]/summary` | DiscardMatchReport, Flag, GenerateMatchReports, MatchReports | competition | ApproveMatchReport |
 | `/match/[fixtureId]/video-results` | AssistantAvailability, Flag, MatchCalibration, MatchIdentities, MatchMoment, OpenMomentInStudio, VideoMatches | competition | — |
 | `/match/[fixtureId]/video-summary` | Flag, VideoSummary | competition | — |
-| `/match/highlights-queue` | Flag, HighlightQueue, HighlightReview, PlayHighlight | competition | ApproveHighlight, RejectHighlight |
-| `/medical/[athleteId]` | FileDownloadUrl, MedicalProfile | medicalRecords | — |
-| `/medical/team` | MyTeams, TeamMedicalStatus | medical | — |
-| `/messages/[id]` | FileDownloadUrl, HideMessage, MessageThread, MuteThread, ReplyPrivately, ThreadPresence, ThreadTyping | messages | ReportMessage, SendMessage |
-| `/messages/new` | MessageContacts, MessageInbox, ThreadPreview | messages | SendBroadcast, StartGroup, StartThread |
-| `/messages` | MessageInbox, MessageSearch, ThreadPresence | messages | — |
+| `/match/highlights-queue` | Flag, HighlightQueue, HighlightReview, PlayHighlight, StaffPhoto | competition | ApproveHighlight, RejectHighlight |
+| `/medical/[athleteId]` | FileDownloadUrl, MedicalProfile, StaffPhoto | medicalRecords | — |
+| `/medical/team` | MyTeams, StaffPhoto, TeamMedicalStatus | medical | — |
+| `/messages/[id]` | FileDownloadUrl, HideMessage, MessageThread, MuteThread, ReplyPrivately, StaffPhoto, ThreadPresence, ThreadTyping | messages | ReportMessage, SendMessage |
+| `/messages/new` | MessageContacts, MessageInbox, StaffPhoto, ThreadPreview | messages | SendBroadcast, StartGroup, StartThread |
+| `/messages` | MessageInbox, MessageSearch, StaffPhoto, ThreadPresence | messages | — |
 | `/my-role/[id]` | MyRole | studio | — |
 | `/my-role` | MyRoles | studio | — |
 | `/notifications/preferences` | MyMarketingConsent, NotificationPreferences | announcements | SetMyMarketingConsent, UpdateNotificationPreferences |
@@ -134,45 +134,45 @@
 | `/payment-methods` | — | invoices | RemovePaymentMethod, SavedPaymentMethods, SetAutopay, SetDefaultPaymentMethod |
 | `/phone-sign-in` | — | — | — |
 | `/player-card/award-special` | Athlete, AwardSpecialCard | — | — |
-| `/players/[id]` | AssistantAvailability, Athlete, AthleteAvatarUrl, AthleteGoals, AthleteNotes, AthleteTimeline, AttachDocumentFile, CardPortrait, FileUpload, FootbarStatus, PlayerCardExtras | athletes | AddCoachNote, CreateCardAvatar, DisconnectFootbar, SetCardPhoto, SetCoachNoteVisibility, SetConsents |
-| `/private-sessions/[id]` | PrivateSessions | privateSessions | AcceptPrivateSession, CancelPrivateBooking, MarkPrivateNoShow |
+| `/players/[id]` | AssistantAvailability, Athlete, AthleteAvatarUrl, AthleteGoals, AthleteNotes, AthleteTimeline, AttachDocumentFile, CardPortrait, FileUpload, FootbarStatus, PlayerCardExtras, StaffPhoto, Team | athletes | AddCoachNote, CreateCardAvatar, DisconnectFootbar, SetCardPhoto, SetCoachNoteVisibility, SetConsents |
+| `/private-sessions/[id]` | PrivateSessions, StaffPhoto | privateSessions | AcceptPrivateSession, CancelPrivateBooking, MarkPrivateNoShow |
 | `/private-sessions/availability` | AvailabilityExceptions, PrivateSessions | privateSessions | AddAvailabilityException, RemoveAvailabilityException, SavePrivateAvailability |
 | `/private-sessions/new` | PrivateSessions | privateSessions | RequestPrivateSession |
-| `/private-sessions` | PrivateSessions | privateSessions | — |
+| `/private-sessions` | PrivateSessions, StaffPhoto | privateSessions | — |
 | `/refund/[orderId]` | Order | payments | RequestRefund |
 | `/return/[orderId]` | Order | financeOps | RequestReturn |
-| `/rsvp-reason` | Event, RespondRsvp | — | — |
+| `/rsvp-reason` | Event, RespondRsvp, StaffPhoto | — | — |
 | `/s/[token]` | PublicShare | — | — |
 | `/safety/access/[athleteId]` | AccessLog, StaffPhoto | accessLog | — |
 | `/safety/alerts` | AcknowledgeEmergency, MyEmergencyAlerts | emergency | — |
 | `/safety/code` | PickupOverview | pickup | CancelPickupCode |
 | `/safety/concern` | FileDownloadUrl, FileUpload, RaiseConcern, SafetyAthleteName, SessionSafety | raiseConcern | — |
-| `/safety/consents/[athleteId]` | ConsentCenter | consents | SetConsent |
-| `/safety/incident/[id]` | AdvanceRtp, Incident, IncidentAttachmentUrl | incidents | SignOffIncident |
-| `/safety/incidents` | Incidents | incidents | — |
-| `/safety/medical-edit` | MedicalCard | medicalRecords | UpdateMedicalCard |
-| `/safety/medical/[athleteId]` | MedicalCard | medicalRecords | — |
+| `/safety/consents/[athleteId]` | ConsentCenter, StaffPhoto | consents | SetConsent |
+| `/safety/incident/[id]` | AdvanceRtp, Incident, IncidentAttachmentUrl, StaffPhoto | incidents | SignOffIncident |
+| `/safety/incidents` | Incidents, StaffPhoto | incidents | — |
+| `/safety/medical-edit` | MedicalCard, StaffPhoto | medicalRecords | UpdateMedicalCard |
+| `/safety/medical/[athleteId]` | MedicalCard, StaffPhoto | medicalRecords | — |
 | `/safety/pickup-person` | FileDownloadUrl, FileUpload, PickupOverview | pickup | SavePickupPerson |
 | `/safety/pickup/[athleteId]` | IssuePickupCode, PickupOverview, StaffPhoto | pickup | CancelPickupCode, RevokePickupPerson |
 | `/safety/report-incident` | FileDownloadUrl, FileUpload, SafetyAthleteName, SessionSafety | incidents | ReportIncident |
 | `/safety/roll-call/[id]` | EmergencyBroadcast, StaffPhoto | emergency | — |
-| `/safety/session/[eventId]` | AdvanceSession, SessionSafety | pickup | — |
-| `/safety/tracker/[athleteId]` | SessionTracker | pickup | — |
-| `/safety/verify/[eventId]` | PickupPersonPhoto, SessionSafety | pickup | VerifyPickup |
-| `/safety` | FamilySafety | pickup | — |
+| `/safety/session/[eventId]` | AdvanceSession, SessionSafety, StaffPhoto | pickup | — |
+| `/safety/tracker/[athleteId]` | SessionTracker, StaffPhoto | pickup | — |
+| `/safety/verify/[eventId]` | PickupPersonPhoto, SessionSafety, StaffPhoto | pickup | VerifyPickup |
+| `/safety` | FamilySafety, StaffPhoto | pickup | — |
 | `/security/add-passkey` | MySecurity | — | — |
 | `/security/identity-checks` | MyVerificationChecks | — | AppealVerificationCase, StartVerificationCheck |
 | `/security/passkeys` | MySecurity | — | — |
 | `/security/required` | MySecurity | — | — |
 | `/security/two-factor` | MySecurity | — | — |
 | `/security` | MySecurity | — | — |
-| `/settings` | AssistantAvailability, DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyReferral, MySecurity, MyVerificationChecks, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
+| `/settings` | AssistantAvailability, DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyReferral, MySecurity, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
 | `/share-academy` | — | — | — |
 | `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | — |
 | `/staff/approval/[id]` | Approvals, DecideApprovals | frontDesk | — |
 | `/staff/athlete/[id]` | AdminAthlete | — | — |
 | `/staff/athletes` | AdminAthleteInfinite | — | — |
-| `/staff/clearance/[athleteId]` | MedicalProfile, RecordClearance | medicalRecords | — |
+| `/staff/clearance/[athleteId]` | MedicalProfile, RecordClearance, StaffPhoto | medicalRecords | — |
 | `/staff/expense/[id]` | DecideExpenses, Expenses | expenses | — |
 | `/staff/inbox` | AcknowledgeEmergency, ActOnNotification, MyEmergencyAlerts, Notifications | — | MarkNotifications |
 | `/staff/incident/[id]` | — | incidents | — |

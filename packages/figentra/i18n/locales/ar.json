@@ -24802,5 +24802,21 @@
   "console.practice.never.people": "الأشخاص والعائلات",
   "console.practice.never.money": "الفواتير والمدفوعات والاشتراكات",
   "console.practice.never.secrets": "الأسرار وبيانات اعتماد المزوّدين",
-  "console.practice.never.files": "الملفات المرفوعة"
+  "console.practice.never.files": "الملفات المرفوعة",
+  "console.onb.size.small": "جاهز لأكاديمية صغيرة: أضف لاعبيك يدويًا وادعُ الموظفين عند الحاجة.",
+  "console.onb.size.medium": "جاهز لأكاديمية متوسطة: استورد لاعبيك أولًا ثم ادعُ مدربيك.",
+  "console.onb.size.large": "جاهز لأكاديمية كبيرة: ادعُ قادة الفرق أولًا ثم استورد لاعبيك.",
+  "console.onb.size.network": "جاهز لشبكة أكاديميات: ادعُ قادة الفرق ومديري الفروع أولًا ثم استورد لاعبيك.",
+  "console.onb.staff.solo": "تدير الأكاديمية بمفردك حاليًا؟ تخطَّ هذه الخطوة وادعُ الآخرين لاحقًا.",
+  "console.onb.staff.import": "لديك أشخاص كثيرون لإضافتهم؟ استوردهم من ملف",
+  "console.onb.guided.title": "التهيئة بمرافقة الفريق",
+  "console.onb.guided.body": "جلسة مع فريقنا لإعداد أكاديميتك معًا. الحجز غير متاح بعد.",
+  "console.onb.guided.unavailable": "غير متاح بعد",
+  "console.onb.guided.book": "احجز جلسة مرافقة",
+  "console.onb.website.title": "موقعك الإلكتروني",
+  "console.onb.website.body": "اختر المظهر وأضف صفحاتك وانشر عندما تكون جاهزًا.",
+  "console.onb.website.open": "افتح محرر الموقع",
+  "console.onb.firstDay.title": "من أين تبدأ",
+  "console.onb.firstDay.today": "افتح اليوم",
+  "console.onb.firstDay.settings": "راجع إعداداتك"
 }

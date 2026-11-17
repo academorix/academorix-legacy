@@ -24802,5 +24802,21 @@
   "console.practice.never.people": "Люди и семьи",
   "console.practice.never.money": "Счета, платежи и подписки",
   "console.practice.never.secrets": "Секреты и учётные данные провайдеров",
-  "console.practice.never.files": "Загруженные файлы"
+  "console.practice.never.files": "Загруженные файлы",
+  "console.onb.size.small": "Настроено для небольшой академии: добавляйте спортсменов вручную и приглашайте сотрудников, когда понадобится.",
+  "console.onb.size.medium": "Настроено для академии среднего размера: сначала импортируйте спортсменов, затем пригласите тренеров.",
+  "console.onb.size.large": "Настроено для крупной академии: сначала пригласите руководителей команд, затем импортируйте спортсменов.",
+  "console.onb.size.network": "Настроено для сети академий: сначала пригласите руководителей команд и филиалов, затем импортируйте спортсменов.",
+  "console.onb.staff.solo": "Пока работаете один? Пропустите этот шаг и пригласите людей позже.",
+  "console.onb.staff.import": "Нужно добавить много людей? Импортируйте их из файла",
+  "console.onb.guided.title": "Онбординг с сопровождением",
+  "console.onb.guided.body": "Сессия с нашей командой для совместной настройки академии. Запись пока недоступна.",
+  "console.onb.guided.unavailable": "Пока недоступно",
+  "console.onb.guided.book": "Записаться на сессию",
+  "console.onb.website.title": "Ваш сайт",
+  "console.onb.website.body": "Выберите оформление, добавьте страницы и опубликуйте, когда будете готовы.",
+  "console.onb.website.open": "Открыть редактор сайта",
+  "console.onb.firstDay.title": "С чего начать",
+  "console.onb.firstDay.today": "Открыть «Сегодня»",
+  "console.onb.firstDay.settings": "Проверить настройки"
 }

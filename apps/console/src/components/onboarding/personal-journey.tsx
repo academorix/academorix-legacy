@@ -36,7 +36,7 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
-import { AcademyLead, FinishAppsSlot, FinishReady } from "./finish-extras";
+import { AcademyLead, FinishAppsSlot, FinishReady, StaffFirstDay } from "./finish-extras";
 import { useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import {
   JourneyRunner,
@@ -724,6 +724,7 @@ function PersonalCelebration({ j, finish }: { j: UseJourney; finish: FinishConte
             onFinish={finish.openStep}
           />
         ) : null}
+        <StaffFirstDay />
         <FinishAppsSlot />
       </div>
     </Celebration>

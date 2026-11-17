@@ -7,6 +7,8 @@ import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { sizeLayout, type AcademySize } from "./scale-sizes-model";
+
 import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { AppLinks } from "@/components/dashboard/apps/get-apps";
@@ -47,10 +49,13 @@ export function SampleSummary({ sample }: { sample: SampleDataState | undefined 
 export function NextStepCards({
   sample,
   invitedStaff,
+  size = null,
 }: {
   sample: SampleDataState | undefined;
   /** Staff invites the staff step sent (its answer), 0 when none. */
   invitedStaff: number;
+  /** The server's answer for the academy's size; sets the order and the primary card. */
+  size?: AcademySize | null;
 }): ReactNode {
   const { t } = useI18n();
   const plan = useAcademyPlan();
@@ -59,10 +64,10 @@ export function NextStepCards({
   const athletes = Math.max(0, (plan.data?.usage?.athletes ?? 0) - sampleAthletes);
   const limit = plan.data?.limits?.athletes ?? null;
   const families = households.data?.total ?? 0;
-  const cards = [
+  const base = [
     {
       id: "athletes",
-      primary: true,
+      primary: false,
       title: t("console.onb.finish.importAthletes"),
       to: "/people/athletes/import",
       done: athletes > 0,
@@ -91,8 +96,13 @@ export function NextStepCards({
       also: null,
     },
   ] as const;
+  const order = sizeLayout(size).order;
+  const cards = order.map((id, i) => {
+    const c = base.find((b) => b.id === id)!;
+    return { ...c, primary: i === 0 };
+  });
   return (
-    <ul className="grid gap-3 sm:grid-cols-3">
+    <ul className="grid gap-3 sm:grid-cols-3" data-size={size ?? undefined}>
       {cards.map((c) => (
         <li
           key={c.id}
@@ -238,6 +248,93 @@ export function FinishAppsSlot(): ReactNode {
         {t("console.apps.title")}
       </h2>
       <AppLinks area="onboarding" />
+    </section>
+  );
+}
+
+/** One line saying what the console shows for the academy's size (the server's answer). */
+export function SizeNote({ size }: { size: AcademySize | null }): ReactNode {
+  const { t } = useI18n();
+  if (!size) return null;
+  return (
+    <p className="type-small text-muted" data-testid="onboarding-size-note">
+      {t(`console.onb.size.${size}`)}
+    </p>
+  );
+}
+
+/**
+ * Guided onboarding (a booked session with our team) is not available: the platform has no
+ * booking endpoint yet. Shown as such, never as a button that does nothing.
+ */
+export function GuidedOnboardingRow(): ReactNode {
+  const { t } = useI18n();
+  return (
+    <section
+      aria-labelledby="onb-guided"
+      className="flex items-center gap-3 rounded-surface border border-separator px-3 py-2"
+      data-testid="onboarding-guided"
+    >
+      <span className="min-w-0 flex-1">
+        <h2 className="type-small font-semibold" id="onb-guided">
+          {t("console.onb.guided.title")}
+        </h2>
+        <span className="type-caption block text-muted">{t("console.onb.guided.body")}</span>
+      </span>
+      <Chip size="sm" variant="soft">
+        {t("console.onb.guided.unavailable")}
+      </Chip>
+      <Button isDisabled aria-label={t("console.onb.guided.book")} size="sm" variant="secondary">
+        {t("console.onb.guided.book")}
+      </Button>
+    </section>
+  );
+}
+
+/** The website step hands over to the sites editor; the editor itself is the sites session's. */
+export function WebsiteHandover(): ReactNode {
+  const { t } = useI18n();
+  return (
+    <section
+      aria-labelledby="onb-website"
+      className="flex items-center gap-3 rounded-surface border border-separator px-3 py-2"
+      data-testid="onboarding-website"
+    >
+      <span className="min-w-0 flex-1">
+        <h2 className="type-small font-semibold" id="onb-website">
+          {t("console.onb.website.title")}
+        </h2>
+        <span className="type-caption block text-muted">{t("console.onb.website.body")}</span>
+      </span>
+      <Link className={buttonVariants({ size: "sm", variant: "secondary" })} to="/website">
+        {t("console.onb.website.open")}
+        <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+      </Link>
+    </section>
+  );
+}
+
+/** A staff member's first day: where to start, from the personal journey's finish page. */
+export function StaffFirstDay(): ReactNode {
+  const { t } = useI18n();
+  const links = [
+    { id: "today", to: "/", label: t("console.onb.firstDay.today") },
+    { id: "notifications", to: "/settings", label: t("console.onb.firstDay.settings") },
+  ] as const;
+  return (
+    <section aria-labelledby="onb-firstday" className="space-y-2" data-testid="onboarding-firstday">
+      <h2 className="type-small font-semibold" id="onb-firstday">
+        {t("console.onb.firstDay.title")}
+      </h2>
+      <ul className="flex flex-wrap gap-2">
+        {links.map((l) => (
+          <li key={l.id}>
+            <Link className={buttonVariants({ size: "sm", variant: "secondary" })} to={l.to}>
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

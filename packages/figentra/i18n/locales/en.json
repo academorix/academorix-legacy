@@ -24802,5 +24802,21 @@
   "console.practice.never.people": "People and families",
   "console.practice.never.money": "Invoices, payments and subscriptions",
   "console.practice.never.secrets": "Secrets and provider credentials",
-  "console.practice.never.files": "Uploaded files"
+  "console.practice.never.files": "Uploaded files",
+  "console.onb.size.small": "Set up for a small academy: add your athletes by hand and invite staff when you need them.",
+  "console.onb.size.medium": "Set up for a mid-size academy: import your athletes first, then invite your coaches.",
+  "console.onb.size.large": "Set up for a large academy: invite your team leads first, then import your athletes.",
+  "console.onb.size.network": "Set up for a network of academies: invite your team leads and branch managers first, then import your athletes.",
+  "console.onb.staff.solo": "Running on your own for now? Skip this step and invite people later.",
+  "console.onb.staff.import": "Many people to add? Import them from a file",
+  "console.onb.guided.title": "Guided onboarding",
+  "console.onb.guided.body": "A session with our team to set up your academy together. Booking is not open yet.",
+  "console.onb.guided.unavailable": "Not available yet",
+  "console.onb.guided.book": "Book a guided session",
+  "console.onb.website.title": "Your website",
+  "console.onb.website.body": "Pick a look, add your pages and publish when you are ready.",
+  "console.onb.website.open": "Open the website editor",
+  "console.onb.firstDay.title": "Where to start",
+  "console.onb.firstDay.today": "Open Today",
+  "console.onb.firstDay.settings": "Review your settings"
 }

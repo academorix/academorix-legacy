@@ -73,7 +73,7 @@ import {
   TextField,
 } from "@heroui/react";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { LabelAdornment } from "@/components/dashboard/help/field-help";
@@ -98,9 +98,13 @@ import {
   AcademyLead,
   FinishAppsSlot,
   FinishReady,
+  GuidedOnboardingRow,
   NextStepCards,
   SampleSummary,
+  SizeNote,
+  WebsiteHandover,
 } from "./finish-extras";
+import { academySize, sizeLayout } from "./scale-sizes-model";
 import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
 import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
@@ -1065,6 +1069,13 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
   const structure = useAdminStructure();
   const businessType = structure.data?.tenant.businessType ?? "academy";
   const invite = useCreateStaffInvite();
+  const planUsage = useAcademyPlan().data?.usage;
+  const staffOptional = sizeLayout(
+    academySize({
+      profileAnswers: ctx.journey.answersFor("profile"),
+      athleteCount: planUsage?.athletes,
+    }),
+  ).staffOptional;
   const teams = useMemo(
     () =>
       (structure.data?.organizations ?? []).flatMap((o) =>
@@ -1238,6 +1249,14 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
         ) : null}
       </div>
       <p className="type-caption text-muted">{t("console.onb.staff.hint")}</p>
+      {staffOptional ? (
+        <p className="type-caption text-muted" data-testid="onboarding-staff-solo">
+          {t("console.onb.staff.solo")}
+        </p>
+      ) : null}
+      <Link className="type-small text-link" to="/people/staff/import">
+        {t("console.onb.staff.import")}
+      </Link>
     </StepShell>
   );
 }
@@ -1393,6 +1412,13 @@ function AcademyFinish({ j, finish }: { j: UseJourney; finish: FinishContext }) 
   const sample = useOnboardingSummary().data?.sample;
   const security = useMySecurity().data;
   const invited = typeof run?.answers.staff?.invited === "number" ? run.answers.staff.invited : 0;
+  // One console for four sizes: the size is the server's answer (the saved athlete band, else
+  // the server's own athlete count), never guessed here.
+  const usage = useAcademyPlan().data?.usage;
+  const size = academySize({
+    profileAnswers: run?.answers.profile,
+    athleteCount: usage?.athletes,
+  });
   return (
     <Celebration
       burst={{ fresh: finish.fresh, runId: run?.runId ?? null }}
@@ -1424,8 +1450,11 @@ function AcademyFinish({ j, finish }: { j: UseJourney; finish: FinishContext }) 
           <h2 className="type-small font-semibold" id="onb-next">
             {t("console.onb.finish.next")}
           </h2>
-          <NextStepCards invitedStaff={invited} sample={sample} />
+          <SizeNote size={size} />
+          <NextStepCards invitedStaff={invited} sample={sample} size={size} />
         </section>
+        <WebsiteHandover />
+        <GuidedOnboardingRow />
         <FinishAppsSlot />
       </div>
     </Celebration>

@@ -1,6 +1,7 @@
 import {
   isApiError,
   type AcademyRequirementRow,
+  type FileRef,
   type RequirementDetail,
   type RequirementDue,
   type RequirementGroup,
@@ -8,12 +9,12 @@ import {
 import {
   useAcademyRequirement,
   useAcademyRequirements,
+  useIntentKey,
   useSendAcademyRequirement,
 } from "@academorix/oversight-api/react";
-import { ArrowUpFromLine, Check, CircleCheck, FileText } from "@gravity-ui/icons";
+import { Check, CircleCheck, FileText } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { Segment } from "@heroui-pro/react/segment";
-import { DropZone } from "@heroui-pro/react/drop-zone";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -25,6 +26,7 @@ import {
 } from "@/components/academy-side-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards } from "@/components/fields";
+import { FileUpload } from "@/components/file-upload";
 import { Fact, Facts, Panel, QueryState } from "@/components/kit";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
@@ -40,7 +42,8 @@ import { notify } from "@/lib/notify";
  * evidence the academy already holds is offered again, so it is sent once. A requirement opens in
  * a sheet named in the address (`?open=`): a document to send (reusing the copy sent to the
  * payment provider, for the owner; an admin has no money permission), a rule that is coming, or
- * what was sent. Nothing is uploaded: a file is chosen on the device and only its name is kept.
+ * what was sent. A file is uploaded through `FileUpload` (purpose `evidence_document`: type and size first, progress, the
+ * scan, a plain reason when it is refused) and the request names it by its `fileId`.
  */
 
 type Filter = "all" | RequirementGroup["rows"][number]["state"];
@@ -186,34 +189,21 @@ function GroupBlock({
 
 /* --------------------------------------------------------------------------------- the sheet */
 
-function FileChoice({ onPick, name }: { onPick: (name: string) => void; name: string }) {
+function FileChoice({
+  onChange,
+  label,
+}: {
+  onChange: (file: FileRef | null) => void;
+  label: string;
+}) {
   const { t } = useI18n();
   return (
-    <div className="space-y-2">
-      <DropZone.Root>
-        <DropZone.Area aria-label={t("oversight.academySide.req.drop")}>
-          <DropZone.Icon>
-            <ArrowUpFromLine aria-hidden className="size-5" />
-          </DropZone.Icon>
-          <DropZone.Label>{t("oversight.academySide.req.drop")}</DropZone.Label>
-          <DropZone.Description>{t("oversight.academySide.req.dropHint")}</DropZone.Description>
-          <DropZone.Trigger>{t("oversight.academySide.req.choose")}</DropZone.Trigger>
-        </DropZone.Area>
-        <DropZone.Input
-          accept=".pdf,.jpg,.jpeg,.png"
-          onSelect={(files: FileList) => {
-            const file = files.item(0);
-            if (file) onPick(file.name);
-          }}
-        />
-      </DropZone.Root>
-      {name ? (
-        <p className="flex items-center gap-2 text-sm">
-          <FileText aria-hidden className="size-4" />
-          <bdi dir="ltr">{name}</bdi>
-        </p>
-      ) : null}
-    </div>
+    <FileUpload
+      hint={t("oversight.academySide.req.dropHint")}
+      label={label}
+      purpose="evidence_document"
+      onChange={onChange}
+    />
   );
 }
 
@@ -223,7 +213,9 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
   const side = useAcademySideContext();
   const send = useSendAcademyRequirement();
   const [source, setSource] = useState<"reuse" | "upload">(detail.reuse ? "reuse" : "upload");
-  const [fileName, setFileName] = useState("");
+  const [file, setFile] = useState<FileRef | null>(null);
+  // One key for this form: a press after a failure nobody saw replays the first, never sends twice.
+  const intent = useIntentKey();
   const [typeError, setTypeError] = useState(false);
   const reuse = detail.reuse;
   const authority = side.authority.shortName;
@@ -234,9 +226,10 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
       {
         requirementId: detail.id,
         source,
-        fileName: source === "upload" ? fileName : undefined,
+        ...(source === "upload" && file ? { fileId: file.fileId } : {}),
       },
       {
+        intentKey: intent,
         onSuccess: () => {
           notify.success(t("oversight.academySide.req.sent", { authority }));
           onDone();
@@ -248,7 +241,7 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
       },
     );
   };
-  const canSend = source === "reuse" ? reuse !== null : fileName !== "";
+  const canSend = source === "reuse" ? reuse !== null : file !== null;
 
   return (
     <div className="space-y-4">
@@ -355,7 +348,7 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
         </section>
       ) : (
         <>
-          <FileChoice name={fileName} onPick={setFileName} />
+          <FileChoice label={t("oversight.academySide.req.upload.option")} onChange={setFile} />
           {typeError ? (
             <p className="text-sm text-danger" role="alert">
               {t("oversight.academySide.req.fileType")}

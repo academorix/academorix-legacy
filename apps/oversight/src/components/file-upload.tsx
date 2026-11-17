@@ -2,7 +2,7 @@ import { UPLOAD_LIMITS, type FileRef, type UploadPurpose } from "@academorix/ove
 import { useDeleteFile, useOversightUpload } from "@academorix/oversight-api/react";
 import { ArrowUpFromLine, Camera } from "@gravity-ui/icons";
 import { DropZone, useDropZonePickerContext } from "@heroui-pro/react/drop-zone";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useFmt } from "@/lib/format";
 import {
@@ -63,6 +63,13 @@ export interface FileUploadProps {
   paste?: boolean;
   /** Offer the camera (default: for a photo purpose). */
   camera?: boolean;
+  /**
+   * Told when a file starts or stops being sent, so a form can hold its own button while the file is
+   * on its way (a file that is not clean yet is not in the form's value).
+   */
+  onBusyChange?: (busy: boolean) => void;
+  /** Told the reason (`photo_refused`, `too_large`, ...) when a file is refused or fails, so a screen can say more. */
+  onFailed?: (reason: string) => void;
 }
 
 interface Shown {
@@ -86,6 +93,8 @@ export function FileUpload({
   isDisabled = false,
   paste,
   camera,
+  onBusyChange,
+  onFailed,
 }: FileUploadProps) {
   const { t, td } = useI18n();
   const fmt = useFmt();
@@ -205,6 +214,13 @@ export function FileUpload({
   }
 
   const busy = shown ? isBusy(shown.phase) : false;
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+  const failedReason = shown?.phase === "failed" ? (shown.reason ?? "unknown") : null;
+  useEffect(() => {
+    if (failedReason) onFailed?.(failedReason);
+  }, [failedReason, onFailed]);
   const action = shown
     ? shown.kind === "current"
       ? "remove"

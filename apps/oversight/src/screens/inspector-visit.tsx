@@ -312,9 +312,8 @@ export function InspectorPhotoScreen() {
             <div className="space-y-3">
               {item ? <p className="font-semibold">{words.item(item.textKey)}</p> : null}
               <PhotoStep
-                inspectionId={inspectionId}
                 onBack={done}
-                onSaved={(fileName) => (item ? addPhoto(item, fileName, done) : done())}
+                onSaved={(file) => (item ? addPhoto(item, file, done) : done())}
               />
             </div>
           );

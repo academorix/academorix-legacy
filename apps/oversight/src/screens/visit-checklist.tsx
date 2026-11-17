@@ -446,11 +446,7 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
           title={t("oversight.field.photo.add")}
           onClose={close}
         >
-          <PhotoStep
-            inspectionId={visit.id}
-            onBack={close}
-            onSaved={(fileName) => addPhoto(photoItem, fileName, close)}
-          />
+          <PhotoStep onBack={close} onSaved={(file) => addPhoto(photoItem, file, close)} />
         </OverlaySheet>
       ) : null}
       {open?.kind === "close" ? (

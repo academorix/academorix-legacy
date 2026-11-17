@@ -4,6 +4,7 @@ import {
   type ChecklistItem,
   type ChecklistSectionKey,
   type FieldDevice,
+  type FileRef,
   type FindingSeverity,
   type SeverityRule,
   type TextRef,
@@ -11,8 +12,8 @@ import {
 } from "@academorix/oversight-api";
 import {
   useAnswerChecklistItem,
-  useCheckVisitPhoto,
   useCloseVisit,
+  useIntentKey,
   useRecordFinding,
 } from "@academorix/oversight-api/react";
 import {
@@ -31,10 +32,11 @@ import {
   Xmark,
 } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
-import { Button, Checkbox, Description, FieldError, Input, Label, TextField } from "@heroui/react";
+import { Button, Checkbox } from "@heroui/react";
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 
 import { ChoiceCards, CountedText } from "@/components/fields";
+import { FileUpload } from "@/components/file-upload";
 import { PersonAvatar, ToneChip } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
@@ -49,8 +51,8 @@ import { useTextRef } from "@/lib/text-ref";
  * Inspections in the field (design canvas, boards CcTabletChecklist, CcTabletFindingP1 / P2 and
  * CcInspectorApp): the parts the tablet's checklist and the inspector app share. Everything a
  * part shows arrived in the visit's checklist; nothing here counts children or decides who may
- * answer (`canAnswer` is the server's). A photo is a file name of a place: the demo has no
- * camera, so the words that say what the photo shows stand in for it.
+ * answer (`canAnswer` is the server's). A photo of a place is an uploaded file (`PhotoStep`): the
+ * server's scan keeps no photo a person may be in.
  */
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -220,25 +222,30 @@ export function PhotoList({ photos, label }: { photos: readonly string[]; label:
 }
 
 /**
- * Taking a photo (board CcTabletFinding, "Check the photo before you save it" and "Photo
- * deleted"). The device checks every photo; one a person may be in is deleted on the device.
+ * Taking a photo (board CcTabletFinding, "Check the photo before you save it" and "Photo deleted").
+ * The photo is sent through the one upload control (`FileUpload`, camera first): the server's check
+ * (`photo_refused`) deletes a photo a person may be in and the sheet says so in the board's words; the
+ * inspector also confirms that no person is in it before choosing one. A kept photo comes back as the
+ * clean file (`FileRef`), which the answer or the finding names by its `fileId`.
  */
 export function PhotoStep({
-  inspectionId,
+  purpose = "visit_photo",
   onSaved,
   onBack,
 }: {
-  inspectionId: string;
-  /** The photo was kept: its file name. */
-  onSaved: (fileName: string) => void;
+  /** A photo of a visit, or of a quick note. */
+  purpose?: "visit_photo" | "quick_note_photo";
+  /** The photo was kept: the clean file. */
+  onSaved: (file: FileRef) => void;
   onBack: () => void;
 }) {
   const { t } = useI18n();
-  const check = useCheckVisitPhoto();
-  const [name, setName] = useState("");
   const [noPerson, setNoPerson] = useState(false);
-  const [missing, setMissing] = useState(false);
+  const [file, setFile] = useState<FileRef | null>(null);
+  const [busy, setBusy] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  // A new control after a refusal: the refused file's row is gone and the picture is chosen again.
+  const [attempt, setAttempt] = useState(0);
 
   if (deleted)
     return (
@@ -257,8 +264,9 @@ export function PhotoStep({
             variant="primary"
             onPress={() => {
               setDeleted(false);
-              setName("");
+              setFile(null);
               setNoPerson(false);
+              setAttempt((v) => v + 1);
             }}
           >
             <Camera aria-hidden className="size-4" />
@@ -268,42 +276,12 @@ export function PhotoStep({
       </div>
     );
 
-  const save = () => {
-    const fileName = name.trim();
-    if (!fileName) return setMissing(true);
-    check.mutate(
-      { inspectionId, fileName },
-      {
-        onSuccess: (result) => {
-          if (result.result === "kept") onSaved(result.fileName);
-          else setDeleted(true);
-        },
-        onError: () => notify.error(t("oversight.field.photo.failed")),
-      },
-    );
-  };
-
   return (
     <div className="space-y-4">
       <div className="space-y-1">
         <h3 className="font-semibold">{t("oversight.field.photo.check.title")}</h3>
         <p className="text-sm text-muted">{t("oversight.field.photo.check.body")}</p>
       </div>
-      <TextField
-        fullWidth
-        isRequired
-        isInvalid={missing}
-        value={name}
-        onChange={(value) => {
-          setName(value);
-          setMissing(false);
-        }}
-      >
-        <Label>{t("oversight.field.photo.name.label")}</Label>
-        <Input className="min-h-11 text-base sm:text-sm" maxLength={120} />
-        <Description>{t("oversight.field.photo.name.hint")}</Description>
-        {missing ? <FieldError>{t("oversight.field.photo.name.error")}</FieldError> : null}
-      </TextField>
       <Checkbox
         className="flex-row items-start gap-2.5"
         isSelected={noPerson}
@@ -321,17 +299,27 @@ export function PhotoStep({
           </span>
         </Checkbox.Content>
       </Checkbox>
+      <FileUpload
+        key={attempt}
+        isDisabled={!noPerson}
+        label={t("oversight.field.photo.name.label")}
+        purpose={purpose}
+        onBusyChange={setBusy}
+        onChange={setFile}
+        onFailed={(reason) => {
+          if (reason === "photo_refused") setDeleted(true);
+        }}
+      />
       <p className="text-xs text-muted">{t("oversight.field.photo.rule")}</p>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button isDisabled={check.isPending} size="sm" variant="secondary" onPress={onBack}>
+        <Button isDisabled={busy} size="sm" variant="secondary" onPress={onBack}>
           {t("oversight.field.photo.back")}
         </Button>
         <Button
-          isDisabled={!noPerson}
-          isPending={check.isPending}
+          isDisabled={!noPerson || file === null || busy}
           size="sm"
           variant="primary"
-          onPress={save}
+          onPress={() => file && onSaved(file)}
         >
           {t("oversight.field.photo.save")}
         </Button>
@@ -545,22 +533,30 @@ export function ItemCard({
   );
 }
 
-/** Keeps a photo on an item: the answer is sent again with the photo's file name added. */
+/**
+ * Keeps a photo on an item: the answer is sent again with the uploaded file added. The item's photos
+ * that are files come last in `photos`, in the order of `photoFileIds` (their names are the files' own),
+ * so what is sent as `photos` is only the names that have no file behind them.
+ */
 export function useAddItemPhoto(inspectionId: string) {
   const { t } = useI18n();
   const message = useFieldError();
   const answer = useAnswerChecklistItem();
-  return (item: ChecklistItem, fileName: string, onDone: () => void) => {
+  const intent = useIntentKey();
+  return (item: ChecklistItem, file: FileRef, onDone: () => void) => {
     if (item.answer === null) return onDone();
+    const held = item.photoFileIds ?? [];
     answer.mutate(
       {
         inspectionId,
         itemId: item.id,
         answer: item.answer,
         note: item.note,
-        photos: [...item.photos, fileName],
+        photos: item.photos.slice(0, Math.max(0, item.photos.length - held.length)),
+        photoFileIds: [...held, file.fileId],
       },
       {
+        intentKey: intent,
         onSuccess: onDone,
         onError: (error) => notify.error(message(error, t("oversight.field.answer.failed"))),
       },
@@ -594,12 +590,14 @@ export function FindingForm({
   const words = useFieldWords();
   const message = useFieldError();
   const record = useRecordFinding();
+  // One key for this finding: a press after a failure nobody saw replays the first, never records twice.
+  const intent = useIntentKey();
   const rules = useRuleLines(checklist.severityRules);
   const items = checklist.sections.flatMap((s) => s.items).filter((i) => !i.findingId);
   const [chosen, setChosen] = useState<string | null>(itemId);
   const [what, setWhat] = useState("");
   const [severity, setSeverity] = useState<FindingSeverity>("major");
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<FileRef[]>([]);
   const [taking, setTaking] = useState(false);
   const [errors, setErrors] = useState<ReadonlySet<"item" | "what">>(new Set());
   const [whatPerson, setWhatPerson] = useState(false);
@@ -610,10 +608,9 @@ export function FindingForm({
   if (taking)
     return frame(
       <PhotoStep
-        inspectionId={checklist.inspection.id}
         onBack={() => setTaking(false)}
-        onSaved={(fileName) => {
-          setPhotos((list) => [...list, fileName]);
+        onSaved={(file) => {
+          setPhotos((list) => [...list, file]);
           setTaking(false);
           touch();
         }}
@@ -634,9 +631,10 @@ export function FindingForm({
         itemId: chosen,
         severity,
         what: what.trim(),
-        photos,
+        photoFileIds: photos.map((f) => f.fileId),
       },
       {
+        intentKey: intent,
         onSuccess: () => {
           notify.success(t("oversight.field.finding.saved"));
           onDirty?.(false);
@@ -732,7 +730,10 @@ export function FindingForm({
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("oversight.field.finding.photos")}</p>
         {photos.length ? (
-          <PhotoList label={t("oversight.field.finding.photos")} photos={photos} />
+          <PhotoList
+            label={t("oversight.field.finding.photos")}
+            photos={photos.map((f) => f.name)}
+          />
         ) : (
           <p className="text-sm text-muted">{t("oversight.field.photo.none")}</p>
         )}

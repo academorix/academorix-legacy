@@ -29,11 +29,10 @@ import {
 import { cn } from "@heroui/styles";
 import { useRef, useState, type FormEvent } from "react";
 
-import { PAGE_LOCALE_HEADER } from "@/lib/forms/acknowledge";
 import { HONEYPOT } from "@/lib/forms/schemas";
-import { localeOfPath } from "@/lib/i18n/locale";
+import { submitLeadForm } from "@/lib/forms/submit";
 import { fill, fillNodes } from "@/lib/marketing/copy";
-import type { FormCommonCopy, FormServerCopy, OvsBriefingSection } from "@/lib/marketing/content";
+import type { FormCommonCopy, OvsBriefingSection } from "@/lib/marketing/content";
 
 import { FormAlert, Honeypot } from "../../util/honeypot";
 
@@ -73,40 +72,7 @@ function validate(v: Values, common: FormCommonCopy, copy: Copy): Errors {
   return e;
 }
 
-type Result =
-  | { ok: true }
-  | { ok: false; errors?: Record<string, string>; failure: keyof FormServerCopy };
-
-const FAILURES: Record<string, keyof FormServerCopy> = {
-  rate_limited: "rateLimited",
-  unavailable: "unavailable",
-  delivery_failed: "deliveryFailed",
-};
-
-async function post(values: Record<string, unknown>): Promise<Result> {
-  try {
-    const res = await fetch("/api/forms/oversight", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
-      },
-      body: JSON.stringify(values),
-    });
-    const body = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      error?: string;
-      errors?: Record<string, string>;
-    };
-    if (res.ok && body.ok) return { ok: true };
-    const failure =
-      FAILURES[body.error ?? ""] ??
-      (res.status === 404 || res.status >= 500 ? "unavailable" : "invalid");
-    return { ok: false, errors: body.errors, failure };
-  } catch {
-    return { ok: false, failure: "offline" };
-  }
-}
+const post = (values: Record<string, unknown>) => submitLeadForm("/api/forms/oversight", values);
 
 const fieldCls = "flex flex-col gap-1.5";
 

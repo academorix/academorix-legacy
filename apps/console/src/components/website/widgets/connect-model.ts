@@ -94,16 +94,27 @@ export function connectCards(
 }
 
 /**
- * The Install steps, in the order a person does them; the words are `connect.steps.*`. WordPress
- * starts a connection that an admin allows on the approval page. The Shopify app is a theme
- * extension with no server (integrations/shopify), so nothing connects by itself: the owner adds a
- * block in the theme editor by hand and then adds the shop's address under Allowed sites.
+ * The Install steps, in the order a person does them; the words are `connect.steps.*`. Both
+ * platforms start a connection from the other side that an admin allows on the approval page:
+ * the WordPress plugin from its settings, the Shopify app (integrations/shopify/academorix-app)
+ * from its screen in Shopify admin, where the shop owner presses Connect.
  */
 export const INSTALL_STEPS: Record<WidgetConnectPlatform, readonly string[]> = {
   wordpress: ["search", "activate", "connect", "allow", "block"],
-  shopify: ["online", "customize", "block", "paste", "allow"],
+  shopify: ["install", "open", "connect", "approve", "block"],
+};
+
+/**
+ * The by-hand route, kept as the fallback ("if you prefer, or the app is not available yet"); the
+ * words are `connect.byHand.*`. Shopify's theme extension also works with the site address and the
+ * publishable key pasted into the block, and the shop's address then added under Allowed sites.
+ * The WordPress plugin has no by-hand route here.
+ */
+export const BY_HAND_STEPS: Record<WidgetConnectPlatform, readonly string[]> = {
+  wordpress: [],
+  shopify: ["online", "customize", "add", "paste", "allow"],
 };
 
 /** Whether the platform's steps start a connection the console's approval page answers. */
 export const connectsByItself = (platform: WidgetConnectPlatform): boolean =>
-  platform === "wordpress";
+  platform === "wordpress" || platform === "shopify";

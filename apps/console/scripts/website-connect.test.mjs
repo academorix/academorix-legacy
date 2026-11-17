@@ -6,9 +6,11 @@
  * Part of `pnpm test`.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  BY_HAND_STEPS,
   CONNECT_NEXT,
   INSTALL_STEPS,
   approvalView,
@@ -145,9 +147,32 @@ test("each platform has its install steps, ending where the plugin asks an admin
   }
 });
 
-test("Shopify is by hand: theme editor steps, then the shop's address under Allowed sites", () => {
-  // The app is a theme extension with no server, so nothing here starts a connection.
-  assert.deepEqual(INSTALL_STEPS.shopify, ["online", "customize", "block", "paste", "allow"]);
-  assert.equal(connectsByItself("shopify"), false);
+test("Shopify connects by itself like WordPress: install the app, open it, Connect, an admin says yes", () => {
+  // The embedded app (integrations/shopify/academorix-app) starts the same connection the plugin does.
+  assert.deepEqual(INSTALL_STEPS.shopify, ["install", "open", "connect", "approve", "block"]);
+  assert.equal(connectsByItself("shopify"), true);
   assert.equal(connectsByItself("wordpress"), true);
+});
+
+test("Shopify keeps the by-hand steps as the fallback; WordPress has none", () => {
+  // Theme editor, paste the site address and key into the block, then the shop's address under Allowed sites.
+  assert.deepEqual(BY_HAND_STEPS.shopify, ["online", "customize", "add", "paste", "allow"]);
+  assert.deepEqual(BY_HAND_STEPS.wordpress, []);
+  assert.equal(new Set(BY_HAND_STEPS.shopify).size, BY_HAND_STEPS.shopify.length);
+});
+
+test("the Install steps dialog offers the app route first and the by-hand route second", () => {
+  const src = readFileSync(
+    new URL("../src/components/website/widgets/connect-cards.tsx", import.meta.url),
+    "utf8",
+  );
+  const first = src.indexOf('words="steps"');
+  const second = src.indexOf('words="byHand"');
+  assert.ok(first > 0 && second > first, "app steps come before the by-hand section");
+  assert.ok(src.includes("connect.byHand.title"), "the by-hand section has its own heading");
+  assert.ok(src.includes("connect.endingShopify"), "a rotated key says what to do in the app");
+  assert.ok(
+    !/no Connect button|no server to start/.test(src),
+    "the old no-Connect comment is gone",
+  );
 });

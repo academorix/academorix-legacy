@@ -9,7 +9,7 @@ import { formatDateTime } from "@/components/dashboard/format";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
 
-import { connectCards, connectsByItself, INSTALL_STEPS, isolated, shopHost } from "./connect-model";
+import { BY_HAND_STEPS, connectCards, INSTALL_STEPS, isolated, shopHost } from "./connect-model";
 import { SiteAddress } from "./shopify-steps";
 import { useWidgetT } from "./strings";
 import { useWidgetsSite } from "./use-widgets-site";
@@ -25,7 +25,9 @@ import { useWidgetsSite } from "./use-widgets-site";
  * Usage shows both platforms; Keys shows only what is connected. What is connected, who may
  * disconnect (`canManage`) and every refusal are the server's answer (`GET /marketing/site/widget-keys`).
  * Install opens the steps in a dialog; the plugin or app starts the connection and an admin says
- * yes on the console's approval page (`connect-page.tsx`), so nothing here connects a shop.
+ * yes on the console's approval page (`connect-page.tsx`), so nothing here connects a shop. Both
+ * platforms work this way: the Shopify app is opened in Shopify admin and its Connect button asks
+ * for the same approval. Shopify also keeps its by-hand steps in the dialog as the fallback.
  */
 
 export function ConnectCards({
@@ -206,7 +208,15 @@ function Connection({
           })}
         </Notice>
       ) : null}
-      {c.ending ? <Notice kind="info">{w("console.website.widgets.connect.ending")}</Notice> : null}
+      {c.ending ? (
+        <Notice kind="info">
+          {w(
+            c.platform === "shopify"
+              ? "console.website.widgets.connect.endingShopify"
+              : "console.website.widgets.connect.ending",
+          )}
+        </Notice>
+      ) : null}
       {canManage ? (
         <Button
           aria-label={w("console.website.widgets.connect.disconnectA11y", { shop: isolated(host) })}
@@ -303,8 +313,8 @@ function DisconnectDialog({
 
 /**
  * The Install steps for a platform. WordPress: the plugin starts the connection, an admin says yes.
- * Shopify: by hand in the theme editor, with the site address to copy (no Connect button: the
- * extension has no server to start one).
+ * Shopify: the same, from the Academorix app in Shopify admin (press Connect, an admin says yes
+ * here); under it, "by hand" in the theme editor with the site address to copy, as the fallback.
  */
 function InstallSteps({
   platform,
@@ -320,6 +330,7 @@ function InstallSteps({
   const [last, setLast] = useState<WidgetConnectPlatform>("wordpress");
   if (platform && platform !== last) setLast(platform);
   const p = platform ?? last;
+  const byHand = BY_HAND_STEPS[p];
   return (
     <Modal.Backdrop isOpen={!!platform} onOpenChange={(o) => (o ? null : onClose())}>
       <Modal.Container size="sm">
@@ -331,36 +342,28 @@ function InstallSteps({
             </Modal.Heading>
             <span className="type-small text-muted">
               {w(
-                connectsByItself(p)
-                  ? "console.website.widgets.connect.installLead"
-                  : "console.website.widgets.connect.installLeadShopify",
+                p === "shopify"
+                  ? "console.website.widgets.connect.installLeadShopify"
+                  : "console.website.widgets.connect.installLead",
               )}
             </span>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
-            <ol className="type-small flex flex-col gap-3">
-              {INSTALL_STEPS[p].map((step, i) => (
-                <li key={step} className="flex items-start gap-3">
-                  <span
-                    aria-hidden
-                    className="type-caption grid size-6 shrink-0 place-items-center rounded-full bg-surface-secondary font-semibold! tabular-nums"
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="pt-0.5">
-                    {w(`console.website.widgets.connect.steps.${p}.${step}`)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {connectsByItself(p) ? null : <SiteAddress origin={origin} />}
-            <Notice kind="info">
-              {w(
-                connectsByItself(p)
-                  ? "console.website.widgets.connect.installNote"
-                  : "console.website.widgets.code.shopify.nothing",
-              )}
-            </Notice>
+            <StepList platform={p} steps={INSTALL_STEPS[p]} words="steps" />
+            {byHand.length ? (
+              <section
+                aria-label={w("console.website.widgets.connect.byHand.title")}
+                className="flex flex-col gap-3 border-t border-separator pt-4"
+                data-install-by-hand={p}
+              >
+                <b className="type-small font-semibold!">
+                  {w("console.website.widgets.connect.byHand.title")}
+                </b>
+                <StepList platform={p} steps={byHand} words="byHand" />
+                <SiteAddress origin={origin} />
+              </section>
+            ) : null}
+            <Notice kind="info">{w("console.website.widgets.connect.installNote")}</Notice>
           </Modal.Body>
           <Modal.Footer className="flex justify-end gap-2">
             <Button onPress={onClose}>{w("console.website.widgets.connect.installDone")}</Button>
@@ -368,5 +371,39 @@ function InstallSteps({
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
+  );
+}
+
+/** A numbered list of steps; `words` picks `connect.steps.<platform>.*` or `connect.byHand.*`. */
+function StepList({
+  platform,
+  steps,
+  words,
+}: {
+  platform: WidgetConnectPlatform;
+  steps: readonly string[];
+  words: "steps" | "byHand";
+}) {
+  const w = useWidgetT();
+  return (
+    <ol className="type-small flex flex-col gap-3">
+      {steps.map((step, i) => (
+        <li key={step} className="flex items-start gap-3">
+          <span
+            aria-hidden
+            className="type-caption grid size-6 shrink-0 place-items-center rounded-full bg-surface-secondary font-semibold! tabular-nums"
+          >
+            {i + 1}
+          </span>
+          <span className="pt-0.5">
+            {w(
+              words === "steps"
+                ? `console.website.widgets.connect.steps.${platform}.${step}`
+                : `console.website.widgets.connect.byHand.${step}`,
+            )}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

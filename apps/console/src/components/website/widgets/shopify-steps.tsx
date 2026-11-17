@@ -8,12 +8,15 @@ import { useT } from "@/lib/i18n";
 import { useWidgetT } from "./strings";
 
 /*
- * The Code step's Shopify tab (board EmbedShopify, "An app block in the theme editor"): the Academorix
- * widgets app is a theme app extension (integrations/shopify/academorix-widgets), so a shop owner adds a
- * block in the theme editor and pastes the site address and the publishable key into its settings. The
- * key is shown above the tabs; this tab gives the five steps and the site address to copy. The shop's
- * address is then allowed on the key (the Allowed sites step): the extension asks for no access to the
- * shop, so nothing connects by itself.
+ * The Code step's Shopify tab (board EmbedShopify, "An app block in the theme editor"): the by-hand
+ * route. The one-click route comes first elsewhere (the card's Install steps: install the Academorix
+ * app from Shopify, open it in Shopify admin, press Connect, an admin says yes on /connect/shopify,
+ * and the app gives the blocks the site address and key). This tab is the fallback, "if you prefer,
+ * or the app is not available yet": the Academorix widgets theme extension
+ * (integrations/shopify/academorix-widgets) lets a shop owner add a block in the theme editor and
+ * paste the site address and the publishable key into its settings. The key is shown above the tabs;
+ * this tab gives the five steps and the site address to copy. The shop's address is then allowed on
+ * the key (the Allowed sites step), because nothing connects by itself on this route.
  */
 
 const STEPS = [1, 2, 3, 4, 5] as const;

@@ -25,6 +25,7 @@ import { cn } from "@heroui/styles";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { HONEYPOT } from "@/lib/forms/schemas";
+import { postForm } from "@/lib/forms/post";
 import { localeOfPath, localePath } from "@/lib/i18n/locale";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 import type { ContactFormCopy, FormCommonCopy, FormServerCopy } from "@/lib/marketing/content";
@@ -34,7 +35,6 @@ import {
   clock,
   FieldNote,
   FormBanner,
-  postForm,
   RetryIcon,
   StateTile,
   useCountdown,

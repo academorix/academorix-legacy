@@ -2,10 +2,10 @@
 
 /**
  * The parts every landing form shares for its states (board LandFormStates; PAGE-TYPES 22): the
- * answer of a form endpoint read into one of a few kinds (`postForm`), the message under a field
- * (icon and words, never colour alone), the banner above the fields for a server error or a rate
- * limit, the round tile of a sent / already / error line, and the countdown of a rate limit.
- * Words come from the caller's content document; nothing here is a word a visitor reads.
+ * message under a field (icon and words, never colour alone), the banner above the fields for a
+ * server error or a rate limit, the round tile of a sent / already / error line, and the countdown of a rate limit.
+ * Words come from the caller's content document; nothing here is a word a visitor reads. The post
+ * and the reading of its answer are `lib/forms/post.ts`.
  */
 import {
   ArrowRotateRight,
@@ -16,78 +16,6 @@ import {
 } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { useEffect, useState, type ReactNode } from "react";
-
-import { PAGE_LOCALE_HEADER } from "@/lib/forms/acknowledge";
-import { localeOfPath } from "@/lib/i18n/locale";
-import type { FormServerCopy } from "@/lib/marketing/content";
-
-/** What a form endpoint answered, in the few kinds a form has a state for. */
-export type FormAnswer =
-  /** `200 { ok: true }`; `reference` when the endpoint names the request. */
-  | { kind: "sent"; reference?: string }
-  /** `200 { ok: true, already: true }`: the endpoint's idempotent answer for a known address. */
-  | { kind: "already" }
-  /** `400 { errors }`: field messages from the shared schema. */
-  | { kind: "invalid"; errors: Record<string, string> }
-  /** `429`: wait `retryAfter` seconds. */
-  | { kind: "limit"; retryAfter: number }
-  /** Anything else: the server could not take it (`failure` picks the words). */
-  | { kind: "failed"; failure: keyof FormServerCopy };
-
-const FAILURES: Record<string, keyof FormServerCopy> = {
-  unavailable: "unavailable",
-  delivery_failed: "deliveryFailed",
-};
-
-/** Seconds to wait when a 429 names no `Retry-After`. */
-const DEFAULT_WAIT = 60;
-
-/** Post a form's JSON to its endpoint (with the page's language) and read the answer. */
-export async function postForm(url: string, values: Record<string, unknown>): Promise<FormAnswer> {
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
-      },
-      body: JSON.stringify(values),
-    });
-    const body = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      already?: boolean;
-      reference?: string;
-      error?: string;
-      errors?: Record<string, string>;
-    };
-    if (res.ok && body.ok) {
-      if (body.already === true) return { kind: "already" };
-      return { kind: "sent", reference: body.reference };
-    }
-    if (res.status === 429 || body.error === "rate_limited") {
-      const wait = Number(res.headers.get("Retry-After"));
-      return { kind: "limit", retryAfter: wait > 0 ? Math.ceil(wait) : DEFAULT_WAIT };
-    }
-    if (body.errors && Object.keys(body.errors).length)
-      return { kind: "invalid", errors: body.errors };
-    const failure =
-      FAILURES[body.error ?? ""] ??
-      (res.status === 404 || res.status === 503
-        ? "unavailable"
-        : res.status >= 500
-          ? "deliveryFailed"
-          : "invalid");
-    return { kind: "failed", failure };
-  } catch {
-    return {
-      kind: "failed",
-      failure:
-        typeof navigator !== "undefined" && navigator.onLine === false
-          ? "offline"
-          : "deliveryFailed",
-    };
-  }
-}
 
 /** `m:ss` for a countdown ("0:42"). Digits stay Latin in every language. */
 export function clock(seconds: number): string {

@@ -14,11 +14,12 @@ import { buttonVariants, cn } from "@heroui/styles";
 import { useId, useState, type FormEvent } from "react";
 
 import { Honeypot } from "@/components/land/util/honeypot";
+import { postForm } from "@/lib/forms/post";
 import { HONEYPOT } from "@/lib/forms/schemas";
 import { fill } from "@/lib/marketing/copy";
 import type { FormServerCopy, LibrarySubscribeWords } from "@/lib/marketing/content";
 
-import { FieldNote, postForm, RetryIcon, StateTile } from "../../kit/form-states";
+import { FieldNote, RetryIcon, StateTile } from "../../kit/form-states";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

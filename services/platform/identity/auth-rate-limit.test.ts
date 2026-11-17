@@ -132,6 +132,9 @@ describe("Better Auth per-address limits (L.6)", () => {
     expect(emailRuleFor("/auth/sign-in/email")?.bucket).toBe("auth-signin-email");
     expect(emailRuleFor("/auth/sign-in/magic-link")?.bucket).toBe("auth-magic-email");
     expect(emailRuleFor("/auth/request-password-reset")?.bucket).toBe("auth-reset-email");
+    // The typed sign-in code is its own route and rule, never the password route's.
+    expect(emailRuleFor("/auth/sign-in/email-otp")?.bucket).toBe("auth-code-email");
+    expect(emailRuleFor("/auth/sign-in/email")?.bucket).toBe("auth-signin-email");
     expect(emailRuleFor("/auth/two-factor/verify-totp")).toBeNull();
     expect(emailRuleFor("/auth/get-session")).toBeNull();
   });
@@ -158,6 +161,28 @@ describe("Better Auth per-address limits (L.6)", () => {
     // another address is unaffected
     expect(
       await run(plugin, post("/sign-in/email", { email: `other-${email}`, password: "x" })),
+    ).toBeUndefined();
+  });
+
+  it("refuses one address past 10 sign-in code tries in 15 minutes, right or wrong", async () => {
+    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const email = `code-${Date.now()}@example.test`;
+    const rule = AUTH_EMAIL_LIMITS["/sign-in/email-otp"]!;
+    expect(rule.max).toBe(10);
+    for (let i = 0; i < rule.max; i++)
+      expect(
+        await run(plugin, post("/sign-in/email-otp", { email, otp: String(100000 + i) })),
+      ).toBeUndefined();
+    const refused = await run(
+      plugin,
+      post("/sign-in/email-otp", { email: email.toUpperCase(), otp: "123456" }),
+    );
+    expect((refused as { response: Response }).response.status).toBe(429);
+    // The magic-link request (which sends the mail) has its own, separate counter.
+    expect(await run(plugin, post("/sign-in/magic-link", { email }))).toBeUndefined();
+    // Another address is unaffected.
+    expect(
+      await run(plugin, post("/sign-in/email-otp", { email: `x-${email}`, otp: "123456" })),
     ).toBeUndefined();
   });
 

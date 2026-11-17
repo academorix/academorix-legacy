@@ -66,6 +66,11 @@ const FIFTEEN_MIN = 15 * 60_000;
 export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
   "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
+  // The typed code from the same mail (sign-in-code.ts): every try counts, right or wrong, so one
+  // address gets at most 10 in 15 minutes whatever networks they come from (a code also dies after
+  // 5 wrong tries). It is the magic link's request that sends the mail, so that route's rule above
+  // already limits how many codes can be asked for.
+  "/sign-in/email-otp": { bucket: "auth-code-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
   "/request-password-reset": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },

@@ -7,7 +7,8 @@
   the active tenant or the row's own user (`withUser`, from AuthData).
 - Regenerate `migrations/1_better_auth.up.sql` with `better-auth/db/migration`'s
   `getMigrations()` whenever the plugin set changes, as a NEW migration.
-- Never log a magic link, token, OTP or password.
+- Never log a magic link, token, OTP, sign-in code or password.
+- **Sign-in code** (`sign-in-code.ts`, `sign-in-code-rule.ts`): Better Auth's `emailOTP`, sign-in type only; issued by the magic-link request so one email carries both. Do not mount its other routes (`DISABLED_CODE_PATHS`, pinned by a test against the installed plugin), do not let a code create an account, never surface its "expired" / "too many attempts" answers (they would reveal an account: `sign-in-code.ts` folds them into `INVALID_OTP`), and keep `/sign-in/email-otp` out of the second-factor stamp (`second-factor.ts`): like a link it proves no second factor.
 - **Academy API keys are not people.** A key (`method: "api_key"`) inherits its creator's
   grants, so every service whose reads or writes need a human mounts `humanOnly`
   (`services/lib/read-only.ts`): identity, live, presence, studio-sync, **support** (granting
@@ -49,6 +50,7 @@
 | Given / family name                                  | `persons`                  | pii          | cross-academy person; read by its user or through a membership      |
 | Memberships (who belongs to which academy, personas) | `memberships`              | internal     | the user and the academy's staff                                    |
 | Sign-up / magic links (local dev outbox)             | memory (local / test only) | secret       | never logged; `GET /dev/signup-outbox` is `not_found` outside local |
+| Sign-in code (R1-07): the six digits that travel in the same email as a magic link, for an existing account | `verification` (identifier `sign-in-otp-<email>`, value `<HMAC-SHA-256 keyed with BetterAuthSecret>:<wrong tries>`); the code itself only in the email (and, in local / test only, the dev outbox) | secret (hash) | global by design; 6 digits, valid 10 minutes, single use (consumed atomically before it is compared), 5 wrong tries then deleted, a new request replaces it; using the code deletes the address's magic links and using a link deletes the code; never logged, returned or in a subject line; `POST /auth/sign-in/email-otp` signs in an existing account only (never creates one); one refusal answer (`400 INVALID_OTP`) for wrong / expired / dead / unknown, so no answer tells a member from a stranger; per-address (10 / 15 min) and per-network limits; the plugin's other routes are disabled (`disabledPaths`) |
 | Appearance preference (mode, colour preset, text size) — spec 043 | `user_preferences` | internal | global by design (per user, not per academy); read / written only by its own user (`/identity/me/appearance`); no personal data |
 | Sign-up claims (SHA-256 of the claim, user id or email, times) | `signup_claims` | internal / pii (email) | global by design; the raw claim lives only in the signing-up tab; 30-min expiry, swept a day later; answers one bit via `POST /signup/status`, never exchanged for a session |
 | Breached-password re-checks (email, SHA-1 prefix, HMAC of the suffix) | `breach_rechecks` | pii (email) | spec 044: queued only when the k-anonymity lookup missed its 1.5 s deadline; the suffix is stored as an HMAC keyed with `BetterAuthSecret`, never in the clear; the row is deleted once the hourly re-check settles it |

@@ -5,7 +5,8 @@ import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { APIError as AuthAPIError, getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
-import { info } from "encore.dev/log";
+import { normalizeEmail } from "@academorix/identity";
+import { info, warn } from "encore.dev/log";
 import pg from "pg";
 
 import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
@@ -34,6 +35,8 @@ import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
+import { retireSibling, signInCodePlugin } from "./sign-in-code";
+import { codeIdentifier, DISABLED_CODE_PATHS } from "./sign-in-code-rule";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
@@ -219,6 +222,8 @@ function create() {
     secret: authSecret(),
     database: new pg.Pool({ connectionString: db.connectionString, max: 5 }),
     trustedOrigins: authTrustedOrigins(),
+    // The email-code plugin's other routes (identity/sign-in-code.ts): only sign-in is wanted.
+    disabledPaths: [...DISABLED_CODE_PATHS],
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
       // The Platform Minimum's length bounds; the rest of the rule (common list, breach check,
@@ -309,10 +314,12 @@ function create() {
               data: { ...session, secondFactor, secondFactorAt: secondFactor ? new Date() : null },
             };
           },
-          after: async (session) => {
+          after: async (session, ctx) => {
             // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
             await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
+            // A sign-in by link or by emailed code used up one of the pair: retire the other.
+            await retireSibling(session.userId, ctx?.path);
           },
         },
       },
@@ -395,20 +402,44 @@ function create() {
       twoFactor({ issuer: "Academorix" }),
       magicLink({
         expiresIn: 15 * 60,
-        sendMagicLink: async ({ email, url, token }) => {
-          // Delivered by notifications (Resend); never logged — the link is a credential. A
-          // magic link for a new address also creates the account, already verified.
+        sendMagicLink: async ({ email, url, token }, ctx): Promise<void> => {
+          // Delivered by notifications (Resend); never logged — the link and the code are
+          // credentials. A magic link for a new address also creates the account, already verified.
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
+          // One lookup for both rules below, whatever the answer.
+          const exists = await accountExists(email);
           // Invite-only: an unknown address gets no link (and no account); the caller still sees
           // the neutral "sent" answer, so nothing says whether the address has an account.
-          if (!signupAllowed() && !(await accountExists(email))) return;
+          if (!signupAllowed() && !exists) return;
+          // The typed code (identity/sign-in-code.ts) rides in the SAME email, for an existing
+          // account only: the code signs in, it never creates an account. Any earlier code of the
+          // address is replaced. If the code can't be stored the link still goes out alone.
+          let code: string | undefined;
+          if (exists) {
+            try {
+              await ctx?.context.internalAdapter.deleteVerificationByIdentifier(
+                codeIdentifier(email),
+              );
+              code = await getAuth().api.createVerificationOTP({
+                body: { email: normalizeEmail(email), type: "sign-in" },
+              });
+            } catch (e) {
+              warn("sign-in code not issued", {
+                emailDomain: email.split("@")[1] ?? "",
+                error: e instanceof Error ? e.name : "unknown",
+              });
+            }
+          }
           await sendAuthEmail({
             to: email,
             kind: "magic_link",
             url: magicLinkURL({ url, token }, envConfig().siteUrl),
+            ...(code ? { code } : {}),
           });
         },
       }),
+      // Sign-in by the code that same email carries (the plugin and its rules: sign-in-code.ts).
+      signInCodePlugin(),
       // Phone sign-in / verification for families on mobile (backlog 13.3). Twilio Verify issues,
       // rate-limits and checks the code (WhatsApp copy-code, SMS fallback), so Better Auth's own
       // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists

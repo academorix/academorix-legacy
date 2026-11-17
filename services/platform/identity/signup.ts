@@ -33,7 +33,8 @@ import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
  *                            polls it so it can continue by itself when the link is opened on a
  *                            phone. Unknown / expired / malformed claim → `{ verified: false }`.
  *   GET  /dev/signup-outbox  LOCAL / TEST ONLY (not_found elsewhere): the last link emailed to
- *                            an address, so a developer can open it without an email provider.
+ *                            an address (and the sign-in code in the same mail), so a developer can
+ *                            open it without an email provider.
  *
  * Rate limits (cache, hashed keys): 20 / hour per IP and 5 / hour per email, shared by both
  * public endpoints. Better Auth's own limiter stays on outside local. The status poll has its own
@@ -343,7 +344,8 @@ interface SignupOutboxRequest {
 }
 
 export interface SignupOutboxResponse {
-  entry: { kind: "verify_email" | "magic_link"; url: string } | null;
+  /** `code`: the six-digit sign-in code that travelled in the same mail as a magic link, if any. */
+  entry: { kind: "verify_email" | "magic_link"; url: string; code?: string | null } | null;
 }
 
 export const signupOutbox = api(
@@ -356,7 +358,7 @@ export const signupOutbox = api(
     return {
       entry:
         e && (e.kind === "verify_email" || e.kind === "magic_link")
-          ? { kind: e.kind, url: e.url }
+          ? { kind: e.kind, url: e.url, code: e.code }
           : null,
     };
   },

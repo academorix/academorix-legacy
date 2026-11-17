@@ -80,7 +80,8 @@ export default function RequestRefund() {
     if (o && amountText === null) setAmountText(minorToInput(o.refundable.amountMinor, o.currency));
   }, [o, amountText]);
 
-  if (!o || amountText === null) return <QueryPending query={q} rows={3} />;
+  if (!o || amountText === null)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.refund")} />;
 
   const refundable = o.refundable.amountMinor;
   const amountMinor = parseMinor(amountText, o.currency);

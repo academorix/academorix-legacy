@@ -47,7 +47,8 @@ export default function ContactPreferences() {
     if (mine && !prefs) setPrefs(mine.communication);
   }, [mine, prefs]);
 
-  if (!q.data || !prefs) return <QueryPending query={q} rows={3} />;
+  if (!q.data || !prefs)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.contactPrefs")} />;
 
   const toggle = (c: CommunicationChannel, on: boolean) => {
     void Haptics.selectionAsync();

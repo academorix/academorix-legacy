@@ -79,7 +79,7 @@ function RsvpReasonForm({
     [],
   );
 
-  if (!q.data) return <QueryPending query={q} rows={2} />;
+  if (!q.data) return <QueryPending query={q} rows={2} title={t("mobile.queryState.title.rsvp")} />;
   const event = q.data.event;
 
   return (

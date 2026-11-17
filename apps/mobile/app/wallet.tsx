@@ -51,7 +51,11 @@ export default function WalletScreen() {
         keyExtractor={(h) => h.id}
         grouped
         onRefresh={() => q.refetch()}
-        pending={<QueryState query={q}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={q} title={t("mobile.queryState.title.wallet")}>
+            {() => null}
+          </QueryState>
+        }
         header={w ? <WalletHead w={w} /> : null}
         empty={<Empty compact pictogram="payment" title={t("mobile.wallet.emptyHistory")} />}
         renderItem={(h, i) => <HistoryRow entry={h} first={i === 0} />}

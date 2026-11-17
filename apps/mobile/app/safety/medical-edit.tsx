@@ -66,7 +66,8 @@ export default function MedicalEditSheet() {
     setLoaded(true);
   }, [q.data, loaded]);
 
-  if (!loaded || !q.data) return <QueryPending query={q} rows={4} />;
+  if (!loaded || !q.data)
+    return <QueryPending query={q} rows={4} title={t("mobile.queryState.title.medical")} />;
   if (!q.data.canEdit)
     return (
       <View className="flex-1 items-center justify-center px-8">

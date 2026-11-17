@@ -37,7 +37,7 @@ export default function ExpenseSheet() {
         {approved ? (
           <InboxDecided title={t("mobile.staff.decide.approved")} />
         ) : (
-          <QueryState query={q}>
+          <QueryState query={q} title={t("mobile.queryState.title.expense")}>
             {(rows) => {
               const e = rows.find((r) => r.id === id);
               if (!e)

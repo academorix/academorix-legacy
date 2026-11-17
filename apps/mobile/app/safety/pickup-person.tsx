@@ -97,7 +97,8 @@ export default function PickupPersonSheet() {
     setLoaded(true);
   }, [existing, loaded, form]);
 
-  if (!q.data || !loaded) return <QueryPending query={q} rows={4} />;
+  if (!q.data || !loaded)
+    return <QueryPending query={q} rows={4} title={t("mobile.queryState.title.pickupPeople")} />;
 
   // Live after the first save attempt, exactly as before the port.
   const problem = pickupPersonForm.validate(values, ctx)[FORM_ERROR] ?? null;

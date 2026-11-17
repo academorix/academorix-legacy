@@ -33,7 +33,9 @@ export default function PrivateSessions() {
     <>
       <Stack.Screen options={{ title: t("mobile.header.privateSessions") }} />
       <Screen onRefresh={() => q.refetch()}>
-        <QueryState query={q}>{(board) => <Board board={board} />}</QueryState>
+        <QueryState query={q} title={t("mobile.queryState.title.privateSessions")}>
+          {(board) => <Board board={board} />}
+        </QueryState>
       </Screen>
     </>
   );

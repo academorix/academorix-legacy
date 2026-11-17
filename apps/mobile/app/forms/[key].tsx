@@ -33,7 +33,7 @@ export default function PublishedFormScreen() {
   );
   const locales = useMemo(() => [locale, "en"], [locale]);
 
-  if (!q.data) return <QueryPending query={q} rows={4} />;
+  if (!q.data) return <QueryPending query={q} rows={4} title={t("mobile.queryState.title.form")} />;
   const doc = q.data.document as StoredForm;
 
   return (

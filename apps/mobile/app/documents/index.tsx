@@ -19,7 +19,7 @@ export default function FamilyDocuments() {
   const q = useMyDocuments();
   return (
     <Screen testID="documents.root" onRefresh={() => q.refetch()}>
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.documents")}>
         {(d) => (
           <>
             <Section title={t("mobile.documents.formsToSign")}>

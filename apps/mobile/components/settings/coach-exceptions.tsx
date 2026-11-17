@@ -62,7 +62,7 @@ export function CoachExceptions({ staffId }: { staffId: Id<"staff"> }) {
       <Text className="px-1 font-body text-sm text-muted">
         {t("mobile.availability.exceptions.hint")}
       </Text>
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.coachExceptions")}>
         {(d) =>
           d.exceptions.length ? (
             <ListGroup className="rounded-md">

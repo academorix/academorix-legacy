@@ -38,7 +38,7 @@ export default function TeamMedical() {
           }}
         />
       ) : null}
-      <QueryState query={status}>
+      <QueryState query={status} title={t("mobile.queryState.title.medicalTeam")}>
         {(rows) =>
           rows.length ? (
             <RowGroup>

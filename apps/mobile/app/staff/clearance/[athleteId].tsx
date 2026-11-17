@@ -64,7 +64,7 @@ export default function RecordClearanceScreen() {
         }}
       />
       <Screen onRefresh={() => q.refetch()}>
-        <QueryState query={q}>
+        <QueryState query={q} title={t("mobile.queryState.title.clearance")}>
           {(p) => (
             <>
               <View className="flex-row items-center gap-3">

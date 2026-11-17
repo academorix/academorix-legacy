@@ -46,7 +46,7 @@ export default function TeamGoalsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.goals.team.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.goals")}>
         {(o) => {
           const nothing =
             !o.proposals.length &&

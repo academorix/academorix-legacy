@@ -38,7 +38,7 @@ export default function RequestPrivateSession() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.header.privateSessionRequest") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.privateSessions")}>
         {(board) =>
           board.can.request && board.coaches.length && board.athletes.length ? (
             <RequestForm board={board} />

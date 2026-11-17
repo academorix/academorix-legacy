@@ -37,12 +37,13 @@ type Held =
   | { via: "in-app"; code: string };
 
 export function WalletPassFlow({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const { t } = useI18n();
   const athlete = useAthlete(athleteId);
   const passes = useWalletPasses();
   return (
-    <QueryState query={athlete}>
+    <QueryState query={athlete} title={t("mobile.queryState.title.wallet")}>
       {(d) => (
-        <QueryState query={passes}>
+        <QueryState query={passes} title={t("mobile.queryState.title.wallet")}>
           {(list) => (
             <Loaded
               athleteId={athleteId}

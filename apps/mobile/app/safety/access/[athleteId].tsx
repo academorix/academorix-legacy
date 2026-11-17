@@ -57,7 +57,7 @@ export default function AccessLogScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.access.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.access")}>
         {(d) =>
           d.entries.length === 0 ? (
             <Empty

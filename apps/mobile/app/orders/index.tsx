@@ -54,7 +54,11 @@ export default function Orders() {
         keyExtractor={(o) => o.id}
         renderItem={(o) => <OrderRow order={o} />}
         onRefresh={() => q.refetch()}
-        pending={<QueryState query={q}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={q} title={t("mobile.queryState.title.orders")}>
+            {() => null}
+          </QueryState>
+        }
         header={
           <View>
             <ToneGlow testID="orders.glow" height={220} />

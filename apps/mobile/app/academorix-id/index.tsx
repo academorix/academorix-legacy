@@ -40,7 +40,7 @@ export default function AcademorixIdScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.header.academorixId"), headerLargeTitle: true }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.academorixId")}>
         {(d) => (
           <Screen onRefresh={() => q.refetch()}>
             <ToneGlow testID="academorixId.glow" height={260} />

@@ -69,7 +69,7 @@ export default function PickupScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.pickup.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.pickup")}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
           const live = d.codes.filter((c) => c.state === "live");

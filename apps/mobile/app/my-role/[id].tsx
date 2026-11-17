@@ -32,7 +32,7 @@ export default function MyRoleScreen() {
   const [playing, setPlaying] = useState(false);
 
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.role")}>
       {(v) => {
         const moves = v.role?.arrows.map((a) => t(MOVE[a.type])) ?? [];
         return (

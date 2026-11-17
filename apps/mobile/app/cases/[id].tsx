@@ -49,7 +49,9 @@ export default function CaseDetail() {
   return (
     <>
       <Stack.Screen options={{ title: q.data ? q.data.number : t("mobile.header.request") }} />
-      <QueryState query={q}>{(c) => <CaseBody c={c} onRefresh={() => q.refetch()} />}</QueryState>
+      <QueryState query={q} title={t("mobile.queryState.title.case")}>
+        {(c) => <CaseBody c={c} onRefresh={() => q.refetch()} />}
+      </QueryState>
     </>
   );
 }

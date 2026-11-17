@@ -103,7 +103,7 @@ export default function ConsentCenter() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.consents.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.consents")}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
           return (

@@ -50,6 +50,7 @@ const OUTCOME_LABEL: Record<ClearanceOutcome, AcademorixMessageKey> = {
  * reads in "Who viewed". Nothing here is cached.
  */
 export default function MedicalProfileScreen() {
+  const { t } = useI18n();
   const { athleteId, eventId } = useLocalSearchParams<{
     athleteId: Id<"athlete">;
     eventId?: Id<"event">;
@@ -59,7 +60,9 @@ export default function MedicalProfileScreen() {
     <>
       <Stack.Screen options={{ title: q.data?.athleteName ?? "" }} />
       <Screen onRefresh={() => q.refetch()}>
-        <QueryState query={q}>{(p) => <Profile p={p} />}</QueryState>
+        <QueryState query={q} title={t("mobile.queryState.title.medical")}>
+          {(p) => <Profile p={p} />}
+        </QueryState>
       </Screen>
     </>
   );

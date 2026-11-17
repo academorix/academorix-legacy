@@ -42,7 +42,7 @@ export default function SignForm() {
   const [signedNow, setSignedNow] = useState<{ title: string; athlete: string } | null>(null);
 
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.document")}>
       {(doc) => {
         if (signedNow)
           return <DocumentSigned title={signedNow.title} athlete={signedNow.athlete} />;

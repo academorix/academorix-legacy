@@ -27,7 +27,8 @@ export default function InviteFriend() {
   const url = code && tenant ? referralLink(tenant.slug, code) : null;
   const academy = tenant?.name ?? "";
 
-  if (q.isPending) return <QueryPending query={q} rows={3} />;
+  if (q.isPending)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.inviteFriend")} />;
 
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">

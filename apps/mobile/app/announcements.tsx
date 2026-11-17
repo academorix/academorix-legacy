@@ -49,7 +49,7 @@ export default function Announcements() {
   }, [query.data, t]);
 
   return (
-    <QueryState query={query}>
+    <QueryState query={query} title={t("mobile.queryState.title.announcements")}>
       {() =>
         rows.length === 0 ? (
           <Empty

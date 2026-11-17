@@ -19,7 +19,7 @@ export default function Cases() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.header.getHelp") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.cases")}>
         {(cases) => {
           const open = cases.filter((c) => c.status !== "resolved" && c.status !== "closed");
           const done = cases.filter((c) => c.status === "resolved" || c.status === "closed");

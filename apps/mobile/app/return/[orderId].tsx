@@ -62,7 +62,7 @@ export default function RequestReturn() {
     if (!lineId && returnable[0]) setLineId(returnable[0].id);
   }, [lineId, returnable]);
 
-  if (!o) return <QueryPending query={q} rows={3} />;
+  if (!o) return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.return")} />;
   const line = returnable.find((l) => l.id === lineId) ?? null;
 
   const problem = !line

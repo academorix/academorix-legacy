@@ -35,7 +35,7 @@ export default function MedicalScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.common.medicalCard") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.medical")}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
           if (d.access.allowed && !d.card) {

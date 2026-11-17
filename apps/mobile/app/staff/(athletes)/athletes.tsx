@@ -72,7 +72,11 @@ export default function StaffAthletes() {
           if (page.hasNextPage && !page.isFetchingNextPage) void page.fetchNextPage();
         }}
         loadingMore={page.isFetchingNextPage}
-        pending={<QueryState query={page}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={page} title={t("mobile.queryState.title.athletes")}>
+            {() => null}
+          </QueryState>
+        }
         empty={
           <Empty
             compact

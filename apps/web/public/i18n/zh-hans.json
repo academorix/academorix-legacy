@@ -10320,7 +10320,9 @@
     "Community stories and live": "社区动态与直播",
     "Audit lines are recorded, and a reveal needs a reason and is logged too. Single sign-on is offered to authorities in beta.": "审计记录会被保存，查看原始数据需要说明原因，也会被记录。单点登录以测试版形式向主管部门提供。",
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "前台、值班经理和医务人员在同一个应用、同一个登录下，获得适合其角色的工具。教练拥有签到表和健康标记，工作日里的其他事务也在身边：清单、值班表和库存盘点。",
-    "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "运动员应用中的记录：一项奖项、一张证书和一次腰带晋级，以及奖杯架。"
+    "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "运动员应用中的记录：一项奖项、一张证书和一次腰带晋级，以及奖杯架。",
+    "people": "人",
+    "net": "实发"
   },
   "marks": {}
 }

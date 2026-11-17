@@ -17937,6 +17937,7 @@ export namespace video_analysis {
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
             this.requestSkillUpload = this.requestSkillUpload.bind(this)
             this.requestTrialVideoUpload = this.requestTrialVideoUpload.bind(this)
+            this.retryMatchAnalysis = this.retryMatchAnalysis.bind(this)
             this.reviewSkillAttempt = this.reviewSkillAttempt.bind(this)
             this.saveTrialVideoSettings = this.saveTrialVideoSettings.bind(this)
             this.setMatchCalibration = this.setMatchCalibration.bind(this)
@@ -18396,6 +18397,19 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/sessions/${encodeURIComponent(id)}/upload`, JSON.stringify(body), {headers})
             return await resp.json() as VideoUploadStartWire
+        }
+
+        public async retryMatchAnalysis(id: string, params: {
+    idempotencyKey: string
+}): Promise<VideoMatchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/retry`, undefined, {headers})
+            return await resp.json() as VideoMatchWire
         }
 
         /**

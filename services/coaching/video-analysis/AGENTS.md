@@ -70,6 +70,15 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   event links only for our side's tracks (`isOurs`); opponents, referees and unsided tracks keep
   none (DPIA section 6). On `approveMatch`, every track of ours not linked to a consented athlete
   becomes "excluded" (`excludeUnlinked`): no number, no suggestion, no metrics.
+- **A failed analysis and its retry.** Match states: `awaiting_upload` → `processing` → `review` → `approved`, or `failed`
+  (a failed job moves a `processing` match to `failed`: runner error, invalid result, timeout, lost callback, GPU stack refusal).
+  The coach is told once per job (`video_analysis_failed`: "Video analysis not finished" / "The analysis could not finish. Open the
+  match to try again.", in-app + push, no name, no error text; the error code stays on the job and in the operator's view). From
+  `failed` the coach presses "Try again" (`POST /video/matches/:id/retry`, `retryMatchAnalysis`): only the fixture's coach, only a
+  `failed` match, only while the raw video is kept (else "upload it again"), at most `MAX_ANALYSIS_ATTEMPTS` (3) jobs per match; one
+  request moves the match `failed` → `processing` atomically (two requests never start two jobs), and a start refused before a job
+  existed (budget, allowance, runner) puts the match back to `failed`. The same gates as the first start apply again (runner,
+  `ai.admitExternal`, Video Analytics allowance); the old job's reservation was already released. Tests: `retry.test.ts`.
 - **Retention.** Raw video: 30 days after upload (`video-raw-retention` cron → `files.purgeMatchVideo`);
   an upload started but never completed goes once its parts are 30 days old (`pendingBefore`), and
   a replaced pending upload loses its parts at once. Derived numbers: the academy's retention.

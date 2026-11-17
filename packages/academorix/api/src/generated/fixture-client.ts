@@ -833,6 +833,7 @@ export function createFixtureClient(
     resumeWebsitePromotion: (...args) => run("resumeWebsitePromotion", args),
     retryBackgroundJob: (...args) => run("retryBackgroundJob", args),
     retryDelivery: (...args) => run("retryDelivery", args),
+    retryMatchAnalysis: (...args) => run("retryMatchAnalysis", args),
     retryOcrJob: (...args) => run("retryOcrJob", args),
     revealAuditEvent: (...args) => run("revealAuditEvent", args),
     reverseInvoicePayment: (...args) => run("reverseInvoicePayment", args),

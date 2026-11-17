@@ -121,6 +121,7 @@ function useVideoWrite<
     | "createVideoMatch"
     | "setTrackIdentity"
     | "approveMatch"
+    | "retryMatchAnalysis"
     | "deleteVideoMatch"
     | "setMatchCalibration"
     | "openMomentInStudio",
@@ -138,6 +139,8 @@ export const useCreateVideoMatch = () => useVideoWrite("createVideoMatch");
 export const useSetTrackIdentity = () => useVideoWrite("setTrackIdentity");
 /** "Review and share": also refreshes development (readings, card suggestions). */
 export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "development"]);
+/** "Try again" on a failed analysis. */
+export const useRetryMatchAnalysis = () => useVideoWrite("retryMatchAnalysis");
 export const useDeleteVideoMatch = () => useVideoWrite("deleteVideoMatch");
 /** Save the venue's calibration (later analyses at that venue use it). */
 export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration");

@@ -201,6 +201,8 @@ export interface VideoAnalysisApi {
   ): Promise<VideoIdentityView>;
   /** "Review and share": confident numbers of consented, confirmed players reach development. */
   approveMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
+  /** A failed analysis tried again (the raw video is kept 30 days; at most three tries per match). */
+  retryMatchAnalysis(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
   deleteVideoMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<{ ok: boolean }>;
   /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
   videoSummary(fixtureId: Id<"fixture">): Promise<VideoSummary>;

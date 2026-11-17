@@ -25649,5 +25649,6 @@
   "console.money.r119.zatca.state.reported": "هيئة الزكاة: تم الإبلاغ",
   "console.money.r119.zatca.state.rejected": "هيئة الزكاة: مرفوضة",
   "console.money.r119.zatca.state.failed": "هيئة الزكاة: فشلت",
-  "console.money.r119.zatca.state.unknown": "حالة هيئة الزكاة غير معروفة"
+  "console.money.r119.zatca.state.unknown": "حالة هيئة الزكاة غير معروفة",
+  "nav.desc.settings": "أكاديميتك وقواعدها وحسابك"
 }

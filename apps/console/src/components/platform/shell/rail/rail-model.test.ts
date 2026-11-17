@@ -38,7 +38,9 @@ describe("buildRail", () => {
   });
 
   it("hides a page that cannot be opened, then its section, then its label", () => {
-    const hideMoney = buildRail({ canOpen: (h) => !h.startsWith("/finance") });
+    const hideMoney = buildRail({
+      canOpen: (h) => !h.startsWith("/finance") && !h.startsWith("/commerce"),
+    });
     const money = hideMoney.flatMap((l) => l.sections).find((s) => s.id === "money");
     assert.equal(money, undefined);
     const none = buildRail({ canOpen: () => false });
@@ -56,7 +58,7 @@ describe("buildRail", () => {
       .flatMap((l) => l.sections)
       .flatMap((s) => s.pages)
       .find((p) => p.id === "payments");
-    assert.deepEqual(payments?.itemIds, ["payments", "exceptions"]);
+    assert.deepEqual(payments?.itemIds, ["payments", "payouts", "exceptions"]);
   });
 
   it("puts a count on the page and the sum on its section", () => {
@@ -153,7 +155,9 @@ describe("the three styles from one model", () => {
   });
 
   it("follows access in every style", () => {
-    const labels = buildRail({ canOpen: (h) => !h.startsWith("/finance") });
+    const labels = buildRail({
+      canOpen: (h) => !h.startsWith("/finance") && !h.startsWith("/commerce"),
+    });
     for (const style of RAIL_STYLES) {
       const ids = layoutRail(style, labels).flatMap((g) => g.sections.map((s) => s.id));
       assert.ok(!ids.includes("money"), style);

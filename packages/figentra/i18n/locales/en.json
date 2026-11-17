@@ -25649,5 +25649,6 @@
   "console.money.r119.zatca.state.reported": "ZATCA reported",
   "console.money.r119.zatca.state.rejected": "ZATCA rejected",
   "console.money.r119.zatca.state.failed": "ZATCA failed",
-  "console.money.r119.zatca.state.unknown": "ZATCA status unknown"
+  "console.money.r119.zatca.state.unknown": "ZATCA status unknown",
+  "nav.desc.settings": "Your academy, its rules and your account"
 }

@@ -24830,6 +24830,7 @@
   "console.video.events.filter": "Показать один вид событий",
   "console.video.events.finding": "Ищем события. Они появятся здесь, когда анализ закончится.",
   "console.video.events.kind.possession": "Смена владения",
+  "console.video.events.loading": "Загружаем события",
   "console.video.events.locked": "Только чтение: анализ уже опубликован, поэтому его события больше нельзя менять.",
   "console.video.events.markLabel": "{kind} на {time}",
   "console.video.events.marks": "События по ходу видео",

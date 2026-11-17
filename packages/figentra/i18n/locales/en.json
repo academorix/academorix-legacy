@@ -24830,6 +24830,7 @@
   "console.video.events.finding": "Finding events. They appear here when the analysis is done.",
   "console.video.events.kind.possession": "Possession change",
   "console.video.events.kind.press": "Pressing",
+  "console.video.events.loading": "Loading the events",
   "console.video.events.locked": "Read only: this analysis has been shared, so its events can't be changed any more.",
   "console.video.events.markLabel": "{kind} at {time}",
   "console.video.events.marks": "Events along the video",

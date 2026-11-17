@@ -24829,6 +24829,7 @@
   "console.video.events.filter": "إظهار نوع واحد من الأحداث",
   "console.video.events.finding": "جارٍ البحث عن الأحداث. ستظهر هنا عند اكتمال التحليل.",
   "console.video.events.kind.possession": "تغيّر الاستحواذ",
+  "console.video.events.loading": "جارٍ تحميل الأحداث",
   "console.video.events.locked": "للقراءة فقط: تمت مشاركة هذا التحليل، فلا يمكن تغيير أحداثه بعد الآن.",
   "console.video.events.markLabel": "{kind} عند {time}",
   "console.video.events.marks": "الأحداث على طول الفيديو",

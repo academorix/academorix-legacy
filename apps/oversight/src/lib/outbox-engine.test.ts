@@ -256,6 +256,9 @@ test("a page that closed while an item was on its way sends it again, with the s
     store,
   );
   await hung.engine.enqueue({ drafts: [d] });
+  // The engine writes on a chain: wait until the store itself shows the item as on its way.
+  for (let n = 0; n < 100 && (await store.load()).items[0]?.state !== "sending"; n += 1)
+    await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal((await store.load()).items[0]!.state, "sending");
   hung.engine.dispose();
   release();

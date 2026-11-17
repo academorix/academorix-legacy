@@ -117,7 +117,7 @@ export interface OutboxEngine {
   applySync(gone: ReadonlySet<string>): void;
   /** Forgets what is on the phone for this owner, only when nothing waits. Answers whether it did. */
   purgeDevice(): Promise<boolean>;
-  /** Waits until nothing more can be sent now (tests, and "Send now"). */
+  /** Waits until nothing more can be sent now and every write the engine started has landed (tests, and "Send now"). */
   idle(): Promise<void>;
 }
 
@@ -463,8 +463,11 @@ export function createOutboxEngine(deps: EngineDeps): OutboxEngine {
       return true;
     },
     idle() {
-      if (!running) return Promise.resolve();
-      return new Promise<void>((resolve) => idleWaiters.push(resolve));
+      const sent = running
+        ? new Promise<void>((resolve) => idleWaiters.push(resolve))
+        : Promise.resolve();
+      // ...and until what was decided is written (the 'sending' mark, a sent photo's bytes going).
+      return sent.then(() => chain);
     },
   };
 }

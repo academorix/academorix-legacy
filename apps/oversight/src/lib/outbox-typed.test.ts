@@ -148,9 +148,14 @@ test("evidence on an item is a photo and then attachEvidence with the file, its 
   const set = evidenceDraft(env, checklist, packItem, { photo: photo(), key: "k4" });
   assert.equal(set.drafts.length, 2);
   let items = put([], set.drafts);
-  assert.equal(writeFor(items[0]!, items)?.call, "attachEvidence");
+  // The photo goes first: until it has arrived there is nothing to put on the item.
+  assert.equal(writeFor(items[0]!, items), null);
   items = sentWith(items, items[1]!.id, "f9");
-  const call = writeFor(items[0]!, items) as unknown as { input: Record<string, unknown> };
+  const call = writeFor(items[0]!, items) as unknown as {
+    call: string;
+    input: Record<string, unknown>;
+  };
+  assert.equal(call.call, "attachEvidence");
   assert.equal(call.input.fileId, "f9");
   assert.equal(call.input.sha256, SHA);
   assert.equal(call.input.itemKey, "exit");

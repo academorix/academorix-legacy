@@ -8,8 +8,9 @@ import { Lock } from "lucide-react-native";
 import { useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 
-import { AiMark } from "@/components/ui/ai-mark";
-import { Eyebrow, Title } from "@/components/ui/typography";
+import { AiPoster } from "@/components/ai/ai-poster";
+import { Rise } from "@/components/ui/rise";
+import { Eyebrow } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -39,10 +40,13 @@ export default function AiPermissionsSheet() {
         <RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />
       }
     >
-      <View className="flex-row items-center gap-2">
-        <AiMark size={22} />
-        <Title>{t("mobile.ai.permissions.title")}</Title>
-      </View>
+      <AiPoster
+        index={0}
+        testID="ai-permissions-poster"
+        eyebrow={t("mobile.ai.name")}
+        title={t("mobile.ai.permissions.title")}
+        body={t(key("intro"))}
+      />
       {q.data ? (
         <Body view={q.data} />
       ) : (
@@ -98,12 +102,12 @@ function Body({ view }: { view: AiPermissionsView }) {
 
   return (
     <>
-      <Text className="font-body text-sm text-muted">{t(key("intro"))}</Text>
-      <View className="gap-2">
+      <Rise index={1} className="gap-2">
         <Text className="font-body-medium text-sm text-foreground">{t(key("preset"))}</Text>
         <Segment
           value={view.preset}
           onValueChange={(v: string) => save({ preset: v as AiPermissionPreset })}
+          testID="ai-permissions-preset"
         >
           <Segment.Group>
             <Segment.ScrollView>
@@ -119,15 +123,22 @@ function Body({ view }: { view: AiPermissionsView }) {
           </Segment.Group>
         </Segment>
         <Text className="font-body text-xs text-muted">{t(key(`preset.${view.preset}.hint`))}</Text>
-      </View>
+      </Rise>
 
       {view.lockedByAcademy > 0 ? (
-        <View className="flex-row items-center gap-2" accessibilityRole="text">
-          <Lock size={16} className="text-muted" />
-          <Text className="flex-1 font-body text-sm text-foreground">
-            {t(key("lockedSummary"), { count: view.lockedByAcademy })}
-          </Text>
-        </View>
+        <Rise index={2} className="flex-row items-center gap-2">
+          <View
+            accessible
+            accessibilityRole="text"
+            className="flex-1 flex-row items-center gap-2"
+            testID="ai-permissions-locked"
+          >
+            <Lock size={16} className="text-muted" />
+            <Text className="flex-1 font-body text-sm text-foreground">
+              {t(key("lockedSummary"), { count: view.lockedByAcademy })}
+            </Text>
+          </View>
+        </Rise>
       ) : null}
 
       {custom ? (
@@ -137,6 +148,7 @@ function Body({ view }: { view: AiPermissionsView }) {
             onChangeText={setSearch}
             placeholder={t(key("search"))}
             accessibilityLabel={t(key("search"))}
+            testID="ai-permissions-search"
             returnKeyType="search"
             className="font-body"
           />
@@ -144,8 +156,8 @@ function Body({ view }: { view: AiPermissionsView }) {
       ) : null}
 
       {groups.length ? (
-        groups.map((g) => (
-          <View key={g.id} className="gap-2">
+        groups.map((g, gi) => (
+          <Rise key={g.id} index={3 + gi} className="gap-2">
             <View className="flex-row items-baseline justify-between gap-2">
               <Eyebrow>{t(key(`group.${g.id}`))}</Eyebrow>
               <Text className="font-body text-xs text-muted">
@@ -163,7 +175,7 @@ function Body({ view }: { view: AiPermissionsView }) {
                 />
               ))}
             </View>
-          </View>
+          </Rise>
         ))
       ) : (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-muted">
@@ -215,6 +227,7 @@ function Row({
         onSelectedChange={onToggle}
         accessibilityLabel={label}
         accessibilityHint={notes || undefined}
+        testID={`ai-permission-${row.id}`}
       />
     </View>
   );

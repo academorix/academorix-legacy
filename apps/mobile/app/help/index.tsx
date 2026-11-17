@@ -7,7 +7,6 @@ import { ListGroup, Skeleton } from "heroui-native";
 import {
   BookOpen,
   ChevronRight,
-  ExternalLink,
   KeyRound,
   LifeBuoy,
   MessageSquare,
@@ -19,7 +18,10 @@ import {
 import { useEffect, useRef } from "react";
 import { Text, View } from "react-native";
 
+import { ExternalMark } from "@/components/ui/external-mark";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
@@ -76,7 +78,18 @@ export default function Help() {
 
   return (
     <Screen onRefresh={() => Promise.all([help.refetch(), grants.refetch()])}>
-      <View className="gap-2">
+      <HeroPoster
+        index={0}
+        testID="help.poster"
+        eyebrow={t("support.help.title")}
+        title={t("mobile.help.poster.title")}
+        action={{
+          label: t("support.help.contact"),
+          testID: "help.contact",
+          onPress: () => router.push({ pathname: "/help/contact", params: { route } }),
+        }}
+      />
+      <Rise index={1} className="gap-2">
         <Eyebrow className="px-1">{t("support.help.articles")}</Eyebrow>
         {help.isPending ? (
           <Skeleton className="h-28 w-full rounded-md" />
@@ -89,6 +102,7 @@ export default function Help() {
             {articles.map((a) => (
               <Row
                 key={a.id}
+                testID={`help.article.${a.id}`}
                 icon={BookOpen}
                 title={a.title}
                 description={a.summary ?? undefined}
@@ -105,6 +119,7 @@ export default function Help() {
             </Text>
             <ListGroup className="rounded-md">
               <Row
+                testID="help.search"
                 icon={Search}
                 title={t("support.help.searchCentre")}
                 external
@@ -116,6 +131,7 @@ export default function Help() {
         {help.data ? (
           <ListGroup className="rounded-md">
             <Row
+              testID="help.centre"
               icon={LifeBuoy}
               title={t("support.help.centre")}
               external
@@ -123,9 +139,9 @@ export default function Help() {
             />
           </ListGroup>
         ) : null}
-      </View>
+      </Rise>
 
-      <View className="gap-2">
+      <Rise index={2} className="gap-2">
         <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
         <ListGroup className="rounded-md">
           {chat.load ? (
@@ -141,18 +157,25 @@ export default function Help() {
             icon={MessageSquare}
             title={t("support.help.contact")}
             href={{ pathname: "/help/contact", params: { route } }}
+            testID="help.contact.row"
           />
-          <Row icon={KeyRound} title={t("support.help.grantAccess")} href="/help/grant" />
+          <Row
+            icon={KeyRound}
+            title={t("support.help.grantAccess")}
+            href="/help/grant"
+            testID="help.grant"
+          />
           <Row
             icon={ShieldCheck}
             title={t("support.help.manageAccess")}
+            testID="help.access"
             description={
               grants.data ? t("support.mobile.help.activeGrants", { count: active }) : undefined
             }
             href="/help/access"
           />
         </ListGroup>
-      </View>
+      </Rise>
     </Screen>
   );
 }
@@ -192,7 +215,7 @@ function Row({
       </ListGroup.ItemContent>
       <ListGroup.ItemSuffix>
         {external ? (
-          <Icon as={ExternalLink} size={16} color="muted" />
+          <ExternalMark size={16} />
         ) : (
           <Icon as={ChevronRight} mirror size={18} color="muted" />
         )}

@@ -1,8 +1,9 @@
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState, type ComponentType, type RefAttributes } from "react";
-import { TurboModuleRegistry, View } from "react-native";
+import { Text, TurboModuleRegistry, View } from "react-native";
 import type { WebView as WebViewType, WebViewProps } from "react-native-webview";
+import { Skeleton } from "heroui-native";
 import { useUniwind } from "uniwind";
 
 import { Empty } from "@/components/ui/empty";
@@ -65,6 +66,8 @@ export default function SupportChat() {
 
   // The gate stopped holding while the sheet was open (consent withdrawn, flag off): close it.
   const [opened, setOpened] = useState(false);
+  // The widget page has not finished loading: a skeleton and a line say so instead of a blank frame.
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     if (cw) setOpened(true);
     else if (opened && router.canGoBack()) router.back();
@@ -92,7 +95,10 @@ export default function SupportChat() {
 
   return (
     <View className="flex-1 gap-3 bg-background px-4 pt-4" testID="help.chat.sheet">
-      <SheetHeader title={t("support.mobile.chat.title")} />
+      <SheetHeader
+        title={t("support.mobile.chat.title")}
+        subtitle={t("support.mobile.chat.rowHint")}
+      />
       {cw && WebView ? (
         <View className="flex-1 overflow-hidden rounded-xl bg-surface">
           <WebView
@@ -108,6 +114,7 @@ export default function SupportChat() {
                 void WebBrowser.openBrowserAsync(req.url).catch(() => undefined);
               return where === "load";
             }}
+            onLoadEnd={() => setLoaded(true)}
             setSupportMultipleWindows={false}
             incognito
             allowFileAccess={false}
@@ -123,6 +130,20 @@ export default function SupportChat() {
               if (event === "toggle" || event === "closeWindow") router.back();
             }}
           />
+          {loaded ? null : (
+            <View
+              accessibilityLiveRegion="polite"
+              testID="help.chat.connecting"
+              className="absolute inset-0 gap-3 bg-surface p-4"
+            >
+              <Text className="font-body-semibold text-sm text-muted">
+                {t("mobile.help.chat.connecting")}
+              </Text>
+              <Skeleton className="h-14 w-3/4 rounded-xl" />
+              <Skeleton className="h-14 w-2/3 self-end rounded-xl" />
+              <Skeleton className="h-14 w-3/4 rounded-xl" />
+            </View>
+          )}
         </View>
       ) : (
         <Empty

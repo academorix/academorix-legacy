@@ -2,10 +2,14 @@ import type { ConnectorGrant } from "@academorix/api";
 import { useConnectorGrants, useRevokeConnectorGrant } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Button } from "heroui-native";
+import { Plug } from "lucide-react-native";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 
-import { AiMark } from "@/components/ui/ai-mark";
-import { Title } from "@/components/ui/typography";
+import { AiPoster } from "@/components/ai/ai-poster";
+import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
+import { Eyebrow } from "@/components/ui/typography";
 import { formatDate, relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -36,11 +40,13 @@ export default function ConnectedAppsSheet() {
         <RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />
       }
     >
-      <View className="flex-row items-center gap-2">
-        <AiMark size={22} />
-        <Title>{t(key("appsTitle"))}</Title>
-      </View>
-      <Text className="font-body text-sm text-muted">{t(key("appsIntro"))}</Text>
+      <AiPoster
+        index={0}
+        testID="ai-apps-poster"
+        eyebrow={t("mobile.ai.name")}
+        title={t(key("appsTitle"))}
+        body={t(key("appsIntro"))}
+      />
       {q.isError ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-danger">
           {t(key("loadError"))}
@@ -50,9 +56,16 @@ export default function ConnectedAppsSheet() {
           {t("mobile.ai.settings.loading")}
         </Text>
       ) : grants.length ? (
-        grants.map((g) => <GrantCard key={g.id} grant={g} />)
+        <>
+          <Eyebrow>{t(key("appsCount"), { count: grants.length })}</Eyebrow>
+          {grants.map((g, i) => (
+            <Rise key={g.id} index={1 + i}>
+              <GrantCard grant={g} />
+            </Rise>
+          ))}
+        </>
       ) : (
-        <Text className="font-body text-sm text-muted">{t(key("appsEmpty"))}</Text>
+        <Empty compact icon={Plug} testID="ai-apps-empty" title={t(key("appsEmpty"))} />
       )}
     </ScrollView>
   );
@@ -91,8 +104,13 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
   };
 
   return (
-    <View className="gap-2 rounded-2xl bg-surface px-4 py-4">
-      <Text className="font-heading-semibold text-base text-foreground">{name}</Text>
+    <View testID={`ai-grant-${grant.id}`} className="gap-2 rounded-2xl bg-surface px-4 py-4">
+      <View className="flex-row items-center gap-3">
+        <View className="size-10 items-center justify-center rounded-xl bg-surface-secondary">
+          <Icon as={Plug} size={20} color="muted" />
+        </View>
+        <Text className="flex-1 font-heading-semibold text-base text-foreground">{name}</Text>
+      </View>
       {grant.scopes.map((s) => (
         <Text key={s} className="font-body text-sm text-foreground">
           {`• ${t(key(`scope.${s}`))}`}
@@ -112,6 +130,7 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
         className="mt-1 self-start"
         isDisabled={revoke.isPending}
         accessibilityLabel={t(key("revokeA11y"), { name })}
+        testID={`ai-grant-revoke-${grant.id}`}
         onPress={confirm}
       >
         <Button.Label className="font-body-semibold">{t(key("revoke"))}</Button.Label>

@@ -10,12 +10,12 @@ import {
   TextArea,
   TextField,
 } from "heroui-native";
-import { MessageCircleQuestion } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { AiPanel } from "@/components/ai/ai-panel";
+import { AiMark } from "@/components/ui/ai-mark";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 
@@ -63,13 +63,10 @@ export function AskCard({
     setValues((vs) => (on ? [...vs.filter((v) => v !== id), id] : vs.filter((v) => v !== id)));
 
   return (
-    <View
-      accessibilityState={{ busy: sending }}
-      className="gap-3 rounded-md border border-border bg-surface p-4"
-    >
+    <AiPanel testID="ai-ask" accessibilityState={{ busy: sending }}>
       <View className="flex-row items-start gap-2">
         <View className="pt-0.5">
-          <Icon as={MessageCircleQuestion} size={18} color="muted" />
+          <AiMark size={16} />
         </View>
         <View className="flex-1 gap-0.5">
           <Text className="font-body-semibold text-xs text-muted">{t("mobile.ai.ask.label")}</Text>
@@ -90,6 +87,7 @@ export function AskCard({
                 variant={v === "yes" ? "primary" : "secondary"}
                 isDisabled={sending}
                 accessibilityLabel={label}
+                testID={`ai-ask-${v}`}
                 className="min-w-24"
                 onPress={() => answer({ values: [v] }, label)}
               >
@@ -177,6 +175,7 @@ export function AskCard({
             size="sm"
             isDisabled={!canSend}
             accessibilityLabel={t("mobile.ai.ask.send")}
+            testID="ai-ask-send"
             onPress={send}
           >
             {sending ? <ButtonSpinner /> : null}
@@ -188,11 +187,12 @@ export function AskCard({
           variant="ghost"
           isDisabled={sending}
           accessibilityLabel={t("mobile.ai.ask.skip")}
+          testID="ai-ask-skip"
           onPress={() => answer({ skip: true }, "")}
         >
           <Button.Label className="font-body-semibold">{t("mobile.ai.ask.skip")}</Button.Label>
         </Button>
       </View>
-    </View>
+    </AiPanel>
   );
 }

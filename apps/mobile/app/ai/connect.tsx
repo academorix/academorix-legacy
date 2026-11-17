@@ -6,8 +6,11 @@ import { Button, Switch } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Share, Text, View } from "react-native";
 
-import { AiMark } from "@/components/ui/ai-mark";
-import { Eyebrow, Title } from "@/components/ui/typography";
+import { AiPoster } from "@/components/ai/ai-poster";
+import { CodeDisplay } from "@/components/ui/code-field";
+import { Rise } from "@/components/ui/rise";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { Eyebrow } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -61,39 +64,42 @@ export default function ConnectAssistantSheet() {
 
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
-      <View className="flex-row items-center gap-2">
-        <AiMark size={22} />
-        <Title>{c ? t(key("consentTitle"), { name }) : t(key("title"))}</Title>
-      </View>
+      <AiPoster
+        index={0}
+        testID="ai-connect-poster"
+        eyebrow={t("mobile.ai.name")}
+        title={c ? t(key("consentTitle"), { name }) : t(key("title"))}
+        {...(c && !token ? { body: t(key("consentIntro"), { name }) } : {})}
+      />
 
       {token ? (
         <View className="gap-4">
-          <Eyebrow>{t(key("tokenTitle"))}</Eyebrow>
+          <View className="flex-row items-center gap-3">
+            <SuccessTick size={48} label={t(key("tokenTitle"))} testID="ai-connect-tick" />
+            <Eyebrow>{t(key("tokenTitle"))}</Eyebrow>
+          </View>
           <Text className="font-body text-sm text-foreground">{t(key("tokenBody"), { name })}</Text>
-          <Text
-            selectable
-            className="rounded-xl bg-surface px-4 py-3 font-mono text-sm text-foreground"
-            accessibilityLabel={t(key("tokenTitle"))}
-          >
-            {token}
-          </Text>
+          {/* Shown once and never in a test id or a log; settled at once (a long token). */}
+          <CodeDisplay code={token} label={t(key("tokenTitle"))} calm />
           <Button
             variant="secondary"
             accessibilityLabel={t(key("copy"))}
+            testID="ai-connect-copy"
             onPress={() => void Share.share({ message: token })}
           >
             <Button.Label className="font-body-semibold">{t(key("copy"))}</Button.Label>
           </Button>
-          <Button accessibilityLabel={t(key("done"))} onPress={() => router.back()}>
+          <Button
+            accessibilityLabel={t(key("done"))}
+            testID="ai-connect-done"
+            onPress={() => router.back()}
+          >
             <Button.Label className="font-body-semibold">{t(key("done"))}</Button.Label>
           </Button>
         </View>
       ) : c ? (
         <>
-          <Text className="font-body text-sm text-foreground">
-            {t(key("consentIntro"), { name })}
-          </Text>
-          <View className="gap-2">
+          <Rise index={1} className="gap-2">
             <Eyebrow>{t(key("scopesLabel"))}</Eyebrow>
             <View className="gap-3 rounded-2xl bg-surface px-4 py-3">
               {c.scopes.map((s) => {
@@ -104,6 +110,7 @@ export default function ConnectAssistantSheet() {
                     <Switch
                       isSelected={picked.has(s)}
                       accessibilityLabel={label}
+                      testID={`ai-connect-scope-${s}`}
                       onSelectedChange={(on) => {
                         void Haptics.selectionAsync();
                         setPicked((prev) => {
@@ -123,18 +130,21 @@ export default function ConnectAssistantSheet() {
                 {t(key("chooseOne"))}
               </Text>
             ) : null}
-          </View>
-          <Text className="font-body-semibold text-sm text-foreground">{t(key("neverPay"))}</Text>
-          <Text className="font-body text-sm text-muted">
-            {t(key("expiry"), { days: c.expiresInDays })}
-          </Text>
-          {c.connected ? (
-            <Text className="font-body text-sm text-muted">{t(key("replaces"), { name })}</Text>
-          ) : null}
+          </Rise>
+          <Rise index={2} className="gap-2">
+            <Text className="font-body-semibold text-sm text-foreground">{t(key("neverPay"))}</Text>
+            <Text className="font-body text-sm text-muted">
+              {t(key("expiry"), { days: c.expiresInDays })}
+            </Text>
+            {c.connected ? (
+              <Text className="font-body text-sm text-muted">{t(key("replaces"), { name })}</Text>
+            ) : null}
+          </Rise>
           <View className="gap-3">
             <Button
               isDisabled={!picked.size || create.isPending}
               accessibilityLabel={t(key("allow"))}
+              testID="ai-connect-allow"
               onPress={allow}
             >
               <Button.Label className="font-body-semibold">{t(key("allow"))}</Button.Label>
@@ -142,6 +152,7 @@ export default function ConnectAssistantSheet() {
             <Button
               variant="secondary"
               accessibilityLabel={t(key("cancel"))}
+              testID="ai-connect-cancel"
               onPress={() => router.back()}
             >
               <Button.Label className="font-body-semibold">{t(key("cancel"))}</Button.Label>

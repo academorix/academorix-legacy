@@ -4,16 +4,18 @@ import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
-import { BottomSheet, Button, Input, PressableFeedback, Spinner, TextField } from "heroui-native";
+import { BottomSheet, Button, Input, Spinner, TextField } from "heroui-native";
 import {
   Check,
   CreditCard,
+  ChevronRight,
   Eye,
   History,
   Lock,
   MessageCircleQuestion,
   Send,
   Settings2,
+  ShieldCheck,
   Square,
 } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
@@ -22,10 +24,13 @@ import { Text, View } from "react-native";
 import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { Eyebrow } from "@/components/ui/typography";
 import { capabilities, suggestedPrompts, type AssistantContext } from "@/lib/assistant-context";
 import { useI18n } from "@/lib/i18n";
 
+import { AiPoster } from "./ai-poster";
 import { AiResult } from "./ai-result";
 import { topicCapability } from "./capabilities";
 import type { BlockRoute } from "./chat/blocks-model";
@@ -99,6 +104,10 @@ export function AssistantSheet({
   const availabilityAll = useAssistantAvailability(isOpen);
   const settingsOn = availabilityAll.data?.features?.settings === true;
   const dictation = useDictationAvailable();
+  // The server's answer says AI is off for this academy or platform (never a client guess): the
+  // sheet shows that one state and offers nothing to ask.
+  const off = availabilityAll.data?.available === false;
+  const permissionsOn = availabilityAll.data?.features?.permissions === true;
 
   // A card opened us: draft its topic on the record, once per opening.
   useEffect(() => {
@@ -155,11 +164,25 @@ export function AssistantSheet({
     );
   };
 
+  /** What AI may do for me (the person's permissions): the sheet closes first. */
+  const openPermissions = () => {
+    void Haptics.selectionAsync();
+    onOpenChange(false);
+    router.push("/ai/permissions");
+  };
+
   /** An answer block opens an app screen: the sheet closes first so the screen shows. */
   const openRoute = (route: BlockRoute) => {
     onOpenChange(false);
     router.push(route);
   };
+
+  // Ready: nothing asked yet, nothing running, nothing opening (the first thing a person sees).
+  const ready =
+    !context.private &&
+    ai.state.status === "idle" &&
+    !asked &&
+    !(agent && (turns.turns.length > 0 || turns.opening));
 
   return (
     <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -198,6 +221,7 @@ export function AssistantSheet({
                     size="sm"
                     variant={view === "threads" ? "secondary" : "ghost"}
                     accessibilityLabel={t("mobile.ai.threads.menu")}
+                    testID="ai-threads-open"
                     accessibilityState={{ selected: view === "threads" }}
                     onPress={() => {
                       void Haptics.selectionAsync();
@@ -225,6 +249,17 @@ export function AssistantSheet({
                 />
               ) : (
                 <>
+                  {/* Ready: the poster says what it is looking at and what it may do. */}
+                  {ready && !off ? (
+                    <AiPoster
+                      index={0}
+                      compact
+                      testID="ai-poster"
+                      eyebrow={t("mobile.ai.name")}
+                      title={t("mobile.ai.poster.askAbout", { screen: context.screen.label })}
+                      body={t("mobile.ai.poster.readyBody")}
+                    />
+                  ) : null}
                   {/* Context chip: what the assistant is looking at. */}
                   <View
                     accessible
@@ -246,6 +281,25 @@ export function AssistantSheet({
                     <Text className="font-body text-sm text-muted">
                       {t("mobile.ai.sheet.privateScreen")}
                     </Text>
+                  ) : off ? (
+                    <View
+                      accessibilityLiveRegion="polite"
+                      testID="ai-off"
+                      className="items-center gap-3 py-8"
+                    >
+                      <View className="size-14 items-center justify-center rounded-2xl bg-surface-secondary">
+                        <AiMark size={28} alone />
+                      </View>
+                      <Text
+                        accessibilityRole="header"
+                        className="text-center font-heading-semibold text-lg text-foreground"
+                      >
+                        {t("mobile.ai.state.offTitle")}
+                      </Text>
+                      <Text className="text-center font-body text-sm text-muted">
+                        {t("mobile.ai.error.off")}
+                      </Text>
+                    </View>
                   ) : (
                     <>
                       {asked ? (
@@ -257,8 +311,9 @@ export function AssistantSheet({
                       {ai.state.status === "done" && actions.length ? (
                         <View className="gap-2">
                           {actions.map((a) => (
-                            <PressableFeedback
+                            <PressableScale
                               key={a.invoiceId}
+                              testID="ai-action-pay-invoice"
                               accessibilityRole="button"
                               accessibilityLabel={t("mobile.ai.sheet.payInvoice", {
                                 number: a.number,
@@ -281,7 +336,7 @@ export function AssistantSheet({
                                   amount: formatMoney(a.amountDue),
                                 })}
                               </Text>
-                            </PressableFeedback>
+                            </PressableScale>
                           ))}
                         </View>
                       ) : null}
@@ -330,11 +385,12 @@ export function AssistantSheet({
                       ) : null}
 
                       {agent && (turns.turns.length || turns.opening) ? null : (
-                        <View className="gap-2">
+                        <Rise index={1} className="gap-2">
                           <Eyebrow>{t("mobile.ai.sheet.tryAsking")}</Eyebrow>
-                          {prompts.map((p) => (
-                            <PressableFeedback
+                          {prompts.map((p, i) => (
+                            <PressableScale
                               key={p}
+                              testID={`ai-prompt-${i}`}
                               accessibilityRole="button"
                               accessibilityLabel={t("mobile.ai.sheet.promptLabel", { prompt: p })}
                               accessibilityState={{ selected: asked === p }}
@@ -345,9 +401,24 @@ export function AssistantSheet({
                               <Text className="flex-1 font-body text-base text-foreground">
                                 {p}
                               </Text>
-                            </PressableFeedback>
+                            </PressableScale>
                           ))}
-                        </View>
+                          {permissionsOn ? (
+                            <PressableScale
+                              testID="ai-permissions-open"
+                              accessibilityRole="button"
+                              accessibilityLabel={t("mobile.ai.permissions.row")}
+                              onPress={openPermissions}
+                              className="min-h-11 flex-row items-center gap-3 px-1 py-2"
+                            >
+                              <Icon as={ShieldCheck} size={18} color="muted" />
+                              <Text className="flex-1 font-body-semibold text-sm text-foreground">
+                                {t("mobile.ai.permissions.row")}
+                              </Text>
+                              <Icon as={ChevronRight} mirror size={16} color="muted" />
+                            </PressableScale>
+                          ) : null}
+                        </Rise>
                       )}
 
                       {webOn ? (
@@ -360,6 +431,7 @@ export function AssistantSheet({
                             onChangeText={setQuestion}
                             placeholder={t("mobile.ai.sheet.askPlaceholder")}
                             accessibilityLabel={t("mobile.ai.sheet.askLabel")}
+                            testID="ai-composer-input"
                             returnKeyType="send"
                             onSubmitEditing={() => ask(question)}
                             className="font-body"
@@ -377,6 +449,7 @@ export function AssistantSheet({
                             isIconOnly
                             variant="secondary"
                             accessibilityLabel={t("mobile.ai.stop")}
+                            testID="ai-stop"
                             onPress={() => {
                               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                               turns.stop();
@@ -388,6 +461,7 @@ export function AssistantSheet({
                           <Button
                             isIconOnly
                             accessibilityLabel={t("mobile.ai.sheet.send")}
+                            testID="ai-send"
                             isDisabled={
                               !question.trim() ||
                               (agent ? turns.busy : ai.state.status === "running")
@@ -410,7 +484,7 @@ export function AssistantSheet({
                     </>
                   )}
 
-                  {agent && turns.turns.length ? null : (
+                  {(agent && turns.turns.length) || off ? null : (
                     <View className="gap-2">
                       <Eyebrow>{t("mobile.ai.sheet.ableTo")}</Eyebrow>
                       {can.map((c) => (

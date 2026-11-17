@@ -10,7 +10,7 @@ and account: `docs/DEMO-ACCOUNTS.md`.
 
 | | development | staging |
 | --- | --- | --- |
-| Backend | local `cd services && encore run` on `:4000`, seeded (Elite Sports Academy + Ace Tennis Club) | Encore Cloud staging, AWS me-central-1 (`docs/staging.md`; never deployed yet) |
+| Backend | local `cd services && encore run` on `:4000`, seeded (Elite Sports Academy + Ace Tennis Club) | Encore Cloud staging (deployed since 2026-10-14, `docs/runbooks/ci-fallback.md`); the AWS me-central-1 `staging-aws` environment is not deployed yet (`docs/HANDOVER.md`) |
 | Console | `:3200` (dev server) | `staging.console.academorix.com` |
 | Landing | `:3000` | Worker preview |
 | Mobile | iPhone 17 Pro simulator, Metro `:8082`, API `http://localhost:4000` | EAS `preview` build on a device |
@@ -174,7 +174,7 @@ Not automatable on a simulator; run by a person on a TestFlight / EAS preview bu
 
 ## Backend hooks
 
-Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`services/lib/dev-only.ts`) and answers
+Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`packages/figentra/backend-kit/src/core/dev-only.ts`, imported as `@academorix/backend-kit/dev-only`) and answers
 `not_found` on every deployed environment; tenant and user come from `AuthData`, never from input.
 
 | Hook | Used by |

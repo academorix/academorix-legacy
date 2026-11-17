@@ -9,6 +9,7 @@ import { Platform, Share } from "react-native";
 
 import { toastFailure } from "@/components/commerce/feedback";
 import { Icon } from "@/components/ui/icon";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { shareLocale } from "@/lib/share";
 import { useToast } from "@/lib/toast";
@@ -25,6 +26,7 @@ export function InvoicePdfButton({ invoiceId }: { invoiceId: Id<"invoice"> }) {
   // "en" | "ar" from the catalog behind the locale (pseudo-locales read English).
   const lang = shareLocale(ACADEMORIX_LOCALES.get(locale).catalog);
   const pdf = useInvoicePdf();
+  const online = useIsOnline();
   if (Platform.OS !== "ios") return null;
 
   const share = async () => {
@@ -47,7 +49,7 @@ export function InvoicePdfButton({ invoiceId }: { invoiceId: Id<"invoice"> }) {
     <Button
       testID="invoice.sharePdf"
       variant="secondary"
-      isDisabled={pdf.isPending}
+      isDisabled={pdf.isPending || !online}
       onPress={() => void share()}
       accessibilityLabel={t("mobile.invoice.sharePdf")}
     >

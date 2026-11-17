@@ -17,6 +17,7 @@ import { ProductLockup } from "@/components/ui/product-lockup";
 import { Rise } from "@/components/ui/rise";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 import { saveCardWithSheet } from "@/lib/stripe";
@@ -67,6 +68,7 @@ function AddCardWithSheet() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const reduced = useReducedMotion();
+  const online = useIsOnline();
   const [busy, setBusy] = useState(false);
   // The provider refused the card: said on the screen (not only in a toast) with the way on.
   const [refused, setRefused] = useState<string | null>(null);
@@ -154,7 +156,7 @@ function AddCardWithSheet() {
           testID="addCard.open"
           size="lg"
           animation={heroPressAnimation(reduced)}
-          isDisabled={busy}
+          isDisabled={busy || !online}
           onPress={() => void start()}
           accessibilityLabel={refused !== null ? t("mobile.payments.addCard.tryAgain") : title}
         >
@@ -167,6 +169,15 @@ function AddCardWithSheet() {
                 : title}
           </Button.Label>
         </Button>
+        {online ? null : (
+          <Text
+            testID="addCard.offline"
+            accessibilityLiveRegion="polite"
+            className="px-1 font-body text-sm text-muted"
+          >
+            {t("mobile.offline.payNeedsConnection")}
+          </Text>
+        )}
         <View className="flex-row items-center gap-2 px-1">
           <Icon as={Lock} size={14} color="muted" />
           <Text className="flex-1 font-body text-xs text-muted">

@@ -1,4 +1,4 @@
-import type { PaymentMethod } from "@academorix/domain";
+import { isCardExpired, toIsoDate, type PaymentMethod } from "@academorix/domain";
 import { CreditCard, Smartphone } from "lucide-react-native";
 import { Text, View } from "react-native";
 
@@ -37,22 +37,28 @@ export function MethodTile({ wallet, expired = false }: { wallet: boolean; expir
 export function PaymentMethodRow({ method }: { method: PaymentMethod }) {
   const { t } = useI18n();
   const wallet = method.brand === "apple_pay" || method.brand === "google_pay";
+  const expired = isCardExpired(method, toIsoDate(new Date()));
   const expiry =
     method.expMonth && method.expYear
-      ? t("mobile.family.paymentMethod.expires", {
+      ? t(expired ? "mobile.family.paymentMethod.expired" : "mobile.family.paymentMethod.expires", {
           month: String(method.expMonth).padStart(2, "0"),
           year: String(method.expYear).slice(-2),
         })
       : null;
   return (
     <View className="flex-1 flex-row items-center gap-3">
-      <MethodTile wallet={wallet} />
+      <MethodTile wallet={wallet} expired={expired} />
       <View className="min-w-0 flex-1">
         <Text className="font-body-semibold text-base text-foreground">
           {paymentMethodLabel(method)}
         </Text>
-        {expiry ? <Text className="font-body text-xs text-muted">{expiry}</Text> : null}
+        {expiry ? (
+          <Text className={`font-body text-xs ${expired ? "text-danger" : "text-muted"}`}>
+            {expiry}
+          </Text>
+        ) : null}
       </View>
+      {expired ? <Pill label={t("mobile.labels.state.expired")} tone="danger" /> : null}
       {method.isDefault ? (
         <Pill label={t("mobile.family.paymentMethod.default")} tone="accent" />
       ) : null}

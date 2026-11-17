@@ -1,6 +1,7 @@
 import { useFamily, useInvoices } from "@academorix/api/react";
 import { router } from "expo-router";
-import { CreditCard } from "lucide-react-native";
+import { CloudOff, CreditCard, History as HistoryIcon } from "lucide-react-native";
+import { Skeleton } from "heroui-native";
 import { Fragment, useState } from "react";
 import { Text, View } from "react-native";
 
@@ -12,6 +13,7 @@ import { formatTotals, isPayable } from "@/components/family/money";
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { Pictogram } from "@/components/brand/pictogram";
 import { Callout } from "@/components/safety/callout";
+import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { ProductLockup } from "@/components/ui/product-lockup";
@@ -20,6 +22,7 @@ import { Rise } from "@/components/ui/rise";
 import { Card, Section } from "@/components/ui/section";
 import { AvatarGroup } from "@/components/ui/staff-avatar";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { primarySportKey } from "@/lib/sport-theme";
@@ -38,6 +41,7 @@ export default function FamilyPayments() {
   const { t } = useI18n();
   const family = useFamily();
   const history = useInvoices();
+  const online = useIsOnline();
   // Saved cards only mean something where the app can take card payments.
   const cardsReady = useCardPayments().state === "ready";
   // Invoice list filter (row 4.23): bottom toolbar on iOS, Pro Segment on Android.
@@ -49,7 +53,7 @@ export default function FamilyPayments() {
   ];
 
   return (
-    <QueryState query={family}>
+    <QueryState query={family} title={t("mobile.queryState.title.payments")}>
       {(d) => {
         const nameOf = new Map(d.children.map((c) => [c.athlete.id, c.athlete.firstName]));
         const overdue = d.openInvoices.some((i) => i.status === "overdue");
@@ -75,6 +79,15 @@ export default function FamilyPayments() {
             testID="payments.content"
             onRefresh={() => Promise.all([family.refetch(), history.refetch()])}
           >
+            {online ? null : (
+              <Text
+                testID="payments.stale"
+                accessibilityLiveRegion="polite"
+                className="px-1 font-body text-xs text-muted"
+              >
+                {t("mobile.offline.staleAmounts")}
+              </Text>
+            )}
             {nextDue ? null : <ToneGlow testID="payments.glow" programme={tone} />}
             {filterToolbar({
               title: t("mobile.family.payments.filterA11y"),
@@ -195,6 +208,41 @@ export default function FamilyPayments() {
                   ))}
                 </Section>
               </Rise>
+            ) : null}
+
+            {/* What the History list is doing when it has nothing to show yet (never hides rows already shown). */}
+            {show !== "open" && history.data === undefined ? (
+              <Rise index={4}>
+                <Section title={t("mobile.family.payments.history")}>
+                  {history.isPending && history.fetchStatus !== "paused" ? (
+                    <View testID="payments.history.loading" className="gap-3">
+                      <Skeleton className="h-20 w-full rounded-md" />
+                      <Skeleton className="h-20 w-full rounded-md" />
+                    </View>
+                  ) : (
+                    <Empty
+                      compact
+                      testID="payments.history.error"
+                      icon={CloudOff}
+                      title={t("mobile.payments.state.historyFailed")}
+                      description={t("mobile.queryState.error.network")}
+                      actionLabel={t("mobile.queryState.retry")}
+                      actionTestID="payments.history.retry"
+                      onAction={() => void history.refetch()}
+                    />
+                  )}
+                </Section>
+              </Rise>
+            ) : null}
+
+            {show === "history" && history.data !== undefined && past.length === 0 ? (
+              <Empty
+                compact
+                testID="payments.history.empty"
+                icon={HistoryIcon}
+                title={t("mobile.payments.state.historyEmptyTitle")}
+                description={t("mobile.payments.state.historyEmptyBody")}
+              />
             ) : null}
 
             {cardsReady || d.paymentMethods.length > 0 ? (

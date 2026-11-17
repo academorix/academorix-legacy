@@ -14,6 +14,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Radio } from "heroui-native";
+import { SearchX } from "lucide-react-native";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { useState } from "react";
 import { I18nManager, ScrollView, Text, View } from "react-native";
@@ -37,6 +38,7 @@ import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { PayLinkButton } from "@/components/commerce/pay-link-button";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { FormScreen } from "@/components/ui/form-screen";
+import { Empty } from "@/components/ui/empty";
 import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { DisplayNum, Eyebrow } from "@/components/ui/typography";
@@ -46,6 +48,7 @@ import { ProductLockup } from "@/components/ui/product-lockup";
 import { Rise } from "@/components/ui/rise";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import { confirmWithBiometrics } from "@/lib/biometrics";
 import { finishCardAction, payWithSheet } from "@/lib/stripe";
@@ -103,11 +106,14 @@ export default function PaySplit() {
   const [methodId, setMethodId] = useState("");
   const slideFlag = useFlag("earlyAccess");
   const screenReader = useScreenReader();
+  const online = useIsOnline();
   const reduceMotion = useReducedMotion();
 
   const qd = quote.data;
   const today = toIsoDate(new Date());
   const methods = (qd?.methods ?? []).filter((m) => !isCardExpired(m, today));
+  // How many saved cards the filter above left out, so the list never looks shorter without a reason.
+  const expiredHidden = (qd?.methods.length ?? 0) - methods.length;
 
   // Default: use as much credit as possible; the default card for the rest. Set once, while
   // rendering, the moment the quote arrives and only while the person has not chosen (state is
@@ -124,8 +130,19 @@ export default function PaySplit() {
   // The receipt outlives any cache reset: it is local state, shown before the pending checks.
   if (receipt) return <PaidReceipt receipt={receipt} onDone={() => router.back()} />;
   if (!target)
-    return <Text className="p-6 font-body text-muted">{t("mobile.pay.split.nothing")}</Text>;
-  if (!qd || walletMinor === null) return <QueryPending query={quote} rows={3} />;
+    return (
+      <Empty
+        testID="state.notFound"
+        icon={SearchX}
+        title={t("mobile.queryState.notFound.title")}
+        description={t("mobile.queryState.notFound.description")}
+        actionLabel={t("mobile.queryState.back")}
+        actionTestID="state.back"
+        onAction={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+      />
+    );
+  if (!qd || walletMinor === null)
+    return <QueryPending query={quote} rows={3} title={t("mobile.queryState.title.payment")} />;
 
   const currency = qd.amountDue.currency;
   const max = qd.maxFromWallet.amountMinor;
@@ -485,6 +502,12 @@ export default function PaySplit() {
         )
       ) : null}
 
+      {needsCard && !cardOff && expiredHidden > 0 ? (
+        <Text testID="pay.expiredHidden" className="px-1 font-body text-xs text-muted">
+          {t("mobile.payments.state.expiredHidden", { count: expiredHidden })}
+        </Text>
+      ) : null}
+
       <Card className="gap-2">
         {fromWallet > 0 ? (
           <KeyValue label={t("mobile.pay.summary.wallet")} value={walletStr} />
@@ -507,6 +530,16 @@ export default function PaySplit() {
         </Text>
       </Card>
 
+      {online ? null : (
+        <Text
+          testID="pay.offline"
+          accessibilityLiveRegion="polite"
+          className="px-1 font-body text-sm text-muted"
+        >
+          {t("mobile.offline.payNeedsConnection")}
+        </Text>
+      )}
+
       {canHoldToPay({
         flagOn: slideFlag,
         isRTL: I18nManager.isRTL,
@@ -516,19 +549,19 @@ export default function PaySplit() {
         <HoldToPayButton
           label={t("mobile.pay.split.hold", { amount: formatMoney(qd.amountDue) })}
           hint={t("mobile.pay.split.holdHint")}
-          disabled={blocked || pay.isPending || sheetBusy}
+          disabled={blocked || pay.isPending || sheetBusy || !online}
           onConfirm={() => void submit()}
         />
       ) : canSlideToPay({ flagOn: slideFlag, isRTL: I18nManager.isRTL, screenReader }) ? (
         <SlideToPayButton
           label={t("mobile.pay.split.slide", { amount: formatMoney(qd.amountDue) })}
-          disabled={blocked || pay.isPending || sheetBusy}
+          disabled={blocked || pay.isPending || sheetBusy || !online}
           onConfirm={() => void submit()}
         />
       ) : (
         <Button
           size="lg"
-          isDisabled={blocked || pay.isPending || sheetBusy}
+          isDisabled={blocked || pay.isPending || sheetBusy || !online}
           onPress={() => void submit()}
           accessibilityLabel={t("mobile.pay.split.payA11y", {
             amount: formatMoney(qd.amountDue),

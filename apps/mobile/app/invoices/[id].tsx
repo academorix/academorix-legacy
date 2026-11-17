@@ -5,7 +5,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Wallet } from "lucide-react-native";
 import { Fragment } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 
 import { InvoicePdfButton } from "@/components/commerce/invoice-pdf-button";
 import { PayLinkButton } from "@/components/commerce/pay-link-button";
@@ -24,6 +24,7 @@ import { Card, Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import { primarySportKey } from "@/lib/sport-theme";
 import { useSignedIn } from "@/lib/session";
@@ -42,6 +43,7 @@ export default function InvoiceDetail() {
   const { me } = useSignedIn();
   const q = useInvoice(id as Id<"invoice">);
   const family = useFamily();
+  const online = useIsOnline();
   // The in-app card form (a Stripe test key only, `lib/stripe.ts`). When it isn't ready but the
   // academy takes cards, Pay opens the payer's pay link in the browser; when the academy takes no
   // cards, no Pay button: the family pays the academy directly and the academy records it.
@@ -52,7 +54,7 @@ export default function InvoiceDetail() {
   return (
     <>
       <Stack.Screen options={{ title: q.data ? q.data.number : t("mobile.header.invoice") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.invoice")}>
         {(inv) => {
           const s = INVOICE[inv.status];
           const child = family.data?.children.find((c) => c.athlete.id === inv.athleteId);
@@ -66,6 +68,15 @@ export default function InvoiceDetail() {
               onRefresh={() => Promise.all([q.refetch(), family.refetch()])}
             >
               <ToneGlow testID="invoice.glow" programme={sportKey} height={240} />
+              {online ? null : (
+                <Text
+                  testID="invoice.stale"
+                  accessibilityLiveRegion="polite"
+                  className="px-1 font-body text-xs text-muted"
+                >
+                  {t("mobile.offline.staleAmounts")}
+                </Text>
+              )}
               <Rise index={0}>
                 <Card className="gap-4">
                   <View className="flex-row items-start justify-between gap-3">
@@ -159,6 +170,15 @@ export default function InvoiceDetail() {
               </Rise>
 
               <Rise index={2} className="gap-6">
+                {!online && ((payable && isPayer) || Platform.OS === "ios") ? (
+                  <Text
+                    testID="invoice.offline"
+                    accessibilityLiveRegion="polite"
+                    className="px-1 font-body text-sm text-muted"
+                  >
+                    {t("mobile.offline.payNeedsConnection")}
+                  </Text>
+                ) : null}
                 {payable ? (
                   isPayer ? (
                     <View className="gap-3">
@@ -178,6 +198,7 @@ export default function InvoiceDetail() {
                           testID="invoice.pay"
                           size="lg"
                           variant={overdue ? "danger" : "primary"}
+                          isDisabled={!online}
                           onPress={() =>
                             router.push({
                               pathname: "/pay/[invoiceId]",

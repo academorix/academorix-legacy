@@ -33,6 +33,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -48,6 +49,7 @@ export default function PaymentMethods() {
   const { t } = useI18n();
   const reduced = useReducedMotion();
   const q = useSavedPaymentMethods();
+  const online = useIsOnline();
   // One date for the callout and every card's pills, read again on each render (pull to refresh, midnight).
   const today = toIsoDate(new Date());
   return (
@@ -65,7 +67,7 @@ export default function PaymentMethods() {
           onPress: () => router.push("/payment-methods/new"),
         })}
       </Stack.Toolbar>
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.paymentMethods")}>
         {(methods) => {
           const anyExpired = methods.some((m) => isCardExpired(m, today));
           return (
@@ -93,6 +95,15 @@ export default function PaymentMethods() {
                       </Callout>
                     </Rise>
                   ) : null}
+                  {online ? null : (
+                    <Text
+                      testID="paymentMethods.offline"
+                      accessibilityLiveRegion="polite"
+                      className="px-1 font-body text-sm text-muted"
+                    >
+                      {t("mobile.offline.payNeedsConnection")}
+                    </Text>
+                  )}
                   <Section title={t("mobile.paymentMethods.saved")}>
                     {methods.map((m, i) => (
                       <Rise key={m.id} index={i + (anyExpired ? 1 : 0)}>
@@ -139,12 +150,14 @@ function MethodItem({ method: m, today }: { method: SavedPaymentMethod; today: s
   const setDefault = useSetDefaultPaymentMethod();
   const setAutopay = useSetAutopay();
   const remove = useRemovePaymentMethod();
+  const online = useIsOnline();
   const expired = isCardExpired(m, today);
   const soon = isCardExpiringSoon(m, today);
   const wallet = m.brand === "apple_pay" || m.brand === "google_pay";
   const label = describeMethod(m);
   const expiry = paymentMethodExpiry(m, expired);
-  const busy = setDefault.isPending || setAutopay.isPending || remove.isPending;
+  // Offline locks every change here: nothing on this screen is queued for later.
+  const busy = setDefault.isPending || setAutopay.isPending || remove.isPending || !online;
 
   const makeDefault = async () => {
     try {
@@ -223,6 +236,7 @@ function MethodItem({ method: m, today }: { method: SavedPaymentMethod; today: s
               testID={`paymentMethods.makeDefault.${m.id}`}
               size="sm"
               variant="secondary"
+              className="min-h-11"
               animation={heroPressAnimation(reduced)}
               isDisabled={busy || expired}
               onPress={() => void makeDefault()}

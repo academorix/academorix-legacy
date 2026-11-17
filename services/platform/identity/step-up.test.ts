@@ -7,7 +7,9 @@ import { identity } from "~encore/clients";
 import {
   hasFreshSecondFactor,
   requireEnrolledSecondFactor,
+  requireFreshStrongSecondFactor,
   SECOND_FACTOR_ENROLMENT_REQUIRED,
+  STEP_UP_AUTHENTICATOR_REQUIRED,
 } from "../../lib/step-up";
 import { idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
@@ -282,5 +284,25 @@ describe("an emailed code is not an enrolled second factor", () => {
     expect(
       hasFreshSecondFactor({ secondFactorAt: new Date().toISOString(), actingFor: null }),
     ).toBe(true);
+  });
+
+  it("but it does not confirm closing the academy or an ownership transfer", async () => {
+    const stamp = { secondFactor: "email_code", secondFactorAt: new Date().toISOString() } as const;
+    // A member with no authenticator and no passkey is told to turn one on.
+    await expect(
+      requireFreshStrongSecondFactor({ ...stamp, actingFor: null }, notEnrolled),
+    ).rejects.toMatchObject({
+      code: "permission_denied",
+      message: STEP_UP_AUTHENTICATOR_REQUIRED,
+      details: { fields: [{ field: "code", message: "step_up_authenticator_required" }] },
+    });
+    // A member who has one is asked to prove it again (the console's step-up prompt).
+    await expect(
+      requireFreshStrongSecondFactor({ ...stamp, actingFor: null }, async () => ({
+        enrolled: true,
+      })),
+    ).rejects.toMatchObject({
+      details: { fields: [{ field: "code", message: "step_up_required" }] },
+    });
   });
 });

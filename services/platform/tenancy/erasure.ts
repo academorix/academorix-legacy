@@ -3,12 +3,12 @@ import { LockMode } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { settings } from "~encore/clients";
+import { identity, settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { requireFreshSecondFactor } from "../../lib/step-up";
+import { requireFreshStrongSecondFactor } from "../../lib/step-up";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { parseVatPeriod } from "../../lib/vat-period";
 import { auditRecorded } from "../audit/events";
@@ -131,8 +131,10 @@ export const closeAcademy = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.ownership.transfer", null);
-      // A fresh second factor: at sign-in or POST /identity/me/step-up, in the last few minutes.
-      requireFreshSecondFactor(a);
+      // A fresh second factor from an authenticator app, a backup code or a passkey (sign-in or
+      // POST /identity/me/step-up, in the last few minutes). A code mailed to the member's own
+      // address is not enough to close an academy; a member with none is told to turn one on.
+      await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
       return idempotent(
         idempotencyStore,
         {

@@ -8,7 +8,7 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 
 | Initiator | Requirement |
 | --- | --- |
-| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. A member who has no authenticator app and no passkey may confirm with the code emailed to their own address (`POST /identity/me/step-up/code`, board EditorStepUp; recorded 16 Nov 2026, security review): the mailbox is then the only factor they have. A member who HAS an authenticator app or a passkey is refused the emailed code at both ends (it never replaces the enrolled factor), and an operator never confirms by email. |
+| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. The code emailed to the member's own address (`POST /identity/me/step-up/code`, board EditorStepUp) is NOT accepted for closing the academy (recorded 17 Nov 2026, check finding): it confirms only the site editor's steps (take the site offline, back to the classic site, revoke a widget key). Closing needs a factor from an authenticator app, a backup code or a passkey; a member with none is refused with `step_up_authenticator_required` ("turn on an authenticator app or a passkey first"). An operator never confirms by email either. |
 | Platform operator | On the support roster, a written reason; audited. |
 
 ## Lifecycle

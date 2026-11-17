@@ -34,6 +34,67 @@ export function requireFreshSecondFactor(a: Pick<AuthData, "secondFactorAt" | "a
 }
 
 /*
+ * The two most destructive account actions — closing the academy (tenancy/erasure.ts) and
+ * transferring ownership — are not confirmed with a code mailed to the member's own address (the
+ * emailed step-up, identity/step-up.ts: a stolen session plus the mailbox would be enough). They
+ * need a factor proved by an authenticator app, a backup code or a passkey: the session's
+ * `secondFactor` records which one confirmed the step-up. The site editor's step-up actions (take
+ * the site offline, back to the classic site, revoke a widget key) keep accepting the emailed
+ * code through `requireFreshSecondFactor`, unchanged.
+ */
+
+/** The factors that are not the mailbox: what `requireFreshStrongSecondFactor` accepts. */
+export const STRONG_SECOND_FACTORS = ["totp", "backup_code", "passkey"] as const;
+
+/** The refusal for a member with nothing but the mailbox: the console shows `error.code.<code>`. */
+export const STEP_UP_AUTHENTICATOR_REQUIRED =
+  "turn on an authenticator app or a passkey in Security first; a code sent by email can't confirm this action";
+
+/** The refusal for a member who has one but has not proved it just now. */
+export const STEP_UP_STRONG_REQUIRED =
+  "confirm with a code from your authenticator app, a backup code, or sign in again with your passkey";
+
+/** A fresh step-up (as `hasFreshSecondFactor`) that an authenticator app, a backup code or a passkey proved. */
+export function hasFreshStrongSecondFactor(
+  a: Pick<AuthData, "secondFactorAt" | "actingFor" | "secondFactor"> &
+    Pick<Partial<AuthData>, "stepUpMinutes">,
+  now = Date.now(),
+): boolean {
+  return (
+    hasFreshSecondFactor(a, now) &&
+    !!a.secondFactor &&
+    (STRONG_SECOND_FACTORS as readonly string[]).includes(a.secondFactor)
+  );
+}
+
+/**
+ * `permission_denied` unless the caller proved an authenticator code, a backup code or a passkey
+ * in the last few minutes; a code emailed to their own address does not count. A member with no
+ * enrolled factor at all is told to turn one on (`step_up_authenticator_required`); one who has
+ * a factor but no fresh proof gets `step_up_required`, so the console asks for it. The caller
+ * passes `identity.secondFactorEnrolled` itself (see below: a shared lib file can't make the
+ * call). If identity cannot answer the refusal is still a refusal, never a pass.
+ */
+export async function requireFreshStrongSecondFactor(
+  a: Pick<AuthData, "secondFactorAt" | "actingFor" | "secondFactor"> &
+    Pick<Partial<AuthData>, "stepUpMinutes">,
+  ask: SecondFactorEnrolledCall,
+): Promise<void> {
+  if (hasFreshStrongSecondFactor(a)) return;
+  // An operator never proves the member's factor, so there is nothing to turn on.
+  if (a.actingFor) throw coded.permissionDenied("step_up_required", STEP_UP_STRONG_REQUIRED);
+  let enrolled = true;
+  try {
+    enrolled = (await ask()).enrolled;
+  } catch {
+    // Unknown: fall through to the plain "confirm again" refusal.
+  }
+  if (!enrolled)
+    throw coded.permissionDenied("step_up_authenticator_required", STEP_UP_AUTHENTICATOR_REQUIRED);
+  throw coded.permissionDenied("step_up_required", STEP_UP_STRONG_REQUIRED);
+}
+
+/*
  * Second factor before money moments (row 20.7). A founder may skip the security step of the
  * onboarding journey, but connecting Stripe, reading payouts and exporting data need a passkey or
  * two-step verification on the account. Unlike the fresh check above this asks only "is there

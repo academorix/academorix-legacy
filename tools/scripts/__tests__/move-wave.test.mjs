@@ -8,7 +8,8 @@ import { test } from "node:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { declaringFiles, renamedTypes, typeKeys, wrap } from "../move-wave.mjs";
+import { fileURLToPath } from "node:url";
+import { carveOutEdits, declaringFiles, renamedTypes, typeKeys, wrap } from "../move-wave.mjs";
 
 const BEFORE = `export namespace structure {
     export interface OrganizationWire {
@@ -98,4 +99,25 @@ test("a type is found in the file that declares it, exported or not", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("a move that would edit a file of the fourteen is named, edits inside the unit or elsewhere are not", () => {
+  const root = fileURLToPath(new URL("../../..", import.meta.url));
+  const plan = {
+    edits: [
+      { file: join(root, "services/platform/live/src/a.ts") },
+      { file: join(root, "services/academy/attendance/events.ts") },
+      { file: join(root, "services/platform/files/x.ts") },
+    ],
+  };
+  assert.deepEqual(carveOutEdits(plan, "services/platform/live"), [
+    "services/academy/attendance/events.ts",
+  ]);
+  assert.deepEqual(
+    carveOutEdits(
+      { edits: [{ file: join(root, "services/academy/attendance/src/a.ts") }] },
+      "services/academy/attendance",
+    ),
+    [],
+  );
 });

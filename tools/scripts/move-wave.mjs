@@ -22,6 +22,33 @@ import { checkMap } from "./check-maps.mjs";
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const MAX_ROUNDS = 6;
 
+/** The services this lane may not edit until the product move window (the lead's list of fourteen, 17 Nov). */
+export const CARVE_OUT = [
+  "platform/tenancy",
+  "platform/identity",
+  "platform/ai",
+  "platform/notifications",
+  "money/commerce",
+  "money/finance",
+  "comms/marketing",
+  "academy/attendance",
+  "academy/front-desk",
+  "academy/scheduling",
+  "academy/structure",
+  "coaching/development",
+  "coaching/video-analysis",
+  "care/documents",
+];
+
+/** Files, outside the unit being moved, that a plan would edit inside a carve-out service. */
+export function carveOutEdits(plan, unit) {
+  return plan.edits
+    .map((e) => relative(repo, e.file).split("\\").join("/"))
+    .filter(
+      (f) => !f.startsWith(`${unit}/`) && CARVE_OUT.some((c) => f.startsWith(`services/${c}/`)),
+    );
+}
+
 /** Runs a command in the repository; returns status and output without throwing. */
 function run(cmd, args, options = {}) {
   const r = spawnSync(cmd, args, { cwd: repo, encoding: "utf8", ...options });
@@ -78,9 +105,11 @@ function main(argv) {
   const dry = argv.includes("--dry");
   const unit = `services/${service}`;
   const unitDir = join(repo, unit);
-  if (!existsSync(join(unitDir, "service.declaration.ts"))) {
+  const hasKit = existsSync(join(unitDir, "service.declaration.ts"));
+  const kitless = argv.includes("--kitless");
+  if (!hasKit && !kitless) {
     throw new Error(
-      `${service} has no service.declaration.ts: a service moves only after the encore-gen kit reached it`,
+      `${service} has no service.declaration.ts: a service moves only after the encore-gen kit reached it (--kitless moves it by the lead's queue, proved by the typed client only)`,
     );
   }
   const mapFile = join(
@@ -99,6 +128,11 @@ function main(argv) {
   const map = loadMap(unitDir, mapFile);
   if (dry) {
     const plan = planMove({ repo, unit, map });
+    const intruded = carveOutEdits(plan, unit);
+    if (intruded.length)
+      console.log(
+        `${service}: REFUSED, it would edit ${intruded.length} files of the fourteen (${intruded.slice(0, 3).join(", ")})`,
+      );
     console.log(
       `${service}: dry run, ${plan.summary.moved} files move, ${plan.summary.filesEdited} edited (the client check may keep more at the root)`,
     );
@@ -117,12 +151,16 @@ function main(argv) {
       throw new Error(
         "could not snapshot the typed client before the move (is the Encore CLI available?)",
       );
-    if (run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, before.surface]).status)
-      throw new Error("could not read the generated surface before the move");
-    if (run("node", ["tools/scripts/gen-service.mjs", service, "--check"]).status)
-      throw new Error(
-        "gen-service --check fails before the move: the generated files are not up to date",
-      );
+    if (hasKit) {
+      if (
+        run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, before.surface]).status
+      )
+        throw new Error("could not read the generated surface before the move");
+      if (run("node", ["tools/scripts/gen-service.mjs", service, "--check"]).status)
+        throw new Error(
+          "gen-service --check fails before the move: the generated files are not up to date",
+        );
+    }
 
     let keep = [...(map.keep ?? [])];
     let moves = [...map.moves];
@@ -135,19 +173,30 @@ function main(argv) {
         throw new Error(
           `refused: ${plan.blocked.map((b) => b.file).join(", ")} name a file that moves`,
         );
+      const intruded = carveOutEdits(plan, unit);
+      if (intruded.length)
+        throw new Error(
+          `the move would edit files of services this lane may not touch (the fourteen): ${intruded.slice(0, 6).join(", ")}`,
+        );
       const weights = weightRenames(plan);
       applyPlan(plan, { repo, git: true });
       applyWeightRenames(weights);
       applyStringPaths(plan.stringPaths, new Map(plan.moves.map((m) => [m.from, m.to])));
 
-      const gen = run("node", ["tools/scripts/gen-service.mjs", service]);
-      const check = run("node", ["tools/scripts/gen-service.mjs", service, "--check"]);
+      const gen = hasKit
+        ? run("node", ["tools/scripts/gen-service.mjs", service])
+        : { status: 0, out: "" };
+      const check = hasKit
+        ? run("node", ["tools/scripts/gen-service.mjs", service, "--check"])
+        : { status: 0, out: "" };
       const afterClient = join(work, `client.after.${round}.ts`);
       const afterSurface = join(work, `surface.after.${round}.txt`);
       const snapped =
         !check.status &&
         !snap("client", afterClient).status &&
-        !run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, afterSurface]).status;
+        (!hasKit ||
+          !run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, afterSurface])
+            .status);
 
       let problem = null;
       let more = [];
@@ -157,7 +206,10 @@ function main(argv) {
         else
           problem = `gen-service --check fails after the move:\n${check.out.split("\n").slice(0, 8).join("\n")}`;
       } else if (!snapped) problem = "could not snapshot the client or the surface after the move";
-      else if (readFileSync(before.surface, "utf8") !== readFileSync(afterSurface, "utf8"))
+      else if (
+        hasKit &&
+        readFileSync(before.surface, "utf8") !== readFileSync(afterSurface, "utf8")
+      )
         problem = "the generated surface changed";
       else if (readFileSync(before.client, "utf8") === readFileSync(afterClient, "utf8"))
         done = true;

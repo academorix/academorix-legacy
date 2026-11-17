@@ -4,6 +4,9 @@
 // Runtime: browser
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
+/** The shared rule's words for marks that cannot fix the pitch (`checkVideoCalibration`). */
+export const NOT_ON_ONE_LINE = "Pick landmarks that are not on one line";
+
 export interface PitchLandmark {
   key: string;
   xM: number;
@@ -57,6 +60,8 @@ export function calibrationStatus(
   marks: readonly Mark[],
   landmarks: readonly PitchLandmark[],
   minPoints: number,
+  /** The shared rule's answer (`checkVideoCalibration`), the server's own: null = usable. */
+  serverReason?: string | null,
 ): CalibrationStatus {
   const byKey = new Map(landmarks.map((l) => [l.key, l]));
   const pitchPoints = marks
@@ -64,13 +69,19 @@ export function calibrationStatus(
     .filter((l): l is PitchLandmark => !!l)
     .map((l) => ({ x: l.xM, y: l.yM }));
   const marked = pitchPoints.length;
-  const onOneLine = marked >= 3 && allOnOneLine(pitchPoints);
+  // With the shared rule's answer the screen is exactly as strict as the server (no three of four
+  // on one line, in the picture or on the pitch); without it only the simple pitch check runs.
+  const onOneLine =
+    serverReason !== undefined
+      ? serverReason === NOT_ON_ONE_LINE
+      : marked >= 3 && allOnOneLine(pitchPoints);
+  const usable = serverReason !== undefined ? serverReason === null : !onOneLine;
   return {
     total: landmarks.length,
     marked,
     needed: Math.max(0, minPoints - marked),
     onOneLine,
-    enough: marked >= minPoints && !onOneLine,
+    enough: marked >= minPoints && usable,
   };
 }
 

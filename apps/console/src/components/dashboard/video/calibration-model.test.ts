@@ -10,6 +10,7 @@ import { describe, it } from "node:test";
 import {
   allOnOneLine,
   calibrationStatus,
+  NOT_ON_ONE_LINE,
   splitLandmarks,
   type PitchLandmark,
 } from "./calibration-model.ts";
@@ -110,6 +111,24 @@ describe("calibrationStatus", () => {
   });
   it("a mark with no landmark of that name is ignored", () => {
     assert.equal(calibrationStatus(marks("nope"), L, 4).marked, 0);
+  });
+});
+
+describe("calibrationStatus with the server's answer", () => {
+  const four = marks(
+    "corner_far_left",
+    "corner_far_right",
+    "corner_near_right",
+    "corner_near_left",
+  );
+  it("is enough only when the shared rule has no objection", () => {
+    assert.equal(calibrationStatus(four, L, 4, null).enough, true);
+    const bad = calibrationStatus(four, L, 4, NOT_ON_ONE_LINE);
+    assert.deepEqual([bad.onOneLine, bad.enough], [true, false]);
+  });
+  it("any other reason also blocks saving without claiming a line", () => {
+    const s = calibrationStatus(four, L, 4, "A point is outside the video");
+    assert.deepEqual([s.onOneLine, s.enough], [false, false]);
   });
 });
 

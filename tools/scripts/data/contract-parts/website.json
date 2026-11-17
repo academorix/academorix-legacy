@@ -1,0 +1,1797 @@
+{
+  "domain": "website",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The runtime half (the language list and its helpers: WEBSITE_LOCALES, WEBSITE_LOCALE_IDS, isWebsiteContentLocale, wordingLocaleOf) is the hand file website-runtime.ts, which the generated part re-exports. The operator routes serve the Ops website control; every route body is kept as it was (only() drops undefined members).",
+  "part": {
+    "path": "packages/academorix/api/src/website.ts",
+    "interface": "WebsiteApi",
+    "doc": [
+      "Website control (Ops > Website) - the contract. Served by `services/platform/website`.",
+      "",
+      "  - Promotions: announcement bars, pricing callouts and page banners with words per language,",
+      "    targets, a schedule, a priority and a live number source. A state machine with a second",
+      "    operator's approval. The public read answers what to show on a page now.",
+      "  - Status chips: Live · Beta by invitation · Coming per page / topic, with a reason and history.",
+      "  - Providers: the product's own status (locked, from the code) and the site's wording and",
+      "    subprocessor facts.",
+      "  - The price catalogue: the public read (price book per currency, two-decimal strings per",
+      "    language) and the operator's versioned record (draft, approval, effective date, Stripe dry run).",
+      "",
+      "Reads: every operator. Writes: the roster capability `website`; approving, pausing, ending,",
+      "scheduling and setting a status or provider need a fresh second factor and a reason (10-500).",
+      "Operators never come from the client; the public reads need no sign-in."
+    ],
+    "imports": ["export * from \"./website-runtime\";"]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-website.ts",
+    "const": "WEBSITE_ROUTES",
+    "prelude": [
+      "const only = <T extends object>(o: T): T =>",
+      "  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;"
+    ]
+  },
+  "declarations": [
+    {
+      "union": "WebsiteLocale",
+      "doc": [
+        "The languages whose WORDS an editor writes in Ops (promotion copy, status notes, provider wording,",
+        "header button labels): English, Arabic and Russian. Every other site language shows the English",
+        "words there (`asLocale` in the service, `copyLocale` on the landing); it never throws."
+      ],
+      "values": ["en", "ar", "ru"]
+    },
+    {
+      "union": "WebsiteContentLocale",
+      "doc": [
+        "The languages of the site, in the landing's order (`apps/web/lib/i18n/locale.ts` `LOCALES`). The",
+        "language of a page document equals the URL prefix (`/hi/pricing` is `language: \"hi\"`; English is",
+        "unprefixed). Page-level status in Ops (Pages, page detail, structure, activity, publish and schedule)",
+        "covers all of them."
+      ],
+      "values": [
+        "en",
+        "ar",
+        "hi",
+        "ur",
+        "bn",
+        "ml",
+        "fil",
+        "fa",
+        "ru",
+        "zh-hans",
+        "fr",
+        "es",
+        "pt-br",
+        "de",
+        "tr"
+      ]
+    },
+    {
+      "interface": "WebsiteLocaleInfo",
+      "fields": [
+        {
+          "name": "id",
+          "type": "WebsiteContentLocale"
+        },
+        {
+          "name": "beta",
+          "type": "boolean",
+          "doc": "A native reader has not read this language yet (the site shows a \"Beta\" chip)."
+        }
+      ]
+    },
+    {
+      "union": "PromotionKind",
+      "values": ["announcement_bar", "pricing_callout", "page_banner"]
+    },
+    {
+      "union": "PromotionLiveSource",
+      "values": ["none", "founding_places_left"]
+    },
+    {
+      "union": "PromotionState",
+      "doc": "Stored states.",
+      "values": ["draft", "submitted", "approved", "rejected", "paused", "ended"]
+    },
+    {
+      "alias": "PromotionShownState",
+      "doc": "What it is doing now: scheduled and live come from the clock.",
+      "type": "PromotionState | \"scheduled\" | \"live\""
+    },
+    {
+      "union": "WebsiteCurrency",
+      "values": ["AED", "SAR", "USD"]
+    },
+    {
+      "interface": "PromotionCopyLocale",
+      "fields": [
+        {
+          "name": "tag",
+          "optional": true,
+          "type": "string",
+          "doc": "The lime tag (at most 24 characters)."
+        },
+        {
+          "name": "text",
+          "optional": true,
+          "type": "string",
+          "doc": "The sentence; placeholders `{price}` `{list}` `{months}` `{plan}` `{places}` `{placesLeft}`."
+        },
+        {
+          "name": "linkLabel",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "dismissLabel",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "ariaLabel",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "alias": "PromotionCopy",
+      "type": "Partial<Record<WebsiteLocale, PromotionCopyLocale>>"
+    },
+    {
+      "interface": "PromotionTargets",
+      "fields": [
+        {
+          "name": "mode",
+          "type": "\"all\" | \"groups\" | \"paths\""
+        },
+        {
+          "name": "groups",
+          "type": "string[]",
+          "doc": "Path groups, e.g. `/product` (the page and everything under it)."
+        },
+        {
+          "name": "paths",
+          "type": "string[]"
+        },
+        {
+          "name": "excludePaths",
+          "type": "string[]"
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePromotion",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "revision",
+          "type": "number"
+        },
+        {
+          "name": "revisionOf",
+          "type": "string | null"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "PromotionKind"
+        },
+        {
+          "name": "copy",
+          "type": "PromotionCopy"
+        },
+        {
+          "name": "linkHref",
+          "type": "string"
+        },
+        {
+          "name": "targets",
+          "type": "PromotionTargets"
+        },
+        {
+          "name": "startsAt",
+          "type": "string | null"
+        },
+        {
+          "name": "endsAt",
+          "type": "string | null"
+        },
+        {
+          "name": "priority",
+          "type": "number"
+        },
+        {
+          "name": "liveSource",
+          "type": "PromotionLiveSource"
+        },
+        {
+          "name": "offerKey",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "PromotionState"
+        },
+        {
+          "name": "shownState",
+          "type": "PromotionShownState"
+        },
+        {
+          "name": "missingLocales",
+          "type": "WebsiteLocale[]"
+        },
+        {
+          "name": "rejectionReason",
+          "type": "string | null"
+        },
+        {
+          "name": "supersededAt",
+          "type": "string | null"
+        },
+        {
+          "name": "createdBy",
+          "type": "string | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        },
+        {
+          "name": "submittedBy",
+          "type": "string | null"
+        },
+        {
+          "name": "submittedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "approvedBy",
+          "type": "string | null"
+        },
+        {
+          "name": "approvedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "pausedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "endedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "endedBy",
+          "type": "string | null"
+        },
+        {
+          "name": "clash",
+          "type": "{ winning: boolean; clashesWith: string[] } | null",
+          "doc": "Announcement bars only: whether it wins where bars overlap, and which it overlaps."
+        },
+        {
+          "name": "canApprove",
+          "type": "boolean",
+          "doc": "The viewer may approve it now (holds `website`, it is submitted, and they did not submit it)."
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePromotionInput",
+      "fields": [
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "optional": true,
+          "type": "PromotionKind"
+        },
+        {
+          "name": "copy",
+          "optional": true,
+          "type": "PromotionCopy"
+        },
+        {
+          "name": "linkHref",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "targets",
+          "optional": true,
+          "type": "PromotionTargets"
+        },
+        {
+          "name": "startsAt",
+          "optional": true,
+          "type": "string | null",
+          "doc": "ISO 8601."
+        },
+        {
+          "name": "endsAt",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "priority",
+          "optional": true,
+          "type": "number",
+          "doc": "0-1000; the highest announcement bar wins a page."
+        },
+        {
+          "name": "liveSource",
+          "optional": true,
+          "type": "PromotionLiveSource"
+        },
+        {
+          "name": "offerKey",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePromotionQuery",
+      "fields": [
+        {
+          "name": "state",
+          "optional": true,
+          "type": "PromotionShownState",
+          "doc": "A stored state, or `scheduled` / `live`."
+        },
+        {
+          "name": "kind",
+          "optional": true,
+          "type": "PromotionKind"
+        },
+        {
+          "name": "path",
+          "optional": true,
+          "type": "string",
+          "doc": "Only promotions that target this page path."
+        },
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteChange",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "action",
+          "type": "string"
+        },
+        {
+          "name": "from",
+          "type": "string | null"
+        },
+        {
+          "name": "to",
+          "type": "string | null"
+        },
+        {
+          "name": "fields",
+          "type": "string[]",
+          "doc": "Field names only, never values."
+        },
+        {
+          "name": "version",
+          "type": "number | null"
+        },
+        {
+          "name": "reason",
+          "type": "string | null"
+        },
+        {
+          "name": "actorUserId",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "PublicPromotion",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "PromotionKind"
+        },
+        {
+          "name": "priority",
+          "type": "number"
+        },
+        {
+          "name": "locale",
+          "type": "WebsiteLocale",
+          "doc": "The language the words are in (English where the asked one has none)."
+        },
+        {
+          "name": "tag",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "doc": "Placeholders already filled on the server."
+        },
+        {
+          "name": "linkLabel",
+          "type": "string"
+        },
+        {
+          "name": "href",
+          "type": "string"
+        },
+        {
+          "name": "dismissLabel",
+          "type": "string"
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string"
+        },
+        {
+          "name": "endsAt",
+          "type": "string | null"
+        },
+        {
+          "name": "dismissKey",
+          "type": "string",
+          "doc": "Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one."
+        }
+      ]
+    },
+    {
+      "interface": "PublicPromotions",
+      "fields": [
+        {
+          "name": "path",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "WebsiteLocale"
+        },
+        {
+          "name": "generatedAt",
+          "type": "string"
+        },
+        {
+          "name": "promotions",
+          "type": "PublicPromotion[]"
+        },
+        {
+          "name": "cacheControl",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "AmountWire",
+      "fields": [
+        {
+          "name": "amountMinor",
+          "type": "number",
+          "doc": "Integer minor units."
+        },
+        {
+          "name": "formatted",
+          "type": "Record<WebsiteLocale, string>",
+          "doc": "Two decimals, per language: \"AED 449.00\"."
+        }
+      ]
+    },
+    {
+      "alias": "AmountsWire",
+      "type": "Partial<Record<WebsiteCurrency, AmountWire>>"
+    },
+    {
+      "interface": "CatalogueWirePlan",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "priceFrom",
+          "type": "boolean"
+        },
+        {
+          "name": "monthly",
+          "type": "AmountsWire | null"
+        },
+        {
+          "name": "yearly",
+          "type": "AmountsWire | null",
+          "doc": "What a yearly period is charged."
+        },
+        {
+          "name": "annualMonthsCharged",
+          "type": "number"
+        },
+        {
+          "name": "capacity",
+          "type": [
+            "{",
+            "  athletes: number;",
+            "  athleteTolerancePct: number;",
+            "  academies: number;",
+            "  branches: number | null;",
+            "  staffLogins: number | null;",
+            "}"
+          ]
+        },
+        {
+          "name": "athleteOverage",
+          "type": "AmountsWire | null"
+        },
+        {
+          "name": "allowances",
+          "type": "Record<string, number>"
+        },
+        {
+          "name": "includedAddOns",
+          "type": "string[]"
+        },
+        {
+          "name": "payFeeBps",
+          "type": "number"
+        },
+        {
+          "name": "support",
+          "type": "{ level: string; hoursEst: number; words: string }"
+        },
+        {
+          "name": "minimumTermMonths",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "CatalogueWireAddOnOnPlan",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string",
+          "doc": "included · price · contract · not_sold"
+        },
+        {
+          "name": "amount",
+          "optional": true,
+          "type": "AmountsWire | null"
+        },
+        {
+          "name": "setup",
+          "optional": true,
+          "type": "AmountsWire | null"
+        },
+        {
+          "name": "includedUnits",
+          "optional": true,
+          "type": "number | null"
+        },
+        {
+          "name": "quantity",
+          "optional": true,
+          "type": "number | null"
+        },
+        {
+          "name": "perUnit",
+          "optional": true,
+          "type": "AmountsWire | null"
+        }
+      ]
+    },
+    {
+      "interface": "CatalogueWireAddOn",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "billing",
+          "type": "string"
+        },
+        {
+          "name": "minimumPlan",
+          "type": "string | null"
+        },
+        {
+          "name": "launchState",
+          "type": "string",
+          "doc": "live = on sale now; soon / after_launch = not on sale yet."
+        },
+        {
+          "name": "perPlan",
+          "type": "Record<string, CatalogueWireAddOnOnPlan>"
+        }
+      ]
+    },
+    {
+      "interface": "PublicCatalogue",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "decidedOn",
+          "type": "string | null"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "doc": "`code` (the price book in code) or `record` (an approved version)."
+        },
+        {
+          "name": "effectiveAt",
+          "type": "string | null"
+        },
+        {
+          "name": "currencies",
+          "type": "string[]"
+        },
+        {
+          "name": "locales",
+          "type": "string[]"
+        },
+        {
+          "name": "plans",
+          "type": "CatalogueWirePlan[]"
+        },
+        {
+          "name": "addOns",
+          "type": "CatalogueWireAddOn[]"
+        },
+        {
+          "name": "packs",
+          "type": [
+            "{",
+            "  id: string;",
+            "  meter: string;",
+            "  units: number;",
+            "  billing: string;",
+            "  prices: AmountsWire | null;",
+            "}[]"
+          ]
+        },
+        {
+          "name": "usage",
+          "type": [
+            "{",
+            "  key: string;",
+            "  unit: string;",
+            "  per: number;",
+            "  allowance: string | null;",
+            "  overage: AmountsWire | null;",
+            "}[]"
+          ]
+        },
+        {
+          "name": "trial",
+          "type": [
+            "{",
+            "  days: number;",
+            "  plan: string;",
+            "  cardNeeded: boolean;",
+            "  messagesHeld: boolean;",
+            "  athletesHardStop: number | null;",
+            "  allowances: Record<string, number>;",
+            "}"
+          ]
+        },
+        {
+          "name": "foundingOffers",
+          "type": [
+            "{",
+            "  key: string;",
+            "  plan: string;",
+            "  monthly: AmountsWire | null;",
+            "  list: AmountsWire | null;",
+            "  lockMonths: number;",
+            "  maxGrants: number;",
+            "  grantableUntil: string;",
+            "  /** Only a number the founding count returned; null = show none. */",
+            "  placesLeft: number | null;",
+            "}[]"
+          ]
+        },
+        {
+          "name": "cacheControl",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "union": "WebsiteStatus",
+      "values": ["live", "beta_invite", "coming"]
+    },
+    {
+      "interface": "PublicStatus",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "\"page\" | \"topic\""
+        },
+        {
+          "name": "status",
+          "type": "WebsiteStatus"
+        },
+        {
+          "name": "note",
+          "type": "Partial<Record<WebsiteLocale, string>>"
+        }
+      ]
+    },
+    {
+      "interface": "PublicProvider",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "wording",
+          "type": "Record<WebsiteLocale, string>"
+        },
+        {
+          "name": "status",
+          "type": "\"live\" | \"coming\"",
+          "doc": "The product's own status (locked)."
+        },
+        {
+          "name": "subprocessor",
+          "type": "boolean"
+        },
+        {
+          "name": "processingLocation",
+          "type": "string | null"
+        },
+        {
+          "name": "purpose",
+          "type": "Partial<Record<WebsiteLocale, string>>"
+        }
+      ]
+    },
+    {
+      "interface": "PublicProviderGroup",
+      "fields": [
+        {
+          "name": "group",
+          "type": "string"
+        },
+        {
+          "name": "providers",
+          "type": "PublicProvider[]"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStatusChip",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "\"page\" | \"topic\""
+        },
+        {
+          "name": "status",
+          "type": "WebsiteStatus"
+        },
+        {
+          "name": "notes",
+          "type": "Partial<Record<WebsiteLocale, string>>"
+        },
+        {
+          "name": "codeCeiling",
+          "type": "\"coming\" | null",
+          "doc": "`coming` when the product code says it is not built: the chip cannot be set higher."
+        },
+        {
+          "name": "changedBy",
+          "type": "string | null"
+        },
+        {
+          "name": "changedAt",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteProvider",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "group",
+          "type": "string"
+        },
+        {
+          "name": "productStatus",
+          "type": "\"live\" | \"coming\""
+        },
+        {
+          "name": "statusSource",
+          "type": "string",
+          "doc": "`integrations:<id>` or `declared in code`."
+        },
+        {
+          "name": "ownerRule",
+          "type": "\"live\" | \"coming\" | \"never_shown\" | null"
+        },
+        {
+          "name": "disagreesWithOwner",
+          "type": "boolean",
+          "doc": "The code's status differs from the owner's rule (the code wins)."
+        },
+        {
+          "name": "showOnSite",
+          "type": "boolean"
+        },
+        {
+          "name": "wording",
+          "type": "Partial<Record<WebsiteLocale, string>>"
+        },
+        {
+          "name": "subprocessor",
+          "type": "boolean",
+          "doc": "The effective flag: locked where `subprocessorLock` is set."
+        },
+        {
+          "name": "subprocessorLock",
+          "type": "\"never\" | \"from_code\" | null",
+          "doc": "`never` (Intercom and the self-hosted tools) or `from_code` (a managed account the code proves: Unifonic, Twilio)."
+        },
+        {
+          "name": "subprocessorEvidence",
+          "type": "string | null"
+        },
+        {
+          "name": "processingLocation",
+          "type": "string | null"
+        },
+        {
+          "name": "purpose",
+          "type": "Partial<Record<WebsiteLocale, string>>"
+        },
+        {
+          "name": "changedBy",
+          "type": "string | null"
+        },
+        {
+          "name": "changedAt",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteProviderInput",
+      "fields": [
+        {
+          "name": "showOnSite",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "wording",
+          "optional": true,
+          "type": "Partial<Record<WebsiteLocale, string>>"
+        },
+        {
+          "name": "subprocessor",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "processingLocation",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "purpose",
+          "optional": true,
+          "type": "Partial<Record<WebsiteLocale, string>>"
+        }
+      ]
+    },
+    {
+      "union": "CatalogueVersionState",
+      "values": ["draft", "submitted", "rejected", "approved", "scheduled"]
+    },
+    {
+      "interface": "CatalogueVersion",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "state",
+          "type": "CatalogueVersionState"
+        },
+        {
+          "name": "shownState",
+          "type": "CatalogueVersionState | \"current\" | \"superseded\"",
+          "doc": "scheduled · current · superseded come from the clock."
+        },
+        {
+          "name": "basedOn",
+          "type": "number | null"
+        },
+        {
+          "name": "note",
+          "type": "string | null"
+        },
+        {
+          "name": "effectiveAt",
+          "type": "string | null"
+        },
+        {
+          "name": "rejectionReason",
+          "type": "string | null"
+        },
+        {
+          "name": "createdBy",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        },
+        {
+          "name": "submittedBy",
+          "type": "string | null"
+        },
+        {
+          "name": "submittedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "approvedBy",
+          "type": "string | null"
+        },
+        {
+          "name": "approvedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "scheduledBy",
+          "type": "string | null"
+        },
+        {
+          "name": "scheduledAt",
+          "type": "string | null"
+        },
+        {
+          "name": "canApprove",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "CatalogueOverview",
+      "fields": [
+        {
+          "name": "flagOn",
+          "type": "boolean",
+          "doc": "`billing.catalogue.fromRecord`: off = the code price book is read everywhere."
+        },
+        {
+          "name": "inForce",
+          "type": "{ source: \"code\" | \"record\"; version: number; effectiveAt: string | null }"
+        },
+        {
+          "name": "codeVersion",
+          "type": "number"
+        },
+        {
+          "name": "imported",
+          "type": "boolean",
+          "doc": "False until an operator imports version 1."
+        },
+        {
+          "name": "currentVersion",
+          "type": "number | null"
+        },
+        {
+          "name": "versions",
+          "type": "CatalogueVersion[]"
+        },
+        {
+          "name": "timeZone",
+          "type": "string",
+          "doc": "Prices change at 00:00 on the 1st of a month in this zone (Asia/Dubai)."
+        },
+        {
+          "name": "minNoticeDays",
+          "type": "number"
+        },
+        {
+          "name": "earliestEffectiveAt",
+          "type": "string",
+          "doc": "The earliest effective date the editor may offer."
+        },
+        {
+          "name": "subscribersKeep",
+          "type": "string[]"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePlaceholderPreview",
+      "fields": [
+        {
+          "name": "offerKey",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        },
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "values",
+          "type": "Record<string, string>",
+          "doc": "A placeholder with no value is absent: the sentence holding it is dropped on the site."
+        },
+        {
+          "name": "placesLeft",
+          "type": "number | null"
+        },
+        {
+          "name": "source",
+          "type": "string"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "CatalogueCheck",
+      "fields": [
+        {
+          "name": "key",
+          "type": "\"complete\" | \"governance\" | \"charged\" | \"stripe\" | \"effective_date\" | \"second_operator\""
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "ok",
+          "type": "boolean"
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "doc": "Waiting (no date yet, not approved yet, or the catalogue does not parse): blocks publish."
+        },
+        {
+          "name": "problems",
+          "type": "string[]"
+        }
+      ]
+    },
+    {
+      "interface": "CatalogueVersionChecks",
+      "fields": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "checks",
+          "type": "CatalogueCheck[]",
+          "doc": "The six publish checks, in board order."
+        },
+        {
+          "name": "canPublish",
+          "type": "boolean"
+        },
+        {
+          "name": "effectiveAt",
+          "type": "string | null"
+        },
+        {
+          "name": "subscribersKeep",
+          "type": "string[]",
+          "doc": "What current subscribers keep when a version takes effect."
+        }
+      ]
+    },
+    {
+      "interface": "CatalogueVersionDetail",
+      "fields": [
+        {
+          "name": "version",
+          "type": "CatalogueVersion"
+        },
+        {
+          "name": "content",
+          "type": "unknown",
+          "doc": "The whole catalogue: plans, addOns, packs, meters, trial, foundingOffers."
+        },
+        {
+          "name": "problems",
+          "type": "string[]"
+        }
+      ]
+    },
+    {
+      "interface": "CatalogueKeyChange",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "before",
+          "type": "unknown"
+        },
+        {
+          "name": "after",
+          "type": "unknown"
+        }
+      ]
+    },
+    {
+      "interface": "CatalogueStripeDryRun",
+      "fields": [
+        {
+          "name": "dryRun",
+          "type": "true"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "comparedWith",
+          "type": "number | null"
+        },
+        {
+          "name": "comparedWithSource",
+          "type": "\"record\" | \"code\" | null"
+        },
+        {
+          "name": "total",
+          "type": "number"
+        },
+        {
+          "name": "unchanged",
+          "type": "number"
+        },
+        {
+          "name": "create",
+          "type": "number"
+        },
+        {
+          "name": "meters",
+          "type": "number"
+        },
+        {
+          "name": "items",
+          "type": [
+            "{",
+            "  lookupKey: string;",
+            "  object: string;",
+            "  currency: string | null;",
+            "  interval: string | null;",
+            "  unitAmountMinor: number | null;",
+            "  action: \"create\" | \"reuse\";",
+            "  previousAmountMinor: number | null;",
+            "}[]"
+          ]
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "websitePromotions",
+      "key": "website.websitePromotions",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "paramType": "WebsitePromotionQuery",
+      "arg": "only({ ...q })",
+      "output": [
+        "{",
+        "    promotions: WebsitePromotion[];",
+        "    clashes: { winnerId: string; loserIds: string[] }[];",
+        "    canEdit: boolean;",
+        "  }"
+      ]
+    },
+    {
+      "name": "websitePromotion",
+      "key": "website.websitePromotion",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "WebsitePromotion"
+    },
+    {
+      "name": "websitePromotionHistory",
+      "key": "website.websitePromotionHistory",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "{ key: string; changes: WebsiteChange[] }"
+    },
+    {
+      "name": "websitePlaceholders",
+      "key": "website.websitePlaceholders",
+      "summary": "What `{price}` `{months}` `{placesLeft}` … resolve to right now (the editor's live preview).",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "offerKey",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "WebsiteLocale"
+        },
+        {
+          "name": "currency",
+          "optional": true,
+          "type": "WebsiteCurrency"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "WebsitePlaceholderPreview"
+    },
+    {
+      "name": "createWebsitePromotion",
+      "key": "website.createWebsitePromotion",
+      "params": ["input: WebsitePromotionInput & { idempotencyKey: string; key: string }"],
+      "arg": "only({ ...i })",
+      "output": "WebsitePromotion"
+    },
+    {
+      "name": "updateWebsitePromotion",
+      "key": "website.updateWebsitePromotion",
+      "summary": "Editing a live promotion makes (or reuses) a draft revision: `newRevision`.",
+      "params": ["input: WebsitePromotionInput & { idempotencyKey: string; id: string }"],
+      "output": "{ promotion: WebsitePromotion; newRevision: boolean }",
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "submitWebsitePromotion",
+      "key": "website.submitWebsitePromotion",
+      "output": "WebsitePromotion",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "approveWebsitePromotion",
+      "key": "website.approveWebsitePromotion",
+      "summary": "A different operator than the submitter; fresh second factor; reason 10-500.",
+      "output": "WebsitePromotion",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "rejectWebsitePromotion",
+      "key": "website.rejectWebsitePromotion",
+      "output": "WebsitePromotion",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "pauseWebsitePromotion",
+      "key": "website.pauseWebsitePromotion",
+      "output": "WebsitePromotion",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "resumeWebsitePromotion",
+      "key": "website.resumeWebsitePromotion",
+      "output": "WebsitePromotion",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "endWebsitePromotion",
+      "key": "website.endWebsitePromotion",
+      "output": "WebsitePromotion",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "websiteStatuses",
+      "key": "website.websiteStatuses",
+      "output": "{ statuses: WebsiteStatusChip[]; canEdit: boolean }"
+    },
+    {
+      "name": "setWebsiteStatus",
+      "key": "website.setWebsiteStatus",
+      "arg": "only({ ...i })",
+      "output": "WebsiteStatusChip",
+      "input": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "WebsiteStatus"
+        },
+        {
+          "name": "notes",
+          "optional": true,
+          "type": "Partial<Record<WebsiteLocale, string>>"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "websiteStatusHistory",
+      "key": "website.websiteStatusHistory",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "key",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "{ changes: (WebsiteChange & { key: string })[] }"
+    },
+    {
+      "name": "websiteProviders",
+      "key": "website.websiteProviders",
+      "output": [
+        "{",
+        "    groups: string[];",
+        "    providers: WebsiteProvider[];",
+        "    disagreements: { key: string; code: \"live\" | \"coming\"; owner: string }[];",
+        "    canEdit: boolean;",
+        "  }"
+      ]
+    },
+    {
+      "name": "setWebsiteProvider",
+      "key": "website.setWebsiteProvider",
+      "params": [
+        "input: WebsiteProviderInput & { idempotencyKey: string; key: string; reason: string }"
+      ],
+      "output": "WebsiteProvider",
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "websiteProviderHistory",
+      "key": "website.websiteProviderHistory",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "key",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "{ changes: (WebsiteChange & { key: string })[] }"
+    },
+    {
+      "name": "websiteCatalogue",
+      "key": "website.websiteCatalogue",
+      "output": "CatalogueOverview"
+    },
+    {
+      "name": "websiteCatalogueVersion",
+      "key": "website.websiteCatalogueVersion",
+      "style": "positional",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ],
+      "output": "CatalogueVersionDetail"
+    },
+    {
+      "name": "importWebsiteCatalogue",
+      "key": "website.importWebsiteCatalogue",
+      "arg": "only({ ...i })",
+      "output": "CatalogueVersion",
+      "input": [
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "createWebsiteCatalogueVersion",
+      "key": "website.createWebsiteCatalogueVersion",
+      "arg": "only({ ...i })",
+      "output": "CatalogueVersion",
+      "input": [
+        {
+          "name": "basedOn",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "updateWebsiteCatalogueVersion",
+      "key": "website.updateWebsiteCatalogueVersion",
+      "summary": "Send `set` (existing keys by dotted path) or `content` (the whole catalogue), and / or `note`.",
+      "output": "{ version: CatalogueVersion; changedKeys: string[]; problems: string[] }",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "content",
+          "optional": true,
+          "type": "unknown"
+        },
+        {
+          "name": "set",
+          "optional": true,
+          "type": "Record<string, unknown>"
+        }
+      ],
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "websiteCatalogueDiff",
+      "key": "website.websiteCatalogueDiff",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "against",
+          "optional": true,
+          "type": "number"
+        }
+      ],
+      "output": [
+        "{",
+        "    version: number;",
+        "    against: { version: number; source: \"record\" | \"code\" };",
+        "    changes: CatalogueKeyChange[];",
+        "  }"
+      ],
+      "arg": "i.against !== undefined ? { against: i.against } : {}"
+    },
+    {
+      "name": "websiteCatalogueChecks",
+      "key": "website.websiteCatalogueChecks",
+      "summary": "The six publish checks; send `effectiveAt` to judge a date before choosing it.",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "effectiveAt",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "output": "CatalogueVersionChecks",
+      "arg": "i.effectiveAt !== undefined ? { effectiveAt: i.effectiveAt } : {}"
+    },
+    {
+      "name": "websiteCatalogueValidate",
+      "key": "website.websiteCatalogueValidate",
+      "style": "positional",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ],
+      "output": "{ version: number; ok: boolean; problems: string[] }"
+    },
+    {
+      "name": "websiteCatalogueStripeDryRun",
+      "key": "website.websiteCatalogueStripeDryRun",
+      "summary": "A report only: nothing calls Stripe.",
+      "style": "positional",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ],
+      "output": "CatalogueStripeDryRun"
+    },
+    {
+      "name": "submitWebsiteCatalogueVersion",
+      "key": "website.submitWebsiteCatalogueVersion",
+      "output": "CatalogueVersion",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "approveWebsiteCatalogueVersion",
+      "key": "website.approveWebsiteCatalogueVersion",
+      "output": "CatalogueVersion",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "rejectWebsiteCatalogueVersion",
+      "key": "website.rejectWebsiteCatalogueVersion",
+      "output": "CatalogueVersion",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "scheduleWebsiteCatalogueVersion",
+      "key": "website.scheduleWebsiteCatalogueVersion",
+      "output": "CatalogueVersion",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "effectiveAt",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "cancelWebsiteCatalogueSchedule",
+      "key": "website.cancelWebsiteCatalogueSchedule",
+      "output": "CatalogueVersion",
+      "input": [
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "websiteCatalogueHistory",
+      "key": "website.websiteCatalogueHistory",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "version",
+          "optional": true,
+          "type": "number"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "{ changes: WebsiteChange[] }"
+    },
+    {
+      "name": "publicWebsitePromotions",
+      "key": "website.publicWebsitePromotions",
+      "style": "query",
+      "param": "q",
+      "input": [
+        {
+          "name": "path",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "WebsiteLocale"
+        },
+        {
+          "name": "currency",
+          "optional": true,
+          "type": "WebsiteCurrency"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "PublicPromotions"
+    },
+    {
+      "name": "publicWebsiteCatalogue",
+      "key": "website.publicWebsiteCatalogue",
+      "output": "PublicCatalogue"
+    },
+    {
+      "name": "publicWebsiteStatuses",
+      "key": "website.publicWebsiteStatuses",
+      "output": "{ statuses: PublicStatus[]; cacheControl: string }"
+    },
+    {
+      "name": "publicWebsiteProviders",
+      "key": "website.publicWebsiteProviders",
+      "output": "{ groups: PublicProviderGroup[]; cacheControl: string }"
+    }
+  ]
+}

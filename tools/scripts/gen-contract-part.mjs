@@ -272,6 +272,9 @@ function signature(name, params, returns) {
   return [`  ${name}(`, ...params.map((p) => `    ${p},`), `  ): ${returns};`];
 }
 
+/** A return type on several lines hugs the signature: only the first line counts for the width. */
+const firstLine = (text) => text.split("\n")[0];
+
 function methodSignature(method, row, part) {
   const { keyedInContract } = wireFacts(method, row);
   const style = method.style ?? "object";
@@ -298,7 +301,7 @@ function methodSignature(method, row, part) {
     }
     const one = `  ${method.name}(${q}${mark}: { ${members.join("; ")} }): ${returns};`;
     const documented = fields.some((f) => f.doc);
-    if (!documented && one.length <= WIDTH) return [...lines, one];
+    if (!documented && firstLine(one).length <= WIDTH) return [...lines, one];
     return [
       ...lines,
       `  ${method.name}(${q}${mark}: {`,
@@ -334,7 +337,7 @@ function methodSignature(method, row, part) {
   const expanded = (indent) =>
     members.flatMap((m, i) => [...doc(fields[i - offset]?.doc, indent), `${indent}${m};`]);
   const one = `  ${method.name}(input: ${lead}{ ${members.join("; ")} }): ${returns};`;
-  if (!documented && one.length <= WIDTH) return [...lines, one];
+  if (!documented && firstLine(one).length <= WIDTH) return [...lines, one];
   if (aliased) {
     const inline = `    input: ${lead}{ ${members.join("; ")} },`;
     if (!documented && inline.length <= WIDTH) {

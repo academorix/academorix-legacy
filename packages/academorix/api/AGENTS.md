@@ -12,12 +12,12 @@
   add its route, then run `pnpm --filter @academorix/api gen:contract`. Never list the parts by hand.
 - A part with a table in `tools/scripts/data/contract-parts/<domain>.json` (policies, held invites,
   skills, stories, trial video, video, files, wearables, reports, development, documents,
-  facilities, notifications, marketing, messaging, staff, studio, support, theming, onboarding, assistant, identity (`security.ts`), trials, verification) is generated
+  facilities, notifications, marketing, messaging, staff, studio, support, theming, onboarding, assistant, identity (`security.ts`), trials, verification, website, website content) is generated
   with its `src/http/routes-<domain>.ts` by `node tools/scripts/gen-contract-part.mjs <domain>`: edit the
   JSON, never those two files. The hand code beside them is `src/files-runtime.ts`,
   `src/wearables-extra.ts`, `src/reports-runtime.ts`, `src/development-runtime.ts`,
   `src/notifications-runtime.ts`, `src/support-runtime.ts`, `src/support-intercom.ts`,
-  `src/theming-runtime.ts`, `src/assistant-runtime.ts`, `src/trials-runtime.ts`, `src/verification-runtime.ts` and the route files `src/http/routes-wearables-custom.ts`,
+  `src/theming-runtime.ts`, `src/assistant-runtime.ts`, `src/trials-runtime.ts`, `src/verification-runtime.ts`, `src/website-runtime.ts` and the route files `src/http/routes-wearables-custom.ts`,
   `routes-documents-custom.ts`, `routes-development-extras.ts`, `routes-marketing-custom.ts`,
   `routes-messaging-custom.ts`, `routes-staff-custom.ts`, `routes-studio-custom.ts`,
   `routes-assistant-custom.ts`, `routes-trials-custom.ts` and `routes-support-custom.ts` (Intercom: the catalogue leaves it out, delete with `support-intercom.ts`). `verification` has no generated route table (every answer is mapped or cast): its routes stay in `routes-verification.ts`.

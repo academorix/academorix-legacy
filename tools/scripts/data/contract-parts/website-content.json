@@ -1,0 +1,1819 @@
+{
+  "domain": "website-content",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. Idem and Reason are the two file-private helper types of the hand part; they stay in the import block so the signatures read as they did. The operator routes serve the Ops website control; every route body is kept as it was (only() drops undefined members).",
+  "part": {
+    "path": "packages/academorix/api/src/website-content.ts",
+    "interface": "WebsiteContentApi",
+    "doc": [
+      "Website content (Ops > Website > Pages, Page detail, Structure, Redirects, Activity) - the contract.",
+      "Served by `services/platform/website` (the `content-*` files). The WORDS stay in the content engine",
+      "(Sanity); Ops is the door: it lists pages with their languages, publishes a page's draft after the",
+      "checks, restores a version as a new draft, edits the site structure (the navigation documents), keeps the",
+      "redirects, and shows who changed what and what the site served from a fallback.",
+      "",
+      "Reads: every operator. Writes: the roster capability `website`; publish, restore, schedule, a structure",
+      "publish and every redirect change need a fresh second factor (`operator_step_up_required`: confirm, then",
+      "send the same request again). A restore needs a reason (10-500); a publish, schedule, structure publish",
+      "and redirect change take an optional one (10-500 when given). Saving a structure DRAFT needs only the",
+      "capability. Without `website` an operator gets `not_found` (hide the controls; `canEdit` says so).",
+      "",
+      "Stable error codes (add to the shared catalogue): `website_content_blocked` (a publish the checks refuse:",
+      "the message lists the problems; read the checks from `websitePagePublishPreview` first),",
+      "`website_content_invalid`, `website_content_state` (nothing to publish, not scheduled, a revision that is",
+      "not this page's), `website_content_unavailable` (the content engine did not answer: 503, published pages",
+      "on the site are not affected), `website_redirect_invalid` (a loop, or paths that are not site paths),",
+      "`website_redirect_exists` (a redirect from that path exists).",
+      "",
+      "THE REDIRECTS DOCUMENT the landing edge reads (`GET /website/public/redirects`, cached 60 s, no sign-in):",
+      "`WebsitePublicRedirects { version, generatedAt, rules: WebsiteRedirectRule[] }` where a rule is",
+      "`{ from: \"/old\", to: \"/new\" | \"https://…\", status: 301 | 302, locales: boolean }`. `from` is a site path",
+      "with no locale prefix, no query, no trailing slash, lower case; `to` is a site path (query and hash kept)",
+      "or an absolute https address; `locales: true` means the same rule applies under every language",
+      "prefix (`/ar/old` -> `/ar/new`, `/hi/old` -> `/hi/new`, an https `to` is left alone). Loops are impossible by construction (they cannot",
+      "be saved); chains may exist (a warning in Ops), so the edge follows at most 5 hops. `version` changes",
+      "whenever a rule changes. The edge counts a used rule with `POST /website/public/redirect-hit {from}` and",
+      "reports served-from-fallback with `POST /website/public/fallback-report {kind, path, locale?}` (kinds:",
+      "prices, places_left, words, promotions, navigation, settings); both are public, rate limited, personal-data",
+      "free, and NOT in the typed client (the landing calls them with `fetch`)."
+    ],
+    "imports": [
+      "import type { WebsiteContentLocale } from \"./website\";",
+      "",
+      "type Idem = { idempotencyKey: string };",
+      "type Reason = { reason?: string };"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-website-content.ts",
+    "const": "WEBSITE_CONTENT_ROUTES",
+    "prelude": [
+      "const only = <T extends object>(o: T): T =>",
+      "  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;"
+    ]
+  },
+  "declarations": [
+    {
+      "union": "WebsiteLocaleStatus",
+      "doc": "One language of a page: live, a draft waiting (or never published), or not written.",
+      "values": ["published", "draft", "missing"]
+    },
+    {
+      "union": "WebsitePageStatus",
+      "doc": "Where the page stands as a whole, in the order the list reads: scheduled, then waiting changes...",
+      "values": ["published", "changes", "draft", "missing_language", "scheduled"]
+    },
+    {
+      "union": "WebsiteContentDocType",
+      "doc": "`page` is the page-builder family: page, sport, solution, resource, legal.",
+      "values": ["page", "sport", "solution", "resource", "legal"]
+    },
+    {
+      "union": "WebsitePageKind",
+      "values": [
+        "landing",
+        "pricing",
+        "product",
+        "trust",
+        "sport",
+        "solution",
+        "enterprise",
+        "legal",
+        "resources",
+        "company",
+        "other"
+      ]
+    },
+    {
+      "interface": "WebsiteContentAuthor",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "doc": "The content engine's user id (not an Ops operator id)."
+        },
+        {
+          "name": "name",
+          "type": "string | null",
+          "doc": "Null when the engine did not say."
+        }
+      ]
+    },
+    {
+      "alias": "WebsitePageLanguages",
+      "doc": "The status of every site language of a page (`WEBSITE_LOCALES`: fifteen).",
+      "type": "Record<WebsiteContentLocale, WebsiteLocaleStatus>"
+    },
+    {
+      "interface": "WebsitePageRow",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string",
+          "doc": "`<docType>:<slug>`."
+        },
+        {
+          "name": "docType",
+          "type": "WebsiteContentDocType"
+        },
+        {
+          "name": "slug",
+          "type": "string"
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "doc": "The public address, e.g. `/pricing` (`/` for the home page)."
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "WebsitePageKind"
+        },
+        {
+          "name": "languages",
+          "type": "WebsitePageLanguages"
+        },
+        {
+          "name": "missingLocales",
+          "type": "WebsiteContentLocale[]",
+          "doc": "Languages with no document at all (visitors there read English)."
+        },
+        {
+          "name": "draftLocales",
+          "type": "WebsiteContentLocale[]",
+          "doc": "Languages with changes waiting (a draft that differs from, or has no, live copy)."
+        },
+        {
+          "name": "status",
+          "type": "WebsitePageStatus"
+        },
+        {
+          "name": "scheduledFor",
+          "type": "string | null",
+          "doc": "An ISO instant when `status` is `scheduled`."
+        },
+        {
+          "name": "lastEditedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "lastEditedBy",
+          "type": "WebsiteContentAuthor | null"
+        },
+        {
+          "name": "legal",
+          "type": "boolean",
+          "doc": "The words are approved by legal: shown as a note, edited like any other page."
+        },
+        {
+          "name": "editUrl",
+          "type": "string",
+          "doc": "Opens the document in the editor (new tab)."
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePageCounts",
+      "fields": [
+        {
+          "name": "all",
+          "type": "number"
+        },
+        {
+          "name": "changes",
+          "type": "number",
+          "doc": "Pages with changes waiting."
+        },
+        {
+          "name": "missingLanguage",
+          "type": "number"
+        },
+        {
+          "name": "scheduled",
+          "type": "number"
+        },
+        {
+          "name": "drafts",
+          "type": "number",
+          "doc": "Pages that were never published (a draft only)."
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePagesList",
+      "fields": [
+        {
+          "name": "pages",
+          "type": "WebsitePageRow[]"
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "doc": "After the type, language, status, editor and search filters."
+        },
+        {
+          "name": "counts",
+          "type": "WebsitePageCounts",
+          "doc": "Over every page (the tabs)."
+        },
+        {
+          "name": "types",
+          "type": "WebsitePageKind[]",
+          "doc": "Types present, for the filter."
+        },
+        {
+          "name": "next",
+          "type": "string | null",
+          "doc": "Page numbers: `limit` (default 50) and `cursor` (the offset, as a string)."
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        },
+        {
+          "name": "source",
+          "type": "\"sanity\" | \"fake\"",
+          "doc": "`sanity` live, `fake` the local stand-in (tests, local work, previews)."
+        },
+        {
+          "name": "previewOrigin",
+          "type": "string",
+          "doc": "The landing's origin, for the preview."
+        }
+      ]
+    },
+    {
+      "union": "WebsiteSectionChange",
+      "values": ["none", "changed", "added", "removed"]
+    },
+    {
+      "interface": "WebsiteSectionRow",
+      "fields": [
+        {
+          "name": "index",
+          "type": "number",
+          "doc": "1-based position."
+        },
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "doc": "Its own headline when it has one, else the type."
+        },
+        {
+          "name": "languages",
+          "type": "WebsitePageLanguages"
+        },
+        {
+          "name": "change",
+          "type": "WebsiteSectionChange",
+          "doc": "What the English draft changes in this section."
+        },
+        {
+          "name": "draftLocales",
+          "type": "WebsiteContentLocale[]",
+          "doc": "Which languages have a draft that touches this section."
+        },
+        {
+          "name": "source",
+          "type": "\"price_book\" | \"promotions\" | null",
+          "doc": "The section's words come from somewhere else: `price_book`, `promotions`, or null."
+        }
+      ]
+    },
+    {
+      "union": "WebsiteVersionAction",
+      "values": ["published", "draft_saved", "restored", "draft_discarded", "other"]
+    },
+    {
+      "interface": "WebsitePageVersion",
+      "fields": [
+        {
+          "name": "revision",
+          "type": "string",
+          "doc": "The content engine's transaction id: pass it to restore."
+        },
+        {
+          "name": "locale",
+          "type": "WebsiteContentLocale"
+        },
+        {
+          "name": "action",
+          "type": "WebsiteVersionAction"
+        },
+        {
+          "name": "fields",
+          "type": "string[]",
+          "doc": "Top-level fields the change touched (names only)."
+        },
+        {
+          "name": "at",
+          "type": "string"
+        },
+        {
+          "name": "by",
+          "type": "WebsiteContentAuthor | null"
+        },
+        {
+          "name": "version",
+          "type": "number | null",
+          "doc": "A running number over the published versions of this page and language; null for other entries."
+        },
+        {
+          "name": "restorable",
+          "type": "boolean",
+          "doc": "The live copy can be restored as a new draft."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteCheck",
+      "fields": [
+        {
+          "name": "id",
+          "type": "\"links\" | \"required\" | \"languages\" | \"prices\"",
+          "doc": "`links`, `required`, `languages`, `prices`."
+        },
+        {
+          "name": "ok",
+          "type": "boolean"
+        },
+        {
+          "name": "blocking",
+          "type": "boolean",
+          "doc": "Blocks the publish (a failing `languages` only informs)."
+        },
+        {
+          "name": "problems",
+          "type": "WebsiteCheckProblem[]",
+          "doc": "Every failure, with the section and the fix."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteCheckProblem",
+      "fields": [
+        {
+          "name": "locale",
+          "type": "WebsiteContentLocale | null"
+        },
+        {
+          "name": "sectionKey",
+          "type": "string | null"
+        },
+        {
+          "name": "sectionLabel",
+          "type": "string | null"
+        },
+        {
+          "name": "code",
+          "type": "\"broken_link\" | \"missing_field\" | \"section_mismatch\" | \"typed_price\"",
+          "doc": "Machine code: `broken_link`, `missing_field`, `section_mismatch`, `typed_price`."
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "doc": "The link address or the field name."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteChangeSummary",
+      "fields": [
+        {
+          "name": "locale",
+          "type": "WebsiteContentLocale"
+        },
+        {
+          "name": "sectionKey",
+          "type": "string | null"
+        },
+        {
+          "name": "sectionLabel",
+          "type": "string | null"
+        },
+        {
+          "name": "change",
+          "type": "\"changed\" | \"added\" | \"removed\" | \"document\""
+        },
+        {
+          "name": "words",
+          "type": "number",
+          "doc": "Words that differ (0 for a removed section)."
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePublishPreview",
+      "fields": [
+        {
+          "name": "docType",
+          "type": "WebsiteContentDocType"
+        },
+        {
+          "name": "slug",
+          "type": "string"
+        },
+        {
+          "name": "locales",
+          "type": "WebsiteContentLocale[]",
+          "doc": "The languages that would go live (those with a draft, narrowed by the request)."
+        },
+        {
+          "name": "changes",
+          "type": "WebsiteChangeSummary[]"
+        },
+        {
+          "name": "checks",
+          "type": "WebsiteCheck[]"
+        },
+        {
+          "name": "canPublish",
+          "type": "boolean",
+          "doc": "False while a blocking check fails or there is nothing to publish."
+        },
+        {
+          "name": "unchanged",
+          "type": "WebsiteContentLocale[]",
+          "doc": "Languages that stay as they are."
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePageDetail",
+      "fields": [
+        {
+          "name": "page",
+          "type": "WebsitePageRow"
+        },
+        {
+          "name": "sections",
+          "type": "WebsiteSectionRow[]"
+        },
+        {
+          "name": "history",
+          "type": "WebsitePageVersion[]"
+        },
+        {
+          "name": "publish",
+          "type": "WebsitePublishPreview"
+        },
+        {
+          "name": "visitorsSeeEnglish",
+          "type": "WebsiteContentLocale[]",
+          "doc": "Words the page cannot show: the listed languages read English."
+        },
+        {
+          "name": "previewOrigin",
+          "type": "string",
+          "doc": "For the preview pane: `<origin><path>` per language."
+        },
+        {
+          "name": "previewPaths",
+          "type": "WebsitePageLanguagesPaths"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        },
+        {
+          "name": "source",
+          "type": "\"sanity\" | \"fake\""
+        }
+      ]
+    },
+    {
+      "alias": "WebsitePageLanguagesPaths",
+      "doc": "The public path of the page in every site language (English unprefixed).",
+      "type": "Record<WebsiteContentLocale, string>"
+    },
+    {
+      "interface": "WebsitePublishResult",
+      "fields": [
+        {
+          "name": "page",
+          "type": "WebsitePageRow"
+        },
+        {
+          "name": "published",
+          "type": "WebsiteContentLocale[]"
+        },
+        {
+          "name": "changes",
+          "type": "WebsiteChangeSummary[]",
+          "doc": "What changed, as the preview said."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteScheduleResult",
+      "fields": [
+        {
+          "name": "page",
+          "type": "WebsitePageRow"
+        },
+        {
+          "name": "scheduledFor",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructureTopic",
+      "fields": [
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string | null",
+          "doc": "The anchor on the same page (`#id` without the hash)."
+        },
+        {
+          "name": "href",
+          "type": "string | null",
+          "doc": "Another page, instead of an anchor."
+        },
+        {
+          "name": "coming",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructureHeaderCta",
+      "fields": [
+        {
+          "name": "labels",
+          "type": "WebsiteHeaderLabels",
+          "doc": "The button's words per language (null where the language has none)."
+        },
+        {
+          "name": "href",
+          "type": "string | null",
+          "doc": "Where it goes (the same in every language)."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteHeaderLabels",
+      "fields": [
+        {
+          "name": "en",
+          "type": "string | null"
+        },
+        {
+          "name": "ar",
+          "type": "string | null"
+        },
+        {
+          "name": "ru",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructurePage",
+      "fields": [
+        {
+          "name": "href",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "hasBar",
+          "type": "boolean",
+          "doc": "Has a product bar entry."
+        },
+        {
+          "name": "topics",
+          "type": "WebsiteStructureTopic[]"
+        },
+        {
+          "name": "previous",
+          "type": "string | null",
+          "doc": "The neighbours in the menu group's order; null at the ends."
+        },
+        {
+          "name": "next",
+          "type": "string | null"
+        },
+        {
+          "name": "headerCta",
+          "type": "WebsiteStructureHeaderCta | null"
+        },
+        {
+          "name": "links",
+          "type": "number",
+          "doc": "Links on the page's own bar and header button that were checked, and how many reach nothing."
+        },
+        {
+          "name": "brokenLinks",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructureGroup",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "\"menu\" | \"single\"",
+          "doc": "A menu with a panel, or a single link with no menu."
+        },
+        {
+          "name": "pages",
+          "type": "WebsiteStructurePage[]"
+        }
+      ]
+    },
+    {
+      "alias": "WebsiteStructureProblemCode",
+      "type": "\"broken_link\""
+    },
+    {
+      "alias": "WebsiteStructureWarningCode",
+      "type": "\"no_product_bar\""
+    },
+    {
+      "interface": "WebsiteStructureProblem",
+      "fields": [
+        {
+          "name": "code",
+          "type": "WebsiteStructureProblemCode"
+        },
+        {
+          "name": "where",
+          "type": "string",
+          "doc": "Where the link sits: `menu:sports`, `footer`, `bar:/product/schedule`, `cta`..."
+        },
+        {
+          "name": "label",
+          "type": "string | null",
+          "doc": "The label of the item that holds it, when it has one."
+        },
+        {
+          "name": "href",
+          "type": "string"
+        },
+        {
+          "name": "blocking",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructureWarning",
+      "fields": [
+        {
+          "name": "code",
+          "type": "WebsiteStructureWarningCode"
+        },
+        {
+          "name": "href",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructureChange",
+      "fields": [
+        {
+          "name": "kind",
+          "type": [
+            "",
+            "  | \"moved\"",
+            "  | \"topic_added\"",
+            "  | \"topic_removed\"",
+            "  | \"topic_changed\"",
+            "  | \"header_changed\"",
+            "  | \"bar_added\""
+          ]
+        },
+        {
+          "name": "href",
+          "type": "string"
+        },
+        {
+          "name": "detail",
+          "type": "string | null",
+          "doc": "The topic label, the new neighbour or the language, as the kind says."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructureLinkCheck",
+      "fields": [
+        {
+          "name": "checkedAt",
+          "type": "string"
+        },
+        {
+          "name": "links",
+          "type": "number"
+        },
+        {
+          "name": "problems",
+          "type": "WebsiteStructureProblem[]"
+        },
+        {
+          "name": "warnings",
+          "type": "WebsiteStructureWarning[]"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructure",
+      "fields": [
+        {
+          "name": "locale",
+          "type": "WebsiteContentLocale"
+        },
+        {
+          "name": "groups",
+          "type": "WebsiteStructureGroup[]"
+        },
+        {
+          "name": "hasDraft",
+          "type": "boolean",
+          "doc": "A draft of the navigation exists (waiting to be published)."
+        },
+        {
+          "name": "changes",
+          "type": "WebsiteStructureChange[]"
+        },
+        {
+          "name": "check",
+          "type": "WebsiteStructureLinkCheck"
+        },
+        {
+          "name": "publishedAt",
+          "type": "string | null",
+          "doc": "When the navigation was last published, from the content engine, and by whom if known."
+        },
+        {
+          "name": "publishedBy",
+          "type": "WebsiteContentAuthor | null"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        },
+        {
+          "name": "source",
+          "type": "\"sanity\" | \"fake\""
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructureEdit",
+      "doc": "One edit of the structure draft. `op` says which fields apply.",
+      "fields": [
+        {
+          "name": "op",
+          "type": "\"set_topics\" | \"set_header_cta\" | \"move\" | \"start_bar\" | \"copy_bar\""
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "doc": "The page the edit is about."
+        },
+        {
+          "name": "topics",
+          "optional": true,
+          "type": "WebsiteStructureTopic[]",
+          "doc": "set_topics: the whole list (English; other languages draw their words from the dictionary)."
+        },
+        {
+          "name": "labels",
+          "optional": true,
+          "type": "WebsiteHeaderLabels",
+          "doc": "set_header_cta: words per language (a null clears that language) and the target."
+        },
+        {
+          "name": "goesTo",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "menu",
+          "optional": true,
+          "type": "string",
+          "doc": "move: the menu key and the page it follows (null = first)."
+        },
+        {
+          "name": "after",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "from",
+          "optional": true,
+          "type": "string",
+          "doc": "copy_bar: the page whose bar is copied."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructureSaved",
+      "fields": [
+        {
+          "name": "structure",
+          "type": "WebsiteStructure"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteStructurePublished",
+      "fields": [
+        {
+          "name": "published",
+          "type": "WebsiteContentLocale[]"
+        },
+        {
+          "name": "linksChecked",
+          "type": "number"
+        },
+        {
+          "name": "changes",
+          "type": "WebsiteStructureChange[]"
+        },
+        {
+          "name": "structure",
+          "type": "WebsiteStructure"
+        }
+      ]
+    },
+    {
+      "union": "WebsiteRedirectCheckState",
+      "values": ["clean", "chain", "target_not_published", "loop"]
+    },
+    {
+      "interface": "WebsiteRedirectCheck",
+      "fields": [
+        {
+          "name": "state",
+          "type": "WebsiteRedirectCheckState"
+        },
+        {
+          "name": "hops",
+          "type": "number",
+          "doc": "Number of hops to the end (1 = direct)."
+        },
+        {
+          "name": "finalTarget",
+          "type": "string | null",
+          "doc": "The path where the chain ends."
+        },
+        {
+          "name": "suggestedTo",
+          "type": "string | null",
+          "doc": "For a chain: point the first redirect straight at the end."
+        },
+        {
+          "name": "loopPath",
+          "type": "string[]",
+          "doc": "For a loop: the paths round the circle, starting and ending at the same one."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteRedirect",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "from",
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "301 | 302"
+        },
+        {
+          "name": "kind",
+          "type": "\"permanent\" | \"temporary\""
+        },
+        {
+          "name": "locales",
+          "type": "boolean",
+          "doc": "Also applies under every language prefix (/ar, /hi, /ru ...)."
+        },
+        {
+          "name": "hits30d",
+          "type": "number"
+        },
+        {
+          "name": "addedBy",
+          "type": "string | null",
+          "doc": "An Ops operator id; null = from the site's own configuration."
+        },
+        {
+          "name": "addedAt",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        },
+        {
+          "name": "check",
+          "type": "WebsiteRedirectCheck"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteRedirectCounts",
+      "fields": [
+        {
+          "name": "all",
+          "type": "number"
+        },
+        {
+          "name": "problems",
+          "type": "number"
+        },
+        {
+          "name": "permanent",
+          "type": "number"
+        },
+        {
+          "name": "temporary",
+          "type": "number"
+        },
+        {
+          "name": "chains",
+          "type": "number"
+        },
+        {
+          "name": "notPublished",
+          "type": "number"
+        },
+        {
+          "name": "loops",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteRedirectsList",
+      "fields": [
+        {
+          "name": "redirects",
+          "type": "WebsiteRedirect[]"
+        },
+        {
+          "name": "counts",
+          "type": "WebsiteRedirectCounts"
+        },
+        {
+          "name": "total",
+          "type": "number"
+        },
+        {
+          "name": "next",
+          "type": "string | null"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteRedirectLiveCheck",
+      "fields": [
+        {
+          "name": "valid",
+          "type": "boolean",
+          "doc": "Both paths are acceptable site paths."
+        },
+        {
+          "name": "invalid",
+          "type": "string[]",
+          "doc": "Plain reasons the paths are not acceptable (codes: `from_invalid`, `to_invalid`, `same`)."
+        },
+        {
+          "name": "blocked",
+          "type": "boolean",
+          "doc": "The save is blocked: a loop, a repeat of an existing `from`, or an invalid path."
+        },
+        {
+          "name": "loop",
+          "type": "boolean"
+        },
+        {
+          "name": "loopPath",
+          "type": "string[]"
+        },
+        {
+          "name": "chain",
+          "type": "boolean"
+        },
+        {
+          "name": "hops",
+          "type": "number"
+        },
+        {
+          "name": "finalTarget",
+          "type": "string | null"
+        },
+        {
+          "name": "suggestedTo",
+          "type": "string | null"
+        },
+        {
+          "name": "targetPublished",
+          "type": "boolean"
+        },
+        {
+          "name": "duplicateOf",
+          "type": "WebsiteRedirectRef | null",
+          "doc": "Another redirect already starts at `from`."
+        },
+        {
+          "name": "closesLoopWith",
+          "type": "WebsiteRedirectRef | null",
+          "doc": "The redirect that already points at `from`, when `to` would loop back to it."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteRedirectRef",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "from",
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "union": "WebsiteImportRowState",
+      "values": ["ready", "exists", "loop", "invalid", "repeated_in_file"]
+    },
+    {
+      "interface": "WebsiteRedirectImportRow",
+      "fields": [
+        {
+          "name": "line",
+          "type": "number"
+        },
+        {
+          "name": "from",
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "\"permanent\" | \"temporary\""
+        },
+        {
+          "name": "state",
+          "type": "WebsiteImportRowState"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteRedirectImportPreview",
+      "fields": [
+        {
+          "name": "rows",
+          "type": "WebsiteRedirectImportRow[]"
+        },
+        {
+          "name": "ready",
+          "type": "number"
+        },
+        {
+          "name": "exists",
+          "type": "number"
+        },
+        {
+          "name": "loops",
+          "type": "number"
+        },
+        {
+          "name": "invalid",
+          "type": "number"
+        },
+        {
+          "name": "repeated",
+          "type": "number"
+        },
+        {
+          "name": "truncated",
+          "type": "boolean",
+          "doc": "Rows above the limit (500) are not read."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteRedirectImportResult",
+      "fields": [
+        {
+          "name": "added",
+          "type": "number"
+        },
+        {
+          "name": "skipped",
+          "type": "number"
+        },
+        {
+          "name": "loops",
+          "type": "number"
+        },
+        {
+          "name": "invalid",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteRedirectRule",
+      "doc": "The document the landing edge reads (`GET /website/public/redirects`).",
+      "fields": [
+        {
+          "name": "from",
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "301 | 302"
+        },
+        {
+          "name": "locales",
+          "type": "boolean",
+          "doc": "Also applies under every language prefix (/ar, /hi, /ru ...)."
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePublicRedirects",
+      "fields": [
+        {
+          "name": "version",
+          "type": "string",
+          "doc": "Bumped with every change (the number of the newest change), so the edge can tell when to reload."
+        },
+        {
+          "name": "generatedAt",
+          "type": "string"
+        },
+        {
+          "name": "rules",
+          "type": "WebsiteRedirectRule[]"
+        },
+        {
+          "name": "cacheControl",
+          "type": "string",
+          "doc": "`public, max-age=60`."
+        }
+      ]
+    },
+    {
+      "union": "WebsiteActivityType",
+      "values": ["page", "promotion", "status", "provider", "price", "structure", "redirect"]
+    },
+    {
+      "interface": "WebsiteActivityEntry",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "WebsiteActivityType"
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "doc": "What happened, as the history recorded it: `publish`, `schedule`, `approve`, `set`..."
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "doc": "The address, key or name it is about (`/pricing`, `founding_announcement`, `/football`)."
+        },
+        {
+          "name": "from",
+          "type": "string | null"
+        },
+        {
+          "name": "to",
+          "type": "string | null"
+        },
+        {
+          "name": "fields",
+          "type": "string[]",
+          "doc": "Field names only, never words."
+        },
+        {
+          "name": "version",
+          "type": "number | null"
+        },
+        {
+          "name": "reason",
+          "type": "string | null"
+        },
+        {
+          "name": "actorUserId",
+          "type": "string | null",
+          "doc": "An Ops operator id (the screen names it from the roster); null when the content engine did it."
+        },
+        {
+          "name": "engineAuthor",
+          "type": "WebsiteContentAuthor | null",
+          "doc": "Set for a change made in the content engine."
+        },
+        {
+          "name": "source",
+          "type": "\"ops\" | \"content_engine\""
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteActivityList",
+      "fields": [
+        {
+          "name": "entries",
+          "type": "WebsiteActivityEntry[]"
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "doc": "Every entry in the period, before the filters."
+        },
+        {
+          "name": "matched",
+          "type": "number",
+          "doc": "Entries after the filters."
+        },
+        {
+          "name": "next",
+          "type": "string | null"
+        },
+        {
+          "name": "engineAvailable",
+          "type": "boolean",
+          "doc": "Content-engine entries are missing (it did not answer): the screen says so."
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "union": "WebsiteFallbackKind",
+      "values": ["prices", "places_left", "words", "promotions", "navigation", "settings"]
+    },
+    {
+      "interface": "WebsiteFallbackItem",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "WebsiteFallbackKind"
+        },
+        {
+          "name": "where",
+          "type": "string",
+          "doc": "The page it was served on."
+        },
+        {
+          "name": "visitorsSee",
+          "type": "\"code_copy\" | \"last_known\" | \"english_only\" | \"none\"",
+          "doc": "What the visitor saw instead: `code_copy`, `last_known`, `english_only`, `none`."
+        },
+        {
+          "name": "locale",
+          "type": "WebsiteContentLocale | null",
+          "doc": "The language where it applies (words), or null for every language."
+        },
+        {
+          "name": "since",
+          "type": "string"
+        },
+        {
+          "name": "lastSeen",
+          "type": "string"
+        },
+        {
+          "name": "hits",
+          "type": "number",
+          "doc": "Reports in the last 7 days (0 for what Ops found itself)."
+        },
+        {
+          "name": "origin",
+          "type": "\"reported\" | \"found\"",
+          "doc": "`reported` by the site, `found` by Ops reading the content."
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteFallbackReport",
+      "fields": [
+        {
+          "name": "checkedAt",
+          "type": "string"
+        },
+        {
+          "name": "items",
+          "type": "WebsiteFallbackItem[]"
+        },
+        {
+          "name": "oldestSince",
+          "type": "string | null",
+          "doc": "The oldest `since`, or null when there is nothing."
+        },
+        {
+          "name": "engineAvailable",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePublicFallbackCounted",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "WebsiteFallbackKind"
+        },
+        {
+          "name": "path",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "WebsiteContentLocale | null"
+        },
+        {
+          "name": "day",
+          "type": "string",
+          "doc": "The day (UTC) the count belongs to."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "doc": "What is counted for that kind, path, language and day, this report included."
+        }
+      ]
+    },
+    {
+      "interface": "WebsitePublicRedirectHitCounted",
+      "fields": [
+        {
+          "name": "from",
+          "type": "string"
+        },
+        {
+          "name": "counted",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "WebsiteContentOverview",
+      "fields": [
+        {
+          "name": "source",
+          "type": "\"sanity\" | \"fake\""
+        },
+        {
+          "name": "engine",
+          "type": [
+            "{",
+            "  state: \"ok\" | \"unreachable\";",
+            "  checkedAt: string;",
+            "  /** The time the counts below were read (older than `checkedAt` when the engine is down). */",
+            "  asOf: string | null;",
+            "}"
+          ]
+        },
+        {
+          "name": "pages",
+          "type": [
+            "{",
+            "  total: number;",
+            "  published: number;",
+            "  drafts: number;",
+            "  scheduled: number;",
+            "  changes: number;",
+            "  missingLanguage: number;",
+            "  /** Per language: pages with no document at all in it (English included). */",
+            "  missingByLocale: Record<WebsiteContentLocale, number>;",
+            "} | null"
+          ]
+        },
+        {
+          "name": "structure",
+          "type": [
+            "{",
+            "  menuGroups: number;",
+            "  barTopics: number;",
+            "  checkedAt: string | null;",
+            "  pagesWithoutBar: string[];",
+            "  problems: number;",
+            "  unpublishedChanges: number;",
+            "} | null"
+          ]
+        },
+        {
+          "name": "redirects",
+          "type": "{ total: number; hits7d: number; loops: number; chains: number }"
+        },
+        {
+          "name": "fallbacks",
+          "type": "{ count: number; oldestSince: string | null }"
+        },
+        {
+          "name": "recent",
+          "type": "WebsiteActivityEntry[]"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "websitePages",
+      "key": "website.websitePages",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "optional": true,
+          "type": "string",
+          "doc": "A page kind: landing, product, sport..."
+        },
+        {
+          "name": "language",
+          "optional": true,
+          "type": "WebsiteContentLocale"
+        },
+        {
+          "name": "languageStatus",
+          "optional": true,
+          "type": "WebsiteLocaleStatus"
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "type": "string",
+          "doc": "changes, missing_language, scheduled, draft, published."
+        },
+        {
+          "name": "editedBy",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "WebsitePagesList"
+    },
+    {
+      "name": "websitePage",
+      "key": "website.websitePage",
+      "input": [
+        {
+          "name": "docType",
+          "type": "WebsiteContentDocType"
+        },
+        {
+          "name": "slug",
+          "type": "string"
+        }
+      ],
+      "output": "WebsitePageDetail"
+    },
+    {
+      "name": "websitePagePublishPreview",
+      "key": "website.websitePagePublishPreview",
+      "input": [
+        {
+          "name": "docType",
+          "type": "WebsiteContentDocType"
+        },
+        {
+          "name": "slug",
+          "type": "string"
+        },
+        {
+          "name": "locales",
+          "optional": true,
+          "type": "string",
+          "doc": "Comma separated: `ru` or `en,ar`. Default: every language with a draft."
+        }
+      ],
+      "output": "WebsitePublishPreview",
+      "arg": "i.locales !== undefined ? { locales: i.locales } : {}"
+    },
+    {
+      "name": "publishWebsitePage",
+      "key": "website.publishWebsitePage",
+      "summary": "Fresh second factor. Refused (`website_content_blocked`) while a blocking check fails.",
+      "params": [
+        "input: Idem &\n      Reason & { docType: WebsiteContentDocType; slug: string; locales?: WebsiteContentLocale[] }"
+      ],
+      "output": "WebsitePublishResult",
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "restoreWebsitePageVersion",
+      "key": "website.restoreWebsitePageVersion",
+      "summary": "Fresh second factor and a reason (10-500). Makes the version a new DRAFT; nothing goes live.",
+      "params": [
+        "input: Idem & {\n      docType: WebsiteContentDocType;\n      slug: string;\n      locale: WebsiteContentLocale;\n      revision: string;\n      reason: string;\n    }"
+      ],
+      "output": "WebsitePageRow",
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "scheduleWebsitePage",
+      "key": "website.scheduleWebsitePage",
+      "params": [
+        "input: Idem &\n      Reason & {\n        docType: WebsiteContentDocType;\n        slug: string;\n        /** ISO instant; the screen shows Dubai time. */\n        at: string;\n        locales?: WebsiteContentLocale[];\n      }"
+      ],
+      "output": "WebsiteScheduleResult",
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "unscheduleWebsitePage",
+      "key": "website.unscheduleWebsitePage",
+      "params": ["input: Idem & Reason & { docType: WebsiteContentDocType; slug: string }"],
+      "output": "WebsiteScheduleResult",
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "websiteRedirects",
+      "key": "website.websiteRedirects",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "filter",
+          "optional": true,
+          "type": "string",
+          "doc": "all (default), problems, permanent, temporary."
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "WebsiteRedirectsList"
+    },
+    {
+      "name": "websiteRedirectCheck",
+      "key": "website.websiteRedirectCheck",
+      "summary": "The live checks as the operator types (loop, chain, repeat, target published).",
+      "style": "query",
+      "param": "q",
+      "input": [
+        {
+          "name": "from",
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "type": "string"
+        },
+        {
+          "name": "excludeId",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "WebsiteRedirectLiveCheck"
+    },
+    {
+      "name": "createWebsiteRedirect",
+      "key": "website.createWebsiteRedirect",
+      "params": [
+        "input: Idem &\n      Reason & { from: string; to: string; kind?: \"permanent\" | \"temporary\"; locales?: boolean }"
+      ],
+      "arg": "only({ ...i })",
+      "output": "WebsiteRedirect"
+    },
+    {
+      "name": "updateWebsiteRedirect",
+      "key": "website.updateWebsiteRedirect",
+      "params": [
+        "input: Idem &\n      Reason & {\n        id: string;\n        from?: string;\n        to?: string;\n        kind?: \"permanent\" | \"temporary\";\n        locales?: boolean;\n      }"
+      ],
+      "output": "WebsiteRedirect",
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "deleteWebsiteRedirect",
+      "key": "website.deleteWebsiteRedirect",
+      "params": ["input: Idem & Reason & { id: string }"],
+      "output": "{ removed: boolean; from: string }",
+      "destructure": true,
+      "arg": "only(rest)"
+    },
+    {
+      "name": "previewWebsiteRedirectImport",
+      "key": "website.previewWebsiteRedirectImport",
+      "summary": "`from,to[,permanent|temporary]` per line; a header line is skipped; at most 500 rows are read.",
+      "params": ["input: Idem & { csv: string }"],
+      "arg": "only({ ...i })",
+      "output": "WebsiteRedirectImportPreview"
+    },
+    {
+      "name": "importWebsiteRedirects",
+      "key": "website.importWebsiteRedirects",
+      "params": ["input: Idem & Reason & { csv: string }"],
+      "arg": "only({ ...i })",
+      "output": "WebsiteRedirectImportResult"
+    },
+    {
+      "name": "websiteStructure",
+      "key": "website.websiteStructure",
+      "output": "WebsiteStructure"
+    },
+    {
+      "name": "websiteStructureCheck",
+      "key": "website.websiteStructureCheck",
+      "output": "WebsiteStructureLinkCheck"
+    },
+    {
+      "name": "saveWebsiteStructure",
+      "key": "website.saveWebsiteStructure",
+      "summary": "Saves to a DRAFT of the navigation documents (capability only, no second factor).",
+      "params": ["input: Idem & { edits: WebsiteStructureEdit[] }"],
+      "arg": "only({ ...i })",
+      "output": "WebsiteStructureSaved"
+    },
+    {
+      "name": "publishWebsiteStructure",
+      "key": "website.publishWebsiteStructure",
+      "summary": "Fresh second factor. Refused while a link reaches nothing.",
+      "params": ["input: Idem & Reason"],
+      "arg": "only({ ...i })",
+      "output": "WebsiteStructurePublished"
+    },
+    {
+      "name": "discardWebsiteStructure",
+      "key": "website.discardWebsiteStructure",
+      "params": ["input: Idem"],
+      "arg": "only({ ...i })",
+      "output": "WebsiteStructureSaved"
+    },
+    {
+      "name": "websiteActivity",
+      "key": "website.websiteActivity",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "type",
+          "optional": true,
+          "type": "WebsiteActivityType"
+        },
+        {
+          "name": "actor",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "result",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "since",
+          "optional": true,
+          "type": "\"24h\" | \"7d\" | \"30d\" | \"all\""
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "only({ ...q })",
+      "output": "WebsiteActivityList"
+    },
+    {
+      "name": "websiteFallbacks",
+      "key": "website.websiteFallbacks",
+      "output": "WebsiteFallbackReport"
+    },
+    {
+      "name": "websiteContentOverview",
+      "key": "website.websiteContentOverview",
+      "output": "WebsiteContentOverview"
+    },
+    {
+      "name": "publicWebsiteRedirects",
+      "key": "website.publicWebsiteRedirects",
+      "output": "WebsitePublicRedirects"
+    }
+  ]
+}

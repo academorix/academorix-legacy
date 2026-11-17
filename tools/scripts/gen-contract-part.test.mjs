@@ -1400,3 +1400,67 @@ test("verification and trials keep their hand code in hand files", () => {
   const custom = readFileSync(resolve(api, "http/routes-trials-custom.ts"), "utf8");
   assert.ok(custom.includes("\n  inviteTrialCandidate: {"));
 });
+
+test("an object method with a return type over several lines hugs the signature when its first line fits", () => {
+  const { files } = only([
+    {
+      name: "describeRows",
+      key: "demo.one",
+      input: [
+        { name: "id", type: "string" },
+        { name: "against", optional: true, type: "number" },
+      ],
+      output: ["{", "    rows: readonly string[];", "    next: string | null;", "  }"],
+    },
+  ]);
+  assert.ok(
+    files[0].text.includes(
+      "  describeRows(input: { id: string; against?: number }): Promise<{\n    rows: readonly string[];\n    next: string | null;\n  }>;",
+    ),
+  );
+});
+
+test("the website and website content tables are committed and wired", () => {
+  const real = loadInputs(root);
+  const expected = { website: 37, "website-content": 23 };
+  for (const [domain, count] of Object.entries(expected)) {
+    assert.ok(domains(root).includes(domain), `${domain} has a table`);
+    const table = loadTable(root, domain);
+    assert.equal(table.methods.length, count, `${domain} lists every method of its part`);
+    const { files, findings } = build(table, real);
+    assert.ok(!findings.some((f) => f.severity === "error"), `${domain}: no blocking finding`);
+    assert.equal(files.length, 2, `${domain}: a part and a route table`);
+    for (const method of table.methods) {
+      assert.ok(
+        files[1].text.includes(`\n  ${method.name}: {`),
+        `${domain}.${method.name} is routed`,
+      );
+      // The website control serves Ops: nothing is sensitive or retried differently from the old hand code.
+      assert.equal(method.routedIn, undefined, `${domain}.${method.name} has no hand route`);
+    }
+    assert.ok(
+      files[1].text.includes("const only = <T extends object>(o: T): T =>"),
+      `${domain}: the route table keeps the only() helper`,
+    );
+  }
+  const routes = readFileSync(resolve(root, "packages/academorix/api/src/http/routes.ts"), "utf8");
+  for (const name of ["WEBSITE_ROUTES", "WEBSITE_CONTENT_ROUTES"]) {
+    assert.equal(routes.split(`...${name},`).length - 1, 1, `${name} is spread once`);
+  }
+});
+
+test("the website part keeps its language list in a hand runtime file", () => {
+  const api = resolve(root, "packages/academorix/api/src");
+  const part = readFileSync(resolve(api, "website.ts"), "utf8");
+  assert.ok(part.includes('export * from "./website-runtime";'));
+  assert.ok(!part.includes("WEBSITE_LOCALES"), "the list is in the runtime file");
+  const runtime = readFileSync(resolve(api, "website-runtime.ts"), "utf8");
+  for (const name of [
+    "WEBSITE_LOCALES",
+    "WEBSITE_LOCALE_IDS",
+    "isWebsiteContentLocale",
+    "wordingLocaleOf",
+  ]) {
+    assert.ok(runtime.includes(`export const ${name}`), `${name} is in the runtime file`);
+  }
+});

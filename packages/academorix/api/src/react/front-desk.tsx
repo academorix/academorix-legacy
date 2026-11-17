@@ -7,12 +7,12 @@ import {
   type Id,
   type IsoDate,
 } from "@academorix/domain";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 import { useEffectiveSettings, useSaveSetting } from "./settings-fw";
 
 /*
@@ -37,40 +37,13 @@ export const frontDeskKeys = {
   gates: ["frontDesk", "gates"] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
 function useDeskWrite<K extends keyof AcademorixClient>(
   method: K,
   extra: readonly string[] = [],
   /** 0 = the mutation (and what it answered) is dropped as soon as it settles. */
   gcTime?: number,
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    ...(gcTime !== undefined ? { gcTime } : {}),
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () =>
-      Promise.all(
-        ["frontDesk", "audit", ...extra].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-      ),
-  });
+  return useIdempotentWrite(method, { roots: ["frontDesk", "audit", ...extra], gcTime });
 }
 
 // --- reads ------------------------------------------------------------------------------------

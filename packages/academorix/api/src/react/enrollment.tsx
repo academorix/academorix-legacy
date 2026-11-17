@@ -1,10 +1,10 @@
 import type { Id, LeadId, RegistrationId } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { LeadQuery, OfferQuery, RegistrationQuery } from "../enrollment";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * M4 Enrollment & CRM hooks. Every key sits under "enrollment". A write refreshes every
@@ -24,14 +24,6 @@ export const enrollmentKeys = {
   family: ["enrollment", "family"] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-type Result<K extends keyof AcademorixClient> = Awaited<
-  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
->;
-
 const ROOTS = [
   "enrollment",
   "admin",
@@ -47,18 +39,7 @@ const ROOTS = [
 
 /** An enrollment write: adds an idempotency key (reuse it when retrying), refreshes reads. */
 function useEnrollmentWrite<K extends keyof AcademorixClient>(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (api[method] as (a: Arg<K>) => Promise<Result<K>>)(full);
-    },
-    onSettled: () => Promise.all(ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] }))),
-  });
+  return useIdempotentWrite(method, { roots: ROOTS });
 }
 
 // --- console reads -------------------------------------------------------------------------------

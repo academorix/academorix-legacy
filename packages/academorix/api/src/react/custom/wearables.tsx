@@ -1,9 +1,9 @@
 import type { Id, SuggestionStatus } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { newIdempotencyKey } from "../../idempotency";
-import type { WearableSessionQuery, WearablesClient } from "../../wearables";
+import type { WearableSessionQuery } from "../../wearables";
 import { useApi } from "../api-context";
+import { useIdempotentWrite } from "../idempotent-write";
 
 /*
  * Wearables (Footbar) hooks. Generated (F15): the connect, confirm, disconnect and EPTS fetch
@@ -28,9 +28,6 @@ export const wearableKeys = {
   epts: (sessionId: string) => ["wearables", "epts", sessionId] as const,
   integration: ["wearables", "integration"] as const,
 };
-
-const refresh = (qc: QueryClient, ...roots: string[]) =>
-  Promise.all(["wearables", ...roots].map((r) => qc.invalidateQueries({ queryKey: [r] })));
 
 // --- reads ---------------------------------------------------------------------------
 export const useFootbarStatus = (athleteId: Id<"athlete"> | undefined) => {
@@ -104,20 +101,8 @@ export const useFootbarIntegration = (opts: { enabled?: boolean } = {}) => {
 };
 
 // --- writes (idempotency key added here; reuse `idempotencyKey` to retry one intent) ---
-type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-type Input<K extends keyof WearablesClient> = Parameters<WearablesClient[K]>[0];
-
 function useWearableWrite<K extends "decideSuggestion">(method: K, roots: readonly string[] = []) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Keyed<Input<K>>) =>
-      (api[method] as (a: Input<K>) => ReturnType<WearablesClient[K]>)({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Input<K>) as Promise<Awaited<ReturnType<WearablesClient[K]>>>,
-    onSettled: () => refresh(qc, ...roots),
-  });
+  return useIdempotentWrite(method, { roots: ["wearables", ...roots] });
 }
 
 export const useDecideSuggestion = () => useWearableWrite("decideSuggestion", ["athlete", "admin"]);

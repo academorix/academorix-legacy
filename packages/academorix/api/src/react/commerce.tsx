@@ -8,12 +8,12 @@ import type {
   Refund,
   ReturnStatus,
 } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { OrderDraft } from "../commerce";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Commerce hooks. Every key sits under "commerce" (family + console reads); a commerce
@@ -87,17 +87,6 @@ export const commerceKeys = {
     ["commerce", "admin", "invoice-payments", invoiceId] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-type Result<K extends keyof AcademorixClient> = Awaited<
-  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
->;
-
 /** Billing roots every money write can change. */
 const MONEY_ROOTS = [
   "commerce",
@@ -117,19 +106,7 @@ function useCommerceWrite<K extends keyof AcademorixClient>(
   /** `gcTime: 0` for a write whose answer is a bearer secret (a pay link): never kept once unused. */
   opts: { gcTime?: number } = {},
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (api[method] as (a: Arg<K>) => Promise<Result<K>>)(full);
-    },
-    onSettled: () => Promise.all(MONEY_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] }))),
-  });
+  return useIdempotentWrite(method, { roots: MONEY_ROOTS, gcTime: opts.gcTime });
 }
 
 // --- family reads -------------------------------------------------------------------------------

@@ -1,10 +1,10 @@
 import type { Id } from "@academorix/domain";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
 import type { AccessLogQuery } from "../safety";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Guardian safety hooks. Every key sits under "safety" (family + coach reads) or
@@ -46,38 +46,12 @@ export const safetyKeys = {
   broadcasts: ["safety", "admin", "broadcasts"] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
 /** A safety write: adds an idempotency key, refreshes every "safety" read (and `extra` roots). */
 function useSafetyWrite<K extends keyof AcademorixClient>(
   method: K,
   extra: readonly string[] = [],
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () =>
-      Promise.all(
-        ["safety", "notifications", ...extra].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-      ),
-  });
+  return useIdempotentWrite(method, { roots: ["safety", "notifications", ...extra] });
 }
 
 // --- family reads ---------------------------------------------------------------------------

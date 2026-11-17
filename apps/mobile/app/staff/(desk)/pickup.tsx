@@ -9,7 +9,7 @@ import { useCan } from "@academorix/tenancy";
 import { Button, Label } from "heroui-native";
 import { CloudOff, QrCode, ShieldX } from "lucide-react-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { toastFailure } from "@/components/commerce/feedback";
@@ -19,6 +19,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CodeField } from "@/components/ui/code-field";
 import type { CodeStatus } from "@/components/ui/code-field-logic";
 import { Empty } from "@/components/ui/empty";
+import { FormScreen } from "@/components/ui/form-screen";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending } from "@/components/ui/screen";
@@ -201,104 +202,93 @@ export default function DeskPickupScreen() {
 
   const ready = code.length === PICKUP_CODE_LENGTH;
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1 bg-background"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-4"
-        keyboardShouldPersistTaps="handled"
-      >
-        {sessions.length ? (
-          <View className="gap-2">
-            <Eyebrow className="px-1">{t("mobile.desk.pickup.session")}</Eyebrow>
-            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-              {sessions.map((s) => (
-                <ChoiceChip
-                  key={s.eventId}
-                  testID={`desk.pickup.session.${s.eventId}`}
-                  label={`${s.teamName} · ${s.title}`}
-                  selected={chosen?.eventId === s.eventId}
-                  onPress={() => setEventId(s.eventId)}
-                />
-              ))}
-            </View>
+    <FormScreen background contentClassName="gap-5 px-5 pb-10 pt-4">
+      {sessions.length ? (
+        <View className="gap-2">
+          <Eyebrow className="px-1">{t("mobile.desk.pickup.session")}</Eyebrow>
+          <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+            {sessions.map((s) => (
+              <ChoiceChip
+                key={s.eventId}
+                testID={`desk.pickup.session.${s.eventId}`}
+                label={`${s.teamName} · ${s.title}`}
+                selected={chosen?.eventId === s.eventId}
+                onPress={() => setEventId(s.eventId)}
+              />
+            ))}
           </View>
-        ) : (
-          <Empty
-            calm
-            compact
-            illustration="primer-kiosk"
-            testID="desk.pickup.noSessions"
-            title={t("mobile.frontDesk.emptyTitle")}
-            description={t("mobile.frontDesk.emptyDescription")}
-          />
-        )}
-        <Button
-          size="lg"
-          variant="secondary"
-          isDisabled={!chosen || verify.isPending}
-          accessibilityLabel={t("mobile.safety.verify.scanA11y")}
-          testID="desk.pickup.scan"
-          onPress={() => setScanning(true)}
-        >
-          <Icon as={QrCode} size={18} />
-          <Button.Label className="font-body-semibold">
-            {t("mobile.safety.verify.scan")}
-          </Button.Label>
-        </Button>
-        <QrScanner
-          visible={scanning}
-          onClose={() => setScanning(false)}
-          onCode={(scanned) => {
-            setScanning(false);
-            setCode(scanned);
-            submit(scanned);
+        </View>
+      ) : (
+        <Empty
+          calm
+          compact
+          illustration="primer-kiosk"
+          testID="desk.pickup.noSessions"
+          title={t("mobile.frontDesk.emptyTitle")}
+          description={t("mobile.frontDesk.emptyDescription")}
+        />
+      )}
+      <Button
+        size="lg"
+        variant="secondary"
+        isDisabled={!chosen || verify.isPending}
+        accessibilityLabel={t("mobile.safety.verify.scanA11y")}
+        testID="desk.pickup.scan"
+        onPress={() => setScanning(true)}
+      >
+        <Icon as={QrCode} size={18} />
+        <Button.Label className="font-body-semibold">{t("mobile.safety.verify.scan")}</Button.Label>
+      </Button>
+      <QrScanner
+        visible={scanning}
+        onClose={() => setScanning(false)}
+        onCode={(scanned) => {
+          setScanning(false);
+          setCode(scanned);
+          submit(scanned);
+        }}
+      />
+      <View className="gap-2">
+        <Label>{t("mobile.safety.verify.codeLabel")}</Label>
+        <CodeField
+          calm
+          testID="desk.pickup.codeInput"
+          length={PICKUP_CODE_LENGTH}
+          value={code}
+          status={codeStatus}
+          {...(codeError !== undefined ? { errorMessage: codeError } : {})}
+          label={t("mobile.safety.verify.codeA11y")}
+          onChange={(v) => {
+            setCode(v);
+            setCodeStatus("idle");
           }}
         />
-        <View className="gap-2">
-          <Label>{t("mobile.safety.verify.codeLabel")}</Label>
-          <CodeField
-            calm
-            testID="desk.pickup.codeInput"
-            length={PICKUP_CODE_LENGTH}
-            value={code}
-            status={codeStatus}
-            {...(codeError !== undefined ? { errorMessage: codeError } : {})}
-            label={t("mobile.safety.verify.codeA11y")}
-            onChange={(v) => {
-              setCode(v);
-              setCodeStatus("idle");
-            }}
+        <Text className="text-center font-body text-sm text-muted">
+          {t("mobile.safety.verify.codeHint")}
+        </Text>
+      </View>
+      {screenReader ? (
+        <Button
+          size="lg"
+          isDisabled={!ready || !chosen || verify.isPending}
+          accessibilityLabel={t("mobile.safety.verify.verifyCode")}
+          testID="desk.pickup.verify"
+          onPress={() => submit(code)}
+        >
+          {verify.isPending ? <ButtonSpinner /> : null}
+          <Button.Label className="font-body-semibold">
+            {t("mobile.safety.verify.verifyCode")}
+          </Button.Label>
+        </Button>
+      ) : (
+        <View testID="desk.pickup.slide">
+          <SlideToPayButton
+            label={t("mobile.desk.pickup.slide")}
+            disabled={!ready || !chosen || verify.isPending}
+            onConfirm={() => submit(code)}
           />
-          <Text className="text-center font-body text-sm text-muted">
-            {t("mobile.safety.verify.codeHint")}
-          </Text>
         </View>
-        {screenReader ? (
-          <Button
-            size="lg"
-            isDisabled={!ready || !chosen || verify.isPending}
-            accessibilityLabel={t("mobile.safety.verify.verifyCode")}
-            testID="desk.pickup.verify"
-            onPress={() => submit(code)}
-          >
-            {verify.isPending ? <ButtonSpinner /> : null}
-            <Button.Label className="font-body-semibold">
-              {t("mobile.safety.verify.verifyCode")}
-            </Button.Label>
-          </Button>
-        ) : (
-          <View testID="desk.pickup.slide">
-            <SlideToPayButton
-              label={t("mobile.desk.pickup.slide")}
-              disabled={!ready || !chosen || verify.isPending}
-              onConfirm={() => submit(code)}
-            />
-          </View>
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      )}
+    </FormScreen>
   );
 }

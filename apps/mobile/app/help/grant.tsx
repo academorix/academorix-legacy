@@ -15,13 +15,14 @@ import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Alert, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Illustration } from "@/components/brand/illustration";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -146,88 +147,79 @@ export default function GrantSupportAccess() {
     );
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="gap-1">
-          <Title>{t("support.grant.title")}</Title>
-          <Text className="font-body text-sm text-muted">{t("support.grant.intro")}</Text>
-        </View>
+    <FormScreen>
+      <View className="gap-1">
+        <Title>{t("support.grant.title")}</Title>
+        <Text className="font-body text-sm text-muted">{t("support.grant.intro")}</Text>
+      </View>
 
-        {canGrantAcademy ? (
-          <ChoiceGroup label={t("support.grant.scope")}>
-            {(["account", "academy"] as const).map((s) => (
-              <ChoiceChip
-                key={s}
-                label={t(`support.grant.scope.${s}`)}
-                selected={scope === s}
-                onPress={() => setScope(s)}
-              />
-            ))}
-          </ChoiceGroup>
-        ) : null}
-
-        <ChoiceGroup label={t("support.grant.duration")}>
-          {SUPPORT_GRANT_HOURS.map((h) => {
-            const span = supportGrantSpan(h);
-            return (
-              <ChoiceChip
-                key={h}
-                label={
-                  span.unit === "days"
-                    ? t("support.grant.days", { count: span.count })
-                    : t("support.grant.hours", { count: span.count })
-                }
-                selected={hours === h}
-                onPress={() => setHours(h)}
-              />
-            );
-          })}
+      {canGrantAcademy ? (
+        <ChoiceGroup label={t("support.grant.scope")}>
+          {(["account", "academy"] as const).map((s) => (
+            <ChoiceChip
+              key={s}
+              label={t(`support.grant.scope.${s}`)}
+              selected={scope === s}
+              onPress={() => setScope(s)}
+            />
+          ))}
         </ChoiceGroup>
+      ) : null}
 
-        <FormField
-          label={t("support.grant.reason")}
-          required
-          multiline
-          rows={4}
-          invalid={submitted && reasonInvalid}
-          error={t("support.mobile.grant.reasonInvalid")}
-          value={reason}
-          onChangeText={setReason}
-          placeholder={t("support.grant.reasonHint")}
-          inputProps={{
-            accessibilityHint: t("support.grant.reasonHint"),
-            maxLength: SUPPORT_REASON_MAX,
-          }}
+      <ChoiceGroup label={t("support.grant.duration")}>
+        {SUPPORT_GRANT_HOURS.map((h) => {
+          const span = supportGrantSpan(h);
+          return (
+            <ChoiceChip
+              key={h}
+              label={
+                span.unit === "days"
+                  ? t("support.grant.days", { count: span.count })
+                  : t("support.grant.hours", { count: span.count })
+              }
+              selected={hours === h}
+              onPress={() => setHours(h)}
+            />
+          );
+        })}
+      </ChoiceGroup>
+
+      <FormField
+        label={t("support.grant.reason")}
+        required
+        multiline
+        rows={4}
+        invalid={submitted && reasonInvalid}
+        error={t("support.mobile.grant.reasonInvalid")}
+        value={reason}
+        onChangeText={setReason}
+        placeholder={t("support.grant.reasonHint")}
+        inputProps={{
+          accessibilityHint: t("support.grant.reasonHint"),
+          maxLength: SUPPORT_REASON_MAX,
+        }}
+      />
+
+      <ListGroup className="rounded-md">
+        <SwitchRow
+          title={t("support.grant.special")}
+          description={t("support.grant.specialHint")}
+          leading={<Icon as={ShieldAlert} size={20} color={special ? "warning" : "muted"} />}
+          selected={special}
+          onSelectedChange={toggleSpecial}
+          accessibilityLabel={t("support.grant.special")}
         />
+      </ListGroup>
 
-        <ListGroup className="rounded-md">
-          <SwitchRow
-            title={t("support.grant.special")}
-            description={t("support.grant.specialHint")}
-            leading={<Icon as={ShieldAlert} size={20} color={special ? "warning" : "muted"} />}
-            selected={special}
-            onSelectedChange={toggleSpecial}
-            accessibilityLabel={t("support.grant.special")}
-          />
-        </ListGroup>
-
-        <Button
-          size="lg"
-          isDisabled={create.isPending}
-          onPress={() => void submit()}
-          accessibilityLabel={t("support.grant.submit")}
-        >
-          {create.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">{t("support.grant.submit")}</Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <Button
+        size="lg"
+        isDisabled={create.isPending}
+        onPress={() => void submit()}
+        accessibilityLabel={t("support.grant.submit")}
+      >
+        {create.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">{t("support.grant.submit")}</Button.Label>
+      </Button>
+    </FormScreen>
   );
 }

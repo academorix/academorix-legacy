@@ -10,7 +10,7 @@ import { Button } from "heroui-native";
 import { NumberStepper } from "heroui-native-pro";
 import { TriangleAlert } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { useReducedMotion } from "@/lib/motion";
 
 import { useToast } from "@/lib/toast";
@@ -20,13 +20,13 @@ import { nextRating } from "@/components/coach/rating-step";
 import { AssessHead } from "@/components/development/assess-head";
 import { SuggestionQueue } from "@/components/development/suggestion-queue";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Rise } from "@/components/ui/rise";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Section } from "@/components/ui/section";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
 
 type Value = number | string | boolean;
 type Draft = Record<string, Value | undefined>;
@@ -125,111 +125,107 @@ export function AssessEditor({
     );
   };
 
+  // The one accent action stays in view (the footer): Save writes only what changed.
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1 bg-background"
-    >
-      <AssessHead
-        athleteId={enrollment.athleteId}
-        athleteName={athleteName}
-        sportKey={enrollment.sportKey}
-        sportName={cfg.name}
-        teamName={teamName}
-        onClose={onClose}
-      />
-
-      <ScrollView
-        {...verticalScrollProps()}
-        keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-6 px-4 pb-6 pt-4"
-      >
-        {/* Card suggestions waiting on this athlete: the coach decides each; nothing moves on its own. */}
-        <SuggestionQueue
+    <FormScreen
+      background
+      contentClassName="gap-6 px-4 pb-6 pt-4"
+      header={
+        <AssessHead
           athleteId={enrollment.athleteId}
-          enrollment={enrollment}
+          athleteName={athleteName}
           sportKey={enrollment.sportKey}
-          appliedKeys={applied}
-          onApply={applyValue}
+          sportName={cfg.name}
+          teamName={teamName}
+          onClose={onClose}
         />
-        {/* Academorix AI: suggests values; each is applied only when the coach taps it. */}
-        <AiAssessSuggest
-          athleteId={enrollment.athleteId}
-          enrollmentId={enrollment.id}
-          onApply={(s) => applyValue(s.key, s.value)}
-        />
-        {groups.map(([group, defs], gi) => (
-          <Rise key={group} index={gi + 1}>
-            <Section title={group}>
-              <View className="overflow-hidden rounded-md border border-border bg-surface">
-                {defs.map((def, i) => (
-                  <View
-                    key={def.key}
-                    className={`min-h-14 justify-center px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
-                  >
-                    <Field
-                      def={def}
-                      value={draft[def.key]}
-                      was={enrollment.attributes[def.key]}
-                      text={text[def.key] ?? ""}
-                      onText={(s) => {
-                        setText((prev) => ({ ...prev, [def.key]: s }));
-                        const n = Number(s.replace(",", "."));
-                        set(def.key, s.trim() === "" || Number.isNaN(n) ? undefined : n);
-                      }}
-                      onChange={(v) => {
-                        set(def.key, v);
-                        // A hand edit means the rating no longer is the suggestion's value.
-                        setApplied((prev) => {
-                          if (!prev.has(def.key)) return prev;
-                          const next = new Set(prev);
-                          next.delete(def.key);
-                          return next;
-                        });
-                      }}
-                    />
-                  </View>
-                ))}
-              </View>
-            </Section>
-          </Rise>
-        ))}
-      </ScrollView>
-
-      {/* The one accent action stays in view: Save writes only what changed. */}
-      <View className="gap-3 border-t border-border bg-background px-4 pb-8 pt-3">
-        {error ? (
-          <View
-            accessibilityRole="alert"
-            className="flex-row items-center gap-2 rounded-md bg-danger-soft p-3"
+      }
+      footer={
+        <View className="gap-3 border-t border-border bg-background px-4 pb-8 pt-3">
+          {error ? (
+            <View
+              accessibilityRole="alert"
+              className="flex-row items-center gap-2 rounded-md bg-danger-soft p-3"
+            >
+              <Icon as={TriangleAlert} size={18} color="danger" />
+              <Text className="flex-1 font-body text-sm text-danger">{error}</Text>
+            </View>
+          ) : null}
+          <Button
+            testID="coach.assess.save"
+            size="lg"
+            onPress={save}
+            isDisabled={update.isPending}
+            accessibilityLabel={
+              changeCount
+                ? t("mobile.coach.assess.saveChanges", { count: changeCount })
+                : t("mobile.coach.assess.done")
+            }
           >
-            <Icon as={TriangleAlert} size={18} color="danger" />
-            <Text className="flex-1 font-body text-sm text-danger">{error}</Text>
-          </View>
-        ) : null}
-        <Button
-          testID="coach.assess.save"
-          size="lg"
-          onPress={save}
-          isDisabled={update.isPending}
-          accessibilityLabel={
-            changeCount
-              ? t("mobile.coach.assess.saveChanges", { count: changeCount })
-              : t("mobile.coach.assess.done")
-          }
-        >
-          {update.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {changeCount
-              ? t("mobile.coach.assess.saveChanges", { count: changeCount })
-              : t("mobile.coach.assess.done")}
-          </Button.Label>
-        </Button>
-        <Text className="text-center font-body text-xs text-muted">
-          {t("mobile.coachDev.assess.saveNote")}
-        </Text>
-      </View>
-    </KeyboardAvoidingView>
+            {update.isPending ? <ButtonSpinner /> : null}
+            <Button.Label className="font-body-semibold">
+              {changeCount
+                ? t("mobile.coach.assess.saveChanges", { count: changeCount })
+                : t("mobile.coach.assess.done")}
+            </Button.Label>
+          </Button>
+          <Text className="text-center font-body text-xs text-muted">
+            {t("mobile.coachDev.assess.saveNote")}
+          </Text>
+        </View>
+      }
+    >
+      {/* Card suggestions waiting on this athlete: the coach decides each; nothing moves on its own. */}
+      <SuggestionQueue
+        athleteId={enrollment.athleteId}
+        enrollment={enrollment}
+        sportKey={enrollment.sportKey}
+        appliedKeys={applied}
+        onApply={applyValue}
+      />
+      {/* Academorix AI: suggests values; each is applied only when the coach taps it. */}
+      <AiAssessSuggest
+        athleteId={enrollment.athleteId}
+        enrollmentId={enrollment.id}
+        onApply={(s) => applyValue(s.key, s.value)}
+      />
+      {groups.map(([group, defs], gi) => (
+        <Rise key={group} index={gi + 1}>
+          <Section title={group}>
+            <View className="overflow-hidden rounded-md border border-border bg-surface">
+              {defs.map((def, i) => (
+                <View
+                  key={def.key}
+                  className={`min-h-14 justify-center px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
+                >
+                  <Field
+                    def={def}
+                    value={draft[def.key]}
+                    was={enrollment.attributes[def.key]}
+                    text={text[def.key] ?? ""}
+                    onText={(s) => {
+                      setText((prev) => ({ ...prev, [def.key]: s }));
+                      const n = Number(s.replace(",", "."));
+                      set(def.key, s.trim() === "" || Number.isNaN(n) ? undefined : n);
+                    }}
+                    onChange={(v) => {
+                      set(def.key, v);
+                      // A hand edit means the rating no longer is the suggestion's value.
+                      setApplied((prev) => {
+                        if (!prev.has(def.key)) return prev;
+                        const next = new Set(prev);
+                        next.delete(def.key);
+                        return next;
+                      });
+                    }}
+                  />
+                </View>
+              ))}
+            </View>
+          </Section>
+        </Rise>
+      ))}
+    </FormScreen>
   );
 }
 

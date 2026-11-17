@@ -13,7 +13,7 @@ import { uploadSourceFromUri } from "@/lib/upload-source";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
@@ -22,9 +22,9 @@ import { NativeDateField } from "@/components/shared/native-date-field";
 import { PhotoField } from "@/components/shared/photo-field";
 import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS, errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
-import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
 import { FormError } from "@/components/ui/form-field";
@@ -139,118 +139,109 @@ export default function PickupPersonSheet() {
   );
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="gap-1">
-          <Title>
-            {id
-              ? t("mobile.safety.pickupPerson.editTitle")
-              : t("mobile.safety.pickupPerson.addTitle")}
-          </Title>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.safety.pickupPerson.whoMayCollect", { first: first ?? "" })}
-          </Text>
-        </View>
+    <FormScreen>
+      <View className="gap-1">
+        <Title>
+          {id
+            ? t("mobile.safety.pickupPerson.editTitle")
+            : t("mobile.safety.pickupPerson.addTitle")}
+        </Title>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.safety.pickupPerson.whoMayCollect", { first: first ?? "" })}
+        </Text>
+      </View>
 
+      <LocalizedFormField
+        form="pickup"
+        control={form.control}
+        field={field("name")}
+        showError={false}
+      />
+      <LocalizedFormField
+        form="pickup"
+        control={form.control}
+        field={field("relationship")}
+        slots={SLOTS}
+        showError={false}
+      />
+      <LocalizedFormField
+        form="pickup"
+        control={form.control}
+        field={field("phone")}
+        showError={false}
+      />
+
+      <View className="flex-row gap-3">
         <LocalizedFormField
           form="pickup"
+          className="flex-1"
           control={form.control}
-          field={field("name")}
-          showError={false}
-        />
-        <LocalizedFormField
-          form="pickup"
-          control={form.control}
-          field={field("relationship")}
+          field={field("validFrom")}
           slots={SLOTS}
           showError={false}
         />
         <LocalizedFormField
           form="pickup"
+          className="flex-1"
           control={form.control}
-          field={field("phone")}
+          field={field("validUntil")}
+          slots={SLOTS}
           showError={false}
         />
+      </View>
 
-        <View className="flex-row gap-3">
-          <LocalizedFormField
-            form="pickup"
-            className="flex-1"
-            control={form.control}
-            field={field("validFrom")}
-            slots={SLOTS}
-            showError={false}
-          />
-          <LocalizedFormField
-            form="pickup"
-            className="flex-1"
-            control={form.control}
-            field={field("validUntil")}
-            slots={SLOTS}
-            showError={false}
-          />
-        </View>
-
-        <View className="gap-3">
-          <LocalizedFormField
-            form="pickup"
-            control={form.control}
-            field={field("anyDay")}
-            slots={SLOTS}
-            showError={false}
-          />
-          {!values.anyDay ? (
-            <LocalizedFormField
-              form="pickup"
-              control={form.control}
-              field={field("days")}
-              slots={SLOTS}
-              showError={false}
-            />
-          ) : null}
-        </View>
-
-        <PhotoField
-          purpose="pickup-photo"
-          label={t("mobile.safety.pickupPerson.photo")}
-          value={photo === undefined ? (existing?.photoRef ?? null) : photo}
-          onChange={setPhoto}
-          hint={t("mobile.safety.pickupPerson.photoHint")}
+      <View className="gap-3">
+        <LocalizedFormField
+          form="pickup"
+          control={form.control}
+          field={field("anyDay")}
+          slots={SLOTS}
+          showError={false}
         />
+        {!values.anyDay ? (
+          <LocalizedFormField
+            form="pickup"
+            control={form.control}
+            field={field("days")}
+            slots={SLOTS}
+            showError={false}
+          />
+        ) : null}
+      </View>
 
-        {shown ? <FormError>{shown}</FormError> : null}
+      <PhotoField
+        purpose="pickup-photo"
+        label={t("mobile.safety.pickupPerson.photo")}
+        value={photo === undefined ? (existing?.photoRef ?? null) : photo}
+        onChange={setPhoto}
+        hint={t("mobile.safety.pickupPerson.photoHint")}
+      />
 
-        <Button
-          testID="pickupPerson.save"
-          size="lg"
-          isDisabled={pending}
-          onPress={() => {
-            setServerError(null);
-            void submit();
-          }}
-          accessibilityLabel={
-            id
+      {shown ? <FormError>{shown}</FormError> : null}
+
+      <Button
+        testID="pickupPerson.save"
+        size="lg"
+        isDisabled={pending}
+        onPress={() => {
+          setServerError(null);
+          void submit();
+        }}
+        accessibilityLabel={
+          id
+            ? t("mobile.safety.pickupPerson.saveChanges")
+            : t("mobile.safety.pickupPerson.addPerson")
+        }
+      >
+        {pending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {pending
+            ? t("mobile.safety.common.saving")
+            : id
               ? t("mobile.safety.pickupPerson.saveChanges")
-              : t("mobile.safety.pickupPerson.addPerson")
-          }
-        >
-          {pending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {pending
-              ? t("mobile.safety.common.saving")
-              : id
-                ? t("mobile.safety.pickupPerson.saveChanges")
-                : t("mobile.safety.pickupPerson.addPerson")}
-          </Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+              : t("mobile.safety.pickupPerson.addPerson")}
+        </Button.Label>
+      </Button>
+    </FormScreen>
   );
 }

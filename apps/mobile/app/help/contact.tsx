@@ -9,16 +9,16 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Info } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
 import { FormField } from "@/components/ui/form-field";
 
 const MESSAGE_MIN = 10;
@@ -73,65 +73,56 @@ export default function ContactSupport() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
+    <FormScreen>
+      <Title>{t("support.ticket.title")}</Title>
+
+      <ChoiceGroup label={t("support.ticket.category")}>
+        {SUPPORT_TICKET_CATEGORIES.map((c) => (
+          <ChoiceChip
+            key={c}
+            label={t(`support.ticket.category.${c}`)}
+            selected={category === c}
+            onPress={() => setCategory(c)}
+          />
+        ))}
+      </ChoiceGroup>
+
+      <FormField
+        label={t("support.ticket.message")}
+        required
+        multiline
+        rows={6}
+        invalid={submitted && tooShort}
+        error={t("support.mobile.ticket.tooShort")}
+        value={message}
+        onChangeText={setMessage}
+        placeholder={t("support.ticket.messageHint")}
+        inputProps={{
+          accessibilityHint: t("support.ticket.messageHint"),
+          maxLength: MESSAGE_MAX,
+        }}
+      />
+
+      <View
+        accessible
+        accessibilityLabel={t("support.ticket.noScreenshot")}
+        className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3"
       >
-        <Title>{t("support.ticket.title")}</Title>
+        <Icon as={Info} size={16} color="muted" />
+        <Text className="flex-1 font-body text-sm text-muted">
+          {t("support.ticket.noScreenshot")}
+        </Text>
+      </View>
 
-        <ChoiceGroup label={t("support.ticket.category")}>
-          {SUPPORT_TICKET_CATEGORIES.map((c) => (
-            <ChoiceChip
-              key={c}
-              label={t(`support.ticket.category.${c}`)}
-              selected={category === c}
-              onPress={() => setCategory(c)}
-            />
-          ))}
-        </ChoiceGroup>
-
-        <FormField
-          label={t("support.ticket.message")}
-          required
-          multiline
-          rows={6}
-          invalid={submitted && tooShort}
-          error={t("support.mobile.ticket.tooShort")}
-          value={message}
-          onChangeText={setMessage}
-          placeholder={t("support.ticket.messageHint")}
-          inputProps={{
-            accessibilityHint: t("support.ticket.messageHint"),
-            maxLength: MESSAGE_MAX,
-          }}
-        />
-
-        <View
-          accessible
-          accessibilityLabel={t("support.ticket.noScreenshot")}
-          className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3"
-        >
-          <Icon as={Info} size={16} color="muted" />
-          <Text className="flex-1 font-body text-sm text-muted">
-            {t("support.ticket.noScreenshot")}
-          </Text>
-        </View>
-
-        <Button
-          size="lg"
-          isDisabled={create.isPending}
-          onPress={() => void submit()}
-          accessibilityLabel={t("support.ticket.send")}
-        >
-          {create.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">{t("support.ticket.send")}</Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <Button
+        size="lg"
+        isDisabled={create.isPending}
+        onPress={() => void submit()}
+        accessibilityLabel={t("support.ticket.send")}
+      >
+        {create.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">{t("support.ticket.send")}</Button.Label>
+      </Button>
+    </FormScreen>
   );
 }

@@ -10,7 +10,7 @@ import * as Haptics from "@/lib/haptics";
 import { useLocalSearchParams } from "expo-router";
 import { Radio, RadioGroup } from "heroui-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { ConcernReceipt } from "@/components/safety/concern-receipt";
@@ -19,11 +19,11 @@ import { StepHeader } from "@/components/safety/incident-step-header";
 import { KnownAthlete } from "@/components/safety/known-athlete";
 import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/safety/labels";
 import { PhotoField } from "@/components/shared/photo-field";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
 import { discardLocal, isLocalUri } from "@/lib/media";
-import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -137,181 +137,171 @@ export default function ConcernSheet() {
   const error = shown ? <FormError testID="concern.error">{shown}</FormError> : null;
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        testID="concern.root"
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="gap-1">
-          <Title>{t("mobile.safety.concern.title")}</Title>
-          <Text className="font-body text-sm text-muted">{t("mobile.safety.concern.intro")}</Text>
-        </View>
+    <FormScreen testID="concern.root">
+      <View className="gap-1">
+        <Title>{t("mobile.safety.concern.title")}</Title>
+        <Text className="font-body text-sm text-muted">{t("mobile.safety.concern.intro")}</Text>
+      </View>
 
-        {step === 1 ? (
-          <>
-            <StepHeader
-              testID="concern.step.1"
-              step={1}
-              total={STEPS}
-              title={t("mobile.safety.concern.step.who")}
-            />
-            {eventId ? (
-              // The session roster can be long: the searchable picker, not a wrap of chips (M4).
-              <View testID="concern.child">
-                <SearchableSelect
-                  isRequired
-                  {...optionsQueryState(session)}
-                  label={t("mobile.safety.concern.about")}
-                  options={(session.data?.roster ?? []).map((r) => ({
-                    value: r.athleteId,
-                    label: r.name,
-                  }))}
-                  value={athleteId}
-                  onChange={(id) => {
-                    if (id) setAthleteId(id as Id<"athlete">);
-                  }}
-                />
-              </View>
-            ) : (
-              <View className="gap-2">
-                <Eyebrow className="px-1">{t("mobile.safety.concern.about")}</Eyebrow>
-                {athleteId ? <KnownAthlete athleteId={athleteId} /> : null}
-              </View>
-            )}
-
-            <View className="gap-2">
-              <Eyebrow className="px-1">{t("mobile.safety.concern.whatAbout")}</Eyebrow>
-              <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-                {CATEGORIES.map((c) => (
-                  <ChoiceChip
-                    key={c}
-                    testID={`concern.category.${c}`}
-                    label={t(CATEGORY_KEYS[c])}
-                    selected={category === c}
-                    onPress={() => setCategory(c)}
-                  />
-                ))}
-              </View>
-            </View>
-            {error}
-            <StepFooter
-              testIDPrefix="concern"
-              onNext={next}
-              nextLabel={t("mobile.safety.step.next")}
-            />
-          </>
-        ) : null}
-
-        {step === 2 ? (
-          <>
-            <StepHeader
-              testID="concern.step.2"
-              step={2}
-              total={STEPS}
-              title={t("mobile.safety.concern.howUrgent")}
-            />
-            <RadioGroup
-              testID="concern.severity"
-              value={severity}
-              onValueChange={(v) => {
-                const nextSeverity = CONCERN_SEVERITIES.find((s) => s === v);
-                if (!nextSeverity) return;
-                void Haptics.selectionAsync();
-                setSeverity(nextSeverity);
-              }}
-              className="gap-0 overflow-hidden rounded-lg border border-border bg-surface"
-            >
-              {CONCERN_SEVERITIES.map((s, i) => {
-                const on = severity === s;
-                return (
-                  <RadioGroup.Item
-                    key={s}
-                    testID={`concern.severity.${s}`}
-                    value={s}
-                    hitSlop={0}
-                    accessibilityLabel={`${t(CONCERN_SEVERITY[s].labelKey)}: ${t(CONCERN_SEVERITY[s].hintKey)}`}
-                    className={`min-h-14 justify-start px-4 py-3 ${i ? "border-t border-border" : ""} ${on ? "bg-surface-secondary" : ""}`}
-                  >
-                    <Radio />
-                    <View className="flex-1">
-                      <Text
-                        className={`font-body-semibold text-base ${s === "immediate_risk" ? "text-danger" : "text-foreground"}`}
-                      >
-                        {t(CONCERN_SEVERITY[s].labelKey)}
-                      </Text>
-                      <Text className="font-body text-xs text-muted">
-                        {t(CONCERN_SEVERITY[s].hintKey)}
-                      </Text>
-                    </View>
-                  </RadioGroup.Item>
-                );
-              })}
-            </RadioGroup>
-            {severity === "immediate_risk" ? (
-              <Text
-                testID="concern.immediateRisk"
-                accessibilityRole="alert"
-                className="px-1 font-body-semibold text-sm text-danger"
-              >
-                {t("mobile.safety.concern.immediateRisk")}
-              </Text>
-            ) : null}
-            <StepFooter
-              testIDPrefix="concern"
-              onBack={back}
-              onNext={next}
-              nextLabel={t("mobile.safety.step.next")}
-            />
-          </>
-        ) : null}
-
-        {step === 3 ? (
-          <>
-            <StepHeader
-              testID="concern.step.3"
-              step={3}
-              total={STEPS}
-              title={t("mobile.safety.concern.whatSee")}
-            />
-            <FormField
-              label={t("mobile.safety.concern.whatSee")}
-              required
-              multiline
-              rows={5}
-              testID="concern.summary"
-              value={summary}
-              onChangeText={setSummary}
-              placeholder={t("mobile.safety.concern.placeholder")}
-              accessibilityLabel={t("mobile.safety.concern.whatSee")}
-              inputClassName="font-body"
-            />
-
-            <View testID="concern.photo">
-              <PhotoField
-                purpose="document"
-                label={t("mobile.safety.concern.photo")}
-                value={photo}
-                onChange={setPhoto}
-                hint={t("mobile.safety.concern.photoHint")}
+      {step === 1 ? (
+        <>
+          <StepHeader
+            testID="concern.step.1"
+            step={1}
+            total={STEPS}
+            title={t("mobile.safety.concern.step.who")}
+          />
+          {eventId ? (
+            // The session roster can be long: the searchable picker, not a wrap of chips (M4).
+            <View testID="concern.child">
+              <SearchableSelect
+                isRequired
+                {...optionsQueryState(session)}
+                label={t("mobile.safety.concern.about")}
+                options={(session.data?.roster ?? []).map((r) => ({
+                  value: r.athleteId,
+                  label: r.name,
+                }))}
+                value={athleteId}
+                onChange={(id) => {
+                  if (id) setAthleteId(id as Id<"athlete">);
+                }}
               />
             </View>
-            {error}
-            <StepFooter
-              testIDPrefix="concern"
-              onBack={back}
-              onNext={() => void submit()}
-              nextLabel={pending ? t("common.sending") : t("mobile.safety.concern.send")}
-              nextA11yLabel={t("mobile.safety.concern.sendA11y")}
-              pending={pending}
+          ) : (
+            <View className="gap-2">
+              <Eyebrow className="px-1">{t("mobile.safety.concern.about")}</Eyebrow>
+              {athleteId ? <KnownAthlete athleteId={athleteId} /> : null}
+            </View>
+          )}
+
+          <View className="gap-2">
+            <Eyebrow className="px-1">{t("mobile.safety.concern.whatAbout")}</Eyebrow>
+            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+              {CATEGORIES.map((c) => (
+                <ChoiceChip
+                  key={c}
+                  testID={`concern.category.${c}`}
+                  label={t(CATEGORY_KEYS[c])}
+                  selected={category === c}
+                  onPress={() => setCategory(c)}
+                />
+              ))}
+            </View>
+          </View>
+          {error}
+          <StepFooter
+            testIDPrefix="concern"
+            onNext={next}
+            nextLabel={t("mobile.safety.step.next")}
+          />
+        </>
+      ) : null}
+
+      {step === 2 ? (
+        <>
+          <StepHeader
+            testID="concern.step.2"
+            step={2}
+            total={STEPS}
+            title={t("mobile.safety.concern.howUrgent")}
+          />
+          <RadioGroup
+            testID="concern.severity"
+            value={severity}
+            onValueChange={(v) => {
+              const nextSeverity = CONCERN_SEVERITIES.find((s) => s === v);
+              if (!nextSeverity) return;
+              void Haptics.selectionAsync();
+              setSeverity(nextSeverity);
+            }}
+            className="gap-0 overflow-hidden rounded-lg border border-border bg-surface"
+          >
+            {CONCERN_SEVERITIES.map((s, i) => {
+              const on = severity === s;
+              return (
+                <RadioGroup.Item
+                  key={s}
+                  testID={`concern.severity.${s}`}
+                  value={s}
+                  hitSlop={0}
+                  accessibilityLabel={`${t(CONCERN_SEVERITY[s].labelKey)}: ${t(CONCERN_SEVERITY[s].hintKey)}`}
+                  className={`min-h-14 justify-start px-4 py-3 ${i ? "border-t border-border" : ""} ${on ? "bg-surface-secondary" : ""}`}
+                >
+                  <Radio />
+                  <View className="flex-1">
+                    <Text
+                      className={`font-body-semibold text-base ${s === "immediate_risk" ? "text-danger" : "text-foreground"}`}
+                    >
+                      {t(CONCERN_SEVERITY[s].labelKey)}
+                    </Text>
+                    <Text className="font-body text-xs text-muted">
+                      {t(CONCERN_SEVERITY[s].hintKey)}
+                    </Text>
+                  </View>
+                </RadioGroup.Item>
+              );
+            })}
+          </RadioGroup>
+          {severity === "immediate_risk" ? (
+            <Text
+              testID="concern.immediateRisk"
+              accessibilityRole="alert"
+              className="px-1 font-body-semibold text-sm text-danger"
+            >
+              {t("mobile.safety.concern.immediateRisk")}
+            </Text>
+          ) : null}
+          <StepFooter
+            testIDPrefix="concern"
+            onBack={back}
+            onNext={next}
+            nextLabel={t("mobile.safety.step.next")}
+          />
+        </>
+      ) : null}
+
+      {step === 3 ? (
+        <>
+          <StepHeader
+            testID="concern.step.3"
+            step={3}
+            total={STEPS}
+            title={t("mobile.safety.concern.whatSee")}
+          />
+          <FormField
+            label={t("mobile.safety.concern.whatSee")}
+            required
+            multiline
+            rows={5}
+            testID="concern.summary"
+            value={summary}
+            onChangeText={setSummary}
+            placeholder={t("mobile.safety.concern.placeholder")}
+            accessibilityLabel={t("mobile.safety.concern.whatSee")}
+            inputClassName="font-body"
+          />
+
+          <View testID="concern.photo">
+            <PhotoField
+              purpose="document"
+              label={t("mobile.safety.concern.photo")}
+              value={photo}
+              onChange={setPhoto}
+              hint={t("mobile.safety.concern.photoHint")}
             />
-          </>
-        ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+          </View>
+          {error}
+          <StepFooter
+            testIDPrefix="concern"
+            onBack={back}
+            onNext={() => void submit()}
+            nextLabel={pending ? t("common.sending") : t("mobile.safety.concern.send")}
+            nextA11yLabel={t("mobile.safety.concern.sendA11y")}
+            pending={pending}
+          />
+        </>
+      ) : null}
+    </FormScreen>
   );
 }

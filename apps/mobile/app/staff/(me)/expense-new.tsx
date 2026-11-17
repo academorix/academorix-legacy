@@ -11,7 +11,7 @@ import { router, Stack } from "expo-router";
 import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { ReceiptText, ShieldAlert } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { GoalDateField } from "@/components/goals/goal-date-field";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
@@ -34,8 +34,9 @@ import {
 import { afterOutcome, attemptFor, outcomeOfError } from "@/components/shop/checkout-attempt";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { QueryState } from "@/components/ui/screen";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SheetHeader } from "@/components/ui/sheet-header";
 import { SuccessTick } from "@/components/ui/success-tick";
@@ -85,23 +86,19 @@ export default function ExpenseNewSheet() {
           headerShown: false,
         }}
       />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="flex-1 bg-background"
+      <FormScreen
+        body="screen"
+        background
+        testID="expenseNew.root"
+        onRefresh={() => setup.refetch()}
+        contentClassName="pt-4"
       >
-        <Screen
-          testID="expenseNew.root"
-          keyboardShouldPersistTaps="handled"
-          onRefresh={() => setup.refetch()}
-          contentClassName="pt-4"
-        >
-          <SheetHeader
-            title={t("mobile.staff.expenseNew.title")}
-            subtitle={t("mobile.staff.expenseNew.subtitle")}
-          />
-          <QueryState query={setup}>{(s) => <ClaimGate setup={s} />}</QueryState>
-        </Screen>
-      </KeyboardAvoidingView>
+        <SheetHeader
+          title={t("mobile.staff.expenseNew.title")}
+          subtitle={t("mobile.staff.expenseNew.subtitle")}
+        />
+        <QueryState query={setup}>{(s) => <ClaimGate setup={s} />}</QueryState>
+      </FormScreen>
     </>
   );
 }

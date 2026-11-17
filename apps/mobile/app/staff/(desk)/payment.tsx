@@ -20,7 +20,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Skeleton } from "heroui-native";
 import { Banknote, ChevronRight, CloudOff, CreditCard, Plus } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { DeskPayLink } from "@/components/front-desk/desk-pay-link";
@@ -28,6 +28,7 @@ import { DeskReceipt, type DeskReceiptData } from "@/components/front-desk/desk-
 import { splitName } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
@@ -36,13 +37,11 @@ import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
 import { BigNum, Eyebrow } from "@/components/ui/typography";
 import { confirmWithBiometrics } from "@/lib/biometrics";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
 import { useSharedDesk } from "@/lib/shared-desk";
 import { deskActionAllowed } from "@/lib/shared-desk-policy";
 import { useToast } from "@/lib/toast";
@@ -112,71 +111,65 @@ export default function DeskPaymentScreen() {
       </View>
     );
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1 bg-background"
+    <FormScreen
+      background
+      contentClassName="gap-5 px-5 pb-10 pt-4"
+      glow={{ height: 240, testID: "desk.payment.glow" }}
     >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-4"
-        keyboardShouldPersistTaps="handled"
-      >
-        <ToneGlow testID="desk.payment.glow" height={240} />
-        {!online ? (
-          <Notice
-            tone="warning"
-            icon={CloudOff}
-            align="center"
-            role="alert"
-            testID="desk.payment.offline"
-          >
-            {t("mobile.desk.payment.offline")}
-          </Notice>
-        ) : null}
-        {payer ? (
-          <Rise index={0}>
-            <StripeRow
-              testID="desk.payment.payerCard"
-              stripe={false}
-              title={payer.name || t("mobile.desk.payment.payerSelected")}
-              subtitle={t("mobile.desk.payment.payer")}
-              leading={
-                <Face kind="guardian" size="base" seed={payer.id} {...splitName(payer.name)} />
-              }
-              trailing={
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  accessibilityLabel={t("mobile.desk.payment.changePayer")}
-                  testID="desk.payment.changePayer"
-                  onPress={() => setPicked(null)}
-                >
-                  <Button.Label className="font-body-semibold">
-                    {t("mobile.desk.payment.changePayer")}
-                  </Button.Label>
-                </Button>
-              }
-            />
-          </Rise>
-        ) : (
-          <PayerPicker
-            search={search}
-            onSearch={setSearch}
-            rows={payers.data ?? []}
-            loading={payers.isPending}
-            onPick={(p) => setPicked({ id: p.userId, name: p.name })}
+      {!online ? (
+        <Notice
+          tone="warning"
+          icon={CloudOff}
+          align="center"
+          role="alert"
+          testID="desk.payment.offline"
+        >
+          {t("mobile.desk.payment.offline")}
+        </Notice>
+      ) : null}
+      {payer ? (
+        <Rise index={0}>
+          <StripeRow
+            testID="desk.payment.payerCard"
+            stripe={false}
+            title={payer.name || t("mobile.desk.payment.payerSelected")}
+            subtitle={t("mobile.desk.payment.payer")}
+            leading={
+              <Face kind="guardian" size="base" seed={payer.id} {...splitName(payer.name)} />
+            }
+            trailing={
+              <Button
+                size="sm"
+                variant="secondary"
+                accessibilityLabel={t("mobile.desk.payment.changePayer")}
+                testID="desk.payment.changePayer"
+                onPress={() => setPicked(null)}
+              >
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.desk.payment.changePayer")}
+                </Button.Label>
+              </Button>
+            }
           />
-        )}
-        {payer ? (
-          <>
-            <OpenInvoices payerUserId={payer.id} online={online} />
-            <ProductOrder payerUserId={payer.id} />
-          </>
-        ) : null}
-        {/* Pay by Academorix: once on this screen, where money is paid and a receipt is shown. */}
-        <ProductLockup product="pay" testID="desk.payment.lockup" />
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </Rise>
+      ) : (
+        <PayerPicker
+          search={search}
+          onSearch={setSearch}
+          rows={payers.data ?? []}
+          loading={payers.isPending}
+          onPick={(p) => setPicked({ id: p.userId, name: p.name })}
+        />
+      )}
+      {payer ? (
+        <>
+          <OpenInvoices payerUserId={payer.id} online={online} />
+          <ProductOrder payerUserId={payer.id} />
+        </>
+      ) : null}
+      {/* Pay by Academorix: once on this screen, where money is paid and a receipt is shown. */}
+      <ProductLockup product="pay" testID="desk.payment.lockup" />
+    </FormScreen>
   );
 }
 

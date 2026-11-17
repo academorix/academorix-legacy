@@ -4,7 +4,7 @@ import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 
 import { DocumentSigned } from "@/components/care/document-signed";
 import { DocumentSignedCopy } from "@/components/care/document-signed-copy";
@@ -13,10 +13,10 @@ import { TemplateText } from "@/components/care/template-text";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CheckField } from "@/components/ui/check-field";
+import { FormScreen } from "@/components/ui/form-screen";
 import { QueryState } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { Eyebrow, Title } from "@/components/ui/typography";
-import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
 import { FormError, FormField } from "@/components/ui/form-field";
@@ -81,111 +81,101 @@ export default function SignForm() {
           }
         };
         return (
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            className="flex-1"
-          >
-            <ScrollView
-              {...verticalScrollProps()}
-              contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-              testID="documentSign.root"
-              keyboardShouldPersistTaps="handled"
-            >
-              <View className="gap-1">
-                <Title>{doc.templateTitle}</Title>
-                <Text className="font-body text-sm text-muted">
-                  {t("mobile.documents.signForm.forFrom", {
+          <FormScreen testID="documentSign.root">
+            <View className="gap-1">
+              <Title>{doc.templateTitle}</Title>
+              <Text className="font-body text-sm text-muted">
+                {t("mobile.documents.signForm.forFrom", {
+                  athlete: doc.athleteName,
+                  requester: doc.requestedByName,
+                })}
+              </Text>
+            </View>
+            <Card className="rounded-lg">
+              <TemplateText text={doc.text} />
+            </Card>
+            {doc.signBlocked ? (
+              <Text
+                testID="documentSign.blocked"
+                accessibilityRole="alert"
+                className="px-1 font-body-semibold text-sm text-danger"
+              >
+                {doc.signBlocked}
+              </Text>
+            ) : (
+              <>
+                <FormField
+                  label={t("mobile.documents.signForm.fullName")}
+                  required
+                  testID="documentSign.typedName"
+                  value={typed}
+                  onChangeText={setTyped}
+                  placeholder={
+                    doc.signerName ? `${doc.signerName.firstName} ${doc.signerName.lastName}` : ""
+                  }
+                  accessibilityLabel={t("mobile.documents.signForm.fullNameA11y")}
+                  inputClassName="font-body"
+                  inputProps={{ autoCapitalize: "words" }}
+                />
+                <View className="gap-2">
+                  <Eyebrow className="px-1">{t("mobile.documents.signForm.signature")}</Eyebrow>
+                  <View testID="documentSign.signaturePad">
+                    <SignaturePad onChange={onDraw} />
+                  </View>
+                </View>
+                <CheckField
+                  testID="documentSign.agree"
+                  checked={agreed}
+                  onCheckedChange={setAgreed}
+                  accessibilityLabel={t("mobile.documents.signForm.agree", {
                     athlete: doc.athleteName,
-                    requester: doc.requestedByName,
+                  })}
+                  className="items-start"
+                >
+                  <Text className="flex-1 font-body text-sm text-foreground">
+                    {t("mobile.documents.signForm.agree", { athlete: doc.athleteName })}
+                  </Text>
+                </CheckField>
+                <Text selectable className="px-1 font-body text-xs text-muted">
+                  {t("mobile.documents.signForm.documentFingerprint", {
+                    hash: doc.documentHash.slice(0, 16),
                   })}
                 </Text>
-              </View>
-              <Card className="rounded-lg">
-                <TemplateText text={doc.text} />
-              </Card>
-              {doc.signBlocked ? (
-                <Text
-                  testID="documentSign.blocked"
-                  accessibilityRole="alert"
-                  className="px-1 font-body-semibold text-sm text-danger"
+                {tried && (problem ?? serverError) ? (
+                  <FormError>{problem ?? serverError}</FormError>
+                ) : null}
+                <Button
+                  testID="documentSign.sign"
+                  size="lg"
+                  isDisabled={sign.isPending}
+                  onPress={() => void submit()}
+                  accessibilityLabel={t("mobile.documents.signForm.signA11y")}
                 >
-                  {doc.signBlocked}
-                </Text>
-              ) : (
-                <>
-                  <FormField
-                    label={t("mobile.documents.signForm.fullName")}
-                    required
-                    testID="documentSign.typedName"
-                    value={typed}
-                    onChangeText={setTyped}
-                    placeholder={
-                      doc.signerName ? `${doc.signerName.firstName} ${doc.signerName.lastName}` : ""
-                    }
-                    accessibilityLabel={t("mobile.documents.signForm.fullNameA11y")}
-                    inputClassName="font-body"
-                    inputProps={{ autoCapitalize: "words" }}
-                  />
-                  <View className="gap-2">
-                    <Eyebrow className="px-1">{t("mobile.documents.signForm.signature")}</Eyebrow>
-                    <View testID="documentSign.signaturePad">
-                      <SignaturePad onChange={onDraw} />
-                    </View>
-                  </View>
-                  <CheckField
-                    testID="documentSign.agree"
-                    checked={agreed}
-                    onCheckedChange={setAgreed}
-                    accessibilityLabel={t("mobile.documents.signForm.agree", {
-                      athlete: doc.athleteName,
-                    })}
-                    className="items-start"
-                  >
-                    <Text className="flex-1 font-body text-sm text-foreground">
-                      {t("mobile.documents.signForm.agree", { athlete: doc.athleteName })}
-                    </Text>
-                  </CheckField>
-                  <Text selectable className="px-1 font-body text-xs text-muted">
-                    {t("mobile.documents.signForm.documentFingerprint", {
-                      hash: doc.documentHash.slice(0, 16),
-                    })}
-                  </Text>
-                  {tried && (problem ?? serverError) ? (
-                    <FormError>{problem ?? serverError}</FormError>
-                  ) : null}
-                  <Button
-                    testID="documentSign.sign"
-                    size="lg"
-                    isDisabled={sign.isPending}
-                    onPress={() => void submit()}
-                    accessibilityLabel={t("mobile.documents.signForm.signA11y")}
-                  >
-                    {sign.isPending ? <ButtonSpinner /> : null}
-                    <Button.Label className="font-body-semibold">
-                      {t("mobile.documents.sign")}
-                    </Button.Label>
-                  </Button>
-                  <Button
-                    testID="documentSign.decline"
-                    variant="ghost"
-                    accessibilityLabel={t("mobile.documents.signForm.decline")}
-                    isDisabled={decline.isPending}
-                    onPress={() =>
-                      void decline
-                        .mutateAsync({
-                          requestId: doc.id,
-                          reason: t("mobile.documents.signForm.declineReason"),
-                        })
-                        .then(() => router.back())
-                        .catch((e: unknown) => setServerError(errorText(t, e)))
-                    }
-                  >
-                    <Button.Label>{t("mobile.documents.signForm.decline")}</Button.Label>
-                  </Button>
-                </>
-              )}
-            </ScrollView>
-          </KeyboardAvoidingView>
+                  {sign.isPending ? <ButtonSpinner /> : null}
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.documents.sign")}
+                  </Button.Label>
+                </Button>
+                <Button
+                  testID="documentSign.decline"
+                  variant="ghost"
+                  accessibilityLabel={t("mobile.documents.signForm.decline")}
+                  isDisabled={decline.isPending}
+                  onPress={() =>
+                    void decline
+                      .mutateAsync({
+                        requestId: doc.id,
+                        reason: t("mobile.documents.signForm.declineReason"),
+                      })
+                      .then(() => router.back())
+                      .catch((e: unknown) => setServerError(errorText(t, e)))
+                  }
+                >
+                  <Button.Label>{t("mobile.documents.signForm.decline")}</Button.Label>
+                </Button>
+              </>
+            )}
+          </FormScreen>
         );
       }}
     </QueryState>

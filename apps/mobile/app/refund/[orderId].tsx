@@ -14,21 +14,20 @@ import { useToast } from "@/lib/toast";
 import { REFUND_REASON_KEY } from "@/components/commerce/labels";
 import { Clock } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { minorToInput, parseMinor } from "@/components/commerce/amount";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { QueryPending } from "@/components/ui/screen";
 import { RefundProgress } from "@/components/commerce/refund-progress";
 import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
 import { DisplayNum, Eyebrow, Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
-import { verticalScrollProps } from "@/lib/scroll";
 import { FormError, FormField } from "@/components/ui/form-field";
 
 /** A family asks for card or wallet credit only; cash / transfer refunds are staff decisions. */
@@ -122,121 +121,109 @@ export default function RequestRefund() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <ToneGlow testID="refund.glow" height={220} />
-        <Rise index={0}>
-          <View className="gap-1">
-            <Title>{t("mobile.refund.title")}</Title>
-            <Text className="font-body text-sm text-muted">{o.number}</Text>
-            <View className="gap-1 pt-3">
-              <Eyebrow>{t("mobile.refund.refundable")}</Eyebrow>
-              <DisplayNum testID="refund.refundable" className="text-5xl leading-[48px]">
-                {formatMoney(o.refundable)}
-              </DisplayNum>
-            </View>
+    <FormScreen glow={{ height: 220, testID: "refund.glow" }}>
+      <Rise index={0}>
+        <View className="gap-1">
+          <Title>{t("mobile.refund.title")}</Title>
+          <Text className="font-body text-sm text-muted">{o.number}</Text>
+          <View className="gap-1 pt-3">
+            <Eyebrow>{t("mobile.refund.refundable")}</Eyebrow>
+            <DisplayNum testID="refund.refundable" className="text-5xl leading-[48px]">
+              {formatMoney(o.refundable)}
+            </DisplayNum>
           </View>
-        </Rise>
-
-        {o.refunds.length > 0 ? (
-          <Rise index={1} className="gap-3">
-            <Eyebrow accessibilityRole="header">{t("mobile.refund.earlier")}</Eyebrow>
-            {o.refunds.map((r) => (
-              <RefundProgress key={r.id} refund={r} />
-            ))}
-          </Rise>
-        ) : null}
-
-        <FormField
-          label={t("mobile.refund.amountLabel", { currency: o.currency })}
-          required
-          invalid={submitted && !!amountProblem}
-          error={amountProblem}
-          description={t("mobile.refund.amountDefault")}
-          replaceDescription
-          value={amountText}
-          onChangeText={setAmountText}
-          accessibilityLabel={t("mobile.refund.amountA11y", {
-            amount: formatMoney(o.refundable),
-          })}
-          inputProps={{ keyboardType: "decimal-pad" }}
-        />
-
-        <View className="gap-2">
-          <ChoiceGroup label={t("mobile.refund.refundTo")}>
-            {DESTINATIONS.map((d) => (
-              <ChoiceChip
-                key={d.code}
-                label={t(d.labelKey)}
-                selected={destination === d.code}
-                onPress={() => setDestination(d.code)}
-              />
-            ))}
-          </ChoiceGroup>
-          <Text className="font-body text-xs text-muted">
-            {t(DESTINATIONS.find((d) => d.code === destination)!.hintKey)}
-          </Text>
         </View>
+      </Rise>
 
-        <ChoiceGroup label={t("mobile.ui.reason.label")}>
-          {REFUND_REASONS.map((r) => (
+      {o.refunds.length > 0 ? (
+        <Rise index={1} className="gap-3">
+          <Eyebrow accessibilityRole="header">{t("mobile.refund.earlier")}</Eyebrow>
+          {o.refunds.map((r) => (
+            <RefundProgress key={r.id} refund={r} />
+          ))}
+        </Rise>
+      ) : null}
+
+      <FormField
+        label={t("mobile.refund.amountLabel", { currency: o.currency })}
+        required
+        invalid={submitted && !!amountProblem}
+        error={amountProblem}
+        description={t("mobile.refund.amountDefault")}
+        replaceDescription
+        value={amountText}
+        onChangeText={setAmountText}
+        accessibilityLabel={t("mobile.refund.amountA11y", {
+          amount: formatMoney(o.refundable),
+        })}
+        inputProps={{ keyboardType: "decimal-pad" }}
+      />
+
+      <View className="gap-2">
+        <ChoiceGroup label={t("mobile.refund.refundTo")}>
+          {DESTINATIONS.map((d) => (
             <ChoiceChip
-              key={r.code}
-              label={t(REFUND_REASON_KEY[r.code])}
-              selected={reason === r.code}
-              onPress={() => setReason(r.code)}
+              key={d.code}
+              label={t(d.labelKey)}
+              selected={destination === d.code}
+              onPress={() => setDestination(d.code)}
             />
           ))}
         </ChoiceGroup>
+        <Text className="font-body text-xs text-muted">
+          {t(DESTINATIONS.find((d) => d.code === destination)!.hintKey)}
+        </Text>
+      </View>
 
-        <FormField
-          label={t("mobile.refund.whatHappened")}
-          required
-          multiline
-          rows={3}
-          invalid={submitted && !note.trim()}
-          value={note}
-          onChangeText={setNote}
-          placeholder={t("mobile.refund.notePlaceholder")}
-          accessibilityLabel={t("mobile.refund.noteA11y")}
-          inputProps={{ maxLength: 500 }}
-        />
+      <ChoiceGroup label={t("mobile.ui.reason.label")}>
+        {REFUND_REASONS.map((r) => (
+          <ChoiceChip
+            key={r.code}
+            label={t(REFUND_REASON_KEY[r.code])}
+            selected={reason === r.code}
+            onPress={() => setReason(r.code)}
+          />
+        ))}
+      </ChoiceGroup>
 
-        <Callout tone="info" title={t("mobile.refund.approvalTitle")} icon={Clock}>
-          {t("mobile.refund.approvalBody")}
-        </Callout>
+      <FormField
+        label={t("mobile.refund.whatHappened")}
+        required
+        multiline
+        rows={3}
+        invalid={submitted && !note.trim()}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t("mobile.refund.notePlaceholder")}
+        accessibilityLabel={t("mobile.refund.noteA11y")}
+        inputProps={{ maxLength: 500 }}
+      />
 
-        {submitted && problem && problem !== amountProblem ? (
-          <FormError>{problem}</FormError>
-        ) : null}
+      <Callout tone="info" title={t("mobile.refund.approvalTitle")} icon={Clock}>
+        {t("mobile.refund.approvalBody")}
+      </Callout>
 
-        <Button
-          size="lg"
-          isDisabled={request.isPending}
-          onPress={() => void submit()}
-          accessibilityLabel={
-            amountStr
-              ? t("mobile.refund.a11yAmount", { amount: amountStr })
-              : t("mobile.refund.a11yNoAmount")
-          }
-        >
-          {request.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {request.isPending
-              ? t("common.sending")
-              : amountStr
-                ? t("mobile.refund.requestAmount", { amount: amountStr })
-                : t("mobile.refund.request")}
-          </Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      {submitted && problem && problem !== amountProblem ? <FormError>{problem}</FormError> : null}
+
+      <Button
+        size="lg"
+        isDisabled={request.isPending}
+        onPress={() => void submit()}
+        accessibilityLabel={
+          amountStr
+            ? t("mobile.refund.a11yAmount", { amount: amountStr })
+            : t("mobile.refund.a11yNoAmount")
+        }
+      >
+        {request.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {request.isPending
+            ? t("common.sending")
+            : amountStr
+              ? t("mobile.refund.requestAmount", { amount: amountStr })
+              : t("mobile.refund.request")}
+        </Button.Label>
+      </Button>
+    </FormScreen>
   );
 }

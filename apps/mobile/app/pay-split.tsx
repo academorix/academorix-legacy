@@ -16,7 +16,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Radio } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { useState } from "react";
-import { I18nManager, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { I18nManager, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
@@ -36,6 +36,7 @@ import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-t
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { PayLinkButton } from "@/components/commerce/pay-link-button";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { DisplayNum, Eyebrow } from "@/components/ui/typography";
@@ -328,232 +329,222 @@ export default function PaySplit() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <ToneGlow testID="pay.glow" height={220} />
-        <Rise index={0}>
-          <View className="gap-1" accessibilityRole="header">
-            <Eyebrow>{t("mobile.invoice.amountDue")}</Eyebrow>
-            <DisplayNum testID="pay.amount" className="text-5xl leading-[48px]">
-              {formatMoney(qd.amountDue)}
-            </DisplayNum>
-            <Text className="font-body text-sm text-muted">
-              {max > 0
-                ? t("mobile.pay.split.walletHave", { amount: formatMoney(qd.walletUsable) })
-                : t("mobile.pay.split.walletNone")}
-            </Text>
-          </View>
-        </Rise>
+    <FormScreen glow={{ height: 220, testID: "pay.glow" }}>
+      <Rise index={0}>
+        <View className="gap-1" accessibilityRole="header">
+          <Eyebrow>{t("mobile.invoice.amountDue")}</Eyebrow>
+          <DisplayNum testID="pay.amount" className="text-5xl leading-[48px]">
+            {formatMoney(qd.amountDue)}
+          </DisplayNum>
+          <Text className="font-body text-sm text-muted">
+            {max > 0
+              ? t("mobile.pay.split.walletHave", { amount: formatMoney(qd.walletUsable) })
+              : t("mobile.pay.split.walletNone")}
+          </Text>
+        </View>
+      </Rise>
 
-        {max > 0 ? (
-          <View className="gap-3">
-            <View
-              className="flex-row flex-wrap gap-2"
-              accessibilityRole="radiogroup"
-              accessibilityLabel={t("mobile.pay.split.walletGroup")}
-            >
+      {max > 0 ? (
+        <View className="gap-3">
+          <View
+            className="flex-row flex-wrap gap-2"
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t("mobile.pay.split.walletGroup")}
+          >
+            <ChoiceChip
+              label={t("mobile.pay.split.noCredit")}
+              selected={fromWallet === 0}
+              onPress={() => pick(0)}
+              disabled={unconfirmed}
+            />
+            {halfOf(max) > 0 && halfOf(max) !== max ? (
               <ChoiceChip
-                label={t("mobile.pay.split.noCredit")}
-                selected={fromWallet === 0}
-                onPress={() => pick(0)}
-                disabled={unconfirmed}
-              />
-              {halfOf(max) > 0 && halfOf(max) !== max ? (
-                <ChoiceChip
-                  label={t("mobile.pay.split.half", {
-                    amount: formatMoney(money(halfOf(max), currency)),
-                  })}
-                  selected={fromWallet === halfOf(max)}
-                  onPress={() => pick(halfOf(max))}
-                  disabled={unconfirmed}
-                />
-              ) : null}
-              <ChoiceChip
-                label={t(max === due ? "mobile.pay.split.allOfIt" : "mobile.pay.split.allCredit", {
-                  amount: formatMoney(qd.maxFromWallet),
+                label={t("mobile.pay.split.half", {
+                  amount: formatMoney(money(halfOf(max), currency)),
                 })}
-                selected={fromWallet === max}
-                onPress={() => pick(max)}
+                selected={fromWallet === halfOf(max)}
+                onPress={() => pick(halfOf(max))}
                 disabled={unconfirmed}
               />
-            </View>
-            <FormField
-              label={t("mobile.pay.split.fromWalletLabel", { currency })}
-              error={inputProblem}
-              value={walletText}
-              onChangeText={(text) => {
-                setWalletText(text);
-                const v = parseMinor(text, currency);
-                if (v !== null && v <= max) setWalletMinor(v);
-              }}
-              accessibilityLabel={t("mobile.pay.split.walletA11y", {
+            ) : null}
+            <ChoiceChip
+              label={t(max === due ? "mobile.pay.split.allOfIt" : "mobile.pay.split.allCredit", {
                 amount: formatMoney(qd.maxFromWallet),
               })}
-              inputProps={{ editable: !unconfirmed, keyboardType: "decimal-pad" }}
+              selected={fromWallet === max}
+              onPress={() => pick(max)}
+              disabled={unconfirmed}
             />
           </View>
-        ) : null}
-
-        {lastFailure ? (
-          <Callout
-            testID="pay.failed"
-            tone="danger"
-            title={
-              lastFailure === "cancelled"
-                ? t("mobile.pay.split.notCompleted")
-                : t("mobile.pay.split.failed")
-            }
-          >
-            {t("mobile.pay.split.stillDue")}
-          </Callout>
-        ) : null}
-
-        {unconfirmed ? (
-          <Callout tone="warning" title={t("mobile.pay.split.unconfirmedTitle")}>
-            {t("mobile.money.paymentUnconfirmed")}
-          </Callout>
-        ) : null}
-
-        {cardOff && academyTakesCards && params.invoiceId ? (
-          <View className="gap-2">
-            {/* The payment page takes the whole amount due by card: the wallet split isn't used there. */}
-            <Text className="font-body text-sm text-muted">
-              {t("mobile.pay.link.fullAmount", { amount: formatMoney(qd.amountDue) })}
-            </Text>
-            <PayLinkButton
-              amount={qd.amountDue}
-              invoiceId={params.invoiceId as Id<"invoice">}
-              isPaid={async () => (await quote.refetch()).data?.amountDue.amountMinor === 0}
-            />
-          </View>
-        ) : cardOff ? (
-          <Callout tone="info" title={t("mobile.pay.split.cardsOffTitle")}>
-            {t("mobile.pay.split.cardsOffBody")}
-          </Callout>
-        ) : needsCard ? (
-          methods.length === 0 && cardPayments !== "ready" ? (
-            <Card className="gap-2">
-              <Text className="font-body text-sm text-foreground">
-                {t("mobile.pay.split.addCardPrompt", { amount: cardStr })}
-              </Text>
-              <Button variant="secondary" onPress={() => router.push("/payment-methods/new")}>
-                <Button.Label className="font-body-semibold">
-                  {t("mobile.header.addCard")}
-                </Button.Label>
-              </Button>
-            </Card>
-          ) : (
-            <View className="gap-2">
-              <Text className="font-body-semibold text-sm text-foreground">
-                {t("mobile.pay.split.cardForRest")}
-              </Text>
-              <RadioButtonGroup
-                isDisabled={unconfirmed}
-                value={methodId}
-                onValueChange={(v: string) => setMethodId(v)}
-                className="gap-2"
-              >
-                {methods.map((m) => (
-                  <RadioButtonGroup.Item
-                    key={m.id}
-                    value={m.id}
-                    accessibilityLabel={describeMethod(m)}
-                  >
-                    <RadioButtonGroup.ItemContent>
-                      <PaymentMethodRow method={m} />
-                    </RadioButtonGroup.ItemContent>
-                    <Radio />
-                  </RadioButtonGroup.Item>
-                ))}
-                {cardPayments === "ready" ? (
-                  <RadioButtonGroup.Item
-                    value={NEW_CARD}
-                    accessibilityLabel={t("mobile.pay.split.useNewCard")}
-                  >
-                    <RadioButtonGroup.ItemContent>
-                      <Text className="font-body-medium text-sm text-foreground">
-                        {t("mobile.pay.split.useNewCard")}
-                      </Text>
-                      <Text className="font-body text-xs text-muted">
-                        {t("mobile.pay.split.newCardHint")}
-                      </Text>
-                    </RadioButtonGroup.ItemContent>
-                    <Radio />
-                  </RadioButtonGroup.Item>
-                ) : null}
-              </RadioButtonGroup>
-            </View>
-          )
-        ) : null}
-
-        <Card className="gap-2">
-          {fromWallet > 0 ? (
-            <KeyValue label={t("mobile.pay.summary.wallet")} value={walletStr} />
-          ) : null}
-          {needsCard ? (
-            <KeyValue
-              label={method ? describeMethod(method) : t("mobile.pay.summary.card")}
-              value={cardStr}
-            />
-          ) : null}
-          <View className="h-px bg-border" />
-          <KeyValue label={t("mobile.invoice.total")} value={formatMoney(qd.amountDue)} strong />
-          {/* Spoken once, politely, whenever the split changes. */}
-          <Text
-            className="font-body text-xs text-muted"
-            accessibilityLiveRegion="polite"
-            testID="pay.breakdown"
-          >
-            {breakdown || t("mobile.pay.split.nothingShort")}
-          </Text>
-        </Card>
-
-        {canHoldToPay({
-          flagOn: slideFlag,
-          isRTL: I18nManager.isRTL,
-          screenReader,
-          reduceMotion,
-        }) ? (
-          <HoldToPayButton
-            label={t("mobile.pay.split.hold", { amount: formatMoney(qd.amountDue) })}
-            hint={t("mobile.pay.split.holdHint")}
-            disabled={blocked || pay.isPending || sheetBusy}
-            onConfirm={() => void submit()}
-          />
-        ) : canSlideToPay({ flagOn: slideFlag, isRTL: I18nManager.isRTL, screenReader }) ? (
-          <SlideToPayButton
-            label={t("mobile.pay.split.slide", { amount: formatMoney(qd.amountDue) })}
-            disabled={blocked || pay.isPending || sheetBusy}
-            onConfirm={() => void submit()}
-          />
-        ) : (
-          <Button
-            size="lg"
-            isDisabled={blocked || pay.isPending || sheetBusy}
-            onPress={() => void submit()}
-            accessibilityLabel={t("mobile.pay.split.payA11y", {
-              amount: formatMoney(qd.amountDue),
-              breakdown,
+          <FormField
+            label={t("mobile.pay.split.fromWalletLabel", { currency })}
+            error={inputProblem}
+            value={walletText}
+            onChangeText={(text) => {
+              setWalletText(text);
+              const v = parseMinor(text, currency);
+              if (v !== null && v <= max) setWalletMinor(v);
+            }}
+            accessibilityLabel={t("mobile.pay.split.walletA11y", {
+              amount: formatMoney(qd.maxFromWallet),
             })}
-          >
-            {pay.isPending || sheetBusy ? <ButtonSpinner /> : null}
-            <Button.Label className="font-body-semibold">
-              {pay.isPending || sheetBusy
-                ? t("mobile.pay.split.paying")
-                : t("mobile.pay.split.title", { amount: formatMoney(qd.amountDue) })}
-            </Button.Label>
-          </Button>
-        )}
-        <ProductLockup product="pay" testID="pay.lockup" />
-      </ScrollView>
-    </KeyboardAvoidingView>
+            inputProps={{ editable: !unconfirmed, keyboardType: "decimal-pad" }}
+          />
+        </View>
+      ) : null}
+
+      {lastFailure ? (
+        <Callout
+          testID="pay.failed"
+          tone="danger"
+          title={
+            lastFailure === "cancelled"
+              ? t("mobile.pay.split.notCompleted")
+              : t("mobile.pay.split.failed")
+          }
+        >
+          {t("mobile.pay.split.stillDue")}
+        </Callout>
+      ) : null}
+
+      {unconfirmed ? (
+        <Callout tone="warning" title={t("mobile.pay.split.unconfirmedTitle")}>
+          {t("mobile.money.paymentUnconfirmed")}
+        </Callout>
+      ) : null}
+
+      {cardOff && academyTakesCards && params.invoiceId ? (
+        <View className="gap-2">
+          {/* The payment page takes the whole amount due by card: the wallet split isn't used there. */}
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.pay.link.fullAmount", { amount: formatMoney(qd.amountDue) })}
+          </Text>
+          <PayLinkButton
+            amount={qd.amountDue}
+            invoiceId={params.invoiceId as Id<"invoice">}
+            isPaid={async () => (await quote.refetch()).data?.amountDue.amountMinor === 0}
+          />
+        </View>
+      ) : cardOff ? (
+        <Callout tone="info" title={t("mobile.pay.split.cardsOffTitle")}>
+          {t("mobile.pay.split.cardsOffBody")}
+        </Callout>
+      ) : needsCard ? (
+        methods.length === 0 && cardPayments !== "ready" ? (
+          <Card className="gap-2">
+            <Text className="font-body text-sm text-foreground">
+              {t("mobile.pay.split.addCardPrompt", { amount: cardStr })}
+            </Text>
+            <Button variant="secondary" onPress={() => router.push("/payment-methods/new")}>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.header.addCard")}
+              </Button.Label>
+            </Button>
+          </Card>
+        ) : (
+          <View className="gap-2">
+            <Text className="font-body-semibold text-sm text-foreground">
+              {t("mobile.pay.split.cardForRest")}
+            </Text>
+            <RadioButtonGroup
+              isDisabled={unconfirmed}
+              value={methodId}
+              onValueChange={(v: string) => setMethodId(v)}
+              className="gap-2"
+            >
+              {methods.map((m) => (
+                <RadioButtonGroup.Item
+                  key={m.id}
+                  value={m.id}
+                  accessibilityLabel={describeMethod(m)}
+                >
+                  <RadioButtonGroup.ItemContent>
+                    <PaymentMethodRow method={m} />
+                  </RadioButtonGroup.ItemContent>
+                  <Radio />
+                </RadioButtonGroup.Item>
+              ))}
+              {cardPayments === "ready" ? (
+                <RadioButtonGroup.Item
+                  value={NEW_CARD}
+                  accessibilityLabel={t("mobile.pay.split.useNewCard")}
+                >
+                  <RadioButtonGroup.ItemContent>
+                    <Text className="font-body-medium text-sm text-foreground">
+                      {t("mobile.pay.split.useNewCard")}
+                    </Text>
+                    <Text className="font-body text-xs text-muted">
+                      {t("mobile.pay.split.newCardHint")}
+                    </Text>
+                  </RadioButtonGroup.ItemContent>
+                  <Radio />
+                </RadioButtonGroup.Item>
+              ) : null}
+            </RadioButtonGroup>
+          </View>
+        )
+      ) : null}
+
+      <Card className="gap-2">
+        {fromWallet > 0 ? (
+          <KeyValue label={t("mobile.pay.summary.wallet")} value={walletStr} />
+        ) : null}
+        {needsCard ? (
+          <KeyValue
+            label={method ? describeMethod(method) : t("mobile.pay.summary.card")}
+            value={cardStr}
+          />
+        ) : null}
+        <View className="h-px bg-border" />
+        <KeyValue label={t("mobile.invoice.total")} value={formatMoney(qd.amountDue)} strong />
+        {/* Spoken once, politely, whenever the split changes. */}
+        <Text
+          className="font-body text-xs text-muted"
+          accessibilityLiveRegion="polite"
+          testID="pay.breakdown"
+        >
+          {breakdown || t("mobile.pay.split.nothingShort")}
+        </Text>
+      </Card>
+
+      {canHoldToPay({
+        flagOn: slideFlag,
+        isRTL: I18nManager.isRTL,
+        screenReader,
+        reduceMotion,
+      }) ? (
+        <HoldToPayButton
+          label={t("mobile.pay.split.hold", { amount: formatMoney(qd.amountDue) })}
+          hint={t("mobile.pay.split.holdHint")}
+          disabled={blocked || pay.isPending || sheetBusy}
+          onConfirm={() => void submit()}
+        />
+      ) : canSlideToPay({ flagOn: slideFlag, isRTL: I18nManager.isRTL, screenReader }) ? (
+        <SlideToPayButton
+          label={t("mobile.pay.split.slide", { amount: formatMoney(qd.amountDue) })}
+          disabled={blocked || pay.isPending || sheetBusy}
+          onConfirm={() => void submit()}
+        />
+      ) : (
+        <Button
+          size="lg"
+          isDisabled={blocked || pay.isPending || sheetBusy}
+          onPress={() => void submit()}
+          accessibilityLabel={t("mobile.pay.split.payA11y", {
+            amount: formatMoney(qd.amountDue),
+            breakdown,
+          })}
+        >
+          {pay.isPending || sheetBusy ? <ButtonSpinner /> : null}
+          <Button.Label className="font-body-semibold">
+            {pay.isPending || sheetBusy
+              ? t("mobile.pay.split.paying")
+              : t("mobile.pay.split.title", { amount: formatMoney(qd.amountDue) })}
+          </Button.Label>
+        </Button>
+      )}
+      <ProductLockup product="pay" testID="pay.lockup" />
+    </FormScreen>
   );
 }
 

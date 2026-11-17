@@ -3,17 +3,17 @@ import { CASE_CATEGORY_LABELS, type CaseCategory, type Id, type OrderId } from "
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
-import { verticalScrollProps } from "@/lib/scroll";
 import { FormError, FormField } from "@/components/ui/form-field";
 
 const CATEGORIES = Object.keys(CASE_CATEGORY_LABELS) as CaseCategory[];
@@ -81,102 +81,93 @@ export default function NewCase() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
+    <FormScreen>
+      <View className="gap-1">
+        <Title>{t("mobile.header.getHelp")}</Title>
+        <Text className="font-body text-sm text-muted">{t("mobile.cases.new.intro")}</Text>
+      </View>
+
+      <ChoiceGroup label={t("mobile.cases.new.about")}>
+        {CATEGORIES.map((c) => (
+          <ChoiceChip
+            key={c}
+            label={t(CASE_CATEGORY_KEY[c])}
+            selected={category === c}
+            onPress={() => setCategory(c)}
+          />
+        ))}
+      </ChoiceGroup>
+
+      {children.length > 0 ? (
+        // A searchable picker, not a wrap of chips (M4). "Not about a child" stays a choice of
+        // its own, so the closed field always says what was picked.
+        <SearchableSelect
+          clearable={false}
+          label={t("mobile.cases.new.whichChild")}
+          options={[
+            { value: NONE, label: t("mobile.cases.new.notAboutChild") },
+            ...children.map((c) => ({ value: c.athlete.id, label: c.athlete.firstName })),
+          ]}
+          value={athleteId ?? NONE}
+          onChange={(id) => setAthleteId(id && id !== NONE ? (id as Id<"athlete">) : null)}
+        />
+      ) : null}
+
+      {orderChoices.length > 0 ? (
+        // Recent orders (and the one the sheet was opened from) in a searchable picker; "None"
+        // stays an explicit first choice, as the chip was. It sits low on the sheet, so the list
+        // opens upwards, clear of the keyboard.
+        <SearchableSelect
+          clearable={false}
+          placement="top"
+          label={t("mobile.cases.new.whichOrder")}
+          options={[
+            { value: NONE, label: t("mobile.cases.new.none") },
+            ...orderChoices.map((o) => ({ value: o.id, label: `${o.number} · ${o.summary}` })),
+          ]}
+          value={orderId ?? NONE}
+          onChange={(id) => setOrderId(id && id !== NONE ? (id as OrderId) : null)}
+        />
+      ) : null}
+
+      <FormField
+        label={t("mobile.cases.new.subject")}
+        required
+        invalid={submitted && subject.trim().length < 4}
+        testID="caseNew.subject"
+        value={subject}
+        onChangeText={setSubject}
+        placeholder={t("mobile.cases.new.subjectPlaceholder")}
+        inputProps={{ maxLength: 80 }}
+      />
+
+      <FormField
+        label={t("mobile.cases.new.whatHappened")}
+        required
+        multiline
+        rows={5}
+        invalid={submitted && description.trim().length < 10}
+        testID="caseNew.description"
+        value={description}
+        onChangeText={setDescription}
+        placeholder={t("mobile.cases.new.whatHappenedPlaceholder")}
+        inputProps={{ maxLength: 2000 }}
+      />
+
+      {submitted && problem ? <FormError>{problem}</FormError> : null}
+
+      <Button
+        testID="caseNew.send"
+        size="lg"
+        isDisabled={open.isPending}
+        onPress={() => void submit()}
+        accessibilityLabel={t("mobile.cases.new.send")}
       >
-        <View className="gap-1">
-          <Title>{t("mobile.header.getHelp")}</Title>
-          <Text className="font-body text-sm text-muted">{t("mobile.cases.new.intro")}</Text>
-        </View>
-
-        <ChoiceGroup label={t("mobile.cases.new.about")}>
-          {CATEGORIES.map((c) => (
-            <ChoiceChip
-              key={c}
-              label={t(CASE_CATEGORY_KEY[c])}
-              selected={category === c}
-              onPress={() => setCategory(c)}
-            />
-          ))}
-        </ChoiceGroup>
-
-        {children.length > 0 ? (
-          // A searchable picker, not a wrap of chips (M4). "Not about a child" stays a choice of
-          // its own, so the closed field always says what was picked.
-          <SearchableSelect
-            clearable={false}
-            label={t("mobile.cases.new.whichChild")}
-            options={[
-              { value: NONE, label: t("mobile.cases.new.notAboutChild") },
-              ...children.map((c) => ({ value: c.athlete.id, label: c.athlete.firstName })),
-            ]}
-            value={athleteId ?? NONE}
-            onChange={(id) => setAthleteId(id && id !== NONE ? (id as Id<"athlete">) : null)}
-          />
-        ) : null}
-
-        {orderChoices.length > 0 ? (
-          // Recent orders (and the one the sheet was opened from) in a searchable picker; "None"
-          // stays an explicit first choice, as the chip was. It sits low on the sheet, so the list
-          // opens upwards, clear of the keyboard.
-          <SearchableSelect
-            clearable={false}
-            placement="top"
-            label={t("mobile.cases.new.whichOrder")}
-            options={[
-              { value: NONE, label: t("mobile.cases.new.none") },
-              ...orderChoices.map((o) => ({ value: o.id, label: `${o.number} · ${o.summary}` })),
-            ]}
-            value={orderId ?? NONE}
-            onChange={(id) => setOrderId(id && id !== NONE ? (id as OrderId) : null)}
-          />
-        ) : null}
-
-        <FormField
-          label={t("mobile.cases.new.subject")}
-          required
-          invalid={submitted && subject.trim().length < 4}
-          testID="caseNew.subject"
-          value={subject}
-          onChangeText={setSubject}
-          placeholder={t("mobile.cases.new.subjectPlaceholder")}
-          inputProps={{ maxLength: 80 }}
-        />
-
-        <FormField
-          label={t("mobile.cases.new.whatHappened")}
-          required
-          multiline
-          rows={5}
-          invalid={submitted && description.trim().length < 10}
-          testID="caseNew.description"
-          value={description}
-          onChangeText={setDescription}
-          placeholder={t("mobile.cases.new.whatHappenedPlaceholder")}
-          inputProps={{ maxLength: 2000 }}
-        />
-
-        {submitted && problem ? <FormError>{problem}</FormError> : null}
-
-        <Button
-          testID="caseNew.send"
-          size="lg"
-          isDisabled={open.isPending}
-          onPress={() => void submit()}
-          accessibilityLabel={t("mobile.cases.new.send")}
-        >
-          {open.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {open.isPending ? t("mobile.cases.detail.sending") : t("mobile.cases.new.send")}
-          </Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        {open.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {open.isPending ? t("mobile.cases.detail.sending") : t("mobile.cases.new.send")}
+        </Button.Label>
+      </Button>
+    </FormScreen>
   );
 }

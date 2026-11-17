@@ -13,7 +13,7 @@ import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text } from "react-native";
+import { Text } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { familySafeMessage } from "@/components/commerce/feedback";
@@ -21,13 +21,12 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { StoredFormFields, type StoredFormHandle } from "@/components/shared/stored-form-fields";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { QueryPending } from "@/components/ui/screen";
 import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { clearPendingReferral, readPendingReferral } from "@/lib/referral";
-import { verticalScrollProps } from "@/lib/scroll";
 
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,
@@ -149,75 +148,68 @@ export default function RequestPlace() {
   });
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
+    <FormScreen
+      contentClassName="gap-4 px-5 pb-10 pt-6"
+      glow={{ height: 220, programme: sportKey || undefined, testID: "register.glow" }}
     >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-4 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <ToneGlow testID="register.glow" programme={sportKey || undefined} height={220} />
-        <Rise index={0} className="gap-1">
-          <Title>
-            {add === "child"
-              ? t("mobile.family.household.addChild")
-              : t("mobile.enrollment.requestPlace")}
-          </Title>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.enrollment.register.intro")}
-          </Text>
-        </Rise>
-        <Rise index={1} className="gap-4">
-          {fields.map((f) =>
-            f.hidden?.(values) ? null : (
-              <LocalizedFormField
-                key={f.name}
-                form="register"
-                control={form.control}
-                field={f}
-                slots={SLOTS}
-              />
-            ),
-          )}
-          {academyForm ? (
-            <StoredFormFields
-              key={`${academyForm.key}:${academyForm.version}`}
-              ref={questions}
-              document={academyForm.document}
+      <Rise index={0} className="gap-1">
+        <Title>
+          {add === "child"
+            ? t("mobile.family.household.addChild")
+            : t("mobile.enrollment.requestPlace")}
+        </Title>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.enrollment.register.intro")}
+        </Text>
+      </Rise>
+      <Rise index={1} className="gap-4">
+        {fields.map((f) =>
+          f.hidden?.(values) ? null : (
+            <LocalizedFormField
+              key={f.name}
+              form="register"
+              control={form.control}
+              field={f}
               slots={SLOTS}
             />
-          ) : null}
-          {referralCode ? (
-            <Text className="font-body text-sm text-muted">
-              {t("mobile.enrollment.register.referral", { code: referralCode })}
-            </Text>
-          ) : null}
-          {serverError ? (
-            <Text accessibilityRole="alert" className="font-body text-sm text-danger">
-              {serverError}
-            </Text>
-          ) : null}
-        </Rise>
-        <Rise index={2}>
-          <Button
-            size="lg"
-            testID="enrollment.register.send"
-            accessibilityLabel={t("mobile.enrollment.register.send")}
-            isDisabled={submit.isPending}
-            onPress={() => void send()}
-          >
-            {submit.isPending ? <ButtonSpinner /> : null}
-            <Button.Label className="font-body-semibold">
-              {submit.isPending
-                ? t("mobile.enrollment.register.sending")
-                : t("mobile.enrollment.register.send")}
-            </Button.Label>
-          </Button>
-        </Rise>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          ),
+        )}
+        {academyForm ? (
+          <StoredFormFields
+            key={`${academyForm.key}:${academyForm.version}`}
+            ref={questions}
+            document={academyForm.document}
+            slots={SLOTS}
+          />
+        ) : null}
+        {referralCode ? (
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.enrollment.register.referral", { code: referralCode })}
+          </Text>
+        ) : null}
+        {serverError ? (
+          <Text accessibilityRole="alert" className="font-body text-sm text-danger">
+            {serverError}
+          </Text>
+        ) : null}
+      </Rise>
+      <Rise index={2}>
+        <Button
+          size="lg"
+          testID="enrollment.register.send"
+          accessibilityLabel={t("mobile.enrollment.register.send")}
+          isDisabled={submit.isPending}
+          onPress={() => void send()}
+        >
+          {submit.isPending ? <ButtonSpinner /> : null}
+          <Button.Label className="font-body-semibold">
+            {submit.isPending
+              ? t("mobile.enrollment.register.sending")
+              : t("mobile.enrollment.register.send")}
+          </Button.Label>
+        </Button>
+      </Rise>
+    </FormScreen>
   );
 }
 

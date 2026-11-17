@@ -17,7 +17,7 @@
  * lockup art is supplied (`components/ui/lockups.ts`), so the four products look alike for now.
  */
 import { Redirect, Stack } from "expo-router";
-import { ListGroup, useThemeColor } from "heroui-native";
+import { Button, ListGroup, useThemeColor } from "heroui-native";
 import { CloudOff, FlaskConical, ShieldCheck, Target } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -50,6 +50,7 @@ import { StoryRing, type StoryRingState } from "@/components/ui/story-ring";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { FormField } from "@/components/ui/form-field";
+import { FormScreen } from "@/components/ui/form-screen";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { AvatarGroup, Face, type AvatarGroupPerson } from "@/components/ui/staff-avatar";
 import { Avatar } from "@/components/ui/avatar";
@@ -692,6 +693,48 @@ function KitGalleryBody() {
             onChangeText={() => undefined}
             placeholder="No visible label, read out as Search"
           />
+        </Group>
+        <Group title="FormScreen">
+          <View className="h-96 overflow-hidden rounded-lg border border-border bg-background">
+            <FormScreen
+              testID="kit.formScreen.root"
+              glow={{ height: 160, testID: "kit.formScreen.glow" }}
+              contentClassName="gap-5 px-5 pb-6 pt-6"
+              footer={
+                <View className="gap-3 border-t border-border bg-background px-5 pb-6 pt-3">
+                  <Button
+                    testID="kit.formScreen.submit"
+                    size="lg"
+                    accessibilityLabel="Save"
+                    onPress={() => undefined}
+                  >
+                    <Button.Label className="font-body-semibold">Save</Button.Label>
+                  </Button>
+                </View>
+              }
+            >
+              <View className="gap-1">
+                <Heading>New note</Heading>
+                <Body>The frame keeps the keyboard clear and the Save bar in view.</Body>
+              </View>
+              <FormField
+                label="Title"
+                testID="kit.formScreen.title"
+                value={fieldName}
+                onChangeText={setFieldName}
+                placeholder="A short title"
+              />
+              <FormField
+                label="Details"
+                multiline
+                rows={3}
+                testID="kit.formScreen.details"
+                value={fieldNote}
+                onChangeText={setFieldNote}
+                placeholder="A text area"
+              />
+            </FormScreen>
+          </View>
         </Group>
       </Screen>
     </>

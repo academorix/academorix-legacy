@@ -147,8 +147,8 @@ export const STRINGS: Record<string, string> = {
     "Сотрудники ведомства входят через его собственный провайдер идентификации, с ролями для каждого офиса. Для групп академий спросите нас.",
   "Sign in to Oversight for an invented authority: continue with its own sign-in, or use a passkey; roles come from the authority, one per office":
     "Вход в Oversight для вымышленного ведомства: продолжите через его собственный вход или используйте ключ доступа; роли приходят от ведомства, по одной на офис",
-  "Audit lines are recorded today; the reveal screen is coming. Single sign-on is offered to authorities in beta.":
-    "Строки аудита записываются уже сегодня, экран раскрытия скоро появится. Единый вход предлагается ведомствам в бете.",
+  "Audit lines are recorded, and a reveal needs a reason and is logged too. Single sign-on is offered to authorities in beta.":
+    "Строки аудита записываются, а раскрытие требует причины и тоже записывается. Единый вход предлагается ведомствам в бете.",
 
   // Security
   "Kept in the UAE, opened on the record": "Хранятся в ОАЭ, открываются под запись",

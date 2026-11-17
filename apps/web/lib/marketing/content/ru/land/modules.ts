@@ -255,10 +255,10 @@ export const STRINGS: Record<string, string> = {
   "The first step of booking a guest family at the desk":
     "Первый шаг записи гостевой семьи на ресепшене",
   "Tap to Pay and the desktop app": "Tap to Pay и приложение для компьютера",
-  "Card payments on the phone, and a desktop app that prints badges and receipts, are on the way.":
-    "Оплата картой на телефоне и приложение для компьютера, которое печатает бейджи и чеки, уже в пути.",
-  "Tap to Pay on iPhone, the desktop app with printing and the reception display, all marked coming":
-    "Tap to Pay на iPhone, приложение для компьютера с печатью и экран ресепшена, всё с пометкой «Скоро»",
+  "Card payments on the phone, and a desktop app that prints badges and receipts, are included.":
+    "Оплата картой на телефоне и приложение для компьютера, которое печатает бейджи и чеки, входят в комплект.",
+  "Tap to Pay on iPhone, the desktop app with printing and the reception display":
+    "Tap to Pay на iPhone, приложение для компьютера с печатью и экран ресепшена",
   "The drawer": "Ящик",
   "Cash in a drawer, counted and checked": "Наличные в ящике, пересчитанные и проверенные",
   "Saturday, 18:05. The drawer is short, the float was never counted, and the person who closed the till is the one who checked it.":
@@ -472,11 +472,11 @@ export const STRINGS: Record<string, string> = {
   "Give every enquiry a next step": "Дайте каждому обращению следующий шаг",
   "Book a demo and we will put your real enquiries on the board, from the website form to the front desk, with you.":
     "Запишитесь на демо, и мы вместе поставим на доску ваши настоящие обращения, от формы на сайте до ресепшена.",
-  "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists, the duty rota and inventory follow after launch.":
-    "Каждая запись о сотруднике, роль, допуск и официальное фото в одном месте. Тренера с истёкшим сертификатом никогда не назначат; задачи, чек-листы, график дежурств и инвентарь появятся после запуска.",
+  "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.":
+    "Каждая запись о сотруднике, роль, допуск и официальное фото в одном месте. Тренера с истёкшим сертификатом никогда не назначат; задачи, чек-листы и график дежурств входят в дополнение «Персонал», а инвентарь доступен на каждом тарифе.",
   "Is this coach cleared today?": "Этот тренер сегодня допущен?",
-  "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists, the duty rota and inventory follow after launch.":
-    "Просроченная первая помощь не должна дойти до бортика бассейна. Academorix хранит каждую запись о сотруднике, роль, допуск и официальное фото в одном месте и не назначит тренера с истёкшим сертификатом. Задачи, чек-листы, график дежурств и инвентарь появятся после запуска.",
+  "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.":
+    "Просроченная первая помощь не должна дойти до бортика бассейна. Academorix хранит каждую запись о сотруднике, роль, допуск и официальное фото в одном месте и не назначит тренера с истёкшим сертификатом. Задачи, чек-листы и график дежурств входят в дополнение «Персонал», а инвентарь доступен на каждом тарифе.",
   "See credentials and photos": "Смотреть допуски и фото",
   "The credentials list in the console: each staff member with background check, coaching licence, first aid and safeguarding training, an official photo with the verified mark, and a Can't be assigned status where one has expired; beside it Omar Haddad's card, cleared today, and the opening checklist for Downtown Sports Park":
     "Список допусков в консоли: каждый сотрудник с проверкой биографии, тренерской лицензией, первой помощью и обучением по защите детей, официальное фото с отметкой «проверен» и статус «Нельзя назначить» там, где что-то истекло; рядом карточка Омара Хаддада, допущен сегодня, и чек-лист открытия Downtown Sports Park",

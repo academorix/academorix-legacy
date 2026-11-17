@@ -418,7 +418,7 @@ const ENTERPRISE_PAGE: PageDoc = {
         },
       ],
       caption:
-        "Audit lines are recorded today; the reveal screen is coming. Single sign-on is offered to authorities in beta.",
+        "Audit lines are recorded, and a reveal needs a reason and is logged too. Single sign-on is offered to authorities in beta.",
     },
     {
       // The trust wording below is the board's current text; the design lane is rewriting it.

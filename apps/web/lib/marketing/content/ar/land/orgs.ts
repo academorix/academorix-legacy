@@ -143,8 +143,8 @@ export const STRINGS: Record<string, string> = {
     "يسجّل مسؤولو الهيئة دخولهم عبر مزوّد الهوية الخاص بها، مع أدوار لكل مكتب. لمجموعات الأكاديميات، اسألنا.",
   "Sign in to Oversight for an invented authority: continue with its own sign-in, or use a passkey; roles come from the authority, one per office":
     "تسجيل الدخول إلى Oversight لهيئة خيالية: تابع بتسجيل الدخول الخاص بها أو استخدم مفتاح مرور؛ الأدوار تأتي من الهيئة، دور لكل مكتب",
-  "Audit lines are recorded today; the reveal screen is coming. Single sign-on is offered to authorities in beta.":
-    "أسطر التدقيق تُسجَّل اليوم، وشاشة الكشف قادمة. تسجيل الدخول الموحّد متاح للهيئات في المرحلة التجريبية.",
+  "Audit lines are recorded, and a reveal needs a reason and is logged too. Single sign-on is offered to authorities in beta.":
+    "أسطر التدقيق تُسجَّل، والكشف يتطلب سبباً ويُسجَّل أيضاً. تسجيل الدخول الموحّد متاح للهيئات في المرحلة التجريبية.",
 
   // Security
   "Kept in the UAE, opened on the record": "محفوظة في الإمارات، وتُفتح بسجل",

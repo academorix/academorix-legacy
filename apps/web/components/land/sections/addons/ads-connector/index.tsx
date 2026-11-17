@@ -1,6 +1,6 @@
 /**
  * Ads connector (`/pricing/add-ons/ads-connector`, boards LandAddOnAdsConnectorP1 / P2 and the three
- * phone parts). A Coming add-on: nothing is connected, and the page says so. Its own parts:
+ * phone parts). Live on day one. Its own parts:
  *
  *   AdsHero      paper stage. The headline beside the price capsule, then one wide flow: four Trial
  *                booked events travel their lanes. The two lanes of an adult who said yes (a

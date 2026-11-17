@@ -1,5 +1,5 @@
 /**
- * Branded store app (`/pricing/add-ons/store-app`, Coming), boards LandAddOnStoreAppP1 / P2 and the
+ * Branded store app (`/pricing/add-ons/store-app`), boards LandAddOnStoreAppP1 / P2 and the
  * three phone parts. Its own parts:
  *
  *   StoreHero      the lime stage (no slanted panel in a hero, PAGE-TYPES 11): the headline runs across

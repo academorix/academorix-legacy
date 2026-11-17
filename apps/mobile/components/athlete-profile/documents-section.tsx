@@ -57,6 +57,7 @@ export function DocumentsSection({
       )}
       {canAdd ? (
         <Button
+          testID={`player.documents.add.${athleteId}`}
           variant={primary ? "primary" : "secondary"}
           onPress={() => router.push({ pathname: "/documents/new", params: { athleteId } })}
           accessibilityLabel={t("mobile.athleteProfile.documents.addFor", { name: firstName })}
@@ -94,6 +95,7 @@ function DocumentRow({ doc, canReplace }: { doc: DocumentView; canReplace: boole
       <RetryScan doc={doc} title={title} />
       {replaceable ? (
         <Button
+          testID={`player.documents.replace.${doc.id}`}
           className="mx-4 self-start"
           size="sm"
           variant="secondary"
@@ -190,6 +192,7 @@ function RetryScan({ doc, title }: { doc: DocumentView; title: string }) {
   };
   return (
     <Button
+      testID={`player.documents.retryScan.${doc.id}`}
       className="mx-4 mb-3 self-start"
       size="sm"
       variant="secondary"

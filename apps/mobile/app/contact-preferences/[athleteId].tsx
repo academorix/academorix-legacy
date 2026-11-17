@@ -17,7 +17,9 @@ import { useToast } from "@/lib/toast";
 import { CHANNELS } from "@/components/athlete-profile/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { QueryPending, usePullRefresh } from "@/components/ui/screen";
-import { Eyebrow, Title } from "@/components/ui/typography";
+import { Face } from "@/components/ui/staff-avatar";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
@@ -72,11 +74,24 @@ export default function ContactPreferences() {
 
   return (
     <ScrollView {...refresh} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
-      <View className="gap-1">
-        <Title>{t("mobile.contact.title")}</Title>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.contact.about", { name: q.data.athlete.firstName })}
-        </Text>
+      <ToneGlow testID="contact.glow" programme={q.data.enrollments[0]?.sportKey} height={200} />
+      <View className="flex-row items-center gap-3">
+        <Face
+          kind="athlete"
+          size="lg"
+          firstName={q.data.athlete.firstName}
+          lastName={q.data.athlete.lastName}
+          photoUrl={q.data.athlete.photoUrl}
+          seed={q.data.athlete.id}
+          avatar={q.data.athlete.avatar}
+          sportKey={q.data.enrollments[0]?.sportKey}
+        />
+        <View className="flex-1 gap-1">
+          <Title>{t("mobile.contact.title")}</Title>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.contact.about", { name: q.data.athlete.firstName })}
+          </Text>
+        </View>
       </View>
 
       <View className="gap-3">
@@ -88,6 +103,7 @@ export default function ContactPreferences() {
             return (
               <ListGroup.Item
                 key={c.key}
+                testID={`contact.channel.${c.key}`}
                 accessibilityRole="switch"
                 accessibilityLabel={
                   on
@@ -97,6 +113,18 @@ export default function ContactPreferences() {
                 accessibilityState={{ checked: on }}
                 onPress={() => toggle(c.key, !on)}
               >
+                {/* The order is a number in a ring, so it never rests on colour alone. */}
+                <ListGroup.ItemPrefix>
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    className={`size-8 items-center justify-center rounded-full border ${
+                      on ? "border-mark bg-accent-soft" : "border-border"
+                    }`}
+                  >
+                    {on ? <DataNum className="text-sm">{String(rank + 1)}</DataNum> : null}
+                  </View>
+                </ListGroup.ItemPrefix>
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle className="font-body-semibold">
                     {t(c.labelKey)}
@@ -111,6 +139,7 @@ export default function ContactPreferences() {
                 </ListGroup.ItemContent>
                 <ListGroup.ItemSuffix>
                   <Switch
+                    testID={`contact.channel.${c.key}.switch`}
                     isSelected={on}
                     onSelectedChange={(v) => toggle(c.key, v)}
                     accessibilityLabel={t(c.labelKey)}
@@ -126,6 +155,7 @@ export default function ContactPreferences() {
       <View className="gap-3">
         <Eyebrow className="px-1">{t("common.language")}</Eyebrow>
         <Segment
+          testID="contact.language"
           value={prefs.language}
           onValueChange={(v: string) => {
             void Haptics.selectionAsync();
@@ -135,12 +165,12 @@ export default function ContactPreferences() {
           <Segment.Group>
             <Segment.ScrollView>
               <Segment.Indicator />
-              <Segment.Item value="en">
+              <Segment.Item value="en" testID="contact.language.en">
                 <Segment.Label className="font-body-semibold">
                   {t("setting.option.locale.en")}
                 </Segment.Label>
               </Segment.Item>
-              <Segment.Item value="ar">
+              <Segment.Item value="ar" testID="contact.language.ar">
                 <Segment.Label className="font-body-semibold">
                   {t("setting.option.locale.ar")}
                 </Segment.Label>
@@ -157,6 +187,7 @@ export default function ContactPreferences() {
       ) : null}
 
       <Button
+        testID="contact.save"
         size="lg"
         isDisabled={save.isPending}
         onPress={() => void submit()}

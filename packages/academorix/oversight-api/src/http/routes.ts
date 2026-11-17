@@ -1497,7 +1497,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     service: "oversight",
     domain: "inspections",
     group: "field",
-    note: "the inspector's words (1 to 500 characters) and one photo of a place put on the visit's record. Another visit, or one outside reach, is `not_found`. A photo that may show a person is refused (`invalid_argument`, field `photo`). Offline the note is `pending` on the device and is one entry of the outbox (`kind: \"note\"`); back online it goes. No field can hold a child's name; the app says so beside the field",
+    note: "the inspector's words (1 to 500 characters) and one photo of a place put on the visit's record. Another visit, or one outside reach, is `not_found`. A photo that may show a person is refused (`invalid_argument`, field `photo`). Offline, the app keeps the note in its own outbox on the device (the contract has no offline state) and sends it when there is signal. No field can hold a child's name; the app says so beside the field",
   },
   listCorrectiveActions: {
     verb: "GET",

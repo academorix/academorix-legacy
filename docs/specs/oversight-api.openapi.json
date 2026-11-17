@@ -6427,7 +6427,7 @@
      "inspections"
     ],
     "summary": "Puts a note on a visit's record.",
-    "description": "the inspector's words (1 to 500 characters) and one photo of a place put on the visit's record. Another visit, or one outside reach, is `not_found`. A photo that may show a person is refused (`invalid_argument`, field `photo`). Offline the note is `pending` on the device and is one entry of the outbox (`kind: \"note\"`); back online it goes. No field can hold a child's name; the app says so beside the field\n\nContract: Puts a note on a visit's record.\n\nWho: `can.conductInspections`, one of the caller's own coming visits. Levels: B.",
+    "description": "the inspector's words (1 to 500 characters) and one photo of a place put on the visit's record. Another visit, or one outside reach, is `not_found`. A photo that may show a person is refused (`invalid_argument`, field `photo`). Offline, the app keeps the note in its own outbox on the device (the contract has no offline state) and sends it when there is signal. No field can hold a child's name; the app says so beside the field\n\nContract: Puts a note on a visit's record.\n\nWho: `can.conductInspections`, one of the caller's own coming visits. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -71442,7 +71442,7 @@
       "additionalProperties": false
      }
     ],
-    "description": "Who a schedule sends to, as the caller writes it. An `official` is one official of the authority\nwho may open reports; a `role` is every official who holds that role and may open reports, at the\ntime of each send; an `address` is a shared mailbox at one of the authority's allowed domains\n(`ReportScheduleOptions.addressDomains`): never a person's own address (the server refuses an\naddress that names a person, `invalid_argument`)."
+    "description": "Who a schedule sends to, as the caller writes it. An `official` is one official of the authority\nwho may open reports; a `role` is every official who holds that role and may open reports, at the\ntime of each send; an `address` is a shared mailbox at one of the authority's allowed domains\n(`ReportScheduleOptions.addressDomains`): never a person's own address. The privacy rules' person check\n(`holdsAPerson`: digits, `ATH-` codes, email-like and date-of-birth patterns) refuses what it reads as a\nperson (`invalid_argument`); a real server may be stricter."
    },
    "ReportRow": {
     "type": "object",

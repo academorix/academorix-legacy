@@ -67,8 +67,9 @@ export type ReportSchedule =
  * Who a schedule sends to, as the caller writes it. An `official` is one official of the authority
  * who may open reports; a `role` is every official who holds that role and may open reports, at the
  * time of each send; an `address` is a shared mailbox at one of the authority's allowed domains
- * (`ReportScheduleOptions.addressDomains`): never a person's own address (the server refuses an
- * address that names a person, `invalid_argument`).
+ * (`ReportScheduleOptions.addressDomains`): never a person's own address. The privacy rules' person check
+ * (`holdsAPerson`: digits, `ATH-` codes, email-like and date-of-birth patterns) refuses what it reads as a
+ * person (`invalid_argument`); a real server may be stricter.
  */
 export type ReportRecipientInput =
   | { kind: "official"; id: string }

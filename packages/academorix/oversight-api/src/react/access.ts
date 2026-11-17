@@ -7,7 +7,7 @@ export const useAccess = (enabled = true) =>
 
 /**
  * One cursor page of the members (the first, or a given `cursor`). A list screen reads them with
- * `useCursorList("access", "listMembers", ...)`; this is for a single look (the edit sheet reads the member it opens).
+ * the app's `useCursorList("access", "listMembers", ...)`; this is for a single look (the edit sheet reads the member it opens).
  */
 export const useMembers = (query: ListMembersQuery = {}, enabled = true) =>
   useOversightRead("access", "listMembers", query, { enabled, keepPrevious: true });

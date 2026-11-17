@@ -341,7 +341,7 @@ export function RichTextToolbar({
                     <Input
                       dir="ltr"
                       inputMode="url"
-                      placeholder="https://"
+                      placeholder="https://" // i18n-ignore: the address scheme
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();

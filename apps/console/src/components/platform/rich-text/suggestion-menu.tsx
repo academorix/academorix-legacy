@@ -142,7 +142,7 @@ export function SuggestionMenu({
         </span>
         <span className="inline-flex items-center gap-1">
           <Kbd>
-            <Kbd.Content>Esc</Kbd.Content>
+            <Kbd.Content>{"Esc" /* i18n-ignore: the key cap's own name */}</Kbd.Content>
           </Kbd>
           {t("console.richText.menu.close")}
         </span>

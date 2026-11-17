@@ -663,11 +663,7 @@ export function RichTextEditor({
 
   return (
     <div className={clsx("space-y-1.5", className)} data-testid={testId}>
-      <div
-        className={clsx("type-label", hideLabel && "sr-only")}
-        id={labelId}
-        onClick={() => elRef.current?.focus()}
-      >
+      <div className={clsx("type-label", hideLabel && "sr-only")} id={labelId}>
         {label}
         {isRequired ? (
           <span aria-hidden className="ms-0.5 text-danger">

@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The `GET /verification/cases/:id` query (key `case.get`). */
 export const getCase = defineQuery({
   key: "case.get",
   doc: null,

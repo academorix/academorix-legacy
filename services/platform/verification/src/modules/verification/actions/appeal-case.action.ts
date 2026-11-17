@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The subject asks a reviewer to look again at a rejection: once per case, within APPEAL_WINDOW_DAYS. */
 export const appealCase = defineAction({
   key: "case.appeal",
   doc: `The subject asks a reviewer to look again at a rejection: once per case, within

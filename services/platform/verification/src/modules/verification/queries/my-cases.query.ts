@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** \ */
 export const myCases = defineQuery({
   key: "case.list_mine",
   doc: `\`GET /verification/mine\` (17.6): the caller's own identity checks in the active academy —

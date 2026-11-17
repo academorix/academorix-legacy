@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `POST /verification/cases/:id/consent` action (key `consent.record`). */
 export const recordConsent = defineAction({
   key: "consent.record",
   doc: null,

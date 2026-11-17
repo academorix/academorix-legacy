@@ -32,6 +32,10 @@ interface Stable {
   stable: string | undefined;
 }
 
+// Several calls started together get their handlers in the same tick (an awaited-later promise
+// that rejects first is reported by Node as an unhandled rejection).
+const failures = (ps: Promise<unknown>[]) => Promise.all(ps.map((p) => failure(p)));
+
 const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
   try {
     await p;
@@ -64,6 +68,14 @@ const invalidKey = {
   message: "Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]",
   stable: "idempotency_key_invalid",
 };
+
+// A value outside a union type (journey, size) is refused while the request body is decoded,
+// before any handler code or the key check runs; the message names the field and the value.
+const notDecoded = (field: string) => ({
+  code: "invalid_argument",
+  message: expect.stringContaining(`unable to decode request body: ${field}:`),
+  stable: undefined,
+});
 
 const unknownJourney = {
   code: "invalid_argument",
@@ -125,8 +137,14 @@ async function world(): Promise<World> {
 describe("order of the journey-run writes", () => {
   const audits = vi.spyOn(auditRecorded, "publish");
 
-  beforeAll(() => audits.mockClear());
-  afterAll(() => audits.mockRestore());
+  // Block bodies: vitest takes a function returned from a hook for its teardown and calls it
+  // without `this`, and the spy forwards to the real Topic.publish (`this.impl`).
+  beforeAll(() => {
+    audits.mockClear();
+  });
+  afterAll(() => {
+    audits.mockRestore();
+  });
 
   /** The audit lines of this tenant, oldest first. */
   const lines = (tenantId: string) =>
@@ -161,7 +179,7 @@ describe("order of the journey-run writes", () => {
     const as = { authData: w.noTenant };
 
     // Even with a missing key and credential-like answers, the session is what is refused.
-    for (const p of [
+    for (const r of await failures([
       onboarding.onboardingRun({ runId: run.id }, as),
       onboarding.saveOnboardingDraft(
         {
@@ -183,8 +201,8 @@ describe("order of the journey-run writes", () => {
       onboarding.saveOnboardingPosition({ idempotencyKey: noKey, runId: run.id, step: "x" }, as),
       onboarding.onboardingAnalytics({ journey: "nope" }, as),
       onboarding.onboardingSample(as),
-    ])
-      expect(await failure(p)).toMatchObject(noSession);
+    ]))
+      expect(r).toMatchObject(noSession);
   });
 
   it("O2 the input is checked before the key", async () => {
@@ -243,7 +261,7 @@ describe("order of the journey-run writes", () => {
     const w = await world();
     const run = await start(w.coach, "personal");
 
-    for (const p of [
+    for (const r of await failures([
       complete(w.coach, run.id, "language", { locale: "en" }, noKey),
       skip(w.coach, run.id, "appearance", noKey),
       onboarding.finishOnboardingLater(
@@ -265,8 +283,8 @@ describe("order of the journey-run writes", () => {
         },
         { authData: w.coach },
       ),
-    ])
-      expect(await failure(p)).toEqual(missingKey);
+    ]))
+      expect(r).toEqual(missingKey);
 
     // Nothing above ran: the run is as it was started.
     expect(await read(w.coach, run.id)).toMatchObject({
@@ -468,7 +486,9 @@ describe("order of the journey-run writes", () => {
   it("O13 startOnboardingRun is written by hand: input, then key, then the permission", async () => {
     const w = await world();
 
-    // An unknown journey is checked before the key.
+    // An unknown journey is refused while the body is decoded, before the key (the handler's own
+    // "unknown journey" check cannot be reached through the typed client, before or after the
+    // conversion: `journey` is the JourneyId union on the wire).
     expect(
       await failure(
         onboarding.startOnboardingRun(
@@ -476,7 +496,7 @@ describe("order of the journey-run writes", () => {
           { authData: w.coach },
         ),
       ),
-    ).toEqual(unknownJourney);
+    ).toMatchObject(notDecoded("journey"));
     // The academy journey for a coach: the key comes first (the permission is read inside the replay) ...
     expect(await failure(start(w.coach, "academy", noKey))).toEqual(missingKey);
     // ... then the permission, with the service's own code.
@@ -516,7 +536,8 @@ describe("order of the journey-run writes", () => {
       ),
     ).toEqual(denied);
 
-    // The owner: a size that is not one, then no key, then `none` records nothing.
+    // The owner: a size that is not one is refused while the body is decoded (same as the journey
+    // in O13), then no key, then `none` records nothing.
     expect(
       await failure(
         onboarding.loadOnboardingSample(
@@ -524,11 +545,7 @@ describe("order of the journey-run writes", () => {
           { authData: w.owner },
         ),
       ),
-    ).toEqual({
-      code: "invalid_argument",
-      message: "size must be none, minimal or full",
-      stable: "onboarding_size_must_be_none_minimal",
-    });
+    ).toMatchObject(notDecoded("size"));
     expect(
       await failure(
         onboarding.loadOnboardingSample(

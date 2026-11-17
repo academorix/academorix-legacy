@@ -2,11 +2,14 @@ import type { ExpenseView } from "@academorix/api";
 import { useExpenses } from "@academorix/api/react";
 import { formatMoney, type ExpenseStatus } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
-import { ReceiptText } from "lucide-react-native";
+import { router } from "expo-router";
+import { Button } from "heroui-native";
+import { Plus, ReceiptText } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
@@ -66,12 +69,27 @@ function Tile({ testID, label, count }: { testID: string; label: string; count: 
 export function MeClaims({
   claims,
   index = 0,
+  onNew,
 }: {
   claims: readonly ExpenseView[];
   /** Position in the screen's arrival order. */
   index?: number;
+  /** Opens "New expense claim"; given only where the member may submit one. */
+  onNew?: () => void;
 }) {
   const { t } = useI18n();
+  // With claims listed the button sits under them; the empty state carries its own action.
+  const newClaim = onNew ? (
+    <Button
+      testID="staffMe.claims.new"
+      variant="secondary"
+      onPress={onNew}
+      accessibilityLabel={t("mobile.staff.me.claims.newA11y")}
+    >
+      <Icon as={Plus} size={16} />
+      <Button.Label className="font-body-semibold">{t("mobile.staff.me.claims.new")}</Button.Label>
+    </Button>
+  ) : null;
   const count = (s: ExpenseStatus) => claims.filter((c) => c.status === s).length;
   const latest = [...claims]
     .sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : a.submittedAt > b.submittedAt ? -1 : 0))
@@ -86,6 +104,13 @@ export function MeClaims({
             icon={ReceiptText}
             title={t("mobile.staff.me.claims.empty")}
             description={t("mobile.staff.me.claims.emptyBody")}
+            {...(onNew
+              ? {
+                  actionLabel: t("mobile.staff.me.claims.new"),
+                  onAction: onNew,
+                  actionTestID: "staffMe.claims.new",
+                }
+              : {})}
           />
         ) : (
           <View className="gap-3" testID="staffMe.claims">
@@ -136,6 +161,7 @@ export function MeClaims({
                 ) : null}
               </StripeRow>
             ))}
+            {newClaim}
           </View>
         )}
       </Section>
@@ -161,5 +187,12 @@ export function MeClaimsCard({ index }: { index?: number }) {
   // An optional block: nothing while it loads, offline or failed, never a full-screen state in the middle of Me.
   if (!q.data) return null;
   const name = `${me.user.firstName} ${me.user.lastName}`;
-  return <MeClaims claims={claimsOf(q.data, name)} {...(index !== undefined ? { index } : {})} />;
+  return (
+    <MeClaims
+      claims={claimsOf(q.data, name)}
+      {...(index !== undefined ? { index } : {})}
+      // The server's grant (`expenses.submit`) and the member's staff profile (the payee) decide.
+      {...(canSubmit && me.staffId ? { onNew: () => router.push("/staff/expense-new") } : {})}
+    />
+  );
 }

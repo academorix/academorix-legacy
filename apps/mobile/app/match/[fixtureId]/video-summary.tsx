@@ -6,10 +6,13 @@ import { Text, View } from "react-native";
 
 import { AiMark } from "@/components/ui/ai-mark";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { MetricRow } from "@/components/video/metric-row";
 import { formatNumber, longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -31,6 +34,7 @@ export default function VideoSummaryScreen() {
         <Stack.Screen options={{ title: t("mobile.video.title") }} />
         <Empty
           pictogram="athlete"
+          testID="video.summary.off"
           title={t("mobile.video.off.title")}
           description={t("mobile.video.off.body")}
         />
@@ -41,26 +45,47 @@ export default function VideoSummaryScreen() {
       {(s) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.video.title") }} />
+          <HeroPoster
+            index={0}
+            testID="video.summary.poster"
+            eyebrow={t("mobile.video.stats.eyebrow")}
+            title={t("mobile.video.title")}
+          />
           {s.matches.length === 0 ? (
             <Empty
               pictogram="athlete"
+              testID="video.summary.empty"
               title={t("mobile.video.empty.title")}
               description={t("mobile.video.empty.body")}
             />
           ) : (
-            s.matches.map((m) => (
+            s.matches.map((m, mi) => (
               <View key={m.matchId} className="gap-4">
-                <Text className="font-body text-sm text-muted">
-                  {t("mobile.video.approvedOn", { date: longDate(m.approvedAt) })}
-                </Text>
-                {m.athletes.map((a) => (
-                  <Section key={a.athleteId} title={a.firstName} pictogram="athlete">
-                    <Card className="gap-3">
+                <Rise index={mi + 1}>
+                  <Text className="px-1 font-body text-sm text-muted">
+                    {t("mobile.video.approvedOn", { date: longDate(m.approvedAt) })}
+                  </Text>
+                </Rise>
+                {m.athletes.map((a, ai) => (
+                  <Rise key={a.athleteId} index={mi + ai + 2}>
+                    <StripeRow
+                      testID={`video.summary.athlete.${a.athleteId}`}
+                      title={a.firstName}
+                      leading={
+                        <Face
+                          kind="athlete"
+                          size="base"
+                          firstName={a.firstName}
+                          lastName=""
+                          seed={a.athleteId}
+                        />
+                      }
+                    >
                       {a.metrics.map((v) => (
-                        <MetricRow key={v.metric} metric={v} />
+                        <MetricCard key={v.metric} athleteId={a.athleteId} metric={v} />
                       ))}
-                    </Card>
-                  </Section>
+                    </StripeRow>
+                  </Rise>
                 ))}
               </View>
             ))
@@ -75,30 +100,34 @@ export default function VideoSummaryScreen() {
   );
 }
 
-function MetricRow({ metric: v }: { metric: VideoMetricView }) {
+function MetricCard({ athleteId, metric: v }: { athleteId: string; metric: VideoMetricView }) {
   const { t } = useI18n();
   const d = videoMetricDisplay(v.metric, v.value);
   const value = formatNumber(d.value, { maximumFractionDigits: d.decimals });
   const unit = d.unit === "count" ? "" : t(`mobile.video.unit.${d.unit}`);
   const label = t(`mobile.video.metric.${v.metric as VideoMetricKey}`);
   return (
-    <View
-      accessible
-      accessibilityLabel={t("mobile.video.metricA11y", {
+    <MetricRow
+      testID={`video.summary.metric.${athleteId}.${v.metric}`}
+      label={label}
+      value={d.value}
+      unit={unit}
+      decimals={d.decimals}
+      a11yLabel={t("mobile.video.metricA11y", {
         label,
         value: unit ? `${value} ${unit}` : value,
       })}
-      className="flex-row items-center justify-between gap-3"
-    >
-      <Text className="flex-1 font-body text-sm text-foreground">{label}</Text>
-      <DataNum className="text-lg">{unit ? `${value} ${unit}` : value}</DataNum>
-      <Pill
-        label={
-          v.confidence >= 0.85 ? t("mobile.video.confidenceHigh") : t("mobile.video.confidenceGood")
-        }
-        tone={v.confidence >= 0.85 ? "success" : "neutral"}
-        icon={null}
-      />
-    </View>
+      trailing={
+        <Pill
+          label={
+            v.confidence >= 0.85
+              ? t("mobile.video.confidenceHigh")
+              : t("mobile.video.confidenceGood")
+          }
+          tone={v.confidence >= 0.85 ? "success" : "neutral"}
+          icon={null}
+        />
+      }
+    />
   );
 }

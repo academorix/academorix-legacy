@@ -4,9 +4,16 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Switch } from "heroui-native";
 import { Text, View } from "react-native";
 
+import { MatchScoreboard } from "@/components/competition/scoreboard";
+import { nameParts } from "@/components/competition/player-tile";
+import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -29,7 +36,12 @@ export default function MatchLiveScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: t("mobile.match.live.title") }} />
-        <Text className="font-body text-sm text-muted">{t("mobile.match.unavailable")}</Text>
+        <Empty
+          pictogram="athlete"
+          testID="match.live.off"
+          title={t("mobile.match.unavailable.title")}
+          description={t("mobile.match.unavailable")}
+        />
       </Screen>
     );
   return (
@@ -37,85 +49,108 @@ export default function MatchLiveScreen() {
       {(m) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.match.live.title") }} />
-          <Card className="items-center gap-2">
-            <Text className="font-body-semibold text-base text-foreground">
-              {m.opponent
+          <ToneGlow testID="match.live.glow" />
+          <MatchScoreboard
+            index={0}
+            testID="match.live.scoreboard"
+            eyebrow={
+              m.opponent
                 ? t("mobile.match.live.versus", { team: m.teamName, opponent: m.opponent })
-                : m.teamName}
-            </Text>
-            <DataNum
-              className="text-5xl"
-              accessibilityLabel={t("mobile.match.scoreA11y", {
-                ours: m.state.ours,
-                theirs: m.state.theirs,
-              })}
-            >
-              {m.state.ours} – {m.state.theirs}
-            </DataNum>
-            <View className="flex-row items-center gap-2">
-              {m.state.phase === "live" ? (
-                <DataNum className="text-base">{m.state.minute}′</DataNum>
-              ) : null}
-              <Pill
-                label={t(`mobile.match.phase.${m.state.phase}` as never)}
-                tone={m.state.phase === "live" ? "success" : "neutral"}
-              />
-            </View>
-          </Card>
+                : m.teamName
+            }
+            ours={m.state.ours}
+            theirs={m.state.theirs}
+            clock={m.state.phase === "live" ? `${m.state.minute}′` : null}
+            clockA11y={t("mobile.match.minuteA11y", { minute: m.state.minute })}
+            phaseLabel={t(`mobile.match.phase.${m.state.phase}` as never)}
+            live={m.state.phase === "live"}
+            scoreA11y={t("mobile.match.scoreA11y", {
+              ours: m.state.ours,
+              theirs: m.state.theirs,
+            })}
+          />
 
           {m.role === "family" && m.children.length ? (
-            <Section title={t("mobile.match.live.yourChild")} pictogram="athlete">
-              <Card className="gap-2">
-                {m.children.map((c) => (
-                  <View key={c.athleteId} className="flex-row items-center justify-between gap-2">
-                    <Text className="flex-1 font-body text-sm text-foreground">{c.name}</Text>
-                    <Text className="font-body text-sm text-muted">
-                      {t("mobile.match.live.childLine", { minutes: c.minutes, goals: c.goals })}
-                    </Text>
-                    {c.onPitch ? (
-                      <Pill label={t("mobile.match.live.onPitch")} tone="success" />
-                    ) : null}
-                  </View>
-                ))}
-              </Card>
-            </Section>
+            <Rise index={1}>
+              <Section title={t("mobile.match.live.yourChild")} pictogram="athlete">
+                {m.children.map((c) => {
+                  const { firstName, lastName } = nameParts(c.name ?? "");
+                  return (
+                    <StripeRow
+                      key={c.athleteId}
+                      testID={`match.live.child.${c.athleteId}`}
+                      title={c.name ?? "—"}
+                      subtitle={t("mobile.match.live.childLine", {
+                        minutes: c.minutes,
+                        goals: c.goals,
+                      })}
+                      leading={
+                        <Face
+                          kind="athlete"
+                          size="base"
+                          firstName={firstName}
+                          lastName={lastName}
+                          seed={c.athleteId}
+                        />
+                      }
+                      trailing={
+                        c.onPitch ? (
+                          <Pill label={t("mobile.match.live.onPitch")} tone="success" />
+                        ) : null
+                      }
+                    />
+                  );
+                })}
+              </Section>
+            </Rise>
           ) : null}
 
           {m.goals.length ? (
-            <Section title={t("mobile.match.live.goals")}>
-              <Card className="gap-2">
-                {m.goals.map((g, i) => (
-                  <View key={`${g.minute}-${i}`} className="flex-row items-center gap-3">
-                    <DataNum className="w-10 text-sm">{g.minute}′</DataNum>
-                    <Text className="flex-1 font-body text-sm text-foreground">
-                      {g.side === "ours"
-                        ? g.name
-                          ? t("mobile.match.event.goal", { name: g.name })
-                          : t("mobile.match.live.weScored")
-                        : t("mobile.match.event.conceded")}
-                    </Text>
-                  </View>
-                ))}
-              </Card>
-            </Section>
+            <Rise index={2}>
+              <Section title={t("mobile.match.live.goals")} pictogram="programme-team">
+                <Card className="gap-2">
+                  {m.goals.map((g, i) => (
+                    <View key={`${g.minute}-${i}`} className="flex-row items-center gap-3">
+                      <DataNum className="w-10 text-sm">{g.minute}′</DataNum>
+                      <Text className="flex-1 font-body text-sm text-foreground">
+                        {g.side === "ours"
+                          ? g.name
+                            ? t("mobile.match.event.goal", { name: g.name })
+                            : t("mobile.match.live.weScored")
+                          : t("mobile.match.event.conceded")}
+                      </Text>
+                    </View>
+                  ))}
+                </Card>
+              </Section>
+            </Rise>
           ) : null}
 
           {m.role !== "family" && m.injuries.length ? (
-            <Section title={t("mobile.match.live.injuries")}>
-              <Card className="gap-2">
-                {m.injuries.map((x) => (
-                  <View key={`${x.athleteId}-${x.minute}`} className="flex-row items-center gap-3">
-                    <DataNum className="w-10 text-sm">{x.minute}′</DataNum>
-                    <Text className="flex-1 font-body text-sm text-foreground">
-                      {t("mobile.match.event.injury", { name: x.name ?? "—" })}
-                    </Text>
-                  </View>
-                ))}
-              </Card>
-            </Section>
+            <Rise index={3}>
+              <Section title={t("mobile.match.live.injuries")} pictogram="athlete">
+                <Card className="gap-2">
+                  {m.injuries.map((x) => (
+                    <View
+                      key={`${x.athleteId}-${x.minute}`}
+                      className="flex-row items-center gap-3"
+                    >
+                      <DataNum className="w-10 text-sm">{x.minute}′</DataNum>
+                      <Text className="flex-1 font-body text-sm text-foreground">
+                        {t("mobile.match.event.injury", { name: x.name ?? "—" })}
+                      </Text>
+                    </View>
+                  ))}
+                </Card>
+              </Section>
+            </Rise>
           ) : null}
 
-          {m.role === "family" && pushOn ? <AlertsOptIn /> : null}
+          {m.role === "family" && pushOn ? (
+            <Rise index={4}>
+              <AlertsOptIn />
+            </Rise>
+          ) : null}
         </Screen>
       )}
     </QueryState>
@@ -142,6 +177,7 @@ function AlertsOptIn() {
         </Text>
       </View>
       <Switch
+        testID="match.live.alerts"
         isSelected={value}
         accessibilityLabel={t("setting.notifications.match.liveAlerts")}
         onSelectedChange={(next) =>

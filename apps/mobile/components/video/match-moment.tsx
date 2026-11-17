@@ -81,10 +81,12 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
         <Text className="font-body text-sm text-muted">{t("mobile.video.moment.help")}</Text>
         <View className="flex-row items-center justify-between gap-2">
           <Button
+            testID="video.moment.back"
             accessibilityLabel={t("mobile.video.moment.back")}
             isIconOnly
             size="sm"
             variant="tertiary"
+            className="size-11"
             onPress={() => go(tMs - STEP_MS)}
           >
             <Icon as={ChevronLeft} mirror size={18} color="muted" />
@@ -93,10 +95,12 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
             {t("mobile.video.moment.at", { time })}
           </DataNum>
           <Button
+            testID="video.moment.forward"
             accessibilityLabel={t("mobile.video.moment.forward")}
             isIconOnly
             size="sm"
             variant="tertiary"
+            className="size-11"
             onPress={() => go(tMs + STEP_MS)}
           >
             <Icon as={ChevronRight} mirror size={18} color="muted" />
@@ -111,11 +115,13 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
               {d.keyMoments.map((k) => (
                 <Button
                   key={k.tMs}
+                  testID={`video.moment.key.${k.tMs}`}
                   accessibilityLabel={t("mobile.video.moment.keyMoment", {
                     time: videoClock(k.tMs),
                   })}
                   size="sm"
                   variant="tertiary"
+                  className="min-h-11"
                   onPress={() => go(k.tMs)}
                 >
                   <Button.Label>{videoClock(k.tMs)}</Button.Label>
@@ -156,9 +162,11 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
           </Text>
         ) : null}
         <Button
+          testID="video.moment.open"
           accessibilityLabel={t("mobile.video.moment.openA11y", { time })}
           isDisabled={!d || !d.surfaceId || open.isPending}
           variant="secondary"
+          className="min-h-11"
           onPress={() => void submit()}
         >
           <Button.Label>{t("mobile.video.moment.open")}</Button.Label>

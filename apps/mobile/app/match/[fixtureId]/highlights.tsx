@@ -4,15 +4,20 @@ import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button } from "heroui-native";
+import { Play } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { useChalk } from "@/components/story/dark";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Icon } from "@/components/ui/icon";
+import { GlassTag } from "@/components/ui/media-stage";
+import { PhotoCard } from "@/components/ui/photo-card";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
 import { formatNumber, longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
 
 /**
  * A match's highlight reels (video.highlights): a guardian sees their own child's reel, an athlete
@@ -34,6 +39,7 @@ export default function HighlightsScreen() {
         <Stack.Screen options={{ title: t("mobile.video.highlights.title") }} />
         <Empty
           pictogram="athlete"
+          testID="video.highlights.fixture.off"
           title={t("mobile.video.highlights.off.title")}
           description={t("mobile.video.highlights.off.body")}
         />
@@ -44,6 +50,13 @@ export default function HighlightsScreen() {
       {(reels) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.video.highlights.title") }} />
+          <HeroPoster
+            index={0}
+            testID="video.highlights.fixture.poster"
+            programme={reels[0]?.sportKey}
+            eyebrow={reels[0] ? longDate(reels[0].startsAt) : t("mobile.video.highlights.title")}
+            title={t("mobile.video.highlights.title")}
+          />
           {reels.length === 0 ? (
             <Empty
               pictogram="athlete"
@@ -51,11 +64,17 @@ export default function HighlightsScreen() {
               description={t("mobile.video.highlights.empty.body")}
             />
           ) : (
-            reels.map((r) => <ReelCard key={r.id} reel={r} />)
+            reels.map((r, i) => (
+              <Rise key={r.id} index={i + 1}>
+                <ReelCard reel={r} />
+              </Rise>
+            ))
           )}
-          <Text className="px-1 font-body text-xs text-muted">
-            {t("mobile.video.highlights.privacyNote")}
-          </Text>
+          <Rise index={reels.length + 1}>
+            <Text className="px-1 font-body text-xs text-muted">
+              {t("mobile.video.highlights.privacyNote")}
+            </Text>
+          </Rise>
         </Screen>
       )}
     </QueryState>
@@ -65,7 +84,9 @@ export default function HighlightsScreen() {
 function ReelCard({ reel: r }: { reel: HighlightReelView }) {
   const { t } = useI18n();
   const play = usePlayHighlight();
+  const chalk = useChalk();
   const watch = async () => {
+    if (play.isPending) return;
     void Haptics.selectionAsync();
     try {
       const link = await play.mutateAsync(r.id);
@@ -75,31 +96,33 @@ function ReelCard({ reel: r }: { reel: HighlightReelView }) {
     }
   };
   const label = t("mobile.video.highlights.watch");
+  const seconds = formatNumber(r.durationMs / 1000, { maximumFractionDigits: 0 });
   return (
-    <Section title={t("mobile.video.highlights.reelOf", { name: r.firstName })} pictogram="athlete">
-      <Card className="gap-3">
-        <Text className="font-body text-sm text-foreground">
-          {t("mobile.video.highlights.summary", {
-            date: longDate(r.startsAt),
-            clips: r.clipCount,
-            seconds: formatNumber(r.durationMs / 1000, { maximumFractionDigits: 0 }),
-          })}
-        </Text>
-        <Text className="font-body text-xs text-muted">
-          {t("mobile.video.highlights.blurredNote")}
-        </Text>
-        <View className="flex-row">
-          <Button
-            variant="primary"
-            isDisabled={play.isPending}
-            accessibilityLabel={`${label}: ${r.firstName}`}
-            onPress={() => void watch()}
-          >
-            {play.isPending ? <ButtonSpinner /> : null}
-            <Button.Label className="font-body-semibold">{label}</Button.Label>
-          </Button>
-        </View>
-      </Card>
-    </Section>
+    <View className="gap-2">
+      <PhotoCard
+        testID={`video.highlights.watch.${r.id}`}
+        programme={programmeOf(r.sportKey)}
+        pictureLabel={t("mobile.video.highlights.pictureLabel")}
+        title={t("mobile.video.highlights.reelOf", { name: r.firstName })}
+        subtitle={t("mobile.video.highlights.summary", {
+          date: longDate(r.startsAt),
+          clips: r.clipCount,
+          seconds,
+        })}
+        scrim
+        topStart={
+          <GlassTag
+            label={label}
+            leading={<Icon as={Play} size={14} rawColor={chalk} fill={chalk} />}
+          />
+        }
+        bottomEnd={<GlassTag label={t("mobile.video.highlights.duration", { seconds })} />}
+        accessibilityLabel={`${label}: ${r.firstName}`}
+        onPress={() => void watch()}
+      />
+      <Text className="px-1 font-body text-xs text-muted">
+        {t("mobile.video.highlights.blurredNote")}
+      </Text>
+    </View>
   );
 }

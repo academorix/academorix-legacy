@@ -1,4 +1,4 @@
-import type { VideoHeatmapView, VideoIdentityView } from "@academorix/api";
+import type { VideoHeatmapView, VideoIdentities, VideoIdentityView } from "@academorix/api";
 import {
   useFlag,
   useMatchCalibration,
@@ -9,13 +9,18 @@ import { videoMetricDisplay, type Id, type VideoMetricKey } from "@academorix/do
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
+import { nameParts } from "@/components/competition/player-tile";
 import { AiMark } from "@/components/ui/ai-mark";
-import { AskAboutMatch, MatchMomentSection } from "@/components/video/match-moment";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ConfirmNumber } from "@/components/video/confirm-number";
+import { AskAboutMatch, MatchMomentSection } from "@/components/video/match-moment";
+import { MetricRow } from "@/components/video/metric-row";
 import { formatNumber, longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -24,8 +29,10 @@ import { useI18n } from "@/lib/i18n";
  * minutes on the pitch, distance, sprints, top speed, involvements and a heat map for each player
  * of our side, every number with its confidence in words. The server decides who may read it (the
  * fixture's coach) and whether stats are on (`playerStats`); this screen only shows its answer.
- * Who is who is confirmed on the web console (shirt numbers, never faces); the venue calibration
- * that turns positions into metres is marked there too.
+ * Who is who is found by shirt number, never by face: a player the analysis could not name shows
+ * "confirm a number" (`ConfirmNumber`), where the coach picks from the roster players who have
+ * video consent (the others cannot be picked). The venue calibration that turns positions into
+ * metres is marked on the web console.
  */
 
 const STATS: readonly VideoMetricKey[] = [
@@ -51,6 +58,7 @@ export default function VideoResultsScreen() {
         <Stack.Screen options={{ title: t("mobile.video.stats.title") }} />
         <Empty
           pictogram="athlete"
+          testID="video.results.off"
           title={t("mobile.video.off.title")}
           description={t("mobile.video.off.body")}
         />
@@ -66,6 +74,7 @@ export default function VideoResultsScreen() {
               <Stack.Screen options={{ title: t("mobile.video.stats.title") }} />
               <Empty
                 pictogram="athlete"
+                testID="video.results.notReady"
                 title={t("mobile.video.stats.notReady.title")}
                 description={t("mobile.video.stats.notReady.body")}
               />
@@ -113,27 +122,42 @@ function Results({
             }}
           >
             <Stack.Screen options={{ title: t("mobile.video.stats.title") }} />
-            <AskAboutMatch fixtureId={fixtureId} label={t("mobile.video.stats.title")} />
-            {calibrationOn && cal.data ? (
-              <Text className="px-1 font-body text-sm text-muted">
-                {cal.data.calibration
-                  ? t("mobile.video.stats.calibrated", {
-                      venue: cal.data.venue,
-                      date: longDate(cal.data.calibration.setAt),
-                    })
-                  : t("mobile.video.stats.notCalibrated", { venue: cal.data.venue })}
-              </Text>
-            ) : null}
+            <HeroPoster
+              index={0}
+              testID="video.results.poster"
+              eyebrow={t("mobile.video.stats.eyebrow")}
+              title={t("mobile.video.stats.title")}
+            />
+            <Rise index={1} className="gap-3">
+              <AskAboutMatch fixtureId={fixtureId} label={t("mobile.video.stats.title")} />
+              {calibrationOn && cal.data ? (
+                <Text className="px-1 font-body text-sm text-muted">
+                  {cal.data.calibration
+                    ? t("mobile.video.stats.calibrated", {
+                        venue: cal.data.venue,
+                        date: longDate(cal.data.calibration.setAt),
+                      })
+                    : t("mobile.video.stats.notCalibrated", { venue: cal.data.venue })}
+                </Text>
+              ) : null}
+            </Rise>
             {!d.playerStats && momentOnly ? null : !d.playerStats || ours.length === 0 ? (
               <Empty
                 pictogram="athlete"
+                testID="video.results.empty"
                 title={t("mobile.video.stats.empty.title")}
                 description={t("mobile.video.stats.empty.body")}
               />
             ) : (
-              ours.map((x) => <PlayerCard key={x.trackId} identity={x} />)
+              ours.map((x, i) => (
+                <Rise key={x.trackId} index={i + 2}>
+                  <PlayerCard data={d} identity={x} />
+                </Rise>
+              ))
             )}
-            <MatchMomentSection durationS={durationS} matchId={matchId} />
+            <Rise index={ours.length + 2}>
+              <MatchMomentSection durationS={durationS} matchId={matchId} />
+            </Rise>
             <View className="flex-row items-start gap-2 px-1">
               <AiMark size={12} />
               <Text className="flex-1 font-body text-xs text-muted">
@@ -147,7 +171,13 @@ function Results({
   );
 }
 
-function PlayerCard({ identity: x }: { identity: VideoIdentityView }) {
+function PlayerCard({
+  data,
+  identity: x,
+}: {
+  data: Pick<VideoIdentities, "matchId" | "roster" | "notConsented">;
+  identity: VideoIdentityView;
+}) {
   const { t } = useI18n();
   const title = x.athleteName
     ? x.athleteName
@@ -155,40 +185,73 @@ function PlayerCard({ identity: x }: { identity: VideoIdentityView }) {
       ? t("mobile.video.stats.shirt", { number: x.shirtNumber })
       : t("mobile.video.stats.noNumber");
   const byKey = new Map(x.metrics.map((m) => [m.metric, m]));
+  const { firstName, lastName } = nameParts(x.athleteName ?? "");
   return (
-    <Section title={title} pictogram="athlete">
-      <Card className="gap-3">
-        {!x.confirmed ? (
+    <StripeRow
+      testID={`video.results.player.${x.trackId}`}
+      title={title}
+      subtitle={x.athleteName && x.shirtNumber !== null ? `#${x.shirtNumber}` : undefined}
+      leading={
+        // The shirt number is the identity: a named, confirmed player wears their drawn character,
+        // an unnamed track the number on the kit tile. Never a face.
+        x.athleteName ? (
+          <Face
+            kind="athlete"
+            size="base"
+            firstName={firstName}
+            lastName={lastName}
+            seed={x.athleteId}
+          />
+        ) : (
+          <Face
+            kind="athlete"
+            size="base"
+            firstName=""
+            lastName=""
+            face="initials"
+            initials={x.shirtNumber !== null ? String(x.shirtNumber) : "?"}
+            seed={x.trackId}
+          />
+        )
+      }
+      trailing={
+        !x.confirmed ? (
           <Pill label={t("mobile.video.stats.unconfirmed")} tone="neutral" icon={null} />
-        ) : null}
-        {STATS.map((k) => {
-          const m = byKey.get(k);
-          if (!m) return null;
-          const d = videoMetricDisplay(k, m.value);
-          const value = formatNumber(d.value, { maximumFractionDigits: d.decimals });
-          const unit = d.unit === "count" ? "" : t(`mobile.video.unit.${d.unit}`);
-          const label = t(`mobile.video.metric.${k}`);
-          const shown = unit ? `${value} ${unit}` : value;
-          return (
-            <View
-              key={k}
-              accessible
-              accessibilityLabel={t("mobile.video.metricA11y", { label, value: shown })}
-              className="flex-row items-center justify-between gap-3"
-            >
-              <Text className="flex-1 font-body text-sm text-foreground">{label}</Text>
-              <DataNum className="text-lg">{shown}</DataNum>
+        ) : null
+      }
+    >
+      {STATS.map((k) => {
+        const m = byKey.get(k);
+        if (!m) return null;
+        const d = videoMetricDisplay(k, m.value);
+        const unit = d.unit === "count" ? "" : t(`mobile.video.unit.${d.unit}`);
+        const label = t(`mobile.video.metric.${k}`);
+        const value = formatNumber(d.value, { maximumFractionDigits: d.decimals });
+        return (
+          <MetricRow
+            key={k}
+            testID={`video.results.metric.${x.trackId}.${k}`}
+            label={label}
+            value={d.value}
+            unit={unit}
+            decimals={d.decimals}
+            a11yLabel={t("mobile.video.metricA11y", {
+              label,
+              value: unit ? `${value} ${unit}` : value,
+            })}
+            trailing={
               <Pill
                 label={m.confident ? t("mobile.video.confidenceGood") : t("mobile.video.stats.low")}
                 tone={m.confident ? "neutral" : "warning"}
                 icon={null}
               />
-            </View>
-          );
-        })}
-        {x.heatmap ? <Heatmap map={x.heatmap} /> : null}
-      </Card>
-    </Section>
+            }
+          />
+        );
+      })}
+      {x.heatmap ? <Heatmap map={x.heatmap} /> : null}
+      {!x.confirmed ? <ConfirmNumber data={data} identity={x} /> : null}
+    </StripeRow>
   );
 }
 

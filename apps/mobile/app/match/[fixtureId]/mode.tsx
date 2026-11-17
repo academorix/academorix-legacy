@@ -27,19 +27,38 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import {
+  ArrowLeftRight,
+  CheckCheck,
+  Crosshair,
+  Goal,
+  HeartPulse,
+  Mic,
+  RectangleVertical,
+  Timer,
+  type LucideIcon,
+} from "lucide-react-native";
+import { Alert, Text, TextInput, View } from "react-native";
 
 import { AiResult } from "@/components/ai/ai-result";
+import { MatchScoreboard } from "@/components/competition/scoreboard";
+import { nameParts, PadTile, PlayerTile } from "@/components/competition/player-tile";
 import { useAiRun } from "@/components/ai/use-ai-run";
 import { AiAction } from "@/components/ui/ai-action";
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
+import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { matchQueueKey } from "@/lib/match-queue-store";
+import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -92,7 +111,12 @@ export default function MatchModeScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: t("mobile.match.mode.title") }} />
-        <Text className="font-body text-sm text-muted">{t("mobile.match.unavailable")}</Text>
+        <Empty
+          pictogram="athlete"
+          testID="match.mode.off"
+          title={t("mobile.match.unavailable.title")}
+          description={t("mobile.match.unavailable")}
+        />
       </Screen>
     );
   return (
@@ -321,336 +345,448 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
   const bench = f.roster.map((r) => r.athleteId).filter((id) => !mins.onPitch.has(id));
   const live = state.phase === "live";
   const clock = `${String(minute).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const jerseys = new Map(f.roster.map((r) => [r.athleteId as string, r.jersey]));
+  const opponent = f.ourSide === "home" ? f.away : f.ourSide === "away" ? f.home : null;
+  const eyebrow = opponent
+    ? t("mobile.match.live.versus", {
+        team: f.team?.name ?? f.competitionName,
+        opponent: opponent.name,
+      })
+    : (f.team?.name ?? f.competitionName);
 
-  const players = (ids: readonly string[], onChoose: (id: string) => void, selected?: string[]) => (
+  const players = (
+    ids: readonly string[],
+    onChoose: (id: string) => void,
+    group: string,
+    selected?: string[],
+  ) => (
     <View className="flex-row flex-wrap gap-2">
-      {ids.map((id) => {
-        const chosen = selected?.includes(id) ?? false;
-        return (
-          <Pressable
-            key={id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: chosen }}
-            accessibilityLabel={nameOf(id)}
-            onPress={() => {
-              void Haptics.selectionAsync();
-              onChoose(id);
-            }}
-            className={`min-h-11 justify-center rounded-full border px-3 ${chosen ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-          >
-            <Text className="font-body-medium text-sm text-foreground">
-              {chosen ? "✓ " : ""}
-              {nameOf(id)}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {ids.map((id) => (
+        <PlayerTile
+          key={id}
+          testID={`match.mode.${group}.${id}`}
+          athleteId={id}
+          name={nameOf(id)}
+          jersey={jerseys.get(id) ?? null}
+          sportKey={f.sportKey}
+          multi={selected !== undefined}
+          selected={selected?.includes(id) ?? false}
+          onPress={() => onChoose(id)}
+        />
+      ))}
     </View>
   );
 
-  const padButton = (label: string, onPress: () => void, disabled = false) => (
-    <Button
-      key={label}
-      variant="secondary"
-      isDisabled={disabled || !canRecord}
-      accessibilityLabel={label}
-      onPress={() => {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPress();
-      }}
-      className="min-h-14 flex-1 basis-[30%]"
-    >
-      <Button.Label className="font-body-semibold">{label}</Button.Label>
-    </Button>
+  const pad = (
+    key: string,
+    label: string,
+    icon: LucideIcon,
+    onPress: () => void,
+    primary = false,
+  ) => (
+    <PadTile
+      key={key}
+      testID={`match.mode.pad.${key}`}
+      label={label}
+      icon={icon}
+      primary={primary}
+      disabled={!canRecord}
+      onPress={onPress}
+    />
   );
 
   return (
     <Screen onRefresh={log.refetch}>
       <Stack.Screen options={{ title: t("mobile.match.mode.title") }} />
-      <Card className="items-center gap-2">
-        <Text className="font-body text-xs text-muted">{f.team?.name ?? f.competitionName}</Text>
-        <DataNum
-          className="text-5xl"
-          accessibilityLabel={t("mobile.match.scoreA11y", {
-            ours: state.ours,
-            theirs: state.theirs,
-          })}
-        >
-          {state.ours} – {state.theirs}
-        </DataNum>
-        <View className="flex-row items-center gap-2">
-          <DataNum
-            className="text-lg"
-            accessibilityLabel={t("mobile.match.minuteA11y", { minute })}
-          >
-            {clock}
-          </DataNum>
-          <Pill
-            label={t(`mobile.match.phase.${state.phase}` as never)}
-            tone={live ? "success" : state.phase === "full_time" ? "neutral" : "info"}
-          />
-        </View>
-        {pending ? (
-          <Text accessibilityLiveRegion="polite" className="font-body text-xs text-muted">
-            {t("mobile.match.queued", { count: pending })}
-          </Text>
-        ) : null}
-      </Card>
+      <ToneGlow testID="match.mode.glow" programme={f.sportKey} />
+      <MatchScoreboard
+        index={0}
+        testID="match.mode.scoreboard"
+        sportKey={f.sportKey}
+        eyebrow={eyebrow}
+        ours={state.ours}
+        theirs={state.theirs}
+        clock={state.phase === "not_started" ? null : clock}
+        clockA11y={t("mobile.match.minuteA11y", { minute })}
+        phaseLabel={t(`mobile.match.phase.${state.phase}` as never)}
+        live={live}
+        scoreA11y={t("mobile.match.scoreA11y", { ours: state.ours, theirs: state.theirs })}
+        note={pending ? t("mobile.match.queued", { count: pending }) : null}
+      />
+
+      {!canRecord ? (
+        <Rise index={1}>
+          <Text className="px-1 font-body text-sm text-muted">{t("mobile.match.readOnly")}</Text>
+        </Rise>
+      ) : null}
 
       {state.phase === "not_started" || state.phase === "break" ? (
-        <Section
-          title={
-            state.phase === "not_started"
-              ? t("mobile.match.lineup.title")
-              : t("mobile.match.break.title")
-          }
-        >
-          <Card className="gap-3">
-            {state.phase === "not_started" ? (
-              <>
-                <Text className="font-body text-sm text-muted">
-                  {t("mobile.match.lineup.hint")}
-                </Text>
-                {players(
-                  f.roster.map((r) => r.athleteId),
-                  (id) =>
-                    setStarters((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])),
-                  starters,
-                )}
-              </>
-            ) : null}
-            <Button
-              isDisabled={!canRecord || (state.phase === "not_started" && !starters.length)}
-              accessibilityLabel={t("mobile.match.pad.kickoff")}
-              onPress={() =>
-                tap({ kind: "kickoff", onPitch: state.phase === "not_started" ? starters : [] })
-              }
-            >
-              <Button.Label>{t("mobile.match.pad.kickoff")}</Button.Label>
-            </Button>
-          </Card>
-        </Section>
+        <Rise index={1}>
+          <Section
+            title={
+              state.phase === "not_started"
+                ? t("mobile.match.lineup.title")
+                : t("mobile.match.break.title")
+            }
+            pictogram="programme-team"
+          >
+            <View className="gap-3">
+              {state.phase === "not_started" ? (
+                <>
+                  <Text className="px-1 font-body text-sm text-muted">
+                    {t("mobile.match.lineup.hint")}
+                  </Text>
+                  {players(
+                    f.roster.map((r) => r.athleteId),
+                    (id) =>
+                      setStarters((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])),
+                    "starter",
+                    starters,
+                  )}
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    className="px-1 font-body-medium text-sm text-foreground"
+                  >
+                    {t("mobile.match.lineup.count", { count: starters.length })}
+                  </Text>
+                </>
+              ) : null}
+              <Button
+                testID="match.mode.kickoff"
+                isDisabled={!canRecord || (state.phase === "not_started" && !starters.length)}
+                accessibilityLabel={t("mobile.match.pad.kickoff")}
+                onPress={() =>
+                  tap({ kind: "kickoff", onPitch: state.phase === "not_started" ? starters : [] })
+                }
+                className="min-h-12"
+              >
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.match.pad.kickoff")}
+                </Button.Label>
+              </Button>
+            </View>
+          </Section>
+        </Rise>
       ) : null}
 
       {live ? (
-        <Section title={t("mobile.match.pad.title")}>
-          <View className="flex-row flex-wrap gap-2">
-            {padButton(t("mobile.match.pad.weScored"), () => setPick({ kind: "goal" }))}
-            {padButton(t("mobile.match.pad.theyScored"), () =>
-              tap({ kind: "goal", side: "theirs" }),
-            )}
-            {padButton(t("mobile.match.pad.sub"), () => setPick({ kind: "sub_out" }))}
-            {padButton(t("mobile.match.pad.card"), () => setPick({ kind: "card" }))}
-            {padButton(t("mobile.match.pad.shot"), () => setPick({ kind: "shot" }))}
-            {padButton(t("mobile.match.pad.injury"), () => setPick({ kind: "injury" }))}
-            {padButton(t("mobile.match.pad.note"), () => setPick({ kind: "note" }))}
-            {padButton(t("mobile.match.pad.periodEnd"), () => tap({ kind: "period_end" }))}
-            {padButton(t("mobile.match.pad.fullTime"), () => tap({ kind: "full_time" }))}
-          </View>
-        </Section>
+        <Rise index={1}>
+          <Section title={t("mobile.match.pad.title")} pictogram="programme-team">
+            <View className="flex-row flex-wrap gap-2">
+              {pad(
+                "weScored",
+                t("mobile.match.pad.weScored"),
+                Goal,
+                () => setPick({ kind: "goal" }),
+                true,
+              )}
+              {pad("theyScored", t("mobile.match.pad.theyScored"), Goal, () =>
+                tap({ kind: "goal", side: "theirs" }),
+              )}
+              {pad("sub", t("mobile.match.pad.sub"), ArrowLeftRight, () =>
+                setPick({ kind: "sub_out" }),
+              )}
+              {pad("card", t("mobile.match.pad.card"), RectangleVertical, () =>
+                setPick({ kind: "card" }),
+              )}
+              {pad("shot", t("mobile.match.pad.shot"), Crosshair, () => setPick({ kind: "shot" }))}
+              {pad("injury", t("mobile.match.pad.injury"), HeartPulse, () =>
+                setPick({ kind: "injury" }),
+              )}
+              {pad("note", t("mobile.match.pad.note"), Mic, () => setPick({ kind: "note" }))}
+              {pad("periodEnd", t("mobile.match.pad.periodEnd"), Timer, () =>
+                tap({ kind: "period_end" }),
+              )}
+              {pad("fullTime", t("mobile.match.pad.fullTime"), CheckCheck, () =>
+                tap({ kind: "full_time" }),
+              )}
+            </View>
+          </Section>
+        </Rise>
       ) : null}
 
       {pick ? (
-        <Card className="gap-3">
-          <Text className="font-body-semibold text-base text-foreground">
-            {t(`mobile.match.pick.${pick.kind}` as never)}
-          </Text>
-          {pick.kind === "goal"
-            ? players(onPitch, (id) => setPick({ kind: "assist", scorer: id }))
-            : null}
-          {pick.kind === "assist" ? (
-            <>
-              {players(
-                onPitch.filter((id) => id !== pick.scorer),
-                (id) =>
-                  tap({ kind: "goal", side: "ours", athleteId: pick.scorer, assistAthleteId: id }),
-              )}
-              <Button
-                variant="ghost"
-                accessibilityLabel={t("mobile.match.pick.noAssist")}
-                onPress={() => tap({ kind: "goal", side: "ours", athleteId: pick.scorer })}
-              >
-                <Button.Label>{t("mobile.match.pick.noAssist")}</Button.Label>
-              </Button>
-            </>
-          ) : null}
-          {pick.kind === "sub_out"
-            ? players(onPitch, (id) => setPick({ kind: "sub_in", out: id }))
-            : null}
-          {pick.kind === "sub_in"
-            ? players(bench, (id) =>
-                tap({ kind: "substitution", outAthleteId: pick.out, inAthleteId: id }),
-              )
-            : null}
-          {pick.kind === "card"
-            ? players(onPitch, (id) => setPick({ kind: "card_colour", athleteId: id }))
-            : null}
-          {pick.kind === "card_colour" ? (
-            <View className="flex-row gap-2">
-              {(["yellow", "red"] as const).map((c) => (
-                <Button
-                  key={c}
-                  variant="secondary"
-                  className="flex-1"
-                  accessibilityLabel={t(`mobile.match.card.${c}`)}
-                  onPress={() => tap({ kind: "card", card: c, athleteId: pick.athleteId })}
-                >
-                  <Button.Label>{t(`mobile.match.card.${c}`)}</Button.Label>
-                </Button>
-              ))}
-            </View>
-          ) : null}
-          {pick.kind === "shot"
-            ? players(onPitch, (id) => tap({ kind: "shot", side: "ours", athleteId: id }))
-            : null}
-          {pick.kind === "injury" ? (
-            <>
-              <Text className="font-body text-xs text-muted">{t("mobile.match.injury.hint")}</Text>
-              {players(onPitch, (id) => tap({ kind: "injury_flag", athleteId: id }))}
-            </>
-          ) : null}
-          {pick.kind === "note" ? (
-            <>
-              <TextInput
-                value={note}
-                onChangeText={setNote}
-                multiline
-                maxLength={500}
-                accessibilityLabel={t("mobile.match.note.label")}
-                accessibilityHint={t("mobile.match.note.dictate")}
-                placeholder={t("mobile.match.note.placeholder")}
-                className="min-h-20 rounded-md border border-border bg-surface p-3 font-body text-base text-foreground"
-              />
-              <Text className="font-body text-xs text-muted">{t("mobile.match.note.dictate")}</Text>
-              <Button
-                isDisabled={!note.trim()}
-                accessibilityLabel={t("mobile.match.note.save")}
-                onPress={() => {
-                  tap({ kind: "note", noteText: note.trim() });
-                  setNote("");
-                }}
-              >
-                <Button.Label>{t("mobile.match.note.save")}</Button.Label>
-              </Button>
-            </>
-          ) : null}
-          <Button
-            variant="ghost"
-            accessibilityLabel={t("mobile.match.pick.cancel")}
-            onPress={() => setPick(null)}
+        <Rise index={2}>
+          <StripeRow
+            testID="match.mode.pick"
+            programme={programmeOf(f.sportKey)}
+            title={t(`mobile.match.pick.${pick.kind}` as never)}
           >
-            <Button.Label>{t("mobile.match.pick.cancel")}</Button.Label>
-          </Button>
-        </Card>
+            {pick.kind === "goal"
+              ? players(onPitch, (id) => setPick({ kind: "assist", scorer: id }), "scorer")
+              : null}
+            {pick.kind === "assist" ? (
+              <>
+                {players(
+                  onPitch.filter((id) => id !== pick.scorer),
+                  (id) =>
+                    tap({
+                      kind: "goal",
+                      side: "ours",
+                      athleteId: pick.scorer,
+                      assistAthleteId: id,
+                    }),
+                  "assist",
+                )}
+                <Button
+                  variant="secondary"
+                  testID="match.mode.pick.noAssist"
+                  accessibilityLabel={t("mobile.match.pick.noAssist")}
+                  onPress={() => tap({ kind: "goal", side: "ours", athleteId: pick.scorer })}
+                  className="min-h-11"
+                >
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.match.pick.noAssist")}
+                  </Button.Label>
+                </Button>
+              </>
+            ) : null}
+            {pick.kind === "sub_out"
+              ? players(onPitch, (id) => setPick({ kind: "sub_in", out: id }), "off")
+              : null}
+            {pick.kind === "sub_in"
+              ? players(
+                  bench,
+                  (id) => tap({ kind: "substitution", outAthleteId: pick.out, inAthleteId: id }),
+                  "on",
+                )
+              : null}
+            {pick.kind === "card"
+              ? players(onPitch, (id) => setPick({ kind: "card_colour", athleteId: id }), "carded")
+              : null}
+            {pick.kind === "card_colour" ? (
+              <View className="flex-row gap-2">
+                {(["yellow", "red"] as const).map((c) => (
+                  <Button
+                    key={c}
+                    variant="secondary"
+                    testID={`match.mode.card.${c}`}
+                    className="min-h-12 flex-1"
+                    accessibilityLabel={t(`mobile.match.card.${c}`)}
+                    onPress={() => tap({ kind: "card", card: c, athleteId: pick.athleteId })}
+                  >
+                    <Button.Label className="font-body-semibold">
+                      {t(`mobile.match.card.${c}`)}
+                    </Button.Label>
+                  </Button>
+                ))}
+              </View>
+            ) : null}
+            {pick.kind === "shot"
+              ? players(
+                  onPitch,
+                  (id) => tap({ kind: "shot", side: "ours", athleteId: id }),
+                  "shooter",
+                )
+              : null}
+            {pick.kind === "injury" ? (
+              <>
+                <Text className="font-body text-xs text-muted">
+                  {t("mobile.match.injury.hint")}
+                </Text>
+                {players(onPitch, (id) => tap({ kind: "injury_flag", athleteId: id }), "hurt")}
+              </>
+            ) : null}
+            {pick.kind === "note" ? (
+              <>
+                <TextInput
+                  testID="match.mode.note.input"
+                  value={note}
+                  onChangeText={setNote}
+                  multiline
+                  maxLength={500}
+                  accessibilityLabel={t("mobile.match.note.label")}
+                  accessibilityHint={t("mobile.match.note.dictate")}
+                  placeholder={t("mobile.match.note.placeholder")}
+                  className="min-h-20 rounded-md border border-border bg-surface p-3 font-body text-base text-foreground"
+                />
+                <Text className="font-body text-xs text-muted">
+                  {t("mobile.match.note.dictate")}
+                </Text>
+                <Button
+                  testID="match.mode.note.save"
+                  isDisabled={!note.trim()}
+                  accessibilityLabel={t("mobile.match.note.save")}
+                  onPress={() => {
+                    tap({ kind: "note", noteText: note.trim() });
+                    setNote("");
+                  }}
+                  className="min-h-11"
+                >
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.match.note.save")}
+                  </Button.Label>
+                </Button>
+              </>
+            ) : null}
+            <Button
+              variant="ghost"
+              testID="match.mode.pick.cancel"
+              accessibilityLabel={t("mobile.match.pick.cancel")}
+              onPress={() => setPick(null)}
+              className="min-h-11"
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.match.pick.cancel")}
+              </Button.Label>
+            </Button>
+          </StripeRow>
+        </Rise>
       ) : null}
 
       {fairOn && state.phase !== "not_started" ? (
-        <Section title={t("mobile.match.fair.title")}>
-          <Card className="gap-2">
-            <Text className="font-body text-sm text-muted">
+        <Rise index={3}>
+          <Section title={t("mobile.match.fair.title")} pictogram="athlete">
+            <Text className="px-1 font-body text-sm text-muted">
               {t("mobile.match.fair.target", {
                 minutes: fair.target,
                 met: fair.met,
                 total: fair.rows.length,
               })}
             </Text>
-            {fair.behind.slice(0, 5).map((r) => (
-              <View key={r.athleteId} className="flex-row items-center justify-between">
-                <Text className="font-body text-sm text-foreground">{nameOf(r.athleteId)}</Text>
-                <Pill
-                  label={t("mobile.match.fair.short", { minutes: r.short })}
-                  tone={r.atRisk ? "danger" : "warning"}
+            {fair.behind.slice(0, 5).map((r) => {
+              const { firstName, lastName } = nameParts(nameOf(r.athleteId));
+              return (
+                <StripeRow
+                  key={r.athleteId}
+                  testID={`match.mode.fair.${r.athleteId}`}
+                  programme={programmeOf(f.sportKey)}
+                  title={nameOf(r.athleteId)}
+                  leading={
+                    <Face
+                      kind="athlete"
+                      size="sm"
+                      firstName={firstName}
+                      lastName={lastName}
+                      seed={r.athleteId}
+                      sportKey={f.sportKey}
+                    />
+                  }
+                  trailing={
+                    <Pill
+                      label={t("mobile.match.fair.short", { minutes: r.short })}
+                      tone={r.atRisk ? "danger" : "warning"}
+                    />
+                  }
                 />
-              </View>
-            ))}
+              );
+            })}
             {fair.suggestion ? (
-              <Text className="font-body-medium text-sm text-foreground">
+              <Text className="px-1 font-body-medium text-sm text-foreground">
                 {t("mobile.match.fair.suggest", {
                   in: nameOf(fair.suggestion.inAthleteId),
                   out: nameOf(fair.suggestion.outAthleteId),
                 })}
               </Text>
             ) : null}
-          </Card>
-        </Section>
+          </Section>
+        </Rise>
       ) : null}
 
       {halfOn && state.phase === "break" ? (
-        <Section title={t("mobile.match.half.title")}>
-          <Card className="gap-3">
-            <AiAction
-              action={t("mobile.match.half.action")}
-              working={ai.state.status === "running"}
-              used={ai.state.status === "done"}
-              onPress={() =>
-                ai.start({ capability: "match.halftime-points", subjectId: fixtureId })
-              }
-            />
-            <AiResult state={ai.state} onRetry={ai.retry} />
-            {ai.state.status === "done" ? <AiDraftLabel /> : null}
-          </Card>
-        </Section>
+        <Rise index={4}>
+          <Section title={t("mobile.match.half.title")}>
+            <Card className="gap-3">
+              <AiAction
+                action={t("mobile.match.half.action")}
+                working={ai.state.status === "running"}
+                used={ai.state.status === "done"}
+                onPress={() =>
+                  ai.start({ capability: "match.halftime-points", subjectId: fixtureId })
+                }
+              />
+              <AiResult state={ai.state} onRetry={ai.retry} />
+              {ai.state.status === "done" ? <AiDraftLabel /> : null}
+            </Card>
+          </Section>
+        </Rise>
       ) : null}
 
       {state.phase === "full_time" && log.data?.canConfirm && !log.data.confirmed ? (
-        <Button
-          isDisabled={pending > 0 || confirm.isPending}
-          accessibilityLabel={t("mobile.match.fullTime.confirm")}
-          onPress={confirmFullTime}
-        >
-          <Button.Label>{t("mobile.match.fullTime.confirm")}</Button.Label>
-        </Button>
+        <Rise index={5}>
+          <Button
+            testID="match.mode.confirm"
+            isDisabled={pending > 0 || confirm.isPending}
+            accessibilityLabel={t("mobile.match.fullTime.confirm")}
+            onPress={confirmFullTime}
+            className="min-h-12"
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.match.fullTime.confirm")}
+            </Button.Label>
+          </Button>
+        </Rise>
       ) : null}
       {log.data?.confirmed ? (
-        <Button
-          variant="secondary"
-          accessibilityLabel={t("mobile.match.summary.open")}
-          onPress={() =>
-            router.push({ pathname: "/match/[fixtureId]/summary", params: { fixtureId } })
-          }
-        >
-          <Button.Label>{t("mobile.match.summary.open")}</Button.Label>
-        </Button>
+        <Rise index={5}>
+          <Button
+            variant="secondary"
+            testID="match.mode.summary"
+            accessibilityLabel={t("mobile.match.summary.open")}
+            onPress={() =>
+              router.push({ pathname: "/match/[fixtureId]/summary", params: { fixtureId } })
+            }
+            className="min-h-12"
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.match.summary.open")}
+            </Button.Label>
+          </Button>
+        </Rise>
       ) : null}
 
-      <Section title={t("mobile.match.log.title")}>
-        <Card className="gap-2">
+      <Rise index={6}>
+        <Section title={t("mobile.match.log.title")} pictogram="report">
           {merged.filter((e) => !e.voidedAt).length === 0 ? (
-            <Text className="font-body text-sm text-muted">{t("mobile.match.log.empty")}</Text>
+            <Text className="px-1 font-body text-sm text-muted">{t("mobile.match.log.empty")}</Text>
           ) : null}
           {merged
             .filter((e) => !e.voidedAt)
             .slice(-12)
             .reverse()
             .map((e) => (
-              <View key={e.clientEventId} className="flex-row items-center justify-between gap-2">
-                <View className="flex-1 flex-row items-center gap-2">
-                  <DataNum className="w-10 text-sm">{e.minute}′</DataNum>
-                  <Text className="flex-1 font-body text-sm text-foreground">
-                    {describe(t, e, nameOf)}
-                  </Text>
-                  {e.pending ? (
-                    <Pill label={t("mobile.match.pending")} tone="neutral" icon={null} />
-                  ) : null}
-                </View>
-                {canRecord && !log.data?.confirmed ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("mobile.match.void.a11y", {
-                      event: describe(t, e, nameOf),
-                    })}
-                    onPress={() => undo(e)}
-                    className="min-h-11 justify-center px-2"
+              <StripeRow
+                key={e.clientEventId}
+                testID={`match.mode.log.${e.clientEventId}`}
+                programme={programmeOf(f.sportKey)}
+                title={describe(t, e, nameOf)}
+                subtitleLines={1}
+                leading={
+                  <Text
+                    accessibilityLabel={t("mobile.match.minuteA11y", { minute: e.minute })}
+                    className="w-10 font-body-semibold text-base text-foreground"
+                    style={{ fontVariant: ["tabular-nums"] }}
+                    maxFontSizeMultiplier={1.4}
                   >
-                    <Text className="font-body-medium text-sm text-danger">
-                      {t("mobile.match.void.short")}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
+                    {`${e.minute}′`}
+                  </Text>
+                }
+                trailing={
+                  <View className="flex-row items-center gap-1">
+                    {e.pending ? (
+                      <Pill label={t("mobile.match.pending")} tone="neutral" icon={null} />
+                    ) : null}
+                    {canRecord && !log.data?.confirmed ? (
+                      <PressableScale
+                        testID={`match.mode.log.void.${e.clientEventId}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("mobile.match.void.a11y", {
+                          event: describe(t, e, nameOf),
+                        })}
+                        onPress={() => undo(e)}
+                        className="min-h-11 justify-center px-2"
+                      >
+                        <Text className="font-body-medium text-sm text-danger">
+                          {t("mobile.match.void.short")}
+                        </Text>
+                      </PressableScale>
+                    ) : null}
+                  </View>
+                }
+              />
             ))}
-        </Card>
-      </Section>
+        </Section>
+      </Rise>
     </Screen>
   );
 }

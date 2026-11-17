@@ -68,11 +68,11 @@ export function useWorkRail({
   const [over, setOver] = useState(false);
   const [byButton, setByButton] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clear = () => {
+  const clear = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-  };
-  useEffect(() => clear, []);
+  }, []);
+  useEffect(() => clear, [clear]);
   // A different person on this browser: read their pin.
   useEffect(() => setPinnedState(readPinned(key)), [key]);
   // Leaving the work surface, or going to another page from the menu, closes it.
@@ -87,7 +87,7 @@ export function useWorkRail({
       setOver(false);
       setByButton(false);
     }
-  }, [active]);
+  }, [active, clear]);
 
   const hover = useCallback(
     (on: boolean) => {
@@ -101,7 +101,7 @@ export function useWorkRail({
         on ? HOVER_IN_MS : HOVER_OUT_MS,
       );
     },
-    [active],
+    [active, clear],
   );
   const setPinned = useCallback(
     (on: boolean) => {
@@ -119,11 +119,11 @@ export function useWorkRail({
     }
     setByButton(true);
     setOver((o) => !o);
-  }, [pinned, setPinned]);
+  }, [pinned, setPinned, clear]);
   const close = useCallback(() => {
     clear();
     setOver(false);
-  }, []);
+  }, [clear]);
   return {
     active,
     pinned,

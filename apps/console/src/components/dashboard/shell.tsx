@@ -35,6 +35,8 @@ import {
   usePageCommandGroups,
   usePreferences,
   useShortcuts,
+  useWorkRail,
+  WorkRailOverlay,
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
@@ -322,6 +324,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // Pages declare their frame through PageShell (document / list / canvas); a canvas
   // page in Focus collapses the sidebar to its icon rail, like Settings does.
   const layout = useShellLayoutState();
+  // A work surface (rule W1): the rail is icons by itself, opens over the content, pins per person.
+  const railUserId = useConsoleSession().me?.user.id ?? null;
+  const workRail = useWorkRail({
+    active: layout.workSurface && wide && !inSettings,
+    userId: railUserId,
+  });
   // Sidebar mode (spec 056 §2): expanded / collapsed are the person's choice; auto folds the
   // sidebar to its icon rail below 1280px. Settings and a page's Focus rail it regardless.
   const xl = useMediaQuery("(min-width: 1280px)");
@@ -347,9 +355,16 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     override?.mode === prefs.sidebar ? override.open : resolveSidebarShown(prefs.sidebar, xl, peek);
   // The toggle flips what the person sees at rest, not the transient hover state.
   const toggleSidebar = () =>
-    setOverride({ open: !resolveSidebarShown(prefs.sidebar, xl, false), mode: prefs.sidebar });
+    workRail.active
+      ? workRail.toggle()
+      : setOverride({ open: !resolveSidebarShown(prefs.sidebar, xl, false), mode: prefs.sidebar });
   const sidebarForced = inSettings || layout.focus;
-  const railed = wide && (sidebarForced || !sidebarOpen);
+  // Pinned open on a work surface the rail is expanded like anywhere else; unpinned it is icons.
+  const railed = wide && !workRail.pinnedOpen && (sidebarForced || !sidebarOpen);
+  // What the top bar's rail button reports: the menu is showing (expanded, or over the content).
+  const railExpanded = workRail.active ? workRail.pinnedOpen || workRail.over : !railed;
+  // The pointer on the rail (or on the open menu): peek in the usual way, or open over the content.
+  const peekRail = (on: boolean) => (workRail.active ? workRail.hover(on) : setPeekSoon(on));
   // The account drawer: one instance, opened by the avatar, by the preferences shortcut and the
   // palette (Preferences view) and by deep links such as /me/notifications.
   const [accountOpen, setAccountOpen] = useState(false);
@@ -502,17 +517,17 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   >
                     <Button
                       isIconOnly
-                      aria-expanded={wide ? !railed : sheetOpen}
+                      aria-expanded={wide ? railExpanded : sheetOpen}
                       aria-label={
                         wide
-                          ? !railed
+                          ? railExpanded
                             ? t("console.shell.collapseSidebar")
                             : t("console.shell.expandSidebar")
                           : t("console.shell.openNavigation")
                       }
                       className="size-11 shrink-0 sm:size-9"
                       data-testid="sidebar-toggle"
-                      isDisabled={wide && sidebarForced}
+                      isDisabled={wide && sidebarForced && !workRail.active}
                       size="sm"
                       variant="ghost"
                       onPress={() => (wide ? toggleSidebar() : setSheetOpen(true))}
@@ -523,8 +538,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         <Bars aria-hidden className="size-5" />
                       )}
                     </Button>
+                    {/* A work surface declares its own breadcrumb and views (useTopBarSlots): the
+                        breadcrumb replaces the path-derived one while the page is mounted. */}
+                    <div className="contents" ref={layout.setBreadcrumbEl} />
                     {wide ? (
-                      lg ? (
+                      lg && !layout.breadcrumbDeclared ? (
                         <HeaderBreadcrumb pathname={pathname} />
                       ) : null
                     ) : (
@@ -535,7 +553,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         </span>
                         {sm ? <AcademyHeader compact /> : null}
                         <p
-                          className="min-w-0 flex-1 truncate ps-1.5 type-small font-semibold sm:hidden"
+                          className={`min-w-0 flex-1 truncate ps-1.5 type-small font-semibold sm:hidden ${layout.breadcrumbDeclared ? "hidden" : ""}`}
                           data-testid="header-title"
                         >
                           {inSettings
@@ -546,6 +564,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         </p>
                       </>
                     )}
+                    <div className="contents" ref={layout.setViewsEl} />
                     <div className="min-w-0 flex-1" />
                     {/* Filters every list to a scope inside the caller's grants; hidden with one
                     scope. Phones: at the top of the nav sheet instead. */}
@@ -605,13 +624,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null))
                       setPeekSoon(false);
                   }}
-                  onFocus={() => setPeekSoon(true)}
-                  onPointerEnter={() => setPeekSoon(true)}
+                  onFocus={() => (workRail.active ? undefined : setPeekSoon(true))}
+                  onPointerEnter={() => peekRail(true)}
                   onPointerLeave={(e) => {
                     // Keyboard focus keeps it open; a mouse click's leftover focus does not.
                     const a = document.activeElement;
                     if (!(a && e.currentTarget.contains(a) && a.matches(":focus-visible")))
-                      setPeekSoon(false);
+                      peekRail(false);
                   }}
                 >
                   <NavPanel rail={railed} />
@@ -708,12 +727,19 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 </Sheet.Backdrop>
               </Sheet>
 
+              {/* A work surface: the full menu over the content, opened by hover or its button. */}
+              <WorkRailOverlay rail={workRail}>
+                <NavPanel />
+              </WorkRailOverlay>
+
               <CommandCenter
                 isOpen={paletteOpen}
                 onOpenChange={setPaletteOpen}
                 onOpenPreferences={() => openAccount("preferences")}
                 onOpenShortcuts={() => setShortcutsOpen(true)}
-                onToggleSidebar={wide && !sidebarForced ? toggleSidebar : undefined}
+                onToggleSidebar={
+                  wide && (!sidebarForced || workRail.active) ? toggleSidebar : undefined
+                }
               />
               <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
               {assistantMounted ? (

@@ -252,6 +252,7 @@ export function createFixtureClient(
     cancelFacilityHireSeries: (...args) => run("cancelFacilityHireSeries", args),
     cancelFixture: (...args) => run("cancelFixture", args),
     cancelGrading: (...args) => run("cancelGrading", args),
+    cancelMatchAnalysis: (...args) => run("cancelMatchAnalysis", args),
     cancelMyFacilityBooking: (...args) => run("cancelMyFacilityBooking", args),
     cancelNotificationsWorkflowRun: (...args) => run("cancelNotificationsWorkflowRun", args),
     cancelPaymentPlans: (...args) => run("cancelPaymentPlans", args),

@@ -165,3 +165,58 @@ describe("trying a failed analysis again", () => {
     await setTenantFlag(w.tenantId, "video.analysis", true);
   });
 });
+
+describe("cancelling a run that is going", () => {
+  it("only a running analysis can be cancelled; the match is failed again and the coach is not told", async () => {
+    const m = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+      as(),
+    );
+    // Not running yet: nothing to cancel.
+    expect(
+      await code(video_analysis.cancelMatchAnalysis({ idempotencyKey: idem(), id: m.id }, as())),
+    ).toBe("failed_precondition");
+    // A run that is going: a processing match with a running job.
+    await tenantRows(async (em) => {
+      em.create(VideoJobRow, {
+        id: newPublicId("videoJob"),
+        tenantId: w.tenantId as never,
+        matchId: m.id as never,
+        stage: "track",
+        status: "running",
+        attempts: 1,
+        runner: "fake",
+        gpuSeconds: 0,
+        credits: 0,
+        errorCode: null,
+        createdAt: new Date(),
+        startedAt: new Date(),
+        finishedAt: null,
+      });
+      await em.nativeUpdate(VideoMatchRow, { id: m.id as never }, { status: "processing" });
+      await em.flush();
+    });
+    const noticesBefore = (await staffNotes("video_analysis_failed")).length;
+    for (const who of [w.otherCoach, w.guardian])
+      expect(
+        await code(
+          video_analysis.cancelMatchAnalysis(
+            { idempotencyKey: idem(), id: m.id },
+            { authData: who },
+          ),
+        ),
+      ).toBe("not_found");
+    const done = await video_analysis.cancelMatchAnalysis(
+      { idempotencyKey: idem(), id: m.id },
+      as(),
+    );
+    expect(done.status).toBe("failed");
+    expect(done.job).toMatchObject({ status: "failed", errorCode: "cancelled" });
+    expect(done.tries).toBe(1);
+    expect((await staffNotes("video_analysis_failed")).length).toBe(noticesBefore);
+    // Cancelled twice: nothing left to cancel.
+    expect(
+      await code(video_analysis.cancelMatchAnalysis({ idempotencyKey: idem(), id: m.id }, as())),
+    ).toBe("failed_precondition");
+  });
+});

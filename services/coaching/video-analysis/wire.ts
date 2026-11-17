@@ -34,6 +34,10 @@ export interface VideoMatchWire {
   createdAt: string;
   approvedAt: string | null;
   job: VideoJobWire | null;
+  /** How many runs this match has had (a retry is a new run). */
+  tries: number;
+  /** When the latest run started. */
+  lastTryAt: string | null;
   /** AI credits of the analysis per match minute (one decimal); null before a job ran. */
   creditsPerMatchMinute: number | null;
   counts: {

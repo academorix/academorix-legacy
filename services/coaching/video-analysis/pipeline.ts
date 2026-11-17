@@ -111,6 +111,7 @@ export async function latestJob(em: Em, matchId: string): Promise<VideoJob | nul
 
 export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> {
   const job = await latestJob(em, m.id);
+  const tries = await em.count(VideoJobRow, { matchId: m.id as never });
   const ids = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
   const ours = ids.filter((t) => isOurs(m, t));
   // Only for jobs from before the Video Analytics allowance, which still carry credits.
@@ -133,6 +134,8 @@ export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> 
     createdAt: m.createdAt.toISOString(),
     approvedAt: iso(m.approvedAt),
     job: job ? jobWire(job) : null,
+    tries,
+    lastTryAt: iso(job?.createdAt),
     creditsPerMatchMinute: perMinute,
     counts: {
       tracks: ours.length,

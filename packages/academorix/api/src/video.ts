@@ -104,6 +104,10 @@ export interface VideoMatchView {
   durationS: number | null;
   uploadedAt: Iso | null;
   retentionUntil: Iso | null;
+  /** How many runs this match has had (a retry is a new run). */
+  tries: number;
+  /** When the latest run started. */
+  lastTryAt: Iso | null;
   createdAt: Iso;
   approvedAt: Iso | null;
   job: VideoJobView | null;
@@ -305,6 +309,8 @@ export interface VideoAnalysisApi {
   ): Promise<VideoIdentityView>;
   /** "Review and share": confident numbers of consented, confirmed players reach development. */
   approveMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
+  /** Cancel the run that is going; the match is failed again (tried again or deleted). */
+  cancelMatchAnalysis(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
   /** A failed analysis tried again (the raw video is kept 30 days; at most three tries per match). */
   retryMatchAnalysis(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
   deleteVideoMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<{ ok: boolean }>;

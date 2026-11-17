@@ -22,6 +22,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import type { ActionContext } from "../../lib/kit/action";
 import { jobConflictError } from "../../lib/queued-jobs";
 import { announce, memberChange } from "../../lib/realtime/changes";
 import {
@@ -118,28 +119,22 @@ async function notifyFinished(tenantId: string, row: BackgroundJobE, now: Date):
   } as unknown as NotificationIntent);
 }
 
-export const backgroundJobs = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/jobs" },
-  async (): Promise<{ items: BackgroundJob[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const now = new Date();
-      const rows = await withTenant(await getOrm(), a, (em) =>
-        em.find(
-          BackgroundJobRow,
-          {
-            userId: a.userID as never,
-            $or: [
-              { status: "running" },
-              { finishedAt: { $gte: new Date(now.getTime() - RECENT_MS) } },
-            ],
-          },
-          { orderBy: { startedAt: "desc" }, limit: 20 },
-        ),
-      );
-      return { items: rows.map((r) => toWire(r, now)) };
-    }),
-);
+/** Body of `backgroundJobs` — `GET /notifications/jobs`: the caller's running jobs and those finished in the last day. */
+export async function backgroundJobsHandler({
+  a,
+  em,
+}: ActionContext): Promise<{ items: BackgroundJob[] }> {
+  const now = new Date();
+  const rows = await em.find(
+    BackgroundJobRow,
+    {
+      userId: a.userID as never,
+      $or: [{ status: "running" }, { finishedAt: { $gte: new Date(now.getTime() - RECENT_MS) } }],
+    },
+    { orderBy: { startedAt: "desc" }, limit: 20 },
+  );
+  return { items: rows.map((r) => toWire(r, now)) };
+}
 
 /** Opaque keys: a producer's hash or scope id, bounded so an index entry stays small. */
 function jobKey(v: string | null | undefined): string | null {

@@ -3,7 +3,7 @@ import { fromPublicId, toPublicId, tryFromPublicId, withGlobal } from "@academor
 import { api } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
-import { heartbeats } from "./cache";
+import { heartbeats } from "./heartbeats";
 import { dispatchDue } from "./core";
 import { getOrm } from "./orm";
 

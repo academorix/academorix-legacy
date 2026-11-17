@@ -164,7 +164,7 @@ describe("SAFETY_ALWAYS", () => {
         "platform/files/api.ts requestUpload",
         "platform/notifications/api.ts markNotifications",
         "platform/notifications/api.ts registerPushDevice",
-        "platform/notifications/api.ts unregisterPushDevice",
+        "platform/notifications/endpoints.ts unregisterPushDevice",
       ].sort(),
     );
   });

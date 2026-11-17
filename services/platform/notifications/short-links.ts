@@ -16,11 +16,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
-import { requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig, shortLinkUrl } from "../../lib/env-config";
-import { coded, guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { idempotencyStore } from "./cache";
+import { coded } from "../../lib/errors";
+import type { ActionContext } from "../../lib/kit/action";
 import { getOrm } from "./orm";
 
 /*
@@ -153,15 +151,14 @@ export const goRedirect = api.raw(
   },
 );
 
-type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
-
-export interface CreateShortLinkRequest extends Idem {
+export interface CreateShortLinkRequest {
   /** An http(s) URL on an Academorix host. */
   target: string;
   /** sms | whatsapp | push | qr — never email. */
   channel: string;
   /** ISO date-time; omitted = never expires. */
   expiresAt?: string;
+  idempotencyKey: Header<"Idempotency-Key">;
 }
 
 export interface ShortLinkWire {
@@ -169,73 +166,53 @@ export interface ShortLinkWire {
   expiresAt: string | null;
 }
 
-/** `POST /notifications/short-links` — a short link (e.g. for a printed QR). */
-export const createShortLink = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/short-links" },
-  async (req: CreateShortLinkRequest): Promise<ShortLinkWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "marketing.manage", null);
-      if (!isShortLinkChannel(req.channel))
-        throw coded.invalidArgument(
-          "notifications_short_links_are_for_sms_whatsapp",
-          "Short links are for SMS, WhatsApp, push or QR",
-        );
-      const expiresAt = req.expiresAt
-        ? new Date(parseIsoDateTime(req.expiresAt, "expiresAt"))
-        : null;
-      if (expiresAt && expiresAt.getTime() <= Date.now())
-        throw coded.invalidArgument(
-          "notifications_pick_expiry_in_future",
-          "Pick an expiry in the future",
-        );
-      const channel = req.channel;
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "createShortLink",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const url = await withTenant(await getOrm(), a, (em) =>
-            shorten(em, { target: req.target, channel, expiresAt }),
-          );
-          return { url, expiresAt: expiresAt?.toISOString() ?? null };
-        },
-      );
-    }),
-);
+/** Before `createShortLink`: the channel and the expiry are checked. */
+export function prepareCreateShortLink(req: CreateShortLinkRequest): {
+  channel: ShortLinkChannel;
+  expiresAt: Date | null;
+} {
+  if (!isShortLinkChannel(req.channel))
+    throw coded.invalidArgument(
+      "notifications_short_links_are_for_sms_whatsapp",
+      "Short links are for SMS, WhatsApp, push or QR",
+    );
+  const expiresAt = req.expiresAt ? new Date(parseIsoDateTime(req.expiresAt, "expiresAt")) : null;
+  if (expiresAt && expiresAt.getTime() <= Date.now())
+    throw coded.invalidArgument(
+      "notifications_pick_expiry_in_future",
+      "Pick an expiry in the future",
+    );
+  return { channel: req.channel, expiresAt };
+}
 
-/** `PUT /notifications/short-links/:code/revoke` — stops a link; a second call is a no-op. */
-export const revokeShortLink = api(
-  { expose: true, auth: true, method: "PUT", path: "/notifications/short-links/:code/revoke" },
-  async (req: Idem & { code: string }): Promise<{ revoked: true }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "marketing.manage", null);
-      if (!isShortCode(req.code))
-        throw coded.notFound("notifications_short_link_not_found", "short link not found");
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "revokeShortLink",
-          key: req.idempotencyKey,
-        },
-        async () =>
-          withTenant(await getOrm(), a, async (em) => {
-            const rows = await em.execute<{ code: string }[]>(
-              `UPDATE short_links SET revoked_at = COALESCE(revoked_at, now())
+/** Body of `createShortLink` — `POST /notifications/short-links`: a short link (e.g. for a printed QR). */
+export async function createShortLinkHandler(
+  { em }: ActionContext,
+  req: CreateShortLinkRequest,
+  { channel, expiresAt }: { channel: ShortLinkChannel; expiresAt: Date | null },
+): Promise<ShortLinkWire> {
+  const url = await shorten(em, { target: req.target, channel, expiresAt });
+  return { url, expiresAt: expiresAt?.toISOString() ?? null };
+}
+
+/** Before `revokeShortLink`: a code that cannot be one is not found. */
+export function prepareRevokeShortLink(req: { code: string }): void {
+  if (!isShortCode(req.code))
+    throw coded.notFound("notifications_short_link_not_found", "short link not found");
+}
+
+/** Body of `revokeShortLink` — `PUT /notifications/short-links/:code/revoke`: stops a link; a second call is a no-op. */
+export async function revokeShortLinkHandler(
+  { em }: ActionContext,
+  req: { code: string },
+  _checked?: void,
+): Promise<{ revoked: true }> {
+  const rows = await em.execute<{ code: string }[]>(
+    `UPDATE short_links SET revoked_at = COALESCE(revoked_at, now())
                 WHERE code = ? RETURNING code`,
-              [req.code],
-            );
-            if (!rows.length)
-              throw coded.notFound("notifications_short_link_not_found", "short link not found");
-            return { revoked: true as const };
-          }),
-      );
-    }),
-);
+    [req.code],
+  );
+  if (!rows.length)
+    throw coded.notFound("notifications_short_link_not_found", "short link not found");
+  return { revoked: true as const };
+}

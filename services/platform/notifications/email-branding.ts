@@ -5,11 +5,12 @@ import {
   renderBrandingPreview,
   type BrandingPreviewTemplate,
 } from "@academorix/emails";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import type { Caller } from "../../lib/kit/action";
 import { idempotencyStore } from "./cache";
 import { sendEmail } from "./channels";
 import { academyOf, emailAcademy, emailRecipient } from "./core";
@@ -35,28 +36,25 @@ function templateOf(raw: string): BrandingPreviewTemplate {
   return raw as BrandingPreviewTemplate;
 }
 
-/** `GET /notifications/admin/email-branding/preview` — one sample email in the academy's frame. */
-export const emailBrandingPreview = api(
-  {
-    expose: true,
-    auth: true,
-    method: "GET",
-    path: "/notifications/admin/email-branding/preview",
-  },
-  async (req: {
-    template: Query<string>;
-    locale?: Query<string>;
-  }): Promise<EmailBrandingPreviewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "console.access", null);
-      const template = templateOf(req.template);
-      const academy = await academyOf(a.tenantID);
-      const locale = emailLocale(req.locale || academy.defaultLocale);
-      const mail = await renderBrandingPreview(template, emailAcademy(academy), locale);
-      return { template, locale, subject: mail.subject, html: mail.html };
-    }),
-);
+/** Before `emailBrandingPreview`: the template name must be one the preview knows. */
+export function prepareEmailBrandingPreview(req: {
+  template: string;
+  locale?: string;
+}): BrandingPreviewTemplate {
+  return templateOf(req.template);
+}
+
+/** Body of `emailBrandingPreview` — `GET /notifications/admin/email-branding/preview`: one sample email in the academy's frame. */
+export async function emailBrandingPreviewHandler(
+  { a }: { a: Caller },
+  req: { template: string; locale?: string },
+  template: BrandingPreviewTemplate,
+): Promise<EmailBrandingPreviewWire> {
+  const academy = await academyOf(a.tenantID);
+  const locale = emailLocale(req.locale || academy.defaultLocale);
+  const mail = await renderBrandingPreview(template, emailAcademy(academy), locale);
+  return { template, locale, subject: mail.subject, html: mail.html };
+}
 
 /** `POST /notifications/admin/email-branding/test-send` — that sample email, to yourself. */
 export const sendEmailBrandingTest = api(

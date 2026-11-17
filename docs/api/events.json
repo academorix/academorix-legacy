@@ -3340,14 +3340,14 @@
    "service": "notifications",
    "schedule": null,
    "every": "1m",
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "name": "notifications-digests",
    "service": "notifications",
    "schedule": null,
    "every": "15m",
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "name": "notifications-whatsapp-templates",

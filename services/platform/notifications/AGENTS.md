@@ -1,5 +1,13 @@
 # notifications — agent notes
 
+- Layout (F26e): `service.declaration.ts` declares 22 endpoints, one file each in `actions/` and
+  `queries/`, and lists every other endpoint in `handWritten` with its reason. `api.ts`, `encore.service.ts`,
+  `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts` and `support-recorder.ts` are GENERATED
+  (`node tools/scripts/gen-service.mjs platform/notifications`): never edit them. The handlers are plain
+  functions in `inbox.ts`, `preferences.ts`, `announcements.ts`, `delivery-log.ts`, `copy-api.ts`,
+  `email-branding.ts`, `jobs.ts`, `short-links.ts` and `sms-api.ts`; the wire shapes are in `wire.ts`,
+  shared helpers in `context.ts`, the endpoints the generator cannot write yet in `endpoints.ts`
+  (and beside their code in the other files), and `heartbeats` in `heartbeats.ts`. `erasure.ts` stays by hand.
 - Producers never send: they publish a typed event (or call `emitIntents`) and this service
   decides per channel with the domain's `shouldDeliver`. Mandatory / urgent rules are the domain's.
 - Never log an email address, push token or provider key: adapters redact to a hash / code.

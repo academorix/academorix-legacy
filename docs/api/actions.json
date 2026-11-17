@@ -7,17 +7,17 @@
   "exposedWrites": 766,
   "exposedWritesByPermissionSource": {
    "check": 83,
-   "declared": 31,
+   "declared": 41,
    "dynamic": 3,
    "helper": 147,
-   "literal": 203,
-   "none": 299
+   "literal": 197,
+   "none": 295
   },
   "exposedWritesWithPermission": 365,
   "exposedWritesWithGuardOnly": 138,
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
-  "withRisk": 605,
+  "withRisk": 614,
   "withResource": 487,
   "withApp": 19,
   "live": 234,
@@ -44239,10 +44239,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [],
    "resource": "notifications",
@@ -44285,7 +44285,7 @@
    "permission": [
     "announcements.send"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -44329,7 +44329,7 @@
    "permission": [
     "notifications.deliveries.retry"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -44373,7 +44373,7 @@
    "permission": [
     "console.access"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [
     "notifications.settings.edit"
    ],
@@ -44417,12 +44417,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "announcements.send"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -44461,10 +44461,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -44485,7 +44485,7 @@
     "type": null,
     "hash": "096370c2a4cd"
    },
-   "source": "services/platform/notifications/jobs.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.cancelWorkflowRun",
@@ -44593,7 +44593,7 @@
    "permission": [
     "marketing.manage"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -44617,7 +44617,7 @@
     "type": "ShortLinkWire",
     "hash": "443096ce7e0b"
    },
-   "source": "services/platform/notifications/short-links.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.deliverMarketing",
@@ -44701,7 +44701,7 @@
     "type": null,
     "hash": "50eccebede6a"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "key": "notifications.demoCoverage",
@@ -44765,7 +44765,7 @@
    "permission": [
     "console.access"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L0",
@@ -44789,7 +44789,7 @@
     "type": "EmailBrandingPreviewWire",
     "hash": "9e6f9d9ad597"
    },
-   "source": "services/platform/notifications/email-branding.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.emitIntents",
@@ -44831,7 +44831,7 @@
     "type": null,
     "hash": "91184f386959"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "key": "notifications.engagementForReports",
@@ -45105,10 +45105,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [],
    "resource": null,
@@ -45150,7 +45150,7 @@
     "marketing.view",
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -45174,7 +45174,7 @@
     "type": null,
     "hash": "44224262a6e3"
    },
-   "source": "services/platform/notifications/sms-api.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.notificationCounts",
@@ -45192,10 +45192,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -45234,10 +45234,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "notifications",
@@ -45276,10 +45276,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "notifications",
@@ -45470,7 +45470,7 @@
     "type": null,
     "hash": "0f3b082efed9"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "key": "notifications.purgeAll",
@@ -45661,10 +45661,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [],
    "resource": "notifications",
@@ -45819,7 +45819,7 @@
     "type": "DeliveryLogRowWire",
     "hash": "fbc323bbbfa5"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "key": "notifications.revokeShortLink",
@@ -45839,7 +45839,7 @@
    "permission": [
     "marketing.manage"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -45863,7 +45863,7 @@
     "type": null,
     "hash": "9e9eb8db525a"
    },
-   "source": "services/platform/notifications/short-links.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.runDeliveries",
@@ -45905,7 +45905,7 @@
     "type": null,
     "hash": "89def0a90c02"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "key": "notifications.runDigests",
@@ -45949,7 +45949,7 @@
     "type": null,
     "hash": "481d381ff71d"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "key": "notifications.runWhatsAppTemplateSync",
@@ -46053,7 +46053,7 @@
    "permission": [
     "notifications.settings.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -46081,7 +46081,7 @@
     "type": "TemplateCopyWire",
     "hash": "e26cd5cbaec4"
    },
-   "source": "services/platform/notifications/copy-api.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.seedCompetition",
@@ -46346,7 +46346,7 @@
     "type": null,
     "hash": "5d851ad58f82"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "key": "notifications.sendEmailBrandingTest",
@@ -46635,7 +46635,7 @@
     "marketing.view",
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -46659,7 +46659,7 @@
     "type": "SmsProviderViewWire",
     "hash": "fbf8de202cbd"
    },
-   "source": "services/platform/notifications/sms-api.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.smsWebhook",
@@ -46847,7 +46847,7 @@
    "permission": [
     "console.access"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [
     "notifications.settings.edit"
    ],
@@ -46873,7 +46873,7 @@
     "type": "TemplateCopyWire",
     "hash": "e26cd5cbaec4"
    },
-   "source": "services/platform/notifications/copy-api.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.testNotificationChannel",
@@ -46963,7 +46963,7 @@
     "type": null,
     "hash": "9aad06d350d9"
    },
-   "source": "services/platform/notifications/api.ts"
+   "source": "services/platform/notifications/endpoints.ts"
   },
   {
    "key": "notifications.updateBackgroundJob",
@@ -47025,7 +47025,7 @@
    "permission": [
     "notifications.settings.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -47071,10 +47071,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [],
    "resource": "notifications",
@@ -47117,7 +47117,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -47145,7 +47145,7 @@
     "type": "SmsProviderViewWire",
     "hash": "fbf8de202cbd"
    },
-   "source": "services/platform/notifications/sms-api.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.verifySmsProviderConfig",
@@ -47165,7 +47165,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -47193,7 +47193,7 @@
     "type": null,
     "hash": "9175be17bd09"
    },
-   "source": "services/platform/notifications/sms-api.ts"
+   "source": "services/platform/notifications/api.ts"
   },
   {
    "key": "notifications.whatsappWebhook",

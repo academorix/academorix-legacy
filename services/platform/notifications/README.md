@@ -18,6 +18,14 @@ Daily digests on SMS / WhatsApp go through the same provider paths (one short te
 addresses come from `identity.contacts` (internal, added for this service) at send time and are
 never stored here.
 
+**Layout.** The inbox, preferences, defaults, template wording, audience options, announcements feed,
+delivery log, the caller's jobs, email branding preview, short links and SMS provider settings are declared in
+`service.declaration.ts` (one `actions/*.action.ts` or `queries/*.query.ts` each) and `api.ts` is generated from
+them; their handlers are plain functions (`inbox.ts`, `preferences.ts`, `announcements.ts`, `delivery-log.ts`,
+`copy-api.ts`, `email-branding.ts`, `jobs.ts`, `short-links.ts`, `sms-api.ts`). Everything else (internal endpoints
+and crons in `endpoints.ts` and beside their code, the public webhooks, the writes that do not fit one transaction)
+stays hand-written and is listed with its reason in `handWritten`.
+
 | Endpoint                                                    | Method      | Path                                                                          | Gate                                                                |
 | ----------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `notifications` / `notificationCounts`                      | GET         | `/notifications[/counts]`                                                     | self                                                                |

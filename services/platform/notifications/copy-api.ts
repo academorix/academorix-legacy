@@ -1,13 +1,11 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header } from "encore.dev/api";
+import type { Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { can } from "../../lib/authz";
+import { coded } from "../../lib/errors";
+import type { ActionContext, ActionResult } from "../../lib/kit/action";
 import {
   BODY_MAX,
   COPY_CHANNELS,
@@ -20,7 +18,6 @@ import {
   type CopyChannel,
 } from "./copy";
 import { NO_EMAIL_OVERRIDE, rememberTenant } from "./core";
-import { getOrm } from "./orm";
 import { fixedTextWording } from "./quota";
 
 /*
@@ -166,92 +163,71 @@ async function view(
   };
 }
 
-/** `GET /notifications/admin/templates/:key/:locale` */
-export const templateCopy = api(
-  {
-    expose: true,
-    auth: true,
-    method: "GET",
-    path: "/notifications/admin/templates/:key/:locale",
-  },
-  async ({ key, locale }: { key: string; locale: string }): Promise<TemplateCopyWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "console.access", null);
-      checkTarget(key, locale);
-      return withTenant(await getOrm(), a, (em) =>
-        view(em, key, locale, can(a, "notifications.settings.edit", null)),
-      );
-    }),
-);
+/** Before `templateCopy`: the key must be in the catalogue and the language supported. */
+export function prepareTemplateCopy(req: { key: string; locale: string }): void {
+  checkTarget(req.key, req.locale);
+}
 
-/** `PUT /notifications/admin/templates/:key/:locale` — save a draft, publish, or remove. */
-export const saveTemplateCopy = api(
-  {
-    expose: true,
-    auth: true,
-    method: "PUT",
-    path: "/notifications/admin/templates/:key/:locale",
-  },
-  async (req: SaveTemplateCopyRequest): Promise<TemplateCopyWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "notifications.settings.edit", null);
-      checkTarget(req.key, req.locale);
-      const { subject, body } = checkSave(req);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "saveTemplateCopy",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const { out, version } = await withTenant(await getOrm(), a, async (em) => {
-            await rememberTenant(em, a.tenantID);
-            const where = [req.key, req.channel, req.locale];
-            const cur = await em.execute<{ v: number }[]>(
-              `SELECT COALESCE(MAX(version), 0)::int AS v FROM notification_template_overrides
+/** Body of `templateCopy` — `GET /notifications/admin/templates/:key/:locale`. */
+export function templateCopyHandler(
+  { a, em }: ActionContext,
+  req: { key: string; locale: string },
+  _checked?: void,
+): Promise<TemplateCopyWire> {
+  return view(em, req.key, req.locale, can(a, "notifications.settings.edit", null));
+}
+
+/** Before `saveTemplateCopy`: the target, then the copy itself (the subject and body to store). */
+export function prepareSaveTemplateCopy(req: SaveTemplateCopyRequest): {
+  subject: string | null;
+  body: string;
+} {
+  checkTarget(req.key, req.locale);
+  return checkSave(req);
+}
+
+/** Body of `saveTemplateCopy` — `PUT /notifications/admin/templates/:key/:locale`: save a draft, publish, or remove. */
+export async function saveTemplateCopyHandler(
+  { a, em }: ActionContext,
+  req: SaveTemplateCopyRequest,
+  { subject, body }: { subject: string | null; body: string },
+): Promise<ActionResult<TemplateCopyWire>> {
+  await rememberTenant(em, a.tenantID);
+  const where = [req.key, req.channel, req.locale];
+  const cur = await em.execute<{ v: number }[]>(
+    `SELECT COALESCE(MAX(version), 0)::int AS v FROM notification_template_overrides
                 WHERE key = ? AND channel = ? AND locale = ?`,
-              where,
-            );
-            const next = (cur[0]?.v ?? 0) + 1;
-            // A publish replaces the draft; a removal clears both.
-            const clear = req.status === "draft" ? ["draft"] : ["draft", "published"];
-            await em.execute(
-              `DELETE FROM notification_template_overrides
+    where,
+  );
+  const next = (cur[0]?.v ?? 0) + 1;
+  // A publish replaces the draft; a removal clears both.
+  const clear = req.status === "draft" ? ["draft"] : ["draft", "published"];
+  await em.execute(
+    `DELETE FROM notification_template_overrides
                 WHERE key = ? AND channel = ? AND locale = ? AND status = ANY(?::text[])`,
-              [...where, `{${clear.join(",")}}`],
-            );
-            if (req.status !== "removed")
-              await em.execute(
-                `INSERT INTO notification_template_overrides
+    [...where, `{${clear.join(",")}}`],
+  );
+  if (req.status !== "removed")
+    await em.execute(
+      `INSERT INTO notification_template_overrides
                    (tenant_id, key, channel, locale, status, subject, body, version, updated_by, updated_at)
                  VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?, ?, now())`,
-                [...where, req.status, subject, body, next, fromPublicId("user", a.userID)],
-              );
-            return {
-              out: await view(em, req.key, req.locale, true),
-              version: next,
-            };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "settings.updated",
-            scopePath: rootOf(a),
-            target: {
-              type: "settings",
-              id: `notification_template:${req.key}:${req.channel}:${req.locale}`,
-              label: "Notification wording",
-            },
-            changes: [
-              { field: "status", after: req.status, class: "public" },
-              { field: "version", after: version, class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return out;
-        },
-      );
-    }),
-);
+      [...where, req.status, subject, body, next, fromPublicId("user", a.userID)],
+    );
+  const out = await view(em, req.key, req.locale, true);
+  return {
+    out,
+    audit: {
+      scopePath: rootOf(a),
+      target: {
+        type: "settings",
+        id: `notification_template:${req.key}:${req.channel}:${req.locale}`,
+        label: "Notification wording",
+      },
+      changes: [
+        { field: "status", after: req.status, class: "public" },
+        { field: "version", after: next, class: "public" },
+      ],
+    },
+  };
+}

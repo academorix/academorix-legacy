@@ -17,12 +17,24 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
 import { loadApi } from "./lib/backend";
+import { mustStop } from "./lib/config-failure";
+import { installGlobalErrorReporting } from "./lib/error-reporting";
+import { config, configProblems } from "./lib/mode";
 
-// The client of this build (the fixture is its own chunk, loaded here only in fixture mode).
-const api = await loadApi();
+// Faults nobody caught reach the one reporter (a no-op until one is wired, `lib/error-reporting.ts`).
+installGlobalErrorReporting(window);
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App api={api} />
-  </StrictMode>,
-);
+if (mustStop(configProblems, config.mode)) {
+  // A wrong setting of this build (production: any; demo: an unknown mode word) says which one and stops.
+  const { showConfigFailure } = await import("./config-failure");
+  await showConfigFailure(configProblems);
+} else {
+  // The client of this build (the fixture is its own chunk, loaded here only in a demo build).
+  const api = await loadApi();
+
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App api={api} />
+    </StrictMode>,
+  );
+}

@@ -695,7 +695,8 @@ describe("the Worker", () => {
   it("serves the SPA for any page address, with the security headers", async () => {
     const res = await get("/requests/123");
     assert.equal(res.status, 200);
-    assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+    // A page address answers the HTML: never stored, so a deploy shows at once.
+    assert.equal(res.headers.get("cache-control"), "no-store");
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) assert.equal(res.headers.get(k), v, k);
   });
   it("hashed assets are immutable; a missing one is a 404, never index.html", async () => {
@@ -705,6 +706,11 @@ describe("the Worker", () => {
     );
     assert.equal((await get("/assets/gone-2.js")).status, 404);
     assert.deepEqual(assetCachePolicy("/x", "text/html"), {
+      cacheControl: "no-store",
+      notFound: false,
+    });
+    // A file that is neither hashed nor HTML is revalidated at each use.
+    assert.deepEqual(assetCachePolicy("/boot.js", "text/javascript"), {
       cacheControl: "public, max-age=0, must-revalidate",
       notFound: false,
     });

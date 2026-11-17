@@ -1,23 +1,25 @@
 import { avatarRoleFor, fullName } from "@academorix/domain";
 import { fromDomainRole, ACADEMORIX_ROLES } from "@academorix/iam";
-import { Link } from "react-router";
+import { Button, Popover } from "@heroui/react";
 import { clsx } from "clsx";
+import { lazy, Suspense, useCallback, useState } from "react";
 
 import { PoweredBy } from "@/components/appearance/powered-by";
-import { navItemById } from "@/components/dashboard/nav";
-import { Pictogram } from "@/components/dashboard/pictogram";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
-import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
-import { useLabel, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 
-import { OPEN_ACCOUNT_EVENT } from "../../events";
+import { useAccountEvents } from "../../settings-window/account-events";
 
 /*
- * The rail foot: Settings, the account button with the person's avatar, and "Powered by Academorix"
- * (shown under an academy brand). The account button opens today's account drawer until the account
- * menu (R1-06) replaces it. Folded, the foot is the two icons.
+ * The rail foot: the account button with the person's avatar, and "Powered by Academorix" (shown under
+ * an academy brand). The account button opens the account menu (R1-06), above it: identity, Your
+ * settings, Academy settings, theme, language, Help and the rest. Settings is not a rail entry any more
+ * (ui.md 5e: one window over the page, never a section on the rail). Folded, the foot is the one icon.
  */
+
+// Loads on first open: it reads the settings registry, the theme and the install and push helpers.
+const AccountMenuBody = lazy(() => import("../../settings-window/account-menu"));
 
 const roleLabel = (role: string) => {
   const key = fromDomainRole(role);
@@ -27,76 +29,53 @@ const roleLabel = (role: string) => {
 const ROW =
   "flex min-h-9 w-full items-center gap-2 rounded-control px-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus";
 
-export function RailFoot({
-  folded,
-  currentSettings,
-}: {
-  folded: boolean;
-  currentSettings: boolean;
-}) {
+export function RailFoot({ folded }: { folded: boolean; currentSettings?: boolean }) {
   const t = useT();
-  const label = useLabel();
-  const canOpen = useCanOpen();
   const { me } = useConsoleSession();
-  const settings = navItemById("settings");
-  const settingsName = settings ? label("nav.item", "settings", settings.label) : "";
   const name = me ? fullName(me.user) : "";
-
-  const settingsLink =
-    settings && canOpen(settings.href) ? (
-      <Link
-        aria-current={currentSettings ? "page" : undefined}
-        aria-label={settingsName}
-        className={clsx(
-          ROW,
-          "border-s-2 border-transparent aria-[current=page]:border-s-keyline aria-[current=page]:bg-default aria-[current=page]:font-semibold",
-          folded && "justify-center px-0",
-        )}
-        data-testid="rail-settings"
-        title={folded ? settingsName : undefined}
-        to={settings.href}
-      >
-        <span className="text-muted">
-          <Pictogram name="ui-sliders" size={20} />
-        </span>
-        {folded ? null : <span className="type-small truncate">{settingsName}</span>}
-      </Link>
-    ) : null;
+  const [open, setOpen] = useState(false);
+  const openMenu = useCallback(() => setOpen(true), []);
+  useAccountEvents(openMenu);
 
   const account = me ? (
-    <button
-      aria-haspopup="dialog"
-      aria-label={t("console.shell.accountOf", { name })}
-      className={clsx(ROW, "py-1", folded && "justify-center px-0")}
-      data-testid="account-trigger"
-      title={folded ? name : undefined}
-      type="button"
-      onClick={() => window.dispatchEvent(new CustomEvent(OPEN_ACCOUNT_EVENT, { detail: {} }))}
-    >
-      <StaffAvatar
-        avatar={me.user.avatar}
-        className="size-7"
-        name={name}
-        role={avatarRoleFor(me.consoleRole ?? "viewer")}
-        seed={me.user.id}
-        userId={me.user.id}
-      />
-      {folded ? null : (
-        <span className="min-w-0 flex-1">
-          <span className="block truncate type-small font-semibold">{name}</span>
-          <span className="block truncate type-caption text-muted">
-            {me.consoleRole
-              ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
-              : ""}
+    <Popover isOpen={open} onOpenChange={setOpen}>
+      <Button
+        aria-label={t("console.shell.accountOf", { name })}
+        className={clsx(ROW, "h-auto justify-start py-1", folded && "justify-center px-0")}
+        data-testid="account-trigger"
+        variant="ghost"
+      >
+        <StaffAvatar
+          avatar={me.user.avatar}
+          className="size-7"
+          name={name}
+          role={avatarRoleFor(me.consoleRole ?? "viewer")}
+          seed={me.user.id}
+          userId={me.user.id}
+        />
+        {folded ? null : (
+          <span className="min-w-0 flex-1 text-start">
+            <span className="block truncate type-small font-semibold">{name}</span>
+            <span className="block truncate type-caption text-muted">
+              {me.consoleRole
+                ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
+                : ""}
+            </span>
           </span>
-        </span>
-      )}
-    </button>
+        )}
+      </Button>
+      <Popover.Content className="max-h-[80dvh] overflow-y-auto" placement="top start">
+        <Popover.Dialog aria-label={t("console.shell.account")} className="p-0">
+          <Suspense fallback={<div className="h-40 w-72" />}>
+            <AccountMenuBody onClose={() => setOpen(false)} />
+          </Suspense>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
   ) : null;
 
   return (
     <div className="flex flex-col gap-1">
-      {settingsLink}
       {account}
       {folded ? null : <PoweredBy className="px-2" />}
     </div>

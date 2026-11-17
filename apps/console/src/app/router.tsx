@@ -1,14 +1,28 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { isValidElement, lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import { useFlag } from "@academorix/api/react";
+import {
+  Component,
+  isValidElement,
+  lazy,
+  Suspense,
+  useMemo,
+  type ComponentType,
+  type ErrorInfo,
+  type ReactNode,
+} from "react";
 import {
   createBrowserRouter,
   matchRoutes,
   Navigate,
+  UNSAFE_RouteContext,
   useLocation,
   useParams,
+  useRoutes,
   type RouteObject,
 } from "react-router";
 
+import { lastRoute } from "@/components/dashboard/settings/last-route";
+import { closeTarget } from "@/components/platform/settings-window/model";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
 import {
@@ -248,6 +262,11 @@ const SportTerms = named(() => import("@/routes/settings"), "SportTermsRoute");
 const CustomField = named(() => import("@/components/dashboard/custom-fields"), "CustomFieldRoute");
 
 const settings = () => import("@/components/dashboard/settings");
+// Under the new shell (console.shell.v2) Settings is one window over the page (R1-06).
+const SettingsWindowLayout = named(
+  () => import("@/components/platform/settings-window"),
+  "SettingsWindowLayout",
+);
 const SettingsLayout = named(settings, "SettingsLayout");
 const OrganizationSettings = named(settings, "OrganizationSettingsPage");
 const EntityCreate = named(settings, "EntityCreateRoute");
@@ -589,6 +608,97 @@ const legacyRedirectRoutes: RouteObject[] = LEGACY_ROUTE_PATHS.map((path) => ({
   element: <LegacyRedirect />,
 }));
 
+/*
+ * Settings as a window over the page (R1-06, under `console.shell.v2`). The window is the route's
+ * element; the page behind it is the last console page (or Home on a cold load), drawn here from the
+ * console's own page routes at that address, so the window needs no copy of any page. Route drawers
+ * are not drawn behind it (it would be a second modal), so a stored `/people/athletes/ath_1` shows
+ * the list. With the flag off the old settings shell and the old pages are used as they were.
+ */
+const OVERLAY_PAGE = /^(settings|me|ai|r\/|\*)/;
+
+function backdropPages(): RouteObject[] {
+  const gate = routes[0]?.children?.find((r) => r.id === "console-pages");
+  return (gate?.children ?? [])
+    .filter((r) => r.path !== undefined || r.index)
+    .filter((r) => !OVERLAY_PAGE.test(r.path ?? "") && !LEGACY_ROUTE_PATHS.includes(r.path ?? ""))
+    .map((r) => ({ ...r, children: undefined }));
+}
+
+/** The longest address of the stored one that a page answers (a drawer's address gives its list). */
+function backdropLocation(pages: RouteObject[], target: string) {
+  const [path = "/", search = ""] = target.split("?");
+  const segments = path.split("/").filter(Boolean);
+  while (segments.length) {
+    const candidate = `/${segments.join("/")}`;
+    if (matchRoutes(pages, candidate))
+      return { pathname: candidate, search: candidate === path && search ? `?${search}` : "" };
+    segments.pop();
+  }
+  return { pathname: "/", search: "" };
+}
+
+function BackdropRoutes({ pages, location }: { pages: RouteObject[]; location: object }) {
+  return useRoutes(pages, location);
+}
+
+/** A page behind the window that fails to draw leaves the scrim alone; the window still works. */
+class BackdropBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(_error: Error, _info: ErrorInfo) {
+    /* the window is the focus; nothing to report for the dimmed page */
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+function SettingsBackdrop() {
+  const pages = useMemo(() => backdropPages(), []);
+  const target = lastRoute();
+  const location = useMemo(() => backdropLocation(pages, closeTarget(target)), [pages, target]);
+  return (
+    <BackdropBoundary>
+      {/* A fresh route context: the settings route is not the parent of the page behind it. */}
+      <UNSAFE_RouteContext.Provider value={{ outlet: null, matches: [], isDataRoute: false }}>
+        <Suspense fallback={null}>
+          <BackdropRoutes location={location} pages={pages} />
+        </Suspense>
+      </UNSAFE_RouteContext.Provider>
+    </BackdropBoundary>
+  );
+}
+
+function SettingsWindowRoute() {
+  return (
+    <Suspense fallback={<PageSkeleton shape="form" />}>
+      <SettingsWindowLayout backdrop={<SettingsBackdrop />} />
+    </Suspense>
+  );
+}
+
+/** /settings/*: the window under the new shell, the old settings shell with the flag off. */
+function SettingsFrame() {
+  const shellV2 = useFlag("console.shell.v2");
+  return shellV2 ? (
+    <SettingsWindowRoute />
+  ) : (
+    // The layout renders its own <Outlet /> (secondary sidebar + content column).
+    <Suspense fallback={<PageSkeleton shape="form" />}>
+      <SettingsLayout />
+    </Suspense>
+  );
+}
+
+/** /me, /me/security, /me/notifications: "Your settings" under the new shell, today's page otherwise. */
+function ByShell({ old }: { old: ReactNode }) {
+  const shellV2 = useFlag("console.shell.v2");
+  return shellV2 ? <SettingsWindowRoute /> : old;
+}
+
 export const routes: RouteObject[] = [
   {
     element: <AppRoot />,
@@ -640,6 +750,7 @@ export const routes: RouteObject[] = [
         ],
       },
       {
+        id: "console-pages",
         element: <ConsoleGate />,
         children: [
           { index: true, element: page("nav.item.overview", <Overview />, "kpi") },
@@ -670,13 +781,11 @@ export const routes: RouteObject[] = [
           },
           {
             path: "settings",
-            // The layout renders its own <Outlet /> (secondary sidebar + content column).
-            element: (
-              <Suspense fallback={<PageSkeleton shape="form" />}>
-                <SettingsLayout />
-              </Suspense>
-            ),
+            element: <SettingsFrame />,
             children: [
+              // "Your settings" pages (R1-06) are drawn by the window itself; with the flag off the
+              // old account view is the nearest page.
+              { path: "you/:page?", element: <Navigate replace to="/me" /> },
               {
                 path: "organization",
                 element: <OrganizationSettings />,
@@ -1273,12 +1382,18 @@ export const routes: RouteObject[] = [
           { path: "ai/:assistant?", element: <AiRedirect /> },
           // Display ids and QR tokens (spec 056 §16): /r/ATH-000123 → the record.
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
-          { path: "me", element: page("console.shell.myProfile", <MyProfile />) },
-          { path: "me/security", element: page("auth.security.title", <MySecurity />) },
+          {
+            path: "me",
+            element: <ByShell old={page("console.shell.myProfile", <MyProfile />)} />,
+          },
+          {
+            path: "me/security",
+            element: <ByShell old={page("auth.security.title", <MySecurity />)} />,
+          },
           { path: "apps", element: page("console.appsPage.title", <AppsPage />) },
           {
             path: "me/notifications",
-            element: page("console.me.notifications.title", <MyNotifications />),
+            element: <ByShell old={page("console.me.notifications.title", <MyNotifications />)} />,
           },
           // The "support entered your account" notification links here (spec 046, 2.2).
           {

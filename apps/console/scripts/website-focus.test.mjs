@@ -27,6 +27,9 @@ import { filterSections, SECTION_FILTERS } from "../src/components/website/edito
 
 const read = (f) =>
   readFileSync(new URL(`../src/components/website/${f}`, import.meta.url), "utf8");
+// The toolbar and the docked panels are the shared work-surface kit (platform/work-surface).
+const kit = (f) =>
+  readFileSync(new URL(`../src/components/platform/work-surface/${f}`, import.meta.url), "utf8");
 
 test("W5: the panels have the rule's widths, the canvas keeps 640 px, motion takes 200 ms", () => {
   assert.deepEqual(PANEL_WIDTH.start, { def: 320, min: 280, max: 420 });
@@ -104,47 +107,68 @@ test("W4: ONE Filter menu narrows the section list (any chosen kind), never a ro
   );
   assert.deepEqual([...SECTION_FILTERS], ["hidden", "live", "ai"]);
 
-  const bar = read("editor-toolbar.tsx");
-  assert.equal((bar.match(/<FilterMenu\b/g) ?? []).length, 1, "one Filter menu in the toolbar");
+  const bar = kit("toolbar.tsx");
+  assert.equal((bar.match(/<ToolbarFilter\b/g) ?? []).length, 1, "one Filter menu in the toolbar");
   assert.match(bar, /selectionMode="multiple"/);
-  assert.match(bar, /console\.website\.toolbar\.filterCount/, "the count is in the button's name");
+  assert.match(
+    read("editor-toolbar.tsx"),
+    /console\.website\.toolbar\.filterCount/,
+    "the count is in the button's name",
+  );
   for (const f of ["editor-toolbar.tsx", "editor.tsx", "pages-tab.tsx", "top-bar.tsx"])
     assert.doesNotMatch(read(f), /\bTagGroup\b|<Chip\b/, `${f}: no row of chips`);
+  assert.doesNotMatch(bar, /\bTagGroup\b|<Chip\b/, "the kit has no row of chips either");
 });
 
 test("W4: one 48 px toolbar with the toggles at both ends, one lime primary, panel toggles never primary", () => {
-  const bar = read("editor-toolbar.tsx");
+  const bar = kit("toolbar.tsx");
+  const editorBar = read("editor-toolbar.tsx");
   assert.match(bar, /role="toolbar"/);
   assert.match(bar, /@container flex h-12 /, "48 px high, answers to its own width");
   assert.doesNotMatch(bar, /flex-wrap/, "one row, never wraps");
-  assert.equal((bar.match(/variant="primary"/g) ?? []).length, 0, "Publish is the only primary");
-  assert.match(bar, /<PublishAction/);
-  // Order: start toggle, page picker, filter, width, language, More, Publish, end toggle.
+  assert.equal((bar.match(/variant="primary"/g) ?? []).length, 0, "the kit draws no primary");
+  assert.equal(
+    (editorBar.match(/variant="primary"/g) ?? []).length,
+    0,
+    "Publish is the only primary",
+  );
+  assert.match(editorBar, /<PublishAction/);
+  assert.match(editorBar, /<WorkSurfaceToolbar/, "the editor's toolbar is the shared kit");
+  // The kit's order: start toggle, picker, scope, filter, mode, More, primary, end toggle.
+  const from = bar.indexOf("export function WorkSurfaceToolbar<");
   const order = [
-    "onPress={onToggleStart}",
-    "<Dropdown>",
-    "<FilterMenu",
-    "console.website.device.label",
-    "<LanguageSwitch",
-    "<MoreMenu",
-    "<PublishAction",
-    "onPress={onToggleEnd}",
-  ].map((m) => bar.indexOf(m, bar.indexOf("export function EditorToolbar")));
+    'side="start"',
+    "{picker}",
+    "{scope}",
+    "<ToolbarFilter",
+    "{mode}",
+    "<ToolbarMore",
+    "{primary}",
+    'side="end"',
+  ].map((m) => bar.indexOf(m, from));
   assert.ok(
     order.every((i) => i > 0),
-    "every element is there",
+    "every slot is there",
   );
   assert.deepEqual(
     order,
     [...order].sort((a, b) => a - b),
     "in the rule's order",
   );
+  // The editor fills the mode slot with the width switch, then the language.
+  assert.ok(
+    editorBar.indexOf("console.website.device.label") < editorBar.indexOf("<LanguageSwitch"),
+    "width, then language",
+  );
+  assert.match(editorBar, /<ToolbarPicker/);
   // The toggles are ghost icon buttons with a pressed look and a name that says what they do.
-  assert.match(bar, /aria-pressed=\{startShown\}/);
-  assert.match(bar, /aria-pressed=\{endShown\}/);
-  assert.match(bar, /LayoutSideContentLeft[^>]*rtl:-scale-x-100/, "mirrored in Arabic");
+  assert.match(bar, /aria-pressed=\{shown\}/);
+  assert.match(bar, /LayoutSideContentLeft/);
+  assert.match(bar, /<IconFor[^>]*rtl:-scale-x-100/, "mirrored in Arabic");
+  assert.match(editorBar, /startShown/);
+  assert.match(editorBar, /endShown/);
   // The language is one menu (no row of language chips) and the width has no words to cut.
-  assert.match(bar, /asMenu/);
+  assert.match(editorBar, /asMenu/);
 });
 
 test("W2 and W3: no page header; the place is a breadcrumb and the views are one segmented control", () => {
@@ -168,7 +192,7 @@ test("W1: the rail folds by itself (the editor declares the canvas chrome with f
 });
 
 test("W5: both panels dock, push the canvas and close fully; nothing floats over it", () => {
-  const panels = read("editor-panels.tsx");
+  const panels = kit("docked-panel.tsx");
   assert.match(
     panels,
     /transition-\[width,visibility\] duration-200/,
@@ -189,7 +213,12 @@ test("W5: both panels dock, push the canvas and close fully; nothing floats over
   assert.match(panels, /useMove/);
   // Remembered per browser, with storage failures handled.
   assert.ok((panels.match(/try \{/g) ?? []).length >= 2, "reads and writes are guarded");
-  assert.match(panels, /academorix\.website\.editor\.panel/);
+  assert.match(
+    read("editor-panels.tsx"),
+    /academorix\.website\.editor\.panel/,
+    "the editor keeps its key",
+  );
+  assert.match(panels, /academorix\.workSurface\.panel/, "the kit's default key");
 
   const ed = read("editor.tsx");
   assert.equal((ed.match(/<DockedPanel/g) ?? []).length, 2, "one sidebar, one aside");
@@ -229,7 +258,7 @@ test("W7: selecting opens Details in the aside, Escape clears, never a dialog fo
   const ed = read("editor.tsx");
   assert.match(ed, /if \(!selection\) return;\s*setAsideTab\("details"\);\s*openEnd\(\);/);
   assert.match(ed, /useEscapeClears\(selection !== null, \(\) => setSelection\(null\)\)/);
-  const panels = read("editor-panels.tsx");
+  const panels = kit("docked-panel.tsx");
   assert.match(panels, /e\.key !== "Escape" \|\| e\.defaultPrevented/);
   // A field, a menu or an overlay keeps its own Escape.
   assert.match(panels, /input, textarea, select/);
@@ -255,7 +284,7 @@ test("W10: below 1000 px the list and the settings are bottom sheets and the can
 });
 
 test("W11: the panels swap sides with the language and the preview never mirrors", () => {
-  const panels = read("editor-panels.tsx");
+  const panels = kit("docked-panel.tsx");
   assert.match(panels, /const \{ dir \} = useI18n\(\)/);
   assert.match(panels, /\(dir === "rtl" \? -1 : 1\)/, "dragging follows the direction");
   const ed = read("editor.tsx");

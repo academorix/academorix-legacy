@@ -39,6 +39,21 @@ interface ShellLayoutValue {
   /** The table that owns the header's Export (the first mounted one; the rest export inline). */
   exportOwner: string | null;
   setExportOwner(update: (owner: string | null) => string | null): void;
+  /**
+   * The page is a work surface (rule W1 to W12): canvas chrome with the rail folded to icons, no
+   * page header, the place and views in the top bar (see `useWorkSurface`, `useTopBarSlots`).
+   */
+  workSurface: boolean;
+  setWorkSurface(on: boolean): void;
+  /** The top bar's slot after the breadcrumb area, where a page's declared breadcrumb renders. */
+  breadcrumbEl: HTMLElement | null;
+  setBreadcrumbEl(el: HTMLElement | null): void;
+  /** The top bar's slot after the breadcrumb, where a page's views render (one segmented control). */
+  viewsEl: HTMLElement | null;
+  setViewsEl(el: HTMLElement | null): void;
+  /** True while a mounted page declares its own breadcrumb (it replaces the path-derived one). */
+  breadcrumbDeclared: boolean;
+  setBreadcrumbDeclared(on: boolean): void;
 }
 
 const ShellLayoutContext = createContext<ShellLayoutValue | null>(null);
@@ -51,6 +66,10 @@ export function useShellLayoutState() {
   const [asideEl, setAsideEl] = useState<HTMLElement | null>(null);
   const [pageActionsEl, setPageActionsEl] = useState<HTMLElement | null>(null);
   const [exportOwner, setExportOwner] = useState<string | null>(null);
+  const [workSurface, setWorkSurface] = useState(false);
+  const [breadcrumbEl, setBreadcrumbEl] = useState<HTMLElement | null>(null);
+  const [viewsEl, setViewsEl] = useState<HTMLElement | null>(null);
+  const [breadcrumbDeclared, setBreadcrumbDeclared] = useState(false);
   const value = useMemo<ShellLayoutValue>(
     () => ({
       chrome,
@@ -65,8 +84,27 @@ export function useShellLayoutState() {
       setPageActionsEl,
       exportOwner,
       setExportOwner,
+      workSurface,
+      setWorkSurface,
+      breadcrumbEl,
+      setBreadcrumbEl,
+      viewsEl,
+      setViewsEl,
+      breadcrumbDeclared,
+      setBreadcrumbDeclared,
     }),
-    [chrome, focus, asideTitle, asideEl, pageActionsEl, exportOwner],
+    [
+      chrome,
+      focus,
+      asideTitle,
+      asideEl,
+      pageActionsEl,
+      exportOwner,
+      workSurface,
+      breadcrumbEl,
+      viewsEl,
+      breadcrumbDeclared,
+    ],
   );
   return value;
 }
@@ -102,6 +140,22 @@ export function useShellChrome(chrome: ShellChrome, focus = false) {
     setFocus?.(focus);
     return () => setFocus?.(false);
   }, [focus, setFocus]);
+}
+
+/**
+ * Declare this page a work surface (a map, a plan, a canvas editor, a wall) for as long as it is
+ * mounted: the canvas chrome (no frame, no page padding), the rail folded to icons by itself (hover
+ * or its button opens it over the content; a pin is remembered for work surfaces only) and no page
+ * header. Everything resets when the page unmounts, so the person's own rail state comes back.
+ * Put the place and the views in the top bar with `useTopBarSlots`.
+ */
+export function useWorkSurface() {
+  useShellChrome("canvas", true);
+  const setWorkSurface = useShellLayout()?.setWorkSurface;
+  useLayoutEffect(() => {
+    setWorkSurface?.(true);
+    return () => setWorkSurface?.(false);
+  }, [setWorkSurface]);
 }
 
 /**

@@ -30,7 +30,20 @@ export const OVERLAY_WIDTH: Readonly<Record<Exclude<OverlaySize, "full">, number
 /** Bottom-sheet snap points below the breakpoint (fractions of the viewport). */
 export const BOTTOM_SNAP_POINTS: readonly number[] = [0.6, 1];
 
-export const SIDE_PLACEMENT_QUERY = "(min-width: 900px)";
+/** The viewport width from which a drawer slides in from the side (below it: a bottom sheet). */
+export const SIDE_PLACEMENT_MIN = 900;
+export const SIDE_PLACEMENT_QUERY = `(min-width: ${SIDE_PLACEMENT_MIN}px)`;
+
+/**
+ * How a caller asks for a different placement than the default (work surfaces, W10):
+ * `placement="bottom"` is a bottom sheet at any width; `sheetBelow` is the viewport width in px
+ * below which the sheet rises from the bottom (default 900), so a work surface can force sheet
+ * mode up to 1000 px.
+ */
+export interface OverlayPlacementOptions {
+  placement?: "auto" | "bottom";
+  sheetBelow?: number;
+}
 
 export type OverlayPlacement = "right" | "left" | "bottom";
 
@@ -38,9 +51,11 @@ export type OverlayPlacement = "right" | "left" | "bottom";
  * The inline end at ≥ 900px (right in LTR, left in RTL), bottom below. `false` during SSR →
  * bottom until hydrated.
  */
-export function useOverlayPlacement(): OverlayPlacement {
+export function useOverlayPlacement(options: OverlayPlacementOptions = {}): OverlayPlacement {
   const { dir } = useI18n();
-  return useMediaQuery(SIDE_PLACEMENT_QUERY) ? physicalSide("end", dir) : "bottom";
+  const side = useMediaQuery(`(min-width: ${options.sheetBelow ?? SIDE_PLACEMENT_MIN}px)`);
+  if (options.placement === "bottom") return "bottom";
+  return side ? physicalSide("end", dir) : "bottom";
 }
 
 /** Maximum stacked depth (route layer + two stacked layers). */

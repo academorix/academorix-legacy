@@ -125,3 +125,4 @@ export { AiNotForRole } from "./ai-not-for-role";
 export { AiStatus, type AiState } from "./ai-status";
 export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";
+export * from "./work-surface";

@@ -13,7 +13,13 @@ import {
 
 import { shouldAskOnEscape } from "./escape-model";
 import { LayerProvider, useLayerController, useOptionalOverlayLayer } from "./layer";
-import { BOTTOM_SNAP_POINTS, OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
+import {
+  BOTTOM_SNAP_POINTS,
+  OVERLAY_WIDTH,
+  useOverlayPlacement,
+  type OverlayPlacementOptions,
+  type OverlaySize,
+} from "./sizes";
 import { StackedOverlayProvider } from "./stacked-context";
 import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
 
@@ -66,6 +72,13 @@ export interface OverlaySheetProps {
   /** After the exit animation — navigate away / unmount here. */
   onExited?: () => void;
   size?: OverlaySize;
+  /**
+   * `"bottom"` makes this a bottom sheet at any width (a work surface's panels, rule W10);
+   * `"auto"` (default) slides in from the inline end from 900 px and rises from the bottom below.
+   */
+  placement?: OverlayPlacementOptions["placement"];
+  /** Viewport width in px below which the sheet rises from the bottom (default 900; work surfaces: 1000). */
+  sheetBelow?: OverlayPlacementOptions["sheetBelow"];
   /** Accessible name when the content has no Sheet.Heading. */
   ariaLabel?: string;
   children: ReactNode;
@@ -76,6 +89,8 @@ export function OverlaySheet({
   onOpenChange,
   onExited,
   size = "md",
+  placement: placementProp,
+  sheetBelow,
   ariaLabel,
   children,
 }: OverlaySheetProps) {
@@ -83,7 +98,7 @@ export function OverlaySheet({
   const parent = useOptionalOverlayLayer();
   const nested = parent !== null && parent.presentation === "overlay";
   const depth = (nested ? parent.depth : 0) + 1;
-  const placement = useOverlayPlacement();
+  const placement = useOverlayPlacement({ placement: placementProp, sheetBelow });
   const bottom = placement === "bottom";
   const full = size === "full";
 

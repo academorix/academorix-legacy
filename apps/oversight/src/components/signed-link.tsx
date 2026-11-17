@@ -1,5 +1,5 @@
 import { fetchDownload, type FileDownload } from "@academorix/oversight-api";
-import { useCreateDownload } from "@academorix/oversight-api/react";
+import { useCreateDownload, useCreatePreview } from "@academorix/oversight-api/react";
 import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -167,10 +167,11 @@ export function OpenFileButton({
 /**
  * A preview of a stored image (a brand logo the draft holds): the bytes come through a signed link
  * into a blob this page holds, never the link itself. `null` while there is none, `failed` when it
- * could not be fetched.
+ * could not be fetched. The link is a preview (`createPreview`: a minute, not recorded as a download),
+ * never a download.
  */
 export function useFilePreview(fileId: string | undefined) {
-  const create = useCreateDownload();
+  const create = useCreatePreview();
   const [shown, setShown] = useState<{ fileId: string; url: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const made = useRef<string | null>(null);

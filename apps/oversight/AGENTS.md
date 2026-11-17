@@ -351,7 +351,7 @@ beta behaves today, so a reader is not surprised.
 - **Files.** Every file a person sends goes through the one upload control (`components/file-upload.tsx` over
   `useOversightUpload`: type and size first, progress, the scan, a plain reason, Cancel, Try again that resumes, Remove) and the
   write names it by its `fileId`: the brand logos (`settings-brand-logo.tsx`, previews from a blob of the file's own bytes through
-  `useFilePreview`), the boundary import job (`settings-boundaries.tsx`: `useStartBoundaryImport`, the job polled only while
+  `useFilePreview`, which asks `createPreview`: no download is recorded for drawing the mark), the boundary import job (`settings-boundaries.tsx`: `useStartBoundaryImport`, the job polled only while
   `reading`, findings by shape with the shapes as rows, name column and projection, repair, apply on the job's revision, discard
   asks first; the old sample-file button is gone because a job needs a real file), an academy's requirement document, an
   appeal's documents (up to five), the inspector's visit photos and quick-note photo (`PhotoStep`, camera first, the board's

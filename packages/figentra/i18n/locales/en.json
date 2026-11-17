@@ -25041,5 +25041,19 @@
   "console.care.safety.emergency.handoffDone": "Everyone was told: {count} people",
   "console.care.safety.emergency.handoffProgress": "Telling people: {sent} of {total} done. Use Send to the rest if it stalls.",
   "console.care.safety.emergency.handoffNone": "Nobody has been told yet.",
-  "academy.suspended.safetyKept": "Access to {academy} is paused, but safety actions stay available. The server decides each one; everything else is locked until Academorix support restores the academy."
+  "academy.suspended.safetyKept": "Access to {academy} is paused, but safety actions stay available. The server decides each one; everything else is locked until Academorix support restores the academy.",
+  "console.care.safety.safeguarding.owner": "Owner",
+  "console.care.safety.safeguarding.noEvidence": "No evidence has been attached to this case.",
+  "console.care.safety.safeguarding.evidenceCannotUndo": "Evidence is sealed to the case readers and cannot be removed once attached.",
+  "console.care.safety.consentReport.grantedOn": "Given by {name} on {date}",
+  "console.care.safety.consentReport.withdrawnOn": "Withdrawn on {date}",
+  "console.care.safety.consentReport.withdraw": "Withdraw consent",
+  "console.care.safety.consentReport.withdrawWhy": "Withdraw one consent for this athlete. It takes effect at once for coaches and the media team.",
+  "console.care.safety.consentReport.withdrawTitle": "Withdraw a consent for {name}",
+  "console.care.safety.consentReport.withdrawBody": "The withdrawal takes effect at once and reaches the coaches and the media team. The guardian can give the consent again in the family app.",
+  "console.care.safety.consentReport.withdrawKind": "Consent to withdraw",
+  "console.care.safety.consentReport.withdrawReason": "Why is it being withdrawn?",
+  "console.care.safety.consentReport.withdrawPick": "Choose which consent to withdraw.",
+  "console.care.safety.consentReport.withdrawnToast": "{kind} withdrawn for {name}.",
+  "console.care.safety.accessLog.noReason": "No reason recorded"
 }

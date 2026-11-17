@@ -25041,5 +25041,19 @@
   "console.care.safety.emergency.handoffDone": "تم إبلاغ الجميع: {count}",
   "console.care.safety.emergency.handoffProgress": "جارٍ إبلاغ الأشخاص: {sent} من {total}. استخدم إرسال للباقين إذا توقف.",
   "console.care.safety.emergency.handoffNone": "لم يتم إبلاغ أحد بعد.",
-  "academy.suspended.safetyKept": "الوصول إلى {academy} متوقف، لكن إجراءات السلامة تبقى متاحة. يقرر الخادم كل إجراء؛ وكل ما عداها مقفل حتى يعيد دعم Academorix تفعيل الأكاديمية."
+  "academy.suspended.safetyKept": "الوصول إلى {academy} متوقف، لكن إجراءات السلامة تبقى متاحة. يقرر الخادم كل إجراء؛ وكل ما عداها مقفل حتى يعيد دعم Academorix تفعيل الأكاديمية.",
+  "console.care.safety.safeguarding.owner": "المسؤول",
+  "console.care.safety.safeguarding.noEvidence": "لم يُرفق أي دليل بهذه الحالة.",
+  "console.care.safety.safeguarding.evidenceCannotUndo": "الأدلة مغلقة على قرّاء الحالة ولا يمكن حذفها بعد إرفاقها.",
+  "console.care.safety.consentReport.grantedOn": "منحها {name} في {date}",
+  "console.care.safety.consentReport.withdrawnOn": "سُحبت في {date}",
+  "console.care.safety.consentReport.withdraw": "سحب الموافقة",
+  "console.care.safety.consentReport.withdrawWhy": "سحب موافقة واحدة لهذا اللاعب. يسري ذلك فورًا على المدرّبين وفريق الإعلام.",
+  "console.care.safety.consentReport.withdrawTitle": "سحب موافقة لـ {name}",
+  "console.care.safety.consentReport.withdrawBody": "يسري السحب فورًا ويصل إلى المدرّبين وفريق الإعلام. يمكن لوليّ الأمر منح الموافقة مجددًا في تطبيق العائلة.",
+  "console.care.safety.consentReport.withdrawKind": "الموافقة المراد سحبها",
+  "console.care.safety.consentReport.withdrawReason": "لماذا تُسحب؟",
+  "console.care.safety.consentReport.withdrawPick": "اختر الموافقة المراد سحبها.",
+  "console.care.safety.consentReport.withdrawnToast": "سُحبت موافقة {kind} لـ {name}.",
+  "console.care.safety.accessLog.noReason": "لم يُسجَّل سبب"
 }

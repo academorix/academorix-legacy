@@ -25041,5 +25041,19 @@
   "console.care.safety.emergency.handoffDone": "Все уведомлены: {count}",
   "console.care.safety.emergency.handoffProgress": "Идёт оповещение: {sent} из {total}. Если остановилось, нажмите «Отправить остальным».",
   "console.care.safety.emergency.handoffNone": "Пока никто не уведомлён.",
-  "academy.suspended.safetyKept": "Доступ к {academy} приостановлен, но действия по безопасности остаются доступны. Каждое решает сервер; всё остальное заблокировано, пока поддержка Academorix не восстановит академию."
+  "academy.suspended.safetyKept": "Доступ к {academy} приостановлен, но действия по безопасности остаются доступны. Каждое решает сервер; всё остальное заблокировано, пока поддержка Academorix не восстановит академию.",
+  "console.care.safety.safeguarding.owner": "Ответственный",
+  "console.care.safety.safeguarding.noEvidence": "К этому обращению не приложено доказательств.",
+  "console.care.safety.safeguarding.evidenceCannotUndo": "Доказательства доступны только читателям обращения и после прикрепления не удаляются.",
+  "console.care.safety.consentReport.grantedOn": "Дал(а) {name}, {date}",
+  "console.care.safety.consentReport.withdrawnOn": "Отозвано {date}",
+  "console.care.safety.consentReport.withdraw": "Отозвать согласие",
+  "console.care.safety.consentReport.withdrawWhy": "Отозвать одно согласие этого спортсмена. Оно сразу вступает в силу для тренеров и медиакоманды.",
+  "console.care.safety.consentReport.withdrawTitle": "Отозвать согласие для {name}",
+  "console.care.safety.consentReport.withdrawBody": "Отзыв вступает в силу сразу и доходит до тренеров и медиакоманды. Опекун сможет снова дать согласие в семейном приложении.",
+  "console.care.safety.consentReport.withdrawKind": "Какое согласие отозвать",
+  "console.care.safety.consentReport.withdrawReason": "Почему согласие отзывается?",
+  "console.care.safety.consentReport.withdrawPick": "Выберите, какое согласие отозвать.",
+  "console.care.safety.consentReport.withdrawnToast": "Согласие «{kind}» для {name} отозвано.",
+  "console.care.safety.accessLog.noReason": "Причина не указана"
 }

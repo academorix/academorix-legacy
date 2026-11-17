@@ -46,6 +46,8 @@ import {
   SLIDER_MIN,
   SLIDER_STEP,
   sliderNow,
+  floorAfterChoice,
+  isStale,
   toEngineLive,
   type LineWords,
   type Words,
@@ -229,9 +231,7 @@ export function VenueLiveView() {
     const sp = id ? model?.spaces.find((x) => x.id === id) : null;
     // A floor shown alone follows the choice. The Plan draws one floor even on "All floors" (the ground), so there
     // a space on another floor brings its floor up; the 3D shows every floor and keeps "All floors".
-    if (sp && sp.level != null && levels.length && level !== sp.level) {
-      if (level !== null || (mode === "plan" && sp.level !== 0)) setLevel(sp.level);
-    }
+    setLevel(floorAfterChoice(level, sp?.level, mode === "plan", levels.length > 0));
     if (id) {
       setTab("details");
       if (!asideOpen) openAside(true);
@@ -281,7 +281,12 @@ export function VenueLiveView() {
   // Offline, queries pause and never error (L3): a paused fetch or a browser that says offline is stale too.
   const online = useOnline();
   const offline = !online || live.fetchStatus === "paused";
-  const stale = (live.isError || offline) && Boolean(data);
+  const stale = isStale({
+    isError: live.isError,
+    online,
+    fetchStatus: live.fetchStatus,
+    hasData: Boolean(data),
+  });
   const brand = branding?.color ? { accent: branding.color, name: branding.name } : undefined;
 
   // --- the surface -------------------------------------------------------------------------------------

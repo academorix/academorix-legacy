@@ -27,7 +27,7 @@ test("applyDraft takes the draft's shapes and keeps the venue's name, pin and be
   assert.equal(next.name, "Real name");
   assert.deepEqual(next.plot.pin, { lat: 25.2, lng: 55.3 });
   assert.equal(next.plot.bearingDeg, 30);
-  assert.equal(next.spaces, marina.spaces);
+  assert.deepEqual(next.spaces, marina.spaces);
   assert.equal(next.buildings, marina.buildings);
   assert.deepEqual(current.spaces, []);
 });

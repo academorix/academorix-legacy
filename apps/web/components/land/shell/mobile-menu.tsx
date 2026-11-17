@@ -1,10 +1,10 @@
 "use client";
 
 import { ArrowRight, Bars, ChevronDown, Xmark } from "@gravity-ui/icons";
+import { Button, Modal } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { UNSAFE_PortalProvider } from "react-aria";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { LinkRef, NavMenu, NavigationDoc } from "@/lib/marketing/content";
@@ -82,8 +82,8 @@ function MenuSection({
 /**
  * The full-screen menu below 1100px (board LandNavMegaPhone), in the page's theme: every header
  * menu as an accordion, the direct links (AI with its mark), the Oversight row after Pricing, then
- * the two actions and language, currency and theme. A native `<dialog>`: it traps focus, closes on
- * Escape and makes the page behind inert; focus returns to the menu button.
+ * the two actions and language, currency and theme. A full-size library `Modal` (React Aria): it
+ * traps focus, closes on Escape and makes the page behind inert; focus returns to the menu button.
  */
 export function MobileMenu({
   nav,
@@ -107,17 +107,11 @@ export function MobileMenu({
   panels?: Readonly<Record<string, ReactNode>>;
 }) {
   const [open, setOpen] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  /** The open menu's nav element (set by its ref), for marking the page being read. */
+  const [dialog, setDialog] = useState<HTMLElement | null>(null);
   const { chrome } = useSiteCopy().settings;
   const action = demo ?? nav.ctas.demo;
 
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
   // A route change closes it (reset while rendering, so the menu never shows a frame on the new page).
   const [openedAt, setOpenedAt] = useState(pathname);
   if (openedAt !== pathname) {
@@ -127,114 +121,110 @@ export function MobileMenu({
   // The panels are rendered on the server: the link of the page being read is marked here, as the
   // desktop panel does (the tile and the row take the current style in land.css).
   useEffect(() => {
-    const d = dialog.current;
+    const d = dialog;
     if (!open || !d) return;
     const here = pathname.replace(/(.)\/+$/, "$1");
     for (const a of d.querySelectorAll<HTMLAnchorElement>("a.ld-mlink[href]")) {
       if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
-  }, [open, pathname]);
+  }, [open, dialog, pathname]);
 
   return (
     <>
-      <button
-        ref={opener}
+      <Button
+        isIconOnly
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={chrome.openMenu}
+        className="min-[1100px]:hidden"
         data-shell-menu=""
-        className="grid size-11 place-items-center rounded-(--radius) hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1100px]:hidden"
-        type="button"
-        onClick={() => setOpen(true)}
+        variant="ghost"
+        onPress={() => setOpen(true)}
       >
         <Bars aria-hidden="true" className="size-5" />
-      </button>
-      <dialog
-        ref={dialog}
-        aria-label={chrome.menuLabel}
-        className="lk-pmenu m-0 h-dvh max-h-none w-screen max-w-none bg-background p-0 text-foreground open:flex open:flex-col"
-        onClose={() => {
-          setOpen(false);
-          opener.current?.focus();
-        }}
-      >
-        {/* The pickers' panels open inside the dialog: a panel portalled to <body> would sit under
-            the modal dialog (it is in the top layer) and never show. */}
-        <UNSAFE_PortalProvider getContainer={() => dialog.current}>
-          <div className="flex h-(--ld-header-h) shrink-0 items-center gap-2 border-b border-separator px-(--ld-gutter)">
-            <Link
-              aria-label={chrome.homeLabel}
-              className="rounded-(--radius) hover:opacity-80 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              href={localePath("/", locale)}
-            >
-              <Wordmark className="h-6 w-auto" locale={locale} />
-            </Link>
-            {CONSOLE_AVAILABLE && !signedIn ? (
-              <Link
-                className="ms-auto inline-flex h-11 items-center rounded-(--radius) px-2.5 text-[15px] font-medium hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                data-cta="cta.menu.signIn"
-                href={nav.ctas.signIn.href}
-              >
-                {nav.ctas.signIn.label}
-              </Link>
-            ) : (
-              <span className="ms-auto" />
-            )}
-            <button
-              aria-label={chrome.closeMenu}
-              className="grid size-11 place-items-center rounded-(--radius) hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              type="button"
-              onClick={() => setOpen(false)}
-            >
-              <Xmark aria-hidden="true" className="size-5" />
-            </button>
-          </div>
-          <nav
-            aria-label={chrome.mobileNavLabel}
-            className="flex-1 overflow-y-auto px-(--ld-gutter)"
+      </Button>
+      <Modal.Backdrop isOpen={open} onOpenChange={setOpen}>
+        <Modal.Container size="full">
+          <Modal.Dialog
+            aria-label={chrome.menuLabel}
+            className="lk-pmenu flex flex-col bg-background p-0 text-foreground"
           >
-            <ul>
-              {nav.menus.map((menu) => (
-                <MenuRow
-                  key={menu.key}
-                  after={panels[`after:${menu.key}`]}
-                  extra={panels[menu.key]}
-                  menu={menu}
-                  pathname={pathname}
-                />
-              ))}
-            </ul>
-          </nav>
-          <div className="flex shrink-0 flex-col gap-3 border-t border-separator px-(--ld-gutter) pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-            <Cta
-              block
-              href={action.href}
-              size="lg"
-              track={signedIn ? "cta.menu.dashboard" : "cta.menu.demo"}
+            <div className="flex h-(--ld-header-h) shrink-0 items-center gap-2 border-b border-separator px-(--ld-gutter)">
+              <Link
+                aria-label={chrome.homeLabel}
+                className="rounded-(--radius) hover:opacity-80 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                href={localePath("/", locale)}
+              >
+                <Wordmark className="h-6 w-auto" locale={locale} />
+              </Link>
+              {CONSOLE_AVAILABLE && !signedIn ? (
+                <Link
+                  className="ms-auto inline-flex h-11 items-center rounded-(--radius) px-2.5 text-[15px] font-medium hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  data-cta="cta.menu.signIn"
+                  href={nav.ctas.signIn.href}
+                >
+                  {nav.ctas.signIn.label}
+                </Link>
+              ) : (
+                <span className="ms-auto" />
+              )}
+              <Button
+                isIconOnly
+                aria-label={chrome.closeMenu}
+                variant="ghost"
+                onPress={() => setOpen(false)}
+              >
+                <Xmark aria-hidden="true" className="size-5" />
+              </Button>
+            </div>
+            <nav
+              ref={setDialog}
+              aria-label={chrome.mobileNavLabel}
+              className="flex-1 overflow-y-auto px-(--ld-gutter)"
             >
-              {action.label}
-            </Cta>
-            {signedIn ? null : (
+              <ul>
+                {nav.menus.map((menu) => (
+                  <MenuRow
+                    key={menu.key}
+                    after={panels[`after:${menu.key}`]}
+                    extra={panels[menu.key]}
+                    menu={menu}
+                    pathname={pathname}
+                  />
+                ))}
+              </ul>
+            </nav>
+            <div className="flex shrink-0 flex-col gap-3 border-t border-separator px-(--ld-gutter) pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
               <Cta
                 block
-                href={nav.ctas.startTrial.href}
+                href={action.href}
                 size="lg"
-                track="cta.menu.trial"
-                variant="outline"
+                track={signedIn ? "cta.menu.dashboard" : "cta.menu.demo"}
               >
-                {nav.ctas.startTrial.label}
+                {action.label}
               </Cta>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* The same 15-language picker as the footer (Beta chips included). */}
-              <LanguageSwitch />
-              <CurrencyPicker />
-              <ThemeSwitch compact className="ms-auto" />
+              {signedIn ? null : (
+                <Cta
+                  block
+                  href={nav.ctas.startTrial.href}
+                  size="lg"
+                  track="cta.menu.trial"
+                  variant="outline"
+                >
+                  {nav.ctas.startTrial.label}
+                </Cta>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* The same 15-language picker as the footer (Beta chips included). */}
+                <LanguageSwitch />
+                <CurrencyPicker />
+                <ThemeSwitch compact className="ms-auto" />
+              </div>
             </div>
-          </div>
-        </UNSAFE_PortalProvider>
-      </dialog>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </>
   );
 }

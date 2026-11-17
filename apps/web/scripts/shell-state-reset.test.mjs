@@ -156,7 +156,7 @@ describe("the product bar's settled flag", () => {
 });
 
 describe("the phone menu", () => {
-  /** The menu's open state, its dialog effect and its route-change close, cut out of the component. */
+  /** The menu's open state and its route-change close, cut out of the component. */
   const src = readFileSync(
     new URL("../components/land/shell/mobile-menu.tsx", import.meta.url),
     "utf8",
@@ -170,63 +170,29 @@ describe("the phone menu", () => {
     .filter((l) => !l.includes("useSiteCopy()") && !l.includes("const action ="))
     .join("\n");
   const js = stripTypeScriptTypes(
-    `function useMenu(pathname) {\n${slice}\nreturn { open, setOpen, dialog };\n}`,
+    `function useMenu(pathname) {\n${slice}\nreturn { open, setOpen };\n}`,
   );
-  const useMenu = new Function("useState", "useRef", "useEffect", `${js}\nreturn useMenu;`)(
-    react.useState,
-    react.useRef,
-    react.useEffect,
-  );
+  const useMenu = new Function("useState", `${js}\nreturn useMenu;`)(react.useState);
 
-  const fakeDialog = () => {
-    const d = {
-      open: false,
-      shows: 0,
-      closes: 0,
-      showModal() {
-        d.open = true;
-        d.shows++;
-      },
-      close() {
-        d.open = false;
-        d.closes++;
-      },
-    };
-    return d;
-  };
-
-  it("opens its dialog when opened and closes it when closed", () => {
-    const path = "/pricing";
-    const d = fakeDialog();
-    const root = mount(() => {
-      const m = useMenu(path);
-      m.dialog.current = d;
-      return m;
-    });
+  it("is open when opened and shut when closed (the Modal follows `isOpen`)", () => {
+    const root = mount(() => useMenu("/pricing"));
     assert.equal(root.value.open, false);
-    assert.equal(d.shows, 0);
 
     root.value.setOpen(true);
     root.flush();
     assert.equal(root.value.open, true);
-    assert.equal(d.open, true);
 
     root.value.setOpen(false);
     root.flush();
-    assert.equal(d.open, false);
+    assert.equal(root.value.open, false);
   });
 
-  it("closes on a route change, closing the dialog with it, and stays closed otherwise", () => {
+  it("closes on a route change and stays closed otherwise", () => {
     let path = "/pricing";
-    const d = fakeDialog();
-    const root = mount(() => {
-      const m = useMenu(path);
-      m.dialog.current = d;
-      return m;
-    });
+    const root = mount(() => useMenu(path));
     root.value.setOpen(true);
     root.flush();
-    assert.equal(d.open, true);
+    assert.equal(root.value.open, true);
 
     root.rerender();
     assert.equal(root.value.open, true, "the same page keeps it open");
@@ -234,12 +200,9 @@ describe("the phone menu", () => {
     path = "/features";
     root.rerender();
     assert.equal(root.value.open, false);
-    assert.equal(d.open, false);
-    assert.equal(d.closes, 1);
 
     path = "/about";
     root.rerender();
-    assert.equal(root.value.open, false);
-    assert.equal(d.closes, 1, "a route change with the menu shut does nothing");
+    assert.equal(root.value.open, false, "a route change with the menu shut does nothing");
   });
 });

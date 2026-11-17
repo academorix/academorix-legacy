@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, ChevronDown, Xmark } from "@gravity-ui/icons";
+import { ArrowRight, ArrowUpRight, ChevronDown } from "@gravity-ui/icons";
+import { Drawer } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -187,7 +188,8 @@ function Bar({
   const listRef = useRef<HTMLUListElement>(null);
   const nameRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
-  const sheet = useRef<HTMLDialogElement>(null);
+  /** The phone sibling sheet (a bottom Drawer). */
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
   const tone = useStageTone(navRef, stuck);
   const [open, setOpen] = useState<"siblings" | "more" | null>(null);
@@ -348,7 +350,7 @@ function Bar({
 
   const close = useCallback((focus?: "name" | "more") => {
     setOpen(null);
-    if (sheet.current?.open) sheet.current.close();
+    setSheetOpen(false);
     if (focus === "name") nameRef.current?.focus();
     if (focus === "more") moreRef.current?.focus();
   }, []);
@@ -375,7 +377,7 @@ function Bar({
   const toggleSiblings = () => {
     if (window.matchMedia(PHONE).matches) {
       // At phone width nothing floats: the siblings open as a bottom sheet.
-      sheet.current?.showModal();
+      setSheetOpen(true);
       return;
     }
     setOpen((o) => (o === "siblings" ? null : "siblings"));
@@ -569,30 +571,20 @@ function Bar({
         </div>
       </nav>
 
-      <dialog
-        ref={sheet}
-        aria-label={bar.groupLabel}
-        className="lk-pbar-sheet"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) close("name");
-        }}
-        onClose={() => nameRef.current?.focus()}
-      >
-        <div className="lk-pbar-sheet-in">
-          <div className="lk-pbar-sheet-head">
-            <span className="lk-pbar-ml">{bar.groupLabel}</span>
-            <button
-              aria-label={pbar.close}
-              className="lk-pbar-x"
-              type="button"
-              onClick={() => close("name")}
-            >
-              <Xmark aria-hidden="true" />
-            </button>
-          </div>
-          <SiblingLinks bar={bar} copy={copy} label={false} onPick={() => close()} />
-        </div>
-      </dialog>
+      <Drawer.Backdrop isOpen={sheetOpen} onOpenChange={setSheetOpen}>
+        <Drawer.Content placement="bottom">
+          <Drawer.Dialog className="lk-pbar-sheet">
+            <Drawer.Handle />
+            <Drawer.CloseTrigger aria-label={pbar.close} />
+            <Drawer.Header>
+              <Drawer.Heading className="lk-pbar-ml">{bar.groupLabel}</Drawer.Heading>
+            </Drawer.Header>
+            <Drawer.Body className="lk-pbar-sheet-in">
+              <SiblingLinks bar={bar} copy={copy} label={false} onPick={() => close()} />
+            </Drawer.Body>
+          </Drawer.Dialog>
+        </Drawer.Content>
+      </Drawer.Backdrop>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { EllipsisVertical, Lock, MessageCircle, Share2, ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { GlassTag, MediaStage } from "@/components/ui/media-stage";
@@ -235,6 +235,17 @@ export function PostCard({
               <Icon as={EllipsisVertical} size={20} color="muted" />
             </Button>
           </View>
+          {tray ? (
+            // Over the body, media and buttons only while the tray is open: a tap there closes it
+            // (the header row already does). The tray sits above it, so the picks still work.
+            <Pressable
+              testID={`${id}.tray-dismiss`}
+              accessibilityRole="button"
+              accessibilityLabel={t("mobile.community.close")}
+              className="absolute inset-0 z-10"
+              onPress={() => setTray(false)}
+            />
+          ) : null}
           {tray ? (
             <View className="absolute bottom-14 start-5 z-20">
               <ReactionTray

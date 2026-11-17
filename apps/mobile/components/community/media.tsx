@@ -24,9 +24,12 @@ export function MediaSlot({
   controlsTop,
   tapCount,
   wholePhotos = false,
+  noDiskCache = false,
 }: {
   tapCount?: number;
   controlsTop?: number;
+  /** A story's pictures (children, ephemeral): never written to the disk cache. Clips have no cache option. */
+  noDiskCache?: boolean;
   /** Full screen without overlay controls (a story): a photo wider than the screen shows whole. */
   wholePhotos?: boolean;
   media: CommunityMedia;
@@ -69,6 +72,7 @@ export function MediaSlot({
       label={label}
       className={className}
       adaptive={controlsTop !== undefined || wholePhotos}
+      noDiskCache={noDiskCache}
     />
   );
 }
@@ -119,8 +123,11 @@ export function MediaCarousel({
   overlayTop,
   tapCount,
   wholePhotos = false,
+  noDiskCache = false,
 }: {
   tapCount?: number;
+  /** See `MediaSlot`: a story's pictures (set for stories only) skip the disk cache. */
+  noDiskCache?: boolean;
   /** See `MediaSlot`: a story's photos show whole when wider than the screen. */
   wholePhotos?: boolean;
   /** Full-bleed under a floating bar: where the counter and the clip buttons start. */
@@ -145,6 +152,7 @@ export function MediaCarousel({
           className="h-full w-full"
           active={active}
           wholePhotos={wholePhotos}
+          noDiskCache={noDiskCache}
           {...(tapCount !== undefined ? { tapCount } : {})}
           {...(overlayTop !== undefined ? { controlsTop: overlayTop } : {})}
         />
@@ -173,6 +181,7 @@ export function MediaCarousel({
                 total={media.length}
                 active={active && index === page}
                 wholePhotos={wholePhotos}
+                noDiskCache={noDiskCache}
                 {...(tapCount !== undefined ? { tapCount } : {})}
                 {...(overlayTop !== undefined ? { controlsTop: overlayTop } : {})}
                 className={fill ? "h-full w-full" : cls}

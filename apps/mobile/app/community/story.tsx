@@ -124,7 +124,7 @@ function StoryViewerBody() {
       <View className="absolute inset-0">
         <ToneGround programme={programme} />
         {story.media.length ? (
-          <MediaCarousel media={story.media} fill active wholePhotos />
+          <MediaCarousel media={story.media} fill active wholePhotos noDiskCache />
         ) : (
           <View className="flex-1 items-center justify-center gap-5 px-8">
             <View className="h-1 w-12 rounded-full bg-accent" />

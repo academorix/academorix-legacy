@@ -233,6 +233,11 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
       { authData: A.owner },
     );
     expect(replay.created).toEqual(done.created);
+    const seasons = await tenancy.adminSeasons({ authData: A.owner });
+    console.log(
+      "ORYX-REHEARSAL seasons of the academy:",
+      JSON.stringify(seasons.seasons.map((x) => [x.season.name, x.season.status, x.teamCount])),
+    );
   });
 
   it("2b. a team imported when the academy has no season cannot take athletes, and the message says what to do (PR 871)", async () => {

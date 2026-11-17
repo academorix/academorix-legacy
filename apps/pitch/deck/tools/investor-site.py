@@ -1,3 +1,9 @@
+# Academorix file contract:
+# Purpose: investor site, part of this unit.
+# Boundary: what investor-site declares and nothing the rest of this unit owns.
+# Runtime: node
+# Governing contract: docs/plans/member-standard-2026-11.md
+
 """Assemble the investor site: decks at / and /ar/, icons, link-preview images and head meta (noindex)."""
 import re, shutil, sys
 from pathlib import Path

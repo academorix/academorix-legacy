@@ -85,23 +85,53 @@ export function findRunwayFiles(root) {
 /** [{ file, dir, doc }] for every runway.yaml; a parse error comes back as { file, dir, error }. */
 export function loadUnits(root, files = findRunwayFiles(root)) {
   const abs = resolve(root);
-  return files.map((file) => {
-    const dir = dirname(file);
-    try {
-      return { file, dir, doc: parse(readFileSync(join(abs, file), "utf8")) };
-    } catch (e) {
-      return { file, dir, error: String(e.message ?? e).split("\n")[0] };
-    }
-  });
+  // The repo-root runway.yaml is the project file (loadRoot), never a unit.
+  return files
+    .filter((file) => file !== ROOT_FILE)
+    .map((file) => {
+      const dir = dirname(file);
+      try {
+        return { file, dir, doc: parse(readFileSync(join(abs, file), "utf8")) };
+      } catch (e) {
+        return { file, dir, error: String(e.message ?? e).split("\n")[0] };
+      }
+    });
 }
 
-/** The runway schema from `root`, or the one beside this script when `root` is a bare fixture tree. */
-export function loadSchema(root) {
+/** Schema files by name: version 1 units (default), version 2 units, and the root file. */
+const SCHEMA_FILES = {
+  unit: "runway.schema.json",
+  "unit-v2": "runway.v2.schema.json",
+  root: "runway.root.schema.json",
+};
+
+/**
+ * A runway schema from `root`, or the one beside this script when `root` is a bare fixture tree.
+ * `kind` is "unit" (version 1, the default), "unit-v2" or "root".
+ */
+export function loadSchema(root, kind = "unit") {
+  const file = SCHEMA_FILES[kind];
+  if (!file) throw new Error(`unknown runway schema kind ${kind}`);
   for (const base of [resolve(root), resolve(here, "..", "..")]) {
-    const p = join(base, "ci", "schemas", "runway.schema.json");
+    const p = join(base, "ci", "schemas", file);
     if (existsSync(p)) return JSON.parse(readFileSync(p, "utf8"));
   }
-  throw new Error("ci/schemas/runway.schema.json not found");
+  throw new Error(`ci/schemas/${file} not found`);
+}
+
+/** The repo-root file (`runway.yaml` at the top: the whole project's needs, not a unit). */
+export const ROOT_FILE = "runway.yaml";
+
+/** { file, doc } | { file, error } for the root file, or null when the tree has none. */
+export function loadRoot(root) {
+  const abs = resolve(root);
+  const p = join(abs, ROOT_FILE);
+  if (!existsSync(p)) return null;
+  try {
+    return { file: ROOT_FILE, doc: parse(readFileSync(p, "utf8")) };
+  } catch (e) {
+    return { file: ROOT_FILE, error: String(e.message ?? e).split("\n")[0] };
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

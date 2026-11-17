@@ -1,0 +1,177 @@
+# Runway root file: what the whole project needs. One file per unit says what that unit needs.
+# Purpose: policy as data for tools/runway (check, plan, shadow): accounts and which environment may use
+#          which, regions and the data rules, the Infisical project and folders, the kind-to-driver map,
+#          the shared tools and the bought services. It changes no deploy: workflows and scripts still run
+#          every real deploy until the switches (docs/plans/runway-standard-design-2026-11-17.md, step 5).
+# Scope: repository root. Schema: ci/schemas/runway.root.schema.json.
+# Owner: deploy-units lane (design: the owner, 17 Nov 2026)
+# Secrets: names and folders only, never a value. Account ids are not secrets.
+# yaml-language-server: $schema=./ci/schemas/runway.root.schema.json
+version: 2
+project: academorix
+
+accounts:
+  ks:
+    provider: aws
+    id: "393764321955"
+    purpose: staging and production (the UAE account; every CDK stack is pinned to it)
+    status: confirmed
+  figentra:
+    provider: aws
+    purpose: builds, tests and demos
+    status: owner-to-confirm
+    note: the id is not in the repository; the owner supplies it
+  academorix:
+    provider: aws
+    purpose: builds and tests
+    status: owner-to-confirm
+    note: named by the owner for builds and tests; the owner confirms it is a different account from ks (remove the alias if it is the same one), and supplies the id
+  cloudflare:
+    provider: cloudflare
+    id-from: CLOUDFLARE_ACCOUNT_ID
+    purpose: every Worker, R2 and Stream, in every environment (one account today)
+    status: confirmed
+  expo:
+    provider: expo
+    purpose: EAS builds, store submissions and updates (owner academorix)
+    status: confirmed
+  sanity:
+    provider: sanity
+    purpose: the landing's Sanity project and the hosted studio
+    status: confirmed
+  encore-cloud:
+    provider: encore
+    purpose: Encore Cloud's own staging and prod environments (the legacy path; the AWS variants replace them)
+    status: confirmed
+
+environments:
+  ci:
+    purpose: build and test
+    aws: [figentra, academorix]
+    approval: none
+  dev:
+    purpose: integrate/launch
+    branch: integrate/launch
+    aws: [figentra, academorix]
+    approval: none
+  preview:
+    purpose: one version per pull request
+    on: pull_request
+    aws: [figentra, academorix]
+    approval: none
+  demo:
+    purpose: invented data for demonstrations
+    aws: [figentra, academorix]
+    approval: none
+  staging:
+    purpose: the release candidate
+    branch: main
+    aws: [ks]
+    approval: none
+  production:
+    purpose: live
+    branch: main
+    aws: [ks]
+    approval: approve-production
+
+regions:
+  default: me-central-1
+  data:
+    personal: [me-central-1]
+    special: [me-central-1]
+    none: [any]
+  exceptions:
+    - id: ai-processing
+      regions: [eu-north-1, us]
+      data: personal
+      note: owner exception of 2026-11-12, AI processing may run in the EU or the US; storage stays in the UAE
+    - id: status-page
+      regions: [eu-west-1]
+      data: none
+      note: outside the UAE on purpose so it survives a UAE outage; it holds check results only
+    - id: budgets
+      regions: [us-east-1]
+      data: none
+      note: AWS Budgets lives in us-east-1; budget definitions only
+
+infisical:
+  domain: https://eu.infisical.com
+  project:
+    variable: INFISICAL_PROJECT_SLUG
+  environments:
+    dev: dev
+    preview: dev
+    staging: staging
+    production: prod
+  folders:
+    ci: /ci
+    web: /apps/web
+    infra: /infra
+
+drivers:
+  encore-service-group: encore
+  cloudflare-worker: wrangler
+  expo-app: eas
+  cdk-app: cdk
+  container: cdk
+  third-party-container: cdk
+  external: none
+
+stages:
+  lint: lint
+  typecheck: typecheck
+  test: test
+  format: "format:check"
+  build: build
+
+shared:
+  chatwoot: { unit: infra-platform, component: chatwoot, host: support.academorix.com }
+  twenty: { unit: infra-platform, component: twenty, host: crm.academorix.com }
+  glitchtip: { unit: infra-platform, component: glitchtip, host: errors.academorix.com }
+  status: { unit: infra-platform, component: status }
+  upload-scan: { unit: infra-platform, component: upload-scan }
+
+managed:
+  sanity:
+    vendor: Sanity
+    data: none
+    secrets: [SANITY_AUTH_TOKEN]
+    owner: landing
+    backup: vendor
+    note: landing content and the hosted studio (project 8h1qe8ww); region not stated in any file, so the check does not rule on it
+  cloudflare-stream:
+    vendor: Cloudflare
+    data: personal
+    secrets: [CloudflareStream]
+    owner: build-lane
+    backup: vendor
+    note: community clips and replays of children (consent-gated, video off while the CloudflareStream secret is `off`); where it is stored is for the owner and the community privacy assessment to confirm
+  infisical:
+    vendor: Infisical
+    region: eu
+    data: none
+    owner: build-lane
+    backup: vendor
+    note: the EU instance holds secrets, never personal data; values are set by a human
+  expo:
+    vendor: Expo
+    data: none
+    secrets: [EXPO_TOKEN]
+    owner: mobile-revamp
+    backup: vendor
+    note: EAS build, submit and update services
+
+legacy:
+  encore-cloud:
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+
+approval:
+  gate: approve-production
+  variable: PRODUCTION_APPROVERS
+
+runner:
+  variable: CI_RUNNER
+  default: ubuntu-latest
+
+notes:
+  - The full list of providers a customer sees is the website's provider catalogue (services/platform/website/provider-catalogue.ts); `managed:` lists the bought services a unit leans on and is extended as units need them.

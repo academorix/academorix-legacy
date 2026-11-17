@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1641,
-  "sourceLines": 327793,
-  "testFiles": 841,
-  "testLines": 171562,
+  "sourceFiles": 1650,
+  "sourceLines": 328538,
+  "testFiles": 842,
+  "testLines": 171838,
   "endpoints": 1969
  },
  "casts": {
@@ -58,7 +58,7 @@
    },
    "packages/academorix/api": {
     "asAny": 0,
-    "asNever": 28,
+    "asNever": 29,
     "asUnknownAs": 18
    },
    "packages/academorix/brand": {
@@ -175,7 +175,7 @@
   "recordSystemAudit": 49,
   "requirePermission": 295,
   "tenantCaller": 936,
-  "withTenant": 1399
+  "withTenant": 1398
  },
  "handlers": {
   "endpoints": 1969,
@@ -239,19 +239,19 @@
  "duplication": {
   "audit-publish.ts": {
    "files": 38,
-   "lines": 662,
-   "sharedLines": 94,
+   "lines": 663,
+   "sharedLines": 91,
    "sharedShare": 24
   },
   "cache.ts": {
    "files": 45,
-   "lines": 1081,
+   "lines": 1086,
    "sharedLines": 173,
    "sharedShare": 39
   },
   "db.ts": {
    "files": 41,
-   "lines": 228,
+   "lines": 235,
    "sharedLines": 0,
    "sharedShare": 0
   },
@@ -269,8 +269,8 @@
   },
   "erasure.ts": {
    "files": 41,
-   "lines": 2157,
-   "sharedLines": 436,
+   "lines": 2162,
+   "sharedLines": 437,
    "sharedShare": 36
   },
   "isolation.test.ts": {
@@ -287,13 +287,13 @@
   },
   "orm.ts": {
    "files": 41,
-   "lines": 474,
-   "sharedLines": 146,
+   "lines": 484,
+   "sharedLines": 145,
    "sharedShare": 76
   },
   "support-recorder.ts": {
    "files": 30,
-   "lines": 411,
+   "lines": 414,
    "sharedLines": 120,
    "sharedShare": 100
   }
@@ -648,8 +648,8 @@
    }
   },
   "facilities": {
-   "sourceLines": 5066,
-   "testLines": 2219,
+   "sourceLines": 5782,
+   "testLines": 2495,
    "casts": {
     "asAny": 0,
     "asNever": 40,
@@ -667,11 +667,11 @@
     "recordSystemAudit": 0,
     "requirePermission": 28,
     "tenantCaller": 33,
-    "withTenant": 32
+    "withTenant": 31
    },
    "handlers": {
     "endpoints": 37,
-    "median": 43,
+    "median": 35,
     "p90": 121,
     "max": 159
    }
@@ -1636,7 +1636,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 11054,
+   "sourceLines": 11083,
    "testLines": 5294,
    "casts": {
     "asAny": 0,

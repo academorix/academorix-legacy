@@ -8,7 +8,6 @@ import { Text, View } from "react-native";
 import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
 import { Pill, type Tone } from "@/components/ui/pill";
-import { QueryState } from "@/components/ui/screen";
 import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
@@ -152,15 +151,15 @@ export function MeClaims({
 export function MeClaimsCard({ index }: { index?: number }) {
   const { me } = useSignedIn();
   const moduleOn = useModuleOn("expenses");
-  const allowed = useCan("expenses.view") && moduleOn;
+  // The server returns only the caller's own claims to a holder of `expenses.submit` alone, and the
+  // academy's (scoped) claims to `expenses.view`: either may see this block.
+  const canView = useCan("expenses.view");
+  const canSubmit = useCan("expenses.submit");
+  const allowed = (canView || canSubmit) && moduleOn;
   const q = useExpenses(undefined, allowed);
   if (!allowed) return null;
+  // An optional block: nothing while it loads, offline or failed, never a full-screen state in the middle of Me.
+  if (!q.data) return null;
   const name = `${me.user.firstName} ${me.user.lastName}`;
-  return (
-    <QueryState query={q}>
-      {(rows) => (
-        <MeClaims claims={claimsOf(rows, name)} {...(index !== undefined ? { index } : {})} />
-      )}
-    </QueryState>
-  );
+  return <MeClaims claims={claimsOf(q.data, name)} {...(index !== undefined ? { index } : {})} />;
 }

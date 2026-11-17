@@ -3104,7 +3104,7 @@
   "mobile.staff.me.credentials.rowLabel": "{label}, {status}, {date}",
   "mobile.staff.me.credentials.title": "Your credentials",
   "mobile.staff.me.pay.bankA11y": "Paid into {bank}, account {account}",
-  "mobile.staff.me.pay.bankMasked": "Only the last digits are shown.",
+  "mobile.staff.me.pay.bankMasked": "Only part of the number is shown.",
   "mobile.staff.me.pay.empty": "No payslips for you yet",
   "mobile.staff.me.pay.emptyBody": "Your payslips appear once a pay run includes you.",
   "mobile.staff.me.pay.line": "Gross {gross}, deductions {deductions}",

@@ -3104,7 +3104,7 @@
   "mobile.staff.me.credentials.rowLabel": "{label}, {status}, {date}",
   "mobile.staff.me.credentials.title": "Ваши документы и допуски",
   "mobile.staff.me.pay.bankA11y": "Выплата на счёт в банке {bank}, {account}",
-  "mobile.staff.me.pay.bankMasked": "Показаны только последние цифры.",
+  "mobile.staff.me.pay.bankMasked": "Показана только часть номера.",
   "mobile.staff.me.pay.empty": "Расчётных листов для вас пока нет",
   "mobile.staff.me.pay.emptyBody": "Расчётные листы появятся, когда вас включат в расчёт зарплаты.",
   "mobile.staff.me.pay.line": "Начислено {gross}, удержано {deductions}",

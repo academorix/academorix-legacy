@@ -3104,7 +3104,7 @@
   "mobile.staff.me.credentials.rowLabel": "{label}، {status}، {date}",
   "mobile.staff.me.credentials.title": "شهاداتك وتراخيصك",
   "mobile.staff.me.pay.bankA11y": "يُحوَّل الراتب إلى {bank}، الحساب {account}",
-  "mobile.staff.me.pay.bankMasked": "تظهر الأرقام الأخيرة فقط.",
+  "mobile.staff.me.pay.bankMasked": "يظهر جزء من الرقم فقط.",
   "mobile.staff.me.pay.empty": "لا توجد قسائم راتب لك بعد",
   "mobile.staff.me.pay.emptyBody": "تظهر قسائم راتبك بمجرد إدراجك في دورة رواتب.",
   "mobile.staff.me.pay.line": "الإجمالي {gross}، الاستقطاعات {deductions}",

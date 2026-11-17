@@ -2668,6 +2668,11 @@
   .lk-ovs-link {
     gap: 6px;
   }
+  @media (hover: hover) {
+    .lk-ovs-card:hover {
+      background: var(--surface-secondary);
+    }
+  }
   .lk-ovs-card:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;

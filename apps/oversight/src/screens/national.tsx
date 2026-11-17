@@ -298,12 +298,7 @@ export function NationalScreen({ session }: { session: OversightSession }) {
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <ExportMenu
-              build={exportNational}
-              fileName="national-offices"
-              session={session}
-              surface="national"
-            />
+            <ExportMenu build={exportNational} session={session} surface="national" />
             {session.can.sections.includes("overview") ? (
               <Button size="sm" variant="secondary" onPress={() => void navigate("/overview")}>
                 {t("oversight.national.compare")}

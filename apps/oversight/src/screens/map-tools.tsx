@@ -5,10 +5,10 @@ import type {
   RegisterLicenceFilter,
   SportKey,
 } from "@academorix/oversight-api";
-import { useRecordReportExport } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
+import { ExportStatusActions, ExportStatusBody, useExportRun } from "@/components/export-run";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
@@ -22,7 +22,6 @@ import {
   type MapView,
 } from "@/lib/map-view";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
 
 /*
  * The tools of the map workspace's head (design canvas, boards CcMapAcademies, CcMapExplore and
@@ -209,8 +208,9 @@ const REPORT_OF: Partial<Record<FigureLayer | "pins", string>> = {
 
 /**
  * Export (board CcHeatmap's menu, as a sheet): what an export of this view carries and in which
- * shapes. The demo makes no file and no picture; where a report of the reports domain holds the
- * same figures, the export is recorded there, as a real one would be.
+ * shapes. Where a report of the reports domain holds the same figures, the server makes that report as a
+ * CSV (an export job: recorded in the exports log and the audit log, cut and suppressed as the screen is) and
+ * the sheet says where it stands; GeoJSON and a picture of the view are not made yet.
  */
 export function ExportSheet({
   session,
@@ -225,32 +225,22 @@ export function ExportSheet({
   onClose: () => void;
 }) {
   const { t, td } = useI18n();
-  const record = useRecordReportExport();
   const reportId = REPORT_OF[view.figures ?? "pins"];
   const report = reportId ? td(`oversight.report.${reportId}.title`, reportId) : null;
+  const exportRun = useExportRun(reportId ?? "", report ?? "");
   return (
     <OverlaySheet
       title={t("oversight.map.export.title")}
       footer={
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
-          {reportId && report ? (
+          <ExportStatusActions run={exportRun} />
+          {reportId && report && exportRun.line === "idle" ? (
             <Button
-              isPending={record.isPending}
+              isPending={exportRun.isPending}
               size="sm"
               variant="primary"
-              onPress={() =>
-                record.mutate(
-                  { reportId, format: "csv" },
-                  {
-                    onSuccess: () => {
-                      notify.success(t("oversight.map.export.recorded", { report }));
-                      onClose();
-                    },
-                    onError: () => notify.error(t("oversight.map.export.failed")),
-                  },
-                )
-              }
+              onPress={() => exportRun.start("csv")}
             >
               {t("oversight.map.export.record")}
             </Button>
@@ -278,6 +268,7 @@ export function ExportSheet({
           ? t("oversight.map.export.demo.report", { report })
           : t("oversight.map.export.demo.none")}
       </Notice>
+      {exportRun.line !== "idle" ? <ExportStatusBody run={exportRun} /> : null}
     </OverlaySheet>
   );
 }

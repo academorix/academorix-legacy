@@ -569,22 +569,22 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
     return () => clearTimeout(timer);
   }, [typed, q]);
 
+  // The screen's own filters: the list asks for them, and an export of the screen carries the same.
+  const listed = {
+    ...(scope ? { scope } : {}),
+    ...(severity ? { severity } : {}),
+    ...(status ? { status } : {}),
+    ...(inspectorId ? { inspectorId } : {}),
+    ...(q ? { q } : {}),
+  };
   const {
     resource,
     paging,
     first: head,
-  } = useCursorList(
-    "inspections",
-    "listCorrectiveActions",
-    {
-      ...(scope ? { scope } : {}),
-      ...(severity ? { severity } : {}),
-      ...(status ? { status } : {}),
-      ...(inspectorId ? { inspectorId } : {}),
-      ...(q ? { q } : {}),
-    },
-    { tableId: TABLE, getId: rowId },
-  );
+  } = useCursorList("inspections", "listCorrectiveActions", listed, {
+    tableId: TABLE,
+    getId: rowId,
+  });
   const s = head?.summary;
   const inspectors = head?.inspectors ?? [];
   const rowsOnScreen = resource.rows;
@@ -679,7 +679,7 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
         actions={
           <ExportMenu
             build={exportCorrective}
-            fileName="corrective-actions"
+            filters={listed}
             session={session}
             surface="corrective"
           />

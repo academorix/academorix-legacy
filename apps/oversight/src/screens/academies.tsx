@@ -493,7 +493,14 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
             </Button>
             <ExportMenu
               build={exportRegister}
-              fileName="academies-register"
+              filters={{
+                ...(query.q ? { q: query.q } : {}),
+                ...(query.scope ? { scope: query.scope } : {}),
+                ...(query.sport ? { sport: query.sport } : {}),
+                ...(query.band ? { band: query.band } : {}),
+                ...(query.licenceStatus ? { licenceStatus: query.licenceStatus } : {}),
+                ...(query.reportsThrough ? { reportsThrough: query.reportsThrough } : {}),
+              }}
               session={session}
               surface="register"
             />

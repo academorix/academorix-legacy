@@ -545,12 +545,7 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             {book.data ? <AsOfLine at={book.data.workedOutAt} /> : null}
-            <ExportMenu
-              build={exportRulebook}
-              fileName="rulebook"
-              session={session}
-              surface="rulebook"
-            />
+            <ExportMenu build={exportRulebook} session={session} surface="rulebook" />
           </div>
         }
         description={t("oversight.rulebook.subtitle", { authority: text(session.authority.name) })}

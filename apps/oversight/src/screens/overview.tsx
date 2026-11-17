@@ -17,6 +17,7 @@ import { AiMark } from "@/components/ai-mark";
 import { ChartFigure } from "@/components/chart-figure";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu, useSurfaceExport } from "@/components/export-menu";
+import { ExportStatusSheet } from "@/components/export-run";
 import { KpiTile, KpiTiles, type KpiMenu, Stat } from "@/components/kpi";
 import {
   AsOfLine,
@@ -214,13 +215,15 @@ function Bands({ data, session }: { data: OverviewView; session: OversightSessio
   const { t, band } = useI18n();
   const { n, time } = useFmt();
   const navigate = useNavigate();
-  const bandsExport = useSurfaceExport(session, "bands");
+  const bandsExport = useSurfaceExport(session, "bands", {
+    filters: data.scope ? { scope: data.scope } : undefined,
+  });
   const b = data.bands;
   const total = b.total;
   return (
     <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.bands")}>
       <ChartFigure
-        csv={{ exporting: bandsExport, fileName: "bands-of-academies" }}
+        csv={{ exporting: bandsExport }}
         extra={[
           {
             id: "open",
@@ -271,6 +274,7 @@ function Bands({ data, session }: { data: OverviewView; session: OversightSessio
           value={n(b.belowByGate)}
         />
       </div>
+      <ExportStatusSheet run={bandsExport} />
     </Panel>
   );
 }
@@ -358,7 +362,9 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();
-  const exporting = useSurfaceExport(session, "overview");
+  const exporting = useSurfaceExport(session, "overview", {
+    filters: data.scope ? { scope: data.scope } : undefined,
+  });
   return (
     <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.scoresByOffice")}>
       <div className="grid gap-5 md:grid-cols-3">
@@ -392,7 +398,7 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
                 })}
               </p>
               <ChartFigure
-                csv={{ exporting, fileName: `scores-${o.officeId}` }}
+                csv={{ exporting }}
                 how="/standards/score"
                 summary={
                   o.histogram[mode]
@@ -433,6 +439,7 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
         })}
       </div>
       <p className="mt-3 text-xs text-muted">{t("oversight.overview.scoresNote")}</p>
+      <ExportStatusSheet run={exporting} />
     </Panel>
   );
 }
@@ -660,14 +667,16 @@ function Work({ data }: { data: OverviewView }) {
 function Trend({ data, session }: { data: OverviewView; session: OversightSession }) {
   const { t } = useI18n();
   const { month, monthYear, n, change } = useFmt();
-  const exporting = useSurfaceExport(session, "overview");
+  const exporting = useSurfaceExport(session, "overview", {
+    filters: data.scope ? { scope: data.scope } : undefined,
+  });
   const pack = data.trend.find((p) => p.packChange);
   const first = data.trend[0];
   const last = data.trend[data.trend.length - 1];
   return (
     <Panel title={t("oversight.overview.trend")}>
       <ChartFigure
-        csv={{ exporting, fileName: "median-score-by-month" }}
+        csv={{ exporting }}
         how="/standards/score"
         summary={
           first && last
@@ -716,6 +725,7 @@ function Trend({ data, session }: { data: OverviewView; session: OversightSessio
             })
           : t("oversight.overview.trendNote")}
       </p>
+      <ExportStatusSheet run={exporting} />
     </Panel>
   );
 }
@@ -842,7 +852,7 @@ function OverviewFigures({ session }: { session: OversightSession }) {
             ) : null}
             <ExportMenu
               build={exportOverview}
-              fileName="national-overview"
+              filters={scope === ALL ? undefined : { scope }}
               session={session}
               surface="overview"
             />

@@ -11,13 +11,14 @@ import {
   type RetentionRow,
   type SportKey,
 } from "@academorix/oversight-api";
-import { useParticipation, useRecordReportExport } from "@academorix/oversight-api/react";
+import { useParticipation } from "@academorix/oversight-api/react";
 import { AreaChart } from "@heroui-pro/react/area-chart";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { useSearchParams } from "react-router";
 
 import { OfficialLine } from "@/components/case-kit";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { ChartFigure } from "@/components/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
@@ -38,7 +39,6 @@ import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
 import { PathwayPanel } from "@/screens/pathway";
 
 /*
@@ -522,7 +522,10 @@ export function ParticipationScreen({ session }: { session: OversightSession }) 
   const { date } = useFmt();
   const offices = useOffices(session);
   const [params, setParams] = useSearchParams();
-  const record = useRecordReportExport();
+  const exportRun = useExportRun(
+    "participation_sport_age",
+    td("oversight.report.participation_sport_age.title", "participation_sport_age"),
+  );
   const pathway = params.get("view") === "pathway";
   const period = PERIODS.find((p) => p === params.get("period")) ?? "30d";
   const sport = SPORTS.find((s) => s === params.get("sport"));
@@ -689,26 +692,10 @@ export function ParticipationScreen({ session }: { session: OversightSession }) 
                 {view.can.export ? (
                   <Button
                     className="ms-auto"
-                    isPending={record.isPending}
+                    isPending={exportRun.isPending}
                     size="sm"
                     variant="secondary"
-                    onPress={() =>
-                      record.mutate(
-                        { reportId: "participation_sport_age", format: "csv" },
-                        {
-                          onSuccess: () =>
-                            notify.success(
-                              t("oversight.participation.export.recorded", {
-                                report: td(
-                                  "oversight.report.participation_sport_age.title",
-                                  "participation_sport_age",
-                                ),
-                              }),
-                            ),
-                          onError: () => notify.error(t("oversight.participation.export.failed")),
-                        },
-                      )
-                    }
+                    onPress={() => exportRun.start("csv")}
                   >
                     {t("oversight.participation.export")}
                   </Button>
@@ -724,6 +711,7 @@ export function ParticipationScreen({ session }: { session: OversightSession }) 
               </div>
               <Retention view={view} />
               <Exports session={session} />
+              <ExportStatusSheet run={exportRun} />
             </>
           )}
         </QueryState>

@@ -179,6 +179,12 @@ export interface EvidenceDocumentView {
   lastsSeconds: number;
   download: false;
   file: { name: string; pages: number; sizeKb: number };
+  /**
+   * The stored file behind the opening, for the opener only. The app asks `createDownload` for a
+   * signed link with it (never cached, opened in a new tab, a new link per press) and shows
+   * `page` meanwhile. Absent when the server keeps no file for the item.
+   */
+  fileId?: string;
   /** The first page as the document states it. The fixture has no file: a sample page. */
   page: {
     title: TextRef;

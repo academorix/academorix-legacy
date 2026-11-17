@@ -4839,6 +4839,7 @@
   "oversight.report.staff_credentials.title": "Staff credentials",
   "oversight.report.training_coverage.description": "Safeguarding training by {unit} and academy size",
   "oversight.report.training_coverage.title": "Training coverage",
+  "oversight.report.export_contract.title": "Plan and contract summary",
   "oversight.reportDoc.cell.days": "{count, plural, one {# day} other {# days}}",
   "oversight.reportDoc.cell.hours": "{n} h",
   "oversight.reportDoc.cell.minutes": "{n} min",

@@ -470,7 +470,23 @@ export class FixtureRuntime {
     const purpose = (OVERSIGHT_STEP_UP as Record<string, StepUpPurpose | undefined>)[
       this.method ?? ""
     ];
-    if (!purpose) return;
+    if (purpose) this.demandStepUp(session, purpose);
+  }
+
+  /**
+   * A call whose need for a step-up depends on its input (an export of a `sensitive` surface)
+   * asks here, with the purpose, once it has read the input: the same refusal and the same rules.
+   */
+  requireStepUpFor(purpose: StepUpPurpose): void {
+    const session = currentSession(this);
+    if (!session) throw new ApiError("unauthenticated", "Sign in to continue.");
+    this.demandStepUp(session, purpose);
+  }
+
+  private demandStepUp(
+    session: NonNullable<ReturnType<typeof currentSession>>,
+    purpose: StepUpPurpose,
+  ): void {
     if (STEP_UP_FOLLOWS_POLICY[purpose] && adminOf(this).signInPolicy?.stepUp.forRecords === false)
       return;
     if (stepUpFresh(this, session)) return;

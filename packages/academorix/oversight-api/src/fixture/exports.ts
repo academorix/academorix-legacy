@@ -367,6 +367,36 @@ const SURFACES: Record<ExportSurfaceId, (c: Ctx) => Promise<ExportTable>> = {
       ],
     };
   },
+
+  async export_contract(c) {
+    const p = await c.api.getPlan();
+    const q = p.quote;
+    const money = (minor: number) => `${p.currency} ${(minor / 100).toFixed(2)}`;
+    const band = p.bands.find((b) => b.id === p.band);
+    const lines: [string, string][] = [
+      ["Reference", q.reference],
+      ["Valid until", q.validTo],
+      ["Academies overseen", String(p.academies)],
+      ["Band, up to", band ? String(band.upTo) : ""],
+      ["Term, months", String(p.contract.termMonths)],
+      ["Officials", String(p.contract.officials)],
+      ["Offices", String(p.contract.offices)],
+      ["Annual fee", money(q.annualMinor)],
+      ["Set-up", money(q.setupMinor)],
+      ["Hosting", q.hostingMinor === null ? "Included" : money(q.hostingMinor)],
+      [`VAT, ${q.vatPercent}%`, money(q.vatMinor)],
+      ["First year", money(q.firstYearMinor)],
+    ];
+    return {
+      title: "Plan and contract",
+      blocks: [
+        {
+          columns: EXPORT_SURFACES.export_contract.columns.map((id) => col(id)),
+          rows: lines.map(([item, value]) => [text(item), text(value)]),
+        },
+      ],
+    };
+  },
 };
 
 /** A report's cell as an export cell: the same typed cells, with the office and academy words. */
@@ -524,7 +554,8 @@ export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): E
   async function prepare(input: RequestExportInput, caller: Caller): Promise<Prepared> {
     const api = reads();
     const { world, official } = caller;
-    if (!official.can.exportReports)
+    // The contract summary is for whoever may read the plan (the read itself says no to anyone else).
+    if (!official.can.exportReports && input.surface !== "export_contract")
       throw new ApiError("permission_denied", "Your role cannot export.");
     if (typeof input.surface !== "string" || !input.surface)
       throw invalid("surface", "Choose a surface or a report to export.", "unknown_surface");
@@ -590,6 +621,13 @@ export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): E
   return {
     requestExport: async (input) => {
       const caller = rt.caller();
+      // A sensitive surface (staff, safeguarding) asks for a fresh second factor first, as every
+      // call of `OVERSIGHT_STEP_UP` does; the demo's default counts a sign-in as fresh.
+      if (
+        (EXPORT_SURFACES as Record<string, { sensitive: boolean } | undefined>)[input?.surface]
+          ?.sensitive
+      )
+        rt.requireStepUpFor("export_sensitive");
       let built: Prepared | { failed: "too_many_rows" | "suppression_violation" };
       try {
         const p = await prepare(input, caller);

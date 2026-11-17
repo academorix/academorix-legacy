@@ -127,7 +127,7 @@ export default function Venue3DPane(p: Venue3DPaneProps) {
       const el = document.createElement("span");
       el.dataset.space = a.id;
       el.className =
-        "pointer-events-none absolute top-0 whitespace-nowrap rounded-full border border-separator bg-overlay px-2 py-0.5 type-caption text-foreground shadow-[var(--overlay-shadow)]";
+        "pointer-events-none absolute top-0 whitespace-nowrap rounded-control border border-separator bg-overlay px-2 py-0.5 type-caption text-foreground shadow-[var(--overlay-shadow)]";
       el.style.left = "0px"; // rtl-physical: screen coordinates of a real place; the scene never mirrors (W11)
       el.style.visibility = "hidden";
       el.textContent = latest.current.labelOf(a.id);

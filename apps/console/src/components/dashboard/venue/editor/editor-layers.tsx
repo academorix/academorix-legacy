@@ -135,10 +135,10 @@ function Legend({ model, multi }: { model: VenueModel; multi: boolean }) {
         <Row swatch={<span className="h-4 w-6 border border-foreground/40 bg-surface-tertiary" />}>
           {t("console.venueEditor.legend.building")}
         </Row>
-        <Row swatch={<span className="h-1 w-6 rounded-full bg-accent" />}>
+        <Row swatch={<span className="h-1 w-6 rounded-control bg-accent" />}>
           {t("console.venueEditor.legend.gate")}
         </Row>
-        <Row swatch={<span className="h-2 w-6 rounded-full bg-muted/50" />}>
+        <Row swatch={<span className="h-2 w-6 rounded-control bg-muted/50" />}>
           {t("console.venueEditor.legend.path")}
         </Row>
         {hasParts ? (

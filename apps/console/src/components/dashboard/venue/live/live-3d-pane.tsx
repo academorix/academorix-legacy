@@ -176,7 +176,7 @@ export default function Live3DPane(p: Live3DPaneProps) {
       el.dataset.space = a.id;
       el.dataset.busy = String(Boolean(detail));
       el.className =
-        "pointer-events-none absolute top-0 flex max-w-64 items-center gap-1.5 whitespace-nowrap rounded-full border border-separator bg-overlay px-2 py-0.5 type-caption text-foreground shadow-[var(--overlay-shadow)]";
+        "pointer-events-none absolute top-0 flex max-w-64 items-center gap-1.5 whitespace-nowrap rounded-control border border-separator bg-overlay px-2 py-0.5 type-caption text-foreground shadow-[var(--overlay-shadow)]";
       el.style.left = "0px"; // rtl-physical: screen coordinates of a real place; the scene never mirrors (W11)
       el.style.display = "none";
       let dot: HTMLElement | null = null;

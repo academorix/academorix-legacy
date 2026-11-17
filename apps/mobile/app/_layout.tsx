@@ -66,6 +66,7 @@ import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
+import { sheetScreens } from "@/lib/sheet-routes";
 import { GuideHost } from "@/components/guides/guide-host";
 
 void SplashScreen.preventAutoHideAsync();
@@ -197,37 +198,12 @@ function RootStack() {
         <Stack.Screen name="phone-sign-in" options={{ headerShown: false }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
-          <Stack.Screen
-            name="forgot-password"
-            options={{
-              title: t("mobile.forgotPassword.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.6, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["forgot-password", "mobile.forgotPassword.title", [0.6, 0.9]]])}
           {/* Welcome's "I have an invite" and "Find my academy" (spec 057 V.32). */}
-          <Stack.Screen
-            name="have-invite"
-            options={{
-              title: t("mobile.haveInvite.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.6, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="find-academy"
-            options={{
-              title: t("mobile.findAcademy.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["have-invite", "mobile.haveInvite.title", [0.6, 0.9]],
+            ["find-academy", "mobile.findAcademy.title", [0.7, 0.9]],
+          ])}
         </Stack.Protected>
         <Stack.Protected guard={has("coach")}>
           <Stack.Screen name="coach" options={{ headerShown: false, animation: "fade" }} />
@@ -257,48 +233,14 @@ function RootStack() {
           </Stack.Screen>
           <Stack.Screen name="goals/team" options={{ title: t("mobile.goals.team.title") }} />
           {/* Me: the member's own character avatar (docs/standards/ui.md, "Avatars"). */}
-          <Stack.Screen
-            name="avatar"
-            options={{
-              title: t("avatar.picker.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 0.95],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["avatar", "avatar.picker.title", [0.75, 0.95]]])}
           {/* Me › "Official photo": a staff member's photo for approval (ui.md "Staff official photos"). */}
-          <Stack.Screen
-            name="official-photo"
-            options={{
-              title: t("mobile.staffPhoto.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 0.95],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["official-photo", "mobile.staffPhoto.title", [0.75, 0.95]]])}
           {/* Goal sheets open over pushed screens, so they are routes, not HeroUI portals. */}
-          <Stack.Screen
-            name="goals/new"
-            options={{
-              title: t("mobile.goals.propose"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.92],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="goals/action"
-            options={{
-              title: t("mobile.goals.section.goals"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.55, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["goals/new", "mobile.goals.propose", [0.92]],
+            ["goals/action", "mobile.goals.section.goals", [0.55, 0.9]],
+          ])}
           <Stack.Screen
             name="attendance/[eventId]"
             options={{ title: t("mobile.header.attendance"), presentation: "modal" }}
@@ -308,77 +250,18 @@ function RootStack() {
             options={{ title: t("mobile.sync.conflicts.title") }}
           />
           <Stack.Screen name="invoices/[id]" options={{ title: t("mobile.header.invoice") }} />
-          <Stack.Screen
-            name="pay/[invoiceId]"
-            options={{
-              title: t("mobile.header.pay"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.55, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="assess"
-            options={{
-              title: t("mobile.coach.assess.closeLabel"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 0.95],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="player-card/award-special"
-            options={{
-              title: t("mobile.ui.award.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.55, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["pay/[invoiceId]", "mobile.header.pay", [0.55, 0.9]],
+            ["assess", "mobile.coach.assess.closeLabel", [0.7, 0.95]],
+            ["player-card/award-special", "mobile.ui.award.title", [0.55, 0.9]],
+          ])}
           {/* The Wallet pass sheet for one child (C-wallet-pass). */}
-          <Stack.Screen
-            name="wallet-pass/[athleteId]"
-            options={{
-              title: t("mobile.walletPass.header"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="rsvp-reason"
-            options={{
-              title: t("mobile.family.rsvp.cancelRsvp"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.55, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="documents/new"
-            options={{
-              title: t("mobile.header.addDocument"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="contact-preferences/[athleteId]"
-            options={{
-              title: t("mobile.header.contactPreferences"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["wallet-pass/[athleteId]", "mobile.walletPass.header", [0.9, 1]],
+            ["rsvp-reason", "mobile.family.rsvp.cancelRsvp", [0.55, 0.9]],
+            ["documents/new", "mobile.header.addDocument", [0.75, 1]],
+            ["contact-preferences/[athleteId]", "mobile.header.contactPreferences", [0.7, 1]],
+          ])}
           <Stack.Screen
             name="announcements"
             options={{ title: t("mobile.header.announcements") }}
@@ -389,16 +272,7 @@ function RootStack() {
             options={{ title: t("mobile.header.messages"), headerLargeTitle: true }}
           />
           <Stack.Screen name="messages/[id]" options={{ title: "" }} />
-          <Stack.Screen
-            name="messages/new"
-            options={{
-              title: t("mobile.header.newMessage"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["messages/new", "mobile.header.newMessage", [0.9, 1]]])}
           {/* Academy community (spec 055): module flag `community`; hidden routes land on Coming soon. */}
           <Stack.Screen
             name="community/index"
@@ -412,87 +286,22 @@ function RootStack() {
             name="community/[id]"
             options={{ title: t("mobile.community.post.title") }}
           />
-          <Stack.Screen
-            name="community/comments"
-            options={{
-              title: t("mobile.community.comments.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.55, 0.92],
-              sheetGrabberVisible: true,
-              headerShown: false,
-              sheetLargestUndimmedDetentIndex: 0,
-            }}
-          />
-          <Stack.Screen
-            name="community/reactions"
-            options={{
-              title: t("mobile.community.reactions.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.4, 0.7],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="community/compose"
-            options={{
-              title: t("mobile.community.compose.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.92],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="community/share"
-            options={{
-              title: t("mobile.community.share.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.6, 0.92],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="community/emoji"
-            options={{
-              title: t("mobile.community.emoji.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.55, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="community/report"
-            options={{
-              title: t("mobile.community.report.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 0.95],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="community/rules"
-            options={{
-              title: t("mobile.community.rules.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.8, 0.95],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="community/decide"
-            options={{
-              title: t("mobile.community.moderation.decide"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.6, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            [
+              "community/comments",
+              "mobile.community.comments.title",
+              [0.55, 0.92],
+              "none",
+              { sheetLargestUndimmedDetentIndex: 0 },
+            ],
+            ["community/reactions", "mobile.community.reactions.title", [0.4, 0.7]],
+            ["community/compose", "mobile.community.compose.title", [0.92]],
+            ["community/share", "mobile.community.share.title", [0.6, 0.92]],
+            ["community/emoji", "mobile.community.emoji.title", [0.55, 0.9]],
+            ["community/report", "mobile.community.report.title", [0.7, 0.95]],
+            ["community/rules", "mobile.community.rules.title", [0.8, 0.95]],
+            ["community/decide", "mobile.community.moderation.decide", [0.6, 0.9]],
+          ])}
           <Stack.Screen
             name="community/story"
             options={{ headerShown: false, presentation: "fullScreenModal", animation: "fade" }}
@@ -522,16 +331,7 @@ function RootStack() {
             name="community/live/[id]"
             options={{ title: "", headerTransparent: true }}
           />
-          <Stack.Screen
-            name="community/live/go"
-            options={{
-              title: t("mobile.community.live.goLive"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 0.95],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["community/live/go", "mobile.community.live.goLive", [0.7, 0.95]]])}
           <Stack.Screen name="documents/index" options={{ title: t("mobile.header.documents") }} />
           <Stack.Screen
             name="documents/sign/[id]"
@@ -569,26 +369,10 @@ function RootStack() {
             options={{ title: t("mobile.header.enrollment") }}
           />
           <Stack.Screen name="forms/[key]" options={{ title: t("mobile.header.form") }} />
-          <Stack.Screen
-            name="enrollment/register"
-            options={{
-              title: t("mobile.header.requestPlace"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="enrollment/offer/[id]"
-            options={{
-              title: t("mobile.header.placeOffer"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 0.95],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["enrollment/register", "mobile.header.requestPlace", [0.9]],
+            ["enrollment/offer/[id]", "mobile.header.placeOffer", [0.7, 0.95]],
+          ])}
           <Stack.Screen name="my-role/[id]" options={{ title: "" }} />
           <Stack.Screen
             name="notifications/index"
@@ -620,76 +404,15 @@ function RootStack() {
           />
           <Stack.Screen name="tours" options={{ title: t("mobile.header.tours") }} />
           {/* Row 15.49: once per release, when no tab story is due. */}
-          <Stack.Screen
-            name="whats-new"
-            options={{
-              title: t("whatsNew.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 0.95],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="verify-email"
-            options={{
-              title: t("mobile.verify.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 0.8],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="invite-friend"
-            options={{
-              title: t("mobile.referral.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.6, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="share-academy"
-            options={{
-              title: t("mobile.shareAcademy.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 0.8],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="app-icon-offer"
-            options={{
-              title: t("setting.appearance.appIcon"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.45],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="notifications/push"
-            options={{
-              title: t("mobile.header.pushNotifications"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="calendar-subscribe"
-            options={{
-              title: t("mobile.header.subscribeCalendar"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["whats-new", "whatsNew.title", [0.7, 0.95]],
+            ["verify-email", "mobile.verify.title", [0.5, 0.8]],
+            ["invite-friend", "mobile.referral.title", [0.6, 0.9]],
+            ["share-academy", "mobile.shareAcademy.title", [0.5, 0.8]],
+            ["app-icon-offer", "setting.appearance.appIcon", [0.45]],
+            ["notifications/push", "mobile.header.pushNotifications", [0.7, 1]],
+            ["calendar-subscribe", "mobile.header.subscribeCalendar", [0.75, 1]],
+          ])}
           <Stack.Screen name="settings" options={{ title: t("mobile.header.settings") }} />
           <Stack.Screen name="security/index" options={{ title: t("auth.security.link") }} />
           <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
@@ -708,59 +431,17 @@ function RootStack() {
             options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
           />
           {/* After a password sign-in: offer a passkey once (dismissible for good). */}
-          <Stack.Screen
-            name="security/add-passkey"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.6, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["security/add-passkey", null, [0.6, 0.9]]])}
           <Stack.Screen
             name="security/two-factor"
             options={{ title: t("auth.security.twoFactor") }}
           />
-          <Stack.Screen
-            name="account-deletion"
-            options={{
-              title: t("accountDeletion.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="switch-academy"
-            options={{
-              title: t("mobile.header.academies"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="switch-scope"
-            options={{
-              title: t("mobile.header.show"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="switch-profile"
-            options={{
-              title: t("mobile.header.profiles"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 0.9],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["account-deletion", "accountDeletion.title", [0.85, 1]],
+            ["switch-academy", "mobile.header.academies", [0.5, 0.9]],
+            ["switch-scope", "mobile.header.show", [0.5, 0.9]],
+            ["switch-profile", "mobile.header.profiles", [0.5, 0.9]],
+          ])}
           {/* Facilities (M11): book a court / lane. Academorix ID: link requests + approval sheet. */}
           <Stack.Screen
             name="facilities/index"
@@ -770,15 +451,9 @@ function RootStack() {
             name="private-sessions/index"
             options={{ title: t("mobile.header.privateSessions"), headerLargeTitle: true }}
           />
-          <Stack.Screen
-            name="private-sessions/new"
-            options={{
-              title: t("mobile.header.privateSessionRequest"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9, 1],
-              sheetGrabberVisible: true,
-            }}
-          />
+          {sheetScreens(t, [
+            ["private-sessions/new", "mobile.header.privateSessionRequest", [0.9, 1], "native"],
+          ])}
           <Stack.Screen
             name="private-sessions/availability"
             options={{ title: t("mobile.header.myAvailability"), headerLargeTitle: true }}
@@ -791,16 +466,7 @@ function RootStack() {
             name="academorix-id/index"
             options={{ title: t("mobile.header.academorixId"), headerLargeTitle: true }}
           />
-          <Stack.Screen
-            name="academorix-id/[linkId]"
-            options={{
-              title: t("mobile.header.linkRequest"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["academorix-id/[linkId]", "mobile.header.linkRequest", [0.85, 1]]])}
           {/* Family commerce: wallet, saved cards, orders, split pay, refunds, returns, cases. */}
           <Stack.Screen
             name="wallet"
@@ -810,16 +476,7 @@ function RootStack() {
             name="payment-methods/index"
             options={{ title: t("mobile.header.paymentMethods"), headerLargeTitle: true }}
           />
-          <Stack.Screen
-            name="payment-methods/new"
-            options={{
-              title: t("mobile.header.addCard"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.8, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["payment-methods/new", "mobile.header.addCard", [0.8, 1]]])}
           <Stack.Screen
             name="orders/index"
             options={{ title: t("mobile.header.orders"), headerLargeTitle: true }}
@@ -830,60 +487,17 @@ function RootStack() {
             name="packs"
             options={{ title: t("mobile.packs.title"), headerLargeTitle: true }}
           />
-          <Stack.Screen
-            name="extras/[id]"
-            options={{
-              title: t("mobile.extras.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="pay-split"
-            options={{
-              title: t("mobile.header.pay"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="refund/[orderId]"
-            options={{
-              title: t("mobile.header.requestRefund"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="return/[orderId]"
-            options={{
-              title: t("mobile.header.returnExchange"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["extras/[id]", "mobile.extras.title", [0.75, 1]],
+            ["pay-split", "mobile.header.pay", [0.7, 1]],
+            ["refund/[orderId]", "mobile.header.requestRefund", [0.85, 1]],
+            ["return/[orderId]", "mobile.header.returnExchange", [0.85, 1]],
+          ])}
           <Stack.Screen
             name="cases/index"
             options={{ title: t("mobile.header.getHelp"), headerLargeTitle: true }}
           />
-          <Stack.Screen
-            name="cases/new"
-            options={{
-              title: t("mobile.header.getHelp"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["cases/new", "mobile.header.getHelp", [0.85, 1]]])}
           <Stack.Screen name="cases/[id]" options={{ title: t("mobile.header.request") }} />
           {/* Help & support (spec 046): help for the screen, contact, support access. */}
           <Stack.Screen
@@ -894,47 +508,15 @@ function RootStack() {
             name="help/access"
             options={{ title: t("support.grants.title"), headerLargeTitle: true }}
           />
-          <Stack.Screen
-            name="help/contact"
-            options={{
-              title: t("support.ticket.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="help/chat"
-            options={{
-              title: t("support.mobile.chat.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="help/grant"
-            options={{
-              title: t("support.grant.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["help/contact", "support.ticket.title", [0.85, 1]],
+            ["help/chat", "support.mobile.chat.title", [0.9, 1]],
+            ["help/grant", "support.grant.title", [0.9, 1]],
+          ])}
           {/* Footbar (wearables): consent sheet, sessions list, session detail. */}
-          <Stack.Screen
-            name="footbar/connect/[athleteId]"
-            options={{
-              title: t("mobile.header.connectFootbar"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["footbar/connect/[athleteId]", "mobile.header.connectFootbar", [0.85, 1]],
+          ])}
           <Stack.Screen
             name="footbar/sessions/[athleteId]"
             options={{ title: t("mobile.header.footbarSessions") }}
@@ -1002,119 +584,26 @@ function RootStack() {
             name="safety/roll-call/[id]"
             options={{ title: t("mobile.header.rollCall") }}
           />
-          <Stack.Screen
-            name="safety/pickup-person"
-            options={{
-              title: t("mobile.header.pickupPerson"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="safety/code"
-            options={{
-              title: t("mobile.header.pickupCode"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.7, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="safety/medical-edit"
-            options={{
-              title: t("mobile.header.editMedicalCard"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="safety/report-incident"
-            options={{
-              title: t("mobile.header.reportIncident"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="safety/concern"
-            options={{
-              title: t("mobile.header.concern"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["safety/pickup-person", "mobile.header.pickupPerson", [0.85, 1]],
+            ["safety/code", "mobile.header.pickupCode", [0.7, 1]],
+            ["safety/medical-edit", "mobile.header.editMedicalCard", [1]],
+            ["safety/report-incident", "mobile.header.reportIncident", [1]],
+            ["safety/concern", "mobile.header.concern", [0.9, 1]],
+          ])}
           {/* The Sidekick settings and AI usage (plan ai-full-scope §4, §8; `ai.sidekick.settings`). */}
-          <Stack.Screen
-            name="ai/settings"
-            options={{
-              title: t("mobile.ai.settings.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="ai/usage"
-            options={{
-              title: t("mobile.ai.usage.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["ai/settings", "mobile.ai.settings.title", [0.75, 1]],
+            ["ai/usage", "mobile.ai.usage.title", [0.75, 1]],
+          ])}
           {/* AI permissions and outside assistants (plan ai-full-scope §14). */}
-          <Stack.Screen
-            name="ai/permissions"
-            options={{
-              title: t("mobile.ai.permissions.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="ai/connect"
-            options={{
-              title: t("mobile.ai.connectors.title"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.9, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="ai/connected-apps"
-            options={{
-              title: t("mobile.ai.connectors.appsTitle"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [
+            ["ai/permissions", "mobile.ai.permissions.title", [0.9, 1]],
+            ["ai/connect", "mobile.ai.connectors.title", [0.9, 1]],
+            ["ai/connected-apps", "mobile.ai.connectors.appsTitle", [0.75, 1]],
+          ])}
           {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
-          <Stack.Screen
-            name="consent"
-            options={{
-              title: t("mobile.header.privacyChoices"),
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
-            }}
-          />
+          {sheetScreens(t, [["consent", "mobile.header.privacyChoices", [0.75, 1]]])}
         </Stack.Protected>
       </Stack>
       {/* Plan §15: the one guide player (tours, AI and saved guides), over every screen. */}

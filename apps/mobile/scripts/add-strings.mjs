@@ -10,7 +10,7 @@
  * is an error (nothing is written), so a screen never silently changes another screen's wording.
  * Keys go in at their sorted place; the files keep their two-space JSON layout.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,6 +31,11 @@ async function lock() {
       mkdirSync(LOCK);
       return;
     } catch {
+      // A lock older than a minute was left by a run that died: take it over.
+      try {
+        if (Date.now() - statSync(LOCK).mtimeMs > 60_000)
+          rmSync(LOCK, { recursive: true, force: true });
+      } catch {}
       await sleep(100);
     }
   }
@@ -67,7 +72,9 @@ try {
       if (key in catalogue) {
         if (catalogue[key] !== v[l]) {
           console.error(`${key}: already in ${l}.json with different text; use a new key`);
-          process.exit(1);
+          // Not process.exit: it would skip the finally and leave the lock behind for every later run.
+          process.exitCode = 1;
+          throw new Error("catalogue unchanged");
         }
         continue;
       }
@@ -79,6 +86,8 @@ try {
   }
   for (const [path, text] of Object.entries(next)) writeFileSync(path, text);
   console.log(`added ${Object.keys(fragment).length} keys (en, ar, ru)`);
+} catch (e) {
+  if (e?.message !== "catalogue unchanged") throw e;
 } finally {
   rmSync(LOCK, { recursive: true, force: true });
 }

@@ -15,6 +15,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Illustration, type SpotName } from "@/components/brand/illustration";
 import { useReducedMotion } from "@/lib/motion";
+import { SPRINGS } from "@/lib/motion-tokens";
 
 export interface IllustrationPanelProps {
   /** The brand illustration (`empty-week`, `team-pennant` ...). */
@@ -62,7 +63,14 @@ export function IllustrationPanel({
         <EmptyState.Header>
           <EmptyState.Media>
             <Animated.View
-              entering={rises ? FadeInDown.springify().damping(18) : undefined}
+              entering={
+                rises
+                  ? FadeInDown.springify()
+                      .damping(SPRINGS.arrive.damping)
+                      .stiffness(SPRINGS.arrive.stiffness)
+                      .mass(SPRINGS.arrive.mass)
+                  : undefined
+              }
               className="mb-2 items-center justify-center"
             >
               <Illustration name={illustration} width={width} />

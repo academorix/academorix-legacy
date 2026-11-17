@@ -1,7 +1,7 @@
 import { InputOTP } from "heroui-native";
 import { CircleAlert } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Text, View } from "react-native";
+import { AccessibilityInfo, Platform, Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -16,7 +16,7 @@ import Animated, {
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
-import { EASE, MOTION_MS, SPRINGS, motionMs } from "@/lib/motion-tokens";
+import { EASE, MOTION_MS, RISE, SPRINGS, motionMs } from "@/lib/motion-tokens";
 
 import {
   announcement,
@@ -47,6 +47,11 @@ import { SuccessTick } from "./success-tick";
  * `code-field-logic.ts` and are pinned by `code-field.test.ts`.
  */
 const SHAKE_EASE = Easing.bezier(...EASE.press);
+
+/** iOS has no live region: say it. Android reads the live region under the field, so it is not said twice. */
+const announce = (text: string) => {
+  if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(text);
+};
 
 /** One cell's wrapper: a small pop of its own in the success wave, after `delayMs`. Transform only. */
 function WaveCell({
@@ -141,7 +146,8 @@ export function CodeField({
   const shown = code.slice(0, shownLength);
 
   // onComplete waits for the last digit to show, and fires once per code.
-  const done = useRef<string | null>(null);
+  // A code that is already complete when the field mounts (a restored one) is not submitted for the user.
+  const done = useRef<string | null>(code.length === total ? code : null);
   useEffect(() => {
     if (shown.length === total) {
       if (done.current !== shown) {
@@ -169,10 +175,10 @@ export function CodeField({
           ),
         );
       }
-      AccessibilityInfo.announceForAccessibility(message);
+      announce(message);
     } else if (status === "success") {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      AccessibilityInfo.announceForAccessibility(accepted);
+      announce(accepted);
     } else {
       cancelAnimation(shake);
       shake.set(0);
@@ -207,6 +213,8 @@ export function CodeField({
             maxLength={total}
             value={shown}
             onChange={(text) => {
+              // A pasted code is still arriving: typing then would cut it short.
+              if (shown.length < code.length) return;
               const next = cleanDigits(text, total);
               if (next !== code) onChange(next);
             }}
@@ -309,7 +317,7 @@ function DisplayCell({
 
   const style = useAnimatedStyle(() => ({
     opacity: Math.min(1, arrive.get()),
-    transform: [{ translateY: (1 - arrive.get()) * 8 }],
+    transform: [{ translateY: (1 - arrive.get()) * RISE.translateY }],
   }));
 
   return (

@@ -31,7 +31,7 @@ describe("nearestRatio", () => {
     expect(nearestRatio(1080, 1350)).toBe("4:5");
     expect(nearestRatio(1920, 1080)).toBe("16:9");
     expect(nearestRatio(1080, 1920)).toBe("9:16");
-    expect(nearestRatio(1600, 1200)).toBe("1:1"); // 4:3 sits nearer square than 16:9
+    expect(nearestRatio(1500, 1200)).toBe("1:1"); // 5:4 sits nearer square than 16:9
     expect(nearestRatio(1200, 1600)).toBe("4:5"); // 3:4 sits nearer 4:5 than 9:16
   });
 

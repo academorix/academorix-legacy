@@ -20,7 +20,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { settings, tenancy } from "~encore/clients";
+import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
@@ -51,7 +51,7 @@ import { getOrm } from "./orm";
 import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
-import { loadSettings, type Settings } from "./settings";
+import { loadSettings } from "./settings";
 import { moveTenantSettings } from "./settings-move";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";

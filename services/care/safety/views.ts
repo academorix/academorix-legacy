@@ -27,7 +27,6 @@ import {
 } from "@academorix/domain";
 
 import { toPublicId } from "@academorix/db";
-import type { AuthData } from "../../lib/auth-data";
 import { cancelPending, cancelRunning } from "./emergency-cancel";
 import {
   ageOf,

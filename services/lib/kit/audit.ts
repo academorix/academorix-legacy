@@ -10,8 +10,10 @@ import type { AuthData } from "../auth-data";
  * makes it, so each service keeps one line of its own, `(m) => auditRecorded.publish(m)`, and
  * the generator (tools/scripts/gen-service.mjs) writes that file.
  *
- * `recordSystemAudit` is the copy of the 38 hand-written ones: `idempotencyKey` is always null.
- * lib/system-audit.ts differs there (`input.idempotencyKey ?? null`); the two are not merged here.
+ * `recordSystemAudit` is the copy of the 38 hand-written ones, with one deliberate difference found by the check
+ * (17 Nov): `idempotencyKey` is `input.idempotencyKey ?? null` like lib/system-audit.ts. The hand-written ones
+ * always wrote null; no caller passes a key today (verification, person-registry, wearables), so nothing
+ * published changes, and a future caller no longer loses its key silently.
  */
 export type AuditPublish = (message: AuditRecordedV1) => Promise<unknown>;
 
@@ -45,7 +47,7 @@ export function makeAuditRecorders(publish: AuditPublish) {
       changes: input.changes ?? [],
       reason: input.reason ?? null,
       requestId: newPublicId("event"),
-      idempotencyKey: null,
+      idempotencyKey: input.idempotencyKey ?? null,
       ipHash: null,
       uaHash: null,
       occurredAt: new Date().toISOString(),

@@ -92,12 +92,14 @@ describe("makeAuditRecorders", () => {
     });
   });
 
-  it("recordSystemAudit is the system variant: no user, idempotencyKey always null", async () => {
+  it("recordSystemAudit is the system variant: no user, no key unless the caller gives one", async () => {
     const kit: AuditRecordedV1[] = [];
     const old: AuditRecordedV1[] = [];
     const { recordSystemAudit } = makeAuditRecorders(async (m) => void kit.push(m));
-    await recordSystemAudit("ten_a", "Link expiry", input);
-    await legacyRecordSystemAudit(async (m) => void old.push(m), "ten_a", "Link expiry", input);
+    // a caller of today passes no idempotency key: the published message equals the old copy's
+    const { idempotencyKey: _key, ...noKey } = input;
+    await recordSystemAudit("ten_a", "Link expiry", noKey);
+    await legacyRecordSystemAudit(async (m) => void old.push(m), "ten_a", "Link expiry", noKey);
     expect(kit).toHaveLength(1);
     expect(kit.map(blank)).toEqual(old.map(blank));
     expect(kit[0]?.actor).toEqual({
@@ -107,8 +109,14 @@ describe("makeAuditRecorders", () => {
       role: "system",
       onBehalfOf: null,
     });
-    // lib/system-audit.ts would keep "key-0001" here; the recorders of the services never did
     expect(kit[0]?.idempotencyKey).toBeNull();
+  });
+
+  it("recordSystemAudit keeps an idempotency key a future caller passes (as lib/system-audit.ts does)", async () => {
+    const kit: AuditRecordedV1[] = [];
+    const { recordSystemAudit } = makeAuditRecorders(async (m) => void kit.push(m));
+    await recordSystemAudit("ten_a", "Link expiry", input);
+    expect(kit[0]?.idempotencyKey).toBe("key-0001");
   });
 
   it("fills the optional fields with null / [] and makes a dedupe key when none is given", async () => {

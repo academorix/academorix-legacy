@@ -1,5 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
+import type { Page } from "@playwright/test";
+
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
 import { storageStatePath, type ConsolePersona } from "../support/personas";
@@ -213,7 +215,7 @@ export interface AuditRow {
   overflow: Record<number, { px: number; offenders: string[] }>;
 }
 
-async function classify(page: import("@playwright/test").Page): Promise<{
+async function classify(page: Page): Promise<{
   status: AuditStatus;
   heading: string | null;
 }> {
@@ -233,7 +235,7 @@ async function classify(page: import("@playwright/test").Page): Promise<{
   });
 }
 
-async function settle(page: import("@playwright/test").Page) {
+async function settle(page: Page) {
   await page.waitForLoadState("networkidle").catch(() => undefined);
   await page
     .waitForFunction(() => !document.querySelector('[aria-busy="true"]'), undefined, {
@@ -243,7 +245,7 @@ async function settle(page: import("@playwright/test").Page) {
   await page.waitForTimeout(300);
 }
 
-async function overflowAt(page: import("@playwright/test").Page) {
+async function overflowAt(page: Page) {
   return page.evaluate(() => {
     const vw = window.innerWidth;
     const px = Math.max(0, document.documentElement.scrollWidth - vw);

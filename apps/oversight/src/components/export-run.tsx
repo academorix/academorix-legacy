@@ -37,9 +37,9 @@ import { isStepUpFailure, writeFailureOf } from "@/lib/write-failure";
  * bypasses the mutation cache, so the step-up sheet is opened here, and the person presses Export again
  * after the code (the same intent is sent again; the refused call is never replayed behind their back).
  *
- * `after` says what happens when the file is ready: `download` saves it (the default), `print` hands the
- * screen's own print page to `onPrint` (the file stays in the exports log for its day), `none` leaves it
- * to the sheet's Download button.
+ * `after` says what happens when the file is ready: `download` saves it (the default), `print` raises
+ * `printing` so the screen opens its own print page (the file stays in the exports log for its day; the
+ * screen calls `donePrinting` once it has), `none` leaves it to the sheet's Download button.
  */
 
 export interface ExportStart {
@@ -77,11 +77,7 @@ export interface ExportRun {
   donePrinting: () => void;
 }
 
-export function useExportRun(
-  surface: string,
-  report: string,
-  options: { onPrint?: () => void } = {},
-): ExportRun {
+export function useExportRun(surface: string, report: string): ExportRun {
   const { t } = useI18n();
   const job = useExportJob();
   const [open, setOpen] = useState(false);
@@ -89,8 +85,6 @@ export function useExportRun(
   const [isDownloading, setDownloading] = useState(false);
   const [printing, setPrinting] = useState(false);
   const last = useRef<{ format: ReportFormat; options: ExportStart } | null>(null);
-  const onPrint = useRef(options.onPrint);
-  onPrint.current = options.onPrint;
   const openRef = useRef(open);
   openRef.current = open;
 

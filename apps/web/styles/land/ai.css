@@ -16,8 +16,9 @@
      2 px offset), current (tint + mark, never like hover); 140 ms on colour and background only.
    - Reduced motion: no fades between steps, no move of the bars (the canvas draws them still). */
 @layer components {
-  /* ── motion tokens (the journey's whole choreography reads these; the canvas and the scripts mirror
-     the few that JavaScript needs in components/land/sections/ai/motion.ts) ───────────────────── */
+  /* ── motion tokens (the journey's whole choreography reads these; the canvas and idle timings that
+     JavaScript needs are separate constants with no CSS twin, listed in
+     components/land/sections/ai/motion.ts and pinned by scripts/ai-motion.test.mjs) ───────────── */
   :root {
     /* easings: the brand set */
     --aj-ease-out: var(--ease-burst, cubic-bezier(0.16, 1, 0.3, 1));

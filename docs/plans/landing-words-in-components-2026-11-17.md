@@ -20,20 +20,22 @@ First run: 9 findings in 424 files. After triage: 7 marked `words-ok` with a rea
 | `components/land/sections/coach-studio/layers-art.tsx:322, 506, 1138` | "IN", "SV", "GK" | jersey codes drawn inside the aria-hidden pitch art |
 | `components/land/states/draft-translation.tsx:49` | "EN" | language code in the aria-hidden pair art |
 
-## Open: a word typed in a component
+## Fixed: the word "net" of the payroll pay run
 
-| file:line | text | suggested home |
-| --- | --- | --- |
-| `components/land/sections/addons/payroll-wps/index.tsx:120` | `{run.net} net` | the word "net" belongs in the section, next to `peopleWord`: add `netWord: string` to `aoPayrollRun.run` (`lib/marketing/content/schema/land/addons.ts`, `apps/studio/schemaTypes/sections/land/addons.ts`, the `addons.ts` snapshot document with "net", regenerate `sanity.types.ts`), render `{run.net} {run.netWord}` |
-| `components/land/sections/addons/payroll-wps/index.tsx:170` | `{s.run.net} net` | same field, second place that prints the line |
+`components/land/sections/addons/payroll-wps/index.tsx` printed a typed " net" in two places (the run card and the
+animated card). The word is now the content field `netWord` of `aoPayrollRun.run`, next to `peopleWord`: the web
+schema (`lib/marketing/content/schema/land/addons.ts`), the Studio mirror
+(`apps/studio/schemaTypes/sections/land/addons.ts`), the snapshot document (`docs/land/addons.ts`) and the generator
+(`scripts/land-addons-docs.mjs`) carry "net", and `sanity.types.ts` is regenerated. The component renders
+`{run.net} {run.netWord}`; the English text is identical. `ar` and `ru` got entries for "net" and for "people"
+(`lib/marketing/content/{ar,ru}/land/addons.ts`; "people" had none, so the line read half English).
 
-Why it is listed and not fixed here: the change needs a new content field, so it touches the generated Sanity
-types, the Studio schema, the snapshot, the Arabic and Russian dictionaries and the asset-language JSON (a translation
-delta, never edited by hand). A fallback typed in the component would only move the word. The English text stays
-identical after the fix; today on `/ar` and the other languages "net" still reads English.
+Open: the twelve on-demand languages. The translation delta tool lists no string for "net" or "people": a lowercase
+word with no space counts as an identifier, not prose (`isProse` in `lib/marketing/content/translate.ts`), so it is
+never exported and an entry added by hand would count as stale. Those two words stay English in the twelve until the
+tool exports short lowercase words that sit in a `*Word` field (or the fields carry a capitalised word).
 
 ## Lint wiring
 
-Not added to the `lint` script of `apps/web/package.json` while the two findings above are open: the guard would fail
-lint. When the `netWord` field lands, add `&& node scripts/check-words.mjs` after `node scripts/check-states.mjs
-components/land`.
+`node scripts/check-words.mjs` runs at the end of the `lint` script of `apps/web/package.json`; the scan is clean
+(0 findings in 424 files).

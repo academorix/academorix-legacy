@@ -20,7 +20,6 @@ import {
   useUpdateNotificationDefaultsMutation,
   useUpdateNotificationPreferencesMutation,
 } from "../../generated/hooks/notifications";
-import { newIdempotencyKey } from "../../idempotency";
 import type {
   DeliveryLogQuery,
   EmailBrandingTemplate,
@@ -28,6 +27,7 @@ import type {
   NotificationQuery,
 } from "../../notifications";
 import { useApi } from "../api-context";
+import { useIdempotentWrite, type IdempotentWriteOptions } from "../idempotent-write";
 import { countsAfterRead, markReadInInbox } from "../notifications-optimistic";
 import { optimisticUpdate, type OptimisticContext } from "../optimistic";
 
@@ -182,27 +182,15 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: inf
   ? A
   : never;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-type Result<K extends keyof AcademorixClient> = Awaited<
-  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
->;
 
 function useNotificationWrite<K extends keyof AcademorixClient>(
   method: K,
   roots: string[],
-  optimistic?: ReturnType<typeof optimisticUpdate<WithoutKey<Arg<K>>>>,
+  optimistic?: IdempotentWriteOptions<K, OptimisticContext, Error>["options"],
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation<Result<K>, Error, WithoutKey<Arg<K>>, OptimisticContext>({
-    ...optimistic,
-    mutationFn: (input) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (api[method] as (a: Arg<K>) => Promise<Result<K>>)(full);
-    },
-    onSettled: () => Promise.all(roots.map((r) => qc.invalidateQueries({ queryKey: [r] }))),
+  return useIdempotentWrite<K, OptimisticContext, Error>(method, {
+    roots,
+    options: optimistic,
   });
 }
 

@@ -1,4 +1,10 @@
-import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+  type UseMutationOptions,
+  type UseMutationResult,
+} from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
@@ -13,7 +19,9 @@ import { useApi } from "./api-context";
  *
  * The roots are exactly the ones given (no root is added implicitly), so a domain's refresh list
  * stays what it was. `gcTime` is for a write whose answer is a bearer secret (a pay link: `0`).
- * `options` passes optimistic handlers (`onMutate`, `onError`) through unchanged.
+ * `options` passes optimistic handlers (`onMutate`, `onError`) through unchanged and typed: the
+ * mutation context (`TContext`, what `onMutate` returns and `onError` gets back) and the error
+ * (`TError`) are inferred from them, and default to `unknown` and `Error` when none are given.
  */
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -31,7 +39,11 @@ export type WriteInput<K extends keyof AcademorixClient> = Omit<Arg<K>, "idempot
   idempotencyKey?: string;
 };
 
-export interface IdempotentWriteOptions<K extends keyof AcademorixClient> {
+export interface IdempotentWriteOptions<
+  K extends keyof AcademorixClient,
+  TContext = unknown,
+  TError = Error,
+> {
   /** The query roots refreshed when the write settles, or a function of the input that gives them. */
   roots: readonly string[] | ((input: Arg<K>) => readonly string[]);
   /** `0` for a write whose answer must never be kept once unused. */
@@ -40,18 +52,30 @@ export interface IdempotentWriteOptions<K extends keyof AcademorixClient> {
    * Extra mutation options passed through (optimistic `onMutate` and `onError`). An `onSettled` here
    * runs after the roots are refreshed, never instead of it; `mutationFn` is the hook's own.
    */
-  options?: Record<string, unknown> & {
+  options?: Omit<
+    UseMutationOptions<Result<K>, TError, WriteInput<K>, TContext>,
+    "mutationFn" | "onSettled"
+  > & {
     mutationFn?: never;
-    onSettled?: (data: unknown, error: Error | null, input: never, context: unknown) => unknown;
+    onSettled?: (
+      data: Result<K> | undefined,
+      error: TError | null,
+      input: WriteInput<K>,
+      context: TContext | undefined,
+    ) => unknown;
   };
 }
 
 /** Pure: the mutation options of an idempotent write, given the client and the query client. */
-export function idempotentWriteOptions<K extends keyof AcademorixClient>(
+export function idempotentWriteOptions<
+  K extends keyof AcademorixClient,
+  TContext = unknown,
+  TError = Error,
+>(
   api: AcademorixClient,
   qc: Pick<QueryClient, "invalidateQueries">,
   method: K,
-  { roots, gcTime, options }: IdempotentWriteOptions<K>,
+  { roots, gcTime, options }: IdempotentWriteOptions<K, TContext, TError>,
 ) {
   return {
     ...options,
@@ -61,25 +85,36 @@ export function idempotentWriteOptions<K extends keyof AcademorixClient>(
       return (api[method] as unknown as (a: Arg<K>) => Promise<Result<K>>)(full as Arg<K>);
     },
     onSettled: async (
-      data: unknown,
-      error: Error | null,
+      data: Result<K> | undefined,
+      error: TError | null,
       input: WriteInput<K>,
-      context?: unknown,
+      context?: TContext,
     ) => {
       const list = typeof roots === "function" ? roots(input as Arg<K>) : roots;
       await Promise.all(list.map((r) => qc.invalidateQueries({ queryKey: [r] })));
       // a caller's own onSettled runs after the refresh (check-3 note: it was silently replaced)
-      await options?.onSettled?.(data, error, input as never, context);
+      await options?.onSettled?.(data, error, input, context);
     },
   };
 }
 
 /** An idempotent write of `method` that refreshes `roots` when it settles. */
-export function useIdempotentWrite<K extends keyof AcademorixClient>(
+export function useIdempotentWrite<
+  K extends keyof AcademorixClient,
+  TContext = unknown,
+  TError = Error,
+>(
   method: K,
-  opts: IdempotentWriteOptions<K>,
-) {
+  opts: IdempotentWriteOptions<K, TContext, TError>,
+): UseMutationResult<Result<K>, TError, WriteInput<K>, TContext> {
   const api = useApi();
   const qc = useQueryClient();
-  return useMutation(idempotentWriteOptions(api, qc, method, opts));
+  return useMutation<Result<K>, TError, WriteInput<K>, TContext>(
+    idempotentWriteOptions(api, qc, method, opts) as UseMutationOptions<
+      Result<K>,
+      TError,
+      WriteInput<K>,
+      TContext
+    >,
+  );
 }

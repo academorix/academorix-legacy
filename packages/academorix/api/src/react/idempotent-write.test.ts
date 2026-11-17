@@ -95,8 +95,35 @@ describe("idempotentWriteOptions", () => {
         options: { onSettled },
       },
     );
-    await o.onSettled("data", null, { eventId: "evt_1" } as never, "ctx");
+    await o.onSettled("data" as never, null, { eventId: "evt_1" } as never, "ctx");
     expect(order).toEqual(["refresh", "caller"]);
     expect(onSettled).toHaveBeenCalledWith("data", null, { eventId: "evt_1" }, "ctx");
+  });
+
+  it("types the mutation context from onMutate, so onError and onSettled get it back", async () => {
+    type Ctx = { before: string[] };
+    const seen: Ctx[] = [];
+    const o = idempotentWriteOptions<"respondRsvp", Ctx, Error>(
+      client(() => null),
+      queryClient(),
+      "respondRsvp",
+      {
+        roots: [],
+        options: {
+          onMutate: async () => ({ before: ["snapshot"] }),
+          onError: (_error, _input, ctx) => {
+            if (ctx) seen.push(ctx);
+          },
+          onSettled: (_data, _error, _input, ctx) => {
+            if (ctx) seen.push(ctx);
+          },
+        },
+      },
+    );
+    const ctx = await o.onMutate?.({} as never, {} as never);
+    expect(ctx).toEqual({ before: ["snapshot"] });
+    o.onError?.(new Error("x"), {} as never, ctx, {} as never);
+    await o.onSettled(undefined, new Error("x"), {} as never, ctx);
+    expect(seen).toEqual([{ before: ["snapshot"] }, { before: ["snapshot"] }]);
   });
 });

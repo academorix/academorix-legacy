@@ -73,7 +73,7 @@ export default function ForgotPassword() {
         >
           <Rise index={0} className="gap-3">
             <View accessibilityLiveRegion="polite" className="gap-3">
-              <SuccessTick size={48} label={t("mobile.forgotPassword.sentTitle")} />
+              <SuccessTick size={48} />
               <Title>{t("mobile.forgotPassword.sentTitle")}</Title>
               <Text className="font-body text-base leading-6 text-foreground">
                 {t("mobile.forgotPassword.sent")}

@@ -9,11 +9,10 @@ import { ExternalLink } from "@/components/ui/external-mark";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
-import { useToast } from "@/lib/toast";
 import { useSession } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { useRequestAccountDeletion } from "@academorix/api/react";
-import { ApiError, isApiError } from "@academorix/api";
+import { isApiError } from "@academorix/api";
 import { consoleUrl } from "@/lib/console-url";
 import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -39,7 +38,6 @@ const SHEET_CONTENT = {
  */
 export default function AccountDeletionScreen() {
   const { t } = useI18n();
-  const { toast } = useToast();
   const { signOut } = useSession();
   const [confirmText, setConfirmText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -64,11 +62,9 @@ export default function AccountDeletionScreen() {
         setOwnerRefused(true);
         return;
       }
-      const err = e instanceof ApiError ? e : null;
-      const message = err?.message ?? t("accountDeletion.error");
+      // One announcement on a calm screen: the haptic and the notice (the notice is the alert).
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: message });
-      setError(message);
+      setError(t("accountDeletion.error"));
     }
   };
 

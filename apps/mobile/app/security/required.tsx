@@ -39,7 +39,7 @@ export default function SecurityRequired() {
 
   if (security.isLoading)
     return (
-      <AuthFrame>
+      <AuthFrame calm>
         <QueryPending query={security} rows={2} />
       </AuthFrame>
     );
@@ -50,7 +50,7 @@ export default function SecurityRequired() {
   const totp = s.accepted.includes("totp");
 
   return (
-    <AuthFrame gap="gap-6">
+    <AuthFrame gap="gap-6" calm>
       <View className="gap-4 pt-6" testID="security.required">
         <View className="items-center">
           <Illustration name="primer-biometric" width={120} />

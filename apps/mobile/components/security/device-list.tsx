@@ -14,6 +14,8 @@ import { identity } from "@/lib/identity";
 import { useSessionsChanged } from "@/lib/security";
 import { useToast } from "@/lib/toast";
 
+import { coarseDeviceName } from "./device-name";
+
 /*
  * Signed-in devices (identity sessions, high risk): each device with its coarse name and when it was
  * last active. This device is marked and cannot be signed out from here (sign out lives in Settings);
@@ -87,12 +89,12 @@ export function DeviceList({ sessions }: { sessions: readonly SessionSummary[] }
 
   return (
     <View className="gap-3" testID="security.devices">
-      {sessions.map((s) => {
-        const name = s.device ?? t("auth.security.unknownDevice");
+      {sessions.map((s, i) => {
+        const name = coarseDeviceName(s.device) ?? t("auth.security.unknownDevice");
         return (
           <SecurityRow
             key={s.sessionId}
-            testID={s.current ? "security.device.current" : `security.device.${s.sessionId}`}
+            testID={s.current ? "security.device.current" : `security.device.${i}`}
             icon={Smartphone}
             title={name}
             subtitle={t("auth.security.lastActive", { date: date(s.lastActiveAt ?? s.createdAt) })}
@@ -101,7 +103,7 @@ export function DeviceList({ sessions }: { sessions: readonly SessionSummary[] }
                 <Pill label={t("mobile.security.devices.thisDevice")} tone="accent" />
               ) : (
                 <Pressable
-                  testID={`security.device.signOut.${s.sessionId}`}
+                  testID={`security.device.signOut.${i}`}
                   accessibilityRole="button"
                   accessibilityLabel={t("mobile.security.devices.signOutNamed", { name })}
                   accessibilityState={{ busy: removing === s.sessionId, disabled: all }}

@@ -31,12 +31,18 @@ import { BrandPanel } from "./brand-panel";
 export function AuthFrame({
   held = false,
   gap = "gap-8",
+  calm = false,
   children,
 }: {
   /** The person is working in the form: the panel holds its rotation. */
   held?: boolean;
   /** Vertical rhythm between the form column's children. */
   gap?: "gap-6" | "gap-8";
+  /**
+   * A calm screen (suspended, a required security step): no tone pool and no rotating brand panel, one
+   * quiet column at every width.
+   */
+  calm?: boolean;
   children: ReactNode;
 }) {
   const layout = useAuthLayout();
@@ -47,7 +53,7 @@ export function AuthFrame({
       className="flex-1"
     >
       {/* The quiet accent pool behind the top of the form (no academy tone before sign-in). */}
-      <ToneGlow testID="auth.glow" height={layout.split ? 320 : 300} />
+      {calm ? null : <ToneGlow testID="auth.glow" height={layout.split ? 320 : 300} />}
       <ScrollView
         {...verticalScrollProps()}
         contentContainerClassName={
@@ -65,7 +71,8 @@ export function AuthFrame({
     </KeyboardAvoidingView>
   );
 
-  if (!layout.split) return <SafeAreaView className="flex-1 bg-background">{form}</SafeAreaView>;
+  if (calm || !layout.split)
+    return <SafeAreaView className="flex-1 bg-background">{form}</SafeAreaView>;
 
   return (
     <SafeAreaView className="flex-1 flex-row bg-background">

@@ -24103,7 +24103,7 @@
   "console.onb.structure.creates": "سيُنشأ {branches, plural, one {فرع واحد} two {فرعان} few {# فروع} many {# فرعًا} other {# فرع}} وموسم {season} و{teams, plural, =0 {بلا فرق} one {فريق واحد} two {فريقان} few {# فرق} many {# فريقًا} other {# فريق}}.",
   "console.onb.structure.createsLive": "سيُنشأ {branches, plural, one {فرع واحد} two {فرعان} few {# فروع} many {# فرعًا} other {# فرع}} و{teams, plural, =0 {بلا فرق} one {فريق واحد} two {فريقان} few {# فرق} many {# فريقًا} other {# فريق}}. يبقى موسمك {season} كما هو.",
   "console.onb.structure.describe.open": "صِف أكاديميتك بدلًا من ذلك",
-  "setting.ai.enabled": "ذكاء Academorix",
+  "setting.ai.enabled": "ذكاء أكاديمورِكس",
   "setting.ai.enabled.description": "يُشغّل مساعد الذكاء الاصطناعي أو يوقفه للأكاديمية كلها.",
   "setting.ai.provider": "مزوّد الذكاء الاصطناعي",
   "setting.ai.provider.description": "الخدمة التي تجيب عن طلبات الذكاء الاصطناعي. يجب أن يضبط فريق المنصة سرّها.",

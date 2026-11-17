@@ -241,6 +241,13 @@ export interface Capabilities {
   viewAccess: boolean;
   /** Invite officials, remind them and send a removal for approval. */
   manageAccess: boolean;
+  /**
+   * An administrator of the authority's sign-in and members: changes a member's role, reach and
+   * administration, suspends and lifts a suspension and makes another administrator. The identity
+   * service's own answer for the caller (`getAuthorityPrincipal().authority.admin`), carried here so a
+   * screen reads it from the session. Single sign-on, SCIM and a sync never give it.
+   */
+  administrator: boolean;
   /** Hand some of one's own approvals to another approver for a time. */
   delegateApprovals: boolean;
   /** Read the authority's audit log (AUDIT domain). */

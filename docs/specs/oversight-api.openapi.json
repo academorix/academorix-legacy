@@ -14921,8 +14921,8 @@
     "tags": [
      "access"
     ],
-    "summary": "Officials, roles and the matrix.",
-    "description": "officials with main role, extra roles (reviewer, approver), reach, sign-in method keys and whether a passkey exists (never a credential), last active, `blocked` (no second factor left), status (`active`, `waiting_approval`, `removal_waiting`), per-row `can.remind` / `can.remove`; the one official who needs someone (`attention`); the roles with how many people hold each; the matrix (15 abilities by 10 roles, each cell yes / no / a limit / one sport); what the invite form may offer (email domains, roles, days an invitation works, offices with how many academies each oversees); `can.invite`, `can.export`\n\nContract: Officials, roles and the matrix. `permission_denied` without `can.viewAccess`.\n\nWho: `can.viewAccess` (`settings` section). Levels: B.",
+    "summary": "The roles, the matrix, the attention row and what the invite form offers.",
+    "description": "the roles with how many people hold each, the matrix (15 abilities by 10 roles, each cell yes / no / a limit / one sport), the one official who needs someone (`attention`), how many offices exist, the approver, and what the invite form may offer (email domains, roles, days an invitation works, offices with how many academies each oversees); `can.invite`, `can.export`. The members themselves are `listMembers`, a page at a time\n\nContract: The roles, the matrix, the attention row and what the invite form offers. `permission_denied` without `can.viewAccess`.\n\nWho: `can.viewAccess` (`settings` section). Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -14974,21 +14974,72 @@
     }
    }
   },
-  "/authority/invitations": {
-   "post": {
-    "operationId": "inviteOfficial",
+  "/authority/members": {
+   "get": {
+    "operationId": "listMembers",
     "tags": [
      "access",
      "service:identity"
     ],
-    "summary": "Sends an invitation for approval.",
-    "description": "email, role, `admin` (only an administrator may make one), `reach` (`allReach`, `officeIds`, `areaIds`, `sports`; the sample offers all or one office), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`, `admin`): only the authority's own domains; `failed_precondition` reason `already_invited`\n\nContract: Sends an invitation for approval. `permission_denied` without `can.manageAccess`; `invalid_argument` (fields `email`, `role`, `reach`) for an address outside the authority's domains, a role that is not offered or a reach that is not an office; `failed_precondition` with reason `already_invited` for an address already on the list.\n\nWho: `can.manageAccess`. Levels: B.",
+    "summary": "The members of the authority, newest invitations last, a cursor page of `AccessOfficial` with the server's `total` for the query.",
+    "description": "the authority's members as `AccessOfficial` rows, a cursor page with the server's `total` for the query: main role, extra roles, `reach` (`all`, one office, offices, areas, sports, or an outside reviewer's one sport), sign-in method keys and whether a passkey exists (never a credential), last active, `blocked` (no second factor left), `status` (`active`, `waiting_approval`, `removal_waiting`, `suspended`), `source` (`invite`, `sso`, `scim`), the member's `revision` (send it back with `updateOfficial`), per-row `can.remind` / `can.remove` / `can.resend` and, while a resend is too soon, `resendAt`. `state` (a status, or `blocked`), `source` and `q` (a word of the name or of the address an invitation went to, 1 to 80 characters) narrow it on the server. `invalid_argument` (fields `limit`, `state`, `source`, `q`, `cursor`)\n\nContract: The members of the authority, newest invitations last, a cursor page of `AccessOfficial` with the server's `total` for the query. Narrowed by the server: `state`, `source` and a word of the name or address (`q`). `permission_denied` without `can.viewAccess`; `invalid_argument` for a limit outside 1 to 100, a cursor that is not the last page's or a state, source or search that is not one (a search is 1 to 80 characters).\n\nWho: `can.viewAccess` (`settings` section). Levels: B.",
     "parameters": [
      {
-      "$ref": "#/components/parameters/OversightRequest"
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "suspended",
+        "blocked",
+        "active",
+        "waiting_approval",
+        "removal_waiting"
+       ]
+      }
      },
      {
-      "$ref": "#/components/parameters/IdempotencyKey"
+      "name": "source",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "sso",
+        "invite",
+        "scim"
+       ]
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "description": "Opaque: send back exactly the `nextCursor` of the last page; never build one."
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "description": "Rows per page (1 to 100)."
+      }
      },
      {
       "$ref": "#/components/parameters/RequestId"
@@ -14997,57 +15048,14 @@
       "$ref": "#/components/parameters/AcceptLanguage"
      }
     ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "email": {
-          "type": "string"
-         },
-         "role": {
-          "$ref": "#/components/schemas/OfficialRole"
-         },
-         "admin": {
-          "type": "boolean"
-         },
-         "reach": {
-          "$ref": "#/components/schemas/AuthorityReach"
-         },
-         "extraRoles": {
-          "type": "array",
-          "items": {
-           "$ref": "#/components/schemas/ExtraRole"
-          }
-         }
-        },
-        "required": [
-         "email",
-         "role",
-         "admin",
-         "reach",
-         "extraRoles"
-        ],
-        "additionalProperties": false
-       }
-      }
-     }
-    },
     "responses": {
-     "201": {
+     "200": {
       "description": "The call's result, no envelope.",
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/AccessOfficial"
+         "$ref": "#/components/schemas/Page_AccessOfficial"
         }
-       }
-      },
-      "headers": {
-       "Idempotency-Replayed": {
-        "$ref": "#/components/headers/IdempotencyReplayed"
        }
       }
      },
@@ -15063,11 +15071,74 @@
      "404": {
       "$ref": "#/components/responses/Error404"
      },
-     "409": {
-      "$ref": "#/components/responses/Error409"
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.viewAccess` (`settings` section)",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "identity",
+     "paginated": true
+    }
+   }
+  },
+  "/authority/members/{officialId}": {
+   "get": {
+    "operationId": "getMember",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "One member as the list shows them, with the `revision` an edit sends back (identity: `GET /authority/members/:officialId`).",
+    "description": "one member as `listMembers` shows them, with the `revision` an edit sends back (`updateOfficial`). `not_found` for an id that is not on the list\n\nContract: One member as the list shows them, with the `revision` an edit sends back (identity: `GET /authority/members/:officialId`). `permission_denied` without `can.viewAccess`; `not_found` for an id that is not on the list.\n\nWho: `can.viewAccess` (`settings` section). Levels: B.",
+    "parameters": [
+     {
+      "name": "officialId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
      },
-     "429": {
-      "$ref": "#/components/responses/Error429"
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOfficial"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
      },
      "5XX": {
       "$ref": "#/components/responses/Error5XX"
@@ -15081,15 +15152,13 @@
     "x-oversight": {
      "level": "B",
      "levels": "B",
-     "who": "`can.manageAccess`",
+     "who": "`can.viewAccess` (`settings` section)",
      "session": "official",
-     "idempotent": true,
+     "idempotent": false,
      "stepUp": null,
      "service": "identity"
     }
-   }
-  },
-  "/authority/members/{officialId}": {
+   },
    "patch": {
     "operationId": "updateOfficial",
     "tags": [
@@ -15097,7 +15166,7 @@
      "service:identity"
     ],
     "summary": "Changes a member's role, administration, reach or suspension (identity: `PATCH /authority/members/:userId`).",
-    "description": "changes a member's role, administration, reach or suspension (`PATCH /authority/members/:userId` of the sign-in session; the path name is the input's `officialId`). Only an administrator; single sign-on, SCIM and a sync never do. `failed_precondition` reason `own_account` (your own administration, role or suspension), `last_holder` (the last administrator), `nothing_to_change`; `invalid_argument` (fields `role`, `reach`). Audited\n\nContract: Changes a member's role, administration, reach or suspension (identity: `PATCH /authority/members/:userId`). `permission_denied` unless the caller is an administrator with `can.manageAccess`; `invalid_argument` (fields `role`, `reach`); `failed_precondition` with reason `own_account`, `last_holder` or `nothing_to_change`. Audited.\n\nWho: an administrator with `can.manageAccess`. Levels: B.",
+    "description": "changes a member's role, administration, reach or suspension (`PATCH /authority/members/:userId` of the sign-in session; the path name is the input's `officialId`). Only an administrator; single sign-on, SCIM and a sync never do. `failed_precondition` reason `own_account` (your own administration, role or suspension), `last_holder` (the last administrator), `nothing_to_change`; `invalid_argument` (fields `role`, `reach`); `aborted` reason `stale_revision` (the member changed since the read the `revision` came from). Audited\n\nContract: Changes a member's role, administration, reach or suspension (identity: `PATCH /authority/members/:userId`). `permission_denied` unless the caller is an administrator with `can.manageAccess`; `invalid_argument` (fields `role`, `reach`); `failed_precondition` with reason `own_account`, `last_holder` or `nothing_to_change`; `aborted` with reason `stale_revision` when the member changed since the read the `revision` came from. Audited.\n\nWho: an administrator with `can.manageAccess`. Levels: B.",
     "parameters": [
      {
       "name": "officialId",
@@ -15112,6 +15181,9 @@
      },
      {
       "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/IfMatch"
      },
      {
       "$ref": "#/components/parameters/RequestId"
@@ -15148,6 +15220,9 @@
          },
          "suspended": {
           "type": "boolean"
+         },
+         "revision": {
+          "type": "string"
          }
         },
         "additionalProperties": false
@@ -15245,6 +15320,266 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/AccessView"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.manageAccess`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
+  "/authority/reach-options": {
+   "get": {
+    "operationId": "getReachOptions",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "The offices, areas and sports a reach can be made of (identity: `GET /authority/reach-options`), for the invite sheet, the edit sheet and...",
+    "description": "what a reach can be made of, for the invite sheet, the edit sheet and the sign-in groups: the `kinds` the caller may give (`all` only to a caller who has the whole authority), the offices and areas inside the caller's own reach (ids with their own names, level, parent and covering office, academies per office), the named sports, and the most a selection may hold. Never a person; the wire's reach stays `AuthorityReach`, `reachWireOf` / `reachSelectionOf` turn a selection into it and back\n\nContract: The offices, areas and sports a reach can be made of (identity: `GET /authority/reach-options`), for the invite sheet, the edit sheet and the sign-in groups. `permission_denied` without `can.manageAccess` or `can.manageSettings`.\n\nWho: `can.manageAccess` or `can.manageSettings`. Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReachOptions"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.manageAccess` or `can.manageSettings`",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
+  "/authority/invitations/{officialId}/resend": {
+   "post": {
+    "operationId": "resendInvitation",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "Sends an invitation's message again (identity: `POST /authority/invitations/:officialId/resend`).",
+    "description": "sends an invitation's message again and answers the row with its new delivery. `not_found` for an id that is not on the list; `failed_precondition` reason `not_an_invitation` for a member who has accepted; `resource_exhausted` (429, with `Retry-After`) reason `resend_too_soon` when the last message went less than ten minutes ago. Audited\n\nContract: Sends an invitation's message again (identity: `POST /authority/invitations/:officialId/resend`). `permission_denied` without `can.manageAccess`; `not_found` for an id that is not on the list; `failed_precondition` with reason `not_an_invitation` for a member who has accepted; `resource_exhausted` with reason `resend_too_soon` (and `retryAfterSeconds`) when the last message went less than ten minutes ago. Audited.\n\nWho: `can.manageAccess`. Levels: B.",
+    "parameters": [
+     {
+      "name": "officialId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOfficial"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.manageAccess`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
+  "/authority/invitations": {
+   "post": {
+    "operationId": "inviteOfficial",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "Sends an invitation for approval.",
+    "description": "email, role, `admin` (only an administrator may make one), `reach` (`allReach`, `officeIds`, `areaIds`, `sports`: the whole authority, offices, areas or sports, only what `getReachOptions` offers the caller), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`, `admin`): only the authority's own domains; `failed_precondition` reason `already_invited`\n\nContract: Sends an invitation for approval. `permission_denied` without `can.manageAccess`; `invalid_argument` (fields `email`, `role`, `reach`) for an address outside the authority's domains, a role that is not offered or a reach that is not an office; `failed_precondition` with reason `already_invited` for an address already on the list.\n\nWho: `can.manageAccess`. Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "email": {
+          "type": "string"
+         },
+         "role": {
+          "$ref": "#/components/schemas/OfficialRole"
+         },
+         "admin": {
+          "type": "boolean"
+         },
+         "reach": {
+          "$ref": "#/components/schemas/AuthorityReach"
+         },
+         "extraRoles": {
+          "type": "array",
+          "items": {
+           "$ref": "#/components/schemas/ExtraRole"
+          }
+         }
+        },
+        "required": [
+         "email",
+         "role",
+         "admin",
+         "reach",
+         "extraRoles"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOfficial"
         }
        }
       },
@@ -30634,14 +30969,14 @@
       "description": "An administrator of the authority's sign-in and members. Never made, changed or removed by single\nsign-on, SCIM or a directory sync: only another administrator does it (`updateOfficial`)."
      },
      "status": {
+      "$ref": "#/components/schemas/MemberStatus"
+     },
+     "source": {
+      "$ref": "#/components/schemas/MemberSource"
+     },
+     "revision": {
       "type": "string",
-      "enum": [
-       "suspended",
-       "active",
-       "waiting_approval",
-       "removal_waiting"
-      ],
-      "description": "`active`; `waiting_approval` for an invitation the approver has not answered;\n`removal_waiting` for a removal sent for approval; `suspended` for a member an administrator\nsuspended: no sign-in, and no sync lifts it."
+      "description": "Changes on every write to the member. Send it back with `updateOfficial`."
      },
      "email": {
       "type": "string",
@@ -30655,14 +30990,22 @@
        },
        "remove": {
         "type": "boolean"
+       },
+       "resend": {
+        "type": "boolean"
        }
       },
       "required": [
        "remind",
-       "remove"
+       "remove",
+       "resend"
       ],
       "additionalProperties": false,
       "description": "The server's answers for this row."
+     },
+     "resendAt": {
+      "type": "string",
+      "description": "An invitation sent too lately to send again: when it may be (`resendInvitation` answers `resend_too_soon` before)."
      },
      "remindedToday": {
       "type": "boolean",
@@ -30687,6 +31030,8 @@
      "isYou",
      "admin",
      "status",
+     "source",
+     "revision",
      "can",
      "remindedToday"
     ],
@@ -30714,11 +31059,86 @@
        },
        "officeId": {
         "type": "string"
+       },
+       "sports": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/SportKey"
+        }
        }
       },
       "required": [
        "kind",
        "officeId"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "offices"
+       },
+       "officeIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sports": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/SportKey"
+        }
+       }
+      },
+      "required": [
+       "kind",
+       "officeIds"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "areas"
+       },
+       "areaIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sports": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/SportKey"
+        }
+       }
+      },
+      "required": [
+       "kind",
+       "areaIds"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "sports"
+       },
+       "sports": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/SportKey"
+        }
+       }
+      },
+      "required": [
+       "kind",
+       "sports"
       ],
       "additionalProperties": false
      },
@@ -30788,15 +31208,9 @@
    "AccessView": {
     "type": "object",
     "properties": {
-     "officials": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/AccessOfficial"
-      }
-     },
      "offices": {
       "type": "number",
-      "description": "How many of the authority's offices exist."
+      "description": "How many of the authority's offices exist. (The members are `listMembers`, a page at a time.)"
      },
      "approver": {
       "$ref": "#/components/schemas/OfficialRef"
@@ -30922,7 +31336,6 @@
      }
     },
     "required": [
-     "officials",
      "offices",
      "approver",
      "attention",
@@ -38970,6 +39383,10 @@
       "type": "boolean",
       "description": "Invite officials, remind them and send a removal for approval."
      },
+     "administrator": {
+      "type": "boolean",
+      "description": "An administrator of the authority's sign-in and members: changes a member's role, reach and\nadministration, suspends and lifts a suspension and makes another administrator. The identity\nservice's own answer for the caller (`getAuthorityPrincipal().authority.admin`), carried here so a\nscreen reads it from the session. Single sign-on, SCIM and a sync never give it."
+     },
      "delegateApprovals": {
       "type": "boolean",
       "description": "Hand some of one's own approvals to another approver for a time."
@@ -39031,6 +39448,7 @@
      "manageAlerts",
      "viewAccess",
      "manageAccess",
+     "administrator",
      "delegateApprovals",
      "viewAudit",
      "manageSettings",
@@ -49382,6 +49800,44 @@
     },
     "additionalProperties": false
    },
+   "ListMembersQuery": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "suspended",
+       "blocked",
+       "active",
+       "waiting_approval",
+       "removal_waiting"
+      ],
+      "description": "Only members in this state (`blocked`: cannot sign in until they add a second factor)."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "sso",
+       "invite",
+       "scim"
+      ],
+      "description": "Only members that came about this way."
+     },
+     "q": {
+      "type": "string",
+      "description": "A word of the person's name or of the address an invitation went to (adults only)."
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number",
+      "description": "1 to 100; the server's default is 25."
+     }
+    },
+    "additionalProperties": false,
+    "description": "The members of the authority, read a cursor page at a time (`listMembers`)."
+   },
    "LiveConnection": {
     "type": "string",
     "enum": [
@@ -50170,6 +50626,24 @@
     ],
     "additionalProperties": false,
     "description": "The same academies grouped by office, for a view too far out to tell the areas apart: every\nnumber a ring can carry, added up by the server. The centre is among the office's areas."
+   },
+   "MemberSource": {
+    "type": "string",
+    "enum": [
+     "sso",
+     "invite",
+     "scim"
+    ],
+    "description": "How a member came to have an account: an invitation, the directory's single sign-on, or SCIM."
+   },
+   "MemberStatus": {
+    "type": "string",
+    "enum": [
+     "suspended",
+     "active",
+     "waiting_approval",
+     "removal_waiting"
+    ]
    },
    "MinisterReport": {
     "type": "object",
@@ -53377,6 +53851,31 @@
      "published",
      "foreign"
     ]
+   },
+   "Page_AccessOfficial": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AccessOfficial"
+      }
+     },
+     "nextCursor": {
+      "type": "string",
+      "description": "Opaque. Absent on the last page."
+     },
+     "total": {
+      "type": "number",
+      "description": "Rows matching the query across all pages."
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "additionalProperties": false,
+    "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
    },
    "Page_ApplicationRow": {
     "type": "object",
@@ -58859,6 +59358,140 @@
     ],
     "additionalProperties": false,
     "description": "What the signed-in official may see: all of the jurisdiction, or chosen areas or sports."
+   },
+   "ReachKind": {
+    "type": "string",
+    "enum": [
+     "all",
+     "areas",
+     "sports",
+     "offices"
+    ],
+    "description": "The ways a member's reach can be given (the options read says which the caller may use)."
+   },
+   "ReachOptions": {
+    "type": "object",
+    "properties": {
+     "kinds": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ReachKind"
+      }
+     },
+     "offices": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "officeId": {
+         "type": "string"
+        },
+        "name": {
+         "$ref": "#/components/schemas/LocalizedText"
+        },
+        "areas": {
+         "type": "number",
+         "description": "How many areas it covers."
+        },
+        "academies": {
+         "type": "number",
+         "description": "How many academies it oversees."
+        }
+       },
+       "required": [
+        "officeId",
+        "name",
+        "areas",
+        "academies"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "areas": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "areaId": {
+         "type": "string"
+        },
+        "name": {
+         "$ref": "#/components/schemas/LocalizedText"
+        },
+        "level": {
+         "type": "number",
+         "description": "The level of the profile's geography (1 is the widest)."
+        },
+        "parentId": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "officeId": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "The office that covers it, `null` when none does."
+        }
+       },
+       "required": [
+        "areaId",
+        "name",
+        "level",
+        "parentId",
+        "officeId"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "sports": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SportKey"
+      },
+      "description": "The sports a reach can be limited to (the domain's named sports, never `generic`)."
+     },
+     "max": {
+      "type": "object",
+      "properties": {
+       "offices": {
+        "type": "number"
+       },
+       "areas": {
+        "type": "number"
+       },
+       "sports": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "offices",
+       "areas",
+       "sports"
+      ],
+      "additionalProperties": false,
+      "description": "The most a selection may hold."
+     }
+    },
+    "required": [
+     "kinds",
+     "offices",
+     "areas",
+     "sports",
+     "max"
+    ],
+    "additionalProperties": false,
+    "description": "What a reach picker may offer the caller: the offices and areas the caller may give (inside the caller's\nown reach) and the sports, with the kinds the server accepts. Ids only, with each place's own name."
    },
    "RecentApproval": {
     "type": "object",
@@ -70877,6 +71510,9 @@
       "description": "`true` suspends, `false` lifts a suspension (only an administrator, never a sync)."
      },
      "idempotencyKey": {
+      "type": "string"
+     },
+     "revision": {
       "type": "string"
      }
     },

@@ -2,7 +2,7 @@ import type { DelegationScope, ExtraRole } from "../contracts/access";
 import type { GovernedAction } from "../contracts/approvals";
 import type { AuditChange, AuditKind } from "../contracts/audit";
 import type { TextRef } from "../contracts/common";
-import type { OfficialRole } from "../contracts/session";
+import type { AuthorityReach, OfficialRole } from "../contracts/session";
 import type { BrandValues, SignInPolicy } from "../contracts/settings";
 import type { AcademyKey, OfficialKey } from "./base";
 import type { StoredApproval } from "./approvals";
@@ -19,8 +19,10 @@ export interface StoredInvite {
   id: string;
   email: string;
   role: OfficialRole;
-  /** An office id, or `all`. */
+  /** An office id, or `all`: the first office of the grant (the sign-in flow reads this). */
   reach: string;
+  /** The whole grant as asked (offices, areas, a sports limit). */
+  grant?: AuthorityReach;
   extraRoles: ExtraRole[];
   /** The invited person will administer the authority's sign-in and members. */
   admin?: boolean;
@@ -37,8 +39,10 @@ export interface StoredMember {
   suspended?: boolean;
   admin?: boolean;
   role?: OfficialRole;
-  /** An office id, or `all`. */
+  /** An office id, or `all`: what was stored before a whole grant could be (the grant wins). */
   reach?: string;
+  /** The reach an administrator gave: the wire's own grant (`allReach`, offices or areas, a sports limit). */
+  grant?: AuthorityReach;
 }
 
 export interface StoredDelegation {
@@ -119,6 +123,8 @@ export interface AdminState {
   removals: Record<string, { by: OfficialKey; on: string }>;
   /** What administrators changed about a member (role, administration, reach, suspension), by official id. */
   members: Record<string, StoredMember>;
+  /** When an invitation's message last went out, by invitation id (milliseconds on the fixture's clock). */
+  resends: Record<string, number>;
   delegations: StoredDelegation[];
   auditLog: StoredAuditLine[];
   /** A change to the day the auditor's access ends. */
@@ -147,6 +153,7 @@ export const freshAdminState = (): AdminState => ({
   reminders: {},
   removals: {},
   members: {},
+  resends: {},
   delegations: [],
   auditLog: [],
   auditAccess: null,

@@ -20,6 +20,7 @@ import { adminOf, recordAudit } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import { CERTIFICATE, daysUntil, groupsOf } from "./directory-data";
 import { tally, type DirectoryPush } from "./directory-rules";
+import { NAMED_SPORT_KEYS } from "../sports";
 import { addDays } from "./reach";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import type { Caller, FixtureRuntime } from "./runtime";
@@ -615,7 +616,9 @@ export function directoryFixture(rt: FixtureRuntime): DirectoryApi {
               ? !r.officeIds.length && !r.areaIds.length
               : r.officeIds.length + r.areaIds.length > 0) &&
             r.officeIds.every((id) => offices.has(id)) &&
-            r.areaIds.every((id) => areas.has(id));
+            r.areaIds.every((id) => areas.has(id)) &&
+            (r.sports == null ||
+              (Array.isArray(r.sports) && r.sports.every((x) => NAMED_SPORT_KEYS.includes(x))));
           if (!reachOk)
             details.push({
               field: `groupToRole[${i}].reach`,

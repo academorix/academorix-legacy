@@ -2,6 +2,8 @@ import { deliveriesOf, invitationPlan, maskAddress, queueDeliveries } from "./de
 import type {
   AccessAbility,
   AccessApi,
+  ListMembersQuery,
+  MemberSource,
   AccessCell,
   AccessMatrixGroup,
   AccessOfficial,
@@ -15,7 +17,8 @@ import type {
   ExtraRole,
   RecentApproval,
 } from "../contracts/access";
-import type { OfficialRef } from "../contracts/common";
+import { MEMBER_SOURCES, MEMBER_STATUSES } from "../contracts/access";
+import type { OfficialRef, Page } from "../contracts/common";
 import type { AuthorityReach, OfficialRole } from "../contracts/session";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
@@ -29,7 +32,10 @@ import {
   type OfficialKey,
 } from "./base";
 import { OFFICE_FIGURES } from "./figures";
+import { decodeCursor, encodeCursor } from "./paging";
 import { addDays, notFound } from "./reach";
+import { accessReachOf, reachAllowed, reachOptionsOf, reachTextOfGrant } from "./reach-options";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import type { Caller, FixtureRuntime } from "./runtime";
 import type { World, WorldOfficial } from "./world";
 
@@ -76,6 +82,8 @@ const NEEDED_ROLES: readonly OfficialRole[] = [
 ];
 
 const INVITE_DAYS = 7;
+/** An invitation's message may go again this long after the last one (milliseconds, the fixture's clock). */
+const RESEND_WAIT_MS = 10 * 60 * 1000;
 const MAX_DELEGATION_DAYS = 30;
 /** The outside reviewer's own id: a person of the list who cannot be signed in as in the demo. */
 const OUTSIDE_ID = "ofc_outside";
@@ -83,36 +91,71 @@ const OUTSIDE_ID = "ofc_outside";
 /** What the boards say about each sample official beside their role. */
 export const SAMPLE: Record<
   OfficialKey,
-  { extra: readonly ExtraRole[]; directory: boolean; passkey: boolean; lastActive: string }
+  {
+    extra: readonly ExtraRole[];
+    directory: boolean;
+    passkey: boolean;
+    lastActive: string;
+    /** How the account came about: the directory's sign-in, SCIM, or an invitation. */
+    source: MemberSource;
+  }
 > = {
   chair: {
     extra: ["approver"],
     directory: true,
     passkey: false,
     lastActive: "2026-11-14T12:10:00",
+    source: "invite",
   },
   licensing: {
     extra: ["reviewer", "approver"],
     directory: true,
     passkey: true,
     lastActive: LOCAL_NOW,
+    source: "invite",
   },
   inspector_b: {
     extra: ["reviewer"],
     directory: true,
     passkey: false,
     lastActive: "2026-11-14T16:31:00",
+    source: "scim",
   },
   inspector_c: {
     extra: ["reviewer"],
     directory: true,
     passkey: true,
     lastActive: "2026-11-14T16:05:00",
+    source: "scim",
   },
-  safeguarding: { extra: [], directory: false, passkey: true, lastActive: "2026-11-14T13:52:00" },
-  analyst: { extra: [], directory: false, passkey: true, lastActive: "2026-11-14T11:22:00" },
-  call_centre: { extra: [], directory: false, passkey: true, lastActive: "2026-11-14T16:38:00" },
-  auditor: { extra: [], directory: true, passkey: false, lastActive: "2026-11-14T15:58:00" },
+  safeguarding: {
+    extra: [],
+    directory: false,
+    passkey: true,
+    lastActive: "2026-11-14T13:52:00",
+    source: "invite",
+  },
+  analyst: {
+    extra: [],
+    directory: false,
+    passkey: true,
+    lastActive: "2026-11-14T11:22:00",
+    source: "invite",
+  },
+  call_centre: {
+    extra: [],
+    directory: false,
+    passkey: true,
+    lastActive: "2026-11-14T16:38:00",
+    source: "invite",
+  },
+  auditor: {
+    extra: [],
+    directory: true,
+    passkey: false,
+    lastActive: "2026-11-14T15:58:00",
+    source: "sso",
+  },
 };
 
 /** The outside reviewer removed her only passkey today: no second factor is left. */
@@ -262,6 +305,9 @@ const reachFromText = (text: string, world: World): AccessReach => {
     : { kind: "all" };
 };
 
+/** A member's revision: it moves on every write to the member (`updateOfficial`). */
+const revisionKey = (officialId: string) => `member:${officialId}`;
+
 function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
   const { world, official: me } = caller;
   const admin = adminOf(rt);
@@ -275,14 +321,20 @@ function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
       official: refOf(o),
       role: changed.role ?? o.role,
       extraRoles: s.extra,
-      reach: changed.reach !== undefined ? reachFromText(changed.reach, world) : reachOf(o),
+      reach: changed.grant
+        ? accessReachOf(changed.grant)
+        : changed.reach !== undefined
+          ? reachFromText(changed.reach, world)
+          : reachOf(o),
       signIn: { methods: s.directory && directoryKey ? [directoryKey] : [], passkey: s.passkey },
       blocked: false,
       lastActiveAt: world.at(o.id === me.id ? LOCAL_NOW : s.lastActive),
       isYou: o.id === me.id,
       admin: isAdministrator(rt, o),
       status: changed.suspended ? "suspended" : admin.removals[o.id] ? "removal_waiting" : "active",
-      can: { remind: false, remove: manage && !admin.removals[o.id] },
+      source: s.source,
+      revision: revisionOf(rt.state, revisionKey(o.id)),
+      can: { remind: false, remove: manage && !admin.removals[o.id], resend: false },
       remindedToday: false,
     };
   });
@@ -300,12 +352,21 @@ function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
     isYou: false,
     admin: false,
     status: admin.removals[OUTSIDE_ID] ? "removal_waiting" : "active",
-    can: { remind: manage && !reminded, remove: manage && !admin.removals[OUTSIDE_ID] },
+    source: "invite",
+    revision: revisionOf(rt.state, revisionKey(OUTSIDE_ID)),
+    can: {
+      remind: manage && !reminded,
+      remove: manage && !admin.removals[OUTSIDE_ID],
+      resend: false,
+    },
     remindedToday: reminded,
   });
 
   const invited: AccessOfficial[] = admin.invites.map((i) => {
     const name = nameOfEmail(i.email);
+    // Sent again too lately: when it may go again.
+    const lastSent = admin.resends[i.id];
+    const waitMs = lastSent === undefined ? 0 : lastSent + RESEND_WAIT_MS - rt.now();
     return {
       official: {
         id: i.id,
@@ -319,15 +380,24 @@ function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
       },
       role: i.role,
       extraRoles: i.extraRoles,
-      reach: i.reach === "all" ? { kind: "all" } : { kind: "office", officeId: i.reach },
+      reach: i.grant
+        ? accessReachOf(i.grant)
+        : i.reach === "all"
+          ? { kind: "all" }
+          : { kind: "office", officeId: i.reach },
       signIn: { methods: [], passkey: false },
       blocked: false,
       lastActiveAt: null,
       isYou: false,
       admin: i.admin === true,
       status: "waiting_approval",
+      source: "invite",
+      revision: revisionOf(rt.state, revisionKey(i.id)),
       email: i.email,
-      can: { remind: false, remove: manage },
+      can: { remind: false, remove: manage, resend: manage && waitMs <= 0 },
+      ...(waitMs > 0 && lastSent !== undefined
+        ? { resendAt: new Date(lastSent + RESEND_WAIT_MS).toISOString() }
+        : {}),
       remindedToday: false,
       deliveries: deliveriesOf(rt, "invitation", i.id),
     };
@@ -342,7 +412,6 @@ function view(caller: Caller, rt: FixtureRuntime): AccessView {
   const active = officials.filter((o) => o.status !== "waiting_approval");
   const outside = officials.find((o) => o.blocked);
   return {
-    officials,
     offices: OFFICES.length,
     approver: world.officialRef("chair"),
     attention: outside
@@ -531,28 +600,24 @@ function approvals(caller: Caller, rt: FixtureRuntime): ApprovalsView {
 const invalid = (details: ApiFieldError[]) =>
   new ApiError("invalid_argument", "Some fields need another look.", details);
 
-/**
- * A member's reach as the sample keeps it (`all`, or an office id). The sample offers the whole
- * authority or one office: an area or a sport limit is refused, so an invitation never promises
- * a reach the access view cannot show.
- */
-function reachTextOf(world: World, reach: AuthorityReach, details: ApiFieldError[]): string {
-  const offices = new Set(world.profile.organisation.offices.map((o) => o.id));
-  const ok = reach !== null && typeof reach === "object";
-  if (ok && reach.allReach === true && !reach.officeIds?.length && !reach.areaIds?.length)
-    return "all";
-  const one = ok && reach.officeIds?.length === 1 ? reach.officeIds[0]! : null;
-  if (ok && reach.allReach === false && one && offices.has(one) && !reach.areaIds?.length)
-    return one;
-  details.push({
-    field: "reach",
-    message: "Choose the whole authority or one of its offices.",
-  });
-  return "all";
-}
 const refused = (message: string, reason: string) =>
   new ApiError("failed_precondition", message, [], reason);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Every member, a hundred rows at a time (an export, a test: a screen reads a page at a time). */
+export async function collectMembers(
+  api: Pick<AccessApi, "listMembers">,
+  query: Omit<ListMembersQuery, "cursor" | "limit"> = {},
+): Promise<AccessOfficial[]> {
+  const all: AccessOfficial[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await api.listMembers({ ...query, limit: 100, ...(cursor ? { cursor } : {}) });
+    all.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return all;
+}
 
 export function accessFixture(rt: FixtureRuntime): AccessApi {
   const reader = (): Caller => {
@@ -585,7 +650,7 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           details.push({ field: "email", message: "Use a work address of the authority." });
         if (!INVITE_ROLES.includes(input.role))
           details.push({ field: "role", message: "Choose a role." });
-        const reachText = reachTextOf(world, input.reach, details);
+        reachAllowed(world, caller.official, input.reach, details);
         if (input.admin === true && !isAdministrator(rt, caller.official))
           details.push({ field: "admin", message: "Only an administrator can make one." });
         const extraRoles = (input.extraRoles ?? []).filter(
@@ -599,7 +664,8 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           id,
           email,
           role: input.role,
-          reach: reachText,
+          reach: details.length ? "all" : reachTextOfGrant(input.reach),
+          grant: structuredClone(input.reach),
           extraRoles: [...new Set(extraRoles)],
           admin: input.admin === true,
           by: caller.official.key,
@@ -609,6 +675,7 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
         queueDeliveries(rt, caller, "invitation", id, [
           { to: { kind: "address", masked: maskAddress(email) }, plan: invitationPlan(email) },
         ]);
+        admin.resends[id] = rt.now();
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: { key: "invited_official", params: { role: input.role } },
@@ -616,6 +683,87 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           academy: "all",
         });
         return officialsOf(caller, rt).find((o) => o.official.id === id)!;
+      }),
+
+    listMembers: (query = {}) =>
+      rt.read("listMembers", (): Page<AccessOfficial> => {
+        const caller = reader();
+        const { cursor, limit = 25, state, source, q } = query as ListMembersQuery;
+        const details: ApiFieldError[] = [];
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100)
+          details.push({ field: "limit", message: "1 to 100" });
+        if (state !== undefined && ![...MEMBER_STATUSES, "blocked"].includes(state))
+          details.push({ field: "state", message: "Choose a state." });
+        if (source !== undefined && !MEMBER_SOURCES.includes(source))
+          details.push({ field: "source", message: "Choose how the member came about." });
+        const needle = (q ?? "").trim().toLowerCase();
+        if (needle.length > 80) details.push({ field: "q", message: "1 to 80 characters." });
+        if (details.length) throw invalid(details);
+        const rows = officialsOf(caller, rt).filter(
+          (o) =>
+            (state === undefined || (state === "blocked" ? o.blocked : o.status === state)) &&
+            (source === undefined || o.source === source) &&
+            (needle === "" ||
+              Object.values(o.official.name).some((n) => n.toLowerCase().includes(needle)) ||
+              (o.email ?? "").toLowerCase().includes(needle)),
+        );
+        const start = decodeCursor(cursor, rows.length);
+        return {
+          items: rows.slice(start, start + limit),
+          total: rows.length,
+          ...(start + limit < rows.length ? { nextCursor: encodeCursor(start + limit) } : {}),
+        };
+      }),
+
+    getMember: ({ officialId }) =>
+      rt.read("getMember", () => {
+        const found = officialsOf(reader(), rt).find((o) => o.official.id === officialId);
+        if (!found) throw notFound();
+        return found;
+      }),
+
+    getReachOptions: () =>
+      rt.read("getReachOptions", () => {
+        const caller = rt.caller("settings");
+        if (!caller.official.can.manageAccess && !caller.official.can.manageSettings)
+          throw new ApiError("permission_denied", "Your role cannot give a reach.");
+        return reachOptionsOf(caller.world, caller.official);
+      }),
+
+    resendInvitation: ({ officialId, idempotencyKey }) =>
+      rt.write("resendInvitation", idempotencyKey, () => {
+        const caller = manager();
+        const admin = adminOf(rt);
+        const known = officialsOf(caller, rt).some((o) => o.official.id === officialId);
+        const invite = admin.invites.find((i) => i.id === officialId);
+        if (!invite) {
+          if (!known) throw notFound();
+          throw refused("This person has already accepted their invitation.", "not_an_invitation");
+        }
+        const last = admin.resends[invite.id];
+        const waitMs = last === undefined ? 0 : last + RESEND_WAIT_MS - rt.now();
+        if (waitMs > 0)
+          throw new ApiError(
+            "resource_exhausted",
+            "An invitation can be sent again ten minutes after the last one.",
+            [],
+            "resend_too_soon",
+            undefined,
+            Math.ceil(waitMs / 1000),
+          );
+        queueDeliveries(rt, caller, "invitation", invite.id, [
+          {
+            to: { kind: "address", masked: maskAddress(invite.email) },
+            plan: invitationPlan(invite.email),
+          },
+        ]);
+        admin.resends[invite.id] = rt.now();
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "settings",
+          what: { key: "resent_invitation" },
+          academy: "all",
+        });
+        return officialsOf(caller, rt).find((o) => o.official.id === officialId)!;
       }),
 
     remindOfficial: ({ officialId, idempotencyKey }) =>
@@ -646,6 +794,7 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
         if (target.status === "waiting_approval") {
           // An invitation nobody accepted yet is simply withdrawn.
           admin.invites = admin.invites.filter((i) => i.id !== officialId);
+          delete admin.resends[officialId];
           recordAudit(rt, caller, LOCAL_NOW, {
             kind: "settings",
             what: { key: "withdrew_invitation" },
@@ -660,6 +809,7 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
         if (admin.removals[officialId])
           throw refused("This removal is already waiting for approval.", "already_waiting");
         admin.removals[officialId] = { by: caller.official.key, on: LOCAL_TODAY };
+        bumpRevision(rt.state, revisionKey(officialId));
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: { key: "removal_requested" },
@@ -669,7 +819,7 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
         return view(caller, rt);
       }),
 
-    updateOfficial: ({ idempotencyKey, officialId, ...change }) =>
+    updateOfficial: ({ idempotencyKey, officialId, revision, ...change }) =>
       rt.write("updateOfficial", idempotencyKey, () => {
         const caller = manager();
         const { world } = caller;
@@ -677,6 +827,7 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           throw new ApiError("permission_denied", "Only an administrator can change a member.");
         const target = world.officials.find((o) => o.id === officialId);
         if (!target) throw notFound();
+        checkRevision(rt.state, revisionKey(target.id), revision);
         const details: ApiFieldError[] = [];
         const next: StoredMember = { ...memberOf(rt, target.id) };
         const asked = [change.role, change.admin, change.reach, change.suspended].filter(
@@ -688,7 +839,13 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
             details.push({ field: "role", message: "Choose a role." });
           else next.role = change.role;
         }
-        if (change.reach !== undefined) next.reach = reachTextOf(world, change.reach, details);
+        if (
+          change.reach !== undefined &&
+          reachAllowed(world, caller.official, change.reach, details)
+        ) {
+          next.grant = structuredClone(change.reach);
+          next.reach = reachTextOfGrant(change.reach);
+        }
         if (details.length) throw invalid(details);
         const me = target.id === caller.official.id;
         // Your own administration, role and suspension are another administrator's to change.
@@ -718,6 +875,7 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           next.suspended = change.suspended;
         }
         adminOf(rt).members[target.id] = next;
+        bumpRevision(rt.state, revisionKey(target.id));
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: {

@@ -66,7 +66,7 @@ a non-official on an Oversight endpoint). They are in that branch's catalogue, n
 | `resource_exhausted` | 429 | `rate_limited` | exists |
 | `unavailable` | 503 | none (a 5xx is not a refusal) | exists |
 
-## Proposed new codes (172 from reasons)
+## Proposed new codes (174 from reasons)
 
 One per reason; the family is the one the fixture answers with, a code listed under two families is thrown under either.
 
@@ -160,6 +160,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_no_threshold` | `failed_precondition` | 400 |
 | `oversight_no_upload` | `not_found` | 404 |
 | `oversight_not_an_approver` | `failed_precondition` | 400 |
+| `oversight_not_an_invitation` | `failed_precondition` | 400 |
 | `oversight_not_answered` | `failed_precondition` | 400 |
 | `oversight_not_asked` | `failed_precondition`, `invalid_argument` | 400 |
 | `oversight_not_awaiting_approval` | `failed_precondition` | 400 |
@@ -207,6 +208,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_read_only` | `permission_denied` | 403 |
 | `oversight_record_not_found` | `failed_precondition` | 400 |
 | `oversight_request_in_progress` | `failed_precondition` | 400 |
+| `oversight_resend_too_soon` | `resource_exhausted` | 429 |
 | `oversight_same_approver` | `failed_precondition` | 400 |
 | `oversight_scan_pending` | `failed_precondition` | 400 |
 | `oversight_scan_timeout` | `unavailable` | 503 |

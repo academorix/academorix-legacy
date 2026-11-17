@@ -44,7 +44,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | PORTAL (the import API guide, the portal's session and its appeals) | 12 | 3 |
 | ASSISTANT (runs: start, poll, stop) | 6 | 4 |
 | SETUP | 2 | 1 |
-| ACCESS (the approvals engine, section 9, is in this domain) | 14 | 8 |
+| ACCESS (the approvals engine, section 9, is in this domain) | 18 | 9 |
 | AUDIT | 7 | 4 |
 | SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 36 | 25 |
 | STANDARDS | 13 | 5 |
@@ -57,7 +57,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 5 | 4 |
 | EXPORTS (section 8.2) | 4 | 3 |
-| **All** | **291** | **146** |
+| **All** | **295** | **147** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -954,9 +954,13 @@ Nothing here is about a child. Opened from the Settings window, never a rail sec
 <!-- gen:routes:start access -->
 | Method | Route | Level | Who | Write | Wire | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `getAccess()` | `GET /oversight/access` | B | `can.viewAccess` (`settings` section) | no | 200; session official | officials with main role, extra roles (reviewer, approver), reach, sign-in method keys and whether a passkey exists (never a credential), last active, `blocked` (no second factor left), status (`active`, `waiting_approval`, `removal_waiting`), per-row `can.remind` / `can.remove`; the one official who needs someone (`attention`); the roles with how many people hold each; the matrix (15 abilities by 10 roles, each cell yes / no / a limit / one sport); what the invite form may offer (email domains, roles, days an invitation works, offices with how many academies each oversees); `can.invite`, `can.export` |
-| `inviteOfficial({ email, role, admin, reach, extraRoles })` | `POST /authority/invitations` | B | `can.manageAccess` | yes | 201; session official; body `email`, `role`, `admin`, `reach`, `extraRoles`; `X-Oversight-Request`, `Idempotency-Key`; service identity | email, role, `admin` (only an administrator may make one), `reach` (`allReach`, `officeIds`, `areaIds`, `sports`; the sample offers all or one office), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`, `admin`): only the authority's own domains; `failed_precondition` reason `already_invited` |
-| `updateOfficial({ officialId, role?, admin?, reach?, suspended? })` | `PATCH /authority/members/:officialId` | B | an administrator with `can.manageAccess` | yes | 200; session official; body `role`, `admin`, `reach`, `suspended`; `X-Oversight-Request`, `Idempotency-Key`; service identity | changes a member's role, administration, reach or suspension (`PATCH /authority/members/:userId` of the sign-in session; the path name is the input's `officialId`). Only an administrator; single sign-on, SCIM and a sync never do. `failed_precondition` reason `own_account` (your own administration, role or suspension), `last_holder` (the last administrator), `nothing_to_change`; `invalid_argument` (fields `role`, `reach`). Audited |
+| `getAccess()` | `GET /oversight/access` | B | `can.viewAccess` (`settings` section) | no | 200; session official | the roles with how many people hold each, the matrix (15 abilities by 10 roles, each cell yes / no / a limit / one sport), the one official who needs someone (`attention`), how many offices exist, the approver, and what the invite form may offer (email domains, roles, days an invitation works, offices with how many academies each oversees); `can.invite`, `can.export`. The members themselves are `listMembers`, a page at a time |
+| `listMembers({ state?, source?, q?, cursor?, limit? })` | `GET /authority/members` | B | `can.viewAccess` (`settings` section) | no | 200; session official; query `state`, `source`, `q`, `cursor`, `limit`; service identity | the authority's members as `AccessOfficial` rows, a cursor page with the server's `total` for the query: main role, extra roles, `reach` (`all`, one office, offices, areas, sports, or an outside reviewer's one sport), sign-in method keys and whether a passkey exists (never a credential), last active, `blocked` (no second factor left), `status` (`active`, `waiting_approval`, `removal_waiting`, `suspended`), `source` (`invite`, `sso`, `scim`), the member's `revision` (send it back with `updateOfficial`), per-row `can.remind` / `can.remove` / `can.resend` and, while a resend is too soon, `resendAt`. `state` (a status, or `blocked`), `source` and `q` (a word of the name or of the address an invitation went to, 1 to 80 characters) narrow it on the server. `invalid_argument` (fields `limit`, `state`, `source`, `q`, `cursor`) |
+| `getMember({ officialId })` | `GET /authority/members/:officialId` | B | `can.viewAccess` (`settings` section) | no | 200; session official; service identity | one member as `listMembers` shows them, with the `revision` an edit sends back (`updateOfficial`). `not_found` for an id that is not on the list |
+| `getReachOptions()` | `GET /authority/reach-options` | B | `can.manageAccess` or `can.manageSettings` | no | 200; session official; service identity | what a reach can be made of, for the invite sheet, the edit sheet and the sign-in groups: the `kinds` the caller may give (`all` only to a caller who has the whole authority), the offices and areas inside the caller's own reach (ids with their own names, level, parent and covering office, academies per office), the named sports, and the most a selection may hold. Never a person; the wire's reach stays `AuthorityReach`, `reachWireOf` / `reachSelectionOf` turn a selection into it and back |
+| `resendInvitation({ officialId })` | `POST /authority/invitations/:officialId/resend` | B | `can.manageAccess` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity | sends an invitation's message again and answers the row with its new delivery. `not_found` for an id that is not on the list; `failed_precondition` reason `not_an_invitation` for a member who has accepted; `resource_exhausted` (429, with `Retry-After`) reason `resend_too_soon` when the last message went less than ten minutes ago. Audited |
+| `inviteOfficial({ email, role, admin, reach, extraRoles })` | `POST /authority/invitations` | B | `can.manageAccess` | yes | 201; session official; body `email`, `role`, `admin`, `reach`, `extraRoles`; `X-Oversight-Request`, `Idempotency-Key`; service identity | email, role, `admin` (only an administrator may make one), `reach` (`allReach`, `officeIds`, `areaIds`, `sports`: the whole authority, offices, areas or sports, only what `getReachOptions` offers the caller), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`, `admin`): only the authority's own domains; `failed_precondition` reason `already_invited` |
+| `updateOfficial({ officialId, role?, admin?, reach?, suspended?, revision? })` | `PATCH /authority/members/:officialId` | B | an administrator with `can.manageAccess` | yes | 200; session official; body `role`, `admin`, `reach`, `suspended`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match`; service identity | changes a member's role, administration, reach or suspension (`PATCH /authority/members/:userId` of the sign-in session; the path name is the input's `officialId`). Only an administrator; single sign-on, SCIM and a sync never do. `failed_precondition` reason `own_account` (your own administration, role or suspension), `last_holder` (the last administrator), `nothing_to_change`; `invalid_argument` (fields `role`, `reach`); `aborted` reason `stale_revision` (the member changed since the read the `revision` came from). Audited |
 | `remindOfficial({ officialId })` | `POST /oversight/access/officials/:officialId/reminders` | B | `can.manageAccess` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | reminds an official with no second factor; one a day. `failed_precondition` reason `not_blocked` or `already_reminded`; unknown id `not_found` |
 | `removeOfficial({ officialId })` | `DELETE /authority/members/:officialId` | B | `can.manageAccess` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity | withdraws an invitation, or sends a removal for approval (the person keeps access until it is approved). `failed_precondition` reason `last_holder` (the only head of licensing, chairman or safeguarding lead), `own_account`, `already_waiting` |
 | `getApprovals()` | `GET /oversight/access/approvals` | B | `can.viewAccess` | no | 200; session official | the six chains (warning, fine up to and over the threshold, measure, suspension or revocation, publishing a pack) with their steps and how many different people each needs; people with more than one role; recent approvals **cut to reach**; covering and delegations; what the caller may delegate (`null` unless they hold the approver role) |
@@ -1913,12 +1917,21 @@ passkey**, 7.8.2). The invitation is **used** by the sign-in (or the enrolment) 
 accepting. `beginSignIn({ method: "sso", invitation })` continues the sign-in of an accepted invitation after a
 reload (`failed_precondition`, reason `invitation_not_accepted`, before it was accepted). An administrator
 invites with `inviteOfficial({ email, role, admin, reach, extraRoles })` (`POST /authority/invitations`): `reach`
-is `{ allReach, officeIds, areaIds, sports }` (the sample offers all or one office) and `admin` only by an
-administrator; members are changed with `updateOfficial` (`PATCH /authority/members/:userId`) and removed with
-`removeOfficial` (`DELETE /authority/members/:userId`). Members are read through identity only
-(`/authority/members`, `/authority/invitations`): the Oversight service keeps no copy of the member table and
-reads the caller from `AuthData.authority`; `getAccess` composes the matrix and the chains (Oversight's) with the
-members it asks identity for. A suspended member does not sign in, and neither single sign-on, SCIM nor a sync
+is `{ allReach, officeIds, areaIds, sports }` (the whole authority, some offices, some areas or some sports, only
+what `getReachOptions` offers the caller: a caller can give nothing wider than their own reach, and the whole
+authority only when they hold it; `reachWireOf` / `reachSelectionOf` turn the form's `ReachSelection` (`all`,
+`offices[]`, `areas[]`, `sports[]`) into that and back; a grant of offices together with areas has no selection and is
+refused with `invalid_argument`, field `reach`) and `admin` only by an administrator; members are changed with
+`updateOfficial` (`PATCH /authority/members/:userId`, with the `revision` the member's read carried: a stale one is
+`aborted`, reason `stale_revision`) and removed with `removeOfficial` (`DELETE /authority/members/:userId`).
+`resendInvitation` (`POST /authority/invitations/:officialId/resend`) sends an invitation's message again, at most
+once in ten minutes (`resource_exhausted`, reason `resend_too_soon`, `Retry-After`; the row carries `can.resend`
+and, while it is too soon, `resendAt`). Members are read through identity only (`listMembers`, a cursor page of
+`AccessOfficial` with the server's `total`, narrowed by `state`, `source` (`invite`, `sso`, `scim`) and a word of the
+name or address; `getMember`; `/authority/invitations`): the Oversight service keeps no copy of the member table
+and reads the caller from `AuthData.authority`; `getAccess` composes the matrix, the chains and the attention row
+(Oversight's) and no longer carries the members. The session's `can.administrator` is the identity service's
+answer about the caller (`getAuthorityPrincipal().authority.admin`), so a screen reads it from the session. A suspended member does not sign in, and neither single sign-on, SCIM nor a sync
 makes an administrator, changes one or lifts a suspension (10.3).
 `requestNewInvitation` tells the inviter an expired link was asked for again (once; reasons
 `invitation_open`, `invitation_used`, `already_requested`). An outside reviewer's access ends on the

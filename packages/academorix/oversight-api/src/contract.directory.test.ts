@@ -10,6 +10,7 @@ import {
   officeReach,
 } from "./auth-test-kit";
 import { WITHHELD_CALLS } from "./core/withheld";
+import { collectMembers } from "./fixture/access";
 import {
   isApiError,
   OVERSIGHT_METHOD_DOMAINS,
@@ -540,7 +541,7 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     const t = makeAuth(authorityId);
     const me = await t.signInAs("head_of_licensing");
     const peopleOf = async () =>
-      (await t.api.getAccess()).officials.map((o) => ({
+      (await collectMembers(t.api)).map((o) => ({
         id: o.official.id,
         role: o.role,
         admin: o.admin,

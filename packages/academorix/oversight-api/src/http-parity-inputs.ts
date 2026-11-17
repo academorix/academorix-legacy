@@ -796,8 +796,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   updateOfficial: {
     as: [{ kind: "official", role: "head_of_licensing" }],
     input: async (w, key) => ({
-      officialId: (await w.api.getAccess()).officials.find((o: Api) => o.role === "analyst")
-        .official.id,
+      officialId: (await w.api.listMembers({ limit: 100 })).items.find(
+        (o: Api) => o.role === "analyst",
+      ).official.id,
       suspended: true,
       idempotencyKey: key,
     }),
@@ -824,8 +825,38 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
         extraRoles: [],
         idempotencyKey: `${key}-invite`,
       });
-      const view = await w.api.getAccess();
-      const invited = view.officials.find((o: Api) => o.status !== "active");
+      const members = await w.api.listMembers({ limit: 100 });
+      const invited = members.items.find((o: Api) => o.status !== "active");
+      return { officialId: invited.official.id, idempotencyKey: key };
+    },
+  },
+  listMembers: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: () => ({ state: "active", q: "a", limit: 3 }),
+  },
+  getMember: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w) => ({
+      officialId: (await w.api.listMembers({ limit: 100 })).items.find(
+        (o: Api) => o.role === "analyst",
+      ).official.id,
+    }),
+  },
+  getReachOptions: { as: [{ kind: "official", role: "head_of_licensing" }] },
+  resendInvitation: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => {
+      const email = `resend.person@${(await w.api.getAccess()).invite.emailDomains[0]}`;
+      const invited = await w.api.inviteOfficial({
+        email,
+        role: "inspector",
+        admin: false,
+        reach: ALL,
+        extraRoles: [],
+        idempotencyKey: `${key}-invite`,
+      });
+      // Ten minutes on both worlds' clocks, so the first message is old enough to send again.
+      w.clock.now += 10 * 60 * 1000 + 1;
       return { officialId: invited.official.id, idempotencyKey: key };
     },
   },

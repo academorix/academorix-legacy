@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ALL_REACH, officeReach } from "./auth-test-kit";
+import { collectMembers } from "./fixture/access";
 import { createFixtureOversightApi } from "./fixture/index";
 import { isApiError, OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "./index";
 
@@ -47,6 +48,10 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
   it("lists its calls in the registry", () => {
     for (const call of [
       "getAccess",
+      "listMembers",
+      "getMember",
+      "getReachOptions",
+      "resendInvitation",
       "inviteOfficial",
       "remindOfficial",
       "removeOfficial",
@@ -54,7 +59,13 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
       "delegateApprovals",
     ] as const)
       expect(OVERSIGHT_METHOD_DOMAINS[call]).toBe("access");
-    for (const write of ["inviteOfficial", "remindOfficial", "removeOfficial", "delegateApprovals"])
+    for (const write of [
+      "inviteOfficial",
+      "resendInvitation",
+      "remindOfficial",
+      "removeOfficial",
+      "delegateApprovals",
+    ])
       expect(OVERSIGHT_WRITES).toContain(write);
   });
 
@@ -62,9 +73,10 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
     const { api, signInAs } = make(authorityId);
     const me = await signInAs("head_of_licensing");
     const view = await api.getAccess();
-    expect(view.officials).toHaveLength(9);
+    const members = await collectMembers(api);
+    expect(members).toHaveLength(9);
     expect(view.offices).toBe(3);
-    expect(view.officials.filter((o) => o.isYou).map((o) => o.official.id)).toEqual([me.id]);
+    expect(members.filter((o) => o.isYou).map((o) => o.official.id)).toEqual([me.id]);
     expect(view.roles.map((r) => r.role)).toHaveLength(10);
     expect(view.roles.find((r) => r.role === "inspector")!.people).toBe(2);
     expect(view.roles.find((r) => r.role === "approver")!.people).toBe(2);
@@ -78,7 +90,7 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
     ).toEqual(["safeguarding_lead"]);
     // The one official who cannot sign in is the thing that needs someone.
     expect(view.attention).not.toBeNull();
-    expect(view.officials.filter((o) => o.blocked)).toHaveLength(1);
+    expect(members.filter((o) => o.blocked)).toHaveLength(1);
     expect(view.can).toEqual({ invite: true, export: true });
     expect(JSON.stringify(view)).not.toMatch(CHILD);
   });
@@ -90,7 +102,9 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
     await signInAs("auditor");
     const view = await api.getAccess();
     expect(view.can.invite).toBe(false);
-    expect(view.officials.every((o) => !o.can.remove && !o.can.remind)).toBe(true);
+    expect(
+      (await collectMembers(api)).every((o) => !o.can.remove && !o.can.remind && !o.can.resend),
+    ).toBe(true);
     const denied = await failure(() =>
       api.inviteOfficial({
         email: `new.person@${view.invite.emailDomains[0]}`,
@@ -140,7 +154,7 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
     });
     expect(row).toMatchObject({ status: "waiting_approval", email, lastActiveAt: null });
     expect(row.reach).toEqual({ kind: "office", officeId: invite.offices[0]!.officeId });
-    expect((await api.getAccess()).officials).toHaveLength(10);
+    expect(await collectMembers(api)).toHaveLength(10);
 
     const again = await failure(() =>
       api.inviteOfficial({
@@ -154,8 +168,8 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
     );
     expect(reasonOf(again)).toBe("already_invited");
 
-    const after = await api.removeOfficial({ officialId: row.official.id, idempotencyKey: key() });
-    expect(after.officials).toHaveLength(9);
+    await api.removeOfficial({ officialId: row.official.id, idempotencyKey: key() });
+    expect(await collectMembers(api)).toHaveLength(9);
 
     await api.demo!.resetDemoData({ idempotencyKey: key() });
   });
@@ -163,8 +177,8 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
   it("reminds the blocked official once a day and refuses the others", async () => {
     const { api, signInAs } = make(authorityId);
     await signInAs("head_of_licensing");
-    const view = await api.getAccess();
-    const blocked = view.officials.find((o) => o.blocked)!;
+    const members = await collectMembers(api);
+    const blocked = members.find((o) => o.blocked)!;
     expect(blocked.can.remind).toBe(true);
     const row = await api.remindOfficial({
       officialId: blocked.official.id,
@@ -176,7 +190,7 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
       api.remindOfficial({ officialId: blocked.official.id, idempotencyKey: key() }),
     );
     expect(reasonOf(twice)).toBe("already_reminded");
-    const other = view.officials.find((o) => !o.blocked && !o.isYou)!;
+    const other = members.find((o) => !o.blocked && !o.isYou)!;
     expect(
       reasonOf(
         await failure(() =>
@@ -199,15 +213,14 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
     expect(isApiError(last, "failed_precondition")).toBe(true);
     expect(reasonOf(last)).toBe("last_holder");
 
-    const view = await api.getAccess();
-    const inspector = view.officials.find((o) => o.role === "inspector")!;
-    const after = await api.removeOfficial({
+    const inspector = (await collectMembers(api)).find((o) => o.role === "inspector")!;
+    await api.removeOfficial({
       officialId: inspector.official.id,
       idempotencyKey: key(),
     });
-    expect(after.officials.find((o) => o.official.id === inspector.official.id)!.status).toBe(
-      "removal_waiting",
-    );
+    expect(
+      (await collectMembers(api)).find((o) => o.official.id === inspector.official.id)!.status,
+    ).toBe("removal_waiting");
     const twice = await failure(() =>
       api.removeOfficial({ officialId: inspector.official.id, idempotencyKey: key() }),
     );
@@ -289,8 +302,7 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
     );
     expect(isApiError(empty, "invalid_argument")).toBe(true);
 
-    const view = await api.getAccess();
-    const inspector = view.officials.find((o) => o.role === "inspector")!;
+    const inspector = (await collectMembers(api)).find((o) => o.role === "inspector")!;
     const notApprover = await failure(() =>
       api.delegateApprovals({
         ...input,

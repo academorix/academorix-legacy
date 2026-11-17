@@ -44,6 +44,12 @@ export {
 } from "./core/reason-codes";
 export { GENERIC_SPORT, isSportKey, NAMED_SPORT_KEYS, SPORT_KEYS } from "./sports";
 export { isPendingApproval } from "./core/approvals";
+export {
+  reachSelectionOf,
+  reachSelectionProblem,
+  reachWireOf,
+  sameReachSelection,
+} from "./core/reach-selection";
 export { createIntentKey, newIdempotencyKey, type IntentKey } from "./core/idempotency";
 export { sha256Hex, sha256OfBlob } from "./core/sha256";
 export {

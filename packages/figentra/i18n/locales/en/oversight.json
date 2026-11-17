@@ -1582,6 +1582,7 @@
   "oversight.audit.text.refused_not_in_access": "Refused: not in their access",
   "oversight.audit.text.registered_passkey": "Added a passkey",
   "oversight.audit.text.reminded_official": "Reminded an official to add a second factor",
+  "oversight.audit.text.resent_invitation": "Sent an invitation again",
   "oversight.audit.text.removal_requested": "Sent the removal of an official for approval",
   "oversight.audit.text.changed_official": "Changed an official's role or reach",
   "oversight.audit.text.suspended_official": "Suspended an official",

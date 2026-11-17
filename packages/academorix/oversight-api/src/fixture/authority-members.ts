@@ -35,6 +35,7 @@ const ACTION_OF: Readonly<Record<string, SecurityAction>> = {
   turned_off_provisioning: "sso.scim.disabled",
   ran_provisioning_sync: "sso.sync.ran",
   invited_official: "authority.member.invited",
+  resent_invitation: "authority.member.invited",
   changed_official: "authority.member.changed",
   suspended_official: "authority.member.changed",
   lifted_suspension: "authority.member.changed",

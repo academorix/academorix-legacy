@@ -873,6 +873,7 @@ export const OVERSIGHT_TEXT_KEYS = {
     "approved_by_second",
     "invited_official",
     "reminded_official",
+    "resent_invitation",
     "withdrew_invitation",
     "removal_requested",
     "changed_official",

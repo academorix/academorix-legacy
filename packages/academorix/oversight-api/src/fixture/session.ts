@@ -1,5 +1,6 @@
 import type { OversightDemoApi, OversightSession, SessionApi } from "../contracts/session";
 import { ApiError } from "../core/errors";
+import { isAdministrator } from "./access";
 import { recordAudit } from "./admin-state";
 import { LOCAL_NOW } from "./base";
 import { authOf, authStateOf, currentSession } from "./auth-data";
@@ -45,7 +46,8 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
             areaIds: [],
             sports: "all",
           },
-          can: official.can,
+          // Administration is the member's own state: an administrator may have changed it (`updateOfficial`).
+          can: { ...official.can, administrator: isAdministrator(rt, official) },
           environment: "beta",
           setup: rt.state.shows.firstRun ? setupOf(world) : null,
           now: world.now,

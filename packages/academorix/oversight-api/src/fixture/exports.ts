@@ -11,6 +11,7 @@ import { DOWNLOAD_URL_SECONDS } from "../contracts/files";
 import type { ReportCard, ReportCell, ReportFormat } from "../contracts/reports";
 import { ApiError } from "../core/errors";
 import { sha256Hex } from "../core/sha256";
+import { collectMembers } from "./access";
 import { adminOf, recordAudit } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import {
@@ -310,13 +311,13 @@ const SURFACES: Record<ExportSurfaceId, (c: Ctx) => Promise<ExportTable>> = {
   },
 
   async export_roles(c) {
-    const d = await c.api.getAccess();
+    const members = await collectMembers(c.api);
     return {
       title: "Officials and roles",
       blocks: [
         {
           columns: EXPORT_SURFACES.export_roles.columns.map((id) => col(id)),
-          rows: d.officials.map((o) => [
+          rows: members.map((o) => [
             text(o.official.name.en),
             text(humanise(o.role)),
             text(o.extraRoles.map(humanise).join(", ")),

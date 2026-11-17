@@ -3490,6 +3490,81 @@
     "$ref": "#/$defs/AccessView"
    }
   },
+  "listMembers": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "state": false,
+    "source": false,
+    "q": false,
+    "cursor": false,
+    "limit": false
+   },
+   "input": {
+    "$ref": "#/$defs/ListMembersQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/Page_AccessOfficial"
+   }
+  },
+  "getMember": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "officialId": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "officialId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "officialId"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/AccessOfficial"
+   }
+  },
+  "getReachOptions": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "$ref": "#/$defs/ReachOptions"
+   }
+  },
+  "resendInvitation": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "officialId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "officialId": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "officialId",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/AccessOfficial"
+   }
+  },
   "inviteOfficial": {
    "deprecated": false,
    "inputOptional": false,
@@ -3517,7 +3592,8 @@
     "admin": false,
     "reach": false,
     "suspended": false,
-    "idempotencyKey": true
+    "idempotencyKey": true,
+    "revision": false
    },
    "input": {
     "$ref": "#/$defs/UpdateOfficialInput"
@@ -10421,14 +10497,14 @@
      "description": "An administrator of the authority's sign-in and members. Never made, changed or removed by single\nsign-on, SCIM or a directory sync: only another administrator does it (`updateOfficial`)."
     },
     "status": {
+     "$ref": "#/$defs/MemberStatus"
+    },
+    "source": {
+     "$ref": "#/$defs/MemberSource"
+    },
+    "revision": {
      "type": "string",
-     "enum": [
-      "suspended",
-      "active",
-      "waiting_approval",
-      "removal_waiting"
-     ],
-     "description": "`active`; `waiting_approval` for an invitation the approver has not answered;\n`removal_waiting` for a removal sent for approval; `suspended` for a member an administrator\nsuspended: no sign-in, and no sync lifts it."
+     "description": "Changes on every write to the member. Send it back with `updateOfficial`."
     },
     "email": {
      "type": "string",
@@ -10442,14 +10518,22 @@
       },
       "remove": {
        "type": "boolean"
+      },
+      "resend": {
+       "type": "boolean"
       }
      },
      "required": [
       "remind",
-      "remove"
+      "remove",
+      "resend"
      ],
      "additionalProperties": false,
      "description": "The server's answers for this row."
+    },
+    "resendAt": {
+     "type": "string",
+     "description": "An invitation sent too lately to send again: when it may be (`resendInvitation` answers `resend_too_soon` before)."
     },
     "remindedToday": {
      "type": "boolean",
@@ -10474,6 +10558,8 @@
     "isYou",
     "admin",
     "status",
+    "source",
+    "revision",
     "can",
     "remindedToday"
    ],
@@ -10501,11 +10587,86 @@
       },
       "officeId": {
        "type": "string"
+      },
+      "sports": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/SportKey"
+       }
       }
      },
      "required": [
       "kind",
       "officeId"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "offices"
+      },
+      "officeIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "sports": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/SportKey"
+       }
+      }
+     },
+     "required": [
+      "kind",
+      "officeIds"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "areas"
+      },
+      "areaIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "sports": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/SportKey"
+       }
+      }
+     },
+     "required": [
+      "kind",
+      "areaIds"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "sports"
+      },
+      "sports": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/SportKey"
+       }
+      }
+     },
+     "required": [
+      "kind",
+      "sports"
      ],
      "additionalProperties": false
     },
@@ -10575,15 +10736,9 @@
   "AccessView": {
    "type": "object",
    "properties": {
-    "officials": {
-     "type": "array",
-     "items": {
-      "$ref": "#/$defs/AccessOfficial"
-     }
-    },
     "offices": {
      "type": "number",
-     "description": "How many of the authority's offices exist."
+     "description": "How many of the authority's offices exist. (The members are `listMembers`, a page at a time.)"
     },
     "approver": {
      "$ref": "#/$defs/OfficialRef"
@@ -10709,7 +10864,6 @@
     }
    },
    "required": [
-    "officials",
     "offices",
     "approver",
     "attention",
@@ -18757,6 +18911,10 @@
      "type": "boolean",
      "description": "Invite officials, remind them and send a removal for approval."
     },
+    "administrator": {
+     "type": "boolean",
+     "description": "An administrator of the authority's sign-in and members: changes a member's role, reach and\nadministration, suspends and lifts a suspension and makes another administrator. The identity\nservice's own answer for the caller (`getAuthorityPrincipal().authority.admin`), carried here so a\nscreen reads it from the session. Single sign-on, SCIM and a sync never give it."
+    },
     "delegateApprovals": {
      "type": "boolean",
      "description": "Hand some of one's own approvals to another approver for a time."
@@ -18818,6 +18976,7 @@
     "manageAlerts",
     "viewAccess",
     "manageAccess",
+    "administrator",
     "delegateApprovals",
     "viewAudit",
     "manageSettings",
@@ -29169,6 +29328,44 @@
    },
    "additionalProperties": false
   },
+  "ListMembersQuery": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "suspended",
+      "blocked",
+      "active",
+      "waiting_approval",
+      "removal_waiting"
+     ],
+     "description": "Only members in this state (`blocked`: cannot sign in until they add a second factor)."
+    },
+    "source": {
+     "type": "string",
+     "enum": [
+      "sso",
+      "invite",
+      "scim"
+     ],
+     "description": "Only members that came about this way."
+    },
+    "q": {
+     "type": "string",
+     "description": "A word of the person's name or of the address an invitation went to (adults only)."
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "number",
+     "description": "1 to 100; the server's default is 25."
+    }
+   },
+   "additionalProperties": false,
+   "description": "The members of the authority, read a cursor page at a time (`listMembers`)."
+  },
   "LiveConnection": {
    "type": "string",
    "enum": [
@@ -29957,6 +30154,24 @@
    ],
    "additionalProperties": false,
    "description": "The same academies grouped by office, for a view too far out to tell the areas apart: every\nnumber a ring can carry, added up by the server. The centre is among the office's areas."
+  },
+  "MemberSource": {
+   "type": "string",
+   "enum": [
+    "sso",
+    "invite",
+    "scim"
+   ],
+   "description": "How a member came to have an account: an invitation, the directory's single sign-on, or SCIM."
+  },
+  "MemberStatus": {
+   "type": "string",
+   "enum": [
+    "suspended",
+    "active",
+    "waiting_approval",
+    "removal_waiting"
+   ]
   },
   "MinisterReport": {
    "type": "object",
@@ -33164,6 +33379,31 @@
     "published",
     "foreign"
    ]
+  },
+  "Page_AccessOfficial": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AccessOfficial"
+     }
+    },
+    "nextCursor": {
+     "type": "string",
+     "description": "Opaque. Absent on the last page."
+    },
+    "total": {
+     "type": "number",
+     "description": "Rows matching the query across all pages."
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "additionalProperties": false,
+   "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
   },
   "Page_ApplicationRow": {
    "type": "object",
@@ -38646,6 +38886,140 @@
    ],
    "additionalProperties": false,
    "description": "What the signed-in official may see: all of the jurisdiction, or chosen areas or sports."
+  },
+  "ReachKind": {
+   "type": "string",
+   "enum": [
+    "all",
+    "areas",
+    "sports",
+    "offices"
+   ],
+   "description": "The ways a member's reach can be given (the options read says which the caller may use)."
+  },
+  "ReachOptions": {
+   "type": "object",
+   "properties": {
+    "kinds": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ReachKind"
+     }
+    },
+    "offices": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "officeId": {
+        "type": "string"
+       },
+       "name": {
+        "$ref": "#/$defs/LocalizedText"
+       },
+       "areas": {
+        "type": "number",
+        "description": "How many areas it covers."
+       },
+       "academies": {
+        "type": "number",
+        "description": "How many academies it oversees."
+       }
+      },
+      "required": [
+       "officeId",
+       "name",
+       "areas",
+       "academies"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "areas": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "areaId": {
+        "type": "string"
+       },
+       "name": {
+        "$ref": "#/$defs/LocalizedText"
+       },
+       "level": {
+        "type": "number",
+        "description": "The level of the profile's geography (1 is the widest)."
+       },
+       "parentId": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "officeId": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "The office that covers it, `null` when none does."
+       }
+      },
+      "required": [
+       "areaId",
+       "name",
+       "level",
+       "parentId",
+       "officeId"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "sports": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/SportKey"
+     },
+     "description": "The sports a reach can be limited to (the domain's named sports, never `generic`)."
+    },
+    "max": {
+     "type": "object",
+     "properties": {
+      "offices": {
+       "type": "number"
+      },
+      "areas": {
+       "type": "number"
+      },
+      "sports": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "offices",
+      "areas",
+      "sports"
+     ],
+     "additionalProperties": false,
+     "description": "The most a selection may hold."
+    }
+   },
+   "required": [
+    "kinds",
+    "offices",
+    "areas",
+    "sports",
+    "max"
+   ],
+   "additionalProperties": false,
+   "description": "What a reach picker may offer the caller: the offices and areas the caller may give (inside the caller's\nown reach) and the sports, with the kinds the server accepts. Ids only, with each place's own name."
   },
   "RecentApproval": {
    "type": "object",
@@ -50664,6 +51038,9 @@
      "description": "`true` suspends, `false` lifts a suspension (only an administrator, never a sync)."
     },
     "idempotencyKey": {
+     "type": "string"
+    },
+    "revision": {
      "type": "string"
     }
    },

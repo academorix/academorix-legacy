@@ -10,6 +10,7 @@ import {
   officeReach,
   policyWith,
 } from "./auth-test-kit";
+import { collectMembers } from "./fixture/access";
 import {
   AUTHORITY_SIGN_IN_POLICY,
   lifetimesOf,
@@ -80,7 +81,7 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
     const t = makeAuth(authorityId);
     const me = await t.signInAs("head_of_licensing");
     const view = await t.api.getAccess();
-    const analyst = view.officials.find((o) => o.role === "analyst")!;
+    const analyst = (await collectMembers(t.api)).find((o) => o.role === "analyst")!;
     const offices = view.invite.offices.map((o) => o.officeId);
     const changed = await t.api.updateOfficial({
       officialId: analyst.official.id,
@@ -164,7 +165,7 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
       idempotencyKey: key(),
     });
     expect(invited.admin).toBe(true);
-    // An area or a sport limit on an invitation is not offered in the sample: refused.
+    // An area the authority does not have is refused (areas it has are `contract.members.test.ts`).
     const area = await apiFailure(() =>
       t.api.inviteOfficial({
         email: `other.person@${invite.emailDomains[0]}`,
@@ -177,9 +178,7 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
     );
     expect(area.details.map((d) => d.field)).toContain("reach");
     // The last administrator stays one: take administration off everyone else, then the last.
-    const people = (await t.api.getAccess()).officials.filter(
-      (o) => o.admin && o.status === "active",
-    );
+    const people = (await collectMembers(t.api)).filter((o) => o.admin && o.status === "active");
     const me = (await t.api.getAuthorityPrincipal()).authority;
     expect(me.admin).toBe(true);
     for (const other of people.filter((o) => !o.isYou))
@@ -189,11 +188,10 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
         idempotencyKey: key(),
       });
     expect(
-      (await t.api.getAccess()).officials.filter((o) => o.admin && o.status === "active"),
+      (await collectMembers(t.api)).filter((o) => o.admin && o.status === "active"),
     ).toHaveLength(1);
     await t.api.updateOfficial({
-      officialId: (await t.api.getAccess()).officials.find((o) => o.role === "analyst")!.official
-        .id,
+      officialId: (await collectMembers(t.api)).find((o) => o.role === "analyst")!.official.id,
       admin: true,
       idempotencyKey: key(),
     });
@@ -202,15 +200,14 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
   it("refuses the sign-in of a suspended member, and lifts it only when an administrator does", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
-    const analyst = (await t.api.getAccess()).officials.find((o) => o.role === "analyst")!;
+    const analyst = (await collectMembers(t.api)).find((o) => o.role === "analyst")!;
     await t.api.updateOfficial({
       officialId: analyst.official.id,
       suspended: true,
       idempotencyKey: key(),
     });
     expect(
-      (await t.api.getAccess()).officials.find((o) => o.official.id === analyst.official.id)!
-        .status,
+      (await collectMembers(t.api)).find((o) => o.official.id === analyst.official.id)!.status,
     ).toBe("suspended");
     // The provider says it is them: they are no official while suspended.
     await t.api.signOut({ idempotencyKey: key() });
@@ -243,7 +240,7 @@ describe.each(AUTHORITIES)("the security log (%s)", (authorityId) => {
       idempotencyKey: key(),
     });
     await t.api.setProvisioning({ enabled: true, idempotencyKey: key() });
-    const analyst = (await t.api.getAccess()).officials.find((o) => o.role === "analyst")!;
+    const analyst = (await collectMembers(t.api)).find((o) => o.role === "analyst")!;
     await t.api.updateOfficial({
       officialId: analyst.official.id,
       suspended: true,

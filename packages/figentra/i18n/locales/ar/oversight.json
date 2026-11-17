@@ -1582,6 +1582,7 @@
   "oversight.audit.text.refused_not_in_access": "رُفض: خارج صلاحيته",
   "oversight.audit.text.registered_passkey": "أضاف مفتاح مرور",
   "oversight.audit.text.reminded_official": "ذكّر مسؤولًا بإضافة عامل تحقق ثانٍ",
+  "oversight.audit.text.resent_invitation": "أعاد إرسال دعوة",
   "oversight.audit.text.removal_requested": "أرسل إزالة مسؤول للاعتماد",
   "oversight.audit.text.changed_official": "غيّر دور مسؤول أو نطاق صلاحيته",
   "oversight.audit.text.suspended_official": "علّق حساب مسؤول",

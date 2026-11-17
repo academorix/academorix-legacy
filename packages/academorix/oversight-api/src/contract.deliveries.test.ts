@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ALL_REACH } from "./auth-test-kit";
+import { collectMembers } from "./fixture/access";
 import { DELIVERY_QUEUED_MS } from "./fixture/deliveries";
 import { createFixtureOversightApi } from "./fixture/index";
 import {
@@ -234,7 +235,7 @@ describe.each(AUTHORITIES)("deliveries (%s)", (authorityId) => {
     // The address is shown with its middle hidden.
     expect(fine.deliveries![0]!.to).toEqual({ kind: "address", masked: `s•••@${domain}` });
     t.advance(DELIVERY_QUEUED_MS + 1);
-    const list = (await t.api.getAccess()).officials;
+    const list = await collectMembers(t.api);
     const of = (local: string) => list.find((o) => o.email === `${local}@${domain}`)!;
     expect(states(of("sam.fine").deliveries)).toEqual(["sent"]);
     expect(of("sam.bounce").deliveries![0]).toMatchObject({
@@ -249,9 +250,7 @@ describe.each(AUTHORITIES)("deliveries (%s)", (authorityId) => {
     const id = of("sam.fail").deliveries![0]!.id;
     expect((await t.api.retryDelivery({ id, idempotencyKey: key() })).state).toBe("queued");
     t.advance(DELIVERY_QUEUED_MS + 1);
-    const after = (await t.api.getAccess()).officials.find(
-      (o) => o.email === `sam.fail@${domain}`,
-    )!;
+    const after = (await collectMembers(t.api)).find((o) => o.email === `sam.fail@${domain}`)!;
     expect(after.deliveries![0]).toMatchObject({ state: "sent", attempts: 2 });
   });
 

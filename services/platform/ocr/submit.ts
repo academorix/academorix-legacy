@@ -9,10 +9,13 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OcrJobRow } from "./entities";
-import { ocrJobQueued } from "./events";
+import { ocrJobQueued } from "./src/modules/ocr/events/ocr-events.event";
 import { getOrm } from "./orm";
-import { OCR_NOT_AVAILABLE, textractAllowed } from "./providers";
-import { wire } from "./scans";
+import {
+  OCR_NOT_AVAILABLE,
+  textractAllowed,
+} from "./src/modules/ocr/services/ocr-providers.service";
+import { wire } from "./src/modules/ocr/services/ocr-job-handlers.service";
 import type { OcrJobWire } from "./wire";
 
 /*

@@ -3,15 +3,15 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, files, ocr, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { auditRecorded } from "../audit/events";
-import { careFiles } from "../files/bucket";
-import { onFileUploaded } from "../files/scan";
-import { OcrFieldRow, OcrJobRow } from "./entities";
-import { ocrExtractionConfirmed, ocrJobQueued } from "./events";
-import { getOrm } from "./orm";
-import { OCR_NOT_AVAILABLE } from "./providers";
+import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { auditRecorded } from "../../../audit/events";
+import { careFiles } from "../../../files/bucket";
+import { onFileUploaded } from "../../../files/scan";
+import { OcrFieldRow, OcrJobRow } from "../../entities";
+import { ocrExtractionConfirmed, ocrJobQueued } from "../modules/ocr/events/ocr-events.event";
+import { getOrm } from "../../orm";
+import { OCR_NOT_AVAILABLE } from "../modules/ocr/services/ocr-providers.service";
 
 /*
  * The order of the ocr writes and the one read, pinned through what a caller, the two topics and

@@ -46,8 +46,16 @@ tenant-owned table — jobs and extracted fields are personal data (document con
   },
   resources: {
     topics: [
-      { name: "ocr-job-queued", export: "ocrJobQueued", file: "./events" },
-      { name: "ocr-extraction-confirmed", export: "ocrExtractionConfirmed", file: "./events" },
+      {
+        name: "ocr-job-queued",
+        export: "ocrJobQueued",
+        file: "./src/modules/ocr/events/ocr-events.event",
+      },
+      {
+        name: "ocr-extraction-confirmed",
+        export: "ocrExtractionConfirmed",
+        file: "./src/modules/ocr/events/ocr-events.event",
+      },
     ],
   },
   endpoints: [
@@ -60,7 +68,10 @@ tenant-owned table — jobs and extracted fields are personal data (document con
       request: "{ id: string }",
       response: "OcrJobWire",
       typeImports: [{ from: "./wire", names: ["OcrJobWire"] }],
-      handler: { file: "./scans", export: "getJobHandler" },
+      handler: {
+        file: "./src/modules/ocr/services/ocr-job-handlers.service",
+        export: "getJobHandler",
+      },
     },
     {
       kind: "action",
@@ -70,12 +81,21 @@ tenant-owned table — jobs and extracted fields are personal data (document con
       permission: "member",
       idempotency: { op: "editField:{req.id}:{req.key}" },
       audit: null,
-      prepare: { file: "./scans", export: "prepareEditField" },
-      finish: { file: "./scans", export: "finishEditField" },
+      prepare: {
+        file: "./src/modules/ocr/services/ocr-job-handlers.service",
+        export: "prepareEditField",
+      },
+      finish: {
+        file: "./src/modules/ocr/services/ocr-job-handlers.service",
+        export: "finishEditField",
+      },
       request: "EditFieldRequest",
       response: "OcrJobWire",
       typeImports: [{ from: "./wire", names: ["EditFieldRequest", "OcrJobWire"] }],
-      handler: { file: "./scans", export: "editFieldHandler" },
+      handler: {
+        file: "./src/modules/ocr/services/ocr-job-handlers.service",
+        export: "editFieldHandler",
+      },
     },
     {
       kind: "action",
@@ -88,16 +108,19 @@ tenant-owned table — jobs and extracted fields are personal data (document con
       request: "TransitionRequest",
       response: "OcrJobWire",
       typeImports: [{ from: "./wire", names: ["OcrJobWire", "TransitionRequest"] }],
-      handler: { file: "./scans", export: "discardJobHandler" },
+      handler: {
+        file: "./src/modules/ocr/services/ocr-job-handlers.service",
+        export: "discardJobHandler",
+      },
     },
   ],
   handWritten: {
     endpoints: [
       { export: "submitJob", file: "./submit" },
-      { export: "confirmJob", file: "./review" },
-      { export: "retryJob", file: "./review" },
-      { export: "confirmedFields", file: "./internal" },
-      { export: "ocrSweepDaily", file: "./retention" },
+      { export: "confirmJob", file: "./src/modules/ocr/actions/review-job.action" },
+      { export: "retryJob", file: "./src/modules/ocr/actions/review-job.action" },
+      { export: "confirmedFields", file: "./src/modules/ocr/actions/confirmed-fields.action" },
+      { export: "ocrSweepDaily", file: "./src/modules/ocr/actions/ocr-sweep.action" },
     ],
   },
 });

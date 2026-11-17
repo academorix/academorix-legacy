@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Hand-written confirmJob and retryJob endpoints, each publishing its event between the commit and the audit line.
+// Boundary: what review-job.action declares and nothing the rest of the ocr module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   reviewState,
   canTransitionOcrJob,
@@ -7,15 +12,15 @@ import {
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import { ocrExtractionConfirmed, ocrJobQueued } from "./events";
-import { getOrm } from "./orm";
-import { assertInReview, fieldsOf, loadJob, wire } from "./scans";
-import type { OcrJobWire, TransitionRequest } from "./wire";
+import { tenantCaller } from "../../../../../../lib/authz";
+import { coded, guard } from "../../../../../../lib/errors";
+import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { recordAudit } from "../../../../audit-publish";
+import { idempotencyStore } from "../../../../cache";
+import { ocrExtractionConfirmed, ocrJobQueued } from "../events/ocr-events.event";
+import { getOrm } from "../../../../orm";
+import { assertInReview, fieldsOf, loadJob, wire } from "../services/ocr-job-handlers.service";
+import type { OcrJobWire, TransitionRequest } from "../../../../wire";
 
 /*
  * `PUT /ocr/jobs/:id/confirm` and `PUT /ocr/jobs/:id/retry`, written by hand (not generated),

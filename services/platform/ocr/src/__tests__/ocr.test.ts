@@ -3,16 +3,20 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, files, ocr, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { careFiles } from "../files/bucket";
-import { onFileUploaded } from "../files/scan";
-import { OcrFieldRow, OcrJobRow } from "./entities";
-import { ocrJobQueued } from "./events";
-import { runExtraction } from "./extract";
-import { getOrm } from "./orm";
-import { chooseOcrProvider, OCR_NOT_AVAILABLE, textractAllowed } from "./providers";
-import { runOcrSweep } from "./retention";
+import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { careFiles } from "../../../files/bucket";
+import { onFileUploaded } from "../../../files/scan";
+import { OcrFieldRow, OcrJobRow } from "../../entities";
+import { ocrJobQueued } from "../modules/ocr/events/ocr-events.event";
+import { runExtraction } from "../modules/ocr/listeners/extract-job.listener";
+import { getOrm } from "../../orm";
+import {
+  chooseOcrProvider,
+  OCR_NOT_AVAILABLE,
+  textractAllowed,
+} from "../modules/ocr/services/ocr-providers.service";
+import { runOcrSweep } from "../modules/ocr/actions/ocr-sweep.action";
 
 /*
  * OCR (row 12.13, ADR 0024): submit only my own clean upload, extraction parks fields for review,

@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Holds the ORM helpers that load a job, list its fields and build the wire shape, plus the handler bodies the generated getJob, editField and discardJob endpoints call.
+// Boundary: what ocr-job-handlers.service declares and nothing the rest of the ocr module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   canTransitionOcrJob,
   confidenceBand,
@@ -11,11 +16,11 @@ import {
 } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 
-import type { AuthData } from "../../lib/auth-data";
-import { coded } from "../../lib/errors";
-import type { ActionContext, ActionResult, Em } from "../../lib/kit/action";
-import { OcrFieldRow, OcrJobRow, type OcrJobEntity } from "./entities";
-import type { EditFieldRequest, OcrJobWire, TransitionRequest } from "./wire";
+import type { AuthData } from "../../../../../../lib/auth-data";
+import { coded } from "../../../../../../lib/errors";
+import type { ActionContext, ActionResult, Em } from "../../../../../../lib/kit/action";
+import { OcrFieldRow, OcrJobRow, type OcrJobEntity } from "../../../../entities";
+import type { EditFieldRequest, OcrJobWire, TransitionRequest } from "../../../../wire";
 
 /*
  * OCR, the submitter's side (row 12.13, ADR 0024). Tenant and submitter come from AuthData only:

@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Amazon Textract adapter (AnalyzeID, AnalyzeExpense, AnalyzeDocument queries, SigV4 over fetch) that returns contract field keys only, with amounts in integer minor units.
+// Boundary: what textract.driver declares and nothing the rest of the ocr module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   amountToMinor,
   currencyExponent,
@@ -7,7 +12,7 @@ import {
   type ProviderExtraction,
 } from "@academorix/domain";
 
-import { amzDate, sha256Hex, signV4 } from "../../lib/sigv4";
+import { amzDate, sha256Hex, signV4 } from "../../../../../../lib/sigv4";
 
 /*
  * The Amazon Textract adapter (ADR 0024 decision 2): `AnalyzeID` for passports / ID cards / visas,

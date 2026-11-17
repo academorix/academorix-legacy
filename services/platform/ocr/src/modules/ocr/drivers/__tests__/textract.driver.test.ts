@@ -9,7 +9,7 @@ import {
   parseAmount,
   parseDate,
   textractProvider,
-} from "./textract";
+} from "../textract.driver";
 
 /*
  * The Textract adapter (row 12.13, ADR 0024): Textract-shaped responses map to contract keys with

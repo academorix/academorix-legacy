@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Subscribes to ocr-job-queued, reads the file bytes through platform/files, runs the engine adapter and the shared processExtraction check, and stores the fields or the failure reason on the job.
+// Boundary: what extract-job.listener declares and nothing the rest of the ocr module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   canTransitionOcrJob,
   OCR_REVIEW_WINDOW_DAYS,
@@ -12,11 +17,11 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { files } from "~encore/clients";
 
-import { authAs } from "../../lib/synthetic-auth";
-import { OcrFieldRow, OcrJobRow } from "./entities";
-import { ocrJobQueued, type OcrJobQueuedV1 } from "./events";
-import { getOrm } from "./orm";
-import { NOT_CONFIGURED, ocrProvider } from "./providers";
+import { authAs } from "../../../../../../lib/synthetic-auth";
+import { OcrFieldRow, OcrJobRow } from "../../../../entities";
+import { ocrJobQueued, type OcrJobQueuedV1 } from "../events/ocr-events.event";
+import { getOrm } from "../../../../orm";
+import { NOT_CONFIGURED, ocrProvider } from "../services/ocr-providers.service";
 
 /*
  * The extraction (ADR 0024 decision 6): claim the queued job, read the file's bytes through

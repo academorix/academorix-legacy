@@ -1,12 +1,17 @@
+// Academorix file contract:
+// Purpose: Internal POST /internal/ocr/jobs/confirmed endpoint that hands a confirmed job's field values to the owning service, never a draft.
+// Boundary: what confirmed-fields.action declares and nothing the rest of the ocr module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
-import { OcrJobRow } from "./entities";
-import { getOrm } from "./orm";
-import { fieldsOf } from "./scans";
-import type { ConfirmedOcrJob } from "./wire";
+import { tenantCaller } from "../../../../../../lib/authz";
+import { coded, guard } from "../../../../../../lib/errors";
+import { OcrJobRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { fieldsOf } from "../services/ocr-job-handlers.service";
+import type { ConfirmedOcrJob } from "../../../../wire";
 
 /*
  * `POST /internal/ocr/jobs/confirmed`, written by hand (not generated), moved here unchanged from

@@ -43,11 +43,6 @@
       "purpose": "Holds the ORM helpers that load a job, list its fields and build the wire shape, plus the handler bodies the generated getJob, editField and discardJob endpoints call."
     },
     {
-      "from": "submit.ts",
-      "to": "src/modules/ocr/actions/submit-job.action.ts",
-      "purpose": "Hand-written POST /ocr/jobs endpoint: residency gate, file check through platform/files inside the replay, job row, queue event and audit line."
-    },
-    {
       "from": "review.ts",
       "to": "src/modules/ocr/actions/review-job.action.ts",
       "purpose": "Hand-written confirmJob and retryJob endpoints, each publishing its event between the commit and the audit line."
@@ -104,8 +99,9 @@
     "service.declaration.ts",
     "entities.ts",
     "wire.ts",
-    "migrations/1_ocr.up.sql"
+    "migrations/1_ocr.up.sql",
+    "submit.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["wire.ts"]
+  "keptAtRootForTheClient": ["submit.ts"]
 }

@@ -9,10 +9,11 @@ import {
 import { Button } from "heroui-native";
 import { Mic, Pause, Play, Send, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { discardRecording, voiceNoteDraft, type AudioModule } from "@/lib/voice";
@@ -216,7 +217,7 @@ export function VoiceNote({
         />
       ) : (
         <View className="flex-row items-center gap-2">
-          <Pressable
+          <PressableScale
             testID={`messages.voice.play.${file.id}`}
             accessibilityRole="button"
             accessibilityLabel={
@@ -230,7 +231,7 @@ export function VoiceNote({
             className="size-8 items-center justify-center rounded-full bg-surface-secondary"
           >
             {open && !problem ? <ButtonSpinner /> : <Icon as={Play} size={16} color="foreground" />}
-          </Pressable>
+          </PressableScale>
           <Icon as={Mic} size={14} color="muted" />
           <Text className="flex-1 font-body text-sm text-foreground">
             {tr("mobile.messages.voice.label")}
@@ -291,7 +292,7 @@ function VoicePlayback({
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center gap-2">
-        <Pressable
+        <PressableScale
           testID={`messages.voice.toggle.${fileId}`}
           accessibilityRole="button"
           accessibilityLabel={
@@ -304,7 +305,7 @@ function VoicePlayback({
           className="size-8 items-center justify-center rounded-full bg-surface-secondary"
         >
           <Icon as={status.playing ? Pause : Play} size={16} color="foreground" />
-        </Pressable>
+        </PressableScale>
         <Text className="flex-1 font-body text-sm text-foreground">
           {tr("mobile.messages.voice.label")}
         </Text>

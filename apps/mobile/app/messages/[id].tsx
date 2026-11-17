@@ -25,7 +25,7 @@ import { useRef, useState } from "react";
 import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
 import { activeMention, applyMention, collectMentions } from "@/lib/mentions";
-import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { ActionSheetIOS, Alert, Platform, ScrollView, Text, View } from "react-native";
 import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller";
 
 import { pickFile } from "@/components/care/pick-file";
@@ -38,6 +38,7 @@ import { VoiceRecorder } from "@/components/messages/voice";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { QueryState } from "@/components/ui/screen";
 import { useSignedIn } from "@/lib/session";
 import { useQueue, useQueuedMessages } from "@/lib/queue-runtime";
@@ -450,7 +451,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
                 contentContainerClassName="gap-2 pb-2"
               >
                 {mentionMembers.map((m) => (
-                  <Pressable
+                  <PressableScale
                     key={m.userId}
                     testID={`messagesThread.mention.${m.userId}`}
                     accessibilityRole="button"
@@ -460,7 +461,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
                     className="min-h-9 justify-center rounded-full bg-surface-secondary px-3"
                   >
                     <Text className="font-body text-xs text-foreground">@{m.name}</Text>
-                  </Pressable>
+                  </PressableScale>
                 ))}
               </ScrollView>
             ) : null}
@@ -480,7 +481,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
                     ? `${tr("mobile.messages.voice.label")} · ${formatDuration(f.durationSeconds ?? 0)}`
                     : f.name;
                   return (
-                    <Pressable
+                    <PressableScale
                       key={`${f.name}-${i}`}
                       testID={`messagesThread.file.remove.${i}`}
                       accessibilityRole="button"
@@ -490,7 +491,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
                       className="min-h-9 justify-center rounded-full bg-surface-secondary px-3"
                     >
                       <Text className="font-body text-xs text-foreground">{name} ×</Text>
-                    </Pressable>
+                    </PressableScale>
                   );
                 })}
               </View>
@@ -513,7 +514,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               <View className="flex-row items-end gap-2">
                 {!privateReply ? (
                   <>
-                    <Pressable
+                    <PressableScale
                       testID="messagesThread.attach"
                       accessibilityRole="button"
                       accessibilityLabel={tr("mobile.messages.attach")}
@@ -521,8 +522,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
                       className="size-11 items-center justify-center"
                     >
                       <Icon as={Paperclip} size={22} color="muted" />
-                    </Pressable>
-                    <Pressable
+                    </PressableScale>
+                    <PressableScale
                       testID="messagesThread.record"
                       accessibilityRole="button"
                       accessibilityLabel={tr("mobile.messages.voice.record")}
@@ -531,7 +532,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
                       className="size-11 items-center justify-center"
                     >
                       <Icon as={Mic} size={22} color="muted" />
-                    </Pressable>
+                    </PressableScale>
                   </>
                 ) : null}
                 <FormField

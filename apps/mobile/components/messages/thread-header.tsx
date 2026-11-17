@@ -11,11 +11,12 @@
 import type { ThreadDetail } from "@academorix/api";
 import { ChevronDown, ChevronUp, CircleDot, ShieldCheck, BellOff } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { MemberFace, memberPerson } from "@/components/messages/faces";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { AvatarGroup } from "@/components/ui/staff-avatar";
@@ -40,7 +41,7 @@ export function ThreadHeader({
     <View testID="messagesThread.header" className="gap-3">
       <ToneGlow height={200} />
       <Rise index={0}>
-        <Pressable
+        <PressableScale
           testID="messagesThread.details"
           accessibilityRole="button"
           accessibilityLabel={`${names}. ${tr(open ? "mobile.messages.details.hide" : "mobile.messages.details.show")}`}
@@ -67,7 +68,7 @@ export function ThreadHeader({
             </Text>
           </View>
           <Icon as={open ? ChevronUp : ChevronDown} size={18} color="muted" />
-        </Pressable>
+        </PressableScale>
       </Rise>
       {open ? (
         <View

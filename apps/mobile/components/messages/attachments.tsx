@@ -11,12 +11,13 @@ import {
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { Globe, Paperclip } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { VoiceNote } from "@/components/messages/voice";
 import { ExternalMark } from "@/components/ui/external-mark";
 import { Icon } from "@/components/ui/icon";
 import { MediaStage } from "@/components/ui/media-stage";
+import { PressableScale } from "@/components/ui/press";
 import { useI18n } from "@/lib/i18n";
 import type { AudioModule } from "@/lib/voice";
 
@@ -97,7 +98,7 @@ function ImageAttachment({ file }: { file: StoredFile }) {
       </View>
     );
   return (
-    <Pressable
+    <PressableScale
       testID={`messages.image.${file.id}`}
       accessibilityRole="imagebutton"
       accessibilityLabel={tr("mobile.messages.imageLabel", { name: file.name })}
@@ -120,7 +121,7 @@ function ImageAttachment({ file }: { file: StoredFile }) {
           />
         }
       />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -129,7 +130,7 @@ export function LinkCard({ link }: { link: LinkPreview }) {
   const { t: tr } = useI18n();
   const thumb = useFileDownloadUrl(link.imageFileId as Id<"file"> | null, "256");
   return (
-    <Pressable
+    <PressableScale
       testID={`messages.link.${link.host}`}
       accessibilityRole="link"
       accessibilityLabel={tr("mobile.messages.linkLabel", { title: link.title, host: link.host })}
@@ -163,6 +164,6 @@ export function LinkCard({ link }: { link: LinkPreview }) {
           <ExternalMark size={12} />
         </View>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }

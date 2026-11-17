@@ -1,0 +1,78 @@
+import { defineService } from "../../lib/kit/declaration";
+
+/*
+ * The declaration of the wallet service: what tools/scripts/gen-service.mjs reads (it never runs
+ * this file) to write encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts, erasure.ts
+ * and api.ts. Literals only. Texts (summary, request, response) are copied character for
+ * character from the source they replace: the typed client names each request type, and the
+ * catalogue records each request text. `doc: null` is an endpoint with no JSDoc today (adding one
+ * would add a comment to the typed client).
+ *
+ * Written by hand, listed under handWritten: `issuePass` (it calls people and tenancy before its
+ * transaction, records several audit lines of two actions, and builds the answer after the audit
+ * with the provider secrets) and `resolvePass` (internal: a POST that reads, called by the desk).
+ * `secrets.ts`, `apple.ts` and `google.ts` are not touched by the generator.
+ *
+ * Both generated writes and reads are for any member of the academy: the rule is on the row (the
+ * holder, or an owner / admin), so `permission` is "member" and the rule stays in the handler.
+ */
+export const declaration = defineService({
+  name: "wallet",
+  summary: `wallet — Apple Wallet and Google Wallet passes (row 2.21, ADR 0023). The QR on a pass is an
+opaque, revocable token (only its hash is stored); the desk resolves it through \`resolvePass\`.
+Product-agnostic: it never decides what a pass permits.
+\`humanOnly\`: adding a pass to a phone is a person's act, never an API key's.`,
+  middlewares: [
+    "principalGuard",
+    "readOnlyAuthExposed",
+    "readOnlyAuthInternal",
+    "humanOnly",
+    "suspendedGuard",
+  ],
+  database: {
+    name: "wallet",
+    migrations: "./migrations",
+    entities: ["WalletPassRow"],
+  },
+  idempotency: { keyspace: "idempotencyStore", hours: 24 },
+  audit: { recorders: ["recordAudit"] },
+  erasure: {
+    mode: "standard",
+    summary: `wallet's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+every tenant-owned table — wallet passes are personal data (a holder's device pass).
+\`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
+  },
+  endpoints: [
+    {
+      kind: "query",
+      name: "listPasses",
+      doc: null,
+      http: { method: "GET", path: "/wallet/passes", expose: true, auth: true },
+      permission: "member",
+      request: null,
+      response: "{ items: WalletPassWire[] }",
+      typeImports: [{ from: "./wire", names: ["WalletPassWire"] }],
+      handler: { file: "./passes", export: "listPassesHandler" },
+    },
+    {
+      kind: "action",
+      name: "revokePass",
+      doc: null,
+      http: { method: "PUT", path: "/wallet/passes/:id/revoke", expose: true, auth: true },
+      permission: "member",
+      idempotency: { op: "revoke:{req.id}" },
+      audit: { action: "wallet_pass.revoked" },
+      prepare: { file: "./passes", export: "prepareRevokePass" },
+      request: "RevokeRequest",
+      response: "WalletPassWire",
+      typeImports: [{ from: "./wire", names: ["RevokeRequest", "WalletPassWire"] }],
+      handler: { file: "./passes", export: "revokePassHandler" },
+    },
+  ],
+  handWritten: {
+    endpoints: [
+      { export: "issuePass", file: "./issue" },
+      { export: "resolvePass", file: "./resolve" },
+    ],
+  },
+});

@@ -202,11 +202,10 @@ function Bar({
   // The slide between "under the header" and "at the top" animates only once the bar has settled
   // in its pinned place, so the move into it is never a transition.
   const [settled, setSettled] = useState(false);
+  // Letting go clears it while rendering, so a second pin never starts in its slid place.
+  if (!stuck && settled) setSettled(false);
   useEffect(() => {
-    if (!stuck) {
-      setSettled(false);
-      return;
-    }
+    if (!stuck) return;
     const f = requestAnimationFrame(() => requestAnimationFrame(() => setSettled(true)));
     return () => cancelAnimationFrame(f);
   }, [stuck]);

@@ -3,8 +3,7 @@
 import { Display, Moon, Sun } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
-
+import { useMounted } from "../util/use-mounted";
 import { useSiteCopy } from "../util/site-copy";
 
 const OPTIONS = [
@@ -27,8 +26,7 @@ export function ThemeSwitch({
 }) {
   const { theme, setTheme } = useTheme();
   const { theme: copy } = useSiteCopy().settings.land;
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useMounted();
   return (
     <div
       aria-label={copy.label}

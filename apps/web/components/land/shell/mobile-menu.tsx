@@ -118,8 +118,12 @@ export function MobileMenu({
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
-  // A route change closes it.
-  useEffect(() => setOpen(false), [pathname]);
+  // A route change closes it (reset while rendering, so the menu never shows a frame on the new page).
+  const [openedAt, setOpenedAt] = useState(pathname);
+  if (openedAt !== pathname) {
+    setOpenedAt(pathname);
+    setOpen(false);
+  }
   // The panels are rendered on the server: the link of the page being read is marked here, as the
   // desktop panel does (the tile and the row take the current style in land.css).
   useEffect(() => {

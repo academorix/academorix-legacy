@@ -13,11 +13,11 @@ export type StageTone = "dark" | "light" | null;
  */
 export function useStageTone(ref: RefObject<HTMLElement | null>, active: boolean): StageTone {
   const [tone, setTone] = useState<StageTone>(null);
+  // Resting again forgets the tone while rendering (React re-renders at once), so a bar that pins a
+  // second time never starts on the old stage's tone.
+  if (!active && tone !== null) setTone(null);
   useEffect(() => {
-    if (!active) {
-      setTone(null);
-      return;
-    }
+    if (!active) return;
     let frame = 0;
     const read = () => {
       frame = 0;

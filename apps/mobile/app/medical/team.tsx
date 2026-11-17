@@ -1,13 +1,14 @@
 import { useMyTeams, useTeamMedicalStatus } from "@academorix/api/react";
 import { router } from "expo-router";
-import { HeartPulse } from "lucide-react-native";
 import { useState } from "react";
 
+import { splitName } from "@/components/safety/labels";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Face } from "@/components/ui/staff-avatar";
 
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
 import { useI18n } from "@/lib/i18n";
@@ -50,12 +51,22 @@ export default function TeamMedical() {
                 .map((r, i) => (
                   <LinkRow
                     key={r.athleteId}
+                    testID={`medical.team.${r.athleteId}`}
                     first={i === 0}
-                    icon={HeartPulse}
+                    leading={
+                      <Face
+                        kind="athlete"
+                        size="base"
+                        face="initials"
+                        {...splitName(r.name)}
+                        seed={r.athleteId}
+                      />
+                    }
                     title={r.name}
                     detail={r.status.note ?? t(CLEARANCE_WORD[r.clearance].labelKey)}
                     trailing={
                       <Pill
+                        rowHeight
                         label={t(INJURY_WORD[r.status.status])}
                         tone={STATUS_TONE[r.status.status]}
                       />
@@ -65,7 +76,12 @@ export default function TeamMedical() {
                 ))}
             </RowGroup>
           ) : (
-            <Empty icon={HeartPulse} title={t("mobile.medical.team.empty")} />
+            <Empty
+              calm
+              illustration="team-pennant"
+              testID="medical.team.empty"
+              title={t("mobile.medical.team.empty")}
+            />
           )
         }
       </QueryState>

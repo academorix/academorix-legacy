@@ -36,7 +36,7 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
                 >
                   <View className="flex-row items-center justify-between gap-2">
                     <Text className="font-body-bold text-base text-foreground">{a.name}</Text>
-                    <Pill label={t(sev.labelKey)} tone={sev.tone} />
+                    <Pill rowHeight label={t(sev.labelKey)} tone={sev.tone} />
                   </View>
                   {a.action ? (
                     <Text className="font-body text-sm text-foreground">
@@ -95,6 +95,7 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
           {card.emergencyContacts.map((c, i) => (
             <Pressable
               key={`${c.phone}-${i}`}
+              testID={`medical.contact.${i}`}
               accessibilityRole="button"
               accessibilityLabel={t("mobile.safety.medicalCardView.callA11y", {
                 name: c.name,

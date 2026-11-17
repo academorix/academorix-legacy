@@ -16,12 +16,13 @@ import { Text, View } from "react-native";
 
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
 import { FilterChip } from "@/components/coach/filter-chip";
-import { errorText } from "@/components/safety/labels";
+import { errorText, splitName } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Card, Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
@@ -65,13 +66,34 @@ export default function RecordClearanceScreen() {
         <QueryState query={q}>
           {(p) => (
             <>
-              <Text className="font-heading-semibold text-xl text-foreground">{p.athleteName}</Text>
-              <View className="flex-row flex-wrap gap-2">
-                <Pill label={t(INJURY_WORD[p.status.status])} tone={STATUS_TONE[p.status.status]} />
-                <Pill
-                  label={t(CLEARANCE_WORD[p.clearance].labelKey)}
-                  tone={CLEARANCE_WORD[p.clearance].tone}
+              <View className="flex-row items-center gap-3">
+                <Face
+                  kind="athlete"
+                  size="lg"
+                  face="initials"
+                  {...splitName(p.athleteName)}
+                  seed={p.athleteId}
                 />
+                <View className="min-w-0 flex-1 gap-2">
+                  <Text
+                    accessibilityRole="header"
+                    className="font-heading-semibold text-xl text-foreground"
+                  >
+                    {p.athleteName}
+                  </Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    <Pill
+                      rowHeight
+                      label={t(INJURY_WORD[p.status.status])}
+                      tone={STATUS_TONE[p.status.status]}
+                    />
+                    <Pill
+                      rowHeight
+                      label={t(CLEARANCE_WORD[p.clearance].labelKey)}
+                      tone={CLEARANCE_WORD[p.clearance].tone}
+                    />
+                  </View>
+                </View>
               </View>
               {p.canManageClearances ? (
                 <ClearanceForm p={p} />

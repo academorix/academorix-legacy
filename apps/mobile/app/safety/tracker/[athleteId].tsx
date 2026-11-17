@@ -2,7 +2,7 @@ import { useSessionTracker } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { CalendarX2, KeyRound, MapPin } from "lucide-react-native";
+import { KeyRound, MapPin } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Callout } from "@/components/safety/callout";
@@ -11,7 +11,9 @@ import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { splitName } from "@/components/safety/labels";
 import { timeRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -29,21 +31,32 @@ export default function TrackerScreen() {
         {(tr) =>
           !tr.session ? (
             <Empty
-              icon={CalendarX2}
+              calm
+              illustration="empty-schedule"
+              testID="tracker.empty"
               title={t("mobile.safety.tracker.noSessionTitle")}
               description={t("mobile.safety.tracker.noSessionBody", { name: tr.athleteName })}
             />
           ) : (
             <Screen onRefresh={() => q.refetch()}>
-              <View className="gap-1">
-                <Eyebrow>{tr.session.teamName}</Eyebrow>
-                <Title>{tr.session.title}</Title>
-                <Text className="font-body text-sm text-muted">
-                  {timeRange(tr.session.startsAt, tr.session.endsAt)}
-                </Text>
-                <View className="flex-row items-center gap-1">
-                  <Icon as={MapPin} size={14} color="muted" />
-                  <Text className="font-body text-sm text-muted">{tr.session.venue}</Text>
+              <View className="flex-row items-center gap-3">
+                <Face
+                  kind="athlete"
+                  size="lg"
+                  face="initials"
+                  {...splitName(tr.athleteName)}
+                  seed={tr.athleteId}
+                />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Eyebrow>{tr.session.teamName}</Eyebrow>
+                  <Title>{tr.session.title}</Title>
+                  <Text className="font-body text-sm text-muted">
+                    {timeRange(tr.session.startsAt, tr.session.endsAt)}
+                  </Text>
+                  <View className="flex-row items-center gap-1">
+                    <Icon as={MapPin} size={14} color="muted" />
+                    <Text className="font-body text-sm text-muted">{tr.session.venue}</Text>
+                  </View>
                 </View>
               </View>
 
@@ -71,6 +84,7 @@ export default function TrackerScreen() {
 
               {!tr.pickedUpBy ? (
                 <Button
+                  testID="tracker.pickupCodes"
                   variant="secondary"
                   onPress={() =>
                     router.push({

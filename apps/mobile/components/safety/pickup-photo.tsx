@@ -7,7 +7,8 @@ import { useI18n } from "@/lib/i18n";
 /**
  * The face photo of a person on a child's pickup list, for comparing at the gate. The server
  * signs it only for this session's coach / desk inside the duty window and logs the read; on
- * any refusal nothing is shown and the "Photo on file" pill stays the only signal.
+ * any refusal nothing is shown and the "Photo on file" pill stays the only signal. It does not sit
+ * on a `MediaStage`: that loader keeps signed pictures in the disk cache, and this one never may.
  */
 export function PickupPhoto({
   eventId,
@@ -26,9 +27,11 @@ export function PickupPhoto({
   return (
     <Image
       source={{ uri: q.data.url }}
-      style={{ width: size, height: size, borderRadius: 8, alignSelf: "center" }}
+      style={{ width: size, height: size, borderRadius: 12, alignSelf: "center" }}
       contentFit="cover"
+      // Special category data: the picture is never written to the disk or the memory cache.
       cachePolicy="none"
+      testID="verify.pickupPhoto"
       accessibilityLabel={t("mobile.safety.verify.photoA11y", { name })}
     />
   );

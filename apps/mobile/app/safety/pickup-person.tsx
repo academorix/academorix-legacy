@@ -231,6 +231,7 @@ export default function PickupPersonSheet() {
         ) : null}
 
         <Button
+          testID="pickupPerson.save"
           size="lg"
           isDisabled={pending}
           onPress={() => {

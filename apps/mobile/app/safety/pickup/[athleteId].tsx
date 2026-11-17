@@ -9,7 +9,7 @@ import {
 import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { Button, PressableFeedback, Spinner } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { Camera, CircleCheck, KeyRound, Phone, ShieldX, UserPlus } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
@@ -25,13 +25,13 @@ import {
   errorText,
   splitName,
 } from "@/components/safety/labels";
-import { Avatar } from "@/components/ui/avatar";
-import { StaffAvatar } from "@/components/ui/staff-avatar";
+import { CodeDisplay } from "@/components/ui/code-field";
+import { PressableScale } from "@/components/ui/press";
+import { Face } from "@/components/ui/staff-avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
 import { dayLabel, shortDate, time } from "@/lib/format";
 import { Empty } from "@/components/ui/empty";
 import { useI18n } from "@/lib/i18n";
@@ -116,10 +116,21 @@ export default function PickupScreen() {
               <Section
                 title={t("mobile.safety.pickup.whoCanCollect")}
                 action={t("mobile.safety.pickup.add")}
+                actionTestID="pickup.add"
                 onAction={() =>
                   router.push({ pathname: "/safety/pickup-person", params: { athleteId } })
                 }
               >
+                {people.length === 0 ? (
+                  <Empty
+                    calm
+                    compact
+                    illustration="primer-children"
+                    testID="pickup.people.empty"
+                    title={t("mobile.safety.pickup.noPeopleTitle")}
+                    description={t("mobile.safety.pickup.noPeopleBody", { first })}
+                  />
+                ) : null}
                 <View className="gap-3">
                   {people.map((p) => (
                     <PersonCard
@@ -132,6 +143,7 @@ export default function PickupScreen() {
                   ))}
                 </View>
                 <Button
+                  testID="pickup.addPerson"
                   onPress={() =>
                     router.push({ pathname: "/safety/pickup-person", params: { athleteId } })
                   }
@@ -152,7 +164,13 @@ export default function PickupScreen() {
                     ))}
                   </View>
                 ) : (
-                  <Empty compact pictogram="attendance" title={t("mobile.empty.pickups")} />
+                  <Empty
+                    compact
+                    calm
+                    pictogram="attendance"
+                    testID="pickup.history.empty"
+                    title={t("mobile.empty.pickups")}
+                  />
                 )}
               </Section>
             </Screen>
@@ -209,7 +227,7 @@ function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupC
     : t("mobile.labels.state.expired");
   return (
     <Card className="gap-3">
-      <PressableFeedback
+      <PressableScale
         testID={`pickup.code.${code.code}`}
         accessibilityRole="button"
         accessibilityLabel={t("mobile.safety.pickup.codeLabel", {
@@ -221,19 +239,18 @@ function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupC
         onPress={() =>
           router.push({ pathname: "/safety/code", params: { athleteId, code: code.code } })
         }
-        className="flex-row items-center gap-3"
+        className="gap-3"
       >
-        <View className="flex-1 gap-1">
-          <Text className="font-body-semibold text-sm text-muted">
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className="flex-1 font-body-semibold text-sm text-muted">
             {t("mobile.safety.pickup.forName", { isSelf: isSelf ? "yes" : "no", name: who })}
           </Text>
-          <DataNum className="text-3xl tracking-[6px]">{code.code}</DataNum>
-        </View>
-        <View className="items-end gap-1">
           <Pill label={t(CODE_STATE[code.state].labelKey)} tone={CODE_STATE[code.state].tone} />
-          <Text className="font-body text-xs text-muted">{expiry}</Text>
         </View>
-      </PressableFeedback>
+        {/* A calm code: its characters are there at once, nothing arrives. */}
+        <CodeDisplay calm code={code.code} label={t("mobile.safety.verify.codeLabel")} />
+        <Text className="font-body text-xs text-muted">{expiry}</Text>
+      </PressableScale>
       <Button
         testID={`pickup.cancel.${code.code}`}
         size="sm"
@@ -323,7 +340,13 @@ function PersonCard({
   return (
     <Card className="gap-3">
       <View className="flex-row items-start gap-3">
-        <Avatar role="guardian" firstName={firstName} lastName={lastName} seed={p.id} />
+        <Face
+          kind={p.isGuardian ? "guardian" : "household"}
+          size="base"
+          firstName={firstName}
+          lastName={lastName}
+          seed={p.id}
+        />
         <View className="flex-1 gap-1">
           <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
           <Text className="font-body text-sm text-muted">
@@ -333,11 +356,21 @@ function PersonCard({
             {p.phone ? ` · ${isolate(p.phone)}` : ""}
           </Text>
           <View className="flex-row flex-wrap gap-1.5 pt-1">
-            <Pill label={t(st.labelKey)} tone={st.tone} />
+            <Pill rowHeight label={t(st.labelKey)} tone={st.tone} />
             {p.photoRef ? (
-              <Pill label={t("mobile.safety.pickup.photoOnFile")} tone="neutral" icon={Camera} />
+              <Pill
+                rowHeight
+                label={t("mobile.safety.pickup.photoOnFile")}
+                tone="neutral"
+                icon={Camera}
+              />
             ) : (
-              <Pill label={t("mobile.safety.pickup.noPhoto")} tone="neutral" icon={null} />
+              <Pill
+                rowHeight
+                label={t("mobile.safety.pickup.noPhoto")}
+                tone="neutral"
+                icon={null}
+              />
             )}
           </View>
           {!p.isGuardian ? (
@@ -364,6 +397,7 @@ function PersonCard({
             </Button>
           ) : null}
           <Button
+            testID={`pickup.edit.${p.id}`}
             size="sm"
             variant="tertiary"
             className="flex-1"
@@ -377,6 +411,7 @@ function PersonCard({
             </Button.Label>
           </Button>
           <Button
+            testID={`pickup.remove.${p.id}`}
             size="sm"
             variant="danger-soft"
             isDisabled={revoke.isPending}
@@ -440,7 +475,8 @@ function HistoryRow({ event: h }: { event: PickupEventView }) {
         {blocked ? <Text className="font-body text-xs text-foreground">{h.reason}</Text> : null}
       </View>
       {/* The staff member who checked the collector at the gate: their official photo once approved. */}
-      <StaffAvatar
+      <Face
+        kind="staff"
         userId={h.verifiedBy}
         role="coach"
         size="sm"

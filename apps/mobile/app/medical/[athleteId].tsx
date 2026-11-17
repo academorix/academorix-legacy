@@ -12,12 +12,14 @@ import { Button } from "heroui-native";
 import { Lock, ShieldCheck } from "lucide-react-native";
 import { Linking, Text, View } from "react-native";
 
+import { splitName } from "@/components/safety/labels";
 import { MedicalCardView } from "@/components/safety/medical-card-view";
 import { Icon } from "@/components/ui/icon";
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 import { shortDate, time } from "@/lib/format";
 import { transition, useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -76,12 +78,28 @@ function Profile({ p }: { p: MedicalProfileView }) {
     : null;
   return (
     <>
-      <View className="flex-row flex-wrap gap-2">
-        <Pill label={t(INJURY_WORD[p.status.status])} tone={STATUS_TONE[p.status.status]} />
-        <Pill
-          label={t(CLEARANCE_WORD[p.clearance].labelKey)}
-          tone={CLEARANCE_WORD[p.clearance].tone}
+      <View className="flex-row items-center gap-3">
+        <Face
+          kind="athlete"
+          size="lg"
+          face="initials"
+          {...splitName(p.athleteName)}
+          seed={p.athleteId}
         />
+        <View className="min-w-0 flex-1 gap-2">
+          <View className="flex-row flex-wrap gap-2">
+            <Pill
+              rowHeight
+              label={t(INJURY_WORD[p.status.status])}
+              tone={STATUS_TONE[p.status.status]}
+            />
+            <Pill
+              rowHeight
+              label={t(CLEARANCE_WORD[p.clearance].labelKey)}
+              tone={CLEARANCE_WORD[p.clearance].tone}
+            />
+          </View>
+        </View>
       </View>
       {p.canManageClearances ? (
         <Button

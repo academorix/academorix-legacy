@@ -3,11 +3,13 @@ import { useSessionSafety, useVerifyPickup } from "@academorix/api/react";
 import { PICKUP_CODE_LENGTH, type Id, type PickupPresentation } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, Description, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button, Label, TextArea, TextField } from "heroui-native";
 import { Segment } from "heroui-native-pro";
-import { Camera, CircleCheck, QrCode, ShieldX } from "lucide-react-native";
+import { Camera, QrCode, ShieldX } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+
+import type { CodeStatus } from "@/components/ui/code-field-logic";
 
 import { useToast } from "@/lib/toast";
 import { PickupPhoto } from "@/components/safety/pickup-photo";
@@ -18,12 +20,15 @@ import {
   errorText,
   splitName,
 } from "@/components/safety/labels";
-import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CodeField } from "@/components/ui/code-field";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryPending } from "@/components/ui/screen";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Face } from "@/components/ui/staff-avatar";
+import { SuccessTick } from "@/components/ui/success-tick";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -48,6 +53,9 @@ export default function VerifyPickupScreen() {
   const [description, setDescription] = useState("");
   const [result, setResult] = useState<VerifyPickupResult | null>(null);
   const [scanning, setScanning] = useState(false);
+  // The typed code's state: a wrong or refused code shows the field's own icon and words (calm: no shake).
+  const [codeStatus, setCodeStatus] = useState<CodeStatus>("idle");
+  const [codeError, setCodeError] = useState<string | undefined>(undefined);
 
   if (!q.data) return <QueryPending query={q} rows={3} />;
   const waiting = q.data.roster.filter((r) => !r.declined && !r.pickedUpBy && r.stage !== null);
@@ -59,6 +67,8 @@ export default function VerifyPickupScreen() {
     setPersonId(null);
     setDescription("");
     setAthleteId(null);
+    setCodeStatus("idle");
+    setCodeError(undefined);
   };
 
   const submit = (presented: PickupPresentation, forAthlete?: Id<"athlete">) => {
@@ -75,7 +85,11 @@ export default function VerifyPickupScreen() {
           setResult(r);
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          if (presented.kind === "code") {
+            // The code field says it and buzzes itself; the toast carries the server's reason.
+            setCodeError(errorText(t, e));
+            setCodeStatus("error");
+          } else void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.safety.verify.couldntVerify"),
@@ -112,17 +126,17 @@ export default function VerifyPickupScreen() {
             <Segment.Group>
               <Segment.ScrollView>
                 <Segment.Indicator />
-                <Segment.Item value="code">
+                <Segment.Item value="code" testID="verifyPickup.mode.code">
                   <Segment.Label className="font-body-semibold">
                     {t("mobile.safety.verify.modeCode")}
                   </Segment.Label>
                 </Segment.Item>
-                <Segment.Item value="list">
+                <Segment.Item value="list" testID="verifyPickup.mode.list">
                   <Segment.Label className="font-body-semibold">
                     {t("mobile.safety.verify.modeList")}
                   </Segment.Label>
                 </Segment.Item>
-                <Segment.Item value="unknown">
+                <Segment.Item value="unknown" testID="verifyPickup.mode.unknown">
                   <Segment.Label className="font-body-semibold">
                     {t("mobile.safety.verify.modeUnknown")}
                   </Segment.Label>
@@ -133,25 +147,28 @@ export default function VerifyPickupScreen() {
 
           {mode === "code" ? (
             <View className="gap-4">
-              <TextField>
+              <View className="gap-2">
                 <Label>{t("mobile.safety.verify.codeLabel")}</Label>
-                <Input
-                  testID="verifyPickup.codeInput"
-                  value={code}
-                  onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, PICKUP_CODE_LENGTH))}
-                  keyboardType="number-pad"
-                  inputMode="numeric"
-                  textContentType="oneTimeCode"
+                <CodeField
+                  calm
                   autoFocus
-                  maxLength={PICKUP_CODE_LENGTH}
-                  placeholder="000000"
-                  accessibilityLabel={t("mobile.safety.verify.codeA11y")}
-                  className="text-center font-body-semibold text-4xl tracking-[10px]"
-                  style={{ fontVariant: ["tabular-nums"], minHeight: 72 }}
+                  testID="verifyPickup.codeInput"
+                  length={PICKUP_CODE_LENGTH}
+                  value={code}
+                  status={codeStatus}
+                  {...(codeError !== undefined ? { errorMessage: codeError } : {})}
+                  label={t("mobile.safety.verify.codeA11y")}
+                  onChange={(v) => {
+                    setCode(v);
+                    setCodeStatus("idle");
+                  }}
                 />
-                <Description>{t("mobile.safety.verify.codeHint")}</Description>
-              </TextField>
+                <Text className="text-center font-body text-sm text-muted">
+                  {t("mobile.safety.verify.codeHint")}
+                </Text>
+              </View>
               <Button
+                testID="verifyPickup.verify"
                 size="lg"
                 isDisabled={!codeReady || verify.isPending}
                 onPress={() => submit({ kind: "code", code })}
@@ -162,6 +179,7 @@ export default function VerifyPickupScreen() {
                 </Button.Label>
               </Button>
               <Button
+                testID="verifyPickup.scan"
                 variant="tertiary"
                 onPress={() => setScanning(true)}
                 accessibilityLabel={t("mobile.safety.verify.scanA11y")}
@@ -212,6 +230,7 @@ export default function VerifyPickupScreen() {
                             className={i ? "border-t border-border" : ""}
                           >
                             <FilterRow
+                              testID={`verifyPickup.person.${p.authorisationId}`}
                               selected={selected}
                               label={[
                                 p.name,
@@ -228,8 +247,8 @@ export default function VerifyPickupScreen() {
                                 setPersonId(p.authorisationId);
                               }}
                             >
-                              <Avatar
-                                role="guardian"
+                              <Face
+                                kind={p.isGuardian ? "guardian" : "household"}
                                 firstName={firstName}
                                 lastName={lastName}
                                 size="sm"
@@ -257,9 +276,13 @@ export default function VerifyPickupScreen() {
                       })}
                     </View>
                   ) : (
-                    <Text className="px-1 font-body text-muted">
-                      {t("mobile.safety.verify.noOneOnList")}
-                    </Text>
+                    <Empty
+                      calm
+                      compact
+                      illustration="primer-children"
+                      testID="verifyPickup.noOneOnList"
+                      title={t("mobile.safety.verify.noOneOnList")}
+                    />
                   )}
                   {(() => {
                     const chosen = athlete.pickupList.find((p) => p.authorisationId === personId);
@@ -277,6 +300,7 @@ export default function VerifyPickupScreen() {
                 </View>
               ) : null}
               <Button
+                testID="verifyPickup.release"
                 size="lg"
                 isDisabled={!athleteId || !personId || verify.isPending}
                 onPress={() =>
@@ -313,6 +337,7 @@ export default function VerifyPickupScreen() {
                 />
               </TextField>
               <Button
+                testID="verifyPickup.block"
                 size="lg"
                 variant="danger"
                 isDisabled={!athleteId || description.trim().length < 3 || verify.isPending}
@@ -334,11 +359,13 @@ export default function VerifyPickupScreen() {
 }
 
 function FilterRow({
+  testID,
   selected,
   label,
   onPress,
   children,
 }: {
+  testID: string;
   selected: boolean;
   label: string;
   onPress: () => void;
@@ -346,6 +373,7 @@ function FilterRow({
 }) {
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
@@ -376,7 +404,13 @@ function AthletePicker({
     return (
       <View className="gap-2">
         <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
-        <Text className="px-1 font-body text-muted">{t("mobile.safety.verify.nooneWaiting")}</Text>
+        <Empty
+          calm
+          compact
+          illustration="empty-schedule"
+          testID="verifyPickup.nooneWaiting"
+          title={t("mobile.safety.verify.nooneWaiting")}
+        />
       </View>
     );
   // The whole waiting roster can be long: the searchable picker, not a wrap of chips (M4).
@@ -422,12 +456,12 @@ function ResultView({
         })}${who ? `. ${t("mobile.safety.verify.collectorA11y", { name: who.name, relation: t(RELATIONSHIP_LABEL_KEYS[who.relationship]) })}` : ""}`}
         className={`w-full items-center gap-4 rounded-md border-2 p-6 ${released ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
       >
-        <Icon
-          as={released ? CircleCheck : ShieldX}
-          size={64}
-          color={released ? "success-soft-foreground" : "danger-soft-foreground"}
-          strokeWidth={2}
-        />
+        {released ? (
+          // The one moving piece: the success tick, drawn once.
+          <SuccessTick size={72} label={state} testID="verifyPickup.releasedTick" />
+        ) : (
+          <Icon as={ShieldX} size={64} color="danger-soft-foreground" strokeWidth={2} />
+        )}
         <Title
           className={`text-center text-4xl leading-[44px] ${released ? "text-success-soft-foreground" : "text-danger-soft-foreground"}`}
         >
@@ -439,7 +473,11 @@ function ResultView({
 
       {who ? (
         <View className="w-full flex-row items-center gap-3 rounded-md border border-border bg-surface p-4">
-          <Avatar role="guardian" {...splitName(who.name)} size="md" />
+          <Face
+            kind={who.relationship === "parent" ? "guardian" : "household"}
+            {...splitName(who.name)}
+            size="base"
+          />
           <View className="flex-1 gap-0.5">
             <Text className="font-body-semibold text-lg text-foreground">{who.name}</Text>
             <Text className="font-body text-sm text-muted">
@@ -470,7 +508,7 @@ function ResultView({
         </Text>
       ) : null}
 
-      <Button size="lg" className="w-full" onPress={onDone}>
+      <Button testID="verifyPickup.next" size="lg" className="w-full" onPress={onDone}>
         <Button.Label className="font-body-semibold">{t("mobile.safety.verify.next")}</Button.Label>
       </Button>
     </ScrollView>

@@ -8,10 +8,11 @@ import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
-import { errorText } from "@/components/safety/labels";
+import { errorText, splitName } from "@/components/safety/labels";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 import { dayLabel, shortDate, time } from "@/lib/format";
 import { Empty } from "@/components/ui/empty";
 import { CONSENT_KIND_KEYS } from "@/components/safety/domain-labels";
@@ -85,11 +86,20 @@ export default function ConsentCenter() {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
           return (
             <Screen onRefresh={() => q.refetch()}>
-              <Text className="px-1 font-body text-sm text-muted">
-                {asSelf
-                  ? t("mobile.safety.consents.introSelf")
-                  : t("mobile.safety.consents.intro", { first })}
-              </Text>
+              <View className="flex-row items-center gap-3">
+                <Face
+                  kind="athlete"
+                  size="lg"
+                  face="initials"
+                  {...splitName(d.athleteName)}
+                  seed={athleteId}
+                />
+                <Text className="min-w-0 flex-1 font-body text-sm text-muted">
+                  {asSelf
+                    ? t("mobile.safety.consents.introSelf")
+                    : t("mobile.safety.consents.intro", { first })}
+                </Text>
+              </View>
 
               {!asSelf && !d.current.photo.granted ? (
                 <Callout
@@ -115,6 +125,7 @@ export default function ConsentCenter() {
                   return (
                     <ListGroup.Item
                       key={k}
+                      testID={`consents.row.${k}`}
                       accessibilityRole="switch"
                       accessibilityLabel={t("mobile.safety.consents.rowLabel", {
                         label: metaLabel,
@@ -145,6 +156,7 @@ export default function ConsentCenter() {
                       </ListGroup.ItemContent>
                       <ListGroup.ItemSuffix>
                         <Switch
+                          testID={`consents.switch.${k}`}
                           isSelected={v.granted}
                           isDisabled={set.isPending}
                           onSelectedChange={(next) => change(k, next, first)}
@@ -181,6 +193,7 @@ export default function ConsentCenter() {
                             {t(CONSENT_KIND_KEYS[h.kind].labelKey)}
                           </Text>
                           <Pill
+                            rowHeight
                             label={
                               h.granted
                                 ? t("mobile.safety.consents.allowed")
@@ -208,7 +221,13 @@ export default function ConsentCenter() {
                     ))}
                   </View>
                 ) : (
-                  <Empty compact pictogram="report" title={t("mobile.empty.decisions")} />
+                  <Empty
+                    compact
+                    calm
+                    pictogram="report"
+                    testID="consents.history.empty"
+                    title={t("mobile.empty.decisions")}
+                  />
                 )}
               </Section>
             </Screen>

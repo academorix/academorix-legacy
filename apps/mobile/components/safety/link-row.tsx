@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 /** A tappable row inside a grouped card: icon, title, optional detail, trailing badge and chevron. */
 export function LinkRow({
   icon,
+  leading,
   title,
   detail,
   trailing,
@@ -18,7 +19,10 @@ export function LinkRow({
   testID,
 }: {
   testID?: string;
-  icon: LucideIcon;
+  /** The icon tile; leave out when a `leading` face is given. */
+  icon?: LucideIcon;
+  /** A face (athlete tile, staff photo, avatar) in place of the icon tile. */
+  leading?: ReactNode;
   title: string;
   detail?: string | null;
   trailing?: ReactNode;
@@ -34,9 +38,12 @@ export function LinkRow({
       onPress={onPress}
       className={`flex-row items-center gap-3 px-4 py-3 ${first ? "" : "border-t border-border"}`}
     >
-      <View className="size-9 items-center justify-center rounded-md bg-surface-secondary">
-        <Icon as={icon} size={18} color="muted" />
-      </View>
+      {leading ??
+        (icon ? (
+          <View className="size-9 items-center justify-center rounded-md bg-surface-secondary">
+            <Icon as={icon} size={18} color="muted" />
+          </View>
+        ) : null)}
       <View className="flex-1 gap-0.5">
         <Text className="font-body-semibold text-base text-foreground">{title}</Text>
         {detail ? (

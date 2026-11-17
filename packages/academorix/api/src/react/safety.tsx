@@ -243,6 +243,8 @@ export const useSafeguardingCases = () => {
   return useQuery({
     queryKey: safetyKeys.cases,
     queryFn: () => api.safeguardingCases(),
+    // Special category: not kept once no screen shows it (as the evidence link below).
+    gcTime: 0,
     retry: false,
   });
 };
@@ -252,6 +254,7 @@ export const useSafeguardingCase = (id: string | null) => {
     queryKey: safetyKeys.case(id ?? ""),
     queryFn: () => api.safeguardingCase(id!),
     enabled: !!id,
+    gcTime: 0,
     retry: false,
   });
 };

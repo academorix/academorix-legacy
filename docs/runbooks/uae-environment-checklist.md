@@ -1299,7 +1299,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   `.github/workflows/infra-platform.yml`; they are on `launch/merged-2026-11-16`. The deploy roles trust only
   `infra-platform.yml` on `refs/heads/main`, and `infra-platform.md` §2 says to bootstrap from `main` after the
   merge. Nothing in steps 2 to 10 works until it lands.
-- **G2. The OIDC subject uses fixed GitHub ids.** `DEFAULT_GITHUB_SUB_PREFIX` in `infra/platform/src/config.ts`
+- **G2. Resolved.** The repository's OIDC subject is already customised with the immutable ids the roles trust (step 3 checks it). Was: **the OIDC subject uses fixed GitHub ids.** `DEFAULT_GITHUB_SUB_PREFIX` in `infra/platform/src/config.ts`
   is `repo:academorix@298895523/academorix-legacy@1394036842`. If the move to the `academorix` organization
   changed the owner or repository id, every role refuses CI until the code changes.
 - **G3. No GitHub Environments named `staging-aws` or `prod-aws`.** `backend.yml` uses the GitHub Environments

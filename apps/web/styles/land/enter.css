@@ -358,6 +358,37 @@
 [data-ld-frame]:is([data-shot="sports/football-hero"], [data-shot="sports/swimming-hero"]) > .axl {
   overflow: visible;
 }
+
+/* Shadow fixes, group B ──────────────────────────────────────────────────────────────────────────────
+   A scene (the home day scene, a hero stage) is open by the safe space on every side, the foot too: the
+   shot's own root is the crop where a window runs on past its box, and a card near the foot throws its
+   shadow below it. `scripts/shadow-sweep.mjs` reports a "spill" when an open root lets content out. */
+.mod-hero-scene,
+.hd-scene {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* a screen that stands whole in a tray (the trays no longer clip) and has no board past its box: the
+   root lets its notes' shadows out (same rule as the open list above) */
+[data-ld-frame]:is([data-shot="tours-run/msg-threads-3"]) > .axl {
+  overflow: visible;
+}
+/* a card or phone that hangs below its screen's box on purpose (positioned outside the root's clip) throws a
+   shadow past the usual 80 px: the hero scenes of the grow pages and three module frames get more room */
+.tg-hero-scene {
+  --ld-shadow-safe: 160px;
+}
+[data-ld-frame]:is(
+  [data-shot="tours-run/app-roles-3"],
+  [data-shot="tours-run/app-languages"],
+  [data-shot="modules/enrolment-waitlist"]
+) {
+  --ld-shadow-safe: 160px;
+}
+/* the languages phone hangs furthest below its frame */
+[data-ld-frame][data-shot="tours-run/app-languages"] {
+  --ld-shadow-safe: 240px;
+}
+
 /* Heroes whose card or scene stands near the hero's foot: the hero keeps no sideways scroll, but no
    longer cuts a shadow at its foot (the next band is the same page ground, the shadow falls on it).
    Add-on heroes (`.ao-hero`), the company heroes (`.co-hx`) and the AI hero (`.aj-hero`). */

@@ -144,7 +144,9 @@
   /* ── hero ────────────────────────────────────────────────────────────────────────────────────── */
   .mod-hero {
     position: relative;
-    overflow: hidden;
+    /* no sideways scroll, but the foot lets a card's shadow out onto the next band (owner W2) */
+    overflow-x: clip;
+    overflow-y: visible;
     /* the product bar (56 px) sits in the top padding, as on the board */
     padding: calc(56px + 56px) var(--ld-gutter) 0;
     background: var(--background);

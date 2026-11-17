@@ -88,6 +88,8 @@ const NAMES: Record<keyof typeof OVERSIGHT_TEXT_KEYS, readonly string[]> = {
   facilityCheck: ["oversight.facilityCheck."],
   openingWhat: ["oversight.openingWhat."],
   openingReason: ["oversight.openingReason."],
+  packModuleWhy: ["oversight.visit.moduleWhy."],
+  visitException: ["oversight.visitException."],
 };
 
 /** A `band_*` label is the authority's band word (`oversight.band.<set>.<band>`), not a message of its own. */

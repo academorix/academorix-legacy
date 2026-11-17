@@ -1,6 +1,7 @@
 import { formatDateTime } from "@/components/dashboard/format";
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
-import { notify, Notice } from "@/components/platform";
+import { notify, Notice, StatusChip } from "@/components/platform";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { isSecondFactorRequired, moneyErrorCode } from "@/components/platform/errors";
 import { ENTITY_SETTINGS_PATH, goTo, moneyErrorSentence } from "@/components/platform/notify";
 import {
@@ -37,13 +38,14 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { roleCan } from "@academorix/iam";
-import { Button, Chip, Tooltip } from "@heroui/react";
+import { Button, Tooltip } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
 import { Field } from "../crud/resource-form";
+import { deadlineStrip } from "./refund-flow-model";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 
@@ -378,13 +380,9 @@ interface PillSpec {
   label: string;
 }
 
-export function Pill({ tone, icon: I, label }: PillSpec) {
-  return (
-    <Chip color={tone} size="sm" variant="soft">
-      <I aria-hidden className="size-3" />
-      <Chip.Label>{label}</Chip.Label>
-    </Chip>
-  );
+/** A status as an icon and a word, through the platform's one status chip. */
+export function Pill({ tone, icon, label }: PillSpec) {
+  return <StatusChip icon={icon} label={label} tone={tone} />;
 }
 
 const p = (tone: Tone, icon: Icon, label: string): PillSpec => ({ tone, icon, label });
@@ -480,6 +478,60 @@ export function UrgencyPill({ deadline }: { deadline: DisputeDeadline }) {
     closed: p("default", CircleInfo, t("console.commerce.kit.urgency.closed")),
   };
   return <Pill {...spec[deadline.urgency]} />;
+}
+
+/**
+ * The dispute's evidence deadline as a strip: the days left in words, the date, and how much of
+ * the window has gone. The hours and the urgency come from the server; the bar is only the share
+ * of time between the day it opened and the day it is due. Words carry the state, not colour.
+ */
+export function DeadlineStrip({
+  deadline,
+  openedAt,
+  dueBy,
+}: {
+  deadline: DisputeDeadline;
+  openedAt: string;
+  dueBy: string;
+}) {
+  const t = useT();
+  // Read when the record opens: the strip is a reading aid, the server holds the deadline.
+  const [now] = useState(() => Date.now());
+  const strip = deadlineStrip(deadline, { openedAt, dueBy }, now);
+  const words =
+    strip.kind === "days"
+      ? t("console.money.r118.deadline.days", { count: strip.count })
+      : strip.kind === "hours"
+        ? t("console.money.r118.deadline.hours", { count: strip.count })
+        : strip.kind === "overdue"
+          ? t("console.money.r118.deadline.overdue")
+          : t("console.money.r118.deadline.closed");
+  const Icon = strip.tone === "danger" ? TriangleExclamation : Clock;
+  return (
+    <section
+      aria-label={t("console.money.r118.deadline.label")}
+      className="space-y-2 rounded-surface border border-separator bg-surface p-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="inline-flex items-center gap-2 type-body font-semibold">
+          <Icon aria-hidden className="size-4" />
+          {words}
+        </p>
+        <p className="type-small text-muted">
+          {t("console.money.r118.deadline.dueOn", { date: formatDateTime(dueBy) })}
+        </p>
+      </div>
+      {strip.kind === "closed" ? null : (
+        <FillMeter
+          label={t("console.money.r118.deadline.label")}
+          max={100}
+          tone={strip.tone === "default" ? "accent" : strip.tone}
+          value={Math.round(strip.elapsed * 100)}
+          valueText={words}
+        />
+      )}
+    </section>
+  );
 }
 
 export const CASE_STATUS: Record<CaseStatus, PillSpec> = {

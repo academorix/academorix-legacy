@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  approvalRoute,
+  approveControl,
+  awaitsDecision,
+  deadlineStrip,
+  scopeAmount,
+} from "./refund-flow-model";
+import { refundDestinationOptions } from "./refund-destinations";
+
+const pending = (decide: boolean, blocker: string | null = null) => ({
+  status: "pending_approval" as const,
+  resolution: null,
+  can: { decide, blocker },
+});
+
+describe("scopeAmount", () => {
+  it("full sends what is still refundable, part sends what was typed", () => {
+    assert.equal(scopeAmount("full", 5000, 1200), 5000);
+    assert.equal(scopeAmount("part", 5000, 1200), 1200);
+    assert.equal(scopeAmount("part", 5000, null), null);
+  });
+});
+
+describe("approvalRoute", () => {
+  it("needs a second person only above the threshold, as the server does", () => {
+    assert.equal(approvalRoute(10_000, 10_000), "direct");
+    assert.equal(approvalRoute(10_001, 10_000), "second");
+  });
+  it("never guesses when the threshold or the amount is missing", () => {
+    assert.equal(approvalRoute(500, null), "unknown");
+    assert.equal(approvalRoute(null, 10_000), "unknown");
+    assert.equal(approvalRoute(0, 10_000), "unknown");
+  });
+});
+
+describe("approveControl: the requester can never approve", () => {
+  it("is disabled with the server's reason when the server says no", () => {
+    assert.deepEqual(approveControl(pending(false, "You asked for this refund."), true), {
+      state: "disabled",
+      reason: "You asked for this refund.",
+    });
+  });
+  it("is disabled with no reason text when the server gave none", () => {
+    assert.deepEqual(approveControl(pending(false), true), { state: "disabled", reason: null });
+  });
+  it("is enabled only when the server allows it", () => {
+    assert.deepEqual(approveControl(pending(true), true), { state: "enabled" });
+  });
+  it("is absent without the role, and for a refund nobody waits on", () => {
+    assert.deepEqual(approveControl(pending(true), false), { state: "none" });
+    assert.deepEqual(
+      approveControl(
+        { status: "processed", resolution: null, can: { decide: true, blocker: null } },
+        true,
+      ),
+      { state: "none" },
+    );
+  });
+  it("a failed refund still waits until it is settled", () => {
+    assert.equal(awaitsDecision({ status: "failed", resolution: null }), true);
+    assert.equal(awaitsDecision({ status: "failed", resolution: "closed" }), false);
+  });
+});
+
+describe("deadlineStrip", () => {
+  const window = { openedAt: "2026-11-01T00:00:00Z", dueBy: "2026-11-11T00:00:00Z" };
+  const mid = Date.parse("2026-11-06T00:00:00Z");
+  it("says days from two days up and hours below", () => {
+    assert.deepEqual(deadlineStrip({ hoursLeft: 120, urgency: "ok" }, window, mid), {
+      kind: "days",
+      count: 5,
+      tone: "default",
+      elapsed: 0.5,
+    });
+    assert.equal(deadlineStrip({ hoursLeft: 30, urgency: "urgent" }, window, mid).kind, "hours");
+  });
+  it("overdue is a full danger bar; closed is quiet", () => {
+    const o = deadlineStrip({ hoursLeft: -4, urgency: "overdue" }, window, mid);
+    assert.equal(o.kind, "overdue");
+    assert.equal(o.tone, "danger");
+    assert.equal(o.elapsed, 1);
+    assert.equal(deadlineStrip({ hoursLeft: 9, urgency: "closed" }, window, mid).kind, "closed");
+  });
+});
+
+describe("refund destinations by how it was paid", () => {
+  it("offers the card only when a card payment exists", () => {
+    assert.deepEqual(refundDestinationOptions(0, null), ["original", "wallet"]);
+    assert.deepEqual(refundDestinationOptions(100, 0), ["original", "card", "wallet"]);
+  });
+});

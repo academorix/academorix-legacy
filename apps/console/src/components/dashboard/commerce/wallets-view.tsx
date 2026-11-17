@@ -1,5 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
-import { notify } from "@/components/platform";
+import { AttentionChip, LifecycleChip, notify, ResourceKpis } from "@/components/platform";
 import {
   newIdempotencyKey,
   type PayerOption,
@@ -15,16 +14,21 @@ import {
 } from "@academorix/api/react";
 import { roleCan } from "@academorix/iam";
 import { formatMoney, type CreditSource, type Id } from "@academorix/domain";
-import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { Chip, Tooltip } from "@heroui/react";
-import { useMemo } from "react";
+import { Tooltip } from "@heroui/react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
-import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  ConfirmDialog,
+  ResourcePageHeader,
+  ResourceTable,
+  useResource,
+  type ResourceColumn,
+} from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { MerchantWalletRows, PayoutRows } from "../settings/connect-card";
@@ -204,18 +208,16 @@ function LedgerIndicator() {
         }
         className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
-        <Chip color={ok ? "success" : "danger"} size="sm" variant="soft">
+        <span className="inline-flex">
           {ok ? (
-            <CircleCheck aria-hidden className="size-3" />
+            <LifecycleChip label={t("console.commerce.wallets.ledger.balanced")} status="active" />
           ) : (
-            <TriangleExclamation aria-hidden className="size-3" />
+            <AttentionChip
+              label={t("console.commerce.wallets.ledger.offBy", { amount: money(q.data.net) })}
+              status="action_required"
+            />
           )}
-          <Chip.Label>
-            {ok
-              ? t("console.commerce.wallets.ledger.balanced")
-              : t("console.commerce.wallets.ledger.offBy", { amount: money(q.data.net) })}
-          </Chip.Label>
-        </Chip>
+        </span>
       </Tooltip.Trigger>
       <Tooltip.Content placement="bottom">
         <div className="space-y-1 type-small">
@@ -608,34 +610,89 @@ export function WalletAdjustRoute() {
   const [params] = useSearchParams();
   const academy = useAcademyDefaults();
   const fallbackCurrency = wallets.data?.[0]?.balance.currency ?? academy.currency;
+  // Cost money: a dialog names the amount and the person before anything is posted (ui.md "Confirming").
+  const [asking, setAsking] = useState<AdjustValues | null>(null);
+  const waiting = useRef<((ok: boolean) => void) | null>(null);
+  const answer = (ok: boolean) => {
+    const resolve = waiting.current;
+    waiting.current = null;
+    setAsking(null);
+    resolve?.(ok);
+  };
+  const askedPayer = payers.data?.find((p) => p.userId === asking?.payerUserId);
+  const askedAmount = askedPayer
+    ? formatMoney({
+        amountMinor: asking?.amountMinor ?? 0,
+        currency: askedPayer.walletBalance.currency,
+      })
+    : "";
+  const debit = asking?.direction === "debit";
   return (
-    <CreateFlow
-      data={
-        payers.data
-          ? { payers: payers.data, presetPayer: params.get("payer"), fallbackCurrency }
-          : undefined
-      }
-      flow={adjustFlow}
-      onSubmit={async (v) => {
-        const amount = v.direction === "debit" ? -(v.amountMinor ?? 0) : (v.amountMinor ?? 0);
-        const row = await adjust.mutateAsync({
-          payerUserId: v.payerUserId as Id<"user">,
-          amountMinor: amount,
-          source: v.source as Exclude<CreditSource, "refund">,
-          reason: v.reason.trim(),
-          expiresOn: v.direction === "credit" ? v.expiresOn || null : null,
-          idempotencyKey: v.idempotencyKey,
-        });
-        notify.success(
-          amount > 0
-            ? t("console.commerce.wallets.toast.credited")
-            : t("console.commerce.wallets.toast.debited"),
-          {
-            description: `${row.payer.name}: ${amount > 0 ? "+" : ""}${money(row.amount)}`,
-          },
-        );
-        return { to: "/commerce/wallets?tab=activity" };
-      }}
-    />
+    <>
+      <CreateFlow
+        data={
+          payers.data
+            ? { payers: payers.data, presetPayer: params.get("payer"), fallbackCurrency }
+            : undefined
+        }
+        flow={adjustFlow}
+        onSubmit={async (v) => {
+          const ok = await new Promise<boolean>((resolve) => {
+            waiting.current = resolve;
+            setAsking(v);
+          });
+          if (!ok) throw new Error(t("console.money.r118.adjust.cancelled"));
+          const amount = v.direction === "debit" ? -(v.amountMinor ?? 0) : (v.amountMinor ?? 0);
+          const row = await adjust.mutateAsync({
+            payerUserId: v.payerUserId as Id<"user">,
+            amountMinor: amount,
+            source: v.source as Exclude<CreditSource, "refund">,
+            reason: v.reason.trim(),
+            expiresOn: v.direction === "credit" ? v.expiresOn || null : null,
+            idempotencyKey: v.idempotencyKey,
+          });
+          notify.success(
+            amount > 0
+              ? t("console.commerce.wallets.toast.credited")
+              : t("console.commerce.wallets.toast.debited"),
+            {
+              description: `${row.payer.name}: ${amount > 0 ? "+" : ""}${money(row.amount)}`,
+            },
+          );
+          return { to: "/commerce/wallets?tab=activity" };
+        }}
+      />
+      <ConfirmDialog
+        isOpen={asking !== null}
+        spec={{
+          title: debit
+            ? t("console.money.r118.adjust.titleDebit", {
+                amount: askedAmount,
+                person: askedPayer?.name ?? "",
+              })
+            : t("console.money.r118.adjust.titleCredit", {
+                amount: askedAmount,
+                person: askedPayer?.name ?? "",
+              }),
+          body: debit
+            ? t("console.money.r118.adjust.bodyDebit", {
+                amount: askedAmount,
+                person: askedPayer?.name ?? "",
+              })
+            : t("console.money.r118.adjust.bodyCredit", {
+                amount: askedAmount,
+                person: askedPayer?.name ?? "",
+              }),
+          confirmLabel: debit
+            ? t("console.money.r118.adjust.labelDebit", { amount: askedAmount })
+            : t("console.money.r118.adjust.labelCredit", { amount: askedAmount }),
+          tone: debit ? "danger" : "default",
+        }}
+        onConfirm={() => answer(true)}
+        onOpenChange={(open) => {
+          if (!open) answer(false);
+        }}
+      />
+    </>
   );
 }

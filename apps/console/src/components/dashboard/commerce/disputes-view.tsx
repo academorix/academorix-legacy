@@ -1,5 +1,6 @@
 import { ResourceKpis, Notice } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { notify } from "@/components/platform/notify";
 import type { DisputeView, FileRef } from "@academorix/api";
 import {
@@ -34,6 +35,7 @@ import {
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   Bound,
+  DeadlineStrip,
   DISPUTE_STATUS,
   DisputeStatusPill,
   EVIDENCE_LABEL,
@@ -406,6 +408,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
         title={t("console.commerce.disputes.detailTitle", { amount: money(d.amount) })}
       >
         <div className="space-y-6">
+          <DeadlineStrip deadline={d.deadline} dueBy={d.evidenceDueBy} openedAt={d.openedAt} />
           {open && d.submitBlocker ? (
             <Notice kind="warning">
               {t("console.commerce.disputes.cantSubmit", { reason: d.submitBlocker })}
@@ -578,20 +581,32 @@ function DisputeDetail({ id }: { id: string | undefined }) {
   );
 }
 
-/** Opens an evidence file through a short-lived signed URL (`disputes.manage` may read it). */
+/**
+ * An evidence file: its scan state as an icon and a word; only a file the scan found clean opens
+ * (through a short-lived signed URL; `disputes.manage` may read it). A file still being checked,
+ * or one the scan refused, shows what that means instead of a link.
+ */
 function EvidenceFile({ fileId, name }: { fileId: Id<"file">; name: string }) {
   const t = useT();
-  const u = useFileDownloadUrl(fileId);
-  if (!u.data) return null;
+  const scan = useFileScan(fileId);
+  const u = useFileDownloadUrl(scan.canOpen ? fileId : null);
+  const help = fileScanHelpKey(scan.state);
   return (
-    <a
-      aria-label={t("console.commerce.disputes.viewFileNamed", { name })}
-      className="type-small font-semibold text-link underline-offset-4 hover:underline"
-      href={u.data.url}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      {t("console.commerce.disputes.viewFile")}
-    </a>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <FileScanChip state={scan.state} />
+      {scan.canOpen && u.data ? (
+        <a
+          aria-label={t("console.commerce.disputes.viewFileNamed", { name })}
+          className="type-small font-semibold text-link underline-offset-4 hover:underline"
+          href={u.data.url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {t("console.commerce.disputes.viewFile")}
+        </a>
+      ) : help ? (
+        <span className="type-small text-muted">{t(help)}</span>
+      ) : null}
+    </span>
   );
 }

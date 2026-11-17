@@ -1,0 +1,202 @@
+{
+  "service": "insights/reports",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "reports",
+      "summary": "The report catalog and its runs: attendance analytics, revenue, arrears, retention, coach, occupancy and funnel reports over the read models, audited CSV export (queued as a background job), the owner snapshot, saved reports and report schedules with the digest a recipient would get.",
+      "pii": [
+        "Athlete names",
+        "Staff / payer names + e-mail",
+        "Register marks + RSVPs",
+        "Invoices, amounts due",
+        "Collections",
+        "CRM lead facts",
+        "Saved report / schedule"
+      ]
+    },
+    {
+      "name": "analytics",
+      "summary": "Dashboard analytics for the console and mobile: overview KPIs and branch rows, attendance, finance, enrollment and engagement statistics, plus the academy roll-up figures tenancy sums for an organization; counts, rates and integer minor units only.",
+      "pii": ["Register marks + RSVPs", "Invoices, amounts due", "Collections", "CRM lead facts"]
+    },
+    {
+      "name": "term_review",
+      "summary": "The term review of one athlete (attendance plus development's family-visible block) composed per request under the caller's grants, with an audited CSV or print export for staff or family.",
+      "pii": ["Term review (row 2.33)"]
+    },
+    {
+      "name": "digests",
+      "summary": "Scheduled e-mail digests: the 15-minute cron that sends each due saved-report schedule to its recipients after an iam re-check, and the weekly staff and family digests, both published as notification intents.",
+      "pii": ["Saved report / schedule", "Staff / payer names + e-mail"]
+    },
+    {
+      "name": "read_models",
+      "summary": "The service's own read models (teams, athletes, enrollments, sessions, marks, invoices, collections, refunds, payment attempts, leads, people, settings) kept current from the owners' events and internal sync endpoints, with the demo and sample bookkeeping for those tables.",
+      "pii": [
+        "Athlete names",
+        "Staff / payer names + e-mail",
+        "Register marks + RSVPs",
+        "Invoices, amounts due",
+        "Collections",
+        "CRM lead facts",
+        "Saved report / schedule"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/reports/actions/reports.action.ts",
+      "purpose": "Declares the catalog, run, export, snapshot, attendance, saved-report, recipient and schedule endpoints, the queued export job endpoint with its two subscriptions, and the digest preview, with the caller and scope helpers the other files import."
+    },
+    {
+      "from": "engine.ts",
+      "to": "src/modules/reports/services/engine.service.ts",
+      "purpose": "Loads the caller's visible read-model store and computes every report, the attendance analytics, the CSV export and the owner snapshot from it."
+    },
+    {
+      "from": "job-ports.ts",
+      "to": "src/modules/reports/services/job-ports.service.ts",
+      "purpose": "Wraps the notifications and files service clients as plain port objects, because Encore only accepts a client call inside the service that makes it and the shared queued-job code needs them as values."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/reports/events/reports.event.ts",
+      "purpose": "Declares the report-digest-requested, weekly-digest-requested and reports-job-requested topics and their v1 payloads."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "Holds the wire types of every endpoint answer and request of this service, shared with the clients and the domain package."
+    },
+    {
+      "from": "analytics.ts",
+      "to": "src/modules/analytics/queries/analytics.query.ts",
+      "purpose": "Declares the dashboard overview, attendance, finance and enrollment statistics endpoints with their scope filters and money rules."
+    },
+    {
+      "from": "engagement.ts",
+      "to": "src/modules/analytics/queries/engagement.query.ts",
+      "purpose": "Declares the engagement statistics endpoint that gathers response, read and delivery figures from messaging, notifications, activity and people."
+    },
+    {
+      "from": "rollup.ts",
+      "to": "src/modules/analytics/actions/rollup.action.ts",
+      "purpose": "Declares the internal endpoint that answers the caller's academy headline counts and minor-unit sums for tenancy's organization roll-up."
+    },
+    {
+      "from": "term-review.ts",
+      "to": "src/modules/term_review/actions/term-review.action.ts",
+      "purpose": "Declares the term review athlete list, one athlete's term review and its audited export endpoints."
+    },
+    {
+      "from": "cron.ts",
+      "to": "src/modules/digests/actions/digest-cron.action.ts",
+      "purpose": "Runs the due report-schedule digests, declares the run endpoints and the reports-digests cron job that triggers them."
+    },
+    {
+      "from": "weekly-digest.ts",
+      "to": "src/modules/digests/actions/weekly-digest.action.ts",
+      "purpose": "Builds the weekly staff and family digests, declares the run-now endpoint and the reports-weekly-digests cron job."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/read_models/models/entities.model.ts",
+      "purpose": "Defines every table entity of the service: the read-model rows, saved reports, schedules and the global schedule index."
+    },
+    {
+      "from": "internal.ts",
+      "to": "src/modules/read_models/actions/internal.action.ts",
+      "purpose": "Applies the owners' event payloads to the read models and declares the internal sync and ingest endpoints."
+    },
+    {
+      "from": "subscriptions.ts",
+      "to": "src/modules/read_models/listeners/subscriptions.listener.ts",
+      "purpose": "Declares the subscriptions that feed the read models from attendance, session, invoice, refund, payment, athlete, enrollment, scope, team, staff and lead events."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/read_models/actions/demo-data.action.ts",
+      "purpose": "Declares the internal endpoint that counts this service's tenant rows for the seed coverage check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/read_models/actions/demo-purge.action.ts",
+      "purpose": "Declares the internal endpoints that wipe all demo rows, refresh the review academy and remove sample data."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.testing.ts",
+      "purpose": "Builds the seeded academy world with owners, managers, teams, athletes and read-model rows that the service tests share."
+    },
+    {
+      "from": "reports.test.ts",
+      "to": "src/modules/reports/actions/__tests__/reports.action.test.ts",
+      "purpose": "Tests the catalog and its permissions, finance-restricted reports, CSV export, saved reports, schedules and the digest cron over the read models."
+    },
+    {
+      "from": "analytics.test.ts",
+      "to": "src/modules/analytics/queries/__tests__/analytics.query.test.ts",
+      "purpose": "Tests the dashboard analytics endpoints, their scope filters, money rules and refund and payment-attempt figures."
+    },
+    {
+      "from": "rollup.test.ts",
+      "to": "src/modules/analytics/actions/__tests__/rollup.action.test.ts",
+      "purpose": "Tests that the academy roll-up figures count only the caller's academy in integer minor units."
+    },
+    {
+      "from": "weekly-digest.test.ts",
+      "to": "src/modules/digests/actions/__tests__/weekly-digest.action.test.ts",
+      "purpose": "Tests when a weekly digest is due and what the staff and family digests contain."
+    },
+    {
+      "from": "fx-backfill.test.ts",
+      "to": "src/modules/read_models/listeners/__tests__/fx-backfill.listener.test.ts",
+      "purpose": "Tests that the FX backfill sync converts a backfilled invoice, its collection and a refund into the reporting currency totals and touches only the named tenant's rows."
+    },
+    {
+      "from": "history-import.test.ts",
+      "to": "src/modules/read_models/listeners/__tests__/history-import.listener.test.ts",
+      "purpose": "Tests that imported sessions and marks count once in the attendance stats and that a cancelled imported session is not counted."
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/modules/read_models/listeners/__tests__/wiring.listener.test.ts",
+      "purpose": "Tests that a lead-changed event feeds the funnel and that attendance-submitted marks feed the detailed register in the read models."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one tenant never lists, opens, changes or deletes another tenant's reports, saved reports or term reviews, that a query outside withTenant sees zero rows, and that the ORM guard refuses it."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that every tenant-owned table has row-level security enabled and forced with a tenant policy, that schedule_index is the only global table, and that the entities and migrations agree."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure deletes only the erased academy's rows, that requested and cancelled delete nothing, and that a redelivery is a no-op."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_reports.up.sql",
+    "migrations/2_people_tenant_pk.up.sql",
+    "migrations/3_refunds.up.sql",
+    "migrations/4_reporting_fx.up.sql",
+    "migrations/5_payment_attempts.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ],
+  "stubs": []
+}

@@ -905,10 +905,14 @@ describe("item 8: the plans and packs that fit a child, priced as the family see
     expect(ids).toContain(fits);
     expect(ids).not.toContain(tooYoung);
     expect(ids).not.toContain(otherTeam);
-    const plan = r.plans.find((x) => x.id === fits)!;
-    expect(plan.price).toMatchObject({ vatIncluded: true, amountMinor: 42_000, vatMinor: 2_000 });
-    expect(plan.joiningToday.working).toMatch(/ of \d+ days: \d+ of 8 sessions/);
-    expect(plan.joiningToday.familyPrice.totalMinor).toBeLessThanOrEqual(42_000);
+    const offered = r.plans.find((x) => x.id === fits)!;
+    expect(offered.price).toMatchObject({
+      vatIncluded: true,
+      amountMinor: 42_000,
+      vatMinor: 2_000,
+    });
+    expect(offered.joiningToday.working).toMatch(/ of \d+ days: \d+ of 8 sessions/);
+    expect(offered.joiningToday.familyPrice.totalMinor).toBeLessThanOrEqual(42_000);
     expect(r.packs.find((x) => x.name === "5 sessions")).toMatchObject({
       credits: 5,
       price: { amountMinor: 26_250, vatMinor: 1_250 },

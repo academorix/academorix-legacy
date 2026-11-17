@@ -58,17 +58,19 @@ const nextConfig = {
         destination: "/:path*",
         permanent: true,
       },
-      // The on-demand languages (every one but Arabic and Russian) share the English Open Graph and
-      // Twitter cards: their image routes redirect to the English file (the version in the query,
-      // `?<hash>`, is kept), so no card is drawn per language and per page.
+      // The on-demand languages (every one but Arabic and Russian) share the English Open Graph card:
+      // their image routes redirect to the English file (the version in the query, `?<hash>`, is
+      // kept), so no card is drawn per language and per page. The app has no `twitter-image` route
+      // (the Twitter card uses the Open Graph image, see `lib/marketing/share-meta.ts`), so a
+      // `twitter-image` address lands on the same `opengraph-image`.
       ...["opengraph-image", "twitter-image"].map((img) => ({
         source: `/:locale(${ON_DEMAND.join("|")})/:path*/${img}`,
-        destination: `/:path*/${img}`,
+        destination: "/:path*/opengraph-image",
         permanent: false,
       })),
       ...["opengraph-image", "twitter-image"].map((img) => ({
         source: `/:locale(${ON_DEMAND.join("|")})/${img}`,
-        destination: `/${img}`,
+        destination: "/opengraph-image",
         permanent: false,
       })),
       ...LOCALE_ROOTS.map((l) => ({

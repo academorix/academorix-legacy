@@ -79,7 +79,7 @@ function AthleteHomeBody({
   const programme = primarySportKey(athlete.data?.enrollments ?? []);
 
   return (
-    <QueryState query={athlete}>
+    <QueryState query={athlete} title={t("mobile.queryState.title.home")}>
       {(a) => {
         const teams = teamsBlock(a.enrollments.length);
         return (

@@ -321,7 +321,7 @@ export default function CoachToday() {
   const [selectedId, setSelectedId] = useState<EventId | null>(null);
   const { conflicts } = useQueue();
   return (
-    <QueryState query={q} skeleton={<TodaySkeleton />}>
+    <QueryState query={q} skeleton={<TodaySkeleton />} title={t("mobile.queryState.title.today")}>
       {(d) => {
         const m = coachTodayModel(d, now, selectedId);
         const { next, branch, shownId } = m;

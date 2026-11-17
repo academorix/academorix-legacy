@@ -74,7 +74,7 @@ export default function VisitorsScreen() {
 
   return (
     <Screen onRefresh={() => log.refetch()} testID="visitors.screen">
-      <QueryState query={log}>
+      <QueryState query={log} title={t("mobile.queryState.title.visitors")}>
         {(l) => (
           <>
             <HeroPoster

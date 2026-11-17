@@ -78,7 +78,9 @@ export default function ThreadScreen() {
           onPress: muteMenu,
         })}
       </Stack.Toolbar>
-      <QueryState query={thread}>{(t) => <Conversation t={t} />}</QueryState>
+      <QueryState query={thread} title={tr("mobile.queryState.title.thread")}>
+        {(t) => <Conversation t={t} />}
+      </QueryState>
     </>
   );
 }

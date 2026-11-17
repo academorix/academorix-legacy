@@ -83,7 +83,7 @@ export default function StaffInbox() {
         ) : null}
         <FilterSegment options={options} value={show} onChange={setShow} />
         <Section title={t("mobile.staff.inbox.alerts")}>
-          <QueryState query={gate}>
+          <QueryState query={gate} title={t("mobile.queryState.title.inbox")}>
             {() => {
               const alerts = mergeAlerts(pages.map((q) => q.data?.items)).filter(
                 (n) => show === "all" || n.category === show,

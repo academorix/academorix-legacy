@@ -38,7 +38,7 @@ function ProgressBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   // Tablets: a centred ~520 column so the player card stays card-sized.
   const readable = useReadableContentStyle();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.progress")}>
       {(a) => {
         const sportKey = primarySportKey(a.enrollments);
         return (

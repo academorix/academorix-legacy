@@ -101,7 +101,11 @@ export default function MessagesInbox() {
         keyExtractor={(t) => t.id}
         renderItem={(t, i) => <ThreadRow t={t} index={i} live={i < PRESENCE_ROWS} />}
         onRefresh={() => inbox.refetch()}
-        pending={<QueryState query={inbox}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={inbox} title={tr("mobile.queryState.title.messages")}>
+            {() => null}
+          </QueryState>
+        }
         header={
           showSummary || !bottomToolbar ? (
             <>

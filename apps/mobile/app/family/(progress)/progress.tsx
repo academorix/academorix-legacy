@@ -34,7 +34,7 @@ export default function FamilyProgress() {
   const wide = useIsWide();
   const readable = useReadableContentStyle();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.progress")}>
       {(d) =>
         d.children.length === 0 ? (
           <Empty
@@ -124,7 +124,11 @@ function ChildProgress({
           />
         </Rise>
       )}
-      <QueryState query={q} skeleton={<ListSkeleton rows={2} />}>
+      <QueryState
+        query={q}
+        skeleton={<ListSkeleton rows={2} />}
+        title={t("mobile.queryState.title.progress")}
+      >
         {(a) => (
           <View className="gap-4">
             <AthleteProgress detail={a} showRecent={single} firstIndex={single ? 1 : order + 1} />

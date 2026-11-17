@@ -40,7 +40,7 @@ export default function FamilyHome() {
   const { width } = useWindowDimensions();
 
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.home")}>
       {(d) => {
         const m = familyHomeModel(d.children);
         const { single, posterChild } = m;

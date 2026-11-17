@@ -135,7 +135,11 @@ export default function CoachSchedule() {
         }
         wideGap
         onRefresh={() => Promise.all([eventsQ.refetch(), teamsQ.refetch()])}
-        pending={<QueryState query={eventsQ}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={eventsQ} title={t("mobile.queryState.title.schedule")}>
+            {() => null}
+          </QueryState>
+        }
         header={
           <>
             <Segment

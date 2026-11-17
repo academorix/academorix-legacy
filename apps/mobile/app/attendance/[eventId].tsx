@@ -67,10 +67,11 @@ export default function AttendanceScreen() {
   const sheetQ = useAttendance(id);
   // Kept here, not in `Register`: a newer sheet version remounts the register, and the sent view stays.
   const [sent, setSent] = useState<SentState | null>(null);
+  const { t } = useI18n();
   return (
-    <QueryState query={eventQ}>
+    <QueryState query={eventQ} title={t("mobile.queryState.title.session")}>
       {(detail) => (
-        <QueryState query={sheetQ}>
+        <QueryState query={sheetQ} title={t("mobile.queryState.title.register")}>
           {(sheet) => (
             // Keyed by version: a newer sheet (after a save or an `aborted` reload) resets local edits.
             <Register
@@ -364,7 +365,7 @@ function Register({
         onRefresh={refetch}
         contentClassName="pt-4"
         data={teamQ.isPending && athletes.size === 0 ? undefined : shownRows}
-        pending={<QueryPending query={teamQ} rows={5} />}
+        pending={<QueryPending query={teamQ} rows={5} title={t("mobile.queryState.title.team")} />}
         keyExtractor={(r) => r.id}
         renderItem={({ id, athlete }) => {
           const name = athlete

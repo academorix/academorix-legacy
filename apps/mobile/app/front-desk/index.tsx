@@ -61,7 +61,7 @@ export default function FrontDeskScreen() {
   return (
     <Screen onRefresh={() => board.refetch()} testID="frontDesk.screen">
       <DeskBranchPicker desk={desk} />
-      <QueryState query={board}>
+      <QueryState query={board} title={t("mobile.queryState.title.desk")}>
         {(b) => {
           const sessions = b.sessions.filter((s) => s.canCheckIn && !s.cancelled);
           if (!sessions.length)

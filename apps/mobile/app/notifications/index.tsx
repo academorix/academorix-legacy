@@ -174,7 +174,11 @@ export default function NotificationsInbox() {
           </ArrivesFirst>
         )}
         onRefresh={() => q.refetch()}
-        pending={<QueryState query={q}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={q} title={t("mobile.queryState.title.notifications")}>
+            {() => null}
+          </QueryState>
+        }
         empty={
           needle ? (
             <Empty compact icon={SearchX} title={t("mobile.notifications.inbox.noMatch")} />

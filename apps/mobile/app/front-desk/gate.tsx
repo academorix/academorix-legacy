@@ -118,7 +118,7 @@ export default function GateCheckInScreen() {
   return (
     <Screen onRefresh={() => gates.refetch()}>
       <DeskBranchPicker desk={desk} />
-      <QueryState query={gates}>
+      <QueryState query={gates} title={t("mobile.queryState.title.gates")}>
         {(all) => {
           // A branch without a gate of its own still offers the academy's, so a tap is never stuck.
           const mine = all.filter((g) => inDeskBranch(g.scopePath, desk.branch?.path));

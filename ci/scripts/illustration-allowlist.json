@@ -56,5 +56,8 @@
   "apps/web/lib/marketing/og/assets.embedded.ts": "embedded brand logos for share images",
   "packages/figentra/analytics/src/web/consent-banner.tsx": "UI glyphs (close, shield, chevron) inline, so the shared consent banner carries no icon library",
   "packages/figentra/tenancy/src/web/parts.tsx": "UI glyphs (check, chevron) inline, so the shared tenancy switcher carries no icon library",
-  "apps/web/components/land/kit/provider.tsx": "third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in kit/provider-marks.ts"
+  "apps/web/components/land/kit/provider.tsx": "third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in kit/provider-marks.ts",
+  "apps/web/components/land/kit/motion.tsx": "a chart: the line chart that draws itself on arrival (data lines and axis of the product screens' own charts), not an illustration",
+  "apps/web/components/land/sections/addons/e-signatures/sign-mark.tsx": "a signature: the drawn-on signature stroke of the e-signature demo, which is a person's mark, not an illustration",
+  "apps/web/components/land/sections/addons/video-analysis/index.tsx": "a tactics board and a chart: the pitch with tracked paths and the waveform of the video analysis demo, product diagrams not illustrations"
 }

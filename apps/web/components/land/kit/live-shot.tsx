@@ -81,6 +81,7 @@ export async function LiveShot({
       aria-label={alt || undefined}
       className={cn("relative block w-full overflow-clip", className)}
       data-ld-frame=""
+      data-shot={name}
       dir={shot.dir}
       role={alt ? "img" : undefined}
       style={box}

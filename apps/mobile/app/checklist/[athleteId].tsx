@@ -12,12 +12,13 @@ import {
   type Id,
 } from "@academorix/domain";
 import type { Href } from "expo-router";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { ListGroup } from "heroui-native";
 import { Check, Circle } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { NavRow } from "@/components/ui/nav-row";
 import { QueryPending, QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
@@ -143,34 +144,26 @@ export default function FamilyChecklistScreen() {
                       {rows.map((i) => {
                         const label = t(`mobile.family.checklist.${i.id}` as AcademorixMessageKey);
                         return (
-                          <ListGroup.Item
+                          <NavRow
                             key={i.id}
                             testID={`family-checklist.${i.id}`}
-                            accessibilityRole="button"
+                            title={label}
                             accessibilityLabel={t(
                               i.done ? "mobile.checklist.itemDone" : "mobile.checklist.itemTodo",
                               { item: label },
                             )}
                             disabled={i.done}
-                            onPress={() => router.push(hrefFor(i.id, athleteId))}
-                          >
-                            <ListGroup.ItemPrefix>
-                              {/* Tick vs empty circle: the state is a shape, not only a colour. */}
+                            href={hrefFor(i.id, athleteId)}
+                            titleClassName={i.done ? "text-muted line-through" : ""}
+                            chevron={i.done ? "none" : "heroui"}
+                            leading={
                               <Icon
                                 as={i.done ? Check : Circle}
                                 size={20}
                                 color={i.done ? "success" : "muted"}
                               />
-                            </ListGroup.ItemPrefix>
-                            <ListGroup.ItemContent>
-                              <ListGroup.ItemTitle
-                                className={`font-body-semibold ${i.done ? "text-muted line-through" : ""}`}
-                              >
-                                {label}
-                              </ListGroup.ItemTitle>
-                            </ListGroup.ItemContent>
-                            {i.done ? null : <ListGroup.ItemSuffix />}
-                          </ListGroup.Item>
+                            }
+                          />
                         );
                       })}
                     </ListGroup>

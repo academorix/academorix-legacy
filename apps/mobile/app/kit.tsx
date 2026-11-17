@@ -18,6 +18,7 @@
  */
 import { Redirect, Stack } from "expo-router";
 import { ListGroup, useThemeColor } from "heroui-native";
+import { ShieldCheck, Target } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
@@ -29,12 +30,18 @@ import { ExternalLink, ExternalMark } from "@/components/ui/external-mark";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { IllustrationPanel } from "@/components/ui/illustration-panel";
 import { GlassTag, MediaStage, Sticker } from "@/components/ui/media-stage";
+import { Icon } from "@/components/ui/icon";
+import { LinkCard } from "@/components/ui/link-card";
+import { Pill } from "@/components/ui/pill";
+import { NavRow } from "@/components/ui/nav-row";
 import { PhotoCard } from "@/components/ui/photo-card";
 import { ProductLockup, type LockupProduct } from "@/components/ui/product-lockup";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { SpeedBars } from "@/components/ui/speed-bars";
+import { ChoiceChip } from "@/components/ui/choice-chip";
+import { ChoiceGroup } from "@/components/ui/choice-group";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StoryRing, type StoryRingState } from "@/components/ui/story-ring";
 import { StripeRow } from "@/components/ui/stripe-row";
@@ -87,6 +94,9 @@ function KitGalleryBody() {
   const [run, setRun] = useState(0);
   const [typed, setTyped] = useState("12");
   const [switchOn, setSwitchOn] = useState(true);
+  const [chipOn, setChipOn] = useState(true);
+  const [chipOne, setChipOne] = useState<string | null>("cash");
+  const [chipMany, setChipMany] = useState<readonly string[]>(["mon"]);
   const accent = useThemeColor("accent");
   const aquatic = useCSSVariable(programmeTone("swimming").colorVar);
   const ringColour = typeof aquatic === "string" ? aquatic : accent;
@@ -217,6 +227,43 @@ function KitGalleryBody() {
           />
         </Group>
 
+        <Group title="LinkCard and NavRow, with an external link">
+          <LinkCard
+            testID="kit.linkCard.stripe"
+            tile
+            leading={<Icon as={Target} size={22} />}
+            title="Team goals"
+            description="2 proposals waiting, 1 behind"
+            trailing={<Pill label="2 to review" tone="warning" />}
+            onPress={() => undefined}
+          />
+          <LinkCard
+            variant="card"
+            testID="kit.linkCard.card"
+            icon={ShieldCheck}
+            title="Passkeys"
+            description="Sign in with your face or fingerprint"
+            onPress={() => undefined}
+          />
+          <ListGroup className="rounded-md">
+            <NavRow
+              testID="kit.navRow.internal"
+              icon={Target}
+              title="Notification settings"
+              description="Choose what reaches this phone"
+              onPress={() => undefined}
+            />
+            <NavRow
+              testID="kit.navRow.external"
+              icon={Target}
+              title="Help centre"
+              description="Opens in your browser"
+              external
+              onPress={() => undefined}
+            />
+          </ListGroup>
+        </Group>
+
         <Group title="StoryRing, four states">
           <Row>
             {STORY_STATES.map((state, i) => (
@@ -262,6 +309,57 @@ function KitGalleryBody() {
             <CountUp key={`cu-a-${run}`} value={128} className="text-5xl" />
             <CountUp key={`cu-b-${run}`} value={9} className="text-3xl" />
           </Row>
+        </Group>
+
+        <Group title="ChoiceChip and ChoiceGroup">
+          <Row>
+            <ChoiceChip
+              testID="kit.choiceChip.single"
+              label="Fixture chip"
+              count={3}
+              selected={chipOn}
+              onPress={() => setChipOn((v) => !v)}
+            />
+            <ChoiceChip
+              testID="kit.choiceChip.off"
+              label="Off"
+              selected={false}
+              onPress={() => {}}
+            />
+            <ChoiceChip
+              testID="kit.choiceChip.disabled"
+              label="Full"
+              selected={false}
+              disabled
+              disabledReason="Fixture reason: this one is full"
+              onPress={() => {}}
+            />
+          </Row>
+          <ChoiceGroup
+            label="Fixture pay with"
+            showLabel
+            testIDPrefix="kit.choiceGroup.one"
+            options={[
+              { value: "cash", label: "Cash" },
+              { value: "card", label: "Card" },
+              { value: "bank", label: "Bank transfer" },
+            ]}
+            value={chipOne}
+            onChange={setChipOne}
+          />
+          <ChoiceGroup
+            label="Fixture days"
+            showLabel
+            multiple
+            testIDPrefix="kit.choiceGroup.many"
+            options={[
+              { value: "mon", label: "Mon" },
+              { value: "wed", label: "Wed" },
+              { value: "fri", label: "Fri", count: 2 },
+            ]}
+            value={chipMany}
+            onChange={setChipMany}
+          />
         </Group>
 
         <Group title="StatTile: count, decimal, loading">

@@ -1,12 +1,13 @@
 import type { LucideIcon } from "lucide-react-native";
-import { ChevronRight } from "lucide-react-native";
-import { PressableFeedback } from "heroui-native";
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { LinkCard } from "@/components/ui/link-card";
 
-/** A tappable row inside a grouped card: icon, title, optional detail, trailing badge and chevron. */
+/**
+ * A tappable row inside a grouped card: icon, title, optional detail, trailing badge and chevron.
+ * Draws the kit's `LinkCard` row (compact size).
+ */
 export function LinkRow({
   icon,
   leading,
@@ -31,30 +32,19 @@ export function LinkRow({
   first?: boolean;
 }) {
   return (
-    <PressableFeedback
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? [title, detail].filter(Boolean).join(", ")}
+    <LinkCard
+      variant="row"
+      size="compact"
+      first={first}
+      {...(testID ? { testID } : {})}
+      {...(icon ? { icon } : {})}
+      {...(leading ? { leading } : {})}
+      title={title}
+      description={detail}
+      trailing={trailing}
       onPress={onPress}
-      className={`flex-row items-center gap-3 px-4 py-3 ${first ? "" : "border-t border-border"}`}
-    >
-      {leading ??
-        (icon ? (
-          <View className="size-9 items-center justify-center rounded-md bg-surface-secondary">
-            <Icon as={icon} size={18} color="muted" />
-          </View>
-        ) : null)}
-      <View className="flex-1 gap-0.5">
-        <Text className="font-body-semibold text-base text-foreground">{title}</Text>
-        {detail ? (
-          <Text numberOfLines={2} className="font-body text-sm text-muted">
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-      {trailing}
-      <Icon as={ChevronRight} mirror size={16} color="muted" />
-    </PressableFeedback>
+      {...(accessibilityLabel ? { accessibilityLabel } : {})}
+    />
   );
 }
 

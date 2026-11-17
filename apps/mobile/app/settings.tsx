@@ -4,7 +4,7 @@ import { useTenant } from "@academorix/tenancy";
 import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
-import { router, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
 import { ListGroup } from "heroui-native";
 import { Segment } from "heroui-native-pro";
@@ -19,6 +19,7 @@ import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-se
 import { LanguageList } from "@/components/onboarding/language-picker";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { ExternalMark } from "@/components/ui/external-mark";
+import { NavRow as ListNavRow } from "@/components/ui/nav-row";
 import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { ToneGlow } from "@/components/ui/tone-glow";
@@ -367,19 +368,13 @@ export default function Settings() {
 
         {/* Account deletion (App Store guideline 5.1.1(v)) */}
         <ListGroup className="rounded-md">
-          <ListGroup.Item
+          <ListNavRow
             testID="settings.deleteAccount"
-            accessibilityRole="button"
-            accessibilityLabel={t("accountDeletion.deleteButton")}
-            onPress={() => router.push("/account-deletion")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold text-destructive">
-                {t("accountDeletion.deleteButton")}
-              </ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
+            title={t("accountDeletion.deleteButton")}
+            titleClassName="text-destructive"
+            chevron="heroui"
+            href="/account-deletion"
+          />
         </ListGroup>
       </SettingsBlock>
 
@@ -423,6 +418,7 @@ function InviteFriendRow() {
   );
 }
 
+/** A settings row that opens a screen: the kit's `NavRow` with the list's own chevron. */
 function NavRow({
   label,
   description,
@@ -437,20 +433,14 @@ function NavRow({
   testID?: string;
 }) {
   return (
-    <ListGroup.Item
+    <ListNavRow
       testID={testID}
-      accessibilityRole="button"
+      title={label}
+      description={description}
       accessibilityLabel={label}
       accessibilityHint={hint}
-      onPress={() => router.push(href)}
-    >
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle className="font-body-semibold">{label}</ListGroup.ItemTitle>
-        {description ? (
-          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
-        ) : null}
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix />
-    </ListGroup.Item>
+      chevron="heroui"
+      href={href}
+    />
   );
 }

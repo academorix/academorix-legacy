@@ -1,10 +1,8 @@
 import type { LucideIcon } from "lucide-react-native";
-import { ChevronRight } from "lucide-react-native";
-import { PressableFeedback } from "heroui-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { LinkCard } from "@/components/ui/link-card";
 
 /** Label / value line for totals and facts. */
 export function KeyValue({
@@ -43,7 +41,10 @@ export function KeyValue({
   );
 }
 
-/** A tappable list row: icon tile, title + detail, trailing slot and a chevron. */
+/**
+ * A tappable list row: icon tile, title + detail, trailing slot and a chevron. Draws the kit's
+ * `LinkCard` row (regular size); the hairline between rows is `RowDivider`.
+ */
 export function NavRow({
   icon,
   title,
@@ -62,29 +63,17 @@ export function NavRow({
   testID?: string;
 }) {
   return (
-    <PressableFeedback
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? [title, detail].filter(Boolean).join(", ")}
+    <LinkCard
+      variant="row"
+      first
+      {...(testID ? { testID } : {})}
+      icon={icon}
+      title={title}
+      description={detail}
+      trailing={trailing}
       onPress={onPress}
-      className="flex-row items-center gap-3 px-4 py-3"
-    >
-      <View className="size-10 items-center justify-center rounded-lg bg-surface-secondary">
-        <Icon as={icon} size={18} color="muted" />
-      </View>
-      <View className="flex-1 gap-0.5">
-        <Text numberOfLines={1} className="font-body-semibold text-base text-foreground">
-          {title}
-        </Text>
-        {detail ? (
-          <Text numberOfLines={2} className="font-body text-xs text-muted">
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-      {trailing}
-      <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+      {...(accessibilityLabel ? { accessibilityLabel } : {})}
+    />
   );
 }
 

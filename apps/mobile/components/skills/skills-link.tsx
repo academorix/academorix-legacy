@@ -1,11 +1,8 @@
 import { useFlag } from "@academorix/api/react";
-import { router } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
-import { Icon } from "@/components/ui/icon";
+import { LinkCard } from "@/components/ui/link-card";
 import { Rise } from "@/components/ui/rise";
-import { StripeRow } from "@/components/ui/stripe-row";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
 
@@ -26,15 +23,15 @@ export function SkillsLink({
   const on = useFlag("video.skillsChallenges") === true;
   if (!on) return null;
   const row = (
-    <StripeRow
+    <LinkCard
       testID="skills.link"
+      stripe
       programme={programme ? programmeOf(programme) : undefined}
       title={t("mobile.skills.title")}
-      subtitle={t("mobile.skills.linkSub")}
+      description={t("mobile.skills.linkSub")}
       accessibilityLabel={t("mobile.skills.linkA11y")}
       leading={<Pictogram name="report" size={24} color="muted" />}
-      trailing={<Icon as={ChevronRight} mirror size={18} color="muted" />}
-      onPress={() => router.push("/development/skills")}
+      href="/development/skills"
     />
   );
   return index === undefined ? row : <Rise index={index}>{row}</Rise>;

@@ -2,18 +2,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { avatarRoleForAny } from "@academorix/domain";
 import { useMyStaffPhoto, useTenantContext } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
-import { router, usePathname, type Href } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { Button, ListGroup, Skeleton } from "heroui-native";
 import {
   ArrowLeftRight,
   BadgeCheck,
-  ChevronRight,
   LifeBuoy,
   LogOut,
   Megaphone,
   Settings,
   UsersRound,
-  type LucideIcon,
 } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
@@ -26,6 +24,7 @@ import { CampaignsCard } from "@/components/marketing/campaigns-card";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { NavRow } from "@/components/ui/nav-row";
 import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -160,27 +159,14 @@ export function MeScreen({
 
       {official && officialPill ? (
         <ListGroup className="rounded-md">
-          <ListGroup.Item
+          <NavRow
             testID="me.officialPhoto"
-            accessibilityRole="button"
+            icon={BadgeCheck}
+            title={t("mobile.staffPhoto.rowTitle")}
             accessibilityLabel={`${t("mobile.staffPhoto.rowTitle")}, ${t(officialPill.labelKey)}`}
-            onPress={() => router.push("/official-photo")}
-          >
-            <ListGroup.ItemPrefix>
-              <Icon as={BadgeCheck} size={20} color="muted" />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.staffPhoto.rowTitle")}
-              </ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <View className="flex-row items-center gap-2">
-                <Pill label={t(officialPill.labelKey)} tone={officialPill.tone} />
-                <Icon as={ChevronRight} mirror size={18} color="muted" />
-              </View>
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
+            trailing={<Pill label={t(officialPill.labelKey)} tone={officialPill.tone} />}
+            href="/official-photo"
+          />
         </ListGroup>
       ) : null}
 
@@ -225,7 +211,7 @@ export function MeScreen({
 
       {me.personas.length > 1 ? (
         <ListGroup className="rounded-md">
-          <Row
+          <NavRow
             icon={ArrowLeftRight}
             title={t("mobile.shell.switchProfile")}
             description={t("mobile.me.viewingAs", { persona: t(PERSONAS[persona].labelKey) })}
@@ -237,15 +223,15 @@ export function MeScreen({
       <CareLinks />
 
       <ListGroup className="rounded-md">
-        <Row
+        <NavRow
           testID="me.settings"
           icon={Settings}
           title={t("mobile.header.settings")}
           href="/settings"
         />
-        <Row icon={Megaphone} title={t("mobile.header.announcements")} href="/announcements" />
+        <NavRow icon={Megaphone} title={t("mobile.header.announcements")} href="/announcements" />
         {communityOn ? (
-          <Row
+          <NavRow
             testID="me.community"
             icon={UsersRound}
             title={t("mobile.community.title")}
@@ -253,7 +239,7 @@ export function MeScreen({
           />
         ) : null}
         {/* Help & support (spec 046, 6.1): help for this profile screen. */}
-        <Row
+        <NavRow
           icon={LifeBuoy}
           title={t("support.help.title")}
           href={{ pathname: "/help", params: { from: pathname, entry: "profile" } }}
@@ -278,43 +264,5 @@ export function MeScreen({
         </ListGroup.Item>
       </ListGroup>
     </Screen>
-  );
-}
-
-function Row({
-  icon,
-  title,
-  description,
-  href,
-  onPress,
-  testID,
-}: {
-  testID?: string;
-  icon: LucideIcon;
-  title: string;
-  description?: string;
-  href?: Href;
-  onPress?: () => void;
-}) {
-  return (
-    <ListGroup.Item
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={description ? `${title}, ${description}` : title}
-      onPress={onPress ?? (href ? () => router.push(href) : undefined)}
-    >
-      <ListGroup.ItemPrefix>
-        <Icon as={icon} size={20} color="muted" />
-      </ListGroup.ItemPrefix>
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
-        {description ? (
-          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
-        ) : null}
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix>
-        <Icon as={ChevronRight} mirror size={18} color="muted" />
-      </ListGroup.ItemSuffix>
-    </ListGroup.Item>
   );
 }

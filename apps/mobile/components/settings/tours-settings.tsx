@@ -2,12 +2,12 @@ import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useSetToursAutoplay, useDeviceTours } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
-import { router } from "expo-router";
 import { ListGroup } from "heroui-native";
 import { Alert, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Eyebrow } from "@/components/ui/typography";
+import { NavRow } from "@/components/ui/nav-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 import { useStories } from "@/walkthroughs/use-stories";
@@ -74,23 +74,15 @@ export function ToursSettings() {
           }}
         />
         {replayable.length ? (
-          <ListGroup.Item
+          <NavRow
             testID="settings.tours.replay"
-            accessibilityRole="button"
+            title={t("mobile.tours.replay")}
+            description={t("mobile.tours.replayHint")}
             accessibilityLabel={t("mobile.tours.replay")}
             accessibilityHint={t("mobile.tours.replayHint")}
-            onPress={() => router.push("/tours")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.tours.replay")}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.tours.replayHint")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
+            chevron="heroui"
+            href="/tours"
+          />
         ) : null}
         <ListGroup.Item
           testID="settings.tours.reset"

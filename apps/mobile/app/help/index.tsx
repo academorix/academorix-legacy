@@ -1,26 +1,23 @@
 import { normalizePath } from "@academorix/analytics";
 import { useTrack } from "@academorix/analytics/native";
 import { useHelpForRoute, useSupportGrants } from "@academorix/api/react";
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { ListGroup, Skeleton } from "heroui-native";
 import {
   BookOpen,
-  ChevronRight,
   KeyRound,
   LifeBuoy,
   MessageSquare,
   MessagesSquare,
   Search,
   ShieldCheck,
-  type LucideIcon,
 } from "lucide-react-native";
 import { useEffect, useRef } from "react";
 import { Text, View } from "react-native";
 
-import { ExternalMark } from "@/components/ui/external-mark";
 import { HeroPoster } from "@/components/ui/hero-poster";
-import { Icon } from "@/components/ui/icon";
+import { NavRow } from "@/components/ui/nav-row";
 import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -100,7 +97,7 @@ export default function Help() {
         ) : articles.length > 0 ? (
           <ListGroup className="rounded-md">
             {articles.map((a) => (
-              <Row
+              <NavRow
                 key={a.id}
                 testID={`help.article.${a.id}`}
                 icon={BookOpen}
@@ -118,7 +115,7 @@ export default function Help() {
               {t("support.help.noArticles")}
             </Text>
             <ListGroup className="rounded-md">
-              <Row
+              <NavRow
                 testID="help.search"
                 icon={Search}
                 title={t("support.help.searchCentre")}
@@ -130,7 +127,7 @@ export default function Help() {
         )}
         {help.data ? (
           <ListGroup className="rounded-md">
-            <Row
+            <NavRow
               testID="help.centre"
               icon={LifeBuoy}
               title={t("support.help.centre")}
@@ -145,7 +142,7 @@ export default function Help() {
         <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
         <ListGroup className="rounded-md">
           {chat.load ? (
-            <Row
+            <NavRow
               icon={MessagesSquare}
               title={t("support.mobile.chat.row")}
               description={t("support.mobile.chat.rowHint")}
@@ -153,19 +150,19 @@ export default function Help() {
               testID="help.chat"
             />
           ) : null}
-          <Row
+          <NavRow
             icon={MessageSquare}
             title={t("support.help.contact")}
             href={{ pathname: "/help/contact", params: { route } }}
             testID="help.contact.row"
           />
-          <Row
+          <NavRow
             icon={KeyRound}
             title={t("support.help.grantAccess")}
             href="/help/grant"
             testID="help.grant"
           />
-          <Row
+          <NavRow
             icon={ShieldCheck}
             title={t("support.help.manageAccess")}
             testID="help.access"
@@ -177,49 +174,5 @@ export default function Help() {
         </ListGroup>
       </Rise>
     </Screen>
-  );
-}
-
-function Row({
-  icon,
-  title,
-  description,
-  href,
-  onPress,
-  external = false,
-  testID,
-}: {
-  testID?: string;
-  icon: LucideIcon;
-  title: string;
-  description?: string;
-  href?: Href;
-  onPress?: () => void;
-  external?: boolean;
-}) {
-  return (
-    <ListGroup.Item
-      testID={testID}
-      accessibilityRole={external ? "link" : "button"}
-      accessibilityLabel={description ? `${title}, ${description}` : title}
-      onPress={onPress ?? (href ? () => router.push(href) : undefined)}
-    >
-      <ListGroup.ItemPrefix>
-        <Icon as={icon} size={20} color="muted" />
-      </ListGroup.ItemPrefix>
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
-        {description ? (
-          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
-        ) : null}
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix>
-        {external ? (
-          <ExternalMark size={16} />
-        ) : (
-          <Icon as={ChevronRight} mirror size={18} color="muted" />
-        )}
-      </ListGroup.ItemSuffix>
-    </ListGroup.Item>
   );
 }

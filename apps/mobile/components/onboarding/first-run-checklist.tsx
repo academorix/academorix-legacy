@@ -1,12 +1,12 @@
 import { useNotificationPreferences, useOnboardingSummary } from "@academorix/api/react";
 import type { Href } from "expo-router";
-import { router } from "expo-router";
 import { ListGroup, useThemeColor } from "heroui-native";
 import { Check, Circle } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { NavRow } from "@/components/ui/nav-row";
 import { PressableScale } from "@/components/ui/press";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { CHECKLIST_LABELS, checklistItems, type ChecklistItemId } from "@/lib/first-run";
@@ -93,32 +93,22 @@ export function FirstRunChecklist() {
         {items.map((i) => {
           const label = t(CHECKLIST_LABELS[i.id]);
           return (
-            <ListGroup.Item
+            <NavRow
               key={i.id}
               testID={`first-run.item.${i.id}`}
-              accessibilityRole="button"
+              title={label}
               accessibilityLabel={t(
                 i.done ? "mobile.checklist.itemDone" : "mobile.checklist.itemTodo",
-                {
-                  item: label,
-                },
+                { item: label },
               )}
               disabled={i.done}
-              onPress={() => router.push(HREF[i.id])}
-            >
-              <ListGroup.ItemPrefix>
-                {/* Tick vs empty circle: the state is a shape, not only a colour. */}
+              href={HREF[i.id]}
+              titleClassName={i.done ? "text-muted line-through" : ""}
+              chevron={i.done ? "none" : "heroui"}
+              leading={
                 <Icon as={i.done ? Check : Circle} size={20} color={i.done ? "success" : "muted"} />
-              </ListGroup.ItemPrefix>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle
-                  className={`font-body-semibold ${i.done ? "text-muted line-through" : ""}`}
-                >
-                  {label}
-                </ListGroup.ItemTitle>
-              </ListGroup.ItemContent>
-              {i.done ? null : <ListGroup.ItemSuffix />}
-            </ListGroup.Item>
+              }
+            />
           );
         })}
       </ListGroup>

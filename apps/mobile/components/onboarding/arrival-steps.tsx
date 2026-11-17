@@ -22,7 +22,6 @@ import {
   BadgeCheck,
   CalendarCheck,
   ClipboardCheck,
-  ChevronRight,
   CircleCheck,
   DoorOpen,
   FileText,
@@ -44,6 +43,8 @@ import { StepShell, type Nav, type StepCtx } from "@/components/onboarding/journ
 import { QrScanner } from "@/components/safety/qr-scanner";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { LinkCard } from "@/components/ui/link-card";
+import { NavRow } from "@/components/ui/nav-row";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { Face } from "@/components/ui/staff-avatar";
 import { FootbarCard } from "@/components/wearables/footbar-card";
@@ -99,26 +100,18 @@ function LinkRow({
   testID?: string;
 }) {
   return (
-    <ListGroup.Item
+    <NavRow
       testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={description ? `${title}. ${description}` : title}
+      title={title}
+      description={description}
+      labelJoin="period"
+      leading={<Icon as={icon} size={22} color="accent" />}
+      chevron="heroui"
       onPress={() => {
         void Haptics.selectionAsync();
         router.push(href);
       }}
-    >
-      <ListGroup.ItemPrefix>
-        <Icon as={icon} size={22} color="accent" />
-      </ListGroup.ItemPrefix>
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
-        {description ? (
-          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
-        ) : null}
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix />
-    </ListGroup.Item>
+    />
   );
 }
 
@@ -438,17 +431,17 @@ function RosterStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       {teams.data?.length ? (
         <View className="gap-2">
           {teams.data.map((s) => (
-            <StripeRow
+            <LinkCard
               key={s.team.id}
               testID={`arrival.roster.team.${s.team.id}`}
+              stripe
               programme={programmeOf(s.team.sportKey)}
               title={s.team.name}
-              subtitle={t("mobile.arrival.roster.teamLine", {
+              description={t("mobile.arrival.roster.teamLine", {
                 count: s.athleteCount,
                 branch: s.branchName,
               })}
               leading={<Icon as={Users} size={22} color="muted" />}
-              trailing={<Icon as={ChevronRight} mirror size={18} color="muted" />}
               onPress={() => {
                 void Haptics.selectionAsync();
                 router.push({ pathname: "/teams/[id]", params: { id: s.team.id } });

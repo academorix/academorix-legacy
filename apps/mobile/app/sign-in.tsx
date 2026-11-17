@@ -6,7 +6,7 @@ import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
-import { ChevronLeft, ChevronRight, KeyRound, Mail } from "lucide-react-native";
+import { ChevronLeft, KeyRound, Mail } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 
@@ -22,6 +22,7 @@ import { SpeedBar } from "@/components/brand/speed-bar";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { NavRow } from "@/components/ui/nav-row";
 import { PasswordField } from "@/components/ui/password-field";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
@@ -352,11 +353,12 @@ export default function SignIn() {
             {demoAccounts.map((a) => {
               const [first = "", last = ""] = a.name.split(" ");
               return (
-                <ListGroup.Item
+                <NavRow
                   key={a.email}
                   testID={`signIn.account.${a.email.split("@")[0]}`}
                   disabled={!!pending}
-                  accessibilityRole="button"
+                  title={`${a.name} · ${a.personas.map((p) => t(PERSONAS[p].labelKey)).join(" + ")}`}
+                  description={a.description}
                   accessibilityLabel={t("mobile.auth.devSeed.useEmail", {
                     name: a.name,
                     personas: a.personas
@@ -367,26 +369,13 @@ export default function SignIn() {
                     setEmail(a.email);
                     void toMethods(a.email);
                   }}
-                >
-                  <ListGroup.ItemPrefix>
+                  leading={
                     <Avatar role={avatarRoleForAny(a.personas)} firstName={first} lastName={last} />
-                  </ListGroup.ItemPrefix>
-                  <ListGroup.ItemContent>
-                    <ListGroup.ItemTitle className="font-body-semibold">
-                      {a.name} · {a.personas.map((p) => t(PERSONAS[p].labelKey)).join(" + ")}
-                    </ListGroup.ItemTitle>
-                    <ListGroup.ItemDescription className="font-body">
-                      {a.description}
-                    </ListGroup.ItemDescription>
-                  </ListGroup.ItemContent>
-                  <ListGroup.ItemSuffix>
-                    {pending === "lookup" && email === a.email ? (
-                      <Spinner size="sm" />
-                    ) : (
-                      <Icon as={ChevronRight} mirror size={18} color="muted" />
-                    )}
-                  </ListGroup.ItemSuffix>
-                </ListGroup.Item>
+                  }
+                  suffix={
+                    pending === "lookup" && email === a.email ? <Spinner size="sm" /> : undefined
+                  }
+                />
               );
             })}
           </ListGroup>

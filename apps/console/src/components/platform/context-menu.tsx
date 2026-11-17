@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom";
 
 import { ShortcutKbd } from "./command-center/shortcut-kbd";
+import { SheetMenu, useSheetOverlays } from "./responsive-menu";
+import { PhoneSheet } from "./shell/phone-sheet";
 import type { CommandShortcut } from "./command-center/registry";
 
 /*
@@ -62,6 +64,7 @@ export function ContextMenu({
   className?: string;
 }) {
   const [open, setOpen] = useState<{ spec: ContextMenuSpec; x: number; y: number } | null>(null);
+  const sheet = useSheetOverlays();
   const anchor = useRef<HTMLSpanElement>(null);
   const press = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
 
@@ -147,7 +150,27 @@ export function ContextMenu({
       }}
     >
       {children}
-      {open
+      {open && sheet ? (
+        <PhoneSheet
+          ariaLabel={open.spec.label}
+          isOpen
+          testId="context-sheet"
+          onOpenChange={(o) => {
+            if (!o) setOpen(null);
+          }}
+        >
+          <SheetMenu
+            label={open.spec.label}
+            items={open.spec.actions}
+            onAction={(id) => {
+              const spec = open.spec;
+              setOpen(null);
+              spec.onAction(id);
+            }}
+          />
+        </PhoneSheet>
+      ) : null}
+      {open && !sheet
         ? createPortal(
             <span
               ref={anchor}
@@ -159,7 +182,7 @@ export function ContextMenu({
             document.body,
           )
         : null}
-      {open ? (
+      {open && !sheet ? (
         <Popover.Content
           isOpen
           className="min-w-[220px]"

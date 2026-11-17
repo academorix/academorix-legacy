@@ -1,8 +1,10 @@
 import { Ellipsis } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Separator } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ShortcutKbd } from "../command-center/shortcut-kbd";
+import { SheetMenu, useSheetOverlays } from "../responsive-menu";
+import { PhoneSheet } from "../shell/phone-sheet";
 
 import type { ActionSpot, PlacedAction } from "./model";
 import type { ActionRunner } from "./runner";
@@ -31,6 +33,8 @@ export function ActionMenu<T>({
   trigger?: ReactNode;
   className?: string;
 }) {
+  const sheet = useSheetOverlays();
+  const [open, setOpen] = useState(false);
   const safe = placed.filter((p) => p.tone !== "danger");
   const danger = placed.filter((p) => p.tone === "danger");
   const item = (p: PlacedAction<T>) => (
@@ -50,6 +54,40 @@ export function ActionMenu<T>({
     </Dropdown.Item>
   );
   if (placed.length === 0) return null;
+  if (sheet) {
+    // A phone: the same actions as a sheet list, rows 44 px tall (R1-15).
+    return (
+      <>
+        <Button
+          isIconOnly
+          aria-label={label}
+          className={className}
+          size="sm"
+          variant="ghost"
+          onPress={() => setOpen(true)}
+        >
+          {trigger ?? <Ellipsis aria-hidden className="size-4" />}
+        </Button>
+        <PhoneSheet ariaLabel={label} isOpen={open} testId="action-sheet" onOpenChange={setOpen}>
+          <SheetMenu
+            label={label}
+            items={placed.map((p) => ({
+              id: p.id,
+              label: p.label,
+              icon: p.icon,
+              tone: p.tone === "danger" ? "danger" : undefined,
+              disabledReason: p.notNow ?? undefined,
+            }))}
+            onAction={(id) => {
+              const p = placed.find((x) => x.id === id);
+              setOpen(false);
+              if (p) void runner.run(p, records, { spot, anchor: "menu" });
+            }}
+          />
+        </PhoneSheet>
+      </>
+    );
+  }
   return (
     <Dropdown>
       <Button isIconOnly aria-label={label} className={className} size="sm" variant="ghost">

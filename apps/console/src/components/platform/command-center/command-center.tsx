@@ -53,6 +53,8 @@ import { SHORTCUTS } from "./shortcuts";
 import { ShortcutKbd } from "./shortcut-kbd";
 import { useBuiltInCommands, type BuiltInHandlers } from "./use-commands";
 import { AiMark } from "../ai-mark";
+import { useSheetOverlays } from "../responsive-menu";
+import { PhoneSheet } from "../shell/phone-sheet";
 
 /*
  * The command center (spec 051 D7, ui.md 5g.3, R1-13): ⌘K / Ctrl+K from anywhere, the one command
@@ -79,6 +81,7 @@ function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
 }
 
 export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCenterProps) {
+  const sheet = useSheetOverlays();
   const navigate = useNavigate();
   const track = useTrack();
   const t = useT();
@@ -402,114 +405,139 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     : null;
   const noRecords = searching && !entities.isFetching && !entities.isError && hits.length === 0;
 
+  const dialog = (
+    <CommandUi.Dialog
+      aria-label={t("console.palette.dialog")}
+      filter={matchesInput}
+      inputValue={input}
+      onInputChange={setInput}
+      className={
+        sheet
+          ? "flex h-full min-h-0 flex-col !max-h-none !max-w-none rounded-none bg-transparent shadow-none"
+          : "max-sm:h-dvh max-sm:!max-h-none max-sm:w-screen max-sm:!max-w-none max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:flex max-sm:flex-col"
+      }
+    >
+      <CommandUi.InputGroup aria-label={t("console.palette.search")}>
+        <CommandUi.InputGroup.Prefix>
+          <Magnifier aria-hidden className="size-4 text-muted" />
+        </CommandUi.InputGroup.Prefix>
+        <CommandUi.InputGroup.Input placeholder={t("console.palette.placeholder")} />
+        <CommandUi.InputGroup.ClearButton />
+      </CommandUi.InputGroup>
+      {input.trim() ? (
+        <div
+          role="group"
+          aria-label={t("console.palette.kinds")}
+          className="flex flex-wrap gap-1.5 px-3 pb-2 pt-1"
+        >
+          <button
+            type="button"
+            aria-pressed={!parsed.kind}
+            onClick={() => {
+              setInput(parsed.term);
+            }}
+            className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-row-hover"
+          >
+            {t("console.palette.kind.all")}
+          </button>
+          {entityHeadings.map(([kind, heading]) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={parsed.kind === kind}
+              onClick={() => {
+                setInput(`${KIND_PREFIX[kind]} ${parsed.term}`);
+              }}
+              className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-row-hover"
+            >
+              {heading}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <CommandUi.List
+        aria-label={t("console.palette.sections")}
+        className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto"
+        renderEmptyState={() =>
+          entities.isFetching && searching ? (
+            t("console.palette.searching")
+          ) : (
+            <span className="flex flex-col gap-1">
+              <span>{t("console.palette.empty")}</span>
+              <span className="type-small text-muted">{t("console.palette.emptyHint")}</span>
+            </span>
+          )
+        }
+        onAction={(key) => run(String(key), lookup)}
+      >
+        {group(catHeading("assistant"), "assistant", [assistantRow], ALWAYS)}
+        {seeAllRow ? group(null, "seeall", [seeAllRow], ALWAYS) : null}
+        {group(catHeading("record"), "record", recordCommands, input)}
+        {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
+        {!input
+          ? group(catHeading("recent"), "recent", recents, `${t("console.palette.recent")} `)
+          : null}
+        {sections.map((sec) =>
+          group(catHeading(sec.category), `cat-${sec.category}`, sec.items, ""),
+        )}
+      </CommandUi.List>
+      <CommandUi.Footer className="flex items-center gap-4 max-sm:pb-[env(safe-area-inset-bottom)]">
+        <span aria-live="polite" className="type-small me-auto text-muted" role="status">
+          {searching && entities.isFetching
+            ? t("console.palette.searching")
+            : searching && entities.isError
+              ? t("console.palette.searchError")
+              : noRecords
+                ? t("console.palette.noRecords", { text: parsed.term })
+                : null}
+        </span>
+        <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
+          <Kbd>
+            <Kbd.Abbr keyValue="up" />
+          </Kbd>
+          <Kbd>
+            <Kbd.Abbr keyValue="down" />
+          </Kbd>
+          {t("console.palette.footer.navigate")}
+        </span>
+        <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
+          <Kbd>
+            <Kbd.Abbr keyValue="enter" />
+          </Kbd>
+          {t("console.palette.footer.open")}
+        </span>
+        <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
+          <Kbd>
+            <Kbd.Abbr keyValue="escape" />
+          </Kbd>
+          {t("console.palette.footer.close")}
+        </span>
+      </CommandUi.Footer>
+    </CommandUi.Dialog>
+  );
+
+  // A phone under the new shell: the palette is a full-height sheet, its field at the top (R1-15).
+  if (sheet) {
+    return (
+      <CommandUi>
+        <PhoneSheet
+          fullHeight
+          bare
+          ariaLabel={t("console.palette.dialog")}
+          isOpen={isOpen}
+          testId="command-sheet"
+          onOpenChange={onOpenChange}
+        >
+          {dialog}
+        </PhoneSheet>
+      </CommandUi>
+    );
+  }
   return (
     <CommandUi>
       <CommandUi.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <CommandUi.Container className="max-sm:p-0" size="lg">
-          <CommandUi.Dialog
-            aria-label={t("console.palette.dialog")}
-            filter={matchesInput}
-            inputValue={input}
-            onInputChange={setInput}
-            className="max-sm:h-dvh max-sm:!max-h-none max-sm:w-screen max-sm:!max-w-none max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:flex max-sm:flex-col"
-          >
-            <CommandUi.InputGroup aria-label={t("console.palette.search")}>
-              <CommandUi.InputGroup.Prefix>
-                <Magnifier aria-hidden className="size-4 text-muted" />
-              </CommandUi.InputGroup.Prefix>
-              <CommandUi.InputGroup.Input placeholder={t("console.palette.placeholder")} />
-              <CommandUi.InputGroup.ClearButton />
-            </CommandUi.InputGroup>
-            {input.trim() ? (
-              <div
-                role="group"
-                aria-label={t("console.palette.kinds")}
-                className="flex flex-wrap gap-1.5 px-3 pb-2 pt-1"
-              >
-                <button
-                  type="button"
-                  aria-pressed={!parsed.kind}
-                  onClick={() => {
-                    setInput(parsed.term);
-                  }}
-                  className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-row-hover"
-                >
-                  {t("console.palette.kind.all")}
-                </button>
-                {entityHeadings.map(([kind, heading]) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    aria-pressed={parsed.kind === kind}
-                    onClick={() => {
-                      setInput(`${KIND_PREFIX[kind]} ${parsed.term}`);
-                    }}
-                    className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-row-hover"
-                  >
-                    {heading}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <CommandUi.List
-              aria-label={t("console.palette.sections")}
-              className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto"
-              renderEmptyState={() =>
-                entities.isFetching && searching ? (
-                  t("console.palette.searching")
-                ) : (
-                  <span className="flex flex-col gap-1">
-                    <span>{t("console.palette.empty")}</span>
-                    <span className="type-small text-muted">{t("console.palette.emptyHint")}</span>
-                  </span>
-                )
-              }
-              onAction={(key) => run(String(key), lookup)}
-            >
-              {group(catHeading("assistant"), "assistant", [assistantRow], ALWAYS)}
-              {seeAllRow ? group(null, "seeall", [seeAllRow], ALWAYS) : null}
-              {group(catHeading("record"), "record", recordCommands, input)}
-              {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
-              {!input
-                ? group(catHeading("recent"), "recent", recents, `${t("console.palette.recent")} `)
-                : null}
-              {sections.map((sec) =>
-                group(catHeading(sec.category), `cat-${sec.category}`, sec.items, ""),
-              )}
-            </CommandUi.List>
-            <CommandUi.Footer className="flex items-center gap-4 max-sm:pb-[env(safe-area-inset-bottom)]">
-              <span aria-live="polite" className="type-small me-auto text-muted" role="status">
-                {searching && entities.isFetching
-                  ? t("console.palette.searching")
-                  : searching && entities.isError
-                    ? t("console.palette.searchError")
-                    : noRecords
-                      ? t("console.palette.noRecords", { text: parsed.term })
-                      : null}
-              </span>
-              <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
-                <Kbd>
-                  <Kbd.Abbr keyValue="up" />
-                </Kbd>
-                <Kbd>
-                  <Kbd.Abbr keyValue="down" />
-                </Kbd>
-                {t("console.palette.footer.navigate")}
-              </span>
-              <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
-                <Kbd>
-                  <Kbd.Abbr keyValue="enter" />
-                </Kbd>
-                {t("console.palette.footer.open")}
-              </span>
-              <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
-                <Kbd>
-                  <Kbd.Abbr keyValue="escape" />
-                </Kbd>
-                {t("console.palette.footer.close")}
-              </span>
-            </CommandUi.Footer>
-          </CommandUi.Dialog>
+          {dialog}
         </CommandUi.Container>
       </CommandUi.Backdrop>
     </CommandUi>

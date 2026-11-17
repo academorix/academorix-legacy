@@ -1,6 +1,8 @@
 import { AlertDialog, Button, Description, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
+import { PhoneSheet } from "../shell/phone-sheet";
+import { useSheetOverlays } from "../responsive-menu";
 import { useT } from "@/lib/i18n";
 
 import { HOLD_MS, holdFraction, typedNameMatches } from "./model";
@@ -82,6 +84,60 @@ export function HoldConfirmDialog({
     frame.current = requestAnimationFrame(tick);
   };
 
+  const sheet = useSheetOverlays();
+  const fields = (
+    <>
+      <p className="type-small text-muted">{t("console.actions.hold.body")}</p>
+      <TextField className="w-full" value={typed} onChange={setTyped}>
+        <Label>{t("console.actions.hold.field", { name })}</Label>
+        <Input autoComplete="off" className="w-full" />
+        <Description>
+          {unlocked ? t("console.actions.hold.unlocked") : t("console.actions.hold.locked")}
+        </Description>
+      </TextField>
+    </>
+  );
+  const holdButton = (
+    <Button
+      className="relative min-h-11 overflow-hidden"
+      isDisabled={!unlocked}
+      isPending={busy}
+      variant="danger"
+      onPressEnd={stop}
+      onPressStart={start}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-0 start-0 bg-danger-foreground/25"
+        style={{ width: `${fraction * 100}%` }}
+      />
+      <span className="relative">{t("console.actions.hold.button", { action })}</span>
+    </Button>
+  );
+  if (sheet) {
+    // A phone: a sheet at half height (the field needs room above the keyboard); the button is
+    // still press-and-hold, full width.
+    const title = t("console.actions.hold.title", { action, name });
+    return (
+      <PhoneSheet
+        ariaLabel={title}
+        isOpen={isOpen}
+        testId="hold-confirm-sheet"
+        onOpenChange={onOpenChange}
+      >
+        <div className="flex flex-col gap-3 px-4 pt-2">
+          <h2 className="type-h4">{title}</h2>
+          {fields}
+          <div className="flex flex-col-reverse gap-2 [&>button]:min-h-11">
+            <Button variant="tertiary" onPress={() => onOpenChange(false)}>
+              {t("console.drawer.cancel")}
+            </Button>
+            {holdButton}
+          </div>
+        </div>
+      </PhoneSheet>
+    );
+  }
   return (
     <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <AlertDialog.Container>
@@ -92,35 +148,12 @@ export function HoldConfirmDialog({
               {t("console.actions.hold.title", { action, name })}
             </AlertDialog.Heading>
           </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            <p className="type-small text-muted">{t("console.actions.hold.body")}</p>
-            <TextField className="w-full" value={typed} onChange={setTyped}>
-              <Label>{t("console.actions.hold.field", { name })}</Label>
-              <Input autoComplete="off" className="w-full" />
-              <Description>
-                {unlocked ? t("console.actions.hold.unlocked") : t("console.actions.hold.locked")}
-              </Description>
-            </TextField>
-          </AlertDialog.Body>
+          <AlertDialog.Body className="space-y-3">{fields}</AlertDialog.Body>
           <AlertDialog.Footer>
             <Button slot="close" variant="tertiary">
               {t("console.drawer.cancel")}
             </Button>
-            <Button
-              className="relative overflow-hidden"
-              isDisabled={!unlocked}
-              isPending={busy}
-              variant="danger"
-              onPressEnd={stop}
-              onPressStart={start}
-            >
-              <span
-                aria-hidden
-                className="absolute inset-y-0 start-0 bg-danger-foreground/25"
-                style={{ width: `${fraction * 100}%` }}
-              />
-              <span className="relative">{t("console.actions.hold.button", { action })}</span>
-            </Button>
+            {holdButton}
           </AlertDialog.Footer>
         </AlertDialog.Dialog>
       </AlertDialog.Container>

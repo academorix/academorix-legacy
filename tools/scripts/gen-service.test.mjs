@@ -1795,15 +1795,131 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
     assert.match(api, /return listThingsHandler\(\{ a \}\);/);
   });
 
-  test("db false: only false, only on a read, not with finish", () => {
+  test("db false: only false, on a read not with finish, on a write only with audit null", () => {
     refusedShape(
       (t) => swap(t, `      request: null,`, `      db: true,\n      request: null,`),
-      "db is false on a read",
+      "db is false, or absent",
     );
-    refusedShape(createAnd(`      db: false,\n`), 'unknown key "db"');
+    refusedShape(createAnd(`      db: false,\n`), "audit must be null");
     refusedShape(
       (t) => swap(t, `      request: null,`, `${NO_DB}${FIN}      request: null,`),
       "no transaction to finish after",
+    );
+  });
+
+  // a write that queues a job through another service and touches no row of its own
+  const NO_DB_WRITE = (t) =>
+    swap(t, `      audit: { action: "thing.created" },`, `      audit: null,\n      db: false,`);
+  test("db false on a write: the replay opens no connection, the handler gets the caller only, nothing is audited", () => {
+    const api = apiOf(NO_DB_WRITE);
+    const create = slice(api, "createThing");
+    inOrder(create, [
+      "tenantCaller()",
+      "requirePermission(",
+      "idempotent(",
+      "return createThingHandler({ a }, req);",
+    ]);
+    assert.ok(!create.includes("getOrm") && !create.includes("withTenant"));
+    assert.ok(!create.includes("recordAudit"));
+    // the read beside it still opens its transaction, and the write needs no recorder import
+    assert.match(slice(api, "listThings"), /getOrm\(\)/);
+    assert.ok(!api.includes("./audit-publish"));
+    // with `before` the call comes first inside the replay, still no connection
+    const withBefore = slice(
+      apiOf((t) =>
+        NO_DB_WRITE(
+          swap(
+            t,
+            `      request: "Idem & ThingDraftWire",`,
+            `      before: { file: "./things", export: "beforeThing" },\n      request: "Idem & ThingDraftWire",`,
+          ),
+        ),
+      ),
+      "createThing",
+    );
+    inOrder(withBefore, [
+      "idempotent(",
+      "const early = await beforeThing(a, req);",
+      "return createThingHandler({ a }, req, early);",
+    ]);
+    assert.ok(!withBefore.includes("getOrm"));
+    // with `finish` the handler's answer goes through it, still inside the replay
+    inOrder(
+      slice(
+        apiOf((t) =>
+          NO_DB_WRITE(
+            swap(
+              t,
+              `      request: "Idem & ThingDraftWire",`,
+              `${FIN}      request: "Idem & ThingDraftWire",`,
+            ),
+          ),
+        ),
+        "createThing",
+      ),
+      [
+        "idempotent(",
+        "const out = await createThingHandler({ a }, req);",
+        "return finishThing(out);",
+      ],
+    );
+  });
+
+  test("db false on a write: afterCommit has no commit to follow and is refused", () => {
+    refusedShape(
+      (t) =>
+        NO_DB_WRITE(
+          swap(
+            t,
+            `      request: "Idem & ThingDraftWire",`,
+            `      afterCommit: { file: "./things", export: "afterThingCommit" },\n      request: "Idem & ThingDraftWire",`,
+          ),
+        ),
+      "no commit to run afterCommit after",
+    );
+  });
+
+  // ---- postReason: a read that is a POST ---------------------------------------------------
+
+  const POST_READ = (reason) => (t) =>
+    swap(
+      t,
+      `      http: { method: "GET", path: "/neg/things", expose: true, auth: true },`,
+      `      http: { method: "POST", path: "/neg/things/search", expose: true, auth: true },\n${reason}`,
+    );
+  test("postReason: a read that is a POST is written like any read: no replay, no key, no audit", () => {
+    const list = slice(
+      apiOf(POST_READ(`      postReason: "the filter is a body, and nothing changes",\n`)),
+      "listThings",
+    );
+    assert.match(list, /method: "POST", path: "\/neg\/things\/search"/);
+    inOrder(list, [
+      "tenantCaller()",
+      "requirePermission(",
+      "const orm = await getOrm();",
+      "return withTenant(orm, a, (em) => listThingsHandler({ a, em }));",
+    ]);
+    assert.ok(!list.includes("idempotent") && !list.includes("recordAudit"));
+  });
+
+  test("postReason: only a sentence, only on a POST, and a POST read without one is still refused", () => {
+    refusedShape(POST_READ(`      postReason: "",\n`), "postReason is a non-empty sentence");
+    refusedShape(POST_READ(``), "a query cannot be a POST", "G2");
+    refusedShape(
+      (t) =>
+        swap(t, `      request: null,`, `      postReason: "no body here",\n      request: null,`),
+      "postReason is for a read that is a POST",
+      "G2",
+    );
+    refusedShape(
+      (t) =>
+        swap(
+          t,
+          `      http: { method: "GET", path: "/neg/things", expose: true, auth: true },`,
+          `      http: { method: "PUT", path: "/neg/things/search", expose: true, auth: true },\n      postReason: "a PUT is a write",`,
+        ),
+      "postReason is for a read that is a POST",
+      "G2",
     );
   });
 
@@ -3241,9 +3357,9 @@ describe("split format: the new refusals", () => {
       "G4",
       (_r, d) =>
         edit(d, rename, (t) =>
-          t.replace('path: "/gadgets/:id/name"', 'path: "/gadgets/:id/name", sensitive: true'),
+          t.replace('path: "/gadgets/:id/name"', 'path: "/gadgets/:id/name", bodyLimit: 1024'),
         ),
-      "endpoint.sensitive",
+      "endpoint.bodyLimit",
     );
   });
 
@@ -3367,7 +3483,7 @@ describe("split format: a key is added to the model only when the file writes it
     typeImports: [],
     handler,
   });
-  const OPTIONAL = ["prepare", "before", "afterCommit", "finish", "db", "meta"];
+  const OPTIONAL = ["prepare", "before", "afterCommit", "finish", "db", "meta", "postReason"];
   const dirs = ["", "actions", "src/modules/foo/actions"];
 
   /** Print, read back, and require the same canonical JSON and the same keys. */
@@ -3433,6 +3549,43 @@ describe("split format: a key is added to the model only when the file writes it
       },
     ],
     ["db: false", query, { db: false }],
+    ["db: false on a write", action, { db: false, audit: null }],
+    [
+      "postReason on a POST read",
+      query,
+      {
+        http: { method: "POST", path: "/foo/search", expose: true, auth: true },
+        postReason: "the filter is a body, and nothing changes",
+        request: "{ id: string }",
+      },
+    ],
+    [
+      "http.sensitive",
+      action,
+      { http: { method: "POST", path: "/foo", expose: true, auth: true, sensitive: true } },
+    ],
+    [
+      "http.tags and http.sensitive together",
+      query,
+      {
+        http: {
+          method: "GET",
+          path: "/foo",
+          expose: true,
+          auth: true,
+          tags: ["safety-read"],
+          sensitive: true,
+        },
+      },
+    ],
+    [
+      "idempotency.key body",
+      action,
+      {
+        idempotency: { op: "foo:{req.id}", key: "body" },
+        request: "{ id: string; idempotencyKey: string }",
+      },
+    ],
     [
       "permission.or",
       query,
@@ -3474,6 +3627,11 @@ describe("split format: a key is added to the model only when the file writes it
       { meta: { risk: "medium", input: { file: "./inputs", export: "fooInput" } } },
     ],
     ["meta.live with resource", action, { meta: { risk: "medium", live: true, resource: "foo" } }],
+    [
+      "meta.liveResource",
+      action,
+      { meta: { risk: "medium", live: true, resource: "foos", liveResource: "foo" } },
+    ],
     [
       "meta with tool and actors",
       query,
@@ -3855,5 +4013,516 @@ describe("the generator reads the split format from the command line", () => {
     const a = surface({ root: goodRoot(), id: GADGETS, ts });
     const b = surface({ root: splitRoot(), id: GADGETS, ts });
     assert.equal(a, b);
+  });
+});
+
+// ---- step G3: the fields batch 3 and platform-foundations asked for -----------------------------------
+//
+// meta.liveResource, http.sensitive, idempotency.key "body", plus (tested beside their own cases above)
+// postReason and db: false on a write. Each has the text it writes, the refusals around it, and a proof
+// that a declaration that does not use it is unchanged (same files, same hash).
+
+describe("step G3: liveResource, sensitive, a body-field idempotency key", () => {
+  const gen = (mutate, opts) => {
+    const g = refuse(mutate, opts);
+    assert.deepEqual(
+      g.findings.map((f) => `${f.rule}: ${f.message}`),
+      [],
+    );
+    return g;
+  };
+  const apiOf = (mutate, opts) => gen(mutate, opts).files.find((f) => f.name === "api.ts").text;
+  const slice = (api, name) => {
+    const from = api.indexOf(`export const ${name} =`);
+    assert.ok(from >= 0, `${name} not in api.ts`);
+    const next = api.indexOf("\nexport const ", from + 1);
+    return api.slice(from, next < 0 ? undefined : next);
+  };
+  const refusedShape = (mutate, includes, rule = "shape", opts = {}) =>
+    assertRefused(rule, mutate, opts, includes);
+  const flat = (text) => text.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/, \}/g, " }");
+  const REQ = `      request: "Idem & ThingDraftWire",`;
+  const onWrite = (meta) => (t) => swap(t, REQ, `      meta: ${meta},\n${REQ}`);
+  const LIVE = (extra) => `{ risk: "L2", live: true, resource: "things"${extra} }`;
+  const PLAIN = gen((t) => t);
+
+  // ---- meta.liveResource ---------------------------------------------------------------------
+
+  test("liveResource: the notice names it, the hooks' resource stays the catalogue's", () => {
+    const create = slice(apiOf(onWrite(LIVE(`, liveResource: "thing"`))), "createThing");
+    assert.match(create, /recordChange\(a\.tenantID, c\.scopePath, "thing", c\.id, c\.op\)/);
+    assert.ok(!create.includes('"things"'));
+    // without it the notice names `resource`, as before
+    assert.match(
+      slice(apiOf(onWrite(LIVE(""))), "createThing"),
+      /recordChange\(a\.tenantID, c\.scopePath, "things", c\.id, c\.op\)/,
+    );
+  });
+
+  test("liveResource: the hash is the notice word's, so it equals a declaration whose resource is that word", () => {
+    const withLive = gen(onWrite(LIVE(`, liveResource: "thing"`)));
+    const same = gen(onWrite(`{ risk: "L2", live: true, resource: "thing" }`));
+    assert.equal(withLive.hash, same.hash);
+    assert.deepEqual(withLive.files, same.files);
+    assert.notEqual(withLive.hash, gen(onWrite(LIVE(""))).hash);
+    // a liveResource that only repeats the resource changes nothing
+    assert.equal(gen(onWrite(LIVE(`, liveResource: "things"`))).hash, gen(onWrite(LIVE(""))).hash);
+  });
+
+  test("liveResource: a non-empty string, only with meta.live: true, and live still needs resource and audit", () => {
+    refusedShape(onWrite(LIVE(`, liveResource: ""`)), "meta.liveResource is a non-empty string");
+    refusedShape(onWrite(LIVE(`, liveResource: 3`)), "meta.liveResource is a non-empty string");
+    refusedShape(
+      onWrite(`{ risk: "L2", resource: "things", liveResource: "thing" }`),
+      "needs meta.live: true",
+    );
+    refusedShape(
+      onWrite(`{ risk: "L2", live: false, resource: "things", liveResource: "thing" }`),
+      "needs meta.live: true",
+    );
+    // on a read: both refusals name the live word
+    refusedShape(
+      (t) =>
+        swap(
+          t,
+          `      request: null,`,
+          `      meta: { risk: "L0", resource: "things", liveResource: "thing" },\n      request: null,`,
+        ),
+      "needs meta.live: true",
+    );
+    // live without a resource is still refused: liveResource is a second word, not a replacement
+    refusedShape(
+      onWrite(`{ risk: "L2", live: true, liveResource: "thing" }`),
+      "meta.live needs meta.resource",
+    );
+    refusedShape(
+      (t) =>
+        swap(
+          onWrite(LIVE(`, liveResource: "thing"`))(t),
+          `audit: { action: "thing.created" },`,
+          `audit: null,`,
+        ),
+      "answers the response itself",
+    );
+  });
+
+  // ---- http.sensitive ------------------------------------------------------------------------
+
+  const SENSITIVE = (t) =>
+    swap(
+      t,
+      `path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.edit"`,
+      `path: "/neg/things", expose: true, auth: true, sensitive: true },\n      permission: { key: "structure.edit"`,
+    );
+
+  test("sensitive: written after the path in the api() options of that endpoint only", () => {
+    const api = apiOf(SENSITIVE);
+    assert.match(
+      flat(slice(api, "createThing")),
+      /\{ expose: true, auth: true, method: "POST", path: "\/neg\/things", sensitive: true \}/,
+    );
+    assert.ok(!slice(api, "listThings").includes("sensitive"));
+    // the files outside api.ts do not change, and the hash does
+    const g = gen(SENSITIVE);
+    assert.notEqual(g.hash, PLAIN.hash);
+    assert.deepEqual(
+      g.files.filter((f) => f.name !== "api.ts").map((f) => f.name),
+      PLAIN.files.filter((f) => f.name !== "api.ts").map((f) => f.name),
+    );
+  });
+
+  test("sensitive: after tags when both are declared, on a read too", () => {
+    const api = apiOf((t) =>
+      swap(
+        t,
+        `path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.view"`,
+        `path: "/neg/things", expose: true, auth: true, tags: ["safety-read"], sensitive: true },\n      permission: { key: "structure.view"`,
+      ),
+    );
+    assert.match(
+      flat(slice(api, "listThings")),
+      /method: "GET", path: "\/neg\/things", tags: \["safety-read"\], sensitive: true \}/,
+    );
+  });
+
+  test("sensitive: the surface carries it as an option of the endpoint", () => {
+    const api = gen(SENSITIVE).files.find((f) => f.name === "api.ts").text;
+    const s = surfaceOf(ts, [{ name: "api.ts", text: api }]);
+    const create = s.endpoints.find((e) => e.export === "createThing");
+    assert.equal(create.options.sensitive, true);
+    assert.equal(s.endpoints.find((e) => e.export === "listThings").options.sensitive, undefined);
+    assert.match(renderSurface(s), /"sensitive": true/);
+    // and a surface without it is a different one (the proof would see a dropped option)
+    const plain = surfaceOf(ts, [
+      { name: "api.ts", text: PLAIN.files.find((f) => f.name === "api.ts").text },
+    ]);
+    assert.notEqual(renderSurface(s), renderSurface(plain));
+  });
+
+  test("sensitive: only true; false, a string and other options are still refused", () => {
+    for (const bad of [`sensitive: false`, `sensitive: "yes"`]) {
+      assertRefused(
+        "G4",
+        (t) =>
+          swap(
+            t,
+            `path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.edit"`,
+            `path: "/neg/things", expose: true, auth: true, ${bad} },\n      permission: { key: "structure.edit"`,
+          ),
+        {},
+        "http.sensitive is true or absent",
+      );
+    }
+    assertRefused(
+      "G4",
+      (t) =>
+        swap(
+          t,
+          `path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.edit"`,
+          `path: "/neg/things", expose: true, auth: true, bodyLimit: 1024 },\n      permission: { key: "structure.edit"`,
+        ),
+      {},
+      "http.bodyLimit",
+    );
+  });
+
+  // ---- idempotency.key: "body" ---------------------------------------------------------------
+
+  const BODY_OP = `idempotency: { op: "createThing", key: "body" }`;
+  const bodyWith =
+    (request, imports = `names: ["ThingWire"]`) =>
+    (t) =>
+      swap(
+        swap(t, `idempotency: { op: "createThing" }`, BODY_OP).replace(
+          `"Idem & ThingDraftWire"`,
+          JSON.stringify(request),
+        ),
+        `names: ["ThingDraftWire", "ThingWire"]`,
+        imports,
+      );
+  const namedBody = (type) => bodyWith(type, `names: ["${type}", "ThingWire"]`);
+
+  test("body key, inline request: the wrapper reads req.idempotencyKey exactly as with the header", () => {
+    const body = apiOf(bodyWith("{ name: string; idempotencyKey: string }"));
+    const viaHeader = apiOf((t) =>
+      swap(t, `"Idem & ThingDraftWire"`, `"Idem & { name: string }"`).replace(
+        `names: ["ThingDraftWire", "ThingWire"]`,
+        `names: ["ThingWire"]`,
+      ),
+    );
+    const create = slice(body, "createThing");
+    assert.match(create, /async \(req: \{ name: string; idempotencyKey: string \}\)/);
+    // the same steps, with the same key expressions, as the header form
+    const steps = (text) =>
+      slice(text, "createThing").slice(slice(text, "createThing").indexOf("guard("));
+    assert.equal(steps(body), steps(viaHeader));
+    assert.match(create, /key: req\.idempotencyKey/);
+    assert.match(create, /idempotencyKey: req\.idempotencyKey,/);
+    // nothing of the header form is written: no alias, no Header import
+    assert.ok(!body.includes("type Idem") && !body.includes("Header"));
+    assert.ok(!body.includes("Idempotency-Key"));
+  });
+
+  test("body key: optional, named interface, beside a header-keyed write", () => {
+    assert.match(
+      slice(apiOf(bodyWith("{ name: string; idempotencyKey?: string }")), "createThing"),
+      /idempotencyKey\?: string/,
+    );
+    const named = apiOf(namedBody("ThingStringKeyWire"));
+    assert.match(slice(named, "createThing"), /async \(req: ThingStringKeyWire\)/);
+    assert.match(named, /import type \{ ThingStringKeyWire, ThingWire \} from "\.\/wire";/);
+    assert.ok(!named.includes("Header"));
+    // the op may name the key field, like any other request field
+    assert.match(
+      apiOf((t) =>
+        bodyWith("{ name: string; idempotencyKey: string }")(t).replace(
+          `op: "createThing"`,
+          `op: "createThing:{req.name}"`,
+        ),
+      ),
+      /op: `createThing:\$\{req\.name\}`/,
+    );
+  });
+
+  test("body key: the hash differs from the header form's, and an unused key leaves the hash alone", () => {
+    const body = gen(bodyWith("{ name: string; idempotencyKey: string }"));
+    const viaHeader = gen((t) =>
+      swap(t, `"Idem & ThingDraftWire"`, `"Idem & { name: string }"`).replace(
+        `names: ["ThingDraftWire", "ThingWire"]`,
+        `names: ["ThingWire"]`,
+      ),
+    );
+    assert.notEqual(body.hash, viaHeader.hash);
+    assert.equal(gen((t) => t).hash, PLAIN.hash);
+    assert.ok(!JSON.stringify(PLAIN.declaration).includes('"key":"body"'));
+  });
+
+  test("body key: refused with Idem, with the header type, with another type, with no key, or on a bad value", () => {
+    const mustCarry = 'with idempotency.key "body" the request must';
+    // Idem is the header
+    refusedShape((t) => swap(t, `idempotency: { op: "createThing" }`, BODY_OP), mustCarry, "G1");
+    refusedShape(bodyWith("Idem & { name: string; idempotencyKey: string }"), mustCarry, "G1");
+    // the header type on a body key
+    refusedShape(
+      bodyWith(`{ name: string; idempotencyKey: Header<"Idempotency-Key"> }`),
+      mustCarry,
+      "G1",
+    );
+    // another type, no key at all, a nested key that does not count
+    refusedShape(bodyWith("{ name: string; idempotencyKey: number }"), mustCarry, "G1");
+    refusedShape(bodyWith("{ name: string }"), mustCarry, "G1");
+    refusedShape(bodyWith("{ name: string; nested: { idempotencyKey: string } }"), mustCarry, "G1");
+    refusedShape(
+      bodyWith("{ name: string; idempotencyKey: string; idempotencyKey2: string; "),
+      "not a valid type",
+    );
+    // a named interface that declares the header form, or no key
+    refusedShape(namedBody("ThingKeyedWire"), "must declare idempotencyKey: string", "G1");
+    refusedShape(namedBody("ThingDraftWire"), "must declare idempotencyKey: string", "G1");
+    // a value that is not "body"
+    for (const bad of [`key: "header"`, `key: true`, `key: "BODY"`, `key: null`])
+      refusedShape(
+        (t) =>
+          swap(
+            t,
+            `idempotency: { op: "createThing" }`,
+            `idempotency: { op: "createThing", ${bad} }`,
+          ),
+        'idempotency.key is "body" or absent',
+      );
+  });
+
+  test("body key: the default form still refuses a plain string key, and says how to declare it", () => {
+    refusedShape(
+      (t) => swap(t, `"Idem & ThingDraftWire"`, `"{ name: string; idempotencyKey: string }"`),
+      'declared with idempotency.key: "body"',
+      "G1",
+    );
+    refusedShape(
+      named("ThingStringKeyWire"),
+      'a plain body field is declared with idempotency.key: "body"',
+      "G1",
+    );
+    // a read has no idempotency at all
+    refusedShape(
+      (t) =>
+        swap(
+          t,
+          `      request: null,`,
+          `      idempotency: { op: "x", key: "body" },\n      request: null,`,
+        ),
+      'unknown key "idempotency"',
+    );
+  });
+
+  // a write that names {req.x} for a key that is a body field still has x checked against the request
+  test("body key: {req.field} of the op is checked against the request as before", () => {
+    refusedShape(
+      (t) =>
+        bodyWith("{ name: string; idempotencyKey: string }")(t).replace(
+          `op: "createThing"`,
+          `op: "createThing:{req.nope}"`,
+        ),
+      "not a field of the request",
+      "G1",
+    );
+  });
+
+  // ---- nothing else moves --------------------------------------------------------------------
+
+  const named = (type) => (t) =>
+    swap(t, `"Idem & ThingDraftWire"`, `"${type}"`).replace(
+      `names: ["ThingDraftWire", "ThingWire"]`,
+      `names: ["${type}", "ThingWire"]`,
+    );
+
+  test("postReason and a POST read: an idempotency key in the request is still refused, and a POST read has no replay", () => {
+    const POST = (extra) => (t) =>
+      swap(
+        t,
+        `      http: { method: "GET", path: "/neg/things", expose: true, auth: true },`,
+        `      http: { method: "POST", path: "/neg/things/search", expose: true, auth: true },\n      postReason: "the filter is a body",\n${extra}`,
+      );
+    refusedShape(
+      (t) => swap(POST(``)(t), `      request: null,`, `      request: "Idem & { id: string }",`),
+      "a query carries no idempotency key",
+      "G2",
+    );
+    // with a request, a prepare and a finish: same order as a GET read
+    const list = slice(
+      apiOf((t) =>
+        swap(
+          POST(
+            `      prepare: { file: "./things", export: "prepareThingName" },\n${`      finish: { file: "./things", export: "finishThing" },\n`}`,
+          )(t),
+          `      request: null,`,
+          `      request: "{ name: string }",`,
+        ),
+      ),
+      "listThings",
+    );
+    const at = [
+      "tenantCaller()",
+      "requirePermission(",
+      "const prepared = prepareThingName(req);",
+      "const orm = await getOrm();",
+      "const out = await withTenant(orm, a, (em) => listThingsHandler({ a, em }, req, prepared));",
+      "return finishThing(out);",
+    ].map((x) => list.indexOf(x));
+    assert.ok(
+      at.every((n) => n >= 0),
+      String(at),
+    );
+    assert.deepEqual(
+      at,
+      [...at].sort((x, y) => x - y),
+    );
+    assert.ok(!list.includes("idempotent"));
+  });
+
+  // ---- G20: a hand-written cache.ts the generator would overwrite --------------------------------
+
+  const KEYSPACES = `import { StructKeyspace, expireInHours } from "encore.dev/storage/cache";
+import { cluster } from "../../lib/cache-cluster";
+export const idempotencyStore = new StructKeyspace<{ key: string }, { body: string }>(cluster, {
+  keyPattern: "neg/idem/:key",
+  defaultExpiry: expireInHours(24),
+});
+`;
+  test("G20: a hand-written cache.ts that holds only idempotencyStore is replaced, as before", () => {
+    const g = refuse((t) => t, { extra: { "cache.ts": KEYSPACES } });
+    assert.deepEqual(g.findings, []);
+    assert.ok(g.files.some((f) => f.name === "cache.ts"));
+  });
+
+  test("G20: another export or another keyspace in a hand-written cache.ts is refused, naming it", () => {
+    const other = `${KEYSPACES}export const jobInputs = new StructKeyspace<{ id: string }, { csv: string }>(cluster, {
+  keyPattern: "neg/job-input/:id",
+  defaultExpiry: expireInHours(24),
+});
+`;
+    const g = assertRefused("G20", (t) => t, { extra: { "cache.ts": other } }, "jobInputs");
+    assert.match(g.findings.find((f) => f.rule === "G20").fix, /its own file/);
+    // a keyspace that is not exported counts too
+    assertRefused(
+      "G20",
+      (t) => t,
+      { extra: { "cache.ts": other.replace("export const jobInputs", "const jobInputs") } },
+      "2 keyspaces",
+    );
+    // another exported helper is enough
+    assertRefused(
+      "G20",
+      (t) => t,
+      { extra: { "cache.ts": `${KEYSPACES}export const TTL = 5;\n` } },
+      "TTL",
+    );
+    // a generated cache.ts is judged by --check (stale or edited), not by this rule
+    const gen0 = refuse((t) => t);
+    const generated = gen0.files.find((f) => f.name === "cache.ts").text;
+    assert.deepEqual(
+      refuse((t) => t, { extra: { "cache.ts": `${generated}export const TTL = 5;\n` } }).findings,
+      [],
+    );
+  });
+
+  test("a declaration that uses none of the G3 fields is the declaration it was: same files, same hash", () => {
+    const g = gen((t) => t);
+    assert.equal(g.hash, PLAIN.hash);
+    assert.deepEqual(g.files, PLAIN.files);
+  });
+});
+
+describe("step G3: the new fields through the split layout", () => {
+  // a service that uses every G3 field, read inline, printed as files, read back: the same model and hash
+  const everything = (t) =>
+    swap(
+      swap(
+        swap(
+          t,
+          `      http: { method: "GET", path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.view", scope: null },`,
+          `      http: { method: "POST", path: "/neg/things/search", expose: true, auth: true, sensitive: true },\n      permission: { key: "structure.view", scope: null },\n      postReason: "the filter is a body, and nothing changes",`,
+        ),
+        `      idempotency: { op: "createThing" },\n      audit: { action: "thing.created" },\n      request: "Idem & ThingDraftWire",`,
+        `      idempotency: { op: "createThing", key: "body" },\n      audit: null,\n      db: false,\n      request: "{ name: string; idempotencyKey: string }",`,
+      ),
+      `names: ["ThingDraftWire", "ThingWire"]`,
+      `names: ["ThingWire"]`,
+    );
+
+  // the same, with a write that audits and announces (liveResource needs a live write, db: false an audit-less one)
+  const live = (t) =>
+    swap(
+      t,
+      `      idempotency: { op: "createThing" },\n      audit: { action: "thing.created" },\n      request: "Idem & ThingDraftWire",`,
+      `      idempotency: { op: "createThing", key: "body" },\n      audit: { action: "thing.created" },\n      meta: { risk: "L2", live: true, resource: "things", liveResource: "thing" },\n      request: "{ name: string; idempotencyKey: string }",`,
+    ).replace(`names: ["ThingDraftWire", "ThingWire"]`, `names: ["ThingWire"]`);
+
+  const WORDS = [
+    ["postReason:", "sensitive: true", 'key: "body"', "db: false"],
+    ["liveResource:", 'key: "body"'],
+  ];
+  [everything, live].forEach((variant, n) =>
+    test(`print and read back (${n ? "a live write" : "a read POST and a job-queueing write"}): the same canonical JSON and the same declaration hash`, () => {
+      const g = refuse(variant);
+      assert.deepEqual(
+        g.findings.map((f) => `${f.rule}: ${f.message}`),
+        [],
+      );
+      const model = g.declaration;
+      const id = "academy/neg";
+      const files = new Map();
+      for (const e of model.endpoints) {
+        const p = printEndpointFile(e, { serviceId: id, dir: layoutDir(e.kind, "folders") });
+        files.set(p.path, p.text);
+      }
+      files.set("service.declaration.ts", printServiceFile(model, { serviceId: id }));
+      // every new field is written in the file, not dropped
+      const all = [...files.values()].join("\n");
+      for (const w of WORDS[n]) assert.ok(all.includes(w), w);
+      const back = readServiceFrom(ts, {
+        dir: `services/${id}`,
+        read: (rel) => files.get(rel),
+        list: () => [...files.keys()].sort(),
+        legacy: false,
+      });
+      assert.deepEqual(back.findings, []);
+      assert.equal(canonicalJson(back.value), canonicalJson(model));
+      assert.equal(declarationHash(hashModel(back.value)), g.hash);
+    }),
+  );
+
+  test("the printed files are formatted: oxfmt leaves them as they are", () => {
+    for (const variant of [everything, live]) {
+      const g = refuse(variant);
+      for (const e of g.declaration.endpoints) {
+        const p = printEndpointFile(e, {
+          serviceId: "academy/neg",
+          dir: layoutDir(e.kind, "folders"),
+          format: oxfmt,
+        });
+        assert.equal(oxfmt(`services/academy/neg/${p.path}`, p.text), p.text, p.path);
+      }
+    }
+  });
+
+  test("a split file refuses the same wrong values the inline form does", () => {
+    const readFile = (text) =>
+      readEndpointFile(ts, text, "actions/x.action.ts").findings.map((f) => f.message);
+    // db is a key of an action file now, a made-up key is still not
+    const action = (extra) =>
+      `import { defineAction } from "../../../lib/kit/declaration";\nexport const x = defineAction({\n  key: "x.run",\n  doc: null,\n  endpoint: { method: "POST", path: "/x" },\n${extra}  handler: { file: "../x", export: "xHandler" },\n});\n`;
+    assert.deepEqual(readFile(action(`  db: false,\n`)), []);
+    assert.ok(
+      readFile(action(`  postReason: "x",\n`)).some((m) => m.includes('unknown key "postReason"')),
+    );
+    assert.deepEqual(
+      readEndpointFile(
+        ts,
+        `import { defineQuery } from "../../../lib/kit/declaration";\nexport const x = defineQuery({\n  key: "x.get",\n  doc: null,\n  endpoint: { method: "POST", path: "/x", sensitive: true },\n  postReason: "a body",\n  handler: { file: "../x", export: "xHandler" },\n});\n`,
+        "queries/x.query.ts",
+      ).findings,
+      [],
+    );
   });
 });

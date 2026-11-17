@@ -22,6 +22,7 @@ import {
   HTTP_METHODS,
   HTTP_TAGS,
   IDEMPOTENCY_KEYS,
+  IDEMPOTENCY_KEY_FORMS,
   IMPERSONATION_TOKEN,
   META_IMPORT_NAMES,
   META_INPUT_KEYS,
@@ -82,8 +83,9 @@ export function declarationHash(value) {
 
 /**
  * The part of an endpoint's `meta` that changes the generated wrapper, or null: `app` (a string, not
- * null), `input` (the ExportRef) and, on a write, `live` with its `resource`. The other meta fields
- * (risk, actors, invalidates, sensitive, tool, ...) feed the catalogue and write nothing here.
+ * null), `input` (the ExportRef) and, on a write, `live` with its `resource` (`liveResource` when the
+ * notice names another word than the hooks' `resource`). The other meta fields (risk, actors, invalidates,
+ * sensitive, tool, ...) feed the catalogue and write nothing here.
  */
 export function emittedMeta(e) {
   const m = e?.meta;
@@ -92,7 +94,7 @@ export function emittedMeta(e) {
   if (typeof m.app === "string") out.app = m.app;
   if (m.input && typeof m.input === "object")
     out.input = { file: m.input.file, export: m.input.export };
-  if (e.kind === "action" && m.live === true) out.live = { resource: m.resource };
+  if (e.kind === "action" && m.live === true) out.live = { resource: m.liveResource ?? m.resource };
   return Object.keys(out).length ? out : null;
 }
 
@@ -369,13 +371,18 @@ export function readTypeText(ts, text) {
   return { ok, names, fields };
 }
 
+/** The type of the key member in the default form (the `Idempotency-Key` header) and with `idempotency.key: "body"`. */
+const HEADER_KEY_TYPE = 'Header<"Idempotency-Key">';
+const BODY_KEY_TYPE = "string";
+
 /**
  * True when a request text, written as a type literal (or an intersection of type literals, or
  * those in parentheses), declares `idempotencyKey: Header<"Idempotency-Key">` at its TOP level, as
  * every `idempotencyKey` member it has (a nested object's key does not count). Optional or not:
- * the typed client and the catalogue name the optionality, so it is kept as written.
+ * the typed client and the catalogue name the optionality, so it is kept as written. `keyType` is the
+ * text of the member's type: the header by default, `string` for a write that declares `idempotency.key: "body"`.
  */
-export function inlineKeyOk(ts, text) {
+export function inlineKeyOk(ts, text, keyType = HEADER_KEY_TYPE) {
   const sf = ts.createSourceFile("t.ts", `type T = ${text};`, ts.ScriptTarget.Latest, true);
   const walk = (n) => {
     if (ts.isParenthesizedTypeNode(n)) return walk(n.type);
@@ -391,10 +398,7 @@ export function inlineKeyOk(ts, text) {
       (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name)) &&
       m.name.text === "idempotencyKey",
   );
-  return (
-    keys.length > 0 &&
-    keys.every((m) => m.type?.getText(sf).replace(/\s+/g, "") === 'Header<"Idempotency-Key">')
-  );
+  return keys.length > 0 && keys.every((m) => m.type?.getText(sf).replace(/\s+/g, "") === keyType);
 }
 
 // ---- the checks that read the declaration alone (G1 to G6, G8, G10, G12) --------------------
@@ -749,6 +753,9 @@ export function validateDeclaration(d, ctx) {
           `${p}.http.tags`,
           `${label}: http.tags is a non-empty list of ${HTTP_TAGS.join(", ")}, each at most once`,
         );
+      // `sensitive`: Encore keeps the request and response out of traces; written as `sensitive: true`
+      if (h.sensitive !== undefined && h.sensitive !== true)
+        no("G4", `${p}.http.sensitive`, `${label}: http.sensitive is true or absent`);
       if (h.expose !== true || h.auth !== true)
         no("G4", `${p}.http`, `${label}: only expose: true, auth: true is generated`);
       if (!HTTP_METHODS.includes(h.method))
@@ -855,6 +862,13 @@ export function validateDeclaration(d, ctx) {
         for (const k of Object.keys(e.idempotency))
           if (!IDEMPOTENCY_KEYS.includes(k))
             no("shape", `${p}.idempotency.${k}`, `${label}: unknown key "${k}" in idempotency`);
+        // `key`: where the request carries the key; absent = the header, `"body"` = a plain field
+        if (e.idempotency.key !== undefined && !IDEMPOTENCY_KEY_FORMS.includes(e.idempotency.key))
+          no(
+            "shape",
+            `${p}.idempotency.key`,
+            `${label}: idempotency.key is ${IDEMPOTENCY_KEY_FORMS.map((f) => `"${f}"`).join(", ")} or absent (the Idempotency-Key header)`,
+          );
         // `op` is the cache key of a retry: plain text and {a.userID} {a.tenantID} {req.<field>} only.
         if (/[{}`$\\]/.test(e.idempotency.op.replace(OP_PLACEHOLDER, "")))
           no(
@@ -890,15 +904,30 @@ export function validateDeclaration(d, ctx) {
           (t) => isObj(t) && Array.isArray(t.names) && t.names.includes(e.request),
         );
       // ... or a type literal that declares the key itself, at its top level.
-      const inlineKeyed = typeof e.request === "string" && inlineKeyOk(ts, e.request);
-      if (
+      // `idempotency.key: "body"`: the key is a plain `idempotencyKey: string` field, never `Idem` or the header
+      const bodyKey = isObj(e.idempotency) && e.idempotency.key === "body";
+      const inlineKeyed =
+        typeof e.request === "string" &&
+        inlineKeyOk(ts, e.request, bodyKey ? BODY_KEY_TYPE : HEADER_KEY_TYPE);
+      if (bodyKey) {
+        if (
+          typeof e.request !== "string" ||
+          /\bIdem\b/.test(e.request) ||
+          !(namedRequest || inlineKeyed)
+        )
+          no(
+            "G1",
+            `${p}.request`,
+            `${label}: with idempotency.key "body" the request must be one imported interface that declares idempotencyKey: string, or a type literal that declares it (optional or not), and must not include Idem (that is the Idempotency-Key header)`,
+          );
+      } else if (
         typeof e.request !== "string" ||
         !(/\bIdem\b/.test(e.request) || namedRequest || inlineKeyed)
       )
         no(
           "G1",
           `${p}.request`,
-          `${label}: a write's request must include Idem (the Idempotency-Key header), be one imported interface that declares idempotencyKey: Header<"Idempotency-Key">, or be a type literal that declares it (optional or not)`,
+          `${label}: a write's request must include Idem (the Idempotency-Key header), be one imported interface that declares idempotencyKey: Header<"Idempotency-Key">, or be a type literal that declares it (optional or not); a key that is a plain body field is declared with idempotency.key: "body"`,
         );
     } else {
       if (!(keyOk || perm === "member"))
@@ -907,7 +936,13 @@ export function validateDeclaration(d, ctx) {
           `${p}.permission`,
           `${label}: a query has permission { key, scope: null } or "member"`,
         );
-      if (method && WRITE_METHODS.includes(method))
+      // `postReason`: a read whose request travels in a body (a filter object): POST, with the
+      // reason written down. It changes nothing in the wrapper; it only lifts the G2 refusal.
+      if (e.postReason !== undefined && (!isStr(e.postReason) || e.postReason.trim() === ""))
+        no("shape", `${p}.postReason`, `${label}: postReason is a non-empty sentence`);
+      if (e.postReason !== undefined && method !== "POST")
+        no("G2", `${p}.postReason`, `${label}: postReason is for a read that is a POST`);
+      if (method && WRITE_METHODS.includes(method) && !(method === "POST" && isStr(e.postReason)))
         no("G2", `${p}.http.method`, `${label}: a query cannot be a ${method}`);
       if (typeof e.request === "string" && /\bIdem\b|idempotencyKey/.test(e.request))
         no("G2", `${p}.request`, `${label}: a query carries no idempotency key`);
@@ -964,13 +999,26 @@ export function validateDeclaration(d, ctx) {
     // `db: false` (a read only): the handler opens no transaction, so the wrapper writes no `getOrm()`
     // and no `withTenant`: `handler({ a }, req?, prepared?)`. For a read that never used the database.
     if (e.db !== undefined) {
-      if (e.kind !== "query" || e.db !== false)
-        no("shape", `${p}.db`, `${label}: db is false on a read, or absent`);
-      else if (e.finish !== undefined)
+      if (e.db !== false) no("shape", `${p}.db`, `${label}: db is false, or absent`);
+      else if (e.kind === "query" && e.finish !== undefined)
         no(
           "shape",
           `${p}.db`,
           `${label}: a read with db: false has no transaction to finish after; drop finish`,
+        );
+      // a write with db: false (a job queued through another service, no row of its own): the
+      // handler answers the response itself, so nothing is audited by the wrapper
+      else if (e.kind === "action" && e.audit !== null)
+        no(
+          "shape",
+          `${p}.db`,
+          `${label}: a write with db: false records no audit line of its own: audit must be null`,
+        );
+      else if (e.kind === "action" && e.afterCommit !== undefined)
+        no(
+          "shape",
+          `${p}.db`,
+          `${label}: a write with db: false has no commit to run afterCommit after`,
         );
     }
     // `before` (a write only): an async step INSIDE the replay, first, ahead of `getOrm`: a call to
@@ -1053,6 +1101,18 @@ export function validateDeclaration(d, ctx) {
         }
         if (m.resource !== undefined && !isStr(m.resource))
           no("shape", `${mp}.resource`, `${label}: meta.resource is a non-empty string`);
+        // `liveResource`: the word of the live notice when it differs from the hooks' `resource`; it
+        // changes nothing but the string written into `recordChange(...)`, so it needs a live write
+        if (m.liveResource !== undefined) {
+          if (!isStr(m.liveResource))
+            no("shape", `${mp}.liveResource`, `${label}: meta.liveResource is a non-empty string`);
+          else if (m.live !== true)
+            no(
+              "shape",
+              `${mp}.liveResource`,
+              `${label}: meta.liveResource is the word of the live notice; it needs meta.live: true`,
+            );
+        }
         // `live`: a write announces each `ActionResult.live` entry once the transaction has committed
         if (m.live !== undefined) {
           if (e.kind !== "action")
@@ -1336,12 +1396,16 @@ export function validateFolder(d, ctx) {
           }
           if (e.kind === "action") {
             const type = key?.type?.getText(sf).replace(/\s+/g, "");
-            // optional or not: the typed client and the catalogue name it as written
-            if (!key || type !== 'Header<"Idempotency-Key">')
+            // `idempotency.key: "body"`: a plain string field; otherwise the header. Optional or not:
+            // the typed client and the catalogue name it as written
+            const bodyKey = e.idempotency?.key === "body";
+            if (!key || type !== (bodyKey ? BODY_KEY_TYPE : HEADER_KEY_TYPE))
               no(
                 "G1",
                 `${path}.request`,
-                `${label}: ${e.request} must declare idempotencyKey: Header<"Idempotency-Key"> (a write's request carries the key)`,
+                bodyKey
+                  ? `${label}: ${e.request} must declare idempotencyKey: string (idempotency.key is "body": the key is a plain field of the request)`
+                  : `${label}: ${e.request} must declare idempotencyKey: Header<"Idempotency-Key"> (a write's request carries the key; a plain body field is declared with idempotency.key: "body")`,
               );
           } else if (key)
             no("G2", `${path}.request`, `${label}: a query carries no idempotency key`);
@@ -1413,6 +1477,36 @@ export function validateFolder(d, ctx) {
         "erasure.ts is not generated and not the standard shape (it has other exports or passes options to handleTenantErasure)",
         'declare erasure: { mode: "hand" }',
       );
+  }
+  // G20: cache.ts is written from `idempotency` and holds that keyspace only. A hand-written cache.ts
+  // with another export or another keyspace (a job-input store, a rate-limit counter) would be
+  // overwritten silently by the first run; refuse until the keyspace has a home of its own.
+  if (d.idempotency !== undefined) {
+    const f = posix.join(serviceDir, "cache.ts");
+    const text = ctx.read(f);
+    if (text !== undefined && !ctx.generatedHeader(text)) {
+      const others = [...exportsOf(ts, text, "cache.ts").names].filter(
+        (n) => n !== "idempotencyStore",
+      );
+      const sf = ts.createSourceFile("cache.ts", text, ts.ScriptTarget.Latest, true);
+      let keyspaces = 0;
+      (function walk(n) {
+        if (
+          ts.isNewExpression(n) &&
+          ts.isIdentifier(n.expression) &&
+          n.expression.text.endsWith("Keyspace")
+        )
+          keyspaces++;
+        ts.forEachChild(n, walk);
+      })(sf);
+      if (others.length || keyspaces > 1)
+        no(
+          "G20",
+          "idempotency",
+          `${f} is not generated and holds more than idempotencyStore (${[...others, ...(keyspaces > 1 && !others.length ? [`${keyspaces} keyspaces`] : [])].join(", ")}): the generator would overwrite it`,
+          "move the other keyspace to its own file (for example job-input.ts) and import it from there, then run the generator",
+        );
+    }
   }
   // G3 reverse: a hand-written support-recorder.ts without impersonationGuard
   if (!(d.middlewares ?? []).includes(IMPERSONATION_TOKEN)) {

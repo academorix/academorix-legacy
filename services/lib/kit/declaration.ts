@@ -89,6 +89,11 @@ export interface HttpDeclaration {
   auth: true;
   /** Written as `tags: [...]` in the `api()` options, in this order, each at most once. */
   tags?: readonly EndpointTag[];
+  /**
+   * Written as `sensitive: true` in the `api()` options, after `tags`: Encore keeps the request and the
+   * response out of traces. `true` or absent (not `meta.sensitive`, which marks special-category data).
+   */
+  sensitive?: true;
 }
 
 export interface PermissionDeclaration {
@@ -132,8 +137,8 @@ interface LegacyEndpointBase {
    * wrapper acts on it only when it asks, in this order after the permission check: `app` (not
    * null) -> `await assertApp("<app>", () => tenancy.academyPlan())`; `input` ->
    * `validateInput(<input.export>, req)` (the request is not null); and, on a write that audits,
-   * `live: true` (with `resource`) -> one record-changed notice per `ActionResult.live` entry after
-   * the audit line. On a read only `app` and `input` are written, and `live` is refused. The rest
+   * `live: true` (with `resource`, or `liveResource` for the notice's word when it differs) -> one
+   * record-changed notice per `ActionResult.live` entry after the audit line. On a read only `app` and `input` are written, and `live` is refused. The rest
    * of the object feeds the catalogue.
    */
   meta?: ActionMeta;
@@ -144,6 +149,12 @@ export interface LegacyQueryDeclaration extends LegacyEndpointBase {
   kind: "query";
   /** A permission, or "member" for any member of the tenant. */
   permission: PermissionDeclaration | "member";
+  /**
+   * A read that is a POST because its request is a body (a filter object): the one sentence that says
+   * why. Only with `http.method: "POST"` (a POST read without it, and a PUT / PATCH / DELETE read, are
+   * refused); the wrapper is the same as for a GET.
+   */
+  postReason?: string;
   /**
    * Runs after the permission check and before the transaction: input checks (a malformed key is
    * refused before a connection is used). Its answer is the handler's third argument.
@@ -176,8 +187,10 @@ export interface LegacyActionDeclaration extends LegacyEndpointBase {
   /**
    * `op` is the cache key of a retry. Plain text plus `{a.userID}`, `{a.tenantID}` and
    * `{req.<field>}`, written as a template literal: `revoke:{req.id}` -> `revoke:${req.id}`.
+   * `key: "body"`: the request carries the key as a plain `idempotencyKey: string` field of its body, not
+   * as the `Idempotency-Key` header (the default, `Idem`); the wrapper reads `req.idempotencyKey` either way.
    */
-  idempotency: { op: string };
+  idempotency: { op: string; key?: "body" };
   /**
    * The audit action the wrapper records after the commit when the handler's `ActionResult`
    * carries an audit. `null`: a write that records no audit line today; the handler then answers
@@ -185,6 +198,12 @@ export interface LegacyActionDeclaration extends LegacyEndpointBase {
    * a write that audits nothing says so.
    */
   audit: { action: string } | null;
+  /**
+   * `false`: the write opens no transaction (it queues a job through another service and touches
+   * no row of its own); the wrapper writes no `getOrm()` and no `withTenant`, and the handler is
+   * `({ a }, req, prepared?, early?) => Promise<Res>`. Only with `audit: null` and no `afterCommit`.
+   */
+  db?: false;
   /** Runs after the permission check and before the replay: input checks, `parseId`. */
   prepare?: PrepareDeclaration;
   /**
@@ -218,6 +237,8 @@ export interface EndpointOptions {
   /** Starts with "/"; `:id` for a path parameter. */
   path: string;
   tags?: readonly EndpointTag[];
+  /** `sensitive: true` in the `api()` options (see `HttpDeclaration.sensitive`). `expose` and `auth` are still injected. */
+  sensitive?: true;
 }
 
 /**
@@ -262,14 +283,19 @@ export interface QueryFile extends EndpointFileBase {
   finish?: FinishDeclaration;
   /** `false`: the handler opens no transaction (not with `finish`). */
   db?: false;
+  /** A read that is a POST: the one sentence that says why (see `LegacyQueryDeclaration.postReason`). */
+  postReason?: string;
 }
 
 /** A write, in its own `<name>.action.ts`: `(ctx, req, prepared) => Promise<ActionResult<Res>>`. */
 export interface ActionFile extends EndpointFileBase {
   /** "member": no check before the replay; the rule stays in the handler (it reads the row). */
   permission: PermissionDeclaration | "member";
-  /** `op` is the cache key of a retry: plain text plus `{a.userID}`, `{a.tenantID}`, `{req.<field>}`. */
-  idempotency: { op: string };
+  /**
+   * `op` is the cache key of a retry: plain text plus `{a.userID}`, `{a.tenantID}`, `{req.<field>}`;
+   * `key: "body"`: the key is a plain `idempotencyKey: string` field of the input, not the header.
+   */
+  idempotency: { op: string; key?: "body" };
   /** The audit action recorded after the commit; `null`: a write that records none today. Never defaulted. */
   audit: { action: string } | null;
   /** Runs after the permission check and before the replay (see `LegacyActionDeclaration.prepare`). */
@@ -280,6 +306,8 @@ export interface ActionFile extends EndpointFileBase {
   afterCommit?: ExportRef;
   /** Runs after the transaction and the audit step, still inside the replay; its answer is the response. */
   finish?: FinishDeclaration;
+  /** `false`: no transaction (a job queued through another service); only with `audit: null`, no `afterCommit`. */
+  db?: false;
 }
 
 export interface ServiceDeclaration {

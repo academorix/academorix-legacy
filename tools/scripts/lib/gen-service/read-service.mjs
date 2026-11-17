@@ -214,6 +214,7 @@ function endpointOf(ts, c, rel, repoFile) {
   for (const k of [
     "doc",
     "permission",
+    "postReason",
     "idempotency",
     "audit",
     "prepare",

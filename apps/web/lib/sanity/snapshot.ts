@@ -1,0 +1,75 @@
+/**
+ * Sanity reachability during `next build`.
+ *
+ * A static export reads Sanity for every page. A read that cannot reach it (a timeout, a dropped
+ * connection, a 5xx) must not fail the build for every lane: at build time the loader serves the
+ * bundled snapshot (`lib/marketing/content/local.ts`, the same content it serves under
+ * `SANITY_DISABLED=1`) and logs one line. At runtime nothing changes: a failed read throws and
+ * Next keeps serving the last good cached page. A query or token error (4xx) always throws.
+ */
+
+const BUILD_PHASE = "phase-production-build";
+
+/** Whether this process is `next build`. */
+export function isBuildPhase(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NEXT_PHASE === BUILD_PHASE;
+}
+
+const NETWORK_CODES = new Set([
+  "ETIMEDOUT",
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_SOCKET",
+]);
+
+interface Failure {
+  name?: string;
+  code?: number | string;
+  message?: string;
+  statusCode?: number;
+  cause?: unknown;
+}
+
+/** A timeout, a network failure or a server error: Sanity could not answer. */
+export function isUnreachable(error: unknown, depth = 0): boolean {
+  if (!error || typeof error !== "object" || depth > 3) return false;
+  const e = error as Failure;
+  if (typeof e.statusCode === "number") return e.statusCode >= 500;
+  // DOMException TIMEOUT_ERR (23) / ABORT_ERR (20), AbortSignal.timeout's TimeoutError.
+  if (e.name === "TimeoutError" || e.name === "AbortError") return true;
+  if (e.code === 23 || e.code === 20) return true;
+  if (typeof e.code === "string" && NETWORK_CODES.has(e.code)) return true;
+  if (e.name === "TypeError" && /fetch failed|network/i.test(e.message ?? "")) return true;
+  if (/timed? ?out|timeout|socket hang up/i.test(e.message ?? "")) return true;
+  return isUnreachable(e.cause, depth + 1);
+}
+
+let announced = false;
+
+/**
+ * Run a Sanity read. In `next build`, when Sanity is unreachable, answer `snapshot()` instead and
+ * log one line per process; every other failure, and every failure at runtime, is rethrown.
+ */
+export async function orSnapshot<T>(
+  read: () => Promise<T>,
+  snapshot: () => Promise<T> | T,
+  building: boolean = isBuildPhase(),
+): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (!building || !isUnreachable(error)) throw error;
+    if (!announced) {
+      announced = true;
+      console.warn(
+        "[sanity] unreachable during build; serving the bundled snapshot (" +
+          (error instanceof Error ? error.name : "error") +
+          ")",
+      );
+    }
+    return snapshot();
+  }
+}

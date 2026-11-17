@@ -5,8 +5,9 @@
  *   revalidation (`/api/revalidate`) and a one-hour safety net.
  * - Draft mode (Presentation tool) reads drafts with the viewer token and stega-encodes prose
  *   for click-to-edit — only when `SANITY_API_READ_TOKEN` is set *and* draft mode is on.
- * - Sanity is the only content source: a failure throws. At build time the build fails; at
- *   runtime Next keeps serving the last good cached page. Offline builds and tests set
+ * - Sanity is the content source: a failure throws. The loader (`lib/marketing/content`) catches
+ *   an unreachable Sanity during `next build` only and serves the bundled snapshot (`snapshot.ts`);
+ *   at runtime Next keeps serving the last good cached page. Offline builds and tests set
  *   `SANITY_DISABLED=1`, and the loader never calls this then.
  */
 import type { QueryParams } from "next-sanity";

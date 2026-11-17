@@ -40,6 +40,7 @@ import { cache } from "react";
 
 import { sanityDisabled } from "@/lib/sanity/env";
 import { sanityFetch } from "@/lib/sanity/fetch";
+import { orSnapshot } from "@/lib/sanity/snapshot";
 import { toDoc, toLibraryDoc, toNavigation, toSiteSettings } from "@/lib/sanity/normalize";
 import {
   DOC_BY_SLUG_QUERY,
@@ -140,17 +141,22 @@ function guarded<T extends DocType>(doc: DocTypeMap[T]): DocTypeMap[T] {
 /* ------------------------------------------------------------------------------------ */
 
 async function getAllEn<T extends DocType>(type: T): Promise<DocTypeMap[T][]> {
-  if (sanityDisabled) return [...(LOCAL_DOCS[type] as readonly DocTypeMap[T][])];
-  const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
-    query: DOCS_BY_TYPE_QUERY,
-    params: { type, language: DEFAULT_LOCALE },
-    tags: [`sanity:${type}`],
-  });
-  const docs = res.docs.map((d) => guarded<T>(toDoc(d) as DocTypeMap[T]));
-  // Redesign default 3: documents the redesign adds that the dataset has no copy of yet.
-  const have = new Set(docs.map((d) => d.slug));
-  const added = LAND_DOCS.filter((d): d is DocTypeMap[T] => d._type === type && !have.has(d.slug));
-  return [...docs, ...added];
+  const local = () => [...(LOCAL_DOCS[type] as readonly DocTypeMap[T][])];
+  if (sanityDisabled) return local();
+  return orSnapshot(async () => {
+    const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
+      query: DOCS_BY_TYPE_QUERY,
+      params: { type, language: DEFAULT_LOCALE },
+      tags: [`sanity:${type}`],
+    });
+    const docs = res.docs.map((d) => guarded<T>(toDoc(d) as DocTypeMap[T]));
+    // Redesign default 3: documents the redesign adds that the dataset has no copy of yet.
+    const have = new Set(docs.map((d) => d.slug));
+    const added = LAND_DOCS.filter(
+      (d): d is DocTypeMap[T] => d._type === type && !have.has(d.slug),
+    );
+    return [...docs, ...added];
+  }, local);
 }
 
 function fetchDoc(type: DocType, slug: string, language: Locale) {
@@ -162,11 +168,14 @@ function fetchDoc(type: DocType, slug: string, language: Locale) {
 }
 
 async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocTypeMap[T] | null> {
-  if (sanityDisabled)
-    return (LOCAL_DOCS[type] as readonly DocTypeMap[T][]).find((d) => d.slug === slug) ?? null;
-  const res = await fetchDoc(type, slug, DEFAULT_LOCALE);
-  // Redesign default 3 (see the header): a new document the dataset has no copy of yet.
-  return res.doc ? guarded<T>(toDoc(res.doc) as DocTypeMap[T]) : landDoc(type, slug);
+  const local = () =>
+    (LOCAL_DOCS[type] as readonly DocTypeMap[T][]).find((d) => d.slug === slug) ?? null;
+  if (sanityDisabled) return local();
+  return orSnapshot(async () => {
+    const res = await fetchDoc(type, slug, DEFAULT_LOCALE);
+    // Redesign default 3 (see the header): a new document the dataset has no copy of yet.
+    return res.doc ? guarded<T>(toDoc(res.doc) as DocTypeMap[T]) : landDoc(type, slug);
+  }, local);
 }
 
 /** The TypeScript dictionaries (in the bundle) that draft Arabic and Russian from the English snapshot. */
@@ -261,7 +270,12 @@ export async function getPage<T extends DocType>(
     return doc ? withCatalogue(localizeHrefs(doc, locale), locale) : null;
   }
   const [res, en] = await Promise.all([
-    sanityDisabled ? undefined : fetchDoc(type, slug, locale),
+    sanityDisabled
+      ? undefined
+      : orSnapshot(
+          () => fetchDoc(type, slug, locale),
+          () => undefined,
+        ),
     getPageEn(type, slug),
   ]);
   const own = res?.doc ? (toDoc(res.doc) as DocTypeMap[T]) : null;
@@ -272,6 +286,13 @@ export async function getPage<T extends DocType>(
 
 async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
   if (sanityDisabled) return draft(LOCAL_NAVIGATION, locale);
+  return orSnapshot(
+    () => readNavigation(locale),
+    () => draft(LOCAL_NAVIGATION, locale),
+  );
+}
+
+async function readNavigation(locale: Locale): Promise<NavigationDoc> {
   const fetchNav = (language: Locale) =>
     sanityFetch<NAVIGATION_QUERY_RESULT>({
       query: NAVIGATION_QUERY,
@@ -331,26 +352,29 @@ function withoutPaths(nav: NavigationDoc, paths: readonly string[]): NavigationD
 /** Site-wide copy for `locale`. Cached per request: every section and the chrome read it. */
 export const getSiteSettings = cache(
   async (locale: Locale = DEFAULT_LOCALE): Promise<SiteSettingsDoc> => {
-    if (sanityDisabled) return localizeHrefs(await draft(LOCAL_SITE_SETTINGS, locale), locale);
-    const fetchSettings = (language: Locale) =>
-      sanityFetch<SITE_SETTINGS_QUERY_RESULT>({
-        query: SITE_SETTINGS_QUERY,
-        params: { language },
-        tags: ["sanity:siteSettings"],
-      });
-    const own = locale === DEFAULT_LOCALE ? null : await fetchSettings(locale);
-    const res = own ?? (await fetchSettings(DEFAULT_LOCALE));
-    if (!res) throw new Error("[content] Sanity has no siteSettings document.");
-    // An on-demand language has no dataset settings: the English ones, translated by its dictionary.
-    const settings =
-      !own && isAssetLocale(locale)
-        ? await draft(toSiteSettings(res), locale)
-        : toSiteSettings(res);
-    // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
-    if (!settings.land) settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
-    return localizeHrefs(settings, locale);
+    const local = async () => localizeHrefs(await draft(LOCAL_SITE_SETTINGS, locale), locale);
+    if (sanityDisabled) return local();
+    return orSnapshot(() => readSiteSettings(locale), local);
   },
 );
+
+async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
+  const fetchSettings = (language: Locale) =>
+    sanityFetch<SITE_SETTINGS_QUERY_RESULT>({
+      query: SITE_SETTINGS_QUERY,
+      params: { language },
+      tags: ["sanity:siteSettings"],
+    });
+  const own = locale === DEFAULT_LOCALE ? null : await fetchSettings(locale);
+  const res = own ?? (await fetchSettings(DEFAULT_LOCALE));
+  if (!res) throw new Error("[content] Sanity has no siteSettings document.");
+  // An on-demand language has no dataset settings: the English ones, translated by its dictionary.
+  const settings =
+    !own && isAssetLocale(locale) ? await draft(toSiteSettings(res), locale) : toSiteSettings(res);
+  // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
+  if (!settings.land) settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
+  return localizeHrefs(settings, locale);
+}
 
 /** Public path of a document. */
 export function pathOf(doc: AnyDoc): string {
@@ -400,20 +424,21 @@ export async function getLibrary<T extends LibraryType>(
   type: T,
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<Lib<T>[]> {
-  let docs: Lib<T>[];
-  if (sanityDisabled) {
-    docs = isAssetLocale(locale)
+  const local = async () =>
+    isAssetLocale(locale)
       ? await Promise.all(
           (LOCAL_LIBRARY[type].en as readonly Lib<T>[]).map((d) => libraryStandIn(d, locale)),
         )
       : [...(LOCAL_LIBRARY[type][copyLocale(locale)] as readonly Lib<T>[])];
-  } else {
-    docs = await fetchLibrary(type, locale);
-    if (docs.length === 0 && locale !== DEFAULT_LOCALE)
-      docs = await Promise.all(
-        (await fetchLibrary(type, DEFAULT_LOCALE)).map((d) => libraryStandIn(d, locale)),
-      );
-  }
+  const docs: Lib<T>[] = sanityDisabled
+    ? await local()
+    : await orSnapshot(async () => {
+        const own = await fetchLibrary(type, locale);
+        if (own.length > 0 || locale === DEFAULT_LOCALE) return own;
+        return Promise.all(
+          (await fetchLibrary(type, DEFAULT_LOCALE)).map((d) => libraryStandIn(d, locale)),
+        );
+      }, local);
   return sortLibrary<T>(docs).map((d) => localizeHrefs(d, locale));
 }
 
@@ -423,28 +448,31 @@ export async function getLibraryEntry<T extends LibraryType>(
   slug: string,
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<Lib<T> | null> {
-  if (sanityDisabled) {
+  const local = async () => {
     if (isAssetLocale(locale)) {
       const en = (LOCAL_LIBRARY[type].en as readonly Lib<T>[]).find((d) => d.slug === slug);
       return en ? localizeHrefs(await libraryStandIn(en, locale), locale) : null;
     }
-    const local = (LOCAL_LIBRARY[type][copyLocale(locale)] as readonly Lib<T>[]).find(
+    const found = (LOCAL_LIBRARY[type][copyLocale(locale)] as readonly Lib<T>[]).find(
       (d) => d.slug === slug,
     );
-    return local ? localizeHrefs(local, locale) : null;
-  }
+    return found ? localizeHrefs(found, locale) : null;
+  };
+  if (sanityDisabled) return local();
   const fetchOne = (language: Locale) =>
     sanityFetch<LIBRARY_BY_SLUG_QUERY_RESULT>({
       query: LIBRARY_BY_SLUG_QUERY,
       params: { type, slug, language },
       tags: [`sanity:${type}`, `sanity:${type}:${slug}`],
     });
-  const res = await fetchOne(locale);
-  if (res.doc) return localizeHrefs(toLibraryDoc(res.doc) as Lib<T>, locale);
-  if (locale === DEFAULT_LOCALE) return null;
-  const en = await fetchOne(DEFAULT_LOCALE);
-  if (!en.doc) return null;
-  return localizeHrefs(await libraryStandIn(toLibraryDoc(en.doc) as Lib<T>, locale), locale);
+  return orSnapshot(async () => {
+    const res = await fetchOne(locale);
+    if (res.doc) return localizeHrefs(toLibraryDoc(res.doc) as Lib<T>, locale);
+    if (locale === DEFAULT_LOCALE) return null;
+    const en = await fetchOne(DEFAULT_LOCALE);
+    if (!en.doc) return null;
+    return localizeHrefs(await libraryStandIn(toLibraryDoc(en.doc) as Lib<T>, locale), locale);
+  }, local);
 }
 
 export {

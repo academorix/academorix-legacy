@@ -1073,6 +1073,13 @@ Taken from the "Server gap" column. Wave A first.
 | R1-04a, R1-24 | settings keys `appearance.navigation`, `appearance.layout`, `appearance.layout.roleDefaults`; pinned pages (`appearance.pinned`) |
 | R1-17, R1-19, R1-35 | M1 to M5 of the plan |
 | R1-33, R1-44 | sharing a dashboard by role; a default dashboard per role (client interface `RoleDefaultsStore` in `dashboard/studio/role-home-model.ts`: read / write / clear per console role, versioned, gated on settings.tenant.edit); "collected today" in the finance stats (months only today) |
+| R1-54 | a per-transfer "can decide" flag; ending an assignment; payroll split by branch |
+| R1-57 | a list of who may collect each child (`/health/pickup` keeps only its policy and log) |
+| R1-58 | an offline queue for incident reports; a "pending" clearance outcome; an event on the incident report (sent as null) |
+| R1-60 | a thread record type in `activityMentionable` (the @ menu lists workspace people, not thread members); "me" on the thread contract |
+| R1-61 | WhatsApp number registration, Meta check state, rejection reason and the number itself; an SMS sender ID request; the email sending domain and its DNS records; the connectors directory still marks WhatsApp and Resend "Coming soon" (`@academorix/domain`) |
+| R1-62 | a consolidated family invoice for admins; the athlete on an invoice line; opening the payment-plan flow with an invoice chosen |
+| R1-63 | how many families a plan or price reaches; a freeze preview (bookings released); a trial-grant endpoint |
 | R1-47 | one import workbook with tabs; a bulk update call |
 | R1-48, R1-61 | own email sender and DNS states; SMS sender ID request; brand kit store; the Full white label entitlement |
 | R1-70 | Shop: collections, stock per branch, kit order windows, fulfilment |

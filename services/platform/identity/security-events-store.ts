@@ -4,7 +4,7 @@ import { warn } from "encore.dev/log";
 import { db } from "./db";
 
 /*
- * Recording a security event (sign-in by realm, step f; migration 31). No authz imports: Better
+ * Recording a security event (sign-in by realm, step f; migration 32). No authz imports: Better
  * Auth's hooks (better-auth.ts, security-hooks.ts) record through this too. Best effort: a
  * failure to record never fails what it describes.
  */

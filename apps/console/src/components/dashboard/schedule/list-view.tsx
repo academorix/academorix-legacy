@@ -54,7 +54,8 @@ export function ListView({
                     aria-current={selectedId === s.eventId || undefined}
                     className={clsx(
                       "flex w-full items-start gap-3 rounded-control px-2 py-2.5 text-start hover:bg-default/60 focus-visible:outline-2 focus-visible:outline-focus",
-                      selectedId === s.eventId && "bg-default/60",
+                      selectedId === s.eventId &&
+                        "bg-accent-soft shadow-[inset_3px_0_0_var(--color-accent)] rtl:shadow-[inset_-3px_0_0_var(--color-accent)]",
                       s.status === "cancelled" && "opacity-60",
                     )}
                     type="button"

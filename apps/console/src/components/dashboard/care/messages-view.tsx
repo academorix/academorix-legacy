@@ -352,7 +352,9 @@ function ThreadItem({
         aria-current={active ? "true" : undefined}
         className={clsx(
           "flex w-full items-start gap-3 px-4 py-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
-          active ? "bg-surface-secondary" : "hover:bg-surface-secondary/60",
+          active
+            ? "bg-accent-soft shadow-[inset_3px_0_0_var(--color-accent)] rtl:shadow-[inset_-3px_0_0_var(--color-accent)]"
+            : "hover:bg-surface-secondary/60",
         )}
         type="button"
         onClick={onOpen}

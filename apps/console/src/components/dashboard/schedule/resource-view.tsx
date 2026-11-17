@@ -326,7 +326,10 @@ export function ResourceView({
                           venue: s.venue,
                           count: s.conflicts.length,
                         })}
-                        className={clsx("agenda__event select-none", dragging && "opacity-40")}
+                        className={clsx(
+                          "agenda__event cursor-pointer select-none hover:brightness-95 active:brightness-90 focus-visible:outline-2 focus-visible:outline-focus",
+                          dragging && "opacity-40",
+                        )}
                         data-readonly={!s.canEdit || undefined}
                         data-session-id={s.eventId}
                         data-slot="agenda-event"
@@ -340,7 +343,10 @@ export function ResourceView({
                         tabIndex={0}
                         onClick={() => onSelect(s.eventId)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") onSelect(s.eventId);
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onSelect(s.eventId);
+                          }
                         }}
                         onPointerDown={(e) => {
                           if (e.button !== 0 || !s.canEdit) return;

@@ -115,7 +115,9 @@ export function MapView({
               aria-pressed={current === p.id}
               className={clsx(
                 "flex w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
-                (current === p.id || hovered === p.id) && "bg-surface-secondary",
+                current === p.id
+                  ? "bg-accent-soft shadow-[inset_3px_0_0_var(--color-accent)] rtl:shadow-[inset_-3px_0_0_var(--color-accent)]"
+                  : hovered === p.id && "bg-surface-secondary",
               )}
               type="button"
               onBlur={() => setHovered(null)}

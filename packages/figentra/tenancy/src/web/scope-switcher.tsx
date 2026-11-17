@@ -109,7 +109,7 @@ export function ScopeSwitcher({
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={`${label}: ${current.label}`}
-        className="inline-flex h-9 max-w-32 items-center sm:max-w-64 gap-2 rounded-lg border border-separator bg-surface px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex h-9 max-w-32 items-center sm:max-w-64 gap-2 rounded-lg border border-separator bg-surface px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1"
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
       >
@@ -156,8 +156,10 @@ export function ScopeSwitcher({
                       key={o.id ?? "all"}
                       aria-selected={selected}
                       className={cx(
-                        "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm outline-none transition-colors hover:bg-surface-secondary focus-visible:bg-surface-secondary",
-                        selected ? "font-semibold text-foreground" : "text-foreground",
+                        "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm outline-none transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+                        selected
+                          ? "bg-accent-soft font-semibold text-foreground"
+                          : "text-foreground",
                       )}
                       role="option"
                       tabIndex={-1}

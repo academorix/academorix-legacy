@@ -127,10 +127,16 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
   return (
     <div>
       {/* Tab selector */}
-      <div className="mb-4 flex gap-2">
+      <div
+        aria-label={t("console.ops.notifications.announce.translation.hint")}
+        className="mb-4 flex gap-2"
+        role="tablist"
+      >
         <button
+          aria-selected={tab === "default"}
+          role="tab"
           type="button"
-          className={`rounded-control px-3 py-2 type-small font-medium transition-colors ${
+          className={`rounded-control px-3 py-2 type-small font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus active:opacity-80 ${
             tab === "default"
               ? "bg-accent text-on-accent"
               : "bg-surface-secondary text-muted hover:bg-surface"
@@ -144,8 +150,10 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
           return (
             <button
               key={locale}
+              aria-selected={tab === locale}
+              role="tab"
               type="button"
-              className={`flex items-center gap-2 rounded-control px-3 py-2 type-small font-medium transition-colors ${
+              className={`flex items-center gap-2 rounded-control px-3 py-2 type-small font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus active:opacity-80 ${
                 tab === locale
                   ? "bg-accent text-on-accent"
                   : "bg-surface-secondary text-muted hover:bg-surface"

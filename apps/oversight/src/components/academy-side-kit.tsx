@@ -9,7 +9,7 @@ import { Check, CircleCheck, Clock, TriangleExclamation } from "@gravity-ui/icon
 import { Suspense, useCallback, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router";
 
-import { BetaChip, BetaStrip } from "@/components/environment-strip";
+import { EnvironmentChip, EnvironmentStrip } from "@/components/environment-strip";
 import { Loading, LoadError, OrgTile, PersonAvatar, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
@@ -145,7 +145,7 @@ export function AcademySideLayout() {
   const data = side.data;
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <BetaStrip />
+      <EnvironmentStrip />
       <header className="border-b border-separator bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -161,7 +161,7 @@ export function AcademySideLayout() {
               </p>
             </div>
           </div>
-          <BetaChip />
+          <EnvironmentChip />
           <ViewerPicker />
           <div className="flex items-center gap-1">
             <ThemeToggle />

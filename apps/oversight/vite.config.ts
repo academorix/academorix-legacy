@@ -133,17 +133,17 @@ export default defineConfig(({ mode: viteMode }) => {
   // The same variables Vite bakes into `import.meta.env` (files and the process environment).
   const env = { ...loadEnv(viteMode, process.cwd(), "VITE_"), ...process.env };
   const appMode = env.VITE_OVERSIGHT_MODE === "production" ? "production" : "demo";
-  const id = buildIdOf(env);
+  const buildId = buildIdOf(env);
   // Vite reads its `VITE_` variables from the process after this function returns: the id reaches
   // `import.meta.env` (lib/config.ts) the way a variable set by the caller would.
-  process.env.VITE_OVERSIGHT_BUILD_ID = id;
+  process.env.VITE_OVERSIGHT_BUILD_ID = buildId;
   return {
     plugins: [
       modeCatalogue(appMode),
       react(),
       tailwindcss(),
       maplibreWorker(),
-      buildInfo(id, appMode),
+      buildInfo(buildId, appMode),
       ...(appMode === "production" ? [pruneDemoPublicFiles()] : []),
     ],
     resolve: {

@@ -169,12 +169,13 @@ const sizeWords = (bytes: number) =>
       });
 
 /*
- * The idempotency key of an upload stays in this browser per match and file (name, size, date), so
+ * The idempotency key of an upload stays in this browser per match and file (size and date, never
+ * the name, which a coach may have given players' names), so
  * reloading the page and choosing the same file again resumes it: the server replays the request
  * and signs links for the missing parts only. Wrapped in try/catch: storage can be blocked.
  */
 const uploadKeyName = (matchId: string, f: File) =>
-  `academorix:video-upload:${matchId}:${f.name}:${f.size}:${f.lastModified}`;
+  `academorix:video-upload:${matchId}:${f.size}:${f.lastModified}`;
 function savedUploadKey(matchId: string, f: File): string {
   const name = uploadKeyName(matchId, f);
   try {
@@ -229,6 +230,10 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
           }),
         );
       } else {
+        // A server answer that resuming cannot fix (the match already has its video, the pending
+        // upload was replaced elsewhere) must not keep a key that would replay it for a day; only a
+        // lapse of the connection keeps the key.
+        if (!isApiError(e) || e.code !== "unavailable") forgetUploadKey(m.id, file);
         setFailed(true);
         notify.danger(isApiError(e) ? e.message : t("console.video.uploadFailed"));
       }

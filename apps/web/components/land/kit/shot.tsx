@@ -151,7 +151,7 @@ export function Shot({
         <div className="relative">
           {corner}
           {shot.frame === "stage" ? (
-            <div className="overflow-hidden rounded-[16px] [&>img]:block [&>img]:h-auto [&>img]:w-full">
+            <div className="ld-stagebox overflow-hidden rounded-[16px] [&>img]:block [&>img]:h-auto [&>img]:w-full">
               {img}
             </div>
           ) : (

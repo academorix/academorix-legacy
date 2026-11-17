@@ -441,7 +441,7 @@ then the `Co-Authored-By` trailer. A rejected commit is not made: fix the messag
 
 ### Proof tools (no product code)
 
-Two scripts prove that a refactor moved nothing; both have a `node:test` file in `test`.
+Three scripts prove that a refactor moved nothing; each has a browserless `node:test` file in `scripts/` (wired into `test`).
 
 - `node scripts/html-snapshot.mjs --base http://localhost:4081 --out <dir> [--routes /a,/b | --file routes.txt] [--langs en,ar]`
   fetches the server-rendered HTML of every route in every language (English unprefixed) from a running server, strips the
@@ -457,12 +457,21 @@ Two scripts prove that a refactor moved nothing; both have a `node:test` file in
   or layer order changed, 2 only "unproven" (different class names only: markup decides). `--merge-candidates [dir]` lists
   groups of identical declaration blocks and rates each merge `safe`, `unproven` or `clash`; its last line also prints the
   sweep plan's older heuristic count (58 groups, 321 lines on the tree of 17 Nov) as a sanity check.
+- `node scripts/computed-style-compare.mjs record --base http://localhost:4086 --out <dir> [--routes /a,/b | --file routes.txt] [--widths 1440,390]`
+  opens every route at every width in Chromium (reduced motion, fixed page clock, only localhost requests allowed), walks every
+  element under `<body>` and writes `<route>__<width>.json`: per element path (`body>div:3>header:1`) the computed value of
+  about 58 visual properties, the rounded rect, and the same values for `::before` and `::after` that generate content.
+  `node scripts/computed-style-compare.mjs compare <dirBefore> <dirAfter> [--ignore ignore.json]` exits 0 when identical, 1 with the
+  first differing elements and properties (`ignore.json` is `{ "<file>.json": ["<element path>"] }`).
 - **How a CSS merge is proven.** Copy `apps/web/styles` to a scratch folder before the first edit. Merge only groups that
   `--merge-candidates` rates `safe`, one file pair at a time, then run `css-cascade-proof.mjs <copy> apps/web/styles`: exit 0 is
   required, on exit 1 or 2 the batch is reverted (a `safe` rating does not check the members against each other, the proof does).
-  Then prove the screens: `html-snapshot.mjs` before and after, and a computed-style comparison in a browser (every element on a
-  spread of pages at 1440 and 390 wide: about 58 properties plus the rect, `::before` and `::after`, hashed per element path,
-  a run of the unchanged tree first to list the elements that change on their own). Any difference reverts the batch.
+  Then prove the screens with `computed-style-compare.mjs`: start `next dev` on your lane port, visit every route once (a cold dev
+  compile renders unstyled), `record` the unchanged tree twice (the two folders must be identical, or list the elements that change
+  on their own in `ignore.json`; use pages that render the classes you merged, at 1440 and 390, and the Arabic routes for any
+  `[lang="ar"]` rule), then `record` again after the merge and `compare` against the unchanged run. Any difference reverts the batch.
+  `html-snapshot.mjs` is not part of this recipe: it compares server-rendered HTML, which a CSS-only change cannot alter; keep it for
+  markup and content changes.
 
 ## Regenerating things
 

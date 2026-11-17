@@ -8003,5 +8003,9 @@
   "oversight.reports.sendNow.confirm": "أرسل الآن",
   "oversight.reports.sendNow.done": "أُرسل {title}. وما آلت إليه كل رسالة أدناه.",
   "oversight.reports.sendNow.noRecipients": "لا أحد يستلم هذه الجدولة الآن. غيّر مستلميها أولًا.",
-  "oversight.reports.sendNow.error": "لم يُرسل. حاول مرة أخرى."
+  "oversight.reports.sendNow.error": "لم يُرسل. حاول مرة أخرى.",
+  "oversight.registration.reportsThrough": "طريقة إرسال أرقامها",
+  "oversight.registration.reportsThrough.hint": "إذا تركته فارغًا تُرسل الأكاديمية أرقامها عبر البوابة. وتستطيع الأكاديمية تغييره لاحقًا.",
+  "oversight.registration.error.field.reportsThrough": "اختر طريقة إرسال الأرقام أو اتركه فارغًا.",
+  "oversight.application.reportsThrough": "ترسل أرقامها عبر"
 }

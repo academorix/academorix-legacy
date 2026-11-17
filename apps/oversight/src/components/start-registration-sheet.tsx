@@ -1,13 +1,14 @@
 import {
   APPLICANT_CONTACT_ROLES,
-  type AddAcademyOptions,
   type Application,
   type ApplicantContactRole,
+  type RegistrationOptions,
+  type ReportsThrough,
   type SportKey,
 } from "@academorix/oversight-api";
 import {
-  useAddAcademyOptions,
   useIntentKey,
+  useRegistrationOptions,
   useStartRegistration,
 } from "@academorix/oversight-api/react";
 import {
@@ -36,15 +37,15 @@ import { knownFields, writeFailureOf } from "@/lib/write-failure";
 
 /*
  * Start a registration (board CcRegister, "Start a registration"): the intake of an academy's application for a
- * licence. The academy's name as it will stand on the register, the area of its main branch, its sports and who
- * the contact is. An application is looked at, may be sent back for more information, and is approved or
+ * licence. The academy's name as it will stand on the register, the area of its main branch, its sports, who
+ * the contact is and, if it is known, how the academy sends its figures (left empty: the portal). An application is looked at, may be sent back for more information, and is approved or
  * declined: only an approved one becomes a register entry. Nothing is checked here: the server answers what is
  * missing or wrong, field by field, a name that holds a person, or that the register already has the academy (or
  * an open application does). The form has one intent key, so a retry after a lost answer starts one application.
  */
 
 const FORM_ID = "oversight-start-registration";
-const FIELDS = ["academyName", "areaId", "sports", "contactRole"] as const;
+const FIELDS = ["academyName", "areaId", "sports", "contactRole", "reportsThrough"] as const;
 type Field = (typeof FIELDS)[number];
 
 function Form({
@@ -53,7 +54,7 @@ function Form({
   onDone,
   onDirty,
 }: {
-  options: AddAcademyOptions;
+  options: RegistrationOptions;
   start: ReturnType<typeof useStartRegistration>;
   onDone: (application: Application) => void;
   onDirty: (dirty: boolean) => void;
@@ -66,11 +67,13 @@ function Form({
   const [areaId, setAreaId] = useState<string | null>(null);
   const [sports, setSports] = useState<string[]>([]);
   const [role, setRole] = useState<string | null>(null);
+  const [through, setThrough] = useState<string | null>(null);
   const [marked, setMarked] = useState<readonly Field[]>([]);
   const [person, setPerson] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
 
-  const dirty = name !== "" || areaId !== null || sports.length > 0 || role !== null;
+  const dirty =
+    name !== "" || areaId !== null || sports.length > 0 || role !== null || through !== null;
   useEffect(() => {
     onDirty(dirty);
     return () => onDirty(false);
@@ -93,6 +96,7 @@ function Form({
         areaId: areaId ?? "",
         sports: sports as SportKey[],
         contactRole: (role ?? "") as ApplicantContactRole,
+        ...(through ? { reportsThrough: through as ReportsThrough } : {}),
       },
       {
         intentKey: intent,
@@ -206,6 +210,17 @@ function Form({
         value={role}
         onChange={setRole}
       />
+
+      <Picker
+        isOptional
+        description={t("oversight.registration.reportsThrough.hint")}
+        errorMessage={fieldError("reportsThrough")}
+        isInvalid={Boolean(fieldError("reportsThrough"))}
+        label={t("oversight.registration.reportsThrough")}
+        options={options.routes.map((r) => ({ id: r, label: td(`oversight.through.${r}`, r) }))}
+        value={through}
+        onChange={setThrough}
+      />
     </form>
   );
 }
@@ -214,7 +229,7 @@ export function StartRegistrationSheet({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const [formDirty, setFormDirty] = useState(false);
   const [done, setDone] = useState<Application | null>(null);
-  const options = useAddAcademyOptions();
+  const options = useRegistrationOptions();
   const start = useStartRegistration();
 
   return (

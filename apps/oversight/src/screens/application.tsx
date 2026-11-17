@@ -136,6 +136,9 @@ export function ApplicationScreen({ session }: { session: OversightSession }) {
                   <Fact label={t("oversight.applications.col.sports")}>
                     {a.sports.map((s) => td(`oversight.sport.${s}`, s)).join(", ")}
                   </Fact>
+                  <Fact label={t("oversight.application.reportsThrough")}>
+                    {td(`oversight.through.${a.reportsThrough}`, a.reportsThrough)}
+                  </Fact>
                   <Fact label={t("oversight.applications.contact")}>
                     {t(`oversight.applications.contact.${a.contactRole}`)}
                   </Fact>

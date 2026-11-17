@@ -2,9 +2,7 @@ export {
   useAcademies,
   useAcademy,
   useAcademyInspections,
-  useAddAcademy,
   useAddAcademyNote,
-  useAddAcademyOptions,
   useCompare,
   useAcademyStaff,
   useRegisterSummary,
@@ -352,6 +350,7 @@ export {
   useApplication,
   useApplications,
   useDecideApplication,
+  useRegistrationOptions,
   useRequestMoreInformation,
   useStartRegistration,
 } from "./applications";

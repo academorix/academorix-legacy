@@ -4007,7 +4007,8 @@
      "academies"
     ],
     "summary": "What the \"Add an academy\" sheet needs.",
-    "description": "what the \"Add an academy\" sheet needs: the smallest areas in reach with their offices, the sports, the reporting routes, the length of a name (3 to 80) and the application number the next academy takes\n\nContract: What the \"Add an academy\" sheet needs. Needs `can.planLicences`.\n\nWho: `can.planLicences`. Levels: A.",
+    "description": "**Deprecated: read `getRegistrationOptions`.** What the \"Add an academy\" sheet needed: the smallest areas in reach with their offices, the sports, the reporting routes, the length of a name (3 to 80) and the application number the next academy takes\n\nContract: What the \"Add an academy\" sheet needs. Needs `can.planLicences`.\n\nWho: `can.planLicences`. Levels: A.",
+    "deprecated": true,
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -4059,6 +4060,65 @@
     }
    }
   },
+  "/oversight/academies/registration-options": {
+   "get": {
+    "operationId": "getRegistrationOptions",
+    "tags": [
+     "academies"
+    ],
+    "summary": "What the \"Start a registration\" sheet needs.",
+    "description": "what the \"Start a registration\" sheet needs: the smallest areas in reach with their offices, the sports an academy can be registered for, how an academy can report its figures (`routes`) and the length of a name (3 to 80). `permission_denied` without `can.planLicences`. Replaces `getAddAcademyOptions`\n\nContract: What the \"Start a registration\" sheet needs. Needs `can.planLicences` (`permission_denied` without it).\n\nWho: `can.planLicences`. Levels: A.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RegistrationOptions"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "A",
+     "levels": "A",
+     "who": "`can.planLicences`",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
   "/oversight/applications": {
    "post": {
     "operationId": "startRegistration",
@@ -4066,7 +4126,7 @@
      "academies"
     ],
     "summary": "Starts a registration.",
-    "description": "the intake (section 10.5): an `Application` with a reference (`APP-2026-0208`), status `received`, a timeline, and the academy listed on the register as an applicant. `invalid_argument` (`academyName`, `sports`, `areaId`, `contactRole`, `person_in_text`); `failed_precondition` `academy_exists`. Audited (`started_registration`)\n\nContract: Starts a registration. Needs `can.planLicences`. `invalid_argument` with fields `academyName`, `sports`, `areaId`, `contactRole`; `failed_precondition` with reason `academy_exists` (the register already has an academy of this name, or an open application does). Audited.\n\nWho: `can.planLicences`. Levels: A.",
+    "description": "the intake (section 10.5): an `Application` with a reference (`APP-2026-0208`), status `received`, a timeline, and the academy listed on the register as an applicant. `reportsThrough` (one of the options' `routes`) is how the academy will send its figures, `portal` when absent. `invalid_argument` (`academyName`, `sports`, `areaId`, `contactRole`, `reportsThrough`, `person_in_text`); `failed_precondition` `academy_exists`. Audited (`started_registration`)\n\nContract: Starts a registration. Needs `can.planLicences`. `invalid_argument` with fields `academyName`, `sports`, `areaId`, `contactRole`, `reportsThrough`; `failed_precondition` with reason `academy_exists` (the register already has an academy of this name, or an open application does). Audited.\n\nWho: `can.planLicences`. Levels: A.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -4102,6 +4162,14 @@
          },
          "contactRole": {
           "$ref": "#/components/schemas/ApplicantContactRole"
+         },
+         "reportsThrough": {
+          "type": "string",
+          "enum": [
+           "portal",
+           "academorix",
+           "import"
+          ]
          }
         },
         "required": [
@@ -33231,6 +33299,9 @@
      "contactRole": {
       "$ref": "#/components/schemas/ApplicantContactRole"
      },
+     "reportsThrough": {
+      "$ref": "#/components/schemas/ReportsThrough"
+     },
      "timeline": {
       "type": "array",
       "items": {
@@ -33312,6 +33383,7 @@
     "required": [
      "revision",
      "contactRole",
+     "reportsThrough",
      "timeline",
      "can",
      "id",
@@ -59857,6 +59929,70 @@
     ],
     "additionalProperties": false
    },
+   "RegistrationOptions": {
+    "type": "object",
+    "properties": {
+     "areas": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "areaId": {
+         "type": "string"
+        },
+        "officeId": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "areaId",
+        "officeId"
+       ],
+       "additionalProperties": false
+      },
+      "description": "The smallest areas inside the caller's reach, each with the office that covers it."
+     },
+     "sports": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SportKey"
+      },
+      "description": "The sports an academy can be registered for (the domain's named sports, never `generic`)."
+     },
+     "routes": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ReportsThrough"
+      },
+      "description": "How an academy can report its figures."
+     },
+     "nameLength": {
+      "type": "object",
+      "properties": {
+       "min": {
+        "type": "number"
+       },
+       "max": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "min",
+       "max"
+      ],
+      "additionalProperties": false,
+      "description": "The length the academy's name must have, in characters."
+     }
+    },
+    "required": [
+     "areas",
+     "sports",
+     "routes",
+     "nameLength"
+    ],
+    "additionalProperties": false,
+    "description": "What the \"Start a registration\" sheet needs, cut to what the caller may register."
+   },
    "RegistryCheck": {
     "type": "object",
     "properties": {
@@ -70175,6 +70311,15 @@
      },
      "contactRole": {
       "$ref": "#/components/schemas/ApplicantContactRole"
+     },
+     "reportsThrough": {
+      "type": "string",
+      "enum": [
+       "portal",
+       "academorix",
+       "import"
+      ],
+      "description": "How the academy will send its figures (one of `RegistrationOptions.routes`). Absent: `portal`,\nas every registration did before this field."
      },
      "idempotencyKey": {
       "type": "string"

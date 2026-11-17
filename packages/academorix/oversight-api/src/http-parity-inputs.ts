@@ -331,6 +331,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       sports: ["swimming"],
       areaId: A.area,
       contactRole: "owner",
+      reportsThrough: "import",
       idempotencyKey: key,
     }),
   },

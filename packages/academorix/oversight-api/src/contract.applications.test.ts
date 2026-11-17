@@ -25,7 +25,7 @@ describe.each(AUTHORITIES)("applications (%s)", (authorityId) => {
   async function ready() {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
-    const options = await t.api.getAddAcademyOptions();
+    const options = await t.api.getRegistrationOptions();
     return { t, area: options.areas[0]! };
   }
   const input = (
@@ -52,6 +52,7 @@ describe.each(AUTHORITIES)("applications (%s)", (authorityId) => {
 
   it("is in the registry; addAcademy stays beside it", () => {
     for (const m of [
+      "getRegistrationOptions",
       "startRegistration",
       "listApplications",
       "getApplication",
@@ -63,6 +64,7 @@ describe.each(AUTHORITIES)("applications (%s)", (authorityId) => {
     for (const m of ["startRegistration", "decideApplication", "requestMoreInformation"] as const)
       expect(OVERSIGHT_WRITES).toContain(m);
     expect(OVERSIGHT_WRITES).not.toContain("listApplications");
+    expect(OVERSIGHT_WRITES).not.toContain("getRegistrationOptions");
     expect(OVERSIGHT_STEP_UP.decideApplication).toBe("approval");
   });
 
@@ -99,6 +101,52 @@ describe.each(AUTHORITIES)("applications (%s)", (authorityId) => {
     expect((await t.api.listAuditEntries({ limit: 3 })).items.map((i) => i.what.key)).toContain(
       "started_registration",
     );
+  });
+
+  it("offers the areas in reach, the sports, how an academy reports and the name's length", async () => {
+    const { t } = await ready();
+    const options = await t.api.getRegistrationOptions();
+    const session = await t.api.getSession();
+    expect(options.areas.length).toBeGreaterThan(3);
+    for (const area of options.areas)
+      expect(session.profile.areas.map((a) => a.id)).toContain(area.areaId);
+    expect(options.sports).toContain("athletics");
+    expect(options.sports).not.toContain("generic");
+    expect(options.routes).toEqual(["academorix", "portal", "import"]);
+    expect(options.nameLength).toEqual({ min: 3, max: 80 });
+    // The deprecated read answers the same areas and sports, so nothing differs by which is used.
+    const old = await t.api.getAddAcademyOptions();
+    expect(options.areas).toEqual(old.areas);
+    expect(options.sports).toEqual(old.sports);
+    // A role that cannot register has none.
+    await t.signInAs("inspector", 0);
+    expect(await failure(() => t.api.getRegistrationOptions())).toMatchObject({
+      code: "permission_denied",
+    });
+  });
+
+  it("keeps how the academy reports: the portal when none is given, the register shows it", async () => {
+    const { t, area } = await ready();
+    const none = await t.api.startRegistration(input(area.areaId));
+    expect(none.reportsThrough).toBe("portal");
+    const imp = await t.api.startRegistration(
+      input(area.areaId, { academyName: "Sample Dune Archery Club", reportsThrough: "import" }),
+    );
+    expect(imp.reportsThrough).toBe("import");
+    expect((await t.api.getApplication({ applicationId: imp.reference })).reportsThrough).toBe(
+      "import",
+    );
+    const row = (await t.api.listAcademies({ q: "Dune Archery", limit: 10 })).items[0]!;
+    expect(row.reportsThrough).toBe("import");
+    const error = await failure(() =>
+      t.api.startRegistration(
+        input(area.areaId, {
+          academyName: "Sample Bay Cycling Club",
+          reportsThrough: "fax" as never,
+        }),
+      ),
+    );
+    expect(isApiError(error) && error.details.map((d) => d.field)).toEqual(["reportsThrough"]);
   });
 
   it("moves with the clock: in review a little after it was received", async () => {

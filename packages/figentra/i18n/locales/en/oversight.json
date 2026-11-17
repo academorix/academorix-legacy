@@ -8003,5 +8003,9 @@
   "oversight.reports.sendNow.confirm": "Send now",
   "oversight.reports.sendNow.done": "{title} was sent. What became of each message is below.",
   "oversight.reports.sendNow.noRecipients": "Nobody receives this schedule now. Change its recipients first.",
-  "oversight.reports.sendNow.error": "It was not sent. Try again."
+  "oversight.reports.sendNow.error": "It was not sent. Try again.",
+  "oversight.registration.reportsThrough": "How it sends its figures",
+  "oversight.registration.reportsThrough.hint": "If you leave this empty the academy reports through the portal. The academy can change it later.",
+  "oversight.registration.error.field.reportsThrough": "Choose how it sends its figures, or leave it empty.",
+  "oversight.application.reportsThrough": "Sends its figures through"
 }

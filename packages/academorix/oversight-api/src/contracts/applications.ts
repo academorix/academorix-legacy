@@ -5,6 +5,7 @@ import type {
   OfficialRef,
   Page,
   PageQuery,
+  ReportsThrough,
   Revisioned,
   SportKey,
 } from "./common";
@@ -24,7 +25,8 @@ import type {
  *   answers the application as `in_review` with the pending approval in its timeline; the contract
  *   shape does not change.
  * - Replaces `addAcademy` (deprecated: it starts a registration with the contact role `other` and
- *   answers the register row as before).
+ *   answers the register row as before) and `getAddAcademyOptions` (deprecated: `getRegistrationOptions`
+ *   is the sheet's read).
  */
 
 export type ApplicationStatus =
@@ -77,6 +79,8 @@ export interface Application extends ApplicationRow {
   /** Changes on every write to the application. Send it back with a decision or a request. */
   revision: string;
   contactRole: ApplicantContactRole;
+  /** How the academy will send its figures (the academy's own choice at registration, `portal` when none was). */
+  reportsThrough: ReportsThrough;
   timeline: readonly ApplicationEvent[];
   /** Once approved: the licence number, and the academy the register now holds. */
   licenceNumber?: string;
@@ -95,6 +99,23 @@ export interface StartRegistrationInput extends Idempotent {
   areaId: string;
   /** Who is the contact. */
   contactRole: ApplicantContactRole;
+  /**
+   * How the academy will send its figures (one of `RegistrationOptions.routes`). Absent: `portal`,
+   * as every registration did before this field.
+   */
+  reportsThrough?: ReportsThrough;
+}
+
+/** What the "Start a registration" sheet needs, cut to what the caller may register. */
+export interface RegistrationOptions {
+  /** The smallest areas inside the caller's reach, each with the office that covers it. */
+  areas: readonly { areaId: string; officeId: string }[];
+  /** The sports an academy can be registered for (the domain's named sports, never `generic`). */
+  sports: readonly SportKey[];
+  /** How an academy can report its figures. */
+  routes: readonly ReportsThrough[];
+  /** The length the academy's name must have, in characters. */
+  nameLength: { min: number; max: number };
 }
 
 export interface ListApplicationsQuery extends PageQuery {
@@ -117,9 +138,11 @@ export interface RequestMoreInformationInput extends Idempotent, Revisioned {
 }
 
 export interface ApplicationsApi {
+  /** What the "Start a registration" sheet needs. Needs `can.planLicences` (`permission_denied` without it). */
+  getRegistrationOptions(): Promise<RegistrationOptions>;
   /**
    * Starts a registration. Needs `can.planLicences`. `invalid_argument` with fields `academyName`,
-   * `sports`, `areaId`, `contactRole`; `failed_precondition` with reason `academy_exists` (the
+   * `sports`, `areaId`, `contactRole`, `reportsThrough`; `failed_precondition` with reason `academy_exists` (the
    * register already has an academy of this name, or an open application does). Audited.
    */
   startRegistration(input: StartRegistrationInput): Promise<Application>;

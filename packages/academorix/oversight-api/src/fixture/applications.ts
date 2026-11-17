@@ -5,6 +5,7 @@ import type {
   ApplicationRow,
   ApplicationsApi,
   ApplicationStatus,
+  RegistrationOptions,
 } from "../contracts/applications";
 import { APPLICANT_CONTACT_ROLES } from "../contracts/applications";
 import type { ReportsThrough, SportKey } from "../contracts/common";
@@ -12,6 +13,7 @@ import { ApiError, type ApiFieldError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
 import {
   ADD_NAME_LENGTH,
+  ADD_ROUTES,
   ADD_SPORTS,
   addedIdOf,
   addedLive,
@@ -118,6 +120,7 @@ function viewOf(rt: FixtureRuntime, caller: Caller, a: StoredApplication): Appli
     ...row,
     revision: revisionOf(rt.state, `application:${a.serial}`),
     contactRole: a.contactRole as ApplicantContactRole,
+    reportsThrough: academy?.reportsThrough ?? "portal",
     timeline,
     ...(a.licenceNumber ? { licenceNumber: a.licenceNumber } : {}),
     ...(a.licenceNumber && academy
@@ -202,6 +205,20 @@ function find(rt: FixtureRuntime, caller: Caller, id: string): StoredApplication
 
 export function applicationsFixture(rt: FixtureRuntime): ApplicationsApi {
   return {
+    getRegistrationOptions: () =>
+      rt.read("getRegistrationOptions", (): RegistrationOptions => {
+        const { world, official } = planner(rt);
+        return {
+          areas: official.leaves.map((l) => ({
+            areaId: world.areaOf[l].id,
+            officeId: world.officeOf[LEAF_OFFICE[l]].id,
+          })),
+          sports: ADD_SPORTS,
+          routes: ADD_ROUTES,
+          nameLength: ADD_NAME_LENGTH,
+        };
+      }),
+
     startRegistration: ({ idempotencyKey: _key, ...input }) =>
       rt.write("startRegistration", _key, () => {
         const caller = planner(rt);
@@ -218,6 +235,10 @@ export function applicationsFixture(rt: FixtureRuntime): ApplicationsApi {
           problems.push({ field: "sports", message: "Choose at least one sport." });
         if (!APPLICANT_CONTACT_ROLES.includes(input.contactRole))
           problems.push({ field: "contactRole", message: "Choose who the contact is." });
+        // Absent keeps the way every registration was made before the field: the portal.
+        const through = input.reportsThrough ?? "portal";
+        if (!ADD_ROUTES.includes(through))
+          problems.push({ field: "reportsThrough", message: "Choose how it reports." });
         if (problems.length) throw invalid(problems);
         refuseAPerson("academyName", name);
         const same = name.toLowerCase();
@@ -233,7 +254,7 @@ export function applicationsFixture(rt: FixtureRuntime): ApplicationsApi {
             name,
             areaId: input.areaId,
             sports,
-            reportsThrough: "portal",
+            reportsThrough: through,
             contactRole: input.contactRole,
           },
           "started_registration",

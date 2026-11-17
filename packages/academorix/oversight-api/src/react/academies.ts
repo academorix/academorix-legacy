@@ -54,17 +54,6 @@ export const useCompare = (academyIds: readonly string[]) =>
 export const useScoreGuide = (academyId?: string) =>
   useOversightRead("academies", "getScoreGuide", academyId ? { academyId } : {});
 
-/** What the "Add an academy" sheet needs: areas in reach, sports, routes, the next number. */
-export const useAddAcademyOptions = (enabled = true) =>
-  useOversightRead("academies", "getAddAcademyOptions", undefined, { enabled });
-
-/**
- * Adds an academy to the register as an applicant. The register, its head, the drawer and the
- * audit log show it, so all of them are asked again.
- */
-export const useAddAcademy = () =>
-  useOversightWrite("addAcademy", ["academies", "entities", "audit"]);
-
 /** One academy's visits, newest first (the page's Inspections tab). Off while none is chosen. */
 export const useAcademyInspections = (academyId: string | null) =>
   useOversightRead(

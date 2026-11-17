@@ -229,6 +229,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getAcademy: "academies",
   getAddAcademyOptions: "academies",
   addAcademy: "academies",
+  getRegistrationOptions: "academies",
   startRegistration: "academies",
   listApplications: "academies",
   getApplication: "academies",

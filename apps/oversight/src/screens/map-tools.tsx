@@ -240,7 +240,11 @@ export function ExportSheet({
               isPending={exportRun.isPending}
               size="sm"
               variant="primary"
-              onPress={() => exportRun.start("csv")}
+              onPress={() =>
+                exportRun.start("csv", {
+                  filters: view.scope ? { scope: view.scope } : undefined,
+                })
+              }
             >
               {t("oversight.map.export.record")}
             </Button>
@@ -250,6 +254,9 @@ export function ExportSheet({
       onClose={onClose}
     >
       <p className="text-sm">{t("oversight.map.export.view", { layer: layerName })}</p>
+      {view.sport || view.band || view.status ? (
+        <p className="text-xs text-muted">{t("oversight.map.export.scopeNote")}</p>
+      ) : null}
       <ul className="divide-y divide-separator text-sm">
         {(["geojson", "csv", "image"] as const).map((f) => (
           <li key={f} className="flex items-baseline justify-between gap-3 py-2">

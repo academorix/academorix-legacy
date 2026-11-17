@@ -338,11 +338,16 @@ beta behaves today, so a reader is not surprised.
   `reauth_required` while the step-up is stale: `useExportJob.start` bypasses the mutation cache, so `useExportRun` opens the
   step-up sheet itself and the person presses Export again (the same intent is sent). "Print or save as PDF" asks for the PDF job
   first and then opens the print page made from the screen's table (`components/print-sheet.tsx`); the reports, the minister's
-  report, the map's export sheet and Participation use `useExportRun` the same way. The overview's Bands chart has its own menu
-  (`components/figure-menu.tsx`); its "Download as CSV" and the other figures' make the surface's whole file (there is no
-  per-figure surface but `export_bands`). `downloadText` and `recordReportExport` are gone from app code
-  (`lib/no-local-export.test.ts` fails if they come back). The one file still made on the device is the academy side's log of
-  openings (`lib/csv.ts` and `saveBlob`): an academy session cannot call `requestExport`. (21.3)
+  report, the map's export sheet and Participation use `useExportRun` the same way. Each figure of the overview has its own
+  menu (`components/figure-menu.tsx`) and its "Download as CSV" makes that figure's own table: Bands (`export_bands`), Scores by
+  office (`export_overview_offices`, an office's histogram sends that office as `scope`) and Trend (`export_overview_trend`),
+  all with the page's `period` and `scope` (`figureFilters` in `screens/overview.tsx`). The officials list sends its own
+  `state`, `source` and word to `export_roles` (the file holds every match, not the page); Cases, Participation and the map's
+  export carry `scope` only (`REPORT_EXPORT_FILTERS`; the screen says the other filters are not applied, it never sends a key the
+  server refuses). The academy side's "Export the log" is the academy's own export job (`useExportRun(..., "academy")` over
+  `requestOpeningsExport`): the whole log, not the four lines shown; no file is made on the device any more
+  (`lib/csv.ts` is gone; `downloadText`, `recordReportExport` and `toCsv` are gone from app code and
+  `lib/no-local-export.test.ts` fails if they come back). (21.3)
 - **Files.** Every file a person sends goes through the one upload control (`components/file-upload.tsx` over
   `useOversightUpload`: type and size first, progress, the scan, a plain reason, Cancel, Try again that resumes, Remove) and the
   write names it by its `fileId`: the brand logos (`settings-brand-logo.tsx`, previews from a blob of the file's own bytes through
@@ -380,7 +385,15 @@ beta behaves today, so a reader is not surprised.
   the preview, the email and the report letterhead draw it from the file's own bytes (a blob made through a signed link, never
   the link), so it survives a reload; emails and PDF letterheads are drawn only as previews. (21.10)
 - **Settings** is one window over the page (`?settings=<section>`, `components/settings/window.tsx`), opened from the rail foot
-  and the account menu, never a rail section. Officials and roles, approvals and the audit log read the server's answers;
+  and the account menu, never a rail section. **Officials and roles** (`screens/settings-officials.tsx`) read the roles, matrix and
+  attention row from `getAccess` and the members from `listMembers` through `useCursorList` (the server filters by state and
+  source, searches the name or address and counts; a row says how the member joined, `source`); an edit reads `getMember` and sends
+  its `revision` through the shared conflict guard (`components/settings/official-sheets.tsx`); an invitation that waits can be sent
+  again (`resendInvitation`, ten minutes apart, the row says when); whether the caller administers comes from
+  `session.can.administrator`. The reach of an invitation, a member and a sign-in group is one picker
+  (`components/reach-picker.tsx`: the whole authority, some offices, some areas or some sports, only what `getReachOptions` offers
+  the caller; the value is the wire's `AuthorityReach`, rules in `lib/reach-draft.ts`; a reach the picker cannot show stays as saved
+  until the person chooses again). Approvals and the audit log read the server's answers;
   sign-in and directory, connections and boundaries run on the fixture: no real directory or other system exists
   (a boundary file is uploaded and read by the fixture: GeoJSON for real, a zipped shapefile gets the board's sample findings). The auditor's start page is
   `/audit`. **Sign-in and directory** (`screens/settings-sign-in.tsx`, blocks in `components/settings/sso-*.tsx`, rules in
@@ -390,8 +403,8 @@ beta behaves today, so a reader is not surprised.
   to a role and a reach (never administration); domains are added, verified or removed after a confirmation; the test sign-in
   shows its four typed steps; SCIM shows its token once; the policy is single sign-on where one is ready, otherwise a passkey and
   a second factor, with no password option anywhere. **Security log** (`?settings=security`, `screens/settings-security.tsx`)
-  is read with `useCursorList` over `listSecurityEvents` and is for administrators (`getAuthorityPrincipal().authority.admin`;
-  everyone else sees "Not available"); events carry an id, an action, an actor id and role and a device label, never an address.
+  is read with `useCursorList` over `listSecurityEvents` and is for administrators (`session.can.administrator`, the identity
+  service's answer carried by the session; everyone else sees "Not available"); events carry an id, an action, an actor id and role and a device label, never an address.
   **API keys** (`?settings=api-keys`) make, replace and revoke keys; the secret is shown once in `components/settings/one-time-secret.tsx`
   (pure reducer `lib/one-time-secret.ts`: held only in that state, dropped on close, never in the address, storage, a log or the
   query cache; `useOneTimeSecret` is the way, and the SCIM token uses the same dialog). **Connections** shows each added

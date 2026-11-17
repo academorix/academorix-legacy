@@ -29,15 +29,14 @@ import {
 } from "@/components/academy-side-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Panel, PersonLine, QueryState } from "@/components/kit";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm, OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { ActionLink } from "@/components/pressable";
-import { toCsv } from "@/lib/csv";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
-import { saveBlob } from "@/lib/save-file";
 
 /*
  * The academy's side: what we share, and the links to authorities (design canvas, boards
@@ -357,6 +356,12 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
   const { t, text, td } = useI18n();
   const line = useAcademyLine();
   const { date, time, n } = useFmt();
+  // The whole log is made by the server (the academy's own export): the page shows the first lines, the file holds every one.
+  const exporting = useExportRun(
+    "academy_openings",
+    t("oversight.report.academy_openings.title"),
+    "academy",
+  );
   if (share.openings.shown.length === 0) return null;
   const when = (o: ShareOpening) => `${date(o.at)} ${time(o.at)}`;
   const columns: SummaryColumn<ShareOpening>[] = [
@@ -389,33 +394,14 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
     <Panel
       aside={
         <Button
+          isPending={exporting.isPending}
           size="sm"
           variant="secondary"
-          onPress={() => {
-            saveBlob(
-              new Blob(
-                [
-                  toCsv(
-                    [
-                      t("oversight.academySide.share.col.official"),
-                      t("oversight.academySide.share.col.when"),
-                      t("oversight.academySide.share.col.what"),
-                      t("oversight.academySide.share.col.reason"),
-                    ],
-                    share.openings.shown.map((o) => [
-                      text(o.official.name),
-                      when(o),
-                      line(o.what),
-                      line(o.reason),
-                    ]),
-                  ),
-                ],
-                { type: "text/csv;charset=utf-8" },
-              ),
-              t("oversight.academySide.share.exportFile"),
-            );
-            notify.success(t("oversight.academySide.share.exported"));
-          }}
+          onPress={() =>
+            exporting.start("csv", {
+              filters: share.link.id ? { linkId: share.link.id } : undefined,
+            })
+          }
         >
           <ArrowDownToLine aria-hidden className="size-4" />
           {t("oversight.academySide.share.export")}
@@ -436,6 +422,8 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
           total: n(share.openings.total),
         })}
       </p>
+      <p className="text-xs text-muted">{t("oversight.academySide.share.exportWhole")}</p>
+      <ExportStatusSheet run={exporting} />
     </Panel>
   );
 }

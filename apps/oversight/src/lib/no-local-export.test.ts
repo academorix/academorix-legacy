@@ -17,6 +17,9 @@ const FORBIDDEN = [
   { name: "recordReportExport", pattern: /\brecordReportExport\b/ },
   { name: "useRecordReportExport", pattern: /\buseRecordReportExport\b/ },
   { name: "an import of lib/download", pattern: /["']@\/lib\/download["']|["']\.\/download["']/ },
+  // The academy's log of openings is the server's too (`requestOpeningsExport`): no CSV is made on the device.
+  { name: "an import of lib/csv", pattern: /["']@\/lib\/csv["']|["']\.\/csv["']/ },
+  { name: "a CSV made on the device", pattern: /\btoCsv\b/ },
 ];
 
 function files(dir: string): string[] {

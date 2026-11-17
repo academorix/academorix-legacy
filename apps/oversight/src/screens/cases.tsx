@@ -297,7 +297,12 @@ export function CasesScreen({ session }: { session: OversightSession }) {
           <div className="flex flex-wrap items-center gap-3">
             <LiveAsOf surface="cases" />
             <ActionLink href="/cases/ladder">{t("oversight.case.ladderLink")}</ActionLink>
-            <ExportMenu build={exportCases} session={session} surface="cases" />
+            <ExportMenu
+              build={exportCases}
+              filters={scope ? { scope } : undefined}
+              session={session}
+              surface="cases"
+            />
             {head?.canIssueSteps ? (
               <Button size="sm" variant="primary" onPress={() => routeSheet.open("open-case")}>
                 <Plus aria-hidden className="size-4" />

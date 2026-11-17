@@ -16,7 +16,7 @@ import { useNavigate } from "react-router";
 import { AiMark } from "@/components/ai-mark";
 import { ChartFigure } from "@/components/chart-figure";
 import { EntityLink } from "@/components/entity-link";
-import { ExportMenu, useSurfaceExport } from "@/components/export-menu";
+import { ExportMenu, useSurfaceExport, type SurfaceExport } from "@/components/export-menu";
 import { ExportStatusSheet } from "@/components/export-run";
 import { KpiTile, KpiTiles, type KpiMenu, Stat } from "@/components/kpi";
 import {
@@ -211,13 +211,17 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
   );
 }
 
+/** What an export of one of the overview's figures carries: the page's period and, when one is chosen, its office. */
+const figureFilters = (data: OverviewView): Record<string, string> => ({
+  period: data.period.key,
+  ...(data.scope ? { scope: data.scope } : {}),
+});
+
 function Bands({ data, session }: { data: OverviewView; session: OversightSession }) {
   const { t, band } = useI18n();
   const { n, time } = useFmt();
   const navigate = useNavigate();
-  const bandsExport = useSurfaceExport(session, "bands", {
-    filters: data.scope ? { scope: data.scope } : undefined,
-  });
+  const bandsExport = useSurfaceExport(session, "bands", { filters: figureFilters(data) });
   const b = data.bands;
   const total = b.total;
   return (
@@ -362,8 +366,14 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();
-  const exporting = useSurfaceExport(session, "overview", {
-    filters: data.scope ? { scope: data.scope } : undefined,
+  // Each office's histogram exports its own table: the surface of the figure, narrowed to that office.
+  const exporting = useSurfaceExport(session, "overview_offices", {
+    filters: figureFilters(data),
+  });
+  const forOffice = (officeId: string): SurfaceExport => ({
+    ...exporting,
+    run: (format, start) =>
+      exporting.run(format, { ...start, filters: { ...figureFilters(data), scope: officeId } }),
   });
   return (
     <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.scoresByOffice")}>
@@ -398,7 +408,7 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
                 })}
               </p>
               <ChartFigure
-                csv={{ exporting }}
+                csv={{ exporting: forOffice(o.officeId) }}
                 how="/standards/score"
                 summary={
                   o.histogram[mode]
@@ -667,9 +677,7 @@ function Work({ data }: { data: OverviewView }) {
 function Trend({ data, session }: { data: OverviewView; session: OversightSession }) {
   const { t } = useI18n();
   const { month, monthYear, n, change } = useFmt();
-  const exporting = useSurfaceExport(session, "overview", {
-    filters: data.scope ? { scope: data.scope } : undefined,
-  });
+  const exporting = useSurfaceExport(session, "overview_trend", { filters: figureFilters(data) });
   const pack = data.trend.find((p) => p.packChange);
   const first = data.trend[0];
   const last = data.trend[data.trend.length - 1];
@@ -852,7 +860,7 @@ function OverviewFigures({ session }: { session: OversightSession }) {
             ) : null}
             <ExportMenu
               build={exportOverview}
-              filters={scope === ALL ? undefined : { scope }}
+              filters={{ period, ...(scope === ALL ? {} : { scope }) }}
               session={session}
               surface="overview"
             />

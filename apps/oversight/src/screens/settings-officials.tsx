@@ -131,12 +131,11 @@ function OfficialsBody({ session, view }: { session: OversightSession; view: Acc
     const timer = setTimeout(() => setQ(searched), 250);
     return () => clearTimeout(timer);
   }, [typed, q]);
-  const { resource, paging, first } = useCursorList(
-    "access",
-    "listMembers",
-    membersQuery({ state, source, q }),
-    { tableId: TABLE, getId: rowId },
-  );
+  const query = membersQuery({ state, source, q });
+  const { resource, paging, first } = useCursorList("access", "listMembers", query, {
+    tableId: TABLE,
+    getId: rowId,
+  });
   const clearAll = () => {
     setState(ALL);
     setSource(ALL);
@@ -420,7 +419,12 @@ function OfficialsBody({ session, view }: { session: OversightSession; view: Acc
       wide
       actions={
         <div className="flex flex-wrap items-center gap-3">
-          <ExportMenu build={exportRoles} session={session} surface="roles" />
+          <ExportMenu
+            build={exportRoles}
+            filters={Object.keys(query).length ? (query as Record<string, string>) : undefined}
+            session={session}
+            surface="roles"
+          />
           {view.can.invite ? (
             <Button
               size="sm"

@@ -1,5 +1,5 @@
 import type { ExportFilterValue, ReportFormat } from "@academorix/oversight-api";
-import { useExportJob } from "@academorix/oversight-api/react";
+import { useExportJob, type ExportSource } from "@academorix/oversight-api/react";
 import { Button, ProgressBar } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -77,9 +77,17 @@ export interface ExportRun {
   donePrinting: () => void;
 }
 
-export function useExportRun(surface: string, report: string): ExportRun {
+/**
+ * `source` is who asks: an official (`requestExport`, the default) or the academy for its own log of openings
+ * (`requestOpeningsExport`, the academy's session: `filters.linkId` names the link).
+ */
+export function useExportRun(
+  surface: string,
+  report: string,
+  source: ExportSource = "official",
+): ExportRun {
   const { t } = useI18n();
-  const job = useExportJob();
+  const job = useExportJob(source);
   const [open, setOpen] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [isDownloading, setDownloading] = useState(false);

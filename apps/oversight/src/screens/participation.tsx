@@ -690,15 +690,23 @@ export function ParticipationScreen({ session }: { session: OversightSession }) 
                   }
                 />
                 {view.can.export ? (
-                  <Button
-                    className="ms-auto"
-                    isPending={exportRun.isPending}
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => exportRun.start("csv")}
-                  >
-                    {t("oversight.participation.export")}
-                  </Button>
+                  <span className="ms-auto flex flex-wrap items-center gap-3">
+                    {sport || age || gender || through ? (
+                      <span className="text-xs text-muted">
+                        {t("oversight.participation.exportScope")}
+                      </span>
+                    ) : null}
+                    <Button
+                      isPending={exportRun.isPending}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() =>
+                        exportRun.start("csv", { filters: scope ? { scope } : undefined })
+                      }
+                    >
+                      {t("oversight.participation.export")}
+                    </Button>
+                  </span>
                 ) : null}
               </div>
               <p className="text-xs text-muted">{t("oversight.participation.once")}</p>

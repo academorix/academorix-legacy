@@ -31,6 +31,8 @@ import { useI18n } from "@/lib/i18n";
 export type ExportSurface =
   | "register"
   | "overview"
+  | "overview_offices"
+  | "overview_trend"
   | "national"
   | "compare"
   | "corrective"

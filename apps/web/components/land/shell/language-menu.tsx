@@ -44,12 +44,21 @@ export function LanguageMenu({ className }: { className?: string }) {
   }, [open]);
 
   return (
-    <div ref={root} className={cn("relative", className)} data-shell-lang="">
+    <div
+      ref={root}
+      className={cn("relative", className)}
+      data-shell-lang=""
+      // Tab out of the list onto another element closes it (focus never stays behind an open menu).
+      onBlur={(e) => {
+        const to = e.relatedTarget as Node | null;
+        if (open && to && !root.current?.contains(to)) setOpen(false);
+      }}
+    >
       <button
         aria-controls={id}
         aria-expanded={open}
         aria-label={`${preferences.languageLabel}: ${LOCALE_META[locale].label}`}
-        className="inline-flex h-10 items-center gap-1.5 rounded-(--radius) px-2.5 text-[15px] font-medium hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="inline-flex h-10 items-center gap-1.5 rounded-(--radius) px-2.5 text-[15px] font-medium hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         type="button"
         onClick={() => setOpen((o) => !o)}
       >
@@ -75,7 +84,7 @@ export function LanguageMenu({ className }: { className?: string }) {
                 // Selected carries its mark (tint + check); hovered only the lighter surface.
                 l === locale
                   ? "bg-accent-soft font-semibold text-accent-soft-foreground"
-                  : "hover:bg-default",
+                  : "hover:bg-default active:bg-surface-tertiary",
               )}
               href={switchLocalePath(pathname, l)}
               hrefLang={LOCALE_META[l].htmlLang}

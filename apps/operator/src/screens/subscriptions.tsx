@@ -3,10 +3,10 @@ import { useOperatorSubscriptions } from "@academorix/api/react";
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { CircleMinus, CreditCard } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { OpsGrid } from "@/components/ops-grid";
 import { BillingLabel } from "@/components/academy-state";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { ToneChip } from "@/components/tone-chip";

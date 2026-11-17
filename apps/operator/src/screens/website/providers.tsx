@@ -1,4 +1,5 @@
 import type { WebsiteLocale, WebsiteProvider } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useSetWebsiteProvider,
   useWebsiteProviderHistory,
@@ -17,7 +18,6 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { Button, Description, Input, Label, Switch, TextField, Tooltip } from "@heroui/react";
 import { useMemo, useState } from "react";
 

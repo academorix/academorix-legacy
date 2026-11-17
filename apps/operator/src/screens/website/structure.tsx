@@ -7,6 +7,7 @@ import type {
   WebsiteStructurePage,
   WebsiteStructureProblem,
 } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useDiscardWebsiteStructure,
   usePublishWebsiteStructure,
@@ -29,7 +30,6 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import {
   Button,
   Description,

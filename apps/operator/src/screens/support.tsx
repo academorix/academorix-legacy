@@ -1,10 +1,10 @@
 import type { OperatorGrant } from "@academorix/api";
 import { useOperatorGrants } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { OpsGrid } from "@/components/ops-grid";
 import { matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";

@@ -1,4 +1,5 @@
 import type { WebsiteStatus, WebsiteStatusChip } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useSetWebsiteStatus,
   useWebsiteStatusHistory,
@@ -12,7 +13,6 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { Button, Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { useMemo, useState } from "react";
 

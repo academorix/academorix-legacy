@@ -1,3 +1,4 @@
+import { OpsGrid } from "@/components/ops-grid";
 import {
   FLAG_CATALOGUE,
   flagValueProblem,
@@ -21,7 +22,6 @@ import {
   type AcademyPlanId,
 } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import {
   AlertDialog,
   Button,

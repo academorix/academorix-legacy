@@ -2,10 +2,10 @@ import type { OperatorFeeTotal, OperatorPayments } from "@academorix/api";
 import { useOperatorPayments } from "@academorix/api/react";
 import { CircleCheck, CircleDashed, Hourglass, TriangleExclamation } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { OpsGrid } from "@/components/ops-grid";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { matchesAcademy } from "@/lib/filter";

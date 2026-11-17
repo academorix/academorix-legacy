@@ -1,11 +1,11 @@
 import type { AiSpendRow } from "@academorix/api";
 import { useAiOperatorSpend } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { OpsGrid } from "@/components/ops-grid";
 import { AiMark } from "@/components/ai-mark";
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";

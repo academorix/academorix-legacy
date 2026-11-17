@@ -1,4 +1,5 @@
 import type { OperatorAcademyInvite } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useIssueAcademyInvite,
   useOperatorAcademyInvites,
@@ -12,7 +13,6 @@ import {
   offerMonthlyPrice,
 } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { ArrowRotateRight } from "@gravity-ui/icons";
 import {
   AlertDialog,

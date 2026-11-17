@@ -1,4 +1,5 @@
 import type { PromotionKind, PromotionShownState, WebsitePromotion } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useEndWebsitePromotion,
   useOperatorRoster,
@@ -16,7 +17,6 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { Button, Dropdown, Label, Modal, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";

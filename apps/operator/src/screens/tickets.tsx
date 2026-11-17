@@ -1,3 +1,4 @@
+import { OpsGrid } from "@/components/ops-grid";
 import {
   SUPPORT_TICKET_MESSAGE_MAX,
   SUPPORT_TICKET_STATUSES,
@@ -14,7 +15,6 @@ import {
 } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation, CircleMinus, Clock } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { OpsGrid } from "@/components/ops-grid";
 import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";

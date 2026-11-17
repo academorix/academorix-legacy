@@ -16,6 +16,8 @@ import {
   editedCount,
   emptyDraft,
   parseClock,
+  playerWords,
+  spotFromClick,
   type EventDraft,
 } from "./events-model";
 
@@ -60,11 +62,17 @@ describe("checkDraft (the server's checks, before the request)", () => {
     assert.equal(team.ok && team.value.trackId, null);
   });
   it("names the first reason per field", () => {
-    const r = checkDraft({ kind: "goal", clock: "99:99", trackId: "", xM: "", yM: "-1" }, match);
+    const r = checkDraft({ kind: "goal", clock: "99:99", trackId: "", xM: "abc", yM: "-1" }, match);
     assert.deepEqual(r, {
       ok: false,
       errors: { kind: "kind", clock: "clock", xM: "number", yM: "offPitch" },
     });
+  });
+  it("the spot is optional: both blank is no spot, one blank is a mistake", () => {
+    const none = checkDraft({ ...good, xM: "", yM: "" }, match);
+    assert.deepEqual(none.ok && [none.value.xM, none.value.yM], [null, null]);
+    const half = checkDraft({ ...good, xM: "10", yM: " " }, match);
+    assert.deepEqual(half.ok ? null : half.errors, { yM: "spotBoth" });
   });
   it("refuses a time after the end and a position off the pitch", () => {
     const err = (d: EventDraft) => {
@@ -95,16 +103,18 @@ describe("drafts and counts", () => {
       },
     );
   });
-  it("a new event starts at the time given, in the middle of the pitch", () => {
-    assert.deepEqual(emptyDraft(65_000, match.pitch, videoClock), {
+  it("a new event starts at the time given, with no spot", () => {
+    assert.deepEqual(emptyDraft(65_000, videoClock), {
       kind: "sprint",
       clock: "01:05",
       trackId: "",
-      xM: "30",
-      yM: "20",
+      xM: "",
+      yM: "",
     });
-    const none = emptyDraft(0, null, videoClock);
-    assert.deepEqual([none.xM, none.yM], ["", ""]);
+  });
+  it("an event with no spot opens with blank spot fields", () => {
+    const d = draftOf(ev({ xM: null, yM: null }), videoClock);
+    assert.deepEqual([d.xM, d.yM], ["", ""]);
   });
   it("counts by kind in the shared order, and the coach's edits", () => {
     const events = [
@@ -120,5 +130,34 @@ describe("drafts and counts", () => {
     ]);
     assert.equal(editedCount(events), 2);
     assert.deepEqual(countByKind([]), []);
+  });
+});
+
+describe("the pitch plan and the player words", () => {
+  const pitch = { lengthM: 60, widthM: 40 };
+  it("a click becomes metres along and across, clamped and rounded", () => {
+    assert.deepEqual(spotFromClick({ x: 150, y: 50, width: 300, height: 100 }, pitch), {
+      xM: 30,
+      yM: 20,
+    });
+    assert.deepEqual(spotFromClick({ x: -5, y: 999, width: 300, height: 100 }, pitch), {
+      xM: 0,
+      yM: 40,
+    });
+    assert.deepEqual(spotFromClick({ x: 101, y: 33, width: 300, height: 100 }, pitch), {
+      xM: 20.2,
+      yM: 13.2,
+    });
+    assert.deepEqual(spotFromClick({ x: 5, y: 5, width: 0, height: 0 }, pitch), { xM: 0, yM: 0 });
+  });
+  it("who a row is for: the name, else the shirt number, else nobody linked", () => {
+    const tracks = [
+      { trackId: "t2", shirtNumber: 7, name: "Zayd" },
+      { trackId: "t5", shirtNumber: 4, name: null },
+    ];
+    assert.deepEqual(playerWords("t2", tracks), { shirt: 7, name: "Zayd", linked: true });
+    assert.deepEqual(playerWords("t5", tracks), { shirt: 4, name: null, linked: true });
+    assert.deepEqual(playerWords(null, tracks), { shirt: null, name: null, linked: false });
+    assert.deepEqual(playerWords("t9", tracks), { shirt: null, name: null, linked: false });
   });
 });

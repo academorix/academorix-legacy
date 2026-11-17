@@ -110,7 +110,9 @@ function main(argv) {
   const renameWeights = argv.includes("--rename-weights");
   const rewritePaths = argv.includes("--rewrite-paths");
   const git = !argv.includes("--no-git");
-  const unit = `services/${service}`;
+  // `apps/<name>` moves an app (no endpoints, so no wire facts); anything else is a service.
+  const isApp = service.startsWith("apps/");
+  const unit = isApp ? service : `services/${service}`;
   const unitDir = join(repo, unit);
   const map = loadMap(unitDir, mapFile);
   if (!map.reviewed?.by)
@@ -123,7 +125,7 @@ function main(argv) {
   console.log(
     `${service}: ${s.moved} files move, ${s.filesEdited} files edited, ${s.specifiersRewritten} specifiers rewritten, ${s.headersAdded} headers added, ${s.stubsLeft} stubs left`,
   );
-  const weights = weightRenames(plan);
+  const weights = isApp ? { file: "", renames: [] } : weightRenames(plan);
   if (weights.renames.length)
     console.log(
       `  ${weights.renames.length} test-weights.json keys ${renameWeights ? "will be renamed" : "go stale (add --rename-weights to rename them)"}`,
@@ -165,7 +167,7 @@ function main(argv) {
       `${unit} has uncommitted changes: commit or discard them first, so the move is one clean commit`,
     );
   }
-  const before = wireFacts(inspect({ key: service, dir: unitDir }));
+  const before = isApp ? undefined : wireFacts(inspect({ key: service, dir: unitDir }));
   applyPlan(plan, { repo, git });
   if (renameWeights) applyWeightRenames(weights);
   if (rewritePaths)
@@ -178,13 +180,17 @@ function main(argv) {
     ]),
   ].filter((f) => /\.[cm]?[tj]sx?$/.test(f));
   const broken = verifyResolves(repo, touched);
-  const differences = diffFacts(before, wireFacts(inspect({ key: service, dir: unitDir })));
+  const differences = isApp
+    ? []
+    : diffFacts(before, wireFacts(inspect({ key: service, dir: unitDir })));
   if (broken.length)
     console.error(`${broken.length} relative imports no longer resolve:\n  ${broken.join("\n  ")}`);
   if (differences.length) console.error(`the wire facts changed:\n  ${differences.join("\n  ")}`);
   if (broken.length || differences.length) process.exit(1);
   console.log(
-    `done: every import resolves; endpoints, topics, subscriptions, cron jobs, databases, secrets and migrations are identical (${before.endpoints.length} endpoints)`,
+    isApp
+      ? "done: every relative import resolves (typecheck and the unit tests are the rest of the proof)"
+      : `done: every import resolves; endpoints, topics, subscriptions, cron jobs, databases, secrets and migrations are identical (${before.endpoints.length} endpoints)`,
   );
 }
 

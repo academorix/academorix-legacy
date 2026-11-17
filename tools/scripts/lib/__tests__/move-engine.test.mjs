@@ -298,3 +298,51 @@ test("the strings in a one-endpoint action or query declaration are rewritten li
     /file: "\.\.\/src\/modules\/demo\/functions\/helpers\.function"/,
   );
 });
+
+test("an app: alias imports, the app's own config and keep patterns are handled, and a file of another app is not edited", () => {
+  const app = "apps/demo";
+  put(`${app}/lib/a.ts`, "export const a = 1;\n");
+  put(`${app}/lib/edge.mjs`, "export const edge = 1;\n");
+  put(`${app}/components/b.tsx`, 'import { a } from "@/lib/a";\nexport const b = a;\n');
+  put(
+    `${app}/app/page.tsx`,
+    '"use client";\nimport { b } from "@/components/b";\nimport { a } from "../lib/a";\nexport default () => [a, b];\n',
+  );
+  put(
+    `${app}/next.config.mjs`,
+    'import { edge } from "./lib/edge.mjs";\nimport { a } from "./lib/a.ts";\nexport default { edge, a };\n',
+  );
+  put(`${app}/content/x.mdx`, "# x\n");
+  put(`${app}/package.json`, "{}");
+  put("apps/other/uses.ts", 'import { a } from "../demo/lib/a";\nexport const u = a;\n');
+  const map = {
+    moves: [
+      { from: "lib/a.ts", to: "src/modules/m/functions/a.function.ts" },
+      { from: "components/b.tsx", to: "src/modules/m/components/b.tsx" },
+    ],
+    keep: ["lib/edge.mjs", "app/page.tsx", "next.config.mjs"],
+    keepPatterns: ["content/**"],
+    aliases: [{ prefix: "@/", root: "." }],
+  };
+  const plan = planMove({ repo, unit: app, map, scan: ["apps"] });
+  applyPlan(plan, { repo, git: false });
+  assert.match(
+    read(`${app}/src/modules/m/components/b.tsx`),
+    /from "@\/src\/modules\/m\/functions\/a\.function"/,
+  );
+  assert.match(read(`${app}/app/page.tsx`), /from "@\/src\/modules\/m\/components\/b"/);
+  assert.match(read(`${app}/app/page.tsx`), /from "\.\.\/src\/modules\/m\/functions\/a\.function"/);
+  assert.match(
+    read(`${app}/next.config.mjs`),
+    /from "\.\/src\/modules\/m\/functions\/a\.function\.ts"/,
+  ); // its own config, ext kept
+  assert.match(read(`${app}/next.config.mjs`), /from "\.\/lib\/edge\.mjs"/); // a kept file is untouched
+  assert.equal(
+    read("apps/other/uses.ts"),
+    'import { a } from "../demo/lib/a";\nexport const u = a;\n',
+  ); // another app: reported, not edited
+  assert.deepEqual(
+    plan.blocked.map((b) => b.file),
+    ["apps/other/uses.ts"],
+  );
+});

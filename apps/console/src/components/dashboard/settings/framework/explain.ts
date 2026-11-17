@@ -20,11 +20,13 @@ export interface SettingExplain {
   editable: boolean;
   /** Locked from above: the level that locked it, in words. */
   lockedBy: string | null;
+  /** The server says the academy's plan does not include it (`entry.planBlocked`). */
+  planBlocked: boolean;
 }
 
 /** The sentence that answers "can I change this, and if not, why not". */
 export function changeKey(
-  meta: Pick<SettingFormMeta, "operatorOnly" | "planGate">,
+  meta: Pick<SettingFormMeta, "operatorOnly">,
   explain: SettingExplain,
 ):
   | "settings.fw.info.youCan"
@@ -35,6 +37,6 @@ export function changeKey(
   if (explain.editable) return "settings.fw.info.youCan";
   if (explain.lockedBy) return "settings.fw.info.locked";
   if (meta.operatorOnly) return "settings.fw.info.operatorOnly";
-  if (meta.planGate) return "settings.fw.info.planGate";
+  if (explain.planBlocked) return "settings.fw.info.planGate";
   return "settings.fw.info.noAccess";
 }

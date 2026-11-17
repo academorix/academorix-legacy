@@ -238,6 +238,7 @@ export function SettingField({
               source: sourceLabel(entry.source, entry.sourceRef),
               editable: entry.editable,
               lockedBy: entry.locked ? sourceLabel(entry.locked.scope, entry.locked.ref) : null,
+              planBlocked: entry.planBlocked,
             }}
             meta={meta}
           />

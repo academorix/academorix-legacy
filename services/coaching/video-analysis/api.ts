@@ -28,6 +28,7 @@ import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
 import {
+  VideoJobRow,
   VideoMatchRow,
   VideoPlayerMetricRow,
   VideoTrackIdentityRow,
@@ -252,6 +253,79 @@ export const matchUploaded = api(
           });
         });
         await startWorkflow(a, m.id, fixture, runner);
+        return view(a, m.id);
+      });
+    }),
+);
+
+/**
+ * A failed analysis tried again, once the coach has read the failed notice or the failed state:
+ * only a match whose last job failed and whose raw video is still kept (30 days), at most
+ * `MAX_ANALYSIS_ATTEMPTS` jobs per match (GPU time is real money). Same gates as the first start:
+ * the runner, the AI budget and the Video Analytics allowance are asked again.
+ */
+export const MAX_ANALYSIS_ATTEMPTS = 3;
+export const retryMatchAnalysis = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/retry" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m, fixture } = await coachedMatch(a, req.id);
+      const runner = runnerFor(await runnerValue(a));
+      return once(a, "retryMatchAnalysis", req.idempotencyKey, async () => {
+        if (m.status !== "failed")
+          throw APIError.failedPrecondition("Only a failed analysis can be tried again");
+        if (m.videoState !== "stored" || !m.fileId)
+          throw APIError.failedPrecondition(
+            "The raw video is no longer kept (30 days after upload): upload it again",
+          );
+        const attempts = await withTenant(await getOrm(), a, (em) =>
+          em.count(VideoJobRow, { matchId: m.id as never }),
+        );
+        if (attempts >= MAX_ANALYSIS_ATTEMPTS)
+          throw APIError.failedPrecondition(
+            `This match was already tried ${MAX_ANALYSIS_ATTEMPTS} times; ask support`,
+          );
+        await recordAudit(a, a.tenantID, {
+          action: "video_match.retried",
+          scopePath: scopeOf(a),
+          target: { type: "video_match", id: m.id, label: "match video" },
+          changes: [
+            { field: "attempt", after: attempts + 1, class: "internal" },
+            { field: "runner", after: runner.name, class: "internal" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
+        // One retry at a time: the match moves failed → processing atomically, so two requests
+        // (two keys) cannot both start a job.
+        const claimed = await withTenant(await getOrm(), a, (em) =>
+          em.nativeUpdate(
+            VideoMatchRow,
+            { id: m.id as never, status: "failed" },
+            { status: "processing" },
+          ),
+        );
+        if (claimed !== 1)
+          throw APIError.failedPrecondition("Only a failed analysis can be tried again");
+        try {
+          await startWorkflow(a, m.id, fixture, runner);
+        } catch (e) {
+          // Refused before a job existed (budget, allowance, runner): the match is failed again,
+          // so the coach can try later. A job that was created settles the match itself.
+          await withTenant(await getOrm(), a, async (em) => {
+            const open = await em.count(VideoJobRow, {
+              matchId: m.id as never,
+              status: { $in: ["queued", "running"] },
+            });
+            if (!open)
+              await em.nativeUpdate(
+                VideoMatchRow,
+                { id: m.id as never, status: "processing" },
+                { status: "failed" },
+              );
+          });
+          throw e;
+        }
         return view(a, m.id);
       });
     }),

@@ -26,6 +26,7 @@ import {
   useFixture,
   useFlag,
   useMatchIdentities,
+  useRetryMatchAnalysis,
   useSetTrackIdentity,
   useUploadMatchVideo,
   useVideoMatch,
@@ -149,6 +150,7 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
         <>
           <CalibrationPanel match={m} />
           {m.status === "awaiting_upload" ? <UploadPanel match={m} /> : null}
+          {m.status === "failed" ? <RetryPanel match={m} /> : null}
           <StagesPanel match={m} />
           {m.status === "review" || m.status === "approved" ? <ReviewPanels match={m} /> : null}
           <StudioMomentPanel match={m} />
@@ -306,6 +308,33 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
         <ShieldCheck aria-hidden className="size-3.5" />
         {t("console.video.privacyNote")}
       </p>
+    </Panel>
+  );
+}
+
+/** A failed analysis: say so in words and offer one more try while the raw video is still kept. */
+function RetryPanel({ match: m }: { match: VideoMatchView }) {
+  const t = useT();
+  const retry = useRetryMatchAnalysis();
+  const kept = m.videoState === "stored";
+  const again = async () => {
+    try {
+      await retry.mutateAsync({ id: m.id });
+      notify.success(t("console.video.retry.started"));
+    } catch (e) {
+      notify.danger(isApiError(e) ? e.message : t("console.video.retry.failed"));
+    }
+  };
+  return (
+    <Panel
+      description={kept ? t("console.video.retry.body") : t("console.video.retry.gone")}
+      title={t("console.video.retry.title")}
+    >
+      {kept ? (
+        <Button isPending={retry.isPending} variant="primary" onPress={() => void again()}>
+          {t("console.video.retry.action")}
+        </Button>
+      ) : null}
     </Panel>
   );
 }

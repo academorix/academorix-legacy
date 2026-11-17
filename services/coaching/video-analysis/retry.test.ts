@@ -1,0 +1,167 @@
+// Academorix file contract:
+// Purpose: proves a failed analysis can be tried again by the coach: only when failed, only while the raw video is kept, at most three jobs, once per request, never for anyone else.
+// Boundary: encore test world of video-analysis with the local fake runner; the failed state is set directly on the rows (the fake runner never fails); no provider is called.
+// Runtime: vitest (encore test), written to run on the testbed
+// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+
+import { withTenant } from "@academorix/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { notifications, video_analysis } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { storeUpload } from "../../platform/files/upload";
+import { MAX_ANALYSIS_ATTEMPTS } from "./api";
+import { VideoJobRow, VideoMatchRow } from "./entities";
+import { getOrm } from "./orm";
+import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+
+/*
+ * The failed-job path. States of a match: awaiting_upload → processing → review (→ approved) or
+ * failed. From `failed` the coach can press "Try again" (`retryMatchAnalysis`): the match moves to
+ * processing and a new job starts through the same gates as the first (runner, AI budget, Video
+ * Analytics allowance). Refused: a match that is not failed, a match whose raw video is gone
+ * (purged after 30 days: upload again), a fourth job, and anyone but the fixture's coach. The
+ * coach hears each outcome through the staff notice (analysis-notice.test.ts).
+ */
+
+let w: VideoWorld;
+const as = () => ({ authData: w.coach });
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+const tenantRows = async <T>(run: Parameters<typeof withTenant<T>>[2]) =>
+  withTenant(await getOrm(), { tenantID: w.tenantId }, run);
+const jobs = (matchId: string) =>
+  tenantRows((em) => em.find(VideoJobRow, { matchId: matchId as never }));
+const staffNotes = async (kind: string) =>
+  (await notifications.notifications({ category: "staff" }, as())).items.filter(
+    (n) => n.kind === kind,
+  );
+
+/** What a failed analysis looks like on the rows: the last job failed, the match is failed. */
+async function fail(matchId: string, videoState: "stored" | "purged" = "stored") {
+  await tenantRows(async (em) => {
+    await em.nativeUpdate(
+      VideoJobRow,
+      { matchId: matchId as never },
+      { status: "failed", errorCode: "runner_failed", finishedAt: new Date() },
+    );
+    await em.nativeUpdate(
+      VideoMatchRow,
+      { id: matchId as never },
+      { status: "failed", videoState },
+    );
+  });
+}
+
+let matchId = "";
+
+beforeAll(async () => {
+  w = await videoWorld("vrt");
+  await setTenantFlag(w.tenantId, "video.analysis", true);
+  const m = await video_analysis.createVideoMatch(
+    { idempotencyKey: idem(), fixtureId: w.fixtureId },
+    as(),
+  );
+  matchId = m.id;
+  const up = await video_analysis.requestMatchUpload(
+    { idempotencyKey: idem(), id: matchId, name: "u10.mp4", mime: "video/mp4", sizeBytes: 2048 },
+    as(),
+  );
+  for (const p of up.parts)
+    await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+});
+afterAll(async () => {
+  await setTenantFlag(w.tenantId, "video.analysis", null);
+});
+
+describe("trying a failed analysis again", () => {
+  it("a match that is not failed refuses (nothing to try again)", async () => {
+    // Waiting for its video, then analysed: neither is a failure.
+    expect(
+      await code(video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchId }, as())),
+    ).toBe("failed_precondition");
+    const m = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: matchId }, as());
+    expect(m.status).toBe("review");
+    expect(
+      await code(video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchId }, as())),
+    ).toBe("failed_precondition");
+    expect(await jobs(matchId)).toHaveLength(1);
+  });
+
+  it("only the coach of the fixture's team can try again", async () => {
+    await fail(matchId);
+    for (const who of [w.otherCoach, w.guardian, w.g3, w.owner])
+      expect(
+        await code(
+          video_analysis.retryMatchAnalysis(
+            { idempotencyKey: idem(), id: matchId },
+            { authData: who },
+          ),
+        ),
+      ).toBe("not_found");
+    expect(await jobs(matchId)).toHaveLength(1);
+  });
+
+  it("the coach's retry starts one new job and the match is ready for review again", async () => {
+    const key = idem();
+    const m = await video_analysis.retryMatchAnalysis({ idempotencyKey: key, id: matchId }, as());
+    expect(m.status).toBe("review");
+    expect(m.job).toMatchObject({ runner: "fake", status: "succeeded" });
+    expect(await jobs(matchId)).toHaveLength(2);
+    // The same request again (same key) answers the same and starts nothing.
+    const again = await video_analysis.retryMatchAnalysis(
+      { idempotencyKey: key, id: matchId },
+      as(),
+    );
+    expect(again.status).toBe("review");
+    expect(await jobs(matchId)).toHaveLength(2);
+    // The new job's outcome is told to the coach (one notice per job).
+    expect((await staffNotes("video_analysis_ready")).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a match that is not failed any more refuses a second request with another key", async () => {
+    expect(
+      await code(video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchId }, as())),
+    ).toBe("failed_precondition");
+    expect(await jobs(matchId)).toHaveLength(2);
+  });
+
+  it("at most three jobs per match: the third try runs, a fourth is refused", async () => {
+    await fail(matchId);
+    expect(
+      (await video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchId }, as()))
+        .status,
+    ).toBe("review");
+    expect(await jobs(matchId)).toHaveLength(MAX_ANALYSIS_ATTEMPTS);
+    await fail(matchId);
+    expect(
+      await code(video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchId }, as())),
+    ).toBe("failed_precondition");
+    expect(await jobs(matchId)).toHaveLength(MAX_ANALYSIS_ATTEMPTS);
+    const m = await video_analysis.videoMatch({ id: matchId }, as());
+    expect(m.status).toBe("failed");
+  });
+
+  it("when the raw video is no longer kept the retry refuses: upload it again", async () => {
+    await fail(matchId, "purged");
+    expect(
+      await code(video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchId }, as())),
+    ).toBe("failed_precondition");
+  });
+
+  it("with the feature off the endpoint answers not_found", async () => {
+    await setTenantFlag(w.tenantId, "video.analysis", false);
+    expect(
+      await code(video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchId }, as())),
+    ).toBe("not_found");
+    await setTenantFlag(w.tenantId, "video.analysis", true);
+  });
+});

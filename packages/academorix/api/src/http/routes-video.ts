@@ -84,6 +84,14 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
         }),
       ),
   },
+  retryMatchAnalysis: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/retry",
+    impl: (c) => (i) =>
+      wire<VideoMatchView>(
+        c.enc.video_analysis.retryMatchAnalysis(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
   approveMatch: {
     service: "video-analysis",
     endpoint: "POST /video/matches/:id/approve",

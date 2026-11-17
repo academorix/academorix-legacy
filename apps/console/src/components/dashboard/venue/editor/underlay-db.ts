@@ -1,0 +1,90 @@
+/*
+ * The browser's own database for the tracing underlay (E3): one small store, one record per venue and person.
+ * Everything is wrapped so the page works with IndexedDB missing, blocked (private windows), full or broken:
+ * a read then answers nothing, a write answers false, and the underlay simply lives in memory for the visit.
+ * Nothing here is sent anywhere.
+ */
+
+const DB_NAME = "academorix-venue-editor";
+const STORE = "underlays";
+const DB_VERSION = 1;
+
+let opened: Promise<IDBDatabase | null> | null = null;
+
+function open(): Promise<IDBDatabase | null> {
+  if (opened) return opened;
+  opened = new Promise<IDBDatabase | null>((resolve) => {
+    try {
+      if (typeof indexedDB === "undefined") return resolve(null);
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        try {
+          if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
+        } catch {
+          /* the open then fails below */
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        // another tab asks to upgrade or delete: let go of the database, the next call opens it again
+        db.onversionchange = () => {
+          db.close();
+          opened = null;
+        };
+        db.onclose = () => {
+          opened = null;
+        };
+        resolve(db);
+      };
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  }).then((db) => {
+    if (!db) opened = null; // try again next time (a blocked open may clear)
+    return db;
+  });
+  return opened;
+}
+
+/** Runs one request in one transaction; resolves with its result, or `fail` on any error, abort or quota. */
+async function run<T>(
+  mode: IDBTransactionMode,
+  make: (store: IDBObjectStore) => IDBRequest<T> | void,
+  fail: T,
+  done?: T,
+): Promise<T> {
+  try {
+    const db = await open();
+    if (!db) return fail;
+    return await new Promise<T>((resolve) => {
+      try {
+        const tx = db.transaction(STORE, mode);
+        const req = make(tx.objectStore(STORE));
+        tx.oncomplete = () => resolve(req ? req.result : (done as T));
+        tx.onerror = () => resolve(fail);
+        tx.onabort = () => resolve(fail);
+      } catch {
+        resolve(fail);
+      }
+    });
+  } catch {
+    return fail;
+  }
+}
+
+/** The stored record for a key, or null (nothing stored, or the store is not available). */
+export function loadUnderlay(key: string): Promise<unknown> {
+  return run<unknown>("readonly", (s) => s.get(key), null);
+}
+
+/** Stores a record; false when it could not be kept (no store, quota, an error). */
+export function saveUnderlay(key: string, record: unknown): Promise<boolean> {
+  return run<boolean>("readwrite", (s) => void s.put(record, key), false, true);
+}
+
+/** Removes the stored copy; quiet when there is none or the store is not available. */
+export async function deleteUnderlay(key: string): Promise<void> {
+  await run<boolean>("readwrite", (s) => void s.delete(key), false, true);
+}

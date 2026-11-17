@@ -45,7 +45,8 @@ import {
 import { PhoneSheet, type SheetState, type SheetView } from "./phone-sheet";
 import { placeKind } from "./place";
 import { SurfaceControls, type SurfaceControl } from "./surface-controls";
-import type { CalibrationPoints, EditorMode, EditorTool, Selection, Underlay } from "./types";
+import type { CalibrationPoints, EditorMode, EditorTool, Selection } from "./types";
+import { UnderlayKeepContext, useStoredUnderlay } from "./use-stored-underlay";
 import { usePanels, useElementWidth } from "./use-panels";
 import { useVenueDescribe } from "./use-venue-describe";
 import { useVenueEditor, type VenueEditor } from "./use-venue-editor";
@@ -264,7 +265,12 @@ function EditorShell({
   const [layers, setLayers] = useState<PlanLayers>(DEFAULT_LAYERS);
   const [tab, setTab] = useState<AsideTab>("properties");
   const [no3d, setNo3d] = useState(false);
-  const [underlay, setUnderlay] = useState<Underlay | null>(null);
+  // the tracing picture: kept in this browser's own storage, never in the venue (E3)
+  const {
+    underlay,
+    setUnderlay,
+    keep: underlayKeep,
+  } = useStoredUnderlay(editor.summary?.venueId ?? "");
   const [aligning, setAligning] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
   const [points, setPoints] = useState<CalibrationPoints>({ a: null, b: null });
@@ -649,177 +655,179 @@ function EditorShell({
   ) : null;
 
   return (
-    <div ref={root} className="flex h-full min-h-0 w-full" data-testid="venue-editor">
-      {panels.sheet ? null : (
-        <DockedPanel
-          container={container}
-          label={t("console.venueEditor.list")}
-          max={panels.list.max}
-          open={panels.list.open}
-          otherOpenWidth={panels.aside.open ? panels.aside.width : 0}
-          side="start"
-          spec={panels.list.spec}
-          testId="editor-list"
-          width={panels.list.width}
-          onWidth={(w) => panels.setWidth("list", w)}
-        >
-          {library}
-        </DockedPanel>
-      )}
+    <UnderlayKeepContext.Provider value={underlayKeep}>
+      <div ref={root} className="flex h-full min-h-0 w-full" data-testid="venue-editor">
+        {panels.sheet ? null : (
+          <DockedPanel
+            container={container}
+            label={t("console.venueEditor.list")}
+            max={panels.list.max}
+            open={panels.list.open}
+            otherOpenWidth={panels.aside.open ? panels.aside.width : 0}
+            side="start"
+            spec={panels.list.spec}
+            testId="editor-list"
+            width={panels.list.width}
+            onWidth={(w) => panels.setWidth("list", w)}
+          >
+            {library}
+          </DockedPanel>
+        )}
 
-      <section aria-label={surfaceTitle} className="flex min-w-0 flex-1 flex-col">
-        <EditorToolbar
-          asideOpen={asideShown}
-          building={levelBuilding}
-          canRedo={Boolean(editor.history?.canRedo)}
-          canUndo={Boolean(editor.history?.canUndo)}
-          failing={failing}
-          levels={levelBy}
-          listOpen={listShown}
-          mode={mode}
-          nameBuilding={nameBuilding}
-          no3d={no3d}
-          publishing={editor.publishing}
-          saveState={editor.saveState}
-          snap={snap}
-          tool={tool}
-          venue={venue}
-          onBack={back}
-          onLevel={setLevel}
-          onMode={setMode}
-          onMore={onMore}
-          onPublish={() => void editor.publish()}
-          onRedo={editor.redo}
-          onTool={(v) => {
-            setTool(v);
-            if (v !== "select") setAligning(false);
-          }}
-          onToggleAside={() =>
-            panels.sheet ? toggleSheet("aside") : panels.setOpen("aside", !panels.aside.open)
-          }
-          onToggleList={() =>
-            panels.sheet ? toggleSheet("list") : panels.setOpen("list", !panels.list.open)
-          }
-          onUndo={editor.undo}
-        />
-        {strip}
-
-        <div className="relative flex min-h-0 flex-1">
-          {showPlan ? (
-            <div
-              className={`relative min-w-0 ${show3d ? "flex-1 border-e border-separator" : "flex-1"}`}
-            >
-              <EditorPlan
-                aligning={aligning}
-                api={planApi}
-                ariaLabel={t("console.venueEditor.planOf", { venue })}
-                arrivalKey={editor.summary?.venueId ?? venue}
-                buildingLabel={(name, n) =>
-                  n > 1 ? t("console.venueEditor.buildingLabel", { name, n }) : name
-                }
-                calibration={
-                  calibrating
-                    ? {
-                        points,
-                        onPoint: (pt) =>
-                          setPoints((cur) =>
-                            !cur.a || (cur.a && cur.b) ? { a: pt, b: null } : { a: cur.a, b: pt },
-                          ),
-                      }
-                    : null
-                }
-                commit={editor.commit}
-                hovered={hovered}
-                labelOf={nameOf}
-                layers={layers}
-                levels={levelBy}
-                model={model}
-                selection={selection}
-                snap={snap}
-                tool={tool}
-                underlay={underlay}
-                onDropKind={(k, at) => place(k, at)}
-                onHover={setHovered}
-                onSelect={select}
-                onTool={setTool}
-                onUnderlay={setUnderlay}
-              />
-              {/* the scale and the one-line hint: bottom start corner (W5) */}
-              <span className="pointer-events-none absolute bottom-3 start-3 flex max-w-[60%] flex-col gap-1">
-                <span className="w-fit rounded-control bg-overlay px-2 py-1 type-caption text-muted">
-                  {t("console.venueEditor.planScale", {
-                    w: model.plot.size[0],
-                    d: model.plot.size[1],
-                  })}
-                </span>
-                <span
-                  className="w-fit rounded-control bg-overlay px-2 py-1 type-caption text-foreground"
-                  role="status"
-                >
-                  {hint}
-                </span>
-              </span>
-              <SurfaceControls items={planControls} />
-            </div>
-          ) : null}
-          {show3d ? (
-            <div
-              className="relative min-w-0 flex-1"
-              // turning the view by dragging is what "reset north" undoes; the engine has no pose to read
-              onPointerMove={(e) => {
-                if (e.buttons && !turned) setTurned(true);
-              }}
-            >
-              <LazyVenue3D
-                hour={17}
-                hovered={hovered}
-                labelOf={nameOf}
-                levels={threeD}
-                model={model}
-                reducedMotion={reduce}
-                selected={selection?.type === "space" ? selection.id : null}
-                onHover={setHovered}
-                onSelect={(id) => select(id ? { type: "space", id } : null)}
-                onUnavailable={() => setNo3d(true)}
-                onView={(v) => {
-                  view3d.current = v;
-                  if (!v) setTurned(false);
-                }}
-              />
-              <SurfaceControls items={threeDControls} />
-            </div>
-          ) : null}
-        </div>
-
-        {panels.sheet ? (
-          <PhoneSheet
-            aside={aside}
-            count={model.spaces.length}
-            list={library}
-            state={sheet}
-            view={sheetView}
-            onState={setSheet}
-            onView={setSheetView}
+        <section aria-label={surfaceTitle} className="flex min-w-0 flex-1 flex-col">
+          <EditorToolbar
+            asideOpen={asideShown}
+            building={levelBuilding}
+            canRedo={Boolean(editor.history?.canRedo)}
+            canUndo={Boolean(editor.history?.canUndo)}
+            failing={failing}
+            levels={levelBy}
+            listOpen={listShown}
+            mode={mode}
+            nameBuilding={nameBuilding}
+            no3d={no3d}
+            publishing={editor.publishing}
+            saveState={editor.saveState}
+            snap={snap}
+            tool={tool}
+            venue={venue}
+            onBack={back}
+            onLevel={setLevel}
+            onMode={setMode}
+            onMore={onMore}
+            onPublish={() => void editor.publish()}
+            onRedo={editor.redo}
+            onTool={(v) => {
+              setTool(v);
+              if (v !== "select") setAligning(false);
+            }}
+            onToggleAside={() =>
+              panels.sheet ? toggleSheet("aside") : panels.setOpen("aside", !panels.aside.open)
+            }
+            onToggleList={() =>
+              panels.sheet ? toggleSheet("list") : panels.setOpen("list", !panels.list.open)
+            }
+            onUndo={editor.undo}
           />
-        ) : null}
-      </section>
+          {strip}
 
-      {panels.sheet ? null : (
-        <DockedPanel
-          container={container}
-          label={t("console.venueEditor.aside")}
-          max={panels.aside.max}
-          open={panels.aside.open}
-          otherOpenWidth={panels.list.open ? panels.list.width : 0}
-          side="end"
-          spec={panels.aside.spec}
-          testId="editor-aside"
-          width={panels.aside.width}
-          onWidth={(w) => panels.setWidth("aside", w)}
-        >
-          {aside}
-        </DockedPanel>
-      )}
-    </div>
+          <div className="relative flex min-h-0 flex-1">
+            {showPlan ? (
+              <div
+                className={`relative min-w-0 ${show3d ? "flex-1 border-e border-separator" : "flex-1"}`}
+              >
+                <EditorPlan
+                  aligning={aligning}
+                  api={planApi}
+                  ariaLabel={t("console.venueEditor.planOf", { venue })}
+                  arrivalKey={editor.summary?.venueId ?? venue}
+                  buildingLabel={(name, n) =>
+                    n > 1 ? t("console.venueEditor.buildingLabel", { name, n }) : name
+                  }
+                  calibration={
+                    calibrating
+                      ? {
+                          points,
+                          onPoint: (pt) =>
+                            setPoints((cur) =>
+                              !cur.a || (cur.a && cur.b) ? { a: pt, b: null } : { a: cur.a, b: pt },
+                            ),
+                        }
+                      : null
+                  }
+                  commit={editor.commit}
+                  hovered={hovered}
+                  labelOf={nameOf}
+                  layers={layers}
+                  levels={levelBy}
+                  model={model}
+                  selection={selection}
+                  snap={snap}
+                  tool={tool}
+                  underlay={underlay}
+                  onDropKind={(k, at) => place(k, at)}
+                  onHover={setHovered}
+                  onSelect={select}
+                  onTool={setTool}
+                  onUnderlay={setUnderlay}
+                />
+                {/* the scale and the one-line hint: bottom start corner (W5) */}
+                <span className="pointer-events-none absolute bottom-3 start-3 flex max-w-[60%] flex-col gap-1">
+                  <span className="w-fit rounded-control bg-overlay px-2 py-1 type-caption text-muted">
+                    {t("console.venueEditor.planScale", {
+                      w: model.plot.size[0],
+                      d: model.plot.size[1],
+                    })}
+                  </span>
+                  <span
+                    className="w-fit rounded-control bg-overlay px-2 py-1 type-caption text-foreground"
+                    role="status"
+                  >
+                    {hint}
+                  </span>
+                </span>
+                <SurfaceControls items={planControls} />
+              </div>
+            ) : null}
+            {show3d ? (
+              <div
+                className="relative min-w-0 flex-1"
+                // turning the view by dragging is what "reset north" undoes; the engine has no pose to read
+                onPointerMove={(e) => {
+                  if (e.buttons && !turned) setTurned(true);
+                }}
+              >
+                <LazyVenue3D
+                  hour={17}
+                  hovered={hovered}
+                  labelOf={nameOf}
+                  levels={threeD}
+                  model={model}
+                  reducedMotion={reduce}
+                  selected={selection?.type === "space" ? selection.id : null}
+                  onHover={setHovered}
+                  onSelect={(id) => select(id ? { type: "space", id } : null)}
+                  onUnavailable={() => setNo3d(true)}
+                  onView={(v) => {
+                    view3d.current = v;
+                    if (!v) setTurned(false);
+                  }}
+                />
+                <SurfaceControls items={threeDControls} />
+              </div>
+            ) : null}
+          </div>
+
+          {panels.sheet ? (
+            <PhoneSheet
+              aside={aside}
+              count={model.spaces.length}
+              list={library}
+              state={sheet}
+              view={sheetView}
+              onState={setSheet}
+              onView={setSheetView}
+            />
+          ) : null}
+        </section>
+
+        {panels.sheet ? null : (
+          <DockedPanel
+            container={container}
+            label={t("console.venueEditor.aside")}
+            max={panels.aside.max}
+            open={panels.aside.open}
+            otherOpenWidth={panels.list.open ? panels.list.width : 0}
+            side="end"
+            spec={panels.aside.spec}
+            testId="editor-aside"
+            width={panels.aside.width}
+            onWidth={(w) => panels.setWidth("aside", w)}
+          >
+            {aside}
+          </DockedPanel>
+        )}
+      </div>
+    </UnderlayKeepContext.Provider>
   );
 }

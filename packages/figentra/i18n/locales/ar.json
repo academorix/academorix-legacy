@@ -12434,6 +12434,8 @@
   "console.venueEditor.sheet.shrink": "تصغير اللوحة",
   "console.venueEditor.sheet.title": "المكتبة والمساحات والتفاصيل",
   "console.venueEditor.toolbar": "شريط أدوات المحرر",
+  "console.venueEditor.underlay.kept": "تُحفظ على هذا الحاسوب فقط، ولا تُحفظ مع الملعب.",
+  "console.venueEditor.underlay.keepFailed": "تعذّر حفظها على هذا الحاسوب، لذا ستبقى فقط حتى تغلق هذه الصفحة أو تعيد تحميلها.",
   "console.venueBench.edit": "تعديل هذا الملعب",
   "console.venue.spacesCount": "{n, plural, zero {لا مساحات} one {مساحة واحدة} two {مساحتان} few {# مساحات} many {# مساحة} other {# مساحة}}",
   "console.venue.group.clash": "تعارضات",

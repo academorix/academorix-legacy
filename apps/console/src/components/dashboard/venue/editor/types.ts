@@ -10,12 +10,17 @@ export type EditorMode = "plan" | "3d" | "side";
 /** What is chosen on the plan: a space, a building, a gate or a path. */
 export type Selection = { type: "space" | "building" | "gate" | "path"; id: string } | null;
 
-/** The tracing underlay: a picture or a CAD drawing under the plan. Kept in this browser session only. */
+/**
+ * The tracing underlay: a picture or a CAD drawing under the plan. Kept in this browser only (memory, and a copy
+ * in the browser's own database so a reload finds it again); never uploaded, never part of the venue.
+ */
 export interface Underlay {
   kind: "image" | "dxf";
   name: string;
   /** An object URL of the picture (images). */
   src: string | null;
+  /** The picture's file, kept so the browser's copy can be written and restored (images). */
+  blob?: Blob | null;
   /** Pixel size of the picture (images). */
   pixels: [number, number] | null;
   /** The drawing's lines in its own units from its top-left corner (DXF). */

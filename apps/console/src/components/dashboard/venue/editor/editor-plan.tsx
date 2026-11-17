@@ -52,6 +52,7 @@ import { marks } from "../venue-plan";
 import { plainName, useKindLabel } from "./kind-label";
 import type { PlanLayers } from "./layers";
 import { snapLevel, splitSpaces, type BuildingLevels } from "./level-view";
+import { isOutdoorSpace } from "./snap-hint";
 import {
   between,
   cameraFor,
@@ -392,11 +393,18 @@ export function EditorPlan(p: EditorPlanProps) {
   }, [ready, p.arrivalKey]);
 
   // --- the pointer -------------------------------------------------------------------------------
-  const snapOptions = (ignore: Iterable<string>, e: { altKey: boolean }, at: Vec2) => ({
+  // `outdoor` is passed when the shape being edited is a space with no building: it snaps on the ground
+  const snapOptions = (
+    ignore: Iterable<string>,
+    e: { altKey: boolean },
+    at: Vec2,
+    outdoor?: boolean,
+  ) => ({
     ignore,
     level: snapLevel(model, p.levels, ignore, at),
     grid: p.snap ? GRID : 0,
     off: !p.snap || e.altKey,
+    ...(outdoor === undefined ? {} : { outdoor }),
   });
 
   const finishPath = useCallback(
@@ -542,7 +550,7 @@ export function EditorPlan(p: EditorPlanProps) {
           d.base,
           [s.rect[0] + dx, s.rect[1] + dy, s.rect[2], s.rect[3]],
           s.rotation,
-          snapOptions(withParts(d.base, d.id), e, raw),
+          snapOptions(withParts(d.base, d.id), e, raw, isOutdoorSpace(d.base, d.id)),
         );
         setGuides(r.guides);
         setPreview(moveSpace(d.base, d.id, [r.rect[0] - s.rect[0], r.rect[1] - s.rect[1]]));
@@ -565,7 +573,11 @@ export function EditorPlan(p: EditorPlanProps) {
       if (d.what === "space") {
         const s = d.base.spaces.find((x) => x.id === d.id);
         if (!s) return;
-        const pt = snapPoint(d.base, raw, snapOptions(withParts(d.base, d.id), e, raw));
+        const pt = snapPoint(
+          d.base,
+          raw,
+          snapOptions(withParts(d.base, d.id), e, raw, isOutdoorSpace(d.base, d.id)),
+        );
         setGuides(pt.guides);
         setPreview(
           setSpaceRect(d.base, d.id, resizeRectByHandle(s.rect, s.rotation, d.handle, pt.point)),

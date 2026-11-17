@@ -6,7 +6,7 @@
  * LandDataResidency). Light, no slanted lime panel. Server components.
  */
 import { Check, CircleCheck } from "@gravity-ui/icons";
-import { dataRegion, defaultDataRegion } from "@academorix/domain";
+import { dataRegion, defaultDataRegion } from "@/lib/marketing/residency";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 

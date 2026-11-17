@@ -4,11 +4,12 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
+import { LoadError, Loading } from "@/ui";
 
 const STAGES = ["setup", "exploring", "activated", "lapsed"] as const;
 
@@ -63,35 +64,32 @@ export function LeadsScreen() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.leads.note")}
-        title={t("ops.leads.title")}
+    <ListScreen
+      description={t("ops.leads.note")}
+      emptyText={t("ops.leads.empty")}
+      isEmpty={shown.length === 0}
+      kpis={
+        <KpiTiles>
+          {STAGES.map((s) => (
+            <KpiTile
+              key={s}
+              label={t(`ops.leads.stage.${s}`)}
+              value={format.number(leads.filter((l) => l.stage === s).length)}
+            />
+          ))}
+        </KpiTiles>
+      }
+      query={q}
+      search={{ label: t("ops.tenants.search"), value: search, onChange: setSearch }}
+      title={t("ops.leads.title")}
+    >
+      <OpsGrid<OperatorLead>
+        aria-label={t("ops.leads.title")}
+        columns={columns}
+        contentClassName="min-w-[820px]"
+        data={shown}
+        getRowId={(l) => l.tenantId}
       />
-      <KpiTiles>
-        {STAGES.map((s) => (
-          <KpiTile
-            key={s}
-            label={t(`ops.leads.stage.${s}`)}
-            value={format.number(leads.filter((l) => l.stage === s).length)}
-          />
-        ))}
-      </KpiTiles>
-      <Toolbar>
-        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
-      </Toolbar>
-      {shown.length === 0 ? (
-        <Empty>{t("ops.leads.empty")}</Empty>
-      ) : (
-        <OpsGrid<OperatorLead>
-          aria-label={t("ops.leads.title")}
-          columns={columns}
-          contentClassName="min-w-[820px]"
-          data={shown}
-          getRowId={(l) => l.tenantId}
-        />
-      )}
-    </div>
+    </ListScreen>
   );
 }

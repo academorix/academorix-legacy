@@ -27,13 +27,12 @@ import {
   TextField,
 } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { useRef, useState, type FormEvent } from "react";
 
-import { HONEYPOT } from "@/lib/forms/schemas";
 import { submitLeadForm } from "@/lib/forms/submit";
 import { fill, fillNodes } from "@/lib/marketing/copy";
-import type { EntContactSection, FormCommonCopy } from "@/lib/marketing/content";
+import type { FormCommonCopy, FormServerCopy, EntContactSection } from "@/lib/marketing/content";
 
+import { fromSubmit, useLandForm } from "../../kit/use-land-form";
 import { FormAlert, Honeypot } from "../../util/honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -76,6 +75,9 @@ const post = (values: Record<string, unknown>) => submitLeadForm("/api/forms/ent
 
 const fieldCls = "flex flex-col gap-1.5";
 
+/** What takes focus for a field with an error: its input, textarea, button or (a radio or check group) label. */
+const FOCUS_TARGETS = ["input", "textarea", "button", "label"] as const;
+
 export function EnterpriseForm({
   copy,
   common,
@@ -86,55 +88,17 @@ export function EnterpriseForm({
   /** The id of the section's heading, which names the form. */
   labelledBy: string;
 }) {
-  const [values, setValues] = useState<Values>(EMPTY);
-  const [errors, setErrors] = useState<Errors>({});
-  const [submitted, setSubmitted] = useState(false);
-  const [done, setDone] = useState<Values | null>(null);
-  const [pending, setPending] = useState(false);
-  const [alert, setAlert] = useState<string | null>(null);
-  const [trap, setTrap] = useState("");
-  const successRef = useRef<HTMLDivElement>(null);
-
-  const set = <K extends keyof Values>(k: K, val: Values[K]) => {
-    const next = { ...values, [k]: val };
-    setValues(next);
-    if (submitted) setErrors(validate(next, common, copy));
-  };
-
-  const focusFirst = (form: HTMLFormElement, e: Errors) => {
-    const first = Object.keys(e)[0];
-    if (!first) return false;
-    form
-      .querySelector<HTMLElement>(
-        `[data-field="${first}"] input, [data-field="${first}"] textarea, [data-field="${first}"] button, [data-field="${first}"] label`,
-      )
-      ?.focus();
-    return true;
-  };
-
-  const onSubmit = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    if (pending) return;
-    const form = ev.currentTarget;
-    setSubmitted(true);
-    setAlert(null);
-    const e = validate(values, common, copy);
-    setErrors(e);
-    if (focusFirst(form, e)) return;
-    setPending(true);
-    const res = await post({ ...values, [HONEYPOT]: trap });
-    setPending(false);
-    if (!res.ok) {
-      const server: Errors = {};
-      for (const [k, v] of Object.entries(res.errors ?? {})) server[k as keyof Values] = v;
-      setErrors(server);
-      setAlert(common.server[res.failure]);
-      focusFirst(form, server);
-      return;
-    }
-    setDone(values);
-    requestAnimationFrame(() => successRef.current?.focus());
-  };
+  const form = useLandForm<Values, keyof FormServerCopy>({
+    empty: EMPTY,
+    validate: (v) => validate(v, common, copy),
+    post: async (v) => fromSubmit(await post(v)),
+    focusTargets: FOCUS_TARGETS,
+  });
+  const { values, errors, submitted, done, pending, failure } = form.state;
+  const { successRef } = form;
+  const set = form.set;
+  const onSubmit = form.submit;
+  const alert = failure === null ? null : common.server[failure];
 
   if (done) {
     return (
@@ -151,19 +115,10 @@ export function EnterpriseForm({
         </h3>
         <p className="ld-body text-muted">
           {fillNodes(copy.successBody, {
-            email: <strong className="text-foreground">{done.email.trim()}</strong>,
+            email: <strong className="text-foreground">{done.values.email.trim()}</strong>,
           })}
         </p>
-        <Button
-          className="self-start rounded-(--radius)"
-          variant="ghost"
-          onPress={() => {
-            setDone(null);
-            setValues(EMPTY);
-            setErrors({});
-            setSubmitted(false);
-          }}
-        >
+        <Button className="self-start rounded-(--radius)" variant="ghost" onPress={form.reset}>
           {common.sendAnother}
         </Button>
       </div>
@@ -179,7 +134,7 @@ export function EnterpriseForm({
       validationBehavior="aria"
       onSubmit={onSubmit}
     >
-      <Honeypot label={common.honeypot} value={trap} onChange={setTrap} />
+      <Honeypot label={common.honeypot} value={form.state.trap} onChange={form.setTrap} />
       <FormAlert message={alert} />
       <p aria-live="polite" className="sr-only">
         {submitted && errorCount > 0

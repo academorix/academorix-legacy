@@ -908,18 +908,14 @@ function FailedCheckBlock({ check, editUrl }: { check: FailedCheck; editUrl: str
             ? w("failedCount", { count: 1 })
             : w("informCount", { count: check.problems.length })}
         </Alert.Title>
-        <Alert.Description className="space-y-2">
-          <ul className="space-y-1">
-            {check.problems.map((pr, i) => (
-              <li key={`${pr.code}:${pr.subject}:${pr.locale ?? ""}:${i}`} dir="auto">
-                {problemText(w, langName, pr)}
-              </li>
-            ))}
-          </ul>
-          {check.blocking ? (
-            <ExternalButton href={editUrl}>{w("fixInEditor")}</ExternalButton>
-          ) : null}
-        </Alert.Description>
+        <ul className="space-y-1">
+          {check.problems.map((pr, i) => (
+            <li key={`${pr.code}:${pr.subject}:${pr.locale ?? ""}:${i}`} dir="auto">
+              {problemText(w, langName, pr)}
+            </li>
+          ))}
+        </ul>
+        {check.blocking ? <ExternalButton href={editUrl}>{w("fixInEditor")}</ExternalButton> : null}
       </Alert.Content>
     </Alert>
   );

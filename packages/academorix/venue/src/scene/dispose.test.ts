@@ -88,11 +88,17 @@ const none = (s: Iterable<object>) => [...s].filter(wasDisposed);
 const notDisposed = (s: Iterable<object>) => [...s].filter((o) => !wasDisposed(o));
 const canvasWidth = (t: THREE.Texture) => (t.image as { width: number }).width;
 
+// The stub painter replaces the browser canvas, not the work: the texture builders still run their per-pixel noise
+// loops over every canvas, for the library, the shared assets and each venue. That is about 2.4 s on a loaded
+// machine (150 ms without a painter) and went past vitest's 5 s on a busy CI runner, so these tests get a limit
+// that fits a slow runner; the assertions are what they were.
+const SLOW = { timeout: 30_000 };
+
 describe.each([
   ["without a painter", null],
   ["with a painter", stubPainter()],
 ] as const)("a view's life, %s: setModel twice, then dispose", (_name, painter) => {
-  it("frees each venue's own things at once and the shared things once, at the end", () => {
+  it("frees each venue's own things at once and the shared things once, at the end", SLOW, () => {
     const M = createMaterials(painter);
     const shared = sharedAssets(painter);
     for (const t of Object.values(shared.tex)) if (t) watch(t);
@@ -139,20 +145,24 @@ describe.each([
     expect(notDisposed(made)).toEqual([]);
   });
 
-  it("a scene built with no library of its own frees the library and the shared assets with itself", () => {
-    const scene = buildVenueScene(downtown, { painter });
-    const inv = inventory(scene);
-    scene.dispose();
-    for (const set of [
-      inv.geometries,
-      inv.venueMaterials,
-      inv.libraryMaterials,
-      inv.venueTextures,
-      inv.libraryTextures,
-      inv.sharedTextures,
-    ])
-      expect(notDisposed(set)).toEqual([]);
-  });
+  it(
+    "a scene built with no library of its own frees the library and the shared assets with itself",
+    SLOW,
+    () => {
+      const scene = buildVenueScene(downtown, { painter });
+      const inv = inventory(scene);
+      scene.dispose();
+      for (const set of [
+        inv.geometries,
+        inv.venueMaterials,
+        inv.libraryMaterials,
+        inv.venueTextures,
+        inv.libraryTextures,
+        inv.sharedTextures,
+      ])
+        expect(notDisposed(set)).toEqual([]);
+    },
+  );
 });
 
 describe("geo.disposeObject", () => {

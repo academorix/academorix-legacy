@@ -62,4 +62,4 @@ under handover/reports.
 
 Two decisions for the owner, through the lead: (1) cost in money next to GPU seconds, and why video is not in the credits ledger
 (`video-cost-and-credits-2026-11-17.md`); (2) keep the separate real video bucket or stay on the local fake until the privacy assessment is signed
-(`video-gpu-setup-gaps-2026-11-17.md`, gap 1). Check answers so far: PASS on every request, all notes and warnings fixed.
+(`video-gpu-setup-gaps-2026-11-17.md`, gap 1). Check answers so far: some requests were first answered BLOCK; each was fixed in a later commit and passed on the re-check, and the notes and warnings were fixed. The documents named above belong to later video steps and may not be on the base yet.

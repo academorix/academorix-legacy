@@ -6,18 +6,18 @@
   "exposed": 1348,
   "exposedWrites": 766,
   "exposedWritesByPermissionSource": {
-   "check": 84,
-   "declared": 27,
+   "check": 83,
+   "declared": 29,
    "dynamic": 3,
    "helper": 147,
    "literal": 205,
-   "none": 300
+   "none": 299
   },
   "exposedWritesWithPermission": 365,
   "exposedWritesWithGuardOnly": 138,
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
-  "withRisk": 601,
+  "withRisk": 605,
   "withResource": 438,
   "withApp": 19,
   "live": 234,
@@ -6724,10 +6724,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "optional",
    "audit": [],
    "resource": null,
@@ -6766,12 +6766,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "events.manage"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": "schedule",
@@ -6792,7 +6792,7 @@
     "type": "CalendarSyncStateWire",
     "hash": "b570d894c7b2"
    },
-   "source": "services/academy/calendar-sync/state.ts"
+   "source": "services/academy/calendar-sync/api.ts"
   },
   {
    "key": "calendar-sync.connectCalendar",
@@ -6836,7 +6836,7 @@
     "type": null,
     "hash": "da2db090e22a"
    },
-   "source": "services/academy/calendar-sync/api.ts"
+   "source": "services/academy/calendar-sync/connections.ts"
   },
   {
    "key": "calendar-sync.demoCoverage",
@@ -6927,7 +6927,7 @@
     "type": "CalendarConnectionWire",
     "hash": "85034e03965b"
    },
-   "source": "services/academy/calendar-sync/api.ts"
+   "source": "services/academy/calendar-sync/connections.ts"
   },
   {
    "key": "calendar-sync.googleCallback",
@@ -6971,7 +6971,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/academy/calendar-sync/api.ts"
+   "source": "services/academy/calendar-sync/callback.ts"
   },
   {
    "key": "calendar-sync.googleNotify",
@@ -7057,7 +7057,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/academy/calendar-sync/api.ts"
+   "source": "services/academy/calendar-sync/callback.ts"
   },
   {
    "key": "calendar-sync.microsoftNotify",
@@ -7117,10 +7117,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -7375,12 +7375,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "events.manage"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "optional",
    "audit": [
     "calendar_connection.updated"
@@ -7405,7 +7405,7 @@
     "type": "CalendarSyncStateWire",
     "hash": "b570d894c7b2"
    },
-   "source": "services/academy/calendar-sync/state.ts"
+   "source": "services/academy/calendar-sync/api.ts"
   },
   {
    "key": "calendar-sync.syncCalendarNow",
@@ -7447,7 +7447,7 @@
     "type": null,
     "hash": "2f7a4b18028d"
    },
-   "source": "services/academy/calendar-sync/api.ts"
+   "source": "services/academy/calendar-sync/connections.ts"
   },
   {
    "key": "commerce.acceptDisputes",

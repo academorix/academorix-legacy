@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { onStaffChanged as calendarStaff } from "../../academy/calendar-sync/api";
+import { onStaffChanged as calendarStaff } from "../../academy/calendar-sync/staff-links";
 import { StaffLinkRow } from "../../academy/calendar-sync/entities";
 import { getOrm as calendarOrm } from "../../academy/calendar-sync/orm";
 import { onTeamChanged as competitionTeam } from "../../academy/competition/subscriptions";

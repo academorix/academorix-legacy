@@ -2333,7 +2333,7 @@
     {
      "name": "calendar-sync-staff-links",
      "service": "calendar-sync",
-     "source": "services/academy/calendar-sync/api.ts"
+     "source": "services/academy/calendar-sync/subscriptions.ts"
     },
     {
      "name": "reports-staff",

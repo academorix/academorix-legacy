@@ -4,7 +4,9 @@ import { calendar_sync } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { disconnectCore, handleCalendarCallback, onStaffChanged } from "./api";
+import { handleCalendarCallback } from "./callback";
+import { disconnectCore } from "./connections";
+import { onStaffChanged } from "./staff-links";
 import { setCalendarFetchForTests } from "./config";
 import { accessToken, ReconnectRequired, runSync, type BusyFeed, type BusySink } from "./core";
 import { BusyItemRow, CalendarConnectionRow, PushedEventRow } from "./entities";

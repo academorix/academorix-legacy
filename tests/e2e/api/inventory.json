@@ -16377,7 +16377,7 @@
      "connections"
     ]
    },
-   "source": "services/academy/calendar-sync/api.ts:104"
+   "source": "services/academy/calendar-sync/api.ts:37"
   },
   {
    "service": "calendar-sync",
@@ -16441,7 +16441,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/academy/calendar-sync/api.ts:128"
+   "source": "services/academy/calendar-sync/connections.ts:132"
   },
   {
    "service": "calendar-sync",
@@ -16520,7 +16520,7 @@
     ],
     "name": "CalendarConnectionWire"
    },
-   "source": "services/academy/calendar-sync/api.ts:441"
+   "source": "services/academy/calendar-sync/connections.ts:240"
   },
   {
    "service": "calendar-sync",
@@ -16690,7 +16690,7 @@
     ],
     "name": "CalendarSyncStateWire"
    },
-   "source": "services/academy/calendar-sync/state.ts:134"
+   "source": "services/academy/calendar-sync/api.ts:86"
   },
   {
    "service": "calendar-sync",
@@ -16787,7 +16787,7 @@
     ],
     "name": "CalendarConnectionWire"
    },
-   "source": "services/academy/calendar-sync/api.ts:373"
+   "source": "services/academy/calendar-sync/api.ts:48"
   },
   {
    "service": "calendar-sync",
@@ -16825,7 +16825,7 @@
      "queued"
     ]
    },
-   "source": "services/academy/calendar-sync/api.ts:414"
+   "source": "services/academy/calendar-sync/connections.ts:218"
   },
   {
    "service": "calendar-sync",
@@ -16949,7 +16949,7 @@
     ],
     "name": "CalendarSyncStateWire"
    },
-   "source": "services/academy/calendar-sync/state.ts:117"
+   "source": "services/academy/calendar-sync/api.ts:74"
   },
   {
    "service": "calendar-sync",
@@ -16968,7 +16968,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/calendar-sync/api.ts:342"
+   "source": "services/academy/calendar-sync/callback.ts:160"
   },
   {
    "service": "calendar-sync",
@@ -17005,7 +17005,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/calendar-sync/api.ts:354"
+   "source": "services/academy/calendar-sync/callback.ts:172"
   },
   {
    "service": "calendar-sync",

@@ -4,7 +4,7 @@ import { calendar_sync } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { handleCalendarCallback } from "./api";
+import { handleCalendarCallback } from "./callback";
 import { setCalendarFetchForTests } from "./config";
 import { CalendarConnectionRow } from "./entities";
 import { getOrm } from "./orm";

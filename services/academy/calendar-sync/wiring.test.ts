@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { onStaffChanged } from "./api";
+import { onStaffChanged } from "./staff-links";
 import { StaffLinkRow } from "./entities";
 import { getOrm } from "./orm";
 import { pushSession, _push, _sync } from "./workers";

@@ -579,6 +579,409 @@ describe("refusals", () => {
   });
 });
 
+// ---- the extensions the wallet and forms conversions need ---------------------------------------
+//
+// Each addition has a positive case (the text it writes) and the refusals around it. Anything the
+// base declaration says outside these cases is untouched: the structure service still generates
+// byte for byte (checked with `--check` in the pilot proof).
+
+describe("extensions: doc null, member writes, op placeholders, named requests, scope hook, query prepare", () => {
+  /** Generate the mutated base and answer the text of api.ts (the findings must be empty). */
+  const apiOf = (mutate, opts) => {
+    const g = refuse(mutate, opts);
+    assert.deepEqual(
+      g.findings.map((f) => `${f.rule}: ${f.message}`),
+      [],
+    );
+    return g.files.find((f) => f.name === "api.ts").text;
+  };
+  const slice = (api, name) => {
+    const from = api.indexOf(`export const ${name} =`);
+    assert.ok(from >= 0, `${name} not in api.ts`);
+    const next = api.indexOf("\nexport const ", from + 1);
+    return api.slice(from, next < 0 ? undefined : next);
+  };
+  const named = (type) => (t) =>
+    swap(t, `"Idem & ThingDraftWire"`, `"${type}"`).replace(
+      `names: ["ThingDraftWire", "ThingWire"]`,
+      `names: ["${type}", "ThingWire"]`,
+    );
+  const op = (text) => (t) =>
+    swap(t, `idempotency: { op: "createThing" }`, `idempotency: { op: ${JSON.stringify(text)} }`);
+
+  test("doc: null writes the endpoint with no comment; an absent doc and a doc with */ are refused", () => {
+    const api = apiOf((t) => swap(t, `doc: "List the things.",`, `doc: null,`));
+    assert.match(api, /\n\nexport const listThings = api\(/);
+    assert.ok(!/\/\*\*[^]*?\*\/\nexport const listThings/.test(api));
+    assert.match(api, /\/\*\* Add a thing\. \*\/\nexport const createThing = api\(/);
+    assertRefused("shape", (t) => swap(t, `      doc: "List the things.",\n`, ""), {}, "or null");
+    assertRefused("shape", (t) => swap(t, `doc: "List the things."`, `doc: ""`), {}, "or null");
+    assertRefused(
+      "shape",
+      (t) => swap(t, `doc: "Add a thing."`, `doc: "Add */ a thing."`),
+      {},
+      "no */",
+    );
+  });
+
+  test('permission "member" on a write: no check before the replay, the rest of the order is kept', () => {
+    const api = apiOf((t) =>
+      swap(
+        t,
+        `      permission: { key: "structure.edit", scope: null },\n`,
+        `      permission: "member",\n`,
+      ),
+    );
+    const create = slice(api, "createThing");
+    assert.ok(!create.includes("requirePermission"));
+    assert.ok(create.indexOf("tenantCaller()") < create.indexOf("idempotent("));
+    // the query keeps its check, so the import stays for it
+    assert.match(slice(api, "listThings"), /requirePermission\(a, "structure.view", null\)/);
+    // any other string is still refused
+    assertRefused(
+      "G1",
+      (t) =>
+        swap(t, `permission: { key: "structure.edit", scope: null },`, `permission: "anyone",`),
+      {},
+      'or "member"',
+    );
+  });
+
+  test("idempotency.op: placeholders are written as a template literal, a plain op stays a string", () => {
+    assert.match(apiOf(op("revoke:{req.name}")), /op: `revoke:\$\{req\.name\}`,/);
+    assert.match(
+      apiOf(op("make:{a.userID}:{a.tenantID}:{req.name}")),
+      /op: `make:\$\{a\.userID\}:\$\{a\.tenantID\}:\$\{req\.name\}`,/,
+    );
+    assert.match(
+      apiOf((t) => t),
+      /op: "createThing",/,
+    );
+  });
+
+  test("idempotency.op: any other brace, $, backtick or backslash is refused (it would be a wrong cache key)", () => {
+    for (const bad of [
+      "make:${req.name}",
+      "make:{name}",
+      "make:{a.token}",
+      "make:{req.name",
+      "make:}",
+      "make:`x`",
+      "make:\\x",
+      "make:$name",
+      "make:{req.a-b}",
+    ])
+      assertRefused("G1", op(bad), {}, "placeholders");
+  });
+
+  test("idempotency.op: {req.x} must be a field of the request, whichever way the request is written", () => {
+    assertRefused("G1", op("make:{req.nope}"), {}, "not a field of the request");
+    // Idem & a named interface: its fields count
+    assert.match(apiOf(op("make:{req.name}")), /\$\{req\.name\}/);
+    // a type literal
+    const literal = (field) => (t) =>
+      swap(
+        op(`make:{req.${field}}`)(t),
+        `"Idem & ThingDraftWire"`,
+        `"Idem & { id: string }"`,
+      ).replace(`names: ["ThingDraftWire", "ThingWire"]`, `names: ["ThingWire"]`);
+    assert.match(apiOf(literal("id")), /\$\{req\.id\}/);
+    assertRefused("G1", literal("name"), {}, "not a field of the request");
+    // the key itself is a field through Idem
+    assert.match(apiOf(op("make:{req.idempotencyKey}")), /\$\{req\.idempotencyKey\}/);
+    // a request the generator cannot read is refused, not guessed
+    assertRefused(
+      "G1",
+      (t) =>
+        swap(
+          op("make:{req.name}")(t),
+          `"Idem & ThingDraftWire"`,
+          `"Idem & Partial<ThingDraftWire>"`,
+        ),
+      {},
+      "cannot be checked",
+    );
+  });
+
+  test("named request: one imported interface that declares the Idempotency-Key header is accepted", () => {
+    const api = apiOf(named("ThingKeyedWire"));
+    assert.match(slice(api, "createThing"), /async \(req: ThingKeyedWire\): Promise<ThingWire>/);
+    assert.match(api, /import type \{ ThingKeyedWire, ThingWire \} from "\.\/wire";/);
+    // no Idem alias is written when nothing uses it
+    assert.ok(!api.includes("type Idem"));
+    assert.match(apiOf(named("ThingKeyedWire")), /export const listThings/);
+  });
+
+  test("named request: without the header, with it optional or mistyped, extended, not an interface, not exported", () => {
+    assertRefused("G1", named("ThingDraftWire"), {}, "must declare idempotencyKey");
+    assertRefused("G1", named("ThingOptionalKeyWire"), {}, "must declare idempotencyKey");
+    assertRefused("G1", named("ThingStringKeyWire"), {}, "must declare idempotencyKey");
+    assertRefused("G1", named("ThingChildWire"), {}, "extends another type");
+    assertRefused("G1", named("ThingAliasWire"), {}, "must be an interface");
+    assertRefused("G9", named("ThingHiddenWire"), {}, "does not export ThingHiddenWire");
+    // a name that no file declares
+    assertRefused("G1", named("Missing"), {}, "must be an interface");
+    // the plain word is still not enough: the shape is the contract, not the name
+    assertRefused(
+      "G1",
+      (t) => swap(t, `"Idem & ThingDraftWire"`, `"ThingDraftWire"`),
+      {},
+      "idempotencyKey",
+    );
+  });
+
+  test("named request: tenantId, tenantID and scopePath are refused inside a named interface too (G6)", () => {
+    assertRefused("G6", named("ThingTenantWire"), {}, "tenantId");
+    // a query's named interface is read as well
+    assertRefused(
+      "G6",
+      (t) =>
+        swap(t, `      request: null,`, `      request: "ThingTenantWire",`).replace(
+          `names: ["ThingWire"] }],\n      handler: { file: "./things", export: "listThingsHandler" }`,
+          `names: ["ThingTenantWire", "ThingWire"] }],\n      handler: { file: "./things", export: "listThingsHandler" }`,
+        ),
+      {},
+      "tenantId",
+    );
+  });
+
+  test("named request: a query's interface may not carry the idempotency key; one that is not an interface is let through", () => {
+    const query = (type) => (t) =>
+      swap(t, `      request: null,`, `      request: "${type}",`).replace(
+        `names: ["ThingWire"] }],\n      handler: { file: "./things", export: "listThingsHandler" }`,
+        `names: ["${type}", "ThingWire"] }],\n      handler: { file: "./things", export: "listThingsHandler" }`,
+      );
+    assert.match(
+      apiOf(query("ThingDraftWire")),
+      /export const listThings = api\([^]*?async \(req: ThingDraftWire\)/,
+    );
+    assertRefused("G2", query("ThingKeyedWire"), {}, "no idempotency key");
+    assert.match(apiOf(query("ThingAliasWire")), /req: ThingAliasWire/);
+  });
+
+  test("--unsplit: a named interface that still sits in an old file is found there", () => {
+    const old = `import type { Header } from "encore.dev/api";\nexport interface ThingMovedWire {\n  name: string;\n  idempotencyKey: Header<"Idempotency-Key">;\n}\n`;
+    const mutate = (t) =>
+      swap(t, `"Idem & ThingDraftWire"`, `"ThingMovedWire"`).replace(
+        `{ from: "./wire", names: ["ThingDraftWire", "ThingWire"] }`,
+        `{ from: "./moved", names: ["ThingMovedWire"] }, { from: "./wire", names: ["ThingWire"] }`,
+      );
+    assertRefused("G1", mutate, { extra: { "old.ts": old } }, "must be an interface in ./moved");
+    assert.deepEqual(refuse(mutate, { extra: { "old.ts": old }, unsplit: true }).findings, []);
+    // the old file must still declare the header
+    assertRefused(
+      "G1",
+      mutate,
+      { extra: { "old.ts": old.replace("idempotencyKey", "other") }, unsplit: true },
+      "must declare idempotencyKey",
+    );
+  });
+
+  const atRoot = `permission: { key: "structure.edit", scope: { from: { file: "./things", export: "thingRoot" } } },`;
+  const scoped = (t) => swap(t, `permission: { key: "structure.edit", scope: null },`, atRoot);
+
+  test("permission.scope: the helper runs first, its answer is the scope of the check, null stays null", () => {
+    const api = apiOf(scoped);
+    const create = slice(api, "createThing");
+    const order = [
+      "tenantCaller()",
+      "const scope = thingRoot(a);",
+      'requirePermission(a, "structure.edit", scope);',
+      "idempotent(",
+    ].map((x) => create.indexOf(x));
+    assert.ok(
+      order.every((n) => n >= 0),
+      `missing step: ${order}`,
+    );
+    assert.deepEqual(
+      order,
+      [...order].sort((x, y) => x - y),
+    );
+    assert.match(api, /import \{[^}]*\bthingRoot\b[^}]*\} from "\.\/things";/);
+    // the literal permission key stays in the call, for the catalogue
+    assert.ok(create.includes('"structure.edit"'));
+    // the other endpoint, scope null, is written as before
+    assert.match(slice(api, "listThings"), /requirePermission\(a, "structure.view", null\)/);
+    assert.ok(!slice(api, "listThings").includes("const scope"));
+    // a query takes the hook too
+    const q = apiOf((t) =>
+      swap(
+        t,
+        `permission: { key: "structure.view", scope: null },`,
+        `permission: { key: "structure.view", scope: { from: { file: "./things", export: "thingRoot" } } },`,
+      ),
+    );
+    assert.match(
+      slice(q, "listThings"),
+      /const scope = thingRoot\(a\);\s+requirePermission\(a, "structure.view", scope\);/,
+    );
+  });
+
+  test("permission.scope: refused shapes, a helper the catalogue would read as a guard, a name the wrapper uses, a missing export", () => {
+    const withScope = (scope) => (t) =>
+      swap(
+        t,
+        `permission: { key: "structure.edit", scope: null },`,
+        `permission: { key: "structure.edit", scope: ${scope} },`,
+      );
+    assertRefused("shape", withScope(`{ from: { file: "./things" } }`), {}, "export must be");
+    assertRefused(
+      "shape",
+      withScope(`{ from: { file: "./things", export: "thingRoot" }, extra: 1 }`),
+      {},
+      "permission.scope",
+    );
+    assertRefused("shape", withScope(`"root"`), {}, "permission.scope");
+    assertRefused(
+      "shape",
+      withScope(`{ from: { file: "things", export: "thingRoot" } }`),
+      {},
+      "relative path",
+    );
+    assertRefused(
+      "shape",
+      (t) =>
+        swap(
+          t,
+          `permission: { key: "structure.edit", scope: null },`,
+          `permission: { key: "structure.edit" },`,
+        ),
+      {},
+      "permission.scope",
+    );
+    assertRefused(
+      "shape",
+      (t) =>
+        swap(
+          t,
+          `permission: { key: "structure.edit", scope: null },`,
+          `permission: { key: "structure.edit", scope: null, also: 1 },`,
+        ),
+      {},
+      'unknown key "also"',
+    );
+    for (const name of ["requireRoot", "assertRoot"])
+      assertRefused(
+        "shape",
+        withScope(`{ from: { file: "./things", export: "${name}" } }`),
+        {},
+        "guards",
+      );
+    for (const name of ["a", "req", "scope", "prepared"])
+      assertRefused(
+        "shape",
+        withScope(`{ from: { file: "./things", export: "${name}" } }`),
+        {},
+        "generated wrapper uses",
+      );
+    assertRefused(
+      "G9",
+      withScope(`{ from: { file: "./things", export: "nopeRoot" } }`),
+      {},
+      "does not export nopeRoot",
+    );
+    assert.deepEqual(
+      refuse(withScope(`{ from: { file: "./things", export: "nopeRoot" } }`), { unsplit: true })
+        .findings,
+      [],
+    );
+  });
+
+  const querySwap = (t) =>
+    swap(
+      t,
+      `      request: null,`,
+      `      prepare: { file: "./things", export: "prepareThingName" },\n      request: "{ name: string }",`,
+    );
+
+  test("query prepare: after the permission check, before the connection, its answer is the handler's third argument", () => {
+    const api = apiOf(querySwap);
+    const list = slice(api, "listThings");
+    const order = [
+      "tenantCaller()",
+      "requirePermission(",
+      "const prepared = prepareThingName(req);",
+      "getOrm()",
+      "withTenant(",
+      "listThingsHandler({ a, em }, req, prepared)",
+    ].map((x) => list.indexOf(x));
+    assert.ok(
+      order.every((n) => n >= 0),
+      `missing step: ${order}`,
+    );
+    assert.deepEqual(
+      order,
+      [...order].sort((x, y) => x - y),
+    );
+    // a query without prepare is written as before
+    assert.match(
+      apiOf((t) => t),
+      /listThingsHandler\(\{ a, em \}\)\)/,
+    );
+  });
+
+  test("prepare: needs a request to read, an existing export, and no unknown key", () => {
+    assertRefused(
+      "shape",
+      (t) =>
+        swap(
+          t,
+          `      request: null,`,
+          `      prepare: { file: "./things", export: "prepareThingName" },\n      request: null,`,
+        ),
+      {},
+      "request is null",
+    );
+    assertRefused(
+      "G9",
+      (t) => querySwap(t).replace(`export: "prepareThingName"`, `export: "prepareNope"`),
+      {},
+      "prepareNope",
+    );
+    assertRefused(
+      "shape",
+      (t) =>
+        querySwap(t).replace(
+          `export: "prepareThingName" }`,
+          `export: "prepareThingName", by: "x" }`,
+        ),
+      {},
+      'unknown key "by"',
+    );
+    assert.deepEqual(
+      refuse((t) => querySwap(t).replace(`export: "prepareThingName"`, `export: "prepareNope"`), {
+        unsplit: true,
+      }).findings,
+      [],
+    );
+  });
+
+  test("idempotency, audit and permission objects refuse a key the generator does not write", () => {
+    assertRefused(
+      "shape",
+      (t) =>
+        swap(
+          t,
+          `idempotency: { op: "createThing" },`,
+          `idempotency: { op: "createThing", opBy: "name" },`,
+        ),
+      {},
+      'unknown key "opBy"',
+    );
+    assertRefused(
+      "shape",
+      (t) =>
+        swap(
+          t,
+          `audit: { action: "thing.created" },`,
+          `audit: { action: "thing.created", extra: true },`,
+        ),
+      {},
+      'unknown key "extra"',
+    );
+  });
+});
+
 // ---- the declaration reader -------------------------------------------------------------------
 
 describe("declaration", () => {

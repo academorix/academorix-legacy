@@ -49,8 +49,23 @@ export const FILES = {
 export const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 export const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 
+/**
+ * An idempotency op is plain text plus these placeholders, written as a template literal:
+ * `revoke:{req.id}` -> `revoke:${req.id}`. Any other `{`, `}`, `$`, backtick or backslash in an op is
+ * refused (an op is the cache key of a retry: a literal `{req.id}` would give every row one key).
+ */
+export const OP_PLACEHOLDER = /\{(a\.userID|a\.tenantID|req\.[A-Za-z_]\w*)\}/g;
+
+/** Words the generated wrapper uses as local names; a scope helper may not be called one of them. */
+export const WRAPPER_LOCALS = new Set(["a", "req", "orm", "em", "scope", "prepared", "done"]);
+
 /** The only `http` keys; `tags`, `sensitive`, `bodyLimit` ... are refused until a service needs them (G4). */
 export const HTTP_KEYS = ["method", "path", "expose", "auth"];
+
+/** The only keys of an endpoint's `permission`, `idempotency` and `audit` objects. */
+export const PERMISSION_KEYS = ["key", "scope"];
+export const IDEMPOTENCY_KEYS = ["op"];
+export const AUDIT_KEYS = ["action"];
 
 export const RECORDERS = ["recordAudit", "recordSystemAudit"];
 
@@ -100,6 +115,7 @@ export const QUERY_KEYS = [
   "doc",
   "http",
   "permission",
+  "prepare",
   "request",
   "response",
   "typeImports",

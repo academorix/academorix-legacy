@@ -7,16 +7,21 @@ import { posix } from "node:path";
 import { finding } from "../findings.mjs";
 import {
   ACTION_KEYS,
+  AUDIT_KEYS,
   FORBIDDEN_REQUEST_FIELDS,
   GENERATOR_VERSION,
   GLOBAL_TYPES,
   HTTP_KEYS,
   HTTP_METHODS,
+  IDEMPOTENCY_KEYS,
   IMPERSONATION_TOKEN,
   MIDDLEWARES,
+  OP_PLACEHOLDER,
+  PERMISSION_KEYS,
   QUERY_KEYS,
   RECORDERS,
   TOP_KEYS,
+  WRAPPER_LOCALS,
   WRITE_METHODS,
 } from "./registry.mjs";
 
@@ -515,8 +520,14 @@ export function validateDeclaration(d, ctx) {
     const label = `${e.kind} ${e.name ?? `#${i}`}`;
     if (!isStr(e.name) || !IDENT.test(e.name))
       no("shape", `${p}.name`, `${label}: name must be an identifier`);
-    if (!isStr(e.doc) || e.doc.includes("*/"))
-      no("shape", `${p}.doc`, `${label}: doc must be the JSDoc text (no */)`);
+    // `doc: null` is an endpoint with no JSDoc today (the typed client copies a JSDoc, so none is
+    // invented); an absent `doc` is still refused.
+    if (e.doc !== null && (!isStr(e.doc) || e.doc.includes("*/")))
+      no(
+        "shape",
+        `${p}.doc`,
+        `${label}: doc must be the JSDoc text (no */), or null when the endpoint has none today`,
+      );
     // http (G4, G2, G5)
     const h = e.http;
     let method = null;
@@ -558,29 +569,84 @@ export function validateDeclaration(d, ctx) {
     // kind rules (G1, G2)
     const perm = e.permission;
     const keyOk = isObj(perm) && isStr(perm.key);
-    if (isObj(perm) && perm.scope !== null)
-      no("shape", `${p}.permission.scope`, `${label}: only scope: null is generated`);
+    if (isObj(perm)) {
+      for (const k of Object.keys(perm))
+        if (!PERMISSION_KEYS.includes(k))
+          no("shape", `${p}.permission.${k}`, `${label}: unknown key "${k}" in permission`);
+      const sc = perm.scope;
+      if (sc !== null) {
+        // The scope hook: a named function `(a) => scopePath` of the service, called before the
+        // permission check. `null` (granted anywhere in the tree) stays the default; a service that
+        // checks at the academy root says so here, because `null` would admit a branch-level holder.
+        if (!isObj(sc) || Object.keys(sc).some((k) => k !== "from"))
+          no(
+            "shape",
+            `${p}.permission.scope`,
+            `${label}: permission.scope is null or { from: { file, export } }`,
+          );
+        else {
+          checkRef(`${p}.permission.scope.from`, sc.from, ["file", "export"], ["file", "export"]);
+          const helper = isObj(sc.from) ? sc.from.export : null;
+          if (isStr(helper) && /^(require|assert)[A-Z]/.test(helper))
+            no(
+              "shape",
+              `${p}.permission.scope.from.export`,
+              `${label}: the scope helper ${helper} must not be named require... or assert... (the catalogue reads those names as guards)`,
+            );
+          if (isStr(helper) && WRAPPER_LOCALS.has(helper))
+            no(
+              "shape",
+              `${p}.permission.scope.from.export`,
+              `${label}: the scope helper cannot be called ${helper} (a name the generated wrapper uses)`,
+            );
+        }
+      }
+    }
     if (e.kind === "action") {
       hasAction = true;
-      if (!keyOk)
+      // "member": no check before the replay; the rule stays in the handler (it reads the row).
+      if (!keyOk && perm !== "member")
         no(
           "G1",
           `${p}.permission`,
-          `${label}: a write must have permission.key (a permission, scope null)`,
+          `${label}: a write must have permission.key (a permission) or "member" (the rule is in the handler)`,
         );
       if (!isObj(e.idempotency) || !isStr(e.idempotency.op))
         no("G1", `${p}.idempotency`, `${label}: a write must be idempotent (idempotency.op)`);
+      else {
+        for (const k of Object.keys(e.idempotency))
+          if (!IDEMPOTENCY_KEYS.includes(k))
+            no("shape", `${p}.idempotency.${k}`, `${label}: unknown key "${k}" in idempotency`);
+        // `op` is the cache key of a retry: plain text and {a.userID} {a.tenantID} {req.<field>} only.
+        if (/[{}`$\\]/.test(e.idempotency.op.replace(OP_PLACEHOLDER, "")))
+          no(
+            "G1",
+            `${p}.idempotency.op`,
+            `${label}: idempotency.op may hold plain text and the placeholders {a.userID}, {a.tenantID} and {req.<field>} only (no other brace, $, backtick or backslash)`,
+          );
+      }
       if (!isObj(e.audit) || !isStr(e.audit.action))
         no("G1", `${p}.audit`, `${label}: a write must have an audit action (audit.action)`);
+      else
+        for (const k of Object.keys(e.audit))
+          if (!AUDIT_KEYS.includes(k))
+            no("shape", `${p}.audit.${k}`, `${label}: unknown key "${k}" in audit`);
       if (method === "GET") no("G2", `${p}.http.method`, `${label}: an action cannot be a GET`);
-      if (typeof e.request !== "string" || !/\bIdem\b/.test(e.request))
+      // The request is `Idem & ...`, or ONE imported interface that carries the header itself
+      // (the typed client names it); validateFolder reads that interface.
+      const namedRequest =
+        typeof e.request === "string" &&
+        IDENT.test(e.request) &&
+        Array.isArray(e.typeImports) &&
+        e.typeImports.some(
+          (t) => isObj(t) && Array.isArray(t.names) && t.names.includes(e.request),
+        );
+      if (typeof e.request !== "string" || !(/\bIdem\b/.test(e.request) || namedRequest))
         no(
           "G1",
           `${p}.request`,
-          `${label}: a write's request must include Idem (the Idempotency-Key header)`,
+          `${label}: a write's request must include Idem (the Idempotency-Key header), or be one imported interface that declares idempotencyKey: Header<"Idempotency-Key">`,
         );
-      if (e.prepare !== undefined)
-        checkRef(`${p}.prepare`, e.prepare, ["file", "export"], ["file", "export"]);
     } else {
       if (!(keyOk || perm === "member"))
         no(
@@ -592,6 +658,13 @@ export function validateDeclaration(d, ctx) {
         no("G2", `${p}.http.method`, `${label}: a query cannot be a ${method}`);
       if (typeof e.request === "string" && /\bIdem\b|idempotencyKey/.test(e.request))
         no("G2", `${p}.request`, `${label}: a query carries no idempotency key`);
+    }
+    // `prepare` (both kinds): runs after the permission check, before the transaction (a query) or
+    // the replay (an action); it reads the request, so there must be one.
+    if (e.prepare !== undefined) {
+      checkRef(`${p}.prepare`, e.prepare, ["file", "export"], ["file", "export"]);
+      if (e.request === null)
+        no("shape", `${p}.prepare`, `${label}: prepare reads the request, but request is null`);
     }
     checkRef(`${p}.handler`, e.handler, ["file", "export"], ["file", "export"]);
     // request and response text (G6, G10)
@@ -703,6 +776,10 @@ export function validateFolder(d, ctx) {
     endpoints.forEach((e, i) => {
       needExport(`endpoints.${i}.handler`, e.handler, `${e.kind} ${e.name} handler`);
       if (e.prepare) needExport(`endpoints.${i}.prepare`, e.prepare, `${e.kind} ${e.name} prepare`);
+      const helper =
+        isObj(e.permission) && isObj(e.permission.scope) ? e.permission.scope.from : null;
+      if (helper)
+        needExport(`endpoints.${i}.permission.scope.from`, helper, `${e.kind} ${e.name} scope`);
     });
   (d.handWritten?.endpoints ?? []).forEach((h, i) => {
     const f = resolve(h.file);
@@ -724,6 +801,143 @@ export function validateFolder(d, ctx) {
   (d.generated?.crons ?? []).forEach((c, i) =>
     needExport(`generated.crons.${i}.endpoint`, c.endpoint, `cron ${c.name} endpoint`),
   );
+
+  // ---- request types: a named interface is read, an op's {req.x} is checked ------------------------
+  const sourceCache = new Map();
+  const sourceOf = (f) => {
+    if (!sourceCache.has(f))
+      sourceCache.set(f, ts.createSourceFile(f, ctx.read(f), ts.ScriptTarget.Latest, true));
+    return sourceCache.get(f);
+  };
+  const isExported = (st) => st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+  /**
+   * The interface `name` imported from `from`. `unsplit`: the types may still sit in an old
+   * endpoint file, so the folder's files are searched when `from` does not exist yet.
+   */
+  function findInterface(name, from) {
+    const f = resolve(from);
+    const files = f
+      ? [f]
+      : ctx.unsplit
+        ? ctx
+            .list()
+            .filter(
+              (x) =>
+                x.endsWith(".ts") &&
+                !x.endsWith(".test.ts") &&
+                !x.endsWith(".d.ts") &&
+                !x.endsWith(`/${DECLARATION_FILE_NAME}`),
+            )
+        : [];
+    for (const candidate of files) {
+      const sf = sourceOf(candidate);
+      const decl = sf.statements.find(
+        (st) => ts.isInterfaceDeclaration(st) && st.name.text === name,
+      );
+      if (decl) return { decl, sf, exported: isExported(decl), inOldFile: !f };
+    }
+    return null;
+  }
+  const memberName = (m, sf) => (m.name ? m.name.getText(sf).replace(/^["']|["']$/g, "") : null);
+  const importOf = (e, name) => (e.typeImports ?? []).find((t) => t.names?.includes(name));
+  /** Top-level property names of a request text (type literals, intersections, named interfaces); null when unreadable. */
+  function requestFields(e) {
+    const sf = ts.createSourceFile("t.ts", `type T = ${e.request};`, ts.ScriptTarget.Latest, true);
+    const walkType = (n) => {
+      if (ts.isParenthesizedTypeNode(n)) return walkType(n.type);
+      if (ts.isTypeLiteralNode(n))
+        return new Set(n.members.map((m) => memberName(m, sf)).filter(Boolean));
+      if (ts.isIntersectionTypeNode(n)) {
+        const all = n.types.map(walkType);
+        return all.some((x) => x === null) ? null : new Set(all.flatMap((x) => [...x]));
+      }
+      if (ts.isTypeReferenceNode(n) && ts.isIdentifier(n.typeName)) {
+        const name = n.typeName.text;
+        if (name === "Idem") return new Set(["idempotencyKey"]);
+        const imp = importOf(e, name);
+        const found = imp && findInterface(name, imp.from);
+        if (!found || found.decl.heritageClauses?.length) return null;
+        return new Set(found.decl.members.map((m) => memberName(m, found.sf)).filter(Boolean));
+      }
+      return null;
+    };
+    return sf.statements[0]?.type ? walkType(sf.statements[0].type) : null;
+  }
+  function checkRequestTypes() {
+    endpoints.forEach((e, i) => {
+      if (typeof e.request !== "string") return;
+      const path = `endpoints.${i}`;
+      const label = `${e.kind} ${e.name}`;
+      const named =
+        IDENT.test(e.request) && !GLOBAL_TYPES.has(e.request) ? importOf(e, e.request) : null;
+      if (named) {
+        const found = findInterface(e.request, named.from);
+        if (!found) {
+          // a query's type that is not an interface (an alias) was never read; a write's must be
+          if (e.kind === "action")
+            no(
+              "G1",
+              `${path}.request`,
+              `${label}: ${e.request} must be an interface in ${named.from} (its idempotencyKey is read from it)`,
+            );
+        } else {
+          const { decl, sf } = found;
+          if (decl.heritageClauses?.length)
+            no(
+              "G1",
+              `${path}.request`,
+              `${label}: ${e.request} extends another type; a named request is read from its own members, so declare them in the interface itself`,
+            );
+          if (!found.exported && !found.inOldFile)
+            no("G9", `${path}.request`, `${label}: ${named.from} does not export ${e.request}`);
+          const key = decl.members.find((m) => memberName(m, sf) === "idempotencyKey");
+          for (const m of decl.members) {
+            const f = memberName(m, sf);
+            if (FORBIDDEN_REQUEST_FIELDS.includes(f))
+              no(
+                "G6",
+                `${path}.request`,
+                `${label}: ${e.request} has a field named ${f}; tenant and scope come from the session, never from the request`,
+              );
+          }
+          if (e.kind === "action") {
+            const type = key?.type?.getText(sf).replace(/\s+/g, "");
+            if (!key || key.questionToken || type !== 'Header<"Idempotency-Key">')
+              no(
+                "G1",
+                `${path}.request`,
+                `${label}: ${e.request} must declare idempotencyKey: Header<"Idempotency-Key"> (a write's request carries the key)`,
+              );
+          } else if (key)
+            no("G2", `${path}.request`, `${label}: a query carries no idempotency key`);
+        }
+      }
+      // every {req.<field>} of an op is a field of the request
+      if (e.kind !== "action" || typeof e.idempotency?.op !== "string") return;
+      const used = [...e.idempotency.op.matchAll(OP_PLACEHOLDER)]
+        .map((m) => m[1])
+        .filter((x) => x.startsWith("req."))
+        .map((x) => x.slice(4));
+      if (!used.length) return;
+      const fields = requestFields(e);
+      if (fields === null)
+        no(
+          "G1",
+          `${path}.idempotency.op`,
+          `${label}: {req.${used[0]}} cannot be checked: the request is made of types the generator cannot read (use a type literal, Idem, or an imported interface)`,
+        );
+      else
+        for (const f of used)
+          if (!fields.has(f))
+            no(
+              "G1",
+              `${path}.idempotency.op`,
+              `${label}: the op names {req.${f}}, which is not a field of the request`,
+            );
+    });
+  }
+
+  checkRequestTypes();
 
   // G7: every api() export of the folder is generated or listed
   const generated = new Map(endpoints.map((e) => [e.name, e]));

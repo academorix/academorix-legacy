@@ -47,16 +47,25 @@ export interface HttpDeclaration {
 
 export interface PermissionDeclaration {
   key: AcademorixPermission;
-  /** Only `null` (checked anywhere the caller holds it) is generated today. */
-  scope: null;
+  /**
+   * `null`: the permission counts wherever the caller holds it in the tree. `{ from }`: the
+   * wrapper first calls `from(a)` (the caller's AuthData, `a`) and checks the permission at the
+   * scope path it answers, e.g. the academy root; the function may throw its own coded error.
+   * Name it so it does not start with `require` or `assert`.
+   */
+  scope: null | { from: ExportRef };
 }
 
 interface EndpointBase {
   name: string;
-  /** The JSDoc text, verbatim (line breaks kept). */
-  doc: string;
+  /** The JSDoc text, verbatim (line breaks kept); `null` when the endpoint has none today. */
+  doc: string | null;
   http: HttpDeclaration;
-  /** The text of the request type, or null for none. A write's request includes `Idem`. */
+  /**
+   * The text of the request type, or null for none. A write's request includes `Idem`, or is one
+   * imported interface that declares `idempotencyKey: Header<"Idempotency-Key">` itself (the typed
+   * client names that interface).
+   */
   request: string | null;
   /** The text of the response type (inside `Promise<...>`). */
   response: string;
@@ -70,6 +79,11 @@ export interface QueryDeclaration extends EndpointBase {
   kind: "query";
   /** A permission, or "member" for any member of the tenant. */
   permission: PermissionDeclaration | "member";
+  /**
+   * Runs after the permission check and before the transaction: input checks (a malformed key is
+   * refused before a connection is used). Its answer is the handler's third argument.
+   */
+  prepare?: ExportRef;
 }
 
 /**
@@ -78,7 +92,12 @@ export interface QueryDeclaration extends EndpointBase {
  */
 export interface ActionDeclaration extends EndpointBase {
   kind: "action";
-  permission: PermissionDeclaration;
+  /** "member": no check before the replay; the rule stays in the handler (it reads the row). */
+  permission: PermissionDeclaration | "member";
+  /**
+   * `op` is the cache key of a retry. Plain text plus `{a.userID}`, `{a.tenantID}` and
+   * `{req.<field>}`, written as a template literal: `revoke:{req.id}` -> `revoke:${req.id}`.
+   */
   idempotency: { op: string };
   audit: { action: string };
   /** Runs after the permission check and before the replay: input checks, `parseId`. */

@@ -1,7 +1,6 @@
 import * as Haptics from "@/lib/haptics";
-import { Pressable } from "react-native";
-
 import { AiMark } from "@/components/ui/ai-mark";
+import { PressableScale } from "@/components/ui/press";
 import { useI18n } from "@/lib/i18n";
 
 import { useAssistant } from "./assistant";
@@ -12,7 +11,8 @@ export function AssistantButton() {
   const { open, available } = useAssistant();
   if (!available) return null;
   return (
-    <Pressable
+    <PressableScale
+      testID="header.assistant"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.ai.button.label")}
       hitSlop={8}
@@ -23,6 +23,6 @@ export function AssistantButton() {
       }}
     >
       <AiMark size={22} />
-    </Pressable>
+    </PressableScale>
   );
 }

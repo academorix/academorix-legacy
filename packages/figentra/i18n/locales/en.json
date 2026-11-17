@@ -24611,5 +24611,18 @@
   "console.switcher.seasons": "Seasons",
   "console.switcher.noSeasons": "No seasons yet",
   "console.switcher.readOnly": "Read only",
-  "console.switcher.search": "Search"
+  "console.switcher.search": "Search",
+  "console.timeline.today": "Today",
+  "console.timeline.yesterday": "Yesterday",
+  "console.timeline.filters": "Show only",
+  "console.timeline.kind.notes": "Notes",
+  "console.timeline.kind.changes": "Changes",
+  "console.timeline.kind.messages": "Messages",
+  "console.timeline.kind.money": "Money",
+  "console.timeline.kind.attendance": "Attendance",
+  "console.timeline.filteredEmpty": "Nothing of this kind",
+  "console.timeline.filteredEmptyWhy": "No entries match the kinds you picked. Show all to see everything.",
+  "console.timeline.clearFilters": "Show all",
+  "console.timeline.offline": "You are offline. Showing what already loaded.",
+  "console.timeline.historyUnavailable": "The history of changes is not available to you here. Comments are still shown."
 }

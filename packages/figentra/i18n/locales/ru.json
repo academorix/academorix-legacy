@@ -24611,5 +24611,18 @@
   "console.switcher.seasons": "Сезоны",
   "console.switcher.noSeasons": "Сезонов пока нет",
   "console.switcher.readOnly": "Только чтение",
-  "console.switcher.search": "Поиск"
+  "console.switcher.search": "Поиск",
+  "console.timeline.today": "Сегодня",
+  "console.timeline.yesterday": "Вчера",
+  "console.timeline.filters": "Показать только",
+  "console.timeline.kind.notes": "Заметки",
+  "console.timeline.kind.changes": "Изменения",
+  "console.timeline.kind.messages": "Сообщения",
+  "console.timeline.kind.money": "Деньги",
+  "console.timeline.kind.attendance": "Посещаемость",
+  "console.timeline.filteredEmpty": "Ничего такого типа",
+  "console.timeline.filteredEmptyWhy": "Нет записей выбранных типов. Покажите все, чтобы увидеть всё.",
+  "console.timeline.clearFilters": "Показать все",
+  "console.timeline.offline": "Вы не в сети. Показано то, что уже загружено.",
+  "console.timeline.historyUnavailable": "История изменений вам здесь недоступна. Комментарии по-прежнему показаны."
 }

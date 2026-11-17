@@ -24611,5 +24611,18 @@
   "console.switcher.seasons": "المواسم",
   "console.switcher.noSeasons": "لا توجد مواسم بعد",
   "console.switcher.readOnly": "للقراءة فقط",
-  "console.switcher.search": "بحث"
+  "console.switcher.search": "بحث",
+  "console.timeline.today": "اليوم",
+  "console.timeline.yesterday": "أمس",
+  "console.timeline.filters": "عرض ما يخص",
+  "console.timeline.kind.notes": "الملاحظات",
+  "console.timeline.kind.changes": "التغييرات",
+  "console.timeline.kind.messages": "الرسائل",
+  "console.timeline.kind.money": "المال",
+  "console.timeline.kind.attendance": "الحضور",
+  "console.timeline.filteredEmpty": "لا شيء من هذا النوع",
+  "console.timeline.filteredEmptyWhy": "لا توجد مدخلات تطابق الأنواع التي اخترتها. اعرض الكل لرؤية كل شيء.",
+  "console.timeline.clearFilters": "عرض الكل",
+  "console.timeline.offline": "أنت غير متصل. نعرض ما تم تحميله.",
+  "console.timeline.historyUnavailable": "سجل التغييرات غير متاح لك هنا. التعليقات ما زالت معروضة."
 }

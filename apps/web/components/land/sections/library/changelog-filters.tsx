@@ -5,6 +5,7 @@
  * releases of other kinds on the page already drawn (`data-rs-hidden`); without JavaScript every
  * release shows.
  */
+import { Tag, TagGroup } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import type { ChangeType } from "@/lib/marketing/content";
@@ -26,20 +27,29 @@ export function ChangelogFilters({
       el.toggleAttribute("data-rs-hidden", kind !== "all" && el.dataset.rsChange !== kind);
   }, [kind]);
 
+  const kinds = ["all", ...KINDS.filter((k) => counts[k] > 0)] as Kind[];
   return (
-    <div aria-label={words.filters} className="rs-chips" role="group">
-      {(["all", ...KINDS.filter((k) => counts[k] > 0)] as Kind[]).map((k) => (
-        <button
-          key={k}
-          aria-pressed={kind === k}
-          className="ld-chip"
-          type="button"
-          onClick={() => setKind(k)}
-        >
-          {k === "all" ? words.all : words.kinds[k]}
-          {k === "all" ? null : <small>{counts[k]}</small>}
-        </button>
-      ))}
-    </div>
+    <TagGroup
+      aria-label={words.filters}
+      disallowEmptySelection
+      selectedKeys={new Set([kind])}
+      selectionMode="single"
+      size="lg"
+      onSelectionChange={(keys) => {
+        const k = keys === "all" ? null : [...keys][0];
+        if (k !== null && k !== undefined && (kinds as readonly unknown[]).includes(k)) {
+          setKind(k as Kind);
+        }
+      }}
+    >
+      <TagGroup.List className="rs-chips">
+        {kinds.map((k) => (
+          <Tag key={k} id={k} textValue={k === "all" ? words.all : words.kinds[k]}>
+            {k === "all" ? words.all : words.kinds[k]}
+            {k === "all" ? null : <small className="opacity-70">{counts[k]}</small>}
+          </Tag>
+        ))}
+      </TagGroup.List>
+    </TagGroup>
   );
 }

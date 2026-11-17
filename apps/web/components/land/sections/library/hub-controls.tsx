@@ -12,8 +12,9 @@
  * what the visitor was after, and one press to clear the search.
  */
 import { ArrowRight, FileText, Magnifier, Xmark } from "@gravity-ui/icons";
+import { Label, SearchField, Tag, TagGroup } from "@heroui/react";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { fill } from "@/lib/marketing/copy";
@@ -134,7 +135,7 @@ export function HubControls({
   suggestions: HubSuggestion[];
 }) {
   const { kind, setKind, query, setQuery, slot, empty, found } = useHubFilter(counts);
-  const id = useId();
+  const searchInput = useRef<HTMLInputElement>(null);
 
   const choose = useCallback(
     (k: Kind) => {
@@ -149,7 +150,7 @@ export function HubControls({
 
   const clear = () => {
     setQuery("");
-    document.getElementById(`${id}-q`)?.focus();
+    searchInput.current?.focus();
   };
 
   const searching = query.trim() !== "";
@@ -159,45 +160,46 @@ export function HubControls({
 
   return (
     <div className="rs-mast-r">
-      <div className="rs-find">
-        <Magnifier aria-hidden="true" />
-        <label className="sr-only" htmlFor={`${id}-q`}>
-          {words.search}
-        </label>
-        <input
-          autoComplete="off"
-          id={`${id}-q`}
-          placeholder={words.search}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        {query ? (
-          <button aria-label={words.clear} className="fs-find-x" type="button" onClick={clear}>
-            <Xmark aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
-      <div aria-label={words.filters} className="rs-chips" role="group">
-        {(["all", ...KINDS] as const).map((k) => (
-          <button
-            key={k}
-            aria-pressed={kind === k}
-            className="ld-chip"
-            type="button"
-            onClick={() => choose(k)}
-          >
-            {k === "all" ? words.all : words[k]}
-            {k === "all" ? (
-              searching ? (
-                <small>{total}</small>
-              ) : null
-            ) : (
-              <small>{shownCount(k)}</small>
-            )}
-          </button>
-        ))}
-      </div>
+      <SearchField
+        aria-label={words.search}
+        autoComplete="off"
+        className="rs-find"
+        value={query}
+        onChange={setQuery}
+      >
+        <Label className="sr-only">{words.search}</Label>
+        <SearchField.Group>
+          <SearchField.SearchIcon />
+          <SearchField.Input ref={searchInput} placeholder={words.search} />
+          <SearchField.ClearButton aria-label={words.clear} />
+        </SearchField.Group>
+      </SearchField>
+      <TagGroup
+        aria-label={words.filters}
+        disallowEmptySelection
+        selectedKeys={new Set([kind])}
+        selectionMode="single"
+        size="lg"
+        onSelectionChange={(keys) => {
+          const k = keys === "all" ? null : [...keys][0];
+          if (k === "all" || (KINDS as readonly unknown[]).includes(k)) choose(k as Kind);
+        }}
+      >
+        <TagGroup.List className="rs-chips md:justify-end">
+          {(["all", ...KINDS] as const).map((k) => (
+            <Tag key={k} id={k} textValue={k === "all" ? words.all : words[k]}>
+              {k === "all" ? words.all : words[k]}
+              {k === "all" ? (
+                searching ? (
+                  <small className="opacity-70">{total}</small>
+                ) : null
+              ) : (
+                <small className="opacity-70">{shownCount(k)}</small>
+              )}
+            </Tag>
+          ))}
+        </TagGroup.List>
+      </TagGroup>
       {slot
         ? createPortal(
             empty ? (

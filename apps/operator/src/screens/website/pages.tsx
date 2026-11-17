@@ -1,3 +1,4 @@
+import type { Translate } from "@academorix/i18n";
 import type { WebsiteLocaleStatus, WebsitePageKind, WebsitePageRow } from "@academorix/api";
 import { useUnscheduleWebsitePage, useWebsitePages } from "@academorix/api/react";
 import {
@@ -13,7 +14,7 @@ import {
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Dropdown, Tabs } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, type NavigateFunction } from "react-router";
 
 import { Picker } from "@/components/picker";
 import { LANGUAGE_STATE } from "@/lib/website/format";
@@ -138,58 +139,30 @@ export function WebsitePagesScreen() {
 
 type PagesData = NonNullable<ReturnType<typeof useWebsitePages>["data"]>;
 
-function PagesBody({
-  data,
-  filters,
+type PagesW = Translate<keyof (typeof pagesStrings)["en"]>;
+type ContentWords = ReturnType<typeof useContentWords>;
+
+/**
+ * The page list's columns. A plain function at module level (not defined inside the screen's
+ * render): its cells are render callbacks for the grid, and each call returns fresh closures over
+ * the words and handlers it is given, exactly as before.
+ */
+function pageColumns({
+  w,
+  p,
+  when,
   canEdit,
-  cursor,
-  page,
-  isFetching,
-  notice,
-  onChange,
-  onClear,
-  onNext,
-  onPrevious,
+  navigate,
   onUnschedule,
 }: {
-  data: PagesData;
-  filters: PageFilters;
+  w: PagesW;
+  p: ContentWords["p"];
+  when: ContentWords["when"];
   canEdit: boolean;
-  cursor: string | null;
-  page: number;
-  isFetching: boolean;
-  notice: string | null;
-  onChange: (next: Partial<PageFilters>) => void;
-  onClear: () => void;
-  onNext: (cursor: string) => void;
-  onPrevious: () => void;
+  navigate: NavigateFunction;
   onUnschedule: (row: WebsitePageRow) => void;
-}) {
-  const w = useWebsiteT(pagesStrings);
-  const c = useWebsiteT(commonStrings);
-  const { p, formatLocale, langName, kindName, listShort, when } = useContentWords();
-  const navigate = useNavigate();
-
-  const tabLabel: Record<PageTab, string> = {
-    all: w("tabAll"),
-    changes: w("tabChanges"),
-    missing_language: w("tabMissing"),
-    scheduled: w("tabScheduled"),
-    draft: w("tabDrafts"),
-  };
-
-  const editors = useMemo(() => {
-    const list = editorsOf(data.pages);
-    // Keep the chosen editor in the list even when this page of rows does not hold them.
-    if (filters.editedBy && !list.some((e) => e.id === filters.editedBy)) {
-      list.push({ id: filters.editedBy, name: filters.editedBy });
-    }
-    return list;
-  }, [data.pages, filters.editedBy]);
-
-  const stateLabel = (s: WebsiteLocaleStatus) => c(LANGUAGE_STATE[s].label);
-
-  const columns: DataGridColumn<WebsitePageRow>[] = [
+}): DataGridColumn<WebsitePageRow>[] {
+  return [
     {
       id: "page",
       header: w("colPage"),
@@ -260,6 +233,60 @@ function PagesBody({
       ),
     },
   ];
+}
+
+function PagesBody({
+  data,
+  filters,
+  canEdit,
+  cursor,
+  page,
+  isFetching,
+  notice,
+  onChange,
+  onClear,
+  onNext,
+  onPrevious,
+  onUnschedule,
+}: {
+  data: PagesData;
+  filters: PageFilters;
+  canEdit: boolean;
+  cursor: string | null;
+  page: number;
+  isFetching: boolean;
+  notice: string | null;
+  onChange: (next: Partial<PageFilters>) => void;
+  onClear: () => void;
+  onNext: (cursor: string) => void;
+  onPrevious: () => void;
+  onUnschedule: (row: WebsitePageRow) => void;
+}) {
+  const w = useWebsiteT(pagesStrings);
+  const c = useWebsiteT(commonStrings);
+  const { p, formatLocale, langName, kindName, listShort, when } = useContentWords();
+  const navigate = useNavigate();
+
+  const tabLabel: Record<PageTab, string> = {
+    all: w("tabAll"),
+    changes: w("tabChanges"),
+    missing_language: w("tabMissing"),
+    scheduled: w("tabScheduled"),
+    draft: w("tabDrafts"),
+  };
+
+  const editors = useMemo(() => {
+    const list = editorsOf(data.pages);
+    // Keep the chosen editor in the list even when this page of rows does not hold them.
+    if (filters.editedBy && !list.some((e) => e.id === filters.editedBy)) {
+      list.push({ id: filters.editedBy, name: filters.editedBy });
+    }
+    return list;
+  }, [data.pages, filters.editedBy]);
+
+  const stateLabel = (s: WebsiteLocaleStatus) => c(LANGUAGE_STATE[s].label);
+
+  const columns = pageColumns({ w, p, when, canEdit, navigate, onUnschedule });
 
   // What the filters say, for the empty state ("Language is Russian and Status is Scheduled").
   const filterWords: string[] = [];

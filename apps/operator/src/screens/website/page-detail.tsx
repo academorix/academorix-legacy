@@ -387,11 +387,12 @@ function SectionChange({ section }: { section: WebsiteSectionRow }) {
   }
 }
 
-function SectionsCard({ data }: { data: WebsitePageDetail }) {
-  const w = useWebsiteT(pageDetailStrings);
-  const { p } = useContentWords();
-  const { page } = data;
-  const columns: SummaryColumn<WebsiteSectionRow>[] = [
+/**
+ * The sections table's columns. A plain function at module level (not defined inside the card's
+ * render): its cells are render callbacks for the table, built over the words and the editor link.
+ */
+function sectionColumns(w: W, editUrl: string): SummaryColumn<WebsiteSectionRow>[] {
+  return [
     {
       id: "no",
       header: w("colNo"),
@@ -429,15 +430,18 @@ function SectionsCard({ data }: { data: WebsitePageDetail }) {
       header: <span className="sr-only">{w("colOpen")}</span>,
       cell: (s) => {
         return (
-          <ExternalLink
-            href={page.editUrl}
-            label={w("openSection", { section: s.label })}
-            look="icon"
-          />
+          <ExternalLink href={editUrl} label={w("openSection", { section: s.label })} look="icon" />
         );
       },
     },
   ];
+}
+
+function SectionsCard({ data }: { data: WebsitePageDetail }) {
+  const w = useWebsiteT(pageDetailStrings);
+  const { p } = useContentWords();
+  const { page } = data;
+  const columns = sectionColumns(w, page.editUrl);
   return (
     <section
       aria-label={w("sectionsTitle")}

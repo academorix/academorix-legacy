@@ -73,19 +73,3 @@
 [data-overlay-floating]:has([data-drawer-width="with-preview"]) {
   width: min(1176px, 100vw) !important;
 }
-
-/*
- * The page colour at 55 % with a 6 px blur behind the editor (ui.md "Overlays"). The layer lives
- * here, not in a screen (ui.md: screens never write z-index): above the console's header, under
- * the drawers and dialogs that open over the editor.
- */
-.website-editor-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: color-mix(in oklab, var(--background) 55%, transparent);
-  backdrop-filter: blur(6px);
-  @media (prefers-reduced-motion: reduce) {
-    backdrop-filter: none;
-  }
-}

@@ -9,7 +9,8 @@ import { PREVIEW_ACADEMY } from "../support/sites-revamp/env";
 
 /*
  * Sites revamp, journey 7: the Website editor is a work surface (owner rule of 16 Nov 2026, version
- * 2, W1 to W12): ONE 48 px toolbar with ONE Filter menu and no chip row, a sidebar docked at the
+ * 2, W1 to W12): a route of the console shell (the rail folds to icons, the breadcrumb and the views
+ * are in the console's top bar, not in a frame of the editor's own), ONE 48 px toolbar with ONE Filter menu and no chip row, a sidebar docked at the
  * start and an aside docked at the end that PUSH the canvas (the canvas grows and shrinks, nothing
  * floats over it), each closing fully by its toggle and remembered, the canvas never under 640 px,
  * selecting a section opens its settings in the aside and Escape clears the selection, and phones
@@ -28,9 +29,17 @@ test.describe("the Website editor as a work surface", () => {
     await openWebsiteEditor(page, PREVIEW_ACADEMY);
     const editor = page.getByTestId("website-editor");
 
-    // The breadcrumb says the place once; the views are one segmented control after it.
-    await expect(editor.getByRole("navigation", { name: "You are here" })).toContainText("Website");
-    await expect(editor.getByRole("radiogroup", { name: "What to preview" })).toBeVisible();
+    // The editor is a page of the console, not a modal over it: no dialog, no scrim, the rail is
+    // folded by itself (its button is in the top bar) and the console's top bar is on screen.
+    await expect(page.locator('[data-slot="sheet-backdrop"]')).toHaveCount(0);
+    await expect(editor).not.toHaveAttribute("aria-modal", "true");
+    await expect(page.getByTestId("sidebar-toggle")).toBeVisible();
+
+    // The console top bar says the place once (the breadcrumb "Website > Home"); the views are
+    // one segmented control right after it. Both are outside the editor's own frame.
+    await expect(page.getByTestId("header-breadcrumb")).toContainText("Website");
+    await expect(page.getByRole("radiogroup", { name: "What to preview" })).toBeVisible();
+    await expect(editor.getByRole("radiogroup", { name: "What to preview" })).toHaveCount(0);
 
     // ONE 48 px toolbar with ONE Filter menu, and no row of chips anywhere in the editor frame.
     const toolbar = editor.getByRole("toolbar", { name: "Editor toolbar" });

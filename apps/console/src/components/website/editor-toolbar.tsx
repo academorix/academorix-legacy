@@ -1,6 +1,15 @@
 import type { SiteLocale, SitePageV2 } from "@academorix/domain";
-import { Display, File, House, Smartphone } from "@gravity-ui/icons";
-import type { SVGProps } from "react";
+import {
+  ArrowUturnCcwLeft,
+  ArrowUturnCwRight,
+  Display,
+  File,
+  Gear,
+  House,
+  Smartphone,
+} from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import type { ReactNode, SVGProps } from "react";
 
 import {
   ToolbarPicker,
@@ -17,12 +26,12 @@ import { isHome, type Device, type PreviewSurface } from "./website-model";
 
 /*
  * The Website editor's toolbar: the shared work-surface toolbar (platform/work-surface, rule W4)
- * with the editor's pieces in its slots: the page picker, the width switch, the content language,
- * the More menu and Publish as the one primary action. At phone width there is no width switch
- * and Publish stays in the top bar. `PanelHead` is re-exported from the kit.
+ * with the editor's pieces in its slots: the page picker, Undo and Redo with where the draft
+ * stands (the editor has no bar of its own: the console's top bar carries the breadcrumb and the
+ * views), the width switch, the content language, Settings, the More menu and Publish as the one
+ * primary action. At phone width there is no width switch, no Undo or Redo and no status (the
+ * editor shows the status in a strip under the toolbar).
  */
-
-export { PanelHead } from "@/components/platform/work-surface";
 
 /** A tablet drawn from the phone glyph, turned on its side. */
 function TabletIcon(props: SVGProps<SVGSVGElement>) {
@@ -52,8 +61,11 @@ export function EditorToolbar({
   onLang,
   more,
   publish,
+  history,
+  status,
+  onSettings,
 }: {
-  /** Phone width: no width switch; Publish is in the top bar. */
+  /** Phone width: no width switch. */
   compact: boolean;
   startShown: boolean;
   onToggleStart: () => void;
@@ -74,8 +86,14 @@ export function EditorToolbar({
   onLang: (l: SiteLocale) => void;
   /** The More menu's items (history, words, policies); nothing renders without any. */
   more: readonly { id: string; label: string; onAction: () => void }[];
-  /** Publish, as the primary action (absent at phone width). */
+  /** Publish, as the one primary action. */
   publish?: { canPublish: boolean; going?: PublishGoing; onPublish: () => void };
+  /** Undo and Redo (shown beside the picker; absent at phone width). */
+  history?: { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void };
+  /** Where the draft stands and who else is here (shown from a roomy toolbar). */
+  status?: ReactNode;
+  /** Opens the site's settings. */
+  onSettings: () => void;
 }) {
   const t = useT();
   const website = surface === "website";
@@ -136,9 +154,47 @@ export function EditorToolbar({
               onChange={(l) => onLang(l as SiteLocale)}
             />
           ) : null}
+          <Button
+            isIconOnly
+            aria-label={t("console.website.settings.open")}
+            size="sm"
+            variant="ghost"
+            onPress={onSettings}
+          >
+            <Gear aria-hidden className="size-4" />
+          </Button>
         </>
       }
       more={{ label: t("console.website.toolbar.more"), items: more }}
+      scope={
+        history ? (
+          <>
+            <Button
+              isIconOnly
+              aria-keyshortcuts="Meta+Z"
+              aria-label={t("console.website.undo")}
+              isDisabled={!history.canUndo}
+              size="sm"
+              variant="ghost"
+              onPress={history.onUndo}
+            >
+              <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
+            <Button
+              isIconOnly
+              aria-keyshortcuts="Meta+Shift+Z"
+              aria-label={t("console.website.redo")}
+              isDisabled={!history.canRedo}
+              size="sm"
+              variant="ghost"
+              onPress={history.onRedo}
+            >
+              <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
+            {status}
+          </>
+        ) : null
+      }
       picker={
         website && current ? (
           <ToolbarPicker

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /*
  * The Website editor follows the owner's work-surface layout (rule version 2, 16 Nov 2026, W1 to
- * W12 in `.claude/worktrees/UI-STANDARD-NOTICE.md`; ui.md 5f): the rail folds, no page header, the
- * place in a breadcrumb, the views as one segmented control, ONE 48 px toolbar with ONE Filter
- * menu, two panels that DOCK and push the canvas (never float), close fully, are resizable and
- * remembered, a canvas that never goes under 640 px, details in the aside, Escape clears, phones
- * use sheets, panels swap sides in Arabic and the preview never mirrors.
+ * W12 in `.claude/worktrees/UI-STANDARD-NOTICE.md`; ui.md 5f): it is a work-surface route of the
+ * console shell (the rail folds, no page header, no frame of its own), the place is a breadcrumb
+ * and the views one segmented control in the console's top bar (top-bar slots), ONE 48 px toolbar
+ * with ONE Filter menu, two panels that DOCK and push the canvas (never float), close fully, are
+ * resizable and remembered (per browser and per person), a canvas that never goes under 640 px,
+ * details in the aside, Escape clears (also when pressed inside the preview), phones use bottom
+ * sheets, panels swap sides in Arabic and the preview never mirrors.
  *
  * The numbers and rules run for real; the screen structure is read from the sources.
  */
@@ -22,7 +24,7 @@ import {
   PANEL_MS,
   PANEL_WIDTH,
   shownPanels,
-} from "../src/components/website/editor-panels-model.ts";
+} from "../src/components/platform/work-surface/panel-model.ts";
 import { filterSections, SECTION_FILTERS } from "../src/components/website/editor-filter.ts";
 
 const read = (f) =>
@@ -171,24 +173,53 @@ test("W4: one 48 px toolbar with the toggles at both ends, one lime primary, pan
   assert.match(editorBar, /asMenu/);
 });
 
-test("W2 and W3: no page header; the place is a breadcrumb and the views are one segmented control", () => {
+test("W1, W2 and W3: a work-surface route; the breadcrumb and the views are in the console top bar", () => {
+  const ed = read("editor.tsx");
+  // The editor declares the work-surface page kind (the rail folds, no page header, no padding).
+  assert.match(ed, /useWorkSurface\(\);/);
+  assert.doesNotMatch(ed, /useShellChrome/, "not the bare canvas chrome any more");
+  // It is no longer a modal frame over the console: no scrim, no fixed layer, no dialog role.
+  assert.doesNotMatch(ed, /SCRIM|website-editor-scrim|aria-modal|role="dialog"|inset-3/);
+  assert.doesNotMatch(read("editor-theme.css"), /website-editor-scrim/);
+  assert.match(ed, /data-testid="website-editor"/);
+  assert.match(ed, /role="region"/);
+  assert.match(ed, /<h1 className="sr-only">/, "the only heading is for screen readers");
+  // The place, said once, as the console top bar's breadcrumb; the views as ONE segmented control.
+  assert.match(ed, /useTopBarSlots\(\{/);
+  assert.match(ed, /<WorkSurfaceBreadcrumb/);
+  assert.match(
+    ed,
+    /views: phone \? undefined : <EditorViews surface=\{surface\} onSurface=\{setSurface\} \/>/,
+  );
+  assert.match(ed, /\{topBarSlots\}/);
+  const crumb = ed.slice(ed.indexOf("<WorkSurfaceBreadcrumb"));
+  assert.ok(
+    crumb.indexOf('t("console.website.title")') < crumb.indexOf("...(pageName ?"),
+    "Website, then the page",
+  );
+  // The editor's own slim bar is gone; its pieces live in the toolbar and the top bar's slots.
   const top = read("top-bar.tsx");
-  assert.match(top, /aria-label=\{t\("console\.website\.crumb\.label"\)/);
-  assert.match(top, /aria-current="page"/, "the page is the last part of the breadcrumb");
-  assert.match(top, /<h1 className="sr-only">/, "the only heading is for screen readers");
-  assert.doesNotMatch(top, /type-caption[^"]*text-muted">\{academyName\}/, "no subtitle line");
+  assert.doesNotMatch(top, /export function TopBar\b/, "no bar of the editor's own");
+  assert.doesNotMatch(top, /console\.website\.close/, "no Close: the rail navigates away");
+  assert.match(top, /export function EditorViews/);
   const views = top.slice(top.indexOf("<EditorSegment<PreviewSurface>"));
   assert.match(views, /console\.website\.surface\.label/);
   assert.match(top, /SURFACES = \[\s*"website",\s*"app",\s*"email",\s*"invoice",/);
-  // The views come right after the breadcrumb in the bar.
-  const bar = top.slice(top.indexOf("    <header", top.indexOf("if (compact)")));
-  assert.ok(bar.indexOf("{crumb}") < bar.indexOf("<EditorSegment<PreviewSurface>"));
+  assert.doesNotMatch(top, /type-caption[^"]*text-muted">\{academyName\}/, "no subtitle line");
+  // Undo, Redo, the draft's standing and Settings moved into the toolbar's slots.
+  const bar = read("editor-toolbar.tsx");
+  assert.match(bar, /console\.website\.undo/);
+  assert.match(bar, /console\.website\.redo/);
+  assert.match(bar, /console\.website\.settings\.open/);
+  assert.match(ed, /<StandingChip standing=\{standing\} \/>/);
   // The counts live in the sidebar's head, not in a header over the canvas.
-  assert.match(read("editor.tsx"), /console\.website\.start\.count/);
-});
-
-test("W1: the rail folds by itself (the editor declares the canvas chrome with focus)", () => {
-  assert.match(read("editor.tsx"), /useShellChrome\("canvas", true\)/);
+  assert.match(ed, /console\.website\.start\.count/);
+  // Leaving the page hands the rail and the breadcrumb back: the shell kit resets both on unmount.
+  const slots = readFileSync(
+    new URL("../src/components/platform/work-surface/top-bar-slots.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(slots, /setDeclared\?\.\(false\)/);
 });
 
 test("W5: both panels dock, push the canvas and close fully; nothing floats over it", () => {
@@ -214,8 +245,8 @@ test("W5: both panels dock, push the canvas and close fully; nothing floats over
   // Remembered per browser, with storage failures handled.
   assert.ok((panels.match(/try \{/g) ?? []).length >= 2, "reads and writes are guarded");
   assert.match(
-    read("editor-panels.tsx"),
-    /academorix\.website\.editor\.panel/,
+    read("editor.tsx"),
+    /EDITOR_PANEL_KEY = "academorix\.website\.editor\.panel"/,
     "the editor keeps its key",
   );
   assert.match(panels, /academorix\.workSurface\.panel/, "the kit's default key");
@@ -224,13 +255,17 @@ test("W5: both panels dock, push the canvas and close fully; nothing floats over
   assert.equal((ed.match(/<DockedPanel/g) ?? []).length, 2, "one sidebar, one aside");
   assert.match(ed, /side="start"/);
   assert.match(ed, /side="end"/);
-  assert.match(ed, /usePanel\("start", true\)/);
-  assert.match(ed, /usePanel\("end", false\)/);
+  // Both panels come from the kit's one hook (start open by default, the aside closed), which
+  // holds the 640 px rule: opening one closes the other when both do not fit.
+  assert.match(ed, /useWorkSurfacePanels\(\{ storageKey: EDITOR_PANEL_KEY, docked \}\)/);
+  assert.doesNotMatch(ed, /editor-panels|usePanel\(/, "the thin re-exports are gone");
   assert.match(
-    ed,
-    /bothFit\(rowWidth, startP\.width, endP\.width\)/,
+    panels,
+    /bothFit\(rowWidth, start\.width, end\.width\)/,
     "opening one closes the other",
   );
+  assert.match(panels, /startDefaultOpen = true/);
+  assert.match(panels, /endDefaultOpen = false/);
   assert.ok(!/EditorPreviewBar/.test(ed), "no bar of its own over the preview");
   // The Assistant and the history are tabs of the aside, never an aside of their own or a drawer.
   assert.doesNotMatch(read("assistant-panel.tsx"), /<aside\b|w-\[360px\]/);
@@ -258,6 +293,16 @@ test("W7: selecting opens Details in the aside, Escape clears, never a dialog fo
   const ed = read("editor.tsx");
   assert.match(ed, /if \(!selection\) return;\s*setAsideTab\("details"\);\s*openEnd\(\);/);
   assert.match(ed, /useEscapeClears\(selection !== null, \(\) => setSelection\(null\)\)/);
+  // Escape pressed inside the preview frame clears too: the bridge's message, from the site origin.
+  assert.match(ed, /onEscape=\{\(\) => setSelection\(null\)\}/);
+  const frame = read("preview-frame.tsx");
+  assert.match(frame, /msg\?\.type === "academorix:escape"/);
+  assert.match(frame, /const msg = readPreviewMessage\(e, origin\)/, "the exact origin is checked");
+  assert.match(
+    frame,
+    /e\.source !== frame\.current\?\.contentWindow/,
+    "and the message is from our frame",
+  );
   const panels = kit("docked-panel.tsx");
   assert.match(panels, /e\.key !== "Escape" \|\| e\.defaultPrevented/);
   // A field, a menu or an overlay keeps its own Escape.
@@ -275,12 +320,16 @@ test("W10: below 1000 px the list and the settings are bottom sheets and the can
     2,
     "the list sheet and the settings sheet",
   );
-  assert.match(ed, /startSheet/);
-  assert.match(ed, /endSheet/);
+  // Bottom sheets at any width below 1000 px (not the side drawer of 900 to 999 px).
+  assert.equal((ed.match(/placement="bottom"/g) ?? []).length, 2);
+  assert.equal((ed.match(/sheetBelow=\{DOCK_MIN_VIEWPORT\}/g) ?? []).length, 2);
+  assert.match(ed, /isOpen=\{panels\.start\.shown\}/);
+  assert.match(ed, /isOpen=\{panels\.end\.shown\}/);
   // The old phone mode (a read-only preview with a notice) is gone: editing works in the sheets.
   assert.doesNotMatch(ed, /phoneReadOnly/);
-  // The width switch has no place on a phone (the canvas is the device) and Publish stays on top.
+  // The width switch has no place on a phone (the canvas is the device); Publish stays in the toolbar.
   assert.match(read("editor-toolbar.tsx"), /website && !compact \?/);
+  assert.match(ed, /publish=\{\{ canPublish, going: goingProps/);
 });
 
 test("W11: the panels swap sides with the language and the preview never mirrors", () => {
@@ -289,9 +338,31 @@ test("W11: the panels swap sides with the language and the preview never mirrors
   assert.match(panels, /\(dir === "rtl" \? -1 : 1\)/, "dragging follows the direction");
   const ed = read("editor.tsx");
   // One flex row in logical order: the start panel first, the canvas, the end panel last.
-  const row = ed.slice(ed.indexOf("ref={rowRef}"));
+  const row = ed.slice(ed.indexOf("ref={panels.rowRef}"));
   assert.ok(row.indexOf('side="start"') < row.indexOf("{canvas}"));
   assert.ok(row.indexOf("{canvas}") < row.indexOf('side="end"'));
   // The frame is laid out left to right around the page (it keeps its own direction inside).
   assert.match(read("preview-frame.tsx"), /dir=\{framed \? "ltr" : undefined\}/);
+});
+
+test("W7: each person's panels follow them: the user setting, with the browser as first paint", () => {
+  const mem = read("use-editor-panel-memory.ts");
+  assert.match(mem, /useEffectiveSettings\("user"\)/);
+  assert.match(mem, /scope: "user", key: EDITOR_PANELS_KEY/);
+  assert.match(mem, /parseEditorPanels\(loadedValue\)/, "a bad or empty value never blocks");
+  assert.match(mem, /stringifyEditorPanels\(/);
+  assert.match(mem, /requestWorkRailPin\(pref\.rail\)/, "the rail's pin is part of it");
+  assert.match(mem, /SAVE_AFTER_MS/, "a drag is one write, not hundreds");
+  assert.match(
+    mem,
+    /if \(readUnsent\(\)\)/,
+    "a reload before the write keeps this browser's choice",
+  );
+  assert.match(read("editor.tsx"), /useEditorPanelMemory\(panels\.start, panels\.end\)/);
+  // localStorage stays the fast first paint (the kit's hook reads it before anything arrives).
+  assert.match(kit("docked-panel.tsx"), /readStored\(`\$\{KEY\}\.\$\{side\}\.open`\)/);
+  // The kit lets a page ask for the pin and hear it, without importing the shell.
+  const rail = kit("work-rail.tsx");
+  assert.match(rail, /export function requestWorkRailPin/);
+  assert.match(rail, /export function onWorkRailPinned/);
 });

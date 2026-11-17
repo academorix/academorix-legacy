@@ -1,22 +1,16 @@
 import {
-  ArrowUturnCcwLeft,
-  ArrowUturnCwRight,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   CircleCheck,
   CircleExclamation,
   Cloud,
   EyeSlash,
-  Gear,
   Lock,
   Pencil,
   TriangleExclamation,
-  Xmark,
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Separator, Spinner } from "@heroui/react";
 import { clsx } from "clsx";
-import type { ComponentType, ReactNode } from "react";
 import { Header } from "react-aria-components";
 
 import { errorSentence, StatusChip } from "@/components/platform";
@@ -27,15 +21,12 @@ import type { SaveStatus } from "./use-website-draft";
 import type { PreviewSurface } from "./website-model";
 
 /*
- * The editor's own top bar. The editor is a focus modal over the console, so the console's top
- * bar (the place for the breadcrumb and the views, owner rule of 16 Nov, W2 and W3) is behind it:
- * this slim bar carries what that bar would. In order: Close (the draft is kept), the academy's
- * crest, the breadcrumb "Website › <page>" (the place is said once, no page header), the views as
- * ONE segmented control (Website, Mobile app, Email, Invoice), then on the end side where the
- * draft stands ("Draft · 3 unpublished changes", "Published", "Not published yet"), the autosave
- * in words, who else is here, Undo, Redo and Settings. The work-surface toolbar (pages toggle, page
- * picker, filter, width, language, More, Publish, settings toggle) is the next row, over the
- * canvas (`editor-toolbar.tsx`). At phone width only Close, the breadcrumb and Publish stay here.
+ * The pieces the Website editor puts in the console's top bar and its toolbar (the editor has no
+ * bar of its own any more: it is a work surface, owner rule of 16 Nov, W2 and W3). `EditorViews`
+ * is the four views (Website, Mobile app, Email, Invoice) as ONE segmented control for the top
+ * bar's views slot; `StandingChip` ("Draft · 3 unpublished changes", "Published", "Not published
+ * yet") and `SaveWords` (the autosave in words) say where the draft stands; `PublishAction` is the
+ * one primary action. The breadcrumb "Website › <page>" is declared by the editor itself.
  */
 
 export interface DraftStanding {
@@ -52,149 +43,25 @@ const SURFACES = [
   "invoice",
 ] as const satisfies readonly PreviewSurface[];
 
-export function TopBar({
-  academyName,
-  pageName,
+/** The views of the surface: one segmented control, for the top bar's views slot. */
+export function EditorViews({
   surface,
   onSurface,
-  standing,
-  save,
-  onRetry,
-  Presence,
-  Crest,
-  canUndo,
-  canRedo,
-  onUndo,
-  onRedo,
-  onSettings,
-  onPublish,
-  canPublish,
-  going,
-  onClose,
-  compact,
-  schedule,
 }: {
-  academyName: string;
-  /** The page open in the editor (the breadcrumb's last part); empty before there is one. */
-  pageName: string;
   surface: PreviewSurface;
   onSurface: (s: PreviewSurface) => void;
-  standing: DraftStanding;
-  save: SaveStatus;
-  onRetry: () => void;
-  Presence?: ComponentType;
-  Crest?: ComponentType<{ size: number }>;
-  canUndo: boolean;
-  canRedo: boolean;
-  onUndo: () => void;
-  onRedo: () => void;
-  onSettings: () => void;
-  /** Phone width only: Publish sits here; on wider screens it is in the toolbar. */
-  onPublish: () => void;
-  canPublish: boolean;
-  going?: PublishGoing;
-  /** Leave the editor; the draft is kept (it saves itself). */
-  onClose: () => void;
-  /** Phone width: Close, the breadcrumb and Publish. */
-  compact: boolean;
-  /** A scheduled publish: its chip and Edit / Cancel (renders nothing when none waits). */
-  schedule?: ReactNode;
 }) {
   const t = useT();
-  const close = (
-    <Button
-      isIconOnly
-      aria-label={t(compact ? "console.website.closeShort" : "console.website.close")}
-      size="sm"
-      variant="ghost"
-      onPress={onClose}
-    >
-      <Xmark aria-hidden className="size-4" />
-    </Button>
-  );
-  // The place, said once: "Website › Home". The academy's name is the crest's name and the
-  // dialog's label; there is no title and no subtitle line (W2).
-  const crumb = (
-    <nav aria-label={t("console.website.crumb.label")} className="min-w-0">
-      <h1 className="sr-only">{t("console.website.title")}</h1>
-      <ol className="flex min-w-0 items-center gap-1.5">
-        {Crest && !compact ? (
-          <li aria-hidden className="shrink-0" title={academyName}>
-            <Crest size={22} />
-          </li>
-        ) : null}
-        <li className="type-small shrink-0 font-semibold!">{t("console.website.title")}</li>
-        {pageName ? (
-          <>
-            <li aria-hidden className="shrink-0 text-muted">
-              <ChevronRight className="size-3.5 rtl:-scale-x-100" />
-            </li>
-            <li aria-current="page" className="type-small min-w-0 truncate font-medium!">
-              {pageName}
-            </li>
-          </>
-        ) : null}
-      </ol>
-    </nav>
-  );
-
-  if (compact)
-    return (
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-separator bg-surface px-3">
-        {close}
-        <span className="min-w-0 flex-1">{crumb}</span>
-        <PublishAction canPublish={canPublish} going={going} onPublish={onPublish} />
-      </header>
-    );
-
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-separator bg-surface ps-2 pe-3">
-      {close}
-      {crumb}
-      <EditorSegment<PreviewSurface>
-        ariaLabel={t("console.website.surface.label")}
-        options={SURFACES.map((id) => ({
-          id,
-          label: t.dynamic(`console.website.surface.${id}`, id),
-        }))}
-        value={surface}
-        onChange={onSurface}
-      />
-      <span className="min-w-0 flex-1" />
-      <StandingChip standing={standing} />
-      <SaveWords save={save} onRetry={onRetry} />
-      {schedule}
-      {Presence ? <Presence /> : null}
-      <span aria-hidden className="h-6 w-px shrink-0 bg-separator" />
-      <span className="flex shrink-0 items-center gap-1">
-        <Button
-          isIconOnly
-          aria-keyshortcuts="Meta+Z"
-          aria-label={t("console.website.undo")}
-          isDisabled={!canUndo}
-          size="sm"
-          variant="ghost"
-          onPress={onUndo}
-        >
-          <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-        </Button>
-        <Button
-          isIconOnly
-          aria-keyshortcuts="Meta+Shift+Z"
-          aria-label={t("console.website.redo")}
-          isDisabled={!canRedo}
-          size="sm"
-          variant="ghost"
-          onPress={onRedo}
-        >
-          <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />
-        </Button>
-        <Button size="sm" variant="ghost" onPress={onSettings}>
-          <Gear aria-hidden className="size-4" />
-          {t("console.website.settings.open")}
-        </Button>
-      </span>
-    </header>
+    <EditorSegment<PreviewSurface>
+      ariaLabel={t("console.website.surface.label")}
+      options={SURFACES.map((id) => ({
+        id,
+        label: t.dynamic(`console.website.surface.${id}`, id),
+      }))}
+      value={surface}
+      onChange={onSurface}
+    />
   );
 }
 
@@ -246,7 +113,16 @@ export function StandingChip({ standing }: { standing: DraftStanding }) {
 }
 
 /** Where the autosave is, in words with an icon (never colour alone). */
-export function SaveWords({ save, onRetry }: { save: SaveStatus; onRetry: () => void }) {
+export function SaveWords({
+  save,
+  onRetry,
+  collapse = false,
+}: {
+  save: SaveStatus;
+  onRetry: () => void;
+  /** In the toolbar: below 56 rem the words stay for screen readers and the icon shows. */
+  collapse?: boolean;
+}) {
   const t = useT();
   const spin =
     save.kind === "saving" ||
@@ -302,7 +178,12 @@ export function SaveWords({ save, onRetry }: { save: SaveStatus; onRetry: () => 
         ) : (
           <Icon aria-hidden className="size-3.5" />
         )}
-        <span title={save.kind === "error" ? errorSentence(save.error) : undefined}>{words}</span>
+        <span
+          className={collapse ? "@max-[56rem]:sr-only" : undefined}
+          title={save.kind === "error" ? errorSentence(save.error) : undefined}
+        >
+          {words}
+        </span>
       </span>
       {save.kind === "error" && !save.noRetry ? (
         <Button size="sm" variant="ghost" onPress={onRetry}>

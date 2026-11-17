@@ -21,18 +21,24 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OverlaySheet } from "@/components/dashboard/drawer";
-import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import {
   AiMark,
+  DockedPanel,
+  DOCK_MIN_VIEWPORT,
   EmptyState,
   errorSentence,
   Notice,
   notify,
+  PanelHead,
+  useEscapeClears,
   useShortcut,
+  useTopBarSlots,
+  useWorkSurface,
+  useWorkSurfacePanels,
+  WorkSurfaceBreadcrumb,
 } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
@@ -43,16 +49,8 @@ import { AssistantSync, EditorAssistant } from "./assistant-panel";
 import { CoeditPeersProvider } from "./coedit-context";
 import { DesignTab, useDesignTemplate } from "./design-tab";
 import { EditorDrawer, EditorTabs } from "./editor-bits";
-import { DockedPanel, useElementWidth, useEscapeClears, usePanel } from "./editor-panels";
-import {
-  bothFit,
-  DOCK_MIN_VIEWPORT,
-  maxFor,
-  shownPanels,
-  type PanelSide,
-} from "./editor-panels-model";
 import type { SectionFilter } from "./editor-filter";
-import { EditorToolbar, PanelHead } from "./editor-toolbar";
+import { EditorToolbar } from "./editor-toolbar";
 import { LinkPagesProvider, type LinkPage } from "./fields";
 import { DraftDocContext, SectionStatus } from "./panel-bits";
 import {
@@ -80,7 +78,8 @@ import { SettingsDrawer } from "./settings-drawer";
 import type { WebsiteEditorSlots } from "./slot-types";
 import { WordsDrawer } from "./words-drawer";
 import { WebsiteStart } from "./start";
-import { SaveWords, StandingChip, TopBar } from "./top-bar";
+import { EditorViews, SaveWords, StandingChip } from "./top-bar";
+import { useEditorPanelMemory } from "./use-editor-panel-memory";
 import { useSharedWebsiteDraft } from "./use-shared-website-draft";
 import { useWebsiteDraft, type WebsiteDraft } from "./use-website-draft";
 import {
@@ -105,12 +104,14 @@ import {
 
 /*
  * The Website editor (canvas EditorMain, EditorLibrary, EditorCoedit; plan sites-builder-2026-11-12
- * §3; ui.md §5d): a focus modal over the console (the screen less 12 px, the console dimmed and
- * blurred behind it), one draft with local undo / redo and autosave, one top bar, and three
- * columns: the Pages, Design and Brand tabs (300 px), the live preview with its own bar (what to
- * preview, width, language), and the settings of the selection (340 px). One Publish. Owners and
- * admins (`site.content.edit`); the server re-checks everything it is sent. Below 1024 px the
- * settings open as a drawer; at phone width the editor is a read-only preview with Publish.
+ * §3; ui.md §5d): a work surface (owner rule of 16 Nov, W1 to W12), a real route inside the console
+ * shell, not a modal over it. The console's top bar carries the breadcrumb "Website › <page>" and
+ * the four views as one segmented control (top-bar slots), the rail folds by itself, and there is
+ * no page header. The surface is one row: the Pages, Design and Brand sidebar (320 px), the canvas
+ * with ONE toolbar and the live preview, and the aside with the settings of the selection (360 px),
+ * both docked from the shared work-surface kit. One draft with local undo / redo and autosave; one
+ * Publish. Owners and admins (`site.content.edit`); the server re-checks everything it is sent.
+ * Below 1000 px the list and the settings are bottom sheets and the canvas is the screen.
  */
 
 export interface WebsiteEditorProps {
@@ -142,8 +143,12 @@ export interface WebsiteEditorProps {
 const MOD_Z = { mod: true, key: "Z", whileTyping: true } as const;
 const MOD_SHIFT_Z = { mod: true, shift: true, key: "Z", whileTyping: true } as const;
 
-/** The page colour at 55 % with a 6 px blur behind the editor (ui.md "Overlays"). */
-const SCRIM = "website-editor-scrim";
+/** The key the editor has always remembered its panels under (a person's saved widths stay). */
+const EDITOR_PANEL_KEY = "academorix.website.editor.panel";
+
+/** The separator's spoken value, in the editor's words ("320 pixels wide"). */
+const resizeWords = (t: ReturnType<typeof useT>) => (width: number) =>
+  t("console.website.resize.value", { width });
 
 export function WebsiteEditor(props: WebsiteEditorProps) {
   return props.coedit ? <SharedWebsiteEditor {...props} /> : <LocalWebsiteEditor {...props} />;
@@ -209,8 +214,8 @@ function EditorBody({
   onClosed,
 }: WebsiteEditorProps & { draft: WebsiteDraft; onClosed?: () => void }) {
   const t = useT();
-  const navigate = useNavigate();
-  useShellChrome("canvas", true);
+  // A work surface: the rail folds, no page header, the top bar slots below (W1 to W3).
+  useWorkSurface();
   const { doc, edit } = draft;
   const idTag = draft.shared?.idTag;
   const phone = useMediaQuery("(max-width: 639px)");
@@ -240,52 +245,15 @@ function EditorBody({
   // end; both push the canvas, each closes fully with its toggle and is remembered. Below 1000 px
   // (phones and narrow tablets) they are bottom sheets and the canvas is the whole screen.
   const [filters, setFilters] = useState<Set<SectionFilter>>(() => new Set());
-  const startP = usePanel("start", true);
-  const endP = usePanel("end", false);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const rowWidth = useElementWidth(rowRef);
-  const [lastOpened, setLastOpened] = useState<PanelSide>("start");
-  const shown = shownPanels({
-    row: rowWidth,
-    startOpen: startP.open,
-    endOpen: endP.open,
-    startWidth: startP.width,
-    endWidth: endP.width,
-    last: lastOpened,
-  });
-  const [startSheet, setStartSheet] = useState(false);
-  const [endSheet, setEndSheet] = useState(false);
+  const panels = useWorkSurfacePanels({ storageKey: EDITOR_PANEL_KEY, docked });
+  // The person's panels follow them across browsers (the setting website.editor.panels).
+  useEditorPanelMemory(panels.start, panels.end);
   const [asideTab, setAsideTab] = useState<"details" | "assistant" | "history">("details");
-  const startShown = docked ? shown.start : startSheet;
-  const endShown = docked ? shown.end : endSheet;
-  const openPanel = (side: PanelSide) => {
-    const me = side === "start" ? startP : endP;
-    const other = side === "start" ? endP : startP;
-    me.setOpen(true);
-    setLastOpened(side);
-    // Both do not fit beside a canvas of 640 px: the other one closes.
-    if (rowWidth && !bothFit(rowWidth, startP.width, endP.width)) other.setOpen(false);
-  };
-  const openStart = () => {
-    if (docked) openPanel("start");
-    else {
-      setEndSheet(false);
-      setStartSheet(true);
-    }
-  };
-  const openEnd = () => {
-    if (docked) openPanel("end");
-    else {
-      setStartSheet(false);
-      setEndSheet(true);
-    }
-  };
-  const toggleStart = () =>
-    startShown ? (docked ? startP.setOpen(false) : setStartSheet(false)) : openStart();
-  const toggleEnd = () =>
-    endShown ? (docked ? endP.setOpen(false) : setEndSheet(false)) : openEnd();
-  const startMax = maxFor("start", rowWidth, shown.end ? endP.width : 0);
-  const endMax = maxFor("end", rowWidth, shown.start ? startP.width : 0);
+  const startShown = panels.start.shown;
+  const endShown = panels.end.shown;
+  const openEnd = panels.end.open;
+  const toggleStart = panels.start.toggle;
+  const toggleEnd = panels.end.toggle;
 
   // Selecting something opens its settings in the aside (Details); Escape clears it (W7).
   useEffect(() => {
@@ -495,13 +463,6 @@ function EditorBody({
     [edit],
   );
 
-  const goBack = () => {
-    // Back where the person came from; a link opened straight here goes to Settings → Website.
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) void navigate(-1);
-    else void navigate("/settings/website");
-  };
-
   // "Opens": the site's own pages, then the built-in ones its sections make (canvas EditorMain).
   const linkPages = useMemo<LinkPage[]>(() => {
     const own = doc.pages
@@ -567,6 +528,7 @@ function EditorBody({
       preview={preview}
       savedVersion={draft.version}
       selectedSectionId={selectedSectionId}
+      onEscape={() => setSelection(null)}
       onSelect={onPreviewSelect}
     />
   );
@@ -578,30 +540,28 @@ function EditorBody({
     onClassic: () => going.start("classic"),
   };
 
-  const topBar = (
-    <TopBar
-      Crest={slots.Crest}
-      Presence={slots.Presence}
-      academyName={academyName}
-      canPublish={canPublish}
-      canRedo={draft.canRedo}
-      canUndo={draft.canUndo}
-      compact={phone}
-      going={goingProps}
-      pageName={pageName}
-      save={draft.status}
-      schedule={<ScheduleTopBarItems />}
-      standing={standing}
-      surface={surface}
-      onClose={goBack}
-      onPublish={() => setPublishOpen(true)}
-      onRedo={draft.redo}
-      onRetry={draft.retry}
-      onSettings={() => setSettingsOpen(true)}
-      onSurface={setSurface}
-      onUndo={draft.undo}
-    />
-  );
+  // The console's top bar carries the place ("Website › Home") and the four views as ONE
+  // segmented control (W2, W3); the shell puts its own breadcrumb back when the editor closes.
+  // A phone has the page picker in the toolbar and no views (the canvas is the screen).
+  const Crest = slots.Crest;
+  const topBarSlots = useTopBarSlots({
+    breadcrumb: phone ? undefined : (
+      <WorkSurfaceBreadcrumb
+        parts={[
+          <span key="site" className="inline-flex items-center gap-1.5">
+            {Crest ? (
+              <span aria-hidden className="inline-flex shrink-0" title={academyName}>
+                <Crest size={18} />
+              </span>
+            ) : null}
+            {t("console.website.title")}
+          </span>,
+          ...(pageName ? [pageName] : []),
+        ]}
+      />
+    ),
+    views: phone ? undefined : <EditorViews surface={surface} onSurface={setSurface} />,
+  });
 
   const pageLabel = (p: (typeof doc.pages)[number]) =>
     p.title[lang] || p.title[doc.defaultLocale] || p.path;
@@ -611,6 +571,16 @@ function EditorBody({
       device={device}
       endShown={endShown}
       filters={filters}
+      history={
+        phone
+          ? undefined
+          : {
+              canUndo: draft.canUndo,
+              canRedo: draft.canRedo,
+              onUndo: draft.undo,
+              onRedo: draft.redo,
+            }
+      }
       lang={lang}
       locales={doc.locales}
       more={[
@@ -636,10 +606,20 @@ function EditorBody({
       pageId={page?.id ?? ""}
       pageName={pageLabel}
       pages={doc.pages}
-      publish={
-        phone ? undefined : { canPublish, going: goingProps, onPublish: () => setPublishOpen(true) }
-      }
+      publish={{ canPublish, going: goingProps, onPublish: () => setPublishOpen(true) }}
       startShown={startShown}
+      status={
+        <>
+          <span className="hidden items-center gap-2 @min-[72rem]:flex">
+            <StandingChip standing={standing} />
+          </span>
+          <SaveWords collapse save={draft.status} onRetry={draft.retry} />
+          <span className="hidden items-center gap-2 @min-[72rem]:flex">
+            <ScheduleTopBarItems />
+            {slots.Presence ? <slots.Presence /> : null}
+          </span>
+        </>
+      }
       surface={surface}
       onDevice={setDevice}
       onFilters={setFilters}
@@ -648,6 +628,7 @@ function EditorBody({
         setPageId(id);
         setSelection(null);
       }}
+      onSettings={() => setSettingsOpen(true)}
       onToggleEnd={toggleEnd}
       onToggleStart={toggleStart}
     />
@@ -813,58 +794,56 @@ function EditorBody({
 
   return (
     <Provider selectedSectionId={selectedSectionId}>
-      <div className={SCRIM} data-testid="website-editor">
+      {topBarSlots}
+      <div
+        aria-label={t("console.website.frameLabel", { academy: academyName })}
+        className="flex h-full min-h-0 flex-col bg-background"
+        data-testid="website-editor"
+        role="region"
+      >
         <title>{t("console.website.docTitle", { academy: academyName })}</title>
-        <div
-          aria-label={t("console.website.frameLabel", { academy: academyName })}
-          aria-modal="true"
-          className={clsx(
-            "absolute flex flex-col overflow-hidden bg-background",
-            phone ? "inset-0" : "inset-3 rounded-surface shadow-overlay ring-1 ring-border",
-          )}
-          role="dialog"
-        >
-          {topBar}
-          {notices}
-          {phone ? (
-            <div className="flex flex-wrap items-center gap-2 border-b border-separator px-3 py-1.5">
-              {slots.Presence ? <slots.Presence /> : null}
-              <StandingChip standing={standing} />
-              <SaveWords save={draft.status} onRetry={draft.retry} />
-            </div>
-          ) : null}
-          <AssistantSync doc={doc} />
-          {/* One row: the sidebar, the canvas, the aside. Logical order, so the panels swap sides
-              in a right-to-left language while the preview inside the canvas never mirrors. */}
-          <div ref={rowRef} className="flex min-h-0 flex-1">
-            {docked ? (
-              <DockedPanel
-                label={t("console.website.panel.start")}
-                max={startMax}
-                open={shown.start}
-                resizeLabel={t("console.website.resize.start")}
-                side="start"
-                width={startP.width}
-                onWidth={startP.setWidth}
-              >
-                {startPanel(true)}
-              </DockedPanel>
-            ) : null}
-            {canvas}
-            {docked ? (
-              <DockedPanel
-                label={t("console.website.panel.end")}
-                max={endMax}
-                open={shown.end}
-                resizeLabel={t("console.website.resize.end")}
-                side="end"
-                width={endP.width}
-                onWidth={endP.setWidth}
-              >
-                {asidePanel}
-              </DockedPanel>
-            ) : null}
+        <h1 className="sr-only">{t("console.website.title")}</h1>
+        {notices}
+        {phone ? (
+          <div className="flex flex-wrap items-center gap-2 border-b border-separator px-3 py-1.5">
+            {slots.Presence ? <slots.Presence /> : null}
+            <StandingChip standing={standing} />
+            <SaveWords save={draft.status} onRetry={draft.retry} />
           </div>
+        ) : null}
+        <AssistantSync doc={doc} />
+        {/* One row: the sidebar, the canvas, the aside. Logical order, so the panels swap sides
+            in a right-to-left language while the preview inside the canvas never mirrors. */}
+        <div ref={panels.rowRef} className="flex min-h-0 flex-1">
+          {docked ? (
+            <DockedPanel
+              label={t("console.website.panel.start")}
+              max={panels.start.max}
+              open={panels.start.shown}
+              resizeLabel={t("console.website.resize.start")}
+              resizeValueText={resizeWords(t)}
+              side="start"
+              width={panels.start.width}
+              onWidth={panels.start.setWidth}
+            >
+              {startPanel(true)}
+            </DockedPanel>
+          ) : null}
+          {canvas}
+          {docked ? (
+            <DockedPanel
+              label={t("console.website.panel.end")}
+              max={panels.end.max}
+              open={panels.end.shown}
+              resizeLabel={t("console.website.resize.end")}
+              resizeValueText={resizeWords(t)}
+              side="end"
+              width={panels.end.width}
+              onWidth={panels.end.setWidth}
+            >
+              {asidePanel}
+            </DockedPanel>
+          ) : null}
         </div>
 
         {/* Phones and narrow tablets: the list and the settings are bottom sheets (W10). */}
@@ -872,9 +851,11 @@ function EditorBody({
           <>
             <OverlaySheet
               ariaLabel={t("console.website.panel.start")}
-              isOpen={startSheet}
+              isOpen={panels.start.shown}
+              placement="bottom"
+              sheetBelow={DOCK_MIN_VIEWPORT}
               size="md"
-              onOpenChange={setStartSheet}
+              onOpenChange={(open) => (open ? panels.start.open() : panels.start.close())}
             >
               <EditorDrawer
                 hideCancel
@@ -887,9 +868,11 @@ function EditorBody({
             </OverlaySheet>
             <OverlaySheet
               ariaLabel={t("console.website.panel.end")}
-              isOpen={endSheet}
+              isOpen={panels.end.shown}
+              placement="bottom"
+              sheetBelow={DOCK_MIN_VIEWPORT}
               size="md"
-              onOpenChange={setEndSheet}
+              onOpenChange={(open) => (open ? panels.end.open() : panels.end.close())}
             >
               <EditorDrawer hideCancel plain title={t("console.website.panel.end")}>
                 <div className="flex min-h-0 flex-1 flex-col">{asidePanel}</div>

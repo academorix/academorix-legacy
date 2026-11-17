@@ -150,8 +150,8 @@ test.describe("editor matrix: sections", () => {
     test.setTimeout(240_000);
     const editor = await openElite(page);
     const original = await sectionNames(editor);
-    // The top bar's buttons (a toast after Hide or Remove also offers an "Undo").
-    const bar = editor.locator("header").first();
+    // The toolbar's buttons (a toast after Hide or Remove also offers an "Undo").
+    const bar = editor.getByRole("toolbar", { name: "Editor toolbar" });
     const undo = bar.getByRole("button", { name: "Undo", exact: true });
     const redo = bar.getByRole("button", { name: "Redo", exact: true });
     await expect(undo).toBeDisabled();

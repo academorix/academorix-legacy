@@ -6,7 +6,7 @@
  * docked panels. The numbers and the Filter rule run for real; the wiring is read from the sources.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -133,12 +133,16 @@ test("W4 and W5: the kit's toolbar and panels are generic and the editor still h
   assert.match(panel, /export function useWorkSurfacePanels/);
   assert.match(panel, /duration-200 ease-out motion-reduce:transition-none/);
   assert.doesNotMatch(panel, /console\.website\./);
-  // Thin re-exports at the old paths.
-  assert.match(
-    src("website/editor-panels-model.ts"),
-    /export \* from "\.\.\/platform\/work-surface\/panel-model"/,
+  // The editor adopted the kit: the thin re-exports at the old paths are gone.
+  assert.equal(
+    existsSync(new URL("../src/components/website/editor-panels-model.ts", import.meta.url)),
+    false,
   );
-  assert.match(src("website/editor-panels.tsx"), /@\/components\/platform\/work-surface/);
+  assert.equal(
+    existsSync(new URL("../src/components/website/editor-panels.tsx", import.meta.url)),
+    false,
+  );
+  assert.match(src("website/editor.tsx"), /useWorkSurfacePanels/);
   assert.match(src("website/editor-toolbar.tsx"), /<WorkSurfaceToolbar/);
   assert.match(src("platform/index.ts"), /export \* from "\.\/work-surface"/);
 });

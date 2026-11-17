@@ -1,6 +1,8 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { usePageCommands, type Command } from "@/components/platform/command-center/registry";
 import { notify } from "@/components/platform/notify";
+import { useActionRunner, type ActionDef } from "@/components/platform/actions";
+import { RecordBrief } from "@/components/platform/records/record-brief";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { DisplayId } from "@/components/platform/records/display-id";
 import type { AdminAthleteDetail } from "@academorix/api";
@@ -40,7 +42,7 @@ import {
   Star,
 } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { createElement, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useNavigate, useParams } from "react-router";
 
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
@@ -48,7 +50,7 @@ import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog"
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
-import { SummariseChip, useAssistantContext } from "../assistant";
+import { useAssistantContext } from "../assistant";
 import { athleteEditPatch } from "./edit-patch";
 
 import { KpiStrip, MetricKpi } from "../analytics";
@@ -70,11 +72,11 @@ import { HistoryTab as AuditHistory } from "../audit";
 import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
-import { Person360, type Person360Action } from "../people/person-360";
+import { Person360 } from "../people/person-360";
 import { RecordPresence } from "../presence/record-presence";
 import { MembershipChip } from "../status";
 import { ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
-import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
+import { CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
@@ -86,7 +88,9 @@ import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
 import { useUrlView } from "../layout";
-import { Notice } from "@/components/platform";
+import { LifecycleChip, Notice } from "@/components/platform";
+import { recordMenu } from "./record-menu";
+import { athleteBrief, athleteRecordActions, type AthleteRecordActionId } from "./record-model";
 
 /*
  * /athletes/:id — Athlete 360, a RouteDrawer (xl; a bottom sheet below 900px) on the People 360
@@ -165,6 +169,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const [tab, setTab] = useUrlView<TabId>("tab", TAB_IDS, "overview");
   const [statusAction, setStatusAction] = useState<AthleteStatusAction | null>(null);
   const setStatus = useSetAthleteStatus();
+  const runner = useActionRunner();
 
   // Contextual ⌘K commands while this profile is open (spec 056 X.5). What shows follows the
   // server's `can`; each one deep-links into the tab that owns the action.
@@ -278,7 +283,6 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     );
 
   const name = fullName(d.athlete);
-  const allowed = d.can.changeStatus ? d.statusActions : [];
   const option = d.statusActions.find((s) => s.action === statusAction);
   const alerts = d.documents.filter((x) => x.status !== "valid" && !x.archivedAt).length;
   const active = d.enrollments.filter((e) => e.endedOn === null);
@@ -332,27 +336,97 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     ...(coach ? [] : [{ id: "activity" as const, label: tr("console.activity.title") }]),
   ];
 
-  const menuActions: Person360Action[] = [
-    ...(d.can.edit
-      ? [{ id: "edit", label: tr("console.athletes.profile.edit.title"), icon: Pencil }]
-      : []),
-    ...(d.can.requestTransfer && active.length > 0
-      ? [
-          {
-            id: "transfer",
-            label: tr("console.athletes.enrollments.requestTransfer"),
-            icon: ArrowRightArrowLeft,
-          },
-        ]
-      : []),
-    ...allowed.map((a) => ({
-      id: a.action,
-      label: `${tr(STATUS_ACTION_LABEL[a.action])}…`,
-      icon: ACTION_ICON[a.action],
-      danger: a.action === "archive",
-      blockedReason: a.blockedReason ?? undefined,
-    })),
+  // The record's actions, declared once (platform/actions) and placed in the header menu. What is
+  // offered follows the server's `can` and `statusActions`; a blocked one stays with its reason.
+  const plan = athleteRecordActions({
+    can: d.can,
+    activeEnrollments: active.length,
+    statusActions: d.statusActions,
+    hasGuardian: d.guardians.length > 0,
+  });
+  const planned = (which: AthleteRecordActionId) => plan.find((p) => p.id === which);
+  const statusDef = (action: AthleteStatusAction): ActionDef<AdminAthleteDetail> => ({
+    id: action,
+    label: tr(STATUS_ACTION_LABEL[action]),
+    icon: createElement(ACTION_ICON[action], { "aria-hidden": true, className: "size-4" }),
+    needs: "one",
+    spots: ["record"],
+    // Reversible: Reactivate puts a suspended or archived athlete back. The reason dialog asks.
+    cost: "reversible",
+    collects: true,
+    tone: action === "archive" ? "danger" : undefined,
+    allowed: Boolean(planned(action)),
+    notNow: () => planned(action)?.blockedReason ?? null,
+    subject: () => name,
+    run: () => setStatusAction(action),
+  });
+  const actionDefs: ActionDef<AdminAthleteDetail>[] = [
+    {
+      id: "edit",
+      label: tr("console.athletes.profile.edit.title"),
+      icon: createElement(Pencil, { "aria-hidden": true, className: "size-4" }),
+      needs: "one",
+      spots: ["record"],
+      cost: "free",
+      collects: true,
+      allowed: Boolean(planned("edit")),
+      run: () => openEdit(),
+    },
+    {
+      id: "transfer",
+      label: tr("console.athletes.enrollments.requestTransfer"),
+      icon: createElement(ArrowRightArrowLeft, {
+        "aria-hidden": true,
+        className: "size-4 rtl:-scale-x-100",
+      }),
+      needs: "one",
+      spots: ["record"],
+      cost: "free",
+      collects: true,
+      allowed: Boolean(planned("transfer")),
+      run: () => void navigate("transfer"),
+    },
+    {
+      id: "message",
+      label: tr("console.athletes.list.messageGuardians"),
+      icon: createElement(Envelope, { "aria-hidden": true, className: "size-4" }),
+      needs: "one",
+      spots: ["record"],
+      // Opens the composer, which is the confirmation; nothing is sent from here.
+      cost: "free",
+      collects: true,
+      allowed: Boolean(planned("message")),
+      run: () =>
+        void navigate(
+          `/communication/messages?compose=1&to=${encodeURIComponent(
+            fullName(
+              (d.guardians.find((g) => g.isPrimary) ?? d.guardians[0])?.user ?? {
+                firstName: "",
+                lastName: "",
+              },
+            ).trim(),
+          )}`,
+        ),
+    },
+    statusDef("suspend"),
+    statusDef("reactivate"),
+    statusDef("archive"),
   ];
+  const menu = recordMenu({
+    defs: actionDefs,
+    label: tr("console.people360.actions", { name }),
+    record: d,
+    runner,
+  });
+  const brief = athleteBrief({
+    firstName: d.athlete.firstName,
+    status: d.athlete.status,
+    activeTeams: active.length,
+    eligibility: active.length ? d.eligibility.status : null,
+    documentsNeedingAttention: alerts,
+    attendanceRate: d.attendance.rate,
+    openTransfers: openTransferCount(d),
+  });
 
   return (
     <>
@@ -364,24 +438,14 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             spec={{ list: "athletes", id, onMove: move }}
           />
         }
-        menu={{
-          actions: menuActions,
-          onAction: (k) => {
-            if (k === "edit") openEdit();
-            else if (k === "transfer") void navigate("transfer");
-            else setStatusAction(k as AthleteStatusAction);
-          },
-        }}
+        recordMenu={menu}
         cancelLabel={tr("console.athletes.common.close")}
         chips={
           <>
             <DisplayId publicId={d.athlete.id} />
-            <AthleteStatusChip status={d.athlete.status} />
+            <LifecycleChip status={d.athlete.status} />
             <EligibilityBadge status={d.eligibility.status} />
             {coach ? null : <MembershipChip status={d.membership?.status ?? null} />}
-            <SummariseChip
-              prompt={tr("console.athletes.profile.summarise", { name: d.athlete.firstName })}
-            />
             <RecordPresence id={d.athlete.id} type="athlete" />
           </>
         }
@@ -397,7 +461,6 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         avatarSportKey={d.enrollments[0]?.sportKey}
         name={name}
         organization={tenant?.name}
-        photoUrl={d.athlete.photoUrl}
         publicId={d.athlete.id}
         role={tr("console.people360.role.athlete")}
         tab={tab}
@@ -406,7 +469,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         onTabChange={(x) => setTab(x as TabId)}
       >
         <Tabs.Panel id="overview">
-          <OverviewTab detail={d} onEdit={d.can.edit ? openEdit : undefined} />
+          <OverviewTab brief={brief} detail={d} onEdit={d.can.edit ? openEdit : undefined} />
         </Tabs.Panel>
         <Tabs.Panel id="guardians">
           <GuardiansTab detail={d} />
@@ -515,6 +578,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         }}
         onOpenChange={(open) => !open && setStatusAction(null)}
       />
+      {runner.host}
     </>
   );
 }
@@ -618,7 +682,15 @@ const ATTENDANCE_WORD: Readonly<Record<AttendanceStatus, AcademorixMessageKey>> 
   excused: "console.athletes.attendance.excused",
 };
 
-function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit?: () => void }) {
+function OverviewTab({
+  brief,
+  detail: d,
+  onEdit,
+}: {
+  brief: ReturnType<typeof athleteBrief>;
+  detail: AdminAthleteDetail;
+  onEdit?: () => void;
+}) {
   const t = useT();
   const active = d.enrollments.filter((e) => e.endedOn === null);
   const needAttention = d.documents.filter((x) => x.status !== "valid" && !x.archivedAt).length;
@@ -637,6 +709,11 @@ function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit
           ) : null
         }
         title={t("console.athletes.profile.tab.overview")}
+      />
+      {/* The Assistant's place on a record: the brief card, first on the overview. */}
+      <RecordBrief
+        brief={brief}
+        label={t("console.record.brief.about", { name: d.athlete.firstName })}
       />
       {/* Always the same four figures in the same place: the summary never reflows. */}
       <KpiStrip label={t("console.people360.athlete.summary")}>
@@ -672,7 +749,7 @@ function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit
         items={[
           {
             label: t("console.athletes.field.status"),
-            value: <AthleteStatusChip status={d.athlete.status} />,
+            value: <LifecycleChip status={d.athlete.status} />,
           },
           { label: t("console.athletes.field.born"), value: formatDate(d.athlete.dateOfBirth) },
           {

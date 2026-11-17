@@ -1,5 +1,7 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { useActionRunner, type ActionDef } from "@/components/platform/actions";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { RecordBrief } from "@/components/platform/records/record-brief";
 import { DisplayId } from "@/components/platform/records/display-id";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
 import {
@@ -21,10 +23,10 @@ import {
   TrashBin,
 } from "@gravity-ui/icons";
 import { Chip, Tabs } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { createElement, useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { errorSentence, notify } from "@/components/platform/notify";
+import { notify } from "@/components/platform/notify";
 import { LifecycleChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
@@ -37,6 +39,8 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { GuardianDocuments } from "./guardian-documents";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
+import { recordMenu } from "./record-menu";
+import { guardianBrief } from "./record-model";
 import {
   CONSENT_LABEL,
   guardianFormFlow,
@@ -142,15 +146,21 @@ function GuardianFinance({ guardian: g }: { guardian: GuardianView }) {
 }
 
 function GuardianOverview({
+  brief,
   detail,
   guardian: g,
 }: {
+  brief: ReturnType<typeof guardianBrief>;
   detail: AdminAthleteDetail;
   guardian: GuardianView;
 }) {
   const t = useT();
   return (
     <div className="space-y-6">
+      <RecordBrief
+        brief={brief}
+        label={t("console.record.brief.about", { name: g.user.firstName })}
+      />
       <DrawerFacts
         items={[
           {
@@ -259,6 +269,7 @@ export function GuardianProfile({
   const [tab, setTab] = useState("overview");
   const [session, setSession] = useState(0);
   const [confirm, setConfirm] = useState<NoteDialogSpec | null>(null);
+  const runner = useActionRunner();
   const formFlow = useMemo(() => guardianFormFlow(t), [t]);
   const can = detail.can.manageGuardians;
   const name = guardianName(g);
@@ -268,6 +279,153 @@ export function GuardianProfile({
     setSession((s) => s + 1);
     stack.setIsOpen(EDIT_STACK_ID, true);
   };
+  const noteFor = (action: "suspend" | "reactivate"): NoteDialogSpec => {
+    const suspending = action === "suspend";
+    return {
+      title: t(
+        suspending
+          ? "console.athletes.guardians.suspendTitle"
+          : "console.athletes.guardians.reactivateTitle",
+        { name },
+      ),
+      body: t(
+        suspending
+          ? "console.athletes.guardians.suspendBody"
+          : "console.athletes.guardians.reactivateBody",
+      ),
+      confirmLabel: t(
+        suspending ? "console.athletes.guardians.suspend" : "console.athletes.guardians.reactivate",
+      ),
+      tone: suspending ? "danger" : "default",
+      note: {
+        label: t("console.athletes.guardians.linkReason"),
+        required: false,
+        description: t("console.athletes.guardians.linkReasonHint"),
+      },
+      run: async (reason) => {
+        const input = { athleteId, userId: g.userId, ...(reason ? { reason } : {}) };
+        if (suspending) await suspend.mutateAsync(input);
+        else await reactivate.mutateAsync(input);
+        notify.success(
+          t(
+            suspending
+              ? "console.athletes.guardians.suspended"
+              : "console.athletes.guardians.reactivated",
+            { name },
+          ),
+        );
+      },
+    };
+  };
+  // The guardian's actions (platform/actions, spot `record`); the server still decides each write.
+  const icon = (I: typeof Pencil) => createElement(I, { "aria-hidden": true, className: "size-4" });
+  const guardianDefs: ActionDef<GuardianView>[] = [
+    {
+      id: "edit",
+      label: t("console.athletes.guardian.edit"),
+      icon: icon(Pencil),
+      needs: "one",
+      spots: ["record"],
+      cost: "free",
+      collects: true,
+      allowed: can,
+      run: () => edit(),
+    },
+    {
+      id: "primary",
+      label: t("console.athletes.guardians.makePrimary"),
+      icon: icon(CircleCheck),
+      needs: "one",
+      spots: ["record"],
+      cost: "reversible",
+      allowed: can,
+      appliesTo: (x) => !x.isPrimary,
+      subject: () => name,
+      run: () =>
+        upsert
+          .mutateAsync({
+            athleteId,
+            guardian: { userId: g.userId },
+            relationship: g.relationship,
+            isPrimary: true,
+          })
+          .then(() => notify.success(t("console.athletes.guardians.nowPrimary", { name }))),
+    },
+    {
+      id: "verify",
+      label: verify.label,
+      icon: icon(Fingerprint),
+      needs: "one",
+      spots: ["record"],
+      cost: "free",
+      collects: true,
+      allowed: can && verify.show,
+      run: () => verify.run(name),
+    },
+    {
+      id: "suspend",
+      label: t("console.athletes.guardians.suspend"),
+      icon: icon(CircleXmark),
+      needs: "one",
+      spots: ["record"],
+      // The reason dialog is the confirmation; the link comes back with Reactivate.
+      cost: "reversible",
+      collects: true,
+      tone: "danger",
+      allowed: can,
+      appliesTo: (x) => x.linkStatus === "active",
+      run: () => setConfirm(noteFor("suspend")),
+    },
+    {
+      id: "reactivate",
+      label: t("console.athletes.guardians.reactivate"),
+      icon: icon(CircleCheck),
+      needs: "one",
+      spots: ["record"],
+      cost: "reversible",
+      collects: true,
+      allowed: can,
+      appliesTo: (x) => x.linkStatus === "suspended",
+      run: () => setConfirm(noteFor("reactivate")),
+    },
+    {
+      id: "remove",
+      label: t("console.athletes.guardians.remove"),
+      icon: icon(TrashBin),
+      needs: "one",
+      spots: ["record"],
+      // The dialog below names the link being removed; the link can be added again.
+      cost: "reversible",
+      collects: true,
+      tone: "danger",
+      allowed: can,
+      run: () =>
+        setConfirm({
+          title: t("console.athletes.guardians.removeTitle", { name }),
+          body: t("console.athletes.guardians.removeBody"),
+          confirmLabel: t("console.athletes.guardians.remove"),
+          tone: "danger",
+          run: async () => {
+            await remove.mutateAsync({ athleteId, userId: g.userId });
+            layer.forceClose();
+          },
+        }),
+    },
+  ];
+  const menu = recordMenu({
+    defs: guardianDefs,
+    label: t("console.people360.actions", { name }),
+    record: g,
+    runner,
+  });
+  const brief = guardianBrief({
+    name: g.user.firstName,
+    linkStatus: g.linkStatus,
+    consentsNotGiven: CONSENT_KINDS.filter((k) => !g.consents[k]).length,
+    hasPhone: Boolean(g.user.phone),
+    isPayer: g.isPayer,
+  });
+
   const tabs = [
     { id: "overview", label: t("console.athletes.profile.tab.overview") },
     ...(coach
@@ -283,112 +441,7 @@ export function GuardianProfile({
   return (
     <>
       <Person360
-        menu={{
-          actions: can
-            ? [
-                { id: "edit", label: t("console.athletes.guardian.edit"), icon: Pencil },
-                ...(!g.isPrimary
-                  ? [
-                      {
-                        id: "primary",
-                        label: t("console.athletes.guardians.makePrimary"),
-                        icon: CircleCheck,
-                      },
-                    ]
-                  : []),
-                ...(verify.show ? [{ id: "verify", label: verify.label, icon: Fingerprint }] : []),
-                ...(g.linkStatus === "active"
-                  ? [
-                      {
-                        id: "suspend",
-                        label: t("console.athletes.guardians.suspend"),
-                        icon: CircleXmark,
-                        danger: true,
-                      },
-                    ]
-                  : g.linkStatus === "suspended"
-                    ? [
-                        {
-                          id: "reactivate",
-                          label: t("console.athletes.guardians.reactivate"),
-                          icon: CircleCheck,
-                        },
-                      ]
-                    : []),
-                {
-                  id: "remove",
-                  label: t("console.athletes.guardians.remove"),
-                  icon: TrashBin,
-                  danger: true,
-                },
-              ]
-            : [],
-          onAction: (k) => {
-            if (k === "edit") edit();
-            else if (k === "verify") verify.run(name);
-            else if (k === "primary")
-              upsert
-                .mutateAsync({
-                  athleteId,
-                  guardian: { userId: g.userId },
-                  relationship: g.relationship,
-                  isPrimary: true,
-                })
-                .then(() => notify.success(t("console.athletes.guardians.nowPrimary", { name })))
-                .catch((e: unknown) => notify.danger(errorSentence(e)));
-            else if (k === "suspend")
-              setConfirm({
-                title: t("console.athletes.guardians.suspendTitle", { name }),
-                body: t("console.athletes.guardians.suspendBody"),
-                confirmLabel: t("console.athletes.guardians.suspend"),
-                tone: "danger",
-                note: {
-                  label: t("console.athletes.guardians.linkReason"),
-                  required: false,
-                  description: t("console.athletes.guardians.linkReasonHint"),
-                },
-                run: async (reason) => {
-                  await suspend.mutateAsync({
-                    athleteId,
-                    userId: g.userId,
-                    ...(reason ? { reason } : {}),
-                  });
-                  notify.success(t("console.athletes.guardians.suspended", { name }));
-                },
-              });
-            else if (k === "reactivate")
-              setConfirm({
-                title: t("console.athletes.guardians.reactivateTitle", { name }),
-                body: t("console.athletes.guardians.reactivateBody"),
-                confirmLabel: t("console.athletes.guardians.reactivate"),
-                tone: "default",
-                note: {
-                  label: t("console.athletes.guardians.linkReason"),
-                  required: false,
-                  description: t("console.athletes.guardians.linkReasonHint"),
-                },
-                run: async (reason) => {
-                  await reactivate.mutateAsync({
-                    athleteId,
-                    userId: g.userId,
-                    ...(reason ? { reason } : {}),
-                  });
-                  notify.success(t("console.athletes.guardians.reactivated", { name }));
-                },
-              });
-            else if (k === "remove")
-              setConfirm({
-                title: t("console.athletes.guardians.removeTitle", { name }),
-                body: t("console.athletes.guardians.removeBody"),
-                confirmLabel: t("console.athletes.guardians.remove"),
-                tone: "danger",
-                run: async () => {
-                  await remove.mutateAsync({ athleteId, userId: g.userId });
-                  layer.forceClose();
-                },
-              });
-          },
-        }}
+        recordMenu={menu}
         cancelLabel={t("console.athletes.common.close")}
         chips={
           <>
@@ -418,7 +471,7 @@ export function GuardianProfile({
         onTabChange={setTab}
       >
         <Tabs.Panel id="overview">
-          <GuardianOverview detail={detail} guardian={g} />
+          <GuardianOverview brief={brief} detail={detail} guardian={g} />
         </Tabs.Panel>
         {coach ? null : (
           <Tabs.Panel id="finance">
@@ -461,6 +514,7 @@ export function GuardianProfile({
         />
       ) : null}
       <NoteDialog spec={confirm} onClose={() => setConfirm(null)} />
+      {runner.host}
     </>
   );
 }

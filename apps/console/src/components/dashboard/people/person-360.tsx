@@ -121,6 +121,11 @@ export interface Person360Props {
    * header (3D.17). Empty renders neither.
    */
   menu?: { actions: readonly Person360Action[]; onAction: (id: string) => void };
+  /**
+   * The same header actions from the action system (`recordMenu`): the `•••` menu and the
+   * right-click list. When given it replaces `menu`.
+   */
+  recordMenu?: { node: ReactNode; context: ContextMenuSpec | null };
   /** Public id (copyable), role word and organisation — the "ID · Role · Org" line. */
   publicId: string;
   role: string;
@@ -151,6 +156,7 @@ export function Person360({
   coverUrl,
   chips,
   menu,
+  recordMenu,
   publicId,
   role,
   organization,
@@ -172,13 +178,15 @@ export function Person360({
   const shownPhoto = photoUrl && photoUrl !== failedUrl ? photoUrl : null;
   const contextActions = menu ? person360ContextActions(menu.actions) : [];
   const headerMenu = (): ContextMenuSpec | null =>
-    menu && contextActions.length
-      ? {
-          label: t("console.people360.actions", { name }),
-          actions: contextActions,
-          onAction: menu.onAction,
-        }
-      : null;
+    recordMenu
+      ? recordMenu.context
+      : menu && contextActions.length
+        ? {
+            label: t("console.people360.actions", { name }),
+            actions: contextActions,
+            onAction: menu.onAction,
+          }
+        : null;
   return (
     <Tabs className="contents" selectedKey={tab} onSelectionChange={(k) => onTabChange(String(k))}>
       <ResourceDrawer
@@ -187,10 +195,12 @@ export function Person360({
         closeLabel={t("console.athletes.common.close")}
         footerStart={footerStart}
         headerActions={
-          pager || menu ? (
+          pager || menu || recordMenu ? (
             <>
               {pager}
-              {menu ? (
+              {recordMenu ? (
+                recordMenu.node
+              ) : menu ? (
                 <Person360Actions actions={menu.actions} name={name} onAction={menu.onAction} />
               ) : null}
             </>

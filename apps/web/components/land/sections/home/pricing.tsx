@@ -1,11 +1,11 @@
+import { money } from "@academorix/domain";
 import {
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
   AI_TOKEN_CREDITS_PER_MONTH,
   MOST_POPULAR_PLAN,
-  money,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "@/lib/marketing/plan-facts";
 import { cn } from "@heroui/styles";
 
 import { intlTag, type Locale } from "@/lib/i18n/locale";

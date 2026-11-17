@@ -2,7 +2,7 @@
  * Numbers in the role pages' words come from code, never from the document: a `{token}` in a
  * sentence is filled here from `@academorix/domain` (today only the trial's length).
  */
-import { TRIAL_DAYS } from "@academorix/domain";
+import { TRIAL_DAYS } from "@/lib/marketing/plan-facts";
 
 import { fill } from "@/lib/marketing/copy";
 

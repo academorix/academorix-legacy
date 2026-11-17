@@ -2860,5 +2860,610 @@
     "resource": "documents",
     "invalidates": ["documents"],
     "idempotent": true
+  },
+  "facilities.facilityBookings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/bookings",
+    "resource": "facilities"
+  },
+  "facilities.facilityUtilisation": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/utilisation",
+    "resource": "facilities"
+  },
+  "facilities.bookableFacilities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/bookable",
+    "resource": "facilities"
+  },
+  "facilities.myFacilityBookings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/my-bookings",
+    "resource": "facilities"
+  },
+  "facilities.venues": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues",
+    "resource": "facilities"
+  },
+  "facilities.updateFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/facilities/:resourceId",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.subdivideFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/:resourceId/subdivide",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.addFacilityBlock": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/blocks",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.removeFacilityBlock": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/blocks/:blockId/remove",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.setFacilitySettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/settings",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.createFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/bookings",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/bookings/:bookingId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.bookFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/book",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelMyFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/my-bookings/:bookingId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.createFacilityHireSeries": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/series",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.skipFacilityHireOccurrence": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/series/:seriesId/occurrences/:bookingId/skip",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelFacilityHireSeries": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/series/:seriesId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.settleFacilityDeposit": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/bookings/:bookingId/deposit",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.saveVenueDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/venues/:venueId/draft",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.publishVenue": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/publish",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.restoreVenueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/versions/:version/restore",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "notifications.notifications": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications",
+    "resource": "notifications"
+  },
+  "notifications.notificationPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/preferences",
+    "resource": "notifications"
+  },
+  "notifications.adminNotificationSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/settings",
+    "resource": "notificationsAdmin"
+  },
+  "notifications.adminAudienceOptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/audience/options",
+    "resource": "notificationsAdmin"
+  },
+  "notifications.adminDeliveryLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/deliveries",
+    "resource": "notificationsAdmin"
+  },
+  "notifications.retryBackgroundJob": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/jobs/:id/retry",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.actOnNotification": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/:id/act",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.updateNotificationPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/notifications/preferences",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.registerPushDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/push-devices",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.testNotificationChannel": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/test-send",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.updateNotificationDefaults": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/notifications/admin/settings",
+    "resource": "notificationsAdmin",
+    "invalidates": ["notificationsAdmin"],
+    "idempotent": true
+  },
+  "notifications.sendAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/announcements",
+    "resource": "notificationsAdmin",
+    "invalidates": ["notificationsAdmin", "notifications"],
+    "idempotent": true
+  },
+  "notifications.retryDelivery": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/deliveries/:id/retry",
+    "resource": "notificationsAdmin",
+    "invalidates": ["notificationsAdmin"],
+    "idempotent": true
+  },
+  "notifications.saveTemplateCopy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/templates/:key/:locale",
+    "resource": "notificationsAdmin",
+    "invalidates": ["notificationsAdmin"],
+    "idempotent": true
+  },
+  "marketing.campaigns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns",
+    "resource": "marketing"
+  },
+  "marketing.campaign": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns/:campaignId",
+    "resource": "marketing"
+  },
+  "marketing.audiences": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/audiences",
+    "resource": "marketing"
+  },
+  "marketing.audienceOptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/audience-options",
+    "resource": "marketing"
+  },
+  "marketing.marketingTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/templates",
+    "resource": "marketing"
+  },
+  "marketing.automations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/automations",
+    "resource": "marketing"
+  },
+  "marketing.marketingReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/reports",
+    "resource": "marketing"
+  },
+  "marketing.marketingSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/settings",
+    "resource": "marketing"
+  },
+  "marketing.personMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/consent/:userId",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "marketing.myMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/marketing-consent",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "marketing.referrals": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/referrals",
+    "resource": "marketing"
+  },
+  "marketing.myReferral": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/referral",
+    "resource": "marketing"
+  },
+  "marketing.shortLinks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/short-links",
+    "resource": "marketing"
+  },
+  "marketing.createCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/campaigns",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/campaigns/:campaignId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.scheduleCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/schedule",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.approveCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/approve",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.cancelCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/cancel",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.testSendCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/campaigns/:campaignId/test-send",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createAudience": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/audiences",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateAudience": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/audiences/:audienceId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createMarketingTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/templates",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateMarketingTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/templates/:templateId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createAutomation": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/automations",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateAutomation": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/automations/:automationId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.setAutomationStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/automations/:automationId/status",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.saveSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.publishSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/publish",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateMarketingSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/settings",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.recordMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/consent",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.setMyMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/me/marketing-consent",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.applyReferralReward": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/referrals/:referralId/reward",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createShortLink": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/short-links",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.revokeShortLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/short-links/:linkId/revoke",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.updateSmsProviderConfig": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/providers/sms",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.setSmsProviderCredentials": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/providers/sms/credentials",
+    "resource": "marketing",
+    "sensitive": true,
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.verifySmsProviderConfig": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/providers/sms/verify",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
   }
 }

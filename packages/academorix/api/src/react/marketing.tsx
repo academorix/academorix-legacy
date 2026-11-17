@@ -1,263 +1,51 @@
-import type { Id } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
-import type {
-  AudiencePreviewInput,
-  CampaignQuery,
-  MarketingReportQuery,
-  ReferralQuery,
-} from "../marketing";
-import { useApi } from "./api-context";
-import { useFollowJobs } from "./notifications";
-
 /*
  * Marketing hooks (spec 048). Every key sits under "marketing"; any marketing write refreshes
  * all of them (campaign lists, results, overview and consent views move together). Consent
- * views are never cached between mounts (`gcTime: 0` — they hold a person's choices).
+ * views are never cached between mounts (`gcTime: 0` - they hold a person's choices).
+ *
+ * Generated (F15): thirteen reads and all twenty-four writes come from `generated/hooks/marketing.ts`
+ * (`pnpm gen:hooks`); the rest moved unchanged to `custom/marketing.tsx`. This file keeps the names
+ * screens import. `scheduleCampaign` and `approveCampaign` keep their idempotency keys (every
+ * generated write adds one).
  */
 
-export const marketingKeys = {
-  all: ["marketing"] as const,
-  overview: ["marketing", "overview"] as const,
-  campaigns: (q?: CampaignQuery) => ["marketing", "campaigns", q ?? {}] as const,
-  campaign: (id: string) => ["marketing", "campaign", id] as const,
-  results: (id: string) => ["marketing", "results", id] as const,
-  audiences: ["marketing", "audiences"] as const,
-  audienceOptions: ["marketing", "audience-options"] as const,
-  preview: (input: AudiencePreviewInput) => ["marketing", "preview", input] as const,
-  templates: ["marketing", "templates"] as const,
-  automations: ["marketing", "automations"] as const,
-  report: (q?: MarketingReportQuery) => ["marketing", "report", q ?? {}] as const,
-  settings: ["marketing", "settings"] as const,
-  personConsent: (userId: string) => ["marketing", "consent", userId] as const,
-  myConsent: ["marketing", "my-consent"] as const,
-  sms: ["marketing", "sms-provider"] as const,
-  site: ["marketing", "site"] as const,
-  referrals: (q?: ReferralQuery) => ["marketing", "referrals", q ?? {}] as const,
-  myReferral: ["marketing", "my-referral"] as const,
-  shortLinks: ["marketing", "short-links"] as const,
-  shortLinkScans: (id: string, days?: number) =>
-    ["marketing", "short-link-scans", id, days ?? null] as const,
-};
-
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
-function useMarketingWrite<K extends keyof AcademorixClient>(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
-  });
-}
-
-// --- reads ---------------------------------------------------------------------------------------
-
-export const useMarketingOverview = (opts: { enabled?: boolean } = {}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.overview,
-    queryFn: () => api.marketingOverview(),
-    enabled: opts.enabled ?? true,
-  });
-};
-
-export const useCampaigns = (q?: CampaignQuery) => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.campaigns(q), queryFn: () => api.campaigns(q) });
-};
-
-export const useCampaign = (campaignId: Id<"campaign"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.campaign(campaignId ?? ""),
-    queryFn: () => api.campaign(campaignId!),
-    enabled: !!campaignId,
-  });
-};
-
-/** Results refresh every 30 s while the campaign is sending (delivery webhooks keep arriving). */
-export const useCampaignResults = (
-  campaignId: Id<"campaign"> | null | undefined,
-  opts: { live?: boolean } = {},
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.results(campaignId ?? ""),
-    queryFn: () => api.campaignResults(campaignId!),
-    enabled: !!campaignId,
-    refetchInterval: opts.live ? 30_000 : false,
-  });
-};
-
-export const useAudiences = () => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.audiences, queryFn: () => api.audiences() });
-};
-
-export const useMarketingAudienceOptions = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.audienceOptions,
-    queryFn: () => api.audienceOptions(),
-  });
-};
-
-/** Live recipient counts for the audience step (2.2). */
-export const useMarketingAudiencePreview = (
-  input: AudiencePreviewInput | null,
-  opts: { enabled?: boolean } = {},
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.preview(input ?? { filters: {} as never, channels: [] }),
-    queryFn: () => api.previewMarketingAudience(input!),
-    enabled: !!input && (opts.enabled ?? true),
-    placeholderData: (prev) => prev,
-  });
-};
-
-export const useMarketingTemplates = () => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.templates, queryFn: () => api.marketingTemplates() });
-};
-
-export const useMarketingAutomations = () => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.automations, queryFn: () => api.automations() });
-};
-
-export const useMarketingReport = (q?: MarketingReportQuery) => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.report(q), queryFn: () => api.marketingReport(q) });
-};
-
-export const useMarketingSettings = () => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.settings, queryFn: () => api.marketingSettings() });
-};
-
-export const usePersonMarketingConsent = (userId: Id<"user"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.personConsent(userId ?? ""),
-    queryFn: () => api.personMarketingConsent(userId!),
-    enabled: !!userId,
-    gcTime: 0,
-  });
-};
-
-export const useMyMarketingConsent = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.myConsent,
-    queryFn: () => api.myMarketingConsent(),
-    gcTime: 0,
-  });
-};
-
-export const useSmsProvider = (opts: { enabled?: boolean } = {}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.sms,
-    queryFn: () => api.smsProvider(),
-    enabled: opts.enabled ?? true,
-  });
-};
-
-/** The Referrals dashboard (row 15.25): one page of referrals plus programme totals. */
-export const useReferrals = (q?: ReferralQuery) => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.referrals(q), queryFn: () => api.referrals(q) });
-};
-
-/** The caller's own invite code and counts (mobile invite screen). */
-export const useMyReferral = () => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.myReferral, queryFn: () => api.myReferral() });
-};
-
-// --- writes --------------------------------------------------------------------------------------
-
-export const useCreateCampaign = () => useMarketingWrite("createCampaign");
-export const useUpdateCampaign = () => useMarketingWrite("updateCampaign");
-export const useScheduleCampaign = () => useMarketingWrite("scheduleCampaign");
-export const useApproveCampaign = () => useMarketingWrite("approveCampaign");
-export const useCancelCampaign = () => useMarketingWrite("cancelCampaign");
-export const useTestSendCampaign = () => useMarketingWrite("testSendCampaign");
-export const useCreateAudience = () => useMarketingWrite("createAudience");
-export const useUpdateAudience = () => useMarketingWrite("updateAudience");
-export const useCreateMarketingTemplate = () => useMarketingWrite("createMarketingTemplate");
-export const useUpdateMarketingTemplate = () => useMarketingWrite("updateMarketingTemplate");
-export const useCreateAutomation = () => useMarketingWrite("createAutomation");
-export const useUpdateAutomation = () => useMarketingWrite("updateAutomation");
-export const useSetAutomationStatus = () => useMarketingWrite("setAutomationStatus");
-/** The academy website draft + what is live (Settings → Website). */
-export const useSiteEditor = (opts: { enabled?: boolean } = {}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.site,
-    queryFn: () => api.siteEditor(),
-    enabled: opts.enabled ?? true,
-  });
-};
-
-export const useSaveSite = () => useMarketingWrite("saveSite");
-export const usePublishSite = () => useMarketingWrite("publishSite");
-export const useUpdateMarketingSettings = () => useMarketingWrite("updateMarketingSettings");
-export const useRecordMarketingConsent = () => useMarketingWrite("recordMarketingConsent");
-export const useSetMyMarketingConsent = () => useMarketingWrite("setMyMarketingConsent");
-export const useUpdateSmsProvider = () => useMarketingWrite("updateSmsProvider");
-export const useSetSmsCredentials = () => useMarketingWrite("setSmsCredentials");
-export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider");
-export const useApplyReferralReward = () => useMarketingWrite("applyReferralReward");
-
-/** Short links + QR (row 11.7): the academy's links, newest first. */
-export const useShortLinks = () => {
-  const api = useApi();
-  return useQuery({ queryKey: marketingKeys.shortLinks, queryFn: () => api.shortLinks() });
-};
-
-/** Scans per UTC day for one link (PII-free counters). */
-export const useShortLinkScans = (linkId: Id<"shortLink"> | null | undefined, days?: number) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.shortLinkScans(linkId ?? "", days),
-    queryFn: () => api.shortLinkScans(linkId!, days),
-    enabled: !!linkId,
-  });
-};
-
-export const useCreateShortLink = () => useMarketingWrite("createShortLink");
-export const useRevokeShortLink = () => useMarketingWrite("revokeShortLink");
-
-/**
- * CSV export (5.3) — a background job (row 20.14): answers the job at once and refreshes the
- * notification centre, where it runs and then offers the file.
- */
-export const useMarketingReportCsv = () => {
-  const api = useApi();
-  const follow = useFollowJobs();
-  return useMutation({
-    mutationFn: (q?: MarketingReportQuery) => api.marketingReportCsv(q),
-    onSuccess: () => follow(),
-  });
-};
+export {
+  useApplyReferralRewardMutation as useApplyReferralReward,
+  useApproveCampaignMutation as useApproveCampaign,
+  useAudiences,
+  useCampaign,
+  useCampaigns,
+  useCancelCampaignMutation as useCancelCampaign,
+  useCreateAudienceMutation as useCreateAudience,
+  useCreateAutomationMutation as useCreateAutomation,
+  useCreateCampaignMutation as useCreateCampaign,
+  useCreateMarketingTemplateMutation as useCreateMarketingTemplate,
+  useCreateShortLinkMutation as useCreateShortLink,
+  useMarketingAudienceOptions,
+  useMarketingAutomations,
+  useMarketingReport,
+  useMarketingSettings,
+  useMarketingTemplates,
+  useMyMarketingConsent,
+  useMyReferral,
+  usePersonMarketingConsent,
+  usePublishSiteMutation as usePublishSite,
+  useRecordMarketingConsentMutation as useRecordMarketingConsent,
+  useReferrals,
+  useRevokeShortLinkMutation as useRevokeShortLink,
+  useSaveSiteMutation as useSaveSite,
+  useScheduleCampaignMutation as useScheduleCampaign,
+  useSetAutomationStatusMutation as useSetAutomationStatus,
+  useSetMyMarketingConsentMutation as useSetMyMarketingConsent,
+  useSetSmsCredentialsMutation as useSetSmsCredentials,
+  useShortLinks,
+  useTestSendCampaignMutation as useTestSendCampaign,
+  useUpdateAudienceMutation as useUpdateAudience,
+  useUpdateAutomationMutation as useUpdateAutomation,
+  useUpdateCampaignMutation as useUpdateCampaign,
+  useUpdateMarketingSettingsMutation as useUpdateMarketingSettings,
+  useUpdateMarketingTemplateMutation as useUpdateMarketingTemplate,
+  useUpdateSmsProviderMutation as useUpdateSmsProvider,
+  useVerifySmsProviderMutation as useVerifySmsProvider,
+} from "../generated/hooks/marketing";
+export * from "./custom/marketing";

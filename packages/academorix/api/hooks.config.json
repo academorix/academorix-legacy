@@ -1620,6 +1620,394 @@
           "hooks": [{}]
         }
       }
+    },
+    "facilities": {
+      "resources": ["facilities"],
+      "legacyInvalidates": ["schedule", "admin", "commerce", "orders", "audit"],
+      "endpoints": {
+        "facilities.facilityBookings": {
+          "hooks": [
+            {
+              "name": "useFacilityBookings",
+              "key": ["facilities", "bookings"],
+              "keepPrevious": true
+            }
+          ]
+        },
+        "facilities.facilityUtilisation": {
+          "hooks": [
+            {
+              "name": "useFacilityUtilisation",
+              "key": ["facilities", "utilisation"],
+              "keepPrevious": true
+            }
+          ]
+        },
+        "facilities.bookableFacilities": {
+          "hooks": [
+            {
+              "name": "useBookableFacilities",
+              "key": ["facilities", "bookable"],
+              "gate": true
+            }
+          ]
+        },
+        "facilities.myFacilityBookings": {
+          "hooks": [
+            {
+              "name": "useMyFacilityBookings",
+              "key": ["facilities", "mine"]
+            }
+          ]
+        },
+        "facilities.venues": {
+          "hooks": [
+            {
+              "name": "useVenues",
+              "key": ["facilities", "venues"]
+            }
+          ]
+        },
+        "facilities.updateFacility": {
+          "hooks": [{}]
+        },
+        "facilities.subdivideFacility": {
+          "hooks": [{}]
+        },
+        "facilities.addFacilityBlock": {
+          "hooks": [{}]
+        },
+        "facilities.removeFacilityBlock": {
+          "hooks": [{}]
+        },
+        "facilities.setFacilitySettings": {
+          "hooks": [{}]
+        },
+        "facilities.createFacilityBooking": {
+          "hooks": [{}]
+        },
+        "facilities.cancelFacilityBooking": {
+          "hooks": [{}]
+        },
+        "facilities.bookFacility": {
+          "hooks": [{}]
+        },
+        "facilities.cancelMyFacilityBooking": {
+          "hooks": [{}]
+        },
+        "facilities.createFacilityHireSeries": {
+          "hooks": [{}]
+        },
+        "facilities.skipFacilityHireOccurrence": {
+          "hooks": [{}]
+        },
+        "facilities.cancelFacilityHireSeries": {
+          "hooks": [{}]
+        },
+        "facilities.settleFacilityDeposit": {
+          "hooks": [{}]
+        },
+        "facilities.saveVenueDraft": {
+          "hooks": [{}]
+        },
+        "facilities.publishVenue": {
+          "hooks": [{}]
+        },
+        "facilities.restoreVenueVersion": {
+          "hooks": [{}]
+        }
+      }
+    },
+    "notifications": {
+      "resources": ["notifications", "notificationsAdmin"],
+      "endpoints": {
+        "notifications.notifications": {
+          "hooks": [
+            {
+              "name": "useNotifications",
+              "infinite": false,
+              "key": ["notifications", "inbox"],
+              "keepPrevious": true
+            }
+          ]
+        },
+        "notifications.notificationPreferences": {
+          "hooks": [
+            {
+              "name": "useNotificationPreferences",
+              "key": ["notifications", "preferences"]
+            }
+          ]
+        },
+        "notifications.adminNotificationSettings": {
+          "hooks": [
+            {
+              "name": "useAdminNotificationSettings",
+              "key": ["admin", "notificationSettings"]
+            }
+          ]
+        },
+        "notifications.adminAudienceOptions": {
+          "hooks": [
+            {
+              "name": "useAdminAudienceOptions",
+              "key": ["admin", "audienceOptions"],
+              "staleTime": 300000
+            }
+          ]
+        },
+        "notifications.adminDeliveryLog": {
+          "hooks": [
+            {
+              "name": "useAdminDeliveryLog",
+              "infinite": false,
+              "key": ["admin", "deliveryLog"],
+              "keepPrevious": true
+            }
+          ]
+        },
+        "notifications.retryBackgroundJob": {
+          "hooks": [{}]
+        },
+        "notifications.actOnNotification": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["events", "event", "family"]
+            }
+          ]
+        },
+        "notifications.updateNotificationPreferences": {
+          "hooks": [{}]
+        },
+        "notifications.registerPushDevice": {
+          "hooks": [{}]
+        },
+        "notifications.testNotificationChannel": {
+          "hooks": [{}]
+        },
+        "notifications.updateNotificationDefaults": {
+          "hooks": [{}]
+        },
+        "notifications.sendAnnouncement": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["announcements"]
+            }
+          ]
+        },
+        "notifications.retryDelivery": {
+          "hooks": [{}]
+        },
+        "notifications.saveTemplateCopy": {
+          "hooks": [
+            {
+              "name": "useSaveNotificationTemplateCopyMutation",
+              "call": "saveNotificationTemplateCopy"
+            }
+          ]
+        }
+      }
+    },
+    "marketing": {
+      "resources": ["marketing"],
+      "endpoints": {
+        "marketing.campaigns": {
+          "hooks": [
+            {
+              "name": "useCampaigns",
+              "key": ["marketing", "campaigns"],
+              "infinite": false
+            }
+          ]
+        },
+        "marketing.campaign": {
+          "hooks": [
+            {
+              "name": "useCampaign",
+              "key": ["marketing", "campaign"],
+              "nullable": true
+            }
+          ]
+        },
+        "marketing.audiences": {
+          "hooks": [
+            {
+              "name": "useAudiences",
+              "key": ["marketing", "audiences"]
+            }
+          ]
+        },
+        "marketing.audienceOptions": {
+          "hooks": [
+            {
+              "name": "useMarketingAudienceOptions",
+              "key": ["marketing", "audience-options"]
+            }
+          ]
+        },
+        "marketing.marketingTemplates": {
+          "hooks": [
+            {
+              "name": "useMarketingTemplates",
+              "key": ["marketing", "templates"]
+            }
+          ]
+        },
+        "marketing.automations": {
+          "hooks": [
+            {
+              "name": "useMarketingAutomations",
+              "key": ["marketing", "automations"]
+            }
+          ]
+        },
+        "marketing.marketingReport": {
+          "hooks": [
+            {
+              "name": "useMarketingReport",
+              "key": ["marketing", "report"],
+              "infinite": false
+            }
+          ]
+        },
+        "marketing.marketingSettings": {
+          "hooks": [
+            {
+              "name": "useMarketingSettings",
+              "key": ["marketing", "settings"]
+            }
+          ]
+        },
+        "marketing.personMarketingConsent": {
+          "hooks": [
+            {
+              "name": "usePersonMarketingConsent",
+              "key": ["marketing", "consent"],
+              "nullable": true
+            }
+          ]
+        },
+        "marketing.myMarketingConsent": {
+          "hooks": [
+            {
+              "name": "useMyMarketingConsent",
+              "key": ["marketing", "my-consent"]
+            }
+          ]
+        },
+        "marketing.referrals": {
+          "hooks": [
+            {
+              "name": "useReferrals",
+              "key": ["marketing", "referrals"],
+              "infinite": false
+            }
+          ]
+        },
+        "marketing.myReferral": {
+          "hooks": [
+            {
+              "name": "useMyReferral",
+              "key": ["marketing", "my-referral"]
+            }
+          ]
+        },
+        "marketing.shortLinks": {
+          "hooks": [
+            {
+              "name": "useShortLinks",
+              "key": ["marketing", "short-links"]
+            }
+          ]
+        },
+        "marketing.createCampaign": {
+          "hooks": [{}]
+        },
+        "marketing.updateCampaign": {
+          "hooks": [{}]
+        },
+        "marketing.scheduleCampaign": {
+          "hooks": [{}]
+        },
+        "marketing.approveCampaign": {
+          "hooks": [{}]
+        },
+        "marketing.cancelCampaign": {
+          "hooks": [{}]
+        },
+        "marketing.testSendCampaign": {
+          "hooks": [{}]
+        },
+        "marketing.createAudience": {
+          "hooks": [{}]
+        },
+        "marketing.updateAudience": {
+          "hooks": [{}]
+        },
+        "marketing.createMarketingTemplate": {
+          "hooks": [{}]
+        },
+        "marketing.updateMarketingTemplate": {
+          "hooks": [{}]
+        },
+        "marketing.createAutomation": {
+          "hooks": [{}]
+        },
+        "marketing.updateAutomation": {
+          "hooks": [{}]
+        },
+        "marketing.setAutomationStatus": {
+          "hooks": [{}]
+        },
+        "marketing.saveSite": {
+          "hooks": [{}]
+        },
+        "marketing.publishSite": {
+          "hooks": [{}]
+        },
+        "marketing.updateMarketingSettings": {
+          "hooks": [{}]
+        },
+        "marketing.recordMarketingConsent": {
+          "hooks": [{}]
+        },
+        "marketing.setMyMarketingConsent": {
+          "hooks": [{}]
+        },
+        "marketing.applyReferralReward": {
+          "hooks": [{}]
+        },
+        "marketing.createShortLink": {
+          "hooks": [{}]
+        },
+        "marketing.revokeShortLink": {
+          "hooks": [{}]
+        },
+        "notifications.updateSmsProviderConfig": {
+          "hooks": [
+            {
+              "name": "useUpdateSmsProviderMutation",
+              "call": "updateSmsProvider"
+            }
+          ]
+        },
+        "notifications.setSmsProviderCredentials": {
+          "hooks": [
+            {
+              "name": "useSetSmsCredentialsMutation",
+              "call": "setSmsCredentials"
+            }
+          ]
+        },
+        "notifications.verifySmsProviderConfig": {
+          "hooks": [
+            {
+              "name": "useVerifySmsProviderMutation",
+              "call": "verifySmsProvider"
+            }
+          ]
+        }
+      }
     }
   }
 }

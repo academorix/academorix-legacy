@@ -938,6 +938,223 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  facilities: {
+    /** `POST /facilities/blocks` (facilities.addFacilityBlock) */
+    addFacilityBlock: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: [
+        "cancelClashingBookings",
+        "dryRun",
+        "end",
+        "kind",
+        "reason",
+        "resourceId",
+        "start",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/book` (facilities.bookFacility) */
+    bookFacility: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["end", "headcount", "resourceId", "start", "title"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/bookable` (facilities.bookableFacilities) */
+    bookableFacilities: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "bookable"],
+    },
+    /** `PUT /facilities/bookings/:bookingId/cancel` (facilities.cancelFacilityBooking) */
+    cancelFacilityBooking: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/series/:seriesId/cancel` (facilities.cancelFacilityHireSeries) */
+    cancelFacilityHireSeries: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["seriesId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/my-bookings/:bookingId/cancel` (facilities.cancelMyFacilityBooking) */
+    cancelMyFacilityBooking: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/bookings` (facilities.createFacilityBooking) */
+    createFacilityBooking: {
+      resource: "facilities",
+      op: "create",
+      method: "POST",
+      params: [
+        "acknowledgeWarnings",
+        "customer",
+        "end",
+        "headcount",
+        "kind",
+        "resourceId",
+        "start",
+        "title",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/series` (facilities.createFacilityHireSeries) */
+    createFacilityHireSeries: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: [
+        "acknowledgeWarnings",
+        "customer",
+        "headcount",
+        "resourceId",
+        "rule",
+        "skipClashes",
+        "title",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/bookings` (facilities.facilityBookings) */
+    facilityBookings: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "from", "kind", "resourceId", "status", "to"],
+      key: ["facilities", "bookings"],
+    },
+    /** `GET /facilities/utilisation` (facilities.facilityUtilisation) */
+    facilityUtilisation: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "from", "to"],
+      key: ["facilities", "utilisation"],
+    },
+    /** `GET /facilities/my-bookings` (facilities.myFacilityBookings) */
+    myFacilityBookings: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "mine"],
+    },
+    /** `POST /facilities/venues/:venueId/publish` (facilities.publishVenue) */
+    publishVenue: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/blocks/:blockId/remove` (facilities.removeFacilityBlock) */
+    removeFacilityBlock: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["blockId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/venues/:venueId/versions/:version/restore` (facilities.restoreVenueVersion) */
+    restoreVenueVersion: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["venueId", "version"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/venues/:venueId/draft` (facilities.saveVenueDraft) */
+    saveVenueDraft: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["venueId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/settings` (facilities.setFacilitySettings) */
+    setFacilitySettings: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["currency", "publicBookingEnabled"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/bookings/:bookingId/deposit` (facilities.settleFacilityDeposit) */
+    settleFacilityDeposit: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId", "decision", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/series/:seriesId/occurrences/:bookingId/skip` (facilities.skipFacilityHireOccurrence) */
+    skipFacilityHireOccurrence: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["seriesId", "bookingId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/:resourceId/subdivide` (facilities.subdivideFacility) */
+    subdivideFacility: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["resourceId", "plan"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /facilities/:resourceId` (facilities.updateFacility) */
+    updateFacility: {
+      resource: "facilities",
+      op: "update",
+      method: "PATCH",
+      params: [
+        "resourceId",
+        "capacity",
+        "name",
+        "notes",
+        "openingHours",
+        "pricing",
+        "publicBooking",
+        "version",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/venues` (facilities.venues) */
+    venues: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "venues"],
+    },
+  },
   familyInvites: {
     /** `PUT /people/invites/:id/accept` (people.acceptFamilyInvite) */
     acceptFamilyInvite: {
@@ -1260,6 +1477,340 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  marketing: {
+    /** `PUT /marketing/referrals/:referralId/reward` (marketing.applyReferralReward) */
+    applyReferralReward: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["referralId", "side", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/campaigns/:campaignId/approve` (marketing.approveCampaign) */
+    approveCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/audience-options` (marketing.audienceOptions) */
+    marketingAudienceOptions: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "audience-options"],
+    },
+    /** `GET /marketing/audiences` (marketing.audiences) */
+    audiences: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "audiences"],
+    },
+    /** `GET /marketing/automations` (marketing.automations) */
+    marketingAutomations: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "automations"],
+    },
+    /** `GET /marketing/campaigns/:campaignId` (marketing.campaign) */
+    campaign: {
+      resource: "marketing",
+      op: "get",
+      method: "GET",
+      params: ["campaignId"],
+      key: ["marketing", "campaign"],
+    },
+    /** `GET /marketing/campaigns` (marketing.campaigns) */
+    campaigns: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "state"],
+      key: ["marketing", "campaigns"],
+    },
+    /** `PUT /marketing/campaigns/:campaignId/cancel` (marketing.cancelCampaign) */
+    cancelCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/audiences` (marketing.createAudience) */
+    createAudience: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["filters", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/automations` (marketing.createAutomation) */
+    createAutomation: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["audienceId", "channels", "content", "delayDays", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/campaigns` (marketing.createCampaign) */
+    createCampaign: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["audience", "audienceId", "channels", "content", "kind", "name", "templateId"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/templates` (marketing.createMarketingTemplate) */
+    createMarketingTemplate: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["channels", "content", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/short-links` (marketing.createShortLink) */
+    createShortLink: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["expiresAt", "label", "targetUrl", "utm"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/reports` (marketing.marketingReport) */
+    marketingReport: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["marketing", "report"],
+    },
+    /** `GET /marketing/settings` (marketing.marketingSettings) */
+    marketingSettings: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "settings"],
+    },
+    /** `GET /marketing/templates` (marketing.marketingTemplates) */
+    marketingTemplates: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "templates"],
+    },
+    /** `GET /me/marketing-consent` (marketing.myMarketingConsent) */
+    myMarketingConsent: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["marketing", "my-consent"],
+    },
+    /** `GET /me/referral` (marketing.myReferral) */
+    myReferral: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "my-referral"],
+    },
+    /** `GET /marketing/consent/:userId` (marketing.personMarketingConsent) */
+    personMarketingConsent: {
+      resource: "marketing",
+      op: "get",
+      method: "GET",
+      params: ["userId"],
+      sensitive: true,
+      key: ["marketing", "consent"],
+    },
+    /** `PUT /marketing/site/publish` (marketing.publishSite) */
+    publishSite: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/consent` (marketing.recordMarketingConsent) */
+    recordMarketingConsent: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["channels", "evidence", "source", "textVersion", "userId", "value"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/referrals` (marketing.referrals) */
+    referrals: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "status"],
+      key: ["marketing", "referrals"],
+    },
+    /** `PUT /marketing/short-links/:linkId/revoke` (marketing.revokeShortLink) */
+    revokeShortLink: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["linkId"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site` (marketing.saveSite) */
+    saveSite: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["draft", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/campaigns/:campaignId/schedule` (marketing.scheduleCampaign) */
+    scheduleCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "schedule", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/automations/:automationId/status` (marketing.setAutomationStatus) */
+    setAutomationStatus: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["automationId", "status"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /me/marketing-consent` (marketing.setMyMarketingConsent) */
+    setMyMarketingConsent: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["channel", "textVersion", "value"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/short-links` (marketing.shortLinks) */
+    shortLinks: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "short-links"],
+    },
+    /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign) */
+    testSendCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["campaignId", "channels", "locale"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/audiences/:audienceId` (marketing.updateAudience) */
+    updateAudience: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["audienceId", "archived", "filters", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/automations/:automationId` (marketing.updateAutomation) */
+    updateAutomation: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["automationId", "audienceId", "channels", "content", "delayDays", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/campaigns/:campaignId` (marketing.updateCampaign) */
+    updateCampaign: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: [
+        "campaignId",
+        "audience",
+        "audienceId",
+        "channels",
+        "content",
+        "name",
+        "templateId",
+        "version",
+      ],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/settings` (marketing.updateMarketingSettings) */
+    updateMarketingSettings: {
+      resource: "marketing",
+      op: "action",
+      method: "PATCH",
+      params: [
+        "approvalThreshold",
+        "consentText",
+        "emailFromName",
+        "emailReplyTo",
+        "frequencyCap",
+        "quietHours",
+        "version",
+      ],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/templates/:templateId` (marketing.updateMarketingTemplate) */
+    updateMarketingTemplate: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["templateId", "archived", "channels", "content", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /notifications/admin/providers/sms/credentials` (notifications.setSmsProviderCredentials) */
+    setSmsCredentials: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["provider", "values"],
+      invalidates: ["marketing"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /notifications/admin/providers/sms` (notifications.updateSmsProviderConfig) */
+    updateSmsProvider: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["accountModel", "provider", "sender", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/providers/sms/verify` (notifications.verifySmsProviderConfig) */
+    verifySmsProvider: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["testNumber"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+  },
   medical: {
     /** `POST /medical/injuries/:injuryId/entries` (medical.addInjuryEntry) */
     addInjuryEntry: {
@@ -1355,6 +1906,126 @@ export const endpointSpecs = {
       method: "PUT",
       params: ["id", "atPeriodEnd", "kind", "planId", "reason"],
       invalidates: ["memberships", "commerce", "admin", "audit"],
+      idempotent: true,
+    },
+  },
+  notifications: {
+    /** `POST /notifications/:id/act` (notifications.actOnNotification) */
+    actOnNotification: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id", "action"],
+      invalidates: ["notifications", "events", "event", "family"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/audience/options` (notifications.adminAudienceOptions) */
+    adminAudienceOptions: {
+      resource: "notificationsAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "audienceOptions"],
+    },
+    /** `GET /notifications/admin/deliveries` (notifications.adminDeliveryLog) */
+    adminDeliveryLog: {
+      resource: "notificationsAdmin",
+      op: "list",
+      method: "GET",
+      params: ["category", "channel", "cursor", "limit", "q", "status"],
+      key: ["admin", "deliveryLog"],
+    },
+    /** `GET /notifications/admin/settings` (notifications.adminNotificationSettings) */
+    adminNotificationSettings: {
+      resource: "notificationsAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "notificationSettings"],
+    },
+    /** `GET /notifications/preferences` (notifications.notificationPreferences) */
+    notificationPreferences: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "preferences"],
+    },
+    /** `GET /notifications` (notifications.notifications) */
+    notifications: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "category", "cursor", "folder", "limit"],
+      key: ["notifications", "inbox"],
+    },
+    /** `POST /notifications/push-devices` (notifications.registerPushDevice) */
+    registerPushDevice: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["platform", "token"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `POST /notifications/jobs/:id/retry` (notifications.retryBackgroundJob) */
+    retryBackgroundJob: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/deliveries/:id/retry` (notifications.retryDelivery) */
+    retryDelivery: {
+      resource: "notificationsAdmin",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["notificationsAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /notifications/admin/templates/:key/:locale` (notifications.saveTemplateCopy) */
+    saveNotificationTemplateCopy: {
+      resource: "notificationsAdmin",
+      op: "update",
+      method: "PUT",
+      params: ["key", "locale", "body", "channel", "status", "subject"],
+      invalidates: ["notificationsAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/announcements` (notifications.sendAnnouncement) */
+    sendAnnouncement: {
+      resource: "notificationsAdmin",
+      op: "action",
+      method: "POST",
+      params: ["audience", "body", "channels", "pinned", "sendAt", "title", "translations"],
+      invalidates: ["notificationsAdmin", "admin", "notifications", "announcements"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/test-send` (notifications.testNotificationChannel) */
+    testNotificationChannel: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["channel"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `PATCH /notifications/admin/settings` (notifications.updateNotificationDefaults) */
+    updateNotificationDefaults: {
+      resource: "notificationsAdmin",
+      op: "action",
+      method: "PATCH",
+      params: ["children", "digestAt", "fallback", "matrix", "mode", "quietHours", "timezone"],
+      invalidates: ["notificationsAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `PATCH /notifications/preferences` (notifications.updateNotificationPreferences) */
+    updateNotificationPreferences: {
+      resource: "notifications",
+      op: "action",
+      method: "PATCH",
+      params: ["patch"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
   },
@@ -3384,6 +4055,13 @@ export const endpointKeys = {
     signatureRequest: (id: unknown) => endpointKey(endpointSpecs.documents.signatureRequest, { id }),
     signatureRequests: (params: object = {}) => endpointKey(endpointSpecs.documents.signatureRequests, params),
   },
+  facilities: {
+    bookableFacilities: () => endpointKey(endpointSpecs.facilities.bookableFacilities),
+    facilityBookings: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityBookings, params),
+    facilityUtilisation: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityUtilisation, params),
+    myFacilityBookings: () => endpointKey(endpointSpecs.facilities.myFacilityBookings),
+    venues: () => endpointKey(endpointSpecs.facilities.venues),
+  },
   familyInvites: {
     familyInvitePreview: (token: unknown) => endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
   },
@@ -3409,12 +4087,34 @@ export const endpointKeys = {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
     heldInviteCount: () => endpointKey(endpointSpecs.invites.heldInviteCount),
   },
+  marketing: {
+    marketingAudienceOptions: () => endpointKey(endpointSpecs.marketing.marketingAudienceOptions),
+    audiences: () => endpointKey(endpointSpecs.marketing.audiences),
+    marketingAutomations: () => endpointKey(endpointSpecs.marketing.marketingAutomations),
+    campaign: (campaignId: unknown) => endpointKey(endpointSpecs.marketing.campaign, { campaignId }),
+    campaigns: (params: object = {}) => endpointKey(endpointSpecs.marketing.campaigns, params),
+    marketingReport: (params: object = {}) => endpointKey(endpointSpecs.marketing.marketingReport, params),
+    marketingSettings: () => endpointKey(endpointSpecs.marketing.marketingSettings),
+    marketingTemplates: () => endpointKey(endpointSpecs.marketing.marketingTemplates),
+    myMarketingConsent: () => endpointKey(endpointSpecs.marketing.myMarketingConsent),
+    myReferral: () => endpointKey(endpointSpecs.marketing.myReferral),
+    personMarketingConsent: (userId: unknown) => endpointKey(endpointSpecs.marketing.personMarketingConsent, { userId }),
+    referrals: (params: object = {}) => endpointKey(endpointSpecs.marketing.referrals, params),
+    shortLinks: () => endpointKey(endpointSpecs.marketing.shortLinks),
+  },
   medical: {
     medicalRoster: (params: object = {}) => endpointKey(endpointSpecs.medical.medicalRoster, params),
     teamMedicalStatus: (teamId: unknown) => endpointKey(endpointSpecs.medical.teamMedicalStatus, { teamId }),
   },
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
+  },
+  notifications: {
+    adminAudienceOptions: () => endpointKey(endpointSpecs.notifications.adminAudienceOptions),
+    adminDeliveryLog: (params: object = {}) => endpointKey(endpointSpecs.notifications.adminDeliveryLog, params),
+    adminNotificationSettings: () => endpointKey(endpointSpecs.notifications.adminNotificationSettings),
+    notificationPreferences: () => endpointKey(endpointSpecs.notifications.notificationPreferences),
+    notifications: (params: object = {}) => endpointKey(endpointSpecs.notifications.notifications, params),
   },
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
@@ -3567,13 +4267,17 @@ export const resourceRoots = {
   dataExport: ["dataExport"],
   development: ["development"],
   documents: ["documents"],
+  facilities: ["facilities"],
   "family-invites": ["family-invites"],
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
   goals: ["goals"],
   invites: ["invites"],
+  marketing: ["marketing"],
   medical: ["medical"],
   memberships: ["memberships"],
+  notifications: ["notifications"],
+  notificationsAdmin: ["admin"],
   ocr: ["ocr"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],

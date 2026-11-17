@@ -6,7 +6,7 @@ domain below is agreed with them first, then moved in its own pull request. Two 
 
 ## Converted so far
 
-On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2) ten domains moved. The proof for each:
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2; F15f, the next three, C3, C4 and C5) thirteen domains moved. The proof for each:
 `pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
 and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
 names as seen through `src/react/index.tsx`, identical before and after.
@@ -173,18 +173,99 @@ names as seen through `src/react/index.tsx`, identical before and after.
   requests, reject and replace) and the athlete and guardian documents tabs; mobile development (`app/development`,
   `gradings`, `app/tests`, development components), mobile documents (`app/documents`, sign, upload, checklist, the
   athlete profile documents section) and the document expiry entry.
-- Next in order: wave C (C3 facilities, then C4 to C10). Wave D and E wait.
+- C3 Facilities and bookings (`facilities.tsx`), F15f: split between generated and hand-written. Generated (registry
+  resource `facilities`, one domain in `hooks.config.json`, `legacyInvalidates` schedule, admin, commerce, orders and
+  audit in the old order): the reads `useFacilityBookings(q)` and `useFacilityUtilisation(q)` (both keep the previous
+  result and their old keys), `useBookableFacilities(enabled = true)`, `useMyFacilityBookings()` and `useVenues()`, and
+  all sixteen writes (update, subdivide, add and remove block, settings, create and cancel booking, book, cancel my
+  booking, create series, skip an occurrence, cancel series, settle deposit, save, publish and restore a venue). The hand
+  file re-exports them under the old names (`useXMutation as useX`). Hand-written, moved unchanged to
+  `src/react/custom/facilities.tsx`: the reads with a positional argument or options (`useFacilities(branchScopeId?)`,
+  `useFacilityDay(date, branchScopeId?)`, `useFacilityAvailability(resourceId | null, date, minutes)`,
+  `useFacilityHireSeries(status?)`, `useVenueModel(venueId | null, opts)`, `useVenueVersions(venueId | null)`,
+  `useVenueLive` with its 15 s poll and `VENUE_LIVE_POLL_MS`), the two previews (`useFacilityBookingPreview`,
+  `useFacilityHireSeriesPreview`: POST calls that only read, with no idempotency key, so the registry would refuse
+  them), `useDraftVenueFromText` (saves nothing, so it refreshes nothing, which a registry write may not declare) and
+  `facilityKeys`. The deposit write (`settleFacilityDeposit`) moves money only on the server (integer minor units, as
+  before); the hook only adds the idempotency key and refreshes the same six roots. The three venue writes have no
+  idempotency header on the wire (the service ignores the key); the registry says `idempotent` as it did for the
+  wearables writes, and the hook adds the key as the old helper did.
+- C4 Notifications (`notifications.tsx`), F15f: split between generated and hand-written. Generated (registry resources
+  `notifications` for the member's own and `notificationsAdmin` for the console reads, one domain): the reads
+  `useNotifications(q?)` (keeps the previous result and the exact key `["notifications", "inbox", q ?? {}]`),
+  `useNotificationPreferences()`, `useAdminNotificationSettings()`, `useAdminAudienceOptions()` (keeps its five minute
+  `staleTime`) and `useAdminDeliveryLog(q?)`; and nine writes (retry a background job, act on a notification (also
+  refreshes events, event and family), update preferences, register a push device, test a channel, update the defaults,
+  send an announcement (admin, notifications, announcements), retry a delivery, save template copy). The admin reads keep
+  the root `admin` through `key`, which is why they are a second resource: a write that refreshed only `admin` must not
+  also refresh the member's `notifications` root. The three admin-only writes therefore carry the synthetic root
+  `notificationsAdmin` next to `admin` (a root no query uses; the refresh of it is a no-op). Hand-written, moved unchanged
+  to `src/react/custom/notifications.tsx`: `useMarkNotifications` and `useNotificationCounts` (see the next paragraph),
+  `useBackgroundJobs`, `useJob`, `useFollowJobs`, `useJobFileDownload`, `useNotificationTemplateCopy`,
+  `useEmailBrandingPreview`, `useAudiencePreview` (a POST that only reads), `useSendEmailBrandingTest` (refreshes
+  nothing, and a registry write declares at least one root) and `notificationKeys`. The optimistic path stays as it was:
+  `useMarkNotifications` patches `["notifications", "inbox"]` by prefix (the generated inbox key starts with it) and the
+  badge with `setQueryData` on the exact key `["notifications", "counts"]`. A generated counts read would key the badge
+  `["notifications", "counts", {}]` and the patch would miss it, so `useNotificationCounts` stays hand-written beside it;
+  convert both once the patch writes by prefix. The nine generated writes are wrapped in the custom file
+  (`keepContextType`) so the result type stays what the old shared helper gave it (its mutation context was typed
+  `OptimisticContext`; the generated runtime types it `unknown`, and a check showed the two differ). Three entries of
+  `notificationKeys` (`adminSettings`, `audienceOptions`, `deliveryLog`) describe the old admin reads and no longer match
+  the generated ones; nothing builds a query from them (a comment says so). `notifications.sendEmailBrandingTest`,
+  `announcements`, the SMS endpoints (now in marketing) and the workflow-run endpoints are not generated here.
+- C5 Marketing (`marketing.tsx`), F15f: split between generated and hand-written. Generated (registry resource
+  `marketing`, one domain): the reads `useCampaigns(q?)`, `useCampaign(id | null | undefined)`, `useAudiences()`,
+  `useMarketingAudienceOptions()`, `useMarketingTemplates()`, `useMarketingAutomations()`, `useMarketingReport(q?)`,
+  `useMarketingSettings()`, `usePersonMarketingConsent(userId | null | undefined)`, `useMyMarketingConsent()`,
+  `useReferrals(q?)`, `useMyReferral()` and `useShortLinks()`; and all twenty-four writes, among them `scheduleCampaign`
+  and `approveCampaign` (the generated write adds the idempotency key to every call, as the old helper did, and the registry
+  marks both `idempotent`). Every write refreshes the whole `marketing` root, as before. The three SMS provider writes
+  (`useUpdateSmsProvider`, `useSetSmsCredentials`, `useVerifySmsProvider`) live in the notifications service; they are
+  registry entries `notifications.updateSmsProviderConfig`, `setSmsProviderCredentials` and `verifySmsProviderConfig`
+  with resource `marketing` and `call` set to the client's method name (`setSmsProviderCredentials` is `sensitive`). The two
+  consent reads are marked `sensitive` in the registry: the old hooks had `gcTime: 0`, which `sensitive` keeps, and
+  it now also keeps them out of persistence (`meta.persist: false`). Hand-written, moved unchanged to
+  `src/react/custom/marketing.tsx`: `useMarketingOverview(opts)`, `useCampaignResults(id, opts)` (the 30 s poll),
+  `useSmsProvider(opts)`, `useSiteEditor(opts)` (the website v2 hooks refresh its exact key), `useShortLinkScans(id, days?)`,
+  `useMarketingAudiencePreview` (a POST that only reads), `useMarketingReportCsv` (a background job) and `marketingKeys`.
+- Proof for C3, C4 and C5 (F15f): `pnpm gen:hooks` (8 files written: 3 hook files, 3 fixture files, the
+  fixture index and the query keys) then `pnpm gen:hooks:check` current (90 files), the typecheck of `packages/academorix/api`
+  clean (0 errors before and after), the same 33, 25 and 45 exported names of `facilities.tsx`, `notifications.tsx` and
+  `marketing.tsx` before and after, and a strict type-identity file for every export, parameters and result type apart
+  (a negative control failed as expected; deleted after). `api-compat --base HEAD`: zero wire differences,
+  `endpoint-registry` ok. `docs/api/actions.json` regenerated: 72 rows gained `resource` and 49 writes `invalidates`
+  (nothing else changed). Test written (not run, box rule):
+  `packages/academorix/api/src/react/facilities-notifications-marketing-hooks.test.ts` pins the roots the reads sit under,
+  the roots every write refreshes, the notifications keys the optimistic update relies on and the never-cached consent reads.
+- Changed query keys (all still start with the old root; a refresh by root reaches them): `["facilities", "bookable"]`,
+  `["facilities", "mine"]` and `["facilities", "venues"]` gained a third element `{}`; `["notifications", "preferences"]`
+  too; `["admin", "notifications", "settings"]` is `["admin", "notificationSettings", {}]`, `["admin", "notifications",
+  "audienceOptions"]` is `["admin", "audienceOptions", {}]`, `["admin", "notifications", "deliveryLog", q]` is
+  `["admin", "deliveryLog", q]`; in marketing `["marketing", "campaign", id]` is `["marketing", "campaign", { campaignId }]`,
+  `["marketing", "consent", userId]` is `["marketing", "consent", { userId }]`, and audiences, audience-options, templates,
+  automations, settings, my-consent, my-referral and short-links gained `{}`. Unchanged: both facilities lists, the inbox,
+  the campaign list, the report and the referrals. `gcTime` changed on nothing; `usePersonMarketingConsent` and
+  `useMyMarketingConsent` keep `gcTime: 0` and are now also never persisted. Nothing in `apps` builds these keys.
+- Console and mobile screens the check lane should run for C3 to C5: console facilities (the list, bookings and the booking
+  drawer with its live preview, utilisation, the day board, recurring hires and deposits), the Venue page and the venue
+  editor (save, publish, restore, the assistant draft); the bell and inbox (mark as read: the badge and rows must change at
+  once, then settle), the notification preferences and the announcement composer, delivery log and template copy
+  editor; the marketing overview, campaigns (create, schedule, approve, cancel, test send, results), audiences, templates,
+  automations, referrals, short links, consent, the SMS provider settings and the Settings website editor; mobile facilities
+  (book, my bookings, cancel), the mobile inbox and badge, notification settings, the push-device registration, the
+  invite-a-friend screen (`useMyReferral`) and the marketing consent switch (`useMyMarketingConsent`).
+- Next in order: wave C (C6 messaging, then C7 to C10). Wave D and E wait.
 
 ## Where we are
 
-- 30 domains are generated (`packages/academorix/api/hooks.config.json`): 189 hooks in
+- 44 domains are generated (`packages/academorix/api/hooks.config.json`, recount on 17 Nov after F15f): 414 hooks in
   `src/generated/hooks/`, and a hand file that re-exports them under the old names.
-- 928 hand-written hooks remain in 61 files under `packages/academorix/api/src/react/` (counted as
-  `export function use...` or `export const use...`). That figure includes the hand hooks left in files whose
+- 781 hand-written hooks remain in 60 files under `packages/academorix/api/src/react/` and `custom/` (recounted on 17 Nov
+  after F15f, as `export function use...` or `export const use...`; the earlier 928 was counted before wave B). That figure includes the hand hooks left in files whose
   domain is only partly generated (assistant 32, identity 1, medical 1, ops-console 6, scheduling 4, tenancy 2,
   verification 2, competition 12, player-card 2, security 1, search 1, trials 1, person-links 1).
 - The generator needs one registry entry per endpoint (`services/endpoints.json`: `resource`, `invalidates`,
-  `idempotent`, `sensitive`). The registry holds 184 endpoints; the action catalogue (`docs/api/actions.json`)
+  `idempotent`, `sensitive`). The registry holds 409 endpoints (17 Nov); the action catalogue (`docs/api/actions.json`)
   lists 1,241 exposed endpoints. So about 1,057 endpoints have no resource yet. Converting a domain means
   first giving its endpoints a resource and invalidations, then writing the `hooks.config.json` domain.
 - The generator now reads `resource` and `invalidates` from the catalogue where a row has them

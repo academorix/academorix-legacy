@@ -18,7 +18,7 @@
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
   "withRisk": 597,
-  "withResource": 337,
+  "withResource": 409,
   "withApp": 19,
   "live": 234,
   "sensitive": 70,
@@ -25934,8 +25934,10 @@
     "facility.blocked",
     "facility_booking.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26027,8 +26029,10 @@
    "audit": [
     "facility_booking.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26071,7 +26075,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -26119,8 +26123,10 @@
    "audit": [
     "facility_booking.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26168,8 +26174,10 @@
     "facility_booking.cancelled",
     "facility_hire_series.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26215,8 +26223,10 @@
    "audit": [
     "facility_booking.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26307,8 +26317,10 @@
    "audit": [
     "facility_booking.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26358,8 +26370,10 @@
     "facility_booking.created",
     "facility_hire_series.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26587,7 +26601,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -26722,7 +26736,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -26767,7 +26781,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -26906,8 +26920,10 @@
    "audit": [
     "venue.published"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27080,8 +27096,10 @@
    "audit": [
     "facility.unblocked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27127,8 +27145,10 @@
    "audit": [
     "venue.restored"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27174,8 +27194,10 @@
    "audit": [
     "venue.draft_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -27220,8 +27242,10 @@
    "audit": [
     "facility.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -27268,8 +27292,10 @@
    "audit": [
     "facility_booking.deposit_settled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27317,8 +27343,10 @@
     "facility_booking.cancelled",
     "facility_hire_series.occurrence_skipped"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27363,8 +27391,10 @@
    "audit": [
     "facility.subdivided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27409,8 +27439,10 @@
    "audit": [
     "facility.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27588,7 +27620,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -38916,8 +38948,10 @@
    "audit": [
     "referral.reward_applied"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -38966,8 +39000,10 @@
     "campaign.scheduled",
     "campaign.sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -39010,7 +39046,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39054,7 +39090,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39100,7 +39136,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39147,7 +39183,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39235,7 +39271,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39283,8 +39319,10 @@
    "audit": [
     "campaign.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -39329,8 +39367,10 @@
    "audit": [
     "audience.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -39375,8 +39415,10 @@
    "audit": [
     "marketing_automation.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -39423,8 +39465,10 @@
    "audit": [
     "campaign.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -39469,8 +39513,10 @@
    "audit": [
     "marketing_template.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -39515,8 +39561,10 @@
    "audit": [
     "short_link.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -39645,7 +39693,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39736,7 +39784,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39780,7 +39828,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39912,7 +39960,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39954,7 +40002,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39999,7 +40047,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -40133,8 +40181,10 @@
    "audit": [
     "site.published"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -40229,8 +40279,10 @@
    "audit": [
     "marketing_consent.recorded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -40273,7 +40325,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -40581,8 +40633,10 @@
    "audit": [
     "short_link.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -40716,8 +40770,10 @@
    "audit": [
     "site.draft_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -40859,8 +40915,10 @@
     "campaign.scheduled",
     "campaign.sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -40905,8 +40963,10 @@
    "audit": [
     "marketing_automation.status_changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -40949,8 +41009,10 @@
    "audit": [
     "marketing_consent.recorded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -41037,7 +41099,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -41561,8 +41623,10 @@
    "audit": [
     "campaign.test_sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -41697,8 +41761,10 @@
    "audit": [
     "audience.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -41743,8 +41809,10 @@
    "audit": [
     "marketing_automation.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -41791,8 +41859,10 @@
    "audit": [
     "campaign.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -41837,8 +41907,10 @@
    "audit": [
     "marketing_settings.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -41883,8 +41955,10 @@
    "audit": [
     "marketing_template.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -44127,8 +44201,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -44171,7 +44247,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notificationsAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -44215,7 +44291,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notificationsAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -44261,7 +44337,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notificationsAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -45120,7 +45196,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -45162,7 +45238,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -45547,8 +45623,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -45631,8 +45709,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -45675,8 +45755,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notificationsAdmin",
+   "invalidates": [
+    "notificationsAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -45935,8 +46017,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notificationsAdmin",
+   "invalidates": [
+    "notificationsAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46197,8 +46281,11 @@
    "audit": [
     "announcement.sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notificationsAdmin",
+   "invalidates": [
+    "notificationsAdmin",
+    "notifications"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -46463,8 +46550,10 @@
    "audit": [
     "provider_config.credentials_set"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -46768,8 +46857,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46898,8 +46989,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notificationsAdmin",
+   "invalidates": [
+    "notificationsAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46940,8 +47033,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46986,8 +47081,10 @@
    "audit": [
     "provider_config.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47032,8 +47129,10 @@
    "audit": [
     "provider_config.verified"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

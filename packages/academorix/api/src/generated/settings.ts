@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "kjahci";
+export const SETTINGS_REGISTRY_FINGERPRINT = "ns7tlv";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -147,6 +147,7 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "marketing.website.showMe"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
   | "memberships.freeze.policy"
@@ -316,7 +317,8 @@ export type SettingKey =
   | "ui.dismissals"
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
-  | "units.system";
+  | "units.system"
+  | "website.editor.panels";
 
 export interface SettingValues {
   "ai.academy.features": unknown;
@@ -457,6 +459,7 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "marketing.website.showMe": boolean;
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
   "memberships.freeze.policy": unknown;
@@ -627,6 +630,7 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "website.editor.panels": string;
 }
 
 export type SettingValue<K extends SettingKey> = SettingValues[K];
@@ -5930,6 +5934,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "marketing.website.showMe": {
+    "key": "marketing.website.showMe",
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.marketing.website.showMe",
+    "description": "setting.marketing.website.showMe.description",
+    "keywords": [
+      "website",
+      "coach",
+      "public",
+      "profile",
+      "privacy"
+    ],
+    "page": "privacy",
+    "group": "website",
+    "order": 1,
+    "control": "custom",
+    "customPage": "profile",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
   },
   "memberships.cancel.effective": {
     "key": "memberships.cancel.effective",
@@ -12371,6 +12411,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "website.editor.panels": {
+    "key": "website.editor.panels",
+    "module": "marketing",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.website.editor.panels",
+    "description": "setting.website.editor.panels.description",
+    "keywords": [
+      "website",
+      "editor",
+      "panels",
+      "layout",
+      "sidebar"
+    ],
+    "page": "website",
+    "group": "editorLayout",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   }
 };
 
@@ -13162,6 +13238,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
         ]
+      },
+      {
+        "id": "website",
+        "keys": [
+          "marketing.website.showMe"
+        ]
       }
     ]
   },
@@ -13319,6 +13401,17 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "ui.onboardingChecklist.dismissed",
           "ui.supportNotice.dismissed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "website",
+    "groups": [
+      {
+        "id": "editorLayout",
+        "keys": [
+          "website.editor.panels"
         ]
       }
     ]
@@ -13592,6 +13685,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.marketing.website.showMe",
+  "setting.marketing.website.showMe.description",
   "setting.memberships.cancel.effective",
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",
@@ -14002,5 +14097,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",
-  "setting.units.system.description"
+  "setting.units.system.description",
+  "setting.website.editor.panels",
+  "setting.website.editor.panels.description"
 ];

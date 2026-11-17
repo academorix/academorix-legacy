@@ -199,7 +199,17 @@ export function shadowCompare({
   );
 
   // The workflows a unit has that filter paths for this event, and the files each one matches.
-  const reach = new Map(); // unit -> [{ workflow, files }]
+  // A workflow that several units list starts for all of them, but deploys a unit only when the change is
+  // in the unit's own scope or the unit is in the started fan-out group; a workflow only one unit lists is
+  // that unit's own, so any start counts.
+  const unitsOf = new Map(); // workflow -> number of units that list it (path-triggered ones)
+  for (const doc of docs) {
+    const facts = deployFacts(doc);
+    if (facts.by === "manual" || facts.by === "eas") continue;
+    for (const workflow of new Set(facts.workflows ?? []))
+      unitsOf.set(workflow, (unitsOf.get(workflow) ?? 0) + 1);
+  }
+  const reach = new Map(); // unit -> [{ workflow, files, shared, own }]
   for (const doc of docs) {
     const facts = deployFacts(doc);
     const list = [];
@@ -207,7 +217,13 @@ export function shadowCompare({
       for (const workflow of facts.workflows ?? []) {
         const patterns = pathsOf(workflows[workflow]?.[event]);
         if (!patterns) continue; // no path filter for this event: not a path-triggered start
-        list.push({ workflow, files: changed === null ? null : githubMatch(changed, patterns) });
+        const files = changed === null ? null : githubMatch(changed, patterns);
+        list.push({
+          workflow,
+          files,
+          shared: (unitsOf.get(workflow) ?? 0) > 1,
+          own: files === null ? null : matchTriggers(files, triggersOf(doc, derive)),
+        });
       }
     reach.set(doc.unit, list);
   }
@@ -231,7 +247,9 @@ export function shadowCompare({
   }));
 
   const startedBy = (unit) =>
-    (reach.get(unit) ?? []).filter((r) => r.files === null || r.files.length > 0);
+    (reach.get(unit) ?? []).filter(
+      (r) => r.files === null || (r.files.length > 0 && (!r.shared || r.own.length > 0)),
+    );
 
   const out = [];
   for (const doc of docs) {

@@ -301,23 +301,24 @@ test("an unreadable unit entry is left out and results are sorted by unit", () =
 test("renderers show reached units, the verdicts and the totals", () => {
   const results = shadowCompare({
     units: [
-      v1("web", ["apps/web/**"], { workflows: ["frontends.yml"] }),
+      // web has a workflow of its own (any start of it counts); studio and idle share frontends.yml.
+      v1("web", ["apps/web/**"], { workflows: ["backend.yml"] }),
       v1("studio", ["apps/studio/**"], { workflows: ["frontends.yml"] }),
       v1("idle", ["idle/**"], { workflows: ["frontends.yml"] }),
     ],
-    changed: ["apps/studio/a.ts", "packages/ui/a.ts"],
+    changed: ["apps/studio/a.ts", "services/api/a.ts"],
     workflows,
   });
   const context = { ref: "main", event: "push", all: false };
   const text = renderText(results, context);
   assert.match(text, /report only/);
-  assert.match(text, /web\s+yes\s+no\s+plan-narrower\s+frontends\.yml/);
+  assert.match(text, /web\s+yes\s+no\s+plan-narrower\s+backend\.yml/);
   assert.match(text, /studio\s+no\s+yes\s+plan-wider/);
   assert.doesNotMatch(text, /\bidle\b\s+(yes|no)/);
   assert.match(text, /same 0, plan-narrower 1, plan-wider 1, not reached 1/);
   const md = renderMarkdown(results, context);
   assert.match(md, /^## Shadow check/);
-  assert.match(md, /\| `web` \| frontends\.yml \| no \| plan-narrower \| packages\/ui\/a\.ts \|/);
+  assert.match(md, /\| `web` \| backend\.yml \| no \| plan-narrower \| services\/api\/a\.ts \|/);
   const json = JSON.parse(renderJson(results, context));
   assert.equal(json.version, 1);
   assert.equal(json.units.length, 3);

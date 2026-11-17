@@ -6,8 +6,7 @@
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
  * (Figentra Technologies FZ-LLC, Ras Al Khaimah, UAE).
  */
-import { TRIAL_DAYS } from "@academorix/domain";
-
+import { TRIAL_DAYS } from "../../plan-facts";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../site";
 import type { PageDoc } from "../schema";
 

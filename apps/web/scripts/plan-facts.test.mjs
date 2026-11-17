@@ -459,13 +459,8 @@ test("the release manifest reader (A3) exports what the download page's helper i
 });
 
 test("the residency table is read through the door: no caller imports it from the package", () => {
-  // Known leftovers, each with its reason; the test fails when one is fixed, so the list shrinks.
-  const KNOWN = new Map([
-    [
-      "lib/marketing/content/docs/land/orgs.ts",
-      "the organisation pages' content document reads defaultDataRegion from the package (K10 listed components only)",
-    ],
-  ]);
+  // Known leftovers (none now), each with its reason; the test fails when one is fixed, so the list shrinks.
+  const KNOWN = new Map();
   const direct = [];
   for (const file of ALL) {
     const rel = relative(WEB, file);

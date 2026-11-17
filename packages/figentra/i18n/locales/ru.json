@@ -2662,7 +2662,6 @@
   "mobile.kit.external.opens": "{label}, откроется вне приложения",
   "mobile.kit.face.group": "Люди: {names}",
   "mobile.kit.face.separator": ", ",
-  "mobile.kit.progress.valueText": "{value} %",
   "mobile.kit.tick.done": "Готово",
   "nav.desc.pricing": "Цены абонементов, пакетов и разовых занятий по датам вступления в силу",
   "help.related.booking-policies.label": "Правила бронирования",

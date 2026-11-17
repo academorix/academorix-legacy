@@ -2662,7 +2662,6 @@
   "mobile.kit.external.opens": "{label}, opens outside the app",
   "mobile.kit.face.group": "People: {names}",
   "mobile.kit.face.separator": ", ",
-  "mobile.kit.progress.valueText": "{value} percent",
   "mobile.kit.tick.done": "Done",
   "nav.desc.pricing": "Plan, pack and pay-as-you-go prices by effective date",
   "help.related.booking-policies.label": "Booking policies",

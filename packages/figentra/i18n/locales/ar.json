@@ -2662,7 +2662,6 @@
   "mobile.kit.external.opens": "{label}، يفتح خارج التطبيق",
   "mobile.kit.face.group": "الأشخاص: {names}",
   "mobile.kit.face.separator": "، ",
-  "mobile.kit.progress.valueText": "{value} بالمئة",
   "mobile.kit.tick.done": "تم",
   "nav.desc.pricing": "أسعار الخطط والباقات والدفع حسب الحصة بحسب تاريخ السريان",
   "help.related.booking-policies.label": "سياسات الحجز",

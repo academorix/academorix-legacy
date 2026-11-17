@@ -483,17 +483,33 @@ function readJson(path, fallback) {
 export function declarationReadFindings(result, duplicates = []) {
   const out = [];
   for (const service of result.services) {
-    for (const problem of service.problems)
-      out.push(
-        finding({
-          check: "api-catalogue",
-          rule: "declaration-unreadable",
-          severity: "warn",
-          path: service.file,
-          message: `${service.name}: ${problem}.`,
-          fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md.",
-        }),
-      );
+    // encore-gen refused the service (service.refusals, with the file and line it names), or the
+    // read found nothing wrong at service level.
+    if (service.refusals?.length)
+      for (const r of service.refusals)
+        out.push(
+          finding({
+            check: "api-catalogue",
+            rule: "declaration-unreadable",
+            severity: "warn",
+            path: r.path,
+            line: r.line ?? undefined,
+            message: `${service.name}: ${r.message} (${r.rule}); its rows are read from their handlers instead.`,
+            fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md, or run `node tools/scripts/gen-service.mjs --check` for the same refusal.",
+          }),
+        );
+    else
+      for (const problem of service.problems)
+        out.push(
+          finding({
+            check: "api-catalogue",
+            rule: "declaration-unreadable",
+            severity: "warn",
+            path: service.file,
+            message: `${service.name}: ${problem}.`,
+            fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md.",
+          }),
+        );
     for (const e of service.endpoints)
       for (const problem of e.problems)
         out.push(

@@ -1,14 +1,14 @@
 // node --test tools/scripts/lib/declaration-facts.test.mjs
+//
+// declaration-facts.mjs is an adapter over encore-gen's readService (tools/scripts/lib/gen-service/
+// read-service.mjs). These tests cover the adapter: the endpoint shape the catalogue uses, the
+// usable / problems rules, what a refused service looks like, and that it agrees with readService.
 import assert from "node:assert/strict";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-  declaredIndex,
-  kindOfFileName,
-  readDeclarations,
-  readDeclarationsFrom,
-} from "./declaration-facts.mjs";
+import { declaredIndex, readDeclarations, readDeclarationsFrom } from "./declaration-facts.mjs";
+import { readService } from "./gen-service/read-service.mjs";
 import { loadTypeScript } from "./handler-facts.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -93,6 +93,7 @@ export const listThings = defineQuery({
   handler: { file: "../things", export: "listThingsHandler" },
 });
 `;
+const orderOf = (names) => `order: ${JSON.stringify(names)},`;
 const SERVICE_ONLY = `import { defineService } from "../../lib/kit/declaration";
 export const declaration = defineService({
   name: "things",
@@ -105,16 +106,26 @@ export const declaration = defineService({
 
 const one = (files, name = "things") =>
   readDeclarationsFrom({ ts, files }).services.find((s) => s.name === name);
+const D = "services/g/things/";
+const service = (names) => SERVICE_ONLY.replace(/order: \[[^\]]*\],/, orderOf(names));
+const BOTH = {
+  [`${D}service.declaration.ts`]: SERVICE_ONLY,
+  [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
+  [`${D}queries/list-things.query.ts`]: QUERY_FILE,
+};
 
 test("the inline format is read: names, http, permission, idempotency, audit and meta", () => {
-  const s = one({ "services/g/things/service.declaration.ts": INLINE });
+  const s = one({ [`${D}service.declaration.ts`]: INLINE });
   assert.equal(s.dir, "services/g/things");
   assert.deepEqual(s.problems, []);
+  assert.deepEqual(s.refusals, []);
   const byName = Object.fromEntries(s.endpoints.map((e) => [e.name, e]));
   assert.deepEqual(Object.keys(byName), ["listThings", "createThing", "quietThing"]);
   const list = byName.listThings;
   assert.equal(list.kind, "query");
   assert.equal(list.format, "inline");
+  assert.equal(list.file, `${D}service.declaration.ts`);
+  assert.ok(Number.isInteger(list.line) && list.line > 0);
   assert.deepEqual([list.method, list.path], ["GET", "/things"]);
   assert.deepEqual(list.permission, { member: true, keys: [], scope: null });
   const create = byName.createThing;
@@ -127,7 +138,7 @@ test("the inline format is read: names, http, permission, idempotency, audit and
 });
 
 test("a defineAction call inside endpoints and `audit: null` are read", () => {
-  const e = one({ "services/g/things/service.declaration.ts": INLINE }).endpoints.find(
+  const e = one({ [`${D}service.declaration.ts`]: INLINE }).endpoints.find(
     (x) => x.name === "quietThing",
   );
   assert.equal(e.kind, "action");
@@ -138,30 +149,24 @@ test("a defineAction call inside endpoints and `audit: null` are read", () => {
 });
 
 test("the file format is read: the export is the name, `endpoint` is the HTTP shape", () => {
-  const s = one({
-    "services/g/things/service.declaration.ts": SERVICE_ONLY,
-    "services/g/things/actions/create-thing.action.ts": ACTION_FILE,
-    "services/g/things/queries/list-things.query.ts": QUERY_FILE,
-  });
+  const s = one(BOTH);
   assert.deepEqual(s.problems, []);
   assert.deepEqual(
     s.endpoints.map((e) => `${e.kind}:${e.name}:${e.format}`),
-    ["action:createThing:file", "query:listThings:file"],
+    ["query:listThings:file", "action:createThing:file"],
+    "the order of the service file's `order` list",
   );
-  const create = s.endpoints[0];
+  const create = s.endpoints.find((e) => e.name === "createThing");
   assert.deepEqual([create.method, create.path], ["POST", "/things"]);
   assert.equal(create.audit, "thing.created");
   assert.equal(create.meta.tool.name, "things_create");
-  assert.equal(create.file, "services/g/things/actions/create-thing.action.ts");
+  assert.equal(create.file, `${D}actions/create-thing.action.ts`);
+  assert.ok(Number.isInteger(create.line) && create.line > 0);
 });
 
 test("both formats read to the same endpoint facts", () => {
-  const inline = one({ "services/g/things/service.declaration.ts": INLINE }).endpoints;
-  const files = one({
-    "services/g/things/service.declaration.ts": SERVICE_ONLY,
-    "services/g/things/actions/create-thing.action.ts": ACTION_FILE,
-    "services/g/things/queries/list-things.query.ts": QUERY_FILE,
-  }).endpoints;
+  const inline = one({ [`${D}service.declaration.ts`]: INLINE }).endpoints;
+  const files = one(BOTH).endpoints;
   for (const name of ["createThing", "listThings"]) {
     const a = inline.find((e) => e.name === name);
     const b = files.find((e) => e.name === name);
@@ -174,10 +179,10 @@ test("an endpoint file belongs to the nearest ancestor folder with a service.dec
   const result = readDeclarationsFrom({
     ts,
     files: {
-      "services/g/things/service.declaration.ts": SERVICE_ONLY,
-      "services/g/things/actions/create-thing.action.ts": ACTION_FILE,
-      "services/g/things/sub/service.declaration.ts": SERVICE_ONLY.replace('"things"', '"inner"'),
-      "services/g/things/sub/src/modules/m/queries/list-things.query.ts": QUERY_FILE,
+      [`${D}service.declaration.ts`]: service(["createThing"]),
+      [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
+      [`${D}sub/service.declaration.ts`]: service(["listThings"]).replace('"things"', '"inner"'),
+      [`${D}sub/src/modules/m/queries/list-things.query.ts`]: QUERY_FILE,
       "services/g/orphan/queries/list-things.query.ts": QUERY_FILE,
     },
   });
@@ -187,103 +192,167 @@ test("an endpoint file belongs to the nearest ancestor folder with a service.dec
   assert.deepEqual(names, { things: ["createThing"], inner: ["listThings"] });
 });
 
-test("files that are not declarations are skipped: tests, api() files, wrong suffix, two calls", () => {
+test("files that are not declarations are skipped: tests and api() files", () => {
   const apiFile = `import { api } from "encore.dev/api";\nexport const raw = api({ expose: true, method: "GET", path: "/x" }, async () => ({}));\n`;
   const s = one({
-    "services/g/things/service.declaration.ts": SERVICE_ONLY,
-    "services/g/things/actions/create-thing.action.test.ts": ACTION_FILE,
-    "services/g/things/actions/raw.action.ts": apiFile,
-    "services/g/things/queries/wrong.query.ts": ACTION_FILE,
-    "services/g/things/actions/two.action.ts": `${ACTION_FILE}\n${ACTION_FILE.replace("createThing", "other")}`,
-    "services/g/things/actions/not-exported.action.ts": ACTION_FILE.replace(
-      "export const",
-      "const",
-    ),
+    [`${D}service.declaration.ts`]: service(["createThing"]),
+    [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
+    [`${D}actions/create-thing.action.test.ts`]: ACTION_FILE,
+    [`${D}actions/raw.action.ts`]: apiFile,
   });
-  assert.deepEqual(s.endpoints, []);
-  const text = s.problems.join("\n");
-  assert.match(text, /wrong\.query\.ts: defineAction in a \*\.query\.ts file/);
-  assert.match(text, /two\.action\.ts: 2 define\* calls/);
-  assert.match(text, /not-exported\.action\.ts: the define\* call is not `export const/);
-  assert.equal(kindOfFileName("a/b.action.test.ts"), null);
-  assert.equal(kindOfFileName("a/b.query.ts"), "query");
-});
-
-test("a field that is not a literal is a problem and the endpoint is left out of the index", () => {
-  const bad = ACTION_FILE.replace(
-    'permission: { key: "things.manage", scope: null },',
-    "permission: { key: PERMISSION, scope: null },",
-  ).replace('risk: "L2",', 'risk: pick("L2"),');
-  const s = one({
-    "services/g/things/service.declaration.ts": SERVICE_ONLY,
-    "services/g/things/actions/create-thing.action.ts": bad,
-  });
-  const e = s.endpoints[0];
-  assert.equal(e.usable, false);
-  assert.equal(e.permission, null);
-  assert.ok(e.problems.some((p) => /permission/.test(p)));
-  assert.ok(e.problems.some((p) => /meta\.risk is not a literal/.test(p)));
-  assert.equal(
-    declaredIndex({ services: [s] }).index.size,
-    0,
-    "an endpoint whose permission cannot be read is not used",
+  assert.deepEqual(s.problems, []);
+  assert.deepEqual(
+    s.endpoints.map((e) => e.name),
+    ["createThing"],
   );
 });
 
-test("a bad meta field is dropped and the rest of the endpoint stays usable", () => {
+test("a service encore-gen refuses is read as nothing, and each refusal keeps its file and line", () => {
+  const cases = [
+    {
+      why: "a define call whose kind does not match the file suffix (G13)",
+      files: { [`${D}queries/wrong.query.ts`]: ACTION_FILE },
+      order: [],
+      rule: "G13",
+      file: `${D}queries/wrong.query.ts`,
+    },
+    {
+      why: "two define calls in one file (G14)",
+      files: {
+        [`${D}actions/two.action.ts`]: `${ACTION_FILE}\n${ACTION_FILE.replace("createThing", "other")}`,
+      },
+      order: [],
+      rule: "G14",
+      file: `${D}actions/two.action.ts`,
+    },
+    {
+      why: "a define call that is not `export const <name> = ...` (G14)",
+      files: {
+        [`${D}actions/not-exported.action.ts`]: ACTION_FILE.replace("export const", "const"),
+      },
+      order: [],
+      rule: "G14",
+      file: `${D}actions/not-exported.action.ts`,
+    },
+    {
+      why: "a field that is not a literal (G8)",
+      files: {
+        [`${D}actions/create-thing.action.ts`]: ACTION_FILE.replace(
+          'permission: { key: "things.manage", scope: null },',
+          "permission: { key: PERMISSION, scope: null },",
+        ),
+      },
+      order: ["createThing"],
+      rule: "G8",
+      file: `${D}actions/create-thing.action.ts`,
+    },
+    {
+      why: "a non-literal inside meta (G8): the good fields are not kept either",
+      files: {
+        [`${D}actions/create-thing.action.ts`]: ACTION_FILE.replace(
+          "live: true,",
+          "live: isLive(),",
+        ),
+      },
+      order: ["createThing"],
+      rule: "G8",
+      file: `${D}actions/create-thing.action.ts`,
+    },
+  ];
+  for (const c of cases) {
+    const result = readDeclarationsFrom({
+      ts,
+      files: { [`${D}service.declaration.ts`]: service(c.order), ...c.files },
+    });
+    const s = result.services[0];
+    assert.deepEqual(s.endpoints, [], c.why);
+    assert.equal(s.refusals.length, 1, c.why);
+    assert.equal(s.refusals[0].rule, c.rule, c.why);
+    assert.equal(s.refusals[0].path, c.file, c.why);
+    assert.ok(Number.isInteger(s.refusals[0].line) && s.refusals[0].line > 0, c.why);
+    assert.equal(s.problems.length, 1, c.why);
+    assert.match(s.problems[0], new RegExp(`\\(${c.rule}\\)$`), c.why);
+    assert.equal(declaredIndex(result).index.size, 0, `${c.why}: nothing is used`);
+  }
+});
+
+test("an `order` list that does not match the endpoint files is refused (G16)", () => {
   const s = one({
-    "services/g/things/service.declaration.ts": SERVICE_ONLY,
-    "services/g/things/actions/create-thing.action.ts": ACTION_FILE.replace(
-      "live: true,",
-      "live: isLive(),",
+    [`${D}service.declaration.ts`]: service(["createThing", "listThings"]),
+    [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
+  });
+  assert.deepEqual(s.endpoints, []);
+  assert.equal(s.refusals[0].rule, "G16");
+  assert.equal(s.refusals[0].path, `${D}service.declaration.ts`);
+});
+
+test("a read endpoint with no `permission` is not usable and says so", () => {
+  const s = one({
+    [`${D}service.declaration.ts`]: service(["createThing"]),
+    [`${D}actions/create-thing.action.ts`]: ACTION_FILE.replace(
+      '  permission: { key: "things.manage", scope: null },\n',
+      "",
     ),
   });
   const e = s.endpoints[0];
-  assert.equal(e.usable, true);
-  assert.equal("live" in e.meta, false);
-  assert.equal(e.meta.risk, "L2");
-  assert.ok(e.problems.some((p) => /meta\.live is not a literal/.test(p)));
+  assert.deepEqual(s.refusals, []);
+  assert.equal(e.usable, false);
+  assert.equal(e.permission, null);
+  assert.ok(e.problems.some((p) => /permission is missing/.test(p)));
+  assert.equal(declaredIndex({ services: [s] }).index.size, 0);
 });
 
 test("a write with no `audit` field is not usable; `audit: null` is", () => {
   const noAudit = ACTION_FILE.replace('  audit: { action: "thing.created" },\n', "");
-  const s = one({
-    "services/g/things/service.declaration.ts": SERVICE_ONLY,
-    "services/g/things/actions/create-thing.action.ts": noAudit,
+  const files = (text) => ({
+    [`${D}service.declaration.ts`]: service(["createThing"]),
+    [`${D}actions/create-thing.action.ts`]: text,
   });
+  const s = one(files(noAudit));
   assert.equal(s.endpoints[0].usable, false);
   assert.ok(s.endpoints[0].problems.some((p) => /audit is missing/.test(p)));
-  const quiet = one({
-    "services/g/things/service.declaration.ts": SERVICE_ONLY,
-    "services/g/things/actions/create-thing.action.ts": noAudit.replace(
-      "  input:",
-      "  audit: null,\n  input:",
-    ),
-  });
+  const quiet = one(files(noAudit.replace("  input:", "  audit: null,\n  input:")));
   assert.equal(quiet.endpoints[0].usable, true);
+  assert.equal(quiet.endpoints[0].auditDeclared, true);
 });
 
-test("inline and file endpoints in one service are reported as mixed; duplicates keep the first", () => {
-  const s = one({
-    "services/g/things/service.declaration.ts": INLINE,
-    "services/g/things/actions/create-thing.action.ts": ACTION_FILE,
-  });
-  assert.ok(s.problems.some((p) => /mixed/.test(p)));
-  const { index, duplicates } = declaredIndex({ services: [s] });
+test("inline endpoints with endpoint files in one service are refused as mixed (G18)", () => {
+  const files = {
+    [`${D}service.declaration.ts`]: INLINE,
+    [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
+  };
+  const s = one(files);
+  assert.deepEqual(s.endpoints, []);
+  assert.equal(s.refusals[0].rule, "G18");
+  assert.match(s.problems[0], /format_mixed/);
+});
+
+test("a key declared in two services is indexed once per service name; duplicates keep the first", () => {
+  const one_ = one(BOTH);
+  const two = { ...one_, endpoints: one_.endpoints.filter((e) => e.name === "createThing") };
+  const { index, duplicates } = declaredIndex({ services: [one_, two] });
   assert.deepEqual(duplicates, ["things.createThing"]);
-  assert.equal(index.get("things.createThing").format, "inline");
+  assert.equal(index.get("things.createThing").format, "file");
   assert.equal(index.get("things.createThing").service, "things");
+  assert.equal(index.get("things.createThing").dir, "services/g/things");
+  assert.equal(index.size, 2);
 });
 
 test("a service folder with no declaration file contributes nothing", () => {
   assert.deepEqual(readDeclarationsFrom({ ts, files: {} }).services, []);
+  assert.deepEqual(
+    readDeclarationsFrom({ ts, files: { [`${D}actions/create-thing.action.ts`]: ACTION_FILE } })
+      .services,
+    [],
+  );
 });
 
-test("the real repository: every converted service is read without a problem", () => {
+test("the real repository: every declared service is read without a problem", () => {
   const { services } = readDeclarations(root, ts);
-  assert.ok(services.length >= 7, "the seven converted services are found");
+  assert.ok(services.length >= 7, "the converted services are found");
   for (const s of services) {
     assert.deepEqual(s.problems, [], `${s.dir} problems`);
+    assert.deepEqual(s.refusals, [], `${s.dir} refusals`);
     for (const e of s.endpoints) {
       assert.deepEqual(e.problems, [], `${s.name}.${e.name} problems`);
       assert.equal(e.usable, true, `${s.name}.${e.name} usable`);
@@ -301,4 +370,16 @@ test("the real repository: every converted service is read without a problem", (
     "person-registry",
   ])
     assert.ok(names.includes(n), `${n} is declared`);
+});
+
+test("the adapter agrees with readService on every real service", () => {
+  for (const s of readDeclarations(root, ts).services) {
+    const direct = readService(resolve(root, s.dir), { ts, dir: s.dir });
+    assert.ok(direct.value, `${s.dir} is read by readService`);
+    assert.deepEqual(
+      s.endpoints.map((e) => [e.kind, e.name, e.method, e.path]),
+      direct.value.endpoints.map((e) => [e.kind, e.name, e.http.method, e.http.path]),
+      `${s.dir} endpoints, in readService's order`,
+    );
+  }
 });

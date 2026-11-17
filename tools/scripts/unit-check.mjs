@@ -102,6 +102,7 @@ const VOCAB = new Set([
 const SOURCE_EXT = /\.(?:[cm]?tsx?|[cm]?jsx?|py)$/;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[tj]sx?$|(?:^|\/)test_[\w]+\.py$|_test\.py$/;
 const KINDS_BY_FOLDER = {
+  access: ["policy", "permissions"],
   actions: "action",
   queries: "query",
   models: "model",
@@ -398,7 +399,9 @@ export const RULES = [
       const bad = inModules.filter((p) => {
         const [, , , folder, name] = p.split("/");
         const kind = KINDS_BY_FOLDER[folder];
-        return kind ? !name.includes(`.${kind}.`) && name !== "index.ts" : false;
+        return kind
+          ? ![kind].flat().some((k) => name.includes(`.${k}.`)) && name !== "index.ts"
+          : false;
       });
       return bad.length
         ? fail(`${bad.length} of ${inModules.length} without a kind suffix`)

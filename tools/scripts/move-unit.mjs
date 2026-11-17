@@ -135,6 +135,12 @@ function main(argv) {
     for (const f of plan.stringPaths)
       console.log(`    ${relative(repo, f.file)}: ${f.old} (${f.count})`);
   }
+  if (plan.folderReaders.length) {
+    console.log(
+      `  ${plan.folderReaders.length} moved files read their own folder (readdirSync, __dirname or import.meta.url): check each after the move, they now look somewhere else:`,
+    );
+    for (const f of plan.folderReaders) console.log(`    ${f}`);
+  }
   for (const u of plan.unresolved)
     console.log(`  warning: ${u.file} already imported a missing file: ${u.spec}`);
   if (plan.blocked.length) {

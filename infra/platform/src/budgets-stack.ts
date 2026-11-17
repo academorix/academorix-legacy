@@ -46,12 +46,12 @@ export class BudgetsStack extends Stack {
       }));
 
     const budget = (
-      id: string,
+      idInner: string,
       name: string,
       amount: number,
       costFilters?: Record<string, string[]>,
     ) =>
-      new budgets.CfnBudget(this, id, {
+      new budgets.CfnBudget(this, idInner, {
         budget: {
           budgetName: name,
           budgetType: "COST",

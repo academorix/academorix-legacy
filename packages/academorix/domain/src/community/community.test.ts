@@ -845,21 +845,21 @@ describe("communityMediaConsent: one source of truth, the strictest wins (PR 874
 });
 
 describe("communityDecisionRefusal (PR 874 finding 3)", () => {
-  const item = { authorUserId: "usr_author", childSafety: false, deletedByAuthor: false };
+  const itemInner = { authorUserId: "usr_author", childSafety: false, deletedByAuthor: false };
   const mod = { actorUserId: "usr_mod", canModerate: true, canOversee: false };
   const dsl = { actorUserId: "usr_dsl", canModerate: false, canOversee: true };
   it("a moderator approves an ordinary hold; never their own", () => {
-    expect(communityDecisionRefusal({ action: "approve", ...mod, item })).toBeNull();
+    expect(communityDecisionRefusal({ action: "approve", ...mod, item: itemInner })).toBeNull();
     expect(
       communityDecisionRefusal({
         action: "approve",
         ...mod,
-        item: { ...item, authorUserId: "usr_mod" },
+        item: { ...itemInner, authorUserId: "usr_mod" },
       }),
     ).toMatch(/your own/);
   });
   it("only the safeguarding lead clears a child-safety hold, and not their own", () => {
-    const cs = { ...item, childSafety: true };
+    const cs = { ...itemInner, childSafety: true };
     expect(communityDecisionRefusal({ action: "approve", ...mod, item: cs })).toMatch(
       /safeguarding lead/,
     );
@@ -876,7 +876,7 @@ describe("communityDecisionRefusal (PR 874 finding 3)", () => {
     ).toMatch(/your own/);
   });
   it("anyone with access may remove or escalate", () => {
-    const cs = { ...item, childSafety: true };
+    const cs = { ...itemInner, childSafety: true };
     expect(communityDecisionRefusal({ action: "remove", ...mod, item: cs })).toBeNull();
     expect(communityDecisionRefusal({ action: "escalate", ...mod, item: cs })).toBeNull();
   });
@@ -885,7 +885,7 @@ describe("communityDecisionRefusal (PR 874 finding 3)", () => {
       communityDecisionRefusal({
         action: "restore",
         ...dsl,
-        item: { ...item, deletedByAuthor: true },
+        item: { ...itemInner, deletedByAuthor: true },
       }),
     ).toMatch(/author deleted/);
   });
@@ -896,7 +896,7 @@ describe("communityDecisionRefusal (PR 874 finding 3)", () => {
         actorUserId: "u",
         canModerate: false,
         canOversee: false,
-        item,
+        item: itemInner,
       }),
     ).toBe("not_found");
   });

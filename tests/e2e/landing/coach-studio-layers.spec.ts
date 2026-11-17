@@ -33,11 +33,11 @@ const progress = (page: Page) =>
 
 /** Scrolls so the pin has travelled `f` (0 to 1) of its run, and waits for the page to follow. */
 async function scrubTo(page: Page, f: number) {
-  await page.locator(".csl-scrub").evaluate((el, f) => {
+  await page.locator(".csl-scrub").evaluate((el, fInner) => {
     const pin = el.querySelector<HTMLElement>("[data-scrub-pin]")!;
     const stick = parseFloat(getComputedStyle(pin).top) || 0;
     const run = (el as HTMLElement).offsetHeight - pin.offsetHeight;
-    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - stick + run * f);
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - stick + run * fInner);
   }, f);
   await expect.poll(() => progress(page), { timeout: 5000 }).toBeCloseTo(f, 1);
   // the transforms are CSS: let the frame after the property land

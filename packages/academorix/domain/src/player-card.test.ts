@@ -30,7 +30,7 @@ describe("SportConfig.card", () => {
       const cfg = SPORTS[key].card;
       expect(cfg).toBe(CARD_CONFIGS[key]);
       const keys = SPORTS[key].attributeSet.attributes.map((a) => a.key);
-      for (const s of cfg.stats.filter((s) => s.source === "attribute"))
+      for (const s of cfg.stats.filter((sInner) => sInner.source === "attribute"))
         expect(keys).toContain(s.key);
       for (const m of [...cfg.meta, ...(cfg.position ? [cfg.position] : [])])
         expect(keys).toContain(m);

@@ -219,7 +219,38 @@ export const template = libraryDoc(
     defineField({
       name: "file",
       type: "file",
-      description: "The downloadable file. Until one is uploaded, the page says it's on its way.",
+      description:
+        "The earlier single downloadable file: used only while no file is set under Files. Until one is uploaded, the page says it's on its way.",
+    }),
+    defineField({
+      name: "files",
+      type: "object",
+      title: "Files",
+      description:
+        "One file per format; the page draws a button for each one set (Word, Google Docs, PDF).",
+      fields: [
+        defineField({
+          name: "word",
+          type: "file",
+          title: "Word",
+          options: {
+            accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          },
+        }),
+        defineField({
+          name: "googleDocs",
+          type: "url",
+          title: "Google Docs",
+          description: 'The template\'s "make a copy" link in Google Docs.',
+          validation: (r) => r.uri({ scheme: ["https"] }),
+        }),
+        defineField({
+          name: "pdf",
+          type: "file",
+          title: "PDF",
+          options: { accept: ".pdf,application/pdf" },
+        }),
+      ],
     }),
     defineField({ name: "preview", type: "accessibleImage", title: "Preview image" }),
   ],

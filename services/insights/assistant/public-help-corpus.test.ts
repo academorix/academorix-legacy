@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { AI_PAGES } from "../../../apps/web/lib/marketing/content/docs/ai";
-import { PRICING_PAGES } from "../../../apps/web/lib/marketing/content/docs/pricing";
-import { PRODUCT_PAGES } from "../../../apps/web/lib/marketing/content/docs/product";
-import { SAFETY_PAGES } from "../../../apps/web/lib/marketing/content/docs/safety";
+import type { PageDoc } from "../../../apps/web/lib/marketing/content/schema";
+import { DOCS as AI_DOCS } from "../../../apps/web/lib/marketing/content/docs/land/ai";
+import { DOCS as DEMO_DOCS } from "../../../apps/web/lib/marketing/content/docs/land/demo";
+import { DOCS as PLATFORM_DOCS } from "../../../apps/web/lib/marketing/content/docs/land/platform";
+import { PRICING_PAGES } from "../../../apps/web/lib/marketing/content/docs/land/pricing";
+import { DOCS as SAFETY_DOCS } from "../../../apps/web/lib/marketing/content/docs/land/safety";
 import { specialTerms } from "./checks";
 import { PUBLIC_HELP_CORPUS } from "./generated/public-help-corpus";
 import { buildPublicHelpCorpus, PUBLIC_HELP_MAX } from "./public-help-build";
 import { asPublicLocale, cleanQuestion, publicHelpSystem, visitorKey } from "./public-help-rule";
+
+/** The page documents of a land area (its `DOCS` also hold other document types). */
+const pagesOf = (docs: { _type: string }[]): PageDoc[] =>
+  docs.filter((d) => d._type === "page") as PageDoc[];
 
 /*
  * The public help chat (phase 4): the corpus is current with the marketing pages (run
@@ -19,7 +25,13 @@ describe("public help corpus", () => {
   it("is current with the product, AI, pricing and safety pages", () => {
     expect(PUBLIC_HELP_CORPUS).toBe(
       buildPublicHelpCorpus(
-        [...PRODUCT_PAGES, ...AI_PAGES, ...PRICING_PAGES, ...SAFETY_PAGES],
+        [
+          ...pagesOf(PLATFORM_DOCS),
+          ...pagesOf(DEMO_DOCS),
+          ...pagesOf(AI_DOCS),
+          ...PRICING_PAGES,
+          ...pagesOf(SAFETY_DOCS),
+        ],
         (t) => specialTerms(t).length > 0,
       ),
     );

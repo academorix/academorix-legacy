@@ -1236,6 +1236,32 @@ export async function upsertResource(
     if (req.capacity !== undefined) r.capacity = req.capacity;
     if (req.shared !== undefined) r.shared = req.shared;
     if (req.sportKeys) r.sportKeys = req.sportKeys;
+    // Moving a space under another (a pitch under its venue, Venue in 3D D8). Never under itself or its
+    // own descendants, and only within the same branch.
+    if (req.parentId !== undefined && (req.parentId ?? null) !== (r.parentId ?? null)) {
+      if (req.parentId) {
+        if (req.parentId === r.id)
+          throw coded.invalidArgument(
+            "scheduling_resource_parent_cycle",
+            "a space cannot sit under itself",
+          );
+        let at = await em.findOne(ResourceRow, { id: req.parentId as never });
+        if (at && at.scopeId !== r.scopeId)
+          throw coded.invalidArgument(
+            "scheduling_resource_parent_cycle",
+            "a space sits under a space of its own branch",
+          );
+        for (let hops = 0; at && hops < 32; hops++) {
+          if (at.parentId === r.id)
+            throw coded.invalidArgument(
+              "scheduling_resource_parent_cycle",
+              "a space cannot sit under one of its own parts",
+            );
+          at = at.parentId ? await em.findOne(ResourceRow, { id: at.parentId as never }) : null;
+        }
+      }
+      r.parentId = (req.parentId ?? null) as never;
+    }
     r.version += 1;
     r.updatedAt = now;
     await em.flush();

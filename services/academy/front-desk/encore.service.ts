@@ -3,6 +3,7 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "../../lib/impersonation";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * frontdesk — the reception board (arrivals per session; the desk records Arrived / Checked
@@ -11,6 +12,7 @@ import { supportRecorder } from "./support-recorder";
  */
 export default new Service("frontdesk", {
   middlewares: [
+    principalGuard,
     readOnlyAuthExposed,
     readOnlyAuthInternal,
     readOnlyGuard,

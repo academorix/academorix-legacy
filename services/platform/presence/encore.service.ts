@@ -6,6 +6,7 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * presence — who is viewing or editing a record (spec 047 Phase 1): one authenticated
@@ -14,5 +15,11 @@ import {
  * instances through the `presence-fanout` topic. No database: presence is ephemeral.
  */
 export default new Service("presence", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, humanOnly, suspendedGuard],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    suspendedGuard,
+  ],
 });

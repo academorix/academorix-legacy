@@ -5,7 +5,7 @@
  */
 import { defineField, defineType } from "sanity";
 
-import { bool, iconField, num, pictogramField, str, text } from "../helpers";
+import { bool, iconField, num, pictogramField, str, strList, text } from "../helpers";
 import {
   CTA_VARIANTS,
   CURRENCIES,
@@ -14,6 +14,8 @@ import {
   PATTERNS,
   PERSONAS,
   PRODUCT_SCREENS,
+  SHIP_STATUSES,
+  SHOT_FRAMES,
   SPORT_HERO_VARIANTS,
   SPORT_MOTIONS,
   SPORT_TINTS,
@@ -274,7 +276,19 @@ export const navItem = defineType({
     str("description"),
     str("href", { required: true, regex: HREF_RULE }),
     pictogramField("icon", { description: "Brand pictogram." }),
+    iconField("glyph", {
+      description: "A UI icon instead of a pictogram, when the pictogram set has no drawing.",
+    }),
     str("badge"),
+    str("product", {
+      list: ["pay", "studio", "sites", "shop", "app", "ai"],
+      description:
+        "A named product: its menu row is one step larger than a capability's (the family's glyph, the app's icon or the AI mark).",
+    }),
+    str("avatar", {
+      list: ["owner", "coach", "admin", "medical", "guardian", "athlete"],
+      description: "A drawn role avatar at 36 px (the Solutions menu's By role rows).",
+    }),
     str("motif", { list: PATTERNS, description: "Surface motif for sport tiles." }),
     defineField({ name: "preview", type: "navPreview" }),
     defineField({
@@ -288,8 +302,92 @@ export const navItem = defineType({
   preview: { select: { title: "title", subtitle: "href" } },
 });
 
+/**
+ * `ProductShot` — a picture of a real screen in a frame. `src` is the picture shipped with the
+ * site; an uploaded `image` replaces it. A shot never shows a real child.
+ */
+export const productShot = defineType({
+  name: "productShot",
+  title: "Product shot",
+  type: "object",
+  fields: [
+    str("frame", {
+      required: true,
+      list: SHOT_FRAMES,
+      description:
+        "browser: a web page · window: the desktop app · phone: the app on an iPhone · android: Android-only things · tablet: the station · detail / stage: a fragment, no device",
+    }),
+    str("theme", {
+      list: ["light", "dark"],
+      description:
+        "The screenshot's own theme (the frame follows it). Empty: read from the picture.",
+    }),
+    str("src", {
+      required: true,
+      description: "The picture shipped with the site, e.g. /shots/home/owner-overview.webp.",
+      regex: { pattern: /^\/[a-z0-9/_-]+\.(webp|png|jpg)$/, name: "a site path to a picture" },
+    }),
+    defineField({
+      name: "image",
+      type: "accessibleImage",
+      title: "Uploaded picture",
+      description: "Optional. Replaces the shipped picture. Never a screen with a real child.",
+    }),
+    num("width", { required: true, integer: true, min: 1 }),
+    num("height", { required: true, integer: true, min: 1 }),
+    str("alt", { required: true, description: "What the screen shows, for screen readers." }),
+    str("caption", { description: "One short sentence under the shot." }),
+    str("url", { description: "The address in a browser frame's bar." }),
+    str("status", { list: SHIP_STATUSES, description: "Leave empty for a shipped screen." }),
+    bool("tray", {
+      description: "Browser and window frames: a screen that stands alone sits in the pale tray.",
+    }),
+    strList("flush", {
+      list: ["b", "r", "l"],
+      description:
+        "Browser and window frames: edges the section or card cuts (b bottom, r inline end, l inline start); straight, no shadow there.",
+    }),
+    num("crop", {
+      min: 0.3,
+      max: 1,
+      description:
+        "Phone frames: the zoomed phone cut by its card's bottom edge, showing this share of the phone (0.58 is the usual cut). Empty: the whole phone.",
+    }),
+    str("bar", {
+      list: ["address", "none"],
+      description:
+        "Browser frames: address draws the bar with the address (an academy's own site); none keeps the frame bare. Empty: the bar only for an academy-site address.",
+    }),
+  ],
+  preview: { select: { title: "alt", subtitle: "src" } },
+});
+
+/** `PhotoRef` — a photograph from the site's library by id; an uploaded image replaces it. */
+export const photoRef = defineType({
+  name: "photoRef",
+  title: "Photo",
+  type: "object",
+  fields: [
+    str("photo", {
+      required: true,
+      description: "Library id, e.g. img-037 (apps/web/lib/marketing/photos.ts).",
+      regex: { pattern: /^img-[0-9]{3}$/, name: "a library id (img-000)" },
+    }),
+    defineField({
+      name: "image",
+      type: "accessibleImage",
+      title: "Uploaded photo",
+      description: "Optional. Replaces the library photo. Only fictional or permitted people.",
+    }),
+    str("caption"),
+  ],
+  preview: { select: { title: "photo", subtitle: "caption" } },
+});
+
 export const SUPPORT_TYPES = [
   accessibleImage,
+  productShot,
+  photoRef,
   seo,
   linkRef,
   ctaLink,

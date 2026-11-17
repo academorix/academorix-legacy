@@ -2,7 +2,7 @@ import { isWithin } from "@academorix/domain";
 import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
 import { getAuthData } from "~encore/auth";
 
-import type { AuthData } from "./auth-data";
+import type { AuthData, AuthorityPrincipal } from "./auth-data";
 import { coded } from "./errors";
 import { toIamGrants } from "./grants";
 
@@ -18,9 +18,23 @@ export function caller(): AuthData {
 /** The caller, who must have entered a tenant. */
 export function tenantCaller(): AuthData & { tenantID: string } {
   const a = caller();
+  // An authority principal is never in an academy (lib/principal-guard.ts refuses it first).
+  if (a.principal === "authority") throw coded.notFound("principal_not_allowed", "not found");
   if (!a.tenantID)
     throw coded.failedPrecondition("no_active_tenant", "no active tenant; switch tenant first");
   return a as AuthData & { tenantID: string };
+}
+
+/**
+ * The caller, who must be an Oversight official on their authority's host (sign-in by realm).
+ * Every other caller, an academy member included, gets `not_found`: Oversight endpoints use only
+ * this, and their records are filtered on `authority.authorityID` and the reach.
+ */
+export function authorityCaller(): AuthData & { authority: AuthorityPrincipal } {
+  const a = caller();
+  if (a.principal !== "authority" || !a.authority)
+    throw coded.notFound("authority_principal_required", "not found");
+  return a as AuthData & { authority: AuthorityPrincipal };
 }
 
 /** Whether the caller holds `permission` unconditionally at `scopePath` (null = anywhere). */

@@ -20,7 +20,10 @@ test("the page's locale header wins, then the Referer path, then English", () =>
   assert.equal(pageLocale(null, "https://academorix.com/demo"), "en");
   assert.equal(pageLocale(null, null), "en");
   // Anything else a client sends is ignored.
-  assert.equal(pageLocale("fr", null), "en");
+  assert.equal(pageLocale("xx", null), "en");
+  // The twelve other site languages are page locales too (their emails are written in English).
+  assert.equal(pageLocale("fr", null), "fr");
+  assert.equal(pageLocale(null, "https://academorix.com/zh-hans/demo"), "zh-hans");
   assert.equal(pageLocale("<script>", "not a url"), "en");
   assert.equal(pageLocale("en", "https://academorix.com/ar/demo"), "en");
   assert.equal(PAGE_LOCALE_HEADER, PAGE_LOCALE_HEADER.toLowerCase());
@@ -70,4 +73,37 @@ test("no address, no acknowledgement", () => {
   assert.equal(buildAcknowledgement("beta", {}, "ref00001", "en"), null);
   assert.equal(buildAcknowledgement("beta", { email: "   " }, "ref00001", "en"), null);
   assert.equal(buildAcknowledgement("beta", { email: 42 }, "ref00001", "en"), null);
+});
+
+test("an Enterprise enquiry is acknowledged with the demo request's copy, under its own key", () => {
+  const ack = buildAcknowledgement(
+    "enterprise",
+    { email: "omar@group.example", organization: "Gulf Sports Group", message: "Hello" },
+    "ref00001",
+    "ar",
+  );
+  assert.deepEqual(ack.props, { kind: "demo", reference: "ref00001", locale: "ar" });
+  assert.equal(ack.idempotencyKey, "ack-enterprise-ref00001");
+  assert.equal(JSON.stringify(ack.props).includes("Gulf Sports Group"), false);
+});
+
+test("the contact message and the newsletter sign-up are not acknowledged", () => {
+  assert.equal(
+    buildAcknowledgement(
+      "contact",
+      { name: "Huda", email: "huda@example.com", topic: "sales", message: "Hello" },
+      "ref00001",
+      "en",
+    ),
+    null,
+  );
+  assert.equal(
+    buildAcknowledgement(
+      "newsletter",
+      { email: "a@example.com", list: "letter" },
+      "ref00001",
+      "en",
+    ),
+    null,
+  );
 });

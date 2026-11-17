@@ -101,7 +101,7 @@ named in Error Handling rather than hidden.
   `packages/os/application` and `packages/os/container` do not exist; `turbo.jsonc`'s
   `tier:lib` rule is still `{"dependencies": {"deny": ["tier:service", "tier:app"]}}`, so
   lib-to-lib is unrestricted in both directions and **no Boundary Check exists today**;
-  `.oxlintrc.json`'s `packages/*/*/src/core/**` override still restricts one pattern group
+  `.oxlintrc.jsonc`'s `packages/*/*/src/core/**` override still restricts one pattern group
   containing `"**/application/**"` with a single message about layers. What has changed is that
   Discovery's list of the three `define*` verbs includes `defineHost`, which ADR-0039 removed
   on the same day — the amendment appended to `requirements.md` is the authority this design
@@ -215,7 +215,7 @@ a check, and every one of them is mechanically checkable:
    fix, Open Question 6.
 3. **ADR-0034 has no enforcement anywhere in `tools/`** — nothing greps for `__tests__`.
    Property 29's in-member test stands in.
-4. **Criterion 11.2 and 11.3 currently produce the same message.** `.oxlintrc.json`'s
+4. **Criterion 11.2 and 11.3 currently produce the same message.** `.oxlintrc.jsonc`'s
    `packages/*/*/src/core/**` override puts `"**/application/**"` in the same pattern group as
    `"**/infrastructure/**"` with one message about layers, so a `@stackra/application` subpath
    import from a core layer is rejected with text that names the wrong thing. Splitting the group
@@ -269,7 +269,7 @@ Everything lands in one new member, `packages/os/application`, published as
 composition inside `packages/os/container` — is the finding this spec exists to correct.
 
 **No directory in this member is named `application`.** The hazard is live rather than
-hypothetical: `.oxlintrc.json` restricts the pattern group `"**/application/**"` from every
+hypothetical: `.oxlintrc.jsonc` restricts the pattern group `"**/application/**"` from every
 package's `src/core/**`, so a folder at `packages/os/application/src/application/` would both
 read as a layer directory and collide with a rule about one. The subject folders are named for
 what they hold, and the member's own header documentation says which "application" it is
@@ -1276,7 +1276,7 @@ The other ten follow the same shape. The full mapping is the Defect Catalogue in
 **Responsibility:** make Requirement 10 and criteria 11.2 and 11.3 mechanical rather than
 remembered.
 
-**Location:** `tools/scripts/validate-repository.mjs` and `.oxlintrc.json` — both root files, both
+**Location:** `tools/scripts/validate-repository.mjs` and `.oxlintrc.jsonc` — both root files, both
 outside this member, and both named here because the design is incomplete without them.
 
 Three changes, each small and each with a named diagnostic:
@@ -1285,7 +1285,7 @@ Three changes, each small and each with a named diagnostic:
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | A declared edge table — today one row, `@stackra/application → @stackra/container` — and `PLATFORM_DEPENDENCY_DIRECTION`, reported when a member's `package.json` names a member the table forbids it from naming. Shaped exactly like the existing `checkPlatformImports`, which already walks `packages/os/*` manifests. | 10.1, 10.3, 10.5 |
 | `PLATFORM_IMPORT_DIRECTION`, reported when a source file under a member imports a specifier the same table forbids; names the file and the specifier. Walks `src/**` as `checkSourceStructure` does.                                                                                                                       | 10.2, 10.4       |
-| `.oxlintrc.json`'s `packages/*/*/src/core/**` override splits its one pattern group into two: `"@stackra/application"` and `"@stackra/application/*"` with a message naming the published specifier, and the existing layer patterns with the existing message naming the layer directory.                                 | 11.2, 11.3       |
+| `.oxlintrc.jsonc`'s `packages/*/*/src/core/**` override splits its one pattern group into two: `"@stackra/application"` and `"@stackra/application/*"` with a message naming the published specifier, and the existing layer patterns with the existing message naming the layer directory.                                 | 11.2, 11.3       |
 
 `pnpm verify` already ends in `… && pnpm validate && … && pnpm imports:check`, so both new
 diagnostics reach criterion 10.4's non-zero result with no change to the gate's composition.
@@ -1862,7 +1862,7 @@ and **conformance**, meaning a test that reads a repository file rather than the
 | Property 25 | the exported name sets of both members' entry points                                                                                                                            | the intersection is empty; no container type names a composition concept                                                                |
 | Property 26 | every directory and file under `src`                                                                                                                                            | no layer name; every filename matches its single export's accepted forms                                                                |
 | Property 27 | every documentation occurrence of either spelling                                                                                                                               | each occurrence's reference names both the path and the package name                                                                    |
-| Property 28 | the two restricted-import groups in `.oxlintrc.json`                                                                                                                            | each group's message names its own subject, and the two share no sentence                                                               |
+| Property 28 | the two restricted-import groups in `.oxlintrc.jsonc`                                                                                                                            | each group's message names its own subject, and the two share no sentence                                                               |
 | Property 29 | the Parity Register's four entries                                                                                                                                              | each named file exists and contains an assertion for its behaviour                                                                      |
 
 Without `fast-check` — spec 002's Open Question 4 — every row above degrades to a table-driven

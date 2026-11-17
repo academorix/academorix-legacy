@@ -50,7 +50,7 @@ export function Empty({
   if (isSpotName(illustration))
     return (
       <IllustrationPanel
-        illustration={illustration}
+        illustration={illustration as SpotName}
         title={title}
         {...(description !== undefined ? { description } : {})}
         {...(actionLabel !== undefined ? { actionLabel } : {})}

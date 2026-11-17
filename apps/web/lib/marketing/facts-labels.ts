@@ -1,3 +1,4 @@
+import { ASSET_LOCALES, type CopyLocale, type Locale } from "../i18n/locale";
 import type { FactsLabels } from "./llms";
 
 /**
@@ -13,10 +14,14 @@ import type { FactsLabels } from "./llms";
  * Open: these belong in Sanity (`siteSettings.labels.facts`) like every other landing string —
  * kept here while the site-settings schema is being edited elsewhere (as `lib/share/labels.ts`).
  */
-type LocaleKey = "en" | "ar" | "ru";
+type LocaleKey = CopyLocale;
 
-/** Locales whose labels below still need a native read (none today). */
-export const FACTS_DRAFT_LOCALES: readonly LocaleKey[] = [];
+/**
+ * Locales whose labels below still need a native read: the twelve on-demand languages have no
+ * hand-written labels here (their page reads the English ones), so their facts page is `noindex`
+ * and out of the sitemap.
+ */
+export const FACTS_DRAFT_LOCALES: readonly Locale[] = ASSET_LOCALES;
 
 export const FACTS_PATH = "/about/facts";
 

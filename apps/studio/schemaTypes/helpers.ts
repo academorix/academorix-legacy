@@ -17,6 +17,17 @@ import {
 
 import { ICONS, PICTOGRAM_NAMES, TONES, type ListOption } from "./lists";
 
+/**
+ * Where prose can carry a price. A price is never typed: write a token, and the site fills it from
+ * the price catalogue in the visitor's currency, with two decimals (`{{price:addon.own_domain.starter}}`
+ * prints "AED 29.00"; `{{amount:KEY}}` prints the number alone; `{{currency}}` the currency code).
+ * Keys: `plan.<plan>.month`, `plan.<plan>.overage`, `addon.<addon>.<plan>[.setup|.unit]`,
+ * `meter.<meter>`, `pack.<pack>`, `founding.<offer>.<month|list|saving>`, `example.<line>`; the full
+ * grammar is `apps/web/lib/marketing/prices/tokens.ts`. Leave a token exactly as written.
+ */
+export const PRICE_TOKEN_NOTE =
+  'A price is a token, never typed: {{price:addon.own_domain.starter}} prints "AED 29.00" in the visitor\'s currency. Keys and grammar: apps/web/lib/marketing/prices/tokens.ts.';
+
 export interface Common {
   title?: string;
   description?: string;

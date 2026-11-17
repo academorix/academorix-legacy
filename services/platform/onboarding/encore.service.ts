@@ -1,6 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * onboarding — spec 045. The journey runs (a member's personal setup, an academy's first run),
@@ -10,5 +11,5 @@ import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../
  * removed by tenancy's sample engine (`tenancy.seedSampleTenant` / `removeSampleData`).
  */
 export default new Service("onboarding", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard],
+  middlewares: [principalGuard, readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard],
 });

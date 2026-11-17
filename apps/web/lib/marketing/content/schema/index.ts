@@ -9,6 +9,8 @@ import type { AboutSection } from "./about";
 import type { AiSection } from "./ai";
 import type { CoreSection, LinkRef, PatternKey, SanityImageRef, Seo } from "./core";
 import type { HomeSection, PersonaKey } from "./home";
+import type { LandCoreSection } from "./land";
+import type { LandAreaSection } from "./land/index";
 import type { LibraryListSection } from "./library";
 import type { PricingSection } from "./pricing";
 import type { SafetySection } from "./safety";
@@ -19,6 +21,8 @@ export type * from "./about";
 export type * from "./ai";
 export type * from "./core";
 export type * from "./home";
+export type * from "./land";
+export type * from "./land/index";
 export type * from "./library";
 export type * from "./pricing";
 export type * from "./safety";
@@ -26,6 +30,7 @@ export type * from "./solutions";
 export type * from "./site";
 export type * from "./sports";
 export type { IconKey } from "./icons";
+import type { IconKey } from "./icons";
 
 export type Section =
   | CoreSection
@@ -36,7 +41,9 @@ export type Section =
   | SolutionSection
   | PricingSection
   | AboutSection
-  | LibraryListSection;
+  | LibraryListSection
+  | LandCoreSection
+  | LandAreaSection;
 export type SectionType = Section["_type"];
 
 interface DocBase<T extends string> {
@@ -130,7 +137,20 @@ export interface NavItem {
   href: string;
   /** Brand pictogram name. */
   icon?: PictogramName;
+  /** A UI icon instead of a pictogram, for things the pictogram set has no drawing of. */
+  glyph?: IconKey;
   badge?: string;
+  /**
+   * A named product (Pay, Studio, Sites, Shop, the app, Academorix AI): its row is one step larger
+   * than a capability's. The four of the family carry their glyph (`kit/family.tsx`); the app its
+   * icon; Academorix AI its mark.
+   */
+  product?: "pay" | "studio" | "sites" | "shop" | "app" | "ai";
+  /**
+   * A drawn role avatar (the brand package's `assets/avatars`) at 36 px: the Solutions menu's
+   * "By role" rows. Never a photograph.
+   */
+  avatar?: "owner" | "coach" | "admin" | "medical" | "guardian" | "athlete";
   /** Surface motif for sport tiles. */
   motif?: PatternKey;
   preview?: NavPreview;
@@ -139,6 +159,60 @@ export interface NavItem {
    * preview shows the screenshot until one is set. Never stock photos of children.
    */
   image?: SanityImageRef;
+}
+
+/** A module card inside a product column of the menu (Coach Studio): a picture, words and one link. */
+export interface NavModule {
+  title: string;
+  /** Status chip word, e.g. "Module". */
+  badge?: string;
+  body: string;
+  link: LinkRef;
+  /** Library photo behind the play mark (`lib/marketing/photos.ts`). */
+  photo?: string;
+  /** Length of the clip the card stands for, in seconds (shown as "12 s"). */
+  seconds?: number;
+  /**
+   * What the card draws in place of a photo: `fan` shows the sport cards of `fan` (hrefs of the
+   * menu's own items) fanned out, with the card's words under them.
+   */
+  visual?: "photo" | "fan";
+  /** The menu items (by `href`) whose pictograms the fanned cards carry (`visual: "fan"`). */
+  fan?: string[];
+}
+
+/**
+ * A picture card on the far side of an open menu. `visual` picks the drawing: the AI mark's speed
+ * bars (`assistant`), a library photo (`photo`), or the data-residency map (`residency`).
+ */
+export interface NavBanner {
+  key: string;
+  /**
+   * `oversight` (the 15 Nov header): the second-product band under the Product menu's columns,
+   * on night, with the Oversight lockup, its status chip, one line and one action.
+   */
+  visual: "assistant" | "photo" | "residency" | "oversight";
+  /** Library photo id when `visual` is `photo`. */
+  photo?: string;
+  title: string;
+  link: LinkRef;
+  /** One line beside the lockup (the `oversight` band). */
+  body?: string;
+  /** Status chip words, e.g. "Beta · by invitation" (the `oversight` band). */
+  badge?: string;
+  /** A short line under the action, e.g. "A call with our public-sector team". */
+  note?: string;
+}
+
+/**
+ * One link of a menu's own footer row (the Product menu: platform overview, what's new, where data
+ * is stored). `latest: "changelog"` adds the newest changelog entry's title and date beside it.
+ */
+export interface NavFootLink {
+  label: string;
+  href: string;
+  glyph?: IconKey;
+  latest?: "changelog";
 }
 
 /**
@@ -151,9 +225,22 @@ export interface NavGroup {
   key: string;
   title?: string;
   layout: "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
-  columns?: 1 | 2;
+  columns?: 1 | 2 | 3;
   items: NavItem[];
   link?: LinkRef;
+  /** A product column's one-line pitch under its title ("Run every session … from one place."). */
+  tagline?: string;
+  /** Status of the whole group, shown as a chip ("Beta · by invitation"). */
+  badge?: string;
+  /** Pictogram beside the group's title. */
+  icon?: PictogramName;
+  /** A module card under the items (Coach Studio). */
+  module?: NavModule;
+  /**
+   * Drawn under the other groups across the panel's full width instead of as a column (the
+   * Solutions menu's "For authorities" row with the Oversight card, LandNavMega C).
+   */
+  below?: boolean;
 }
 
 /** The right-hand "Explore / featured" rail of a menu. */
@@ -183,7 +270,75 @@ export interface NavMenu {
   href?: string;
   badge?: string;
   groups?: NavGroup[];
+  /** The earlier menu's right rail. The 2026-11 header draws `banners` instead. */
   featured?: NavFeatured;
+  /** Picture cards on the far side of the open menu (the 2026-11 header). */
+  banners?: NavBanner[];
+  /** The feature card on the far side of the columns (the 15 Nov Product menu: Coach Studio). */
+  feature?: NavModule;
+  /** The menu's own footer row of links, under the columns. */
+  foot?: NavFootLink[];
+  /** A one-line job under each item's title is drawn (`true`) or left out for plain links. */
+  plain?: boolean;
+}
+
+/** A link of the product bar's sibling menu or its group's See all. */
+export interface NavBarLink {
+  name: string;
+  href: string;
+  coming?: boolean;
+  /**
+   * One line for the previous / next cards. May carry the founding offer's `{plan}` `{price}`
+   * `{months}` `{places}` tokens (filled on the server from the price book).
+   */
+  brief?: string;
+}
+
+/** One topic of a product bar: an anchor on the same page (`id`) or another page (`href`). */
+export interface NavBarTopic {
+  label: string;
+  id?: string;
+  href?: string;
+  coming?: boolean;
+  external?: boolean;
+}
+
+/**
+ * The product bar of one page (PAGE-TYPES section 3; data generated into
+ * `lib/marketing/product-bar.ts` from the design kit's `pages.json`).
+ */
+export interface NavProductBar {
+  /** The page's own address. */
+  href: string;
+  name: string;
+  /** Sibling group key, e.g. `money-and-growth`. */
+  group: string;
+  groupLabel: string;
+  siblings: NavBarLink[];
+  seeAll: NavBarLink;
+  topics: NavBarTopic[];
+  /** Key of the header menu lit on the page (`product`, `solutions`, `pricing`, `resources`). */
+  menu: string;
+  /** The Help Centre article (an outside link). */
+  help?: { href: string };
+  /** One-line job, for the previous / next cards. */
+  brief?: string;
+  /** Status chip words beside the name ("Beta · by invitation"). */
+  status?: string;
+  /** The page is not on sale yet (Shop): the name carries the Coming chip. */
+  coming?: boolean;
+  /** A page on night. */
+  dark?: boolean;
+  /** PAGE-TYPES has no row for the page yet: the topics' words are proposals. */
+  topicsProposed?: boolean;
+  /** Replaces "Book a demo" in the header on this page. */
+  headerCta?: LinkRef;
+  /** Replaces "Book a demo" in the stuck bar. */
+  barCta?: LinkRef;
+  /** The name is drawn with a product lockup (Oversight: its glyph; the others: glyph · word · by Academorix). */
+  lockup?: "oversight" | "pay" | "studio" | "sites" | "shop";
+  /** The sibling group as the previous / next heading names it ("Keep exploring roles"). */
+  exploreLabel?: string;
 }
 
 /** Singleton `siteSettings.navigation`: header menus, the menus' footer bar, footer columns, CTAs. */
@@ -193,7 +348,15 @@ export interface NavigationDoc {
   menus: NavMenu[];
   /** Shown along the bottom of every open menu. */
   footerLinks: LinkRef[];
-  footer: { heading: string; items: NavItem[] }[];
+  /**
+   * Footer columns. A column longer than twelve links runs over two tracks on desktop (Product);
+   * `extra` links sit under a hairline at its foot (Pricing, Download).
+   */
+  footer: { heading: string; items: NavItem[]; extra?: NavItem[] }[];
+  /** The legal row's links (Privacy, Terms, Cookies, Delete account), beside Privacy choices. */
+  legal?: NavItem[];
+  /** The product bar of every page that has one (looked up by the page's address). */
+  productBar?: NavProductBar[];
   /**
    * Header and mobile-menu actions. `startTrial` is the primary action (the console's self-serve
    * sign-up that starts the free trial, `console:/sign-up`); `dashboard` replaces sign in and

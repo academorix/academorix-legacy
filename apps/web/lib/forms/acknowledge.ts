@@ -6,9 +6,9 @@
  * for the form kind in fixed copy (`@academorix/emails` `lead-acknowledged`) and quotes our
  * reference, so no free text is ever echoed back to an address.
  */
-import type { LeadAcknowledgedEmailProps } from "@academorix/emails";
+import type { LeadAcknowledgedEmailProps, LeadAcknowledgedKind } from "@academorix/emails";
 
-import { DEFAULT_LOCALE, isLocale, localeOfPath, type Locale } from "../i18n/locale";
+import { DEFAULT_LOCALE, copyLocale, isLocale, localeOfPath, type Locale } from "../i18n/locale";
 import type { FormKind } from "./schemas";
 
 /** Sent by `submitForm` with the page's route locale (`/ar/demo` → `ar`). */
@@ -30,6 +30,25 @@ export function pageLocale(header: string | null, referer: string | null): Local
   return DEFAULT_LOCALE;
 }
 
+/**
+ * The template's copy for each form. The Enterprise enquiry has no copy of its own yet (the
+ * template is keyed per kind and translated, en / ar / ru): it uses the demo request's, which
+ * promises the same next steps (we read it, we email to find a time, a call). The backend's
+ * fallback acknowledges it the same way, since it keeps the enquiry as a demo lead (`persist.ts`).
+ *
+ * The contact message and the newsletter sign-up get no acknowledgement (null): the template has
+ * no copy for either, and none of its kinds says the right thing (a contact may be a family's
+ * question; a sign-up's confirmation belongs to whichever list tool the owner chooses).
+ */
+const ACK_COPY: Record<FormKind, LeadAcknowledgedKind | null> = {
+  demo: "demo",
+  dpa: "dpa",
+  beta: "beta",
+  enterprise: "demo",
+  contact: null,
+  newsletter: null,
+};
+
 export interface Acknowledgement {
   to: string;
   template: "lead-acknowledged";
@@ -38,7 +57,10 @@ export interface Acknowledgement {
   idempotencyKey: string;
 }
 
-/** The acknowledgement for one accepted submission, or null when there is no address. */
+/**
+ * The acknowledgement for one accepted submission, or null when there is no address or the form
+ * is not acknowledged.
+ */
 export function buildAcknowledgement(
   kind: FormKind,
   values: { email?: unknown },
@@ -46,11 +68,12 @@ export function buildAcknowledgement(
   locale: Locale,
 ): Acknowledgement | null {
   const to = typeof values.email === "string" ? values.email.trim() : "";
-  if (!to) return null;
+  const copy = ACK_COPY[kind];
+  if (!to || !copy) return null;
   return {
     to,
     template: "lead-acknowledged",
-    props: { kind, reference: ref, locale },
+    props: { kind: copy, reference: ref, locale: copyLocale(locale) },
     idempotencyKey: `ack-${kind}-${ref}`,
   };
 }

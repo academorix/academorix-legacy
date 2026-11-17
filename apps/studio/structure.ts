@@ -1,6 +1,7 @@
 /**
  * Desk structure: singletons pinned under Settings (one fixed-id document per language), then
- * one group per document type. Lists show every language; the i18n plugin's language badge
+ * one group per document type. Each group lists English, Arabic and Russian, then "More languages
+ * (Beta)" with the twelve others (fifteen in all, `env.ts`); the i18n plugin's language badge
  * and "Translations" menu sit on each document.
  */
 import BookIcon from "@sanity/icons/Book";
@@ -20,7 +21,34 @@ import UsersIcon from "@sanity/icons/Users";
 import type { ComponentType } from "react";
 import type { StructureBuilder, StructureResolver } from "sanity/structure";
 
-import { LANGUAGES } from "./env";
+import { DESK_MAIN_LANGUAGES, LANGUAGES } from "./env";
+
+type Language = (typeof LANGUAGES)[number];
+const MAIN = LANGUAGES.filter((l) => DESK_MAIN_LANGUAGES.includes(l.id));
+const MORE = LANGUAGES.filter((l) => !DESK_MAIN_LANGUAGES.includes(l.id));
+
+/**
+ * One entry per language. With fifteen languages a flat list is long, so English, Arabic and
+ * Russian sit directly in the group and the twelve other languages under "More languages (Beta)".
+ */
+function perLanguage(
+  S: StructureBuilder,
+  id: string,
+  title: string,
+  icon: ComponentType,
+  item: (l: Language) => ReturnType<StructureBuilder["listItem"]>,
+) {
+  return S.list()
+    .title(title)
+    .items([
+      ...MAIN.map(item),
+      S.listItem()
+        .id(`${id}-more-languages`)
+        .title("More languages (Beta)")
+        .icon(icon)
+        .child(S.list().title(`${title}: more languages (Beta)`).items(MORE.map(item))),
+    ]);
+}
 
 function localizedSingleton(S: StructureBuilder, type: string, title: string, icon: ComponentType) {
   return S.listItem()
@@ -28,23 +56,19 @@ function localizedSingleton(S: StructureBuilder, type: string, title: string, ic
     .title(title)
     .icon(icon)
     .child(
-      S.list()
-        .title(title)
-        .items(
-          LANGUAGES.map((l) =>
-            S.listItem()
-              .id(`${type}-${l.id}`)
-              .title(`${title} (${l.id.toUpperCase()})`)
-              .icon(icon)
-              .child(
-                S.document()
-                  .schemaType(type)
-                  .documentId(`${type}-${l.id}`)
-                  .initialValueTemplate(`${type}-${l.id}`)
-                  .title(`${title} (${l.id.toUpperCase()})`),
-              ),
+      perLanguage(S, type, title, icon, (l) =>
+        S.listItem()
+          .id(`${type}-${l.id}`)
+          .title(`${title} (${l.id.toUpperCase()})`)
+          .icon(icon)
+          .child(
+            S.document()
+              .schemaType(type)
+              .documentId(`${type}-${l.id}`)
+              .initialValueTemplate(`${type}-${l.id}`)
+              .title(`${title} (${l.id.toUpperCase()})`),
           ),
-        ),
+      ),
     );
 }
 
@@ -54,23 +78,19 @@ function typeGroup(S: StructureBuilder, type: string, title: string, icon: Compo
     .title(title)
     .icon(icon)
     .child(
-      S.list()
-        .title(title)
-        .items(
-          LANGUAGES.map((l) =>
-            S.listItem()
-              .id(`${type}-${l.id}`)
-              .title(`${title} — ${l.title}`)
-              .icon(icon)
-              .child(
-                S.documentTypeList(type)
-                  .title(`${title} (${l.id.toUpperCase()})`)
-                  .filter(`_type == $type && coalesce(language, "en") == $language`)
-                  .params({ type, language: l.id })
-                  .initialValueTemplates([S.initialValueTemplateItem(`${type}-${l.id}`)]),
-              ),
+      perLanguage(S, type, title, icon, (l) =>
+        S.listItem()
+          .id(`${type}-${l.id}`)
+          .title(`${title} — ${l.title}`)
+          .icon(icon)
+          .child(
+            S.documentTypeList(type)
+              .title(`${title} (${l.id.toUpperCase()})`)
+              .filter(`_type == $type && coalesce(language, "en") == $language`)
+              .params({ type, language: l.id })
+              .initialValueTemplates([S.initialValueTemplateItem(`${type}-${l.id}`)]),
           ),
-        ),
+      ),
     );
 }
 

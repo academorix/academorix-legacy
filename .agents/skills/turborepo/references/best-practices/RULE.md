@@ -17,7 +17,7 @@ my-monorepo/
 │   ├── utils/
 │   └── config-*/           # Shared configs (eslint, typescript, etc.)
 ├── package.json            # Root package.json (minimal deps)
-├── turbo.json              # Turborepo configuration
+├── turbo.jsonc              # Turborepo configuration
 ├── pnpm-workspace.yaml     # (pnpm) or workspaces in package.json
 └── pnpm-lock.yaml          # Lockfile (required)
 ```

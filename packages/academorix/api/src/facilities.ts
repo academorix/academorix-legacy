@@ -33,6 +33,8 @@ import type {
   WeeklyHours,
 } from "@academorix/domain";
 
+import type { VenueLiveStatus, VenueModel } from "@academorix/venue";
+
 import type { Idempotent } from "./idempotency";
 
 export interface FacilitySettings {
@@ -266,7 +268,149 @@ export interface FacilitySlot {
   quote: FacilityQuote;
 }
 
+// --- Venue in 3D: a venue's shape (ADR 0058) ---------------------------------------------------
+
+/** not_set_up: no shape yet; draft: drawn, never published; published: live. */
+export type VenueStatus = "not_set_up" | "draft" | "published";
+
+export interface VenueSummary {
+  venueId: Id<"resource">;
+  name: string;
+  status: VenueStatus;
+  publishedVersion: number | null;
+  draftVersion: number;
+  /** Schedule spaces under the venue, and how many have a shape. */
+  spaces: number;
+  placed: number;
+  /** The server's answer: may this person draw and publish it. */
+  canManage: boolean;
+  updatedAt: Iso | null;
+}
+
+export interface VenueScheduleSpace {
+  id: Id<"resource">;
+  name: string;
+  kind: string;
+  parentId: Id<"resource"> | null;
+}
+
+export interface VenueShape {
+  venueId: Id<"resource">;
+  name: string;
+  status: VenueStatus;
+  /** The published model, or the draft when it was asked for; null = not set up. Places only. */
+  model: VenueModel | null;
+  source: "published" | "draft" | null;
+  publishedVersion: number | null;
+  draftVersion: number;
+  scheduleSpaces: VenueScheduleSpace[];
+  /** Schedule spaces with no shape yet ("not placed yet"). */
+  unplaced: Id<"resource">[];
+  /** The model's failing checks; publishing waits until there are none. */
+  failing: string[];
+  canManage: boolean;
+  updatedAt: Iso | null;
+}
+
+export interface VenueVersionRow {
+  version: number;
+  publishedAt: Iso;
+  publishedByUserId: Id<"user">;
+  note: string | null;
+  restoredFrom: number | null;
+  spaces: number;
+  live: boolean;
+}
+
+/** One drawn space's live state: counts and the name of what is on, never a person. */
+export interface VenueLiveSpaceState {
+  status: VenueLiveStatus;
+  /** The session title, or "Hired" (a hire never names the hirer). */
+  line?: string;
+  /** Arrived of expected; null when the space is not counted. */
+  count: { in: number; expected: number } | null;
+  /** When the thing on now (or next) starts and ends; null when the space is free. */
+  startsAt: Iso | null;
+  endsAt: Iso | null;
+  /** What is coming on this space after the moment, soonest first. */
+  upcoming: {
+    kind: "session" | "hire" | "hold" | "closed";
+    line: string | null;
+    startsAt: Iso;
+    endsAt: Iso;
+  }[];
+}
+
+/** What is on at a moment across a venue's drawn spaces (the live Venue page, L1 to L3). */
+export interface VenueLiveShape {
+  venueId: Id<"resource">;
+  at: Iso;
+  /** By the model's space id; a space not listed is free. */
+  spaces: Record<string, VenueLiveSpaceState>;
+  /** Model space ids whose floodlights are on. */
+  lightsOn: string[];
+  totals: { sessions: number; hires: number; clashes: number; expected: number; in: number };
+  /** False until attendance check-ins are readable: "in" is then 0 and the page shows expected only. */
+  checkInsCounted: boolean;
+  timeZone: string;
+  /** When the server computed it ("Updated 17:02"). */
+  updatedAt: Iso;
+}
+
+/** One size or position the description did not state: the editor marks it "Check this" (E5). */
+export interface VenueDraftGuess {
+  /** A space id of the draft, or "plot" (the plot's size). */
+  spaceId: string;
+  /** width | depth | size | position | level | count | kind */
+  field: string;
+  reason: string;
+}
+
+export interface VenueDraftCheck {
+  topic: string;
+  level: "pass" | "warn" | "fail" | "info";
+  spaceId: string | null;
+  message: string;
+}
+
+/** The Assistant's draft of a venue from a description. Never saved by the call: the editor applies it when the person says so. */
+export interface VenueDraft {
+  model: VenueModel;
+  guessed: VenueDraftGuess[];
+  checks: VenueDraftCheck[];
+  /** The first answer needed the one repair round. */
+  repaired: boolean;
+  aiGenerated: boolean;
+}
+
 export interface FacilitiesApi {
+  // venue shape (Venue in 3D)
+  venues(): Promise<{ venues: VenueSummary[] }>;
+  venueModel(query: { venueId: Id<"resource">; draft?: boolean }): Promise<VenueShape>;
+  venueVersions(query: { venueId: Id<"resource"> }): Promise<{ items: VenueVersionRow[] }>;
+  saveVenueDraft(
+    input: Idempotent & { venueId: Id<"resource">; draftVersion: number; model: VenueModel },
+  ): Promise<VenueShape>;
+  publishVenue(
+    input: Idempotent & { venueId: Id<"resource">; draftVersion: number; note?: string },
+  ): Promise<VenueShape>;
+  restoreVenueVersion(
+    input: Idempotent & { venueId: Id<"resource">; version: number },
+  ): Promise<VenueShape>;
+  /**
+   * The Assistant drafts a venue from a description (E5; `facilities.manage` at the venue; needs the academy's AI on).
+   * Nothing is saved: the editor shows the draft and applies it to its in-memory model on "Use this draft".
+   */
+  draftVenueFromText(
+    input: Idempotent & {
+      venueId: Id<"resource">;
+      /** 1 to 2000 characters. */
+      text: string;
+      plotHint?: { width: number; depth: number };
+    },
+  ): Promise<VenueDraft>;
+  /** What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue. */
+  venueLive(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueLiveShape>;
   // console
   facilities(query?: { branchScopeId?: Id<"scope"> }): Promise<FacilitiesList>;
   updateFacility(

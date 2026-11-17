@@ -1,7 +1,13 @@
-import { formatMoney, money } from "@academorix/domain";
+import { ADD_ONS, type AddOnId } from "@academorix/domain";
 import { stegaClean } from "next-sanity";
 
-import { LOCALES, isLocale, type Locale } from "@/lib/i18n/locale";
+import {
+  PRERENDERED_LOCALES,
+  copyLocale,
+  isCopyLocale,
+  type CopyLocale,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { SHARE_LABELS } from "@/lib/share/labels";
 import { resolveShare } from "@/lib/share/resolve";
@@ -14,6 +20,7 @@ import {
   getLibraryEntry,
   getPage,
   getSiteSettings,
+  pathOf,
   type AnyDoc,
   type DocType,
   type DocTypeMap,
@@ -22,14 +29,16 @@ import {
   type PricingPlansSection,
 } from "../content";
 import { SITE_NAME } from "../site";
-import { renderOgCard } from "./card";
+import { renderOgCard, type OgCardInput } from "./card";
+import { aed } from "./frames";
 import { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE } from "./tokens";
 
 export { renderOgCard, clip, type OgCardInput } from "./card";
+export { aed, type OgFrameKind } from "./frames";
 export { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE, type OgTint } from "./tokens";
 
 /** The card's wordmark per locale. `alt` must be a static export (Next serialises it), so it is the English brand for every locale. */
-const BRAND_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
+const BRAND_NAME: Record<CopyLocale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
 
 /** Drops a leading or trailing brand name from an SEO title — the card carries the wordmark. */
 function cardTitle(seoTitle: string): string {
@@ -39,32 +48,72 @@ function cardTitle(seoTitle: string): string {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : seoTitle;
 }
 
-type CardOpts = { eyebrow?: string; badge?: string; tint?: string; subtitle?: string };
+type CardOpts = {
+  eyebrow?: string;
+  badge?: string;
+  tint?: string;
+  subtitle?: string;
+  /** A product frame, else the one the page's path calls for (`frameFor`). */
+  frame?: OgCardInput["frame"];
+};
 
 /** The card's title for a document (also the image's alt text). */
 const docCardTitle = (doc: AnyDoc | null, locale: Locale) =>
-  cardTitle(stegaClean(doc?.seo.title ?? BRAND_NAME[locale]));
+  cardTitle(stegaClean(doc?.seo.title ?? BRAND_NAME[copyLocale(locale)]));
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
+/** The longest headline a share picture sets large: longer ones fall back to the SEO title. */
+const HEADLINE_MAX = 60;
+
 /**
- * The card for a content document; every word comes from the document. Title and subtitle
- * are the SEO title and description; the eyebrow is the first of the hero's eyebrow, the
- * hero's headline and the document title that doesn't just repeat the title.
+ * The product frame a page type carries (board LandOgTemplates). Always a part of the product
+ * without a person's name in it: a timetable, today's sessions, best times, a price, the
+ * data-residency facts. Pages with no product to show (an article, the legal pages) have none.
+ */
+function frameFor(path: string, doc: AnyDoc | null): OgCardInput["frame"] {
+  const p = path.replace(/\/+$/, "") || "/";
+  if (p === "/" || p.startsWith("/solutions")) return { kind: "today" };
+  if (p === "/product" || p.startsWith("/product/")) return { kind: "schedule" };
+  if (p.startsWith("/sports")) return { kind: "times" };
+  if (p.startsWith("/pricing/add-ons/")) {
+    const id = p.slice("/pricing/add-ons/".length).replace(/-/g, "_") as AddOnId;
+    return { kind: "addon", addOn: id in ADD_ONS ? id : undefined, name: doc?.title };
+  }
+  if (p === "/pricing" || p === "/pricing/add-ons" || p === "/founding") return { kind: "price" };
+  if (p.startsWith("/trust") || p === "/security" || p === "/safety") return { kind: "trust" };
+  return undefined;
+}
+
+/**
+ * The card for a content document; every word comes from the document. The title is the hero's
+ * headline when it is short enough (else the SEO title) with the hero's marked word on the lime
+ * marker; the subtitle is the SEO description; the eyebrow is the first of the hero's eyebrow,
+ * the hero's headline and the document title that doesn't just repeat the title.
  */
 export function renderDocOg(doc: AnyDoc | null, locale: Locale, opts: CardOpts = {}) {
-  const title = docCardTitle(doc, locale);
-  const first = doc?.sections[0] as { eyebrow?: unknown; title?: unknown } | undefined;
+  const first = doc?.sections[0] as
+    | { eyebrow?: unknown; title?: unknown; titleMark?: unknown }
+    | undefined;
+  const headline = typeof first?.title === "string" ? stegaClean(first.title).trim() : "";
+  const useHeadline = headline.length >= 6 && headline.length <= HEADLINE_MAX;
+  const title = useHeadline ? headline : docCardTitle(doc, locale);
+  const mark =
+    useHeadline && typeof first?.titleMark === "string" ? stegaClean(first.titleMark) : undefined;
   const eyebrow = [opts.eyebrow, first?.eyebrow, first?.title, doc?.title]
     .map((e) => (typeof e === "string" ? stegaClean(e).trim() : ""))
     .find((e) => e && norm(e) !== norm(title));
+  const path = doc ? pathOf(doc) : "/";
   return renderOgCard({
     locale,
-    eyebrow: eyebrow ?? BRAND_NAME[locale],
+    eyebrow: eyebrow ?? BRAND_NAME[copyLocale(locale)],
     title,
+    mark,
     subtitle: opts.subtitle ?? stegaClean(doc?.seo.description),
     badge: stegaClean(opts.badge),
     tint: opts.tint,
+    footnote: `academorix.com${path === "/" ? "" : path}`,
+    frame: opts.frame ?? frameFor(path, doc),
   });
 }
 
@@ -77,9 +126,7 @@ async function pricingSubtitle(doc: AnyDoc | null, locale: Locale): Promise<stri
   const prices = (section?.plans ?? []).flatMap((p) => (p.monthly ? [p.monthly.AED] : []));
   if (!section || !prices.length) return undefined;
   const { labels } = await getSiteSettings(locale);
-  const from = fill(labels.pricing.fromPerMonth, {
-    price: formatMoney(money(Math.min(...prices), "AED")),
-  });
+  const from = fill(labels.pricing.fromPerMonth, { price: aed(Math.min(...prices)) });
   return [from, section.assurances?.[0]].filter(Boolean).map(stegaClean).join(" · ");
 }
 
@@ -90,10 +137,10 @@ export function pageOgImage(slug: string) {
     alt: BRAND_NAME.en,
     size: OG_SIZE,
     contentType: OG_CONTENT_TYPE,
-    generateStaticParams: () => LOCALES.map((locale) => ({ locale })),
+    generateStaticParams: () => PRERENDERED_LOCALES.map((locale) => ({ locale })),
     async Image({ params }: Params) {
       const { locale } = await params;
-      if (!isLocale(locale))
+      if (!isCopyLocale(locale))
         return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const doc = await getPage("page", slug, locale);
       return renderDocOg(doc, locale, {
@@ -122,7 +169,7 @@ export function collectionOgImage<T extends CollectionType>(
     async generateStaticParams() {
       return (
         await Promise.all(
-          LOCALES.map(async (locale) =>
+          PRERENDERED_LOCALES.map(async (locale) =>
             (await getAll(type, locale)).map((d) => ({ locale, slug: d.slug })),
           ),
         )
@@ -130,7 +177,7 @@ export function collectionOgImage<T extends CollectionType>(
     },
     async Image({ params }: SlugParams) {
       const { locale, slug } = await params;
-      if (!isLocale(locale))
+      if (!isCopyLocale(locale))
         return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const doc = await getPage(type, slug, locale);
       return renderDocOg(doc, locale, doc && decorate ? await decorate(doc, locale) : {});
@@ -140,12 +187,13 @@ export function collectionOgImage<T extends CollectionType>(
 
 /** A sport's card: the sport's name as eyebrow, its programme tint, "planned" when on the roadmap. */
 export const sportCard = async (doc: DocTypeMap["sport"], locale: Locale): Promise<CardOpts> => ({
-  eyebrow: `${doc.title} · ${BRAND_NAME[locale]}`,
+  eyebrow: `${doc.title} · ${BRAND_NAME[copyLocale(locale)]}`,
   badge:
     doc.status === "roadmap"
       ? (await getSiteSettings(locale)).labels.sports.plannedCard
       : undefined,
   tint: OG_COLORS[doc.theme.tint],
+  frame: { kind: "times" },
 });
 
 /** A solution's card: the hero's card label as eyebrow. */
@@ -171,7 +219,7 @@ async function libraryEntry(slug: string, entry: string, locale: Locale) {
 }
 
 const libraryTitle = (doc: LibraryDoc | null, locale: Locale) =>
-  stegaClean(doc?.seo.title ?? doc?.title ?? BRAND_NAME[locale]);
+  stegaClean(doc?.seo.title ?? doc?.title ?? BRAND_NAME[copyLocale(locale)]);
 
 /** `opengraph-image` exports for `/resources/<hub>/<entry>` (posts, guides, case studies, …). */
 export function libraryOgImage() {
@@ -181,7 +229,7 @@ export function libraryOgImage() {
     contentType: OG_CONTENT_TYPE,
     async generateStaticParams() {
       const out: { locale: string; slug: string; entry: string }[] = [];
-      for (const locale of LOCALES)
+      for (const locale of PRERENDERED_LOCALES)
         for (const def of Object.values(COLLECTIONS)) {
           if (!def.detail) continue;
           const docs = (await getLibrary(def.type, locale)) as LibraryDoc[];
@@ -193,17 +241,18 @@ export function libraryOgImage() {
     },
     async Image({ params }: EntryParams) {
       const { locale, slug, entry } = await params;
-      if (!isLocale(locale))
+      if (!isCopyLocale(locale))
         return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const { doc, hub } = await libraryEntry(slug, entry, locale);
       const minutes = doc?._type === "post" ? doc.readingMinutes : undefined;
       const { labels } = await getSiteSettings(locale);
       return renderOgCard({
         locale,
-        eyebrow: stegaClean(hub?.title ?? BRAND_NAME[locale]),
+        eyebrow: stegaClean(hub?.title ?? BRAND_NAME[copyLocale(locale)]),
         title: libraryTitle(doc, locale),
         subtitle: stegaClean(doc?.seo.description || doc?.summary),
         badge: minutes ? fill(labels.library.readingTime, { minutes }) : undefined,
+        footnote: `academorix.com/resources/${slug}`,
       });
     },
   };
@@ -213,7 +262,8 @@ type TokenParams = { params: Promise<{ locale: string; token: string }> };
 
 /**
  * `opengraph-image` exports for `/s/<token>`: the shared achievement's card, drawn from the
- * server's snapshot only (first name + initial, no photo, no place), in the sport's tint.
+ * server's snapshot only (its headline and detail; no photo, no place and no name, not even a
+ * first name with an initial: PAGE-TYPES 22), in the sport's tint.
  * Rendered on request (tokens aren't known at build time); an expired or unknown token gets
  * a plain brand card.
  */
@@ -224,9 +274,9 @@ export function shareOgImage() {
     contentType: OG_CONTENT_TYPE,
     async Image({ params }: TokenParams) {
       const { locale, token } = await params;
-      if (!isLocale(locale))
+      if (!isCopyLocale(locale))
         return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
-      const labels = SHARE_LABELS[locale];
+      const labels = SHARE_LABELS[copyLocale(locale)];
       const snap = await resolveShare(token);
       if (!snap)
         return renderOgCard({
@@ -238,7 +288,7 @@ export function shareOgImage() {
         locale,
         eyebrow: [labels.kind[snap.kind], snap.sportName].filter(Boolean).join(" · "),
         title: snap.headline,
-        subtitle: [snap.displayName, snap.detail].filter(Boolean).join(" — ") || undefined,
+        subtitle: snap.detail || undefined,
         tint: OG_COLORS[snap.accent] ?? OG_COLORS.volt,
       });
     },

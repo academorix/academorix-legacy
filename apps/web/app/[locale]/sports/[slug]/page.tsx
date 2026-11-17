@@ -1,4 +1,4 @@
-import { sportRoute } from "@/components/marketing/routes/sport-route";
+import { sportRoute } from "@/components/land/sections/sports/sport-route";
 
 const route = sportRoute();
 export const generateStaticParams = route.generateStaticParams;

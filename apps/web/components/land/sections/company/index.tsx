@@ -1,0 +1,32 @@
+/**
+ * Section components of the "company" area (`/about`, `/contact`, `/careers`, `/press`): section
+ * `_type` → component. The registry (`../registry.tsx`) spreads this map; a type listed here
+ * replaces the earlier component (`aboutStory`, `aboutCompany` from components/marketing/about;
+ * the beliefs are a `featureGrid` since canvas v43).
+ */
+import type { ComponentType } from "react";
+
+import type { SectionProps } from "../types";
+import { AboutCompany, AboutStory, AboutTeam } from "./about";
+import { CareersBand, CareersHiring, CareersRoles } from "./careers";
+import { ContactRoutes, HelpChatBand } from "./contact";
+import { CompanyFacts } from "./facts";
+import { CompanyHero } from "./hero";
+import { PressDownloads, PressFacts, PressLogos, PressPictures } from "./press";
+
+export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
+  companyHero: CompanyHero as ComponentType<SectionProps<never>>,
+  aboutStory: AboutStory as ComponentType<SectionProps<never>>,
+  aboutCompany: AboutCompany as ComponentType<SectionProps<never>>,
+  aboutTeam: AboutTeam as ComponentType<SectionProps<never>>,
+  companyFacts: CompanyFacts as ComponentType<SectionProps<never>>,
+  careersBand: CareersBand as ComponentType<SectionProps<never>>,
+  careersRoles: CareersRoles as ComponentType<SectionProps<never>>,
+  careersHiring: CareersHiring as ComponentType<SectionProps<never>>,
+  contactRoutes: ContactRoutes as ComponentType<SectionProps<never>>,
+  helpChatBand: HelpChatBand as ComponentType<SectionProps<never>>,
+  pressDownloads: PressDownloads as ComponentType<SectionProps<never>>,
+  pressLogos: PressLogos as ComponentType<SectionProps<never>>,
+  pressPictures: PressPictures as ComponentType<SectionProps<never>>,
+  pressFacts: PressFacts as ComponentType<SectionProps<never>>,
+};

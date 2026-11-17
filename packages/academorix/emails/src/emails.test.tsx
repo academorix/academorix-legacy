@@ -58,6 +58,7 @@ const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
   "one-time-code",
+  "operator-sign-in",
   "academy-invite",
   "account-exists",
   "reset-password",

@@ -123,7 +123,7 @@ jobs:
   # GitHub's merge commit, so HEAD^1..HEAD is exactly what the tested tree changes on its base.
   changes:
     name: backend changes
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -351,7 +351,7 @@ jobs:
     name: encore tests
     needs: [changes, test]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - env:

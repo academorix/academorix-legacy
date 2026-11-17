@@ -8,14 +8,21 @@
 import { REGISTRY_SPORTS } from "@academorix/domain";
 
 import { SPORT_DOCS } from "./docs/sports";
+import { DOCS as LAND_SPORT_DOCS } from "./docs/land/sports";
 
 /** Sports coded in the registry (the universal profile not counted). */
 export const REGISTRY_SPORT_COUNT = REGISTRY_SPORTS.length;
 
-/** Registry sports with their own page (`/sports/[slug]`): sport documents for a registry sport. */
-export const SPORT_PAGE_COUNT = SPORT_DOCS.filter((d) =>
-  (REGISTRY_SPORTS as readonly string[]).includes(d.slug),
-).length;
+/**
+ * Registry sports with their own page (`/sports/[slug]`): the earlier sport documents plus the
+ * 2026-11 redesign's (`docs/land/sports.ts`), counted once per slug, for a registry sport.
+ */
+export const SPORT_PAGE_COUNT = new Set(
+  [...SPORT_DOCS, ...LAND_SPORT_DOCS]
+    .filter((d) => d._type === "sport")
+    .map((d) => d.slug)
+    .filter((slug) => (REGISTRY_SPORTS as readonly string[]).includes(slug)),
+).size;
 
 /** The home FAQ's answer to "Which sports does it support?". */
 export const SPORTS_FAQ_ANSWER = `Academorix has ${REGISTRY_SPORT_COUNT} sports coded in its sport registry, each with its own words, and pages on this site for ${SPORT_PAGE_COUNT} of them. Any other sport runs today on the universal profile.`;

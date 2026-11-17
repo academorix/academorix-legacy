@@ -30,7 +30,14 @@ import { Button, ListGroup } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Fingerprint, KeyRound } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  ScrollView,
+  Text,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { SafeAreaView } from "@/components/ui/styled";
 import { storedAppearance, type Appearance } from "@/lib/appearance";
 import { useAppTheme } from "@/lib/theme-runtime";
@@ -597,7 +604,7 @@ function Celebration({
 }) {
   const { t } = useI18n();
   const { me } = useSession();
-  const titleRef = useRef<View>(null);
+  const titleRef = useRef<ViewInstance>(null);
   useEffect(() => {
     const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
     if (node) AccessibilityInfo.setAccessibilityFocus(node);

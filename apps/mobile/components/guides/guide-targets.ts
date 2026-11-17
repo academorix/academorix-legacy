@@ -1,4 +1,4 @@
-import type { View } from "react-native";
+import type { ViewInstance } from "react-native";
 
 /*
  * Mobile guide anchors (plan ai-full-scope §15): `<GuideTarget guideId="…">` gives a control the
@@ -8,10 +8,10 @@ import type { View } from "react-native";
  * manifest — never the screen's content.
  */
 
-const targets = new Map<string, View>();
+const targets = new Map<string, ViewInstance>();
 const listeners = new Set<() => void>();
 
-export function registerGuideTarget(guideId: string, view: View | null): () => void {
+export function registerGuideTarget(guideId: string, view: ViewInstance | null): () => void {
   if (!view) return () => undefined;
   targets.set(guideId, view);
   listeners.forEach((l) => l());

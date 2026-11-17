@@ -1,6 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,
@@ -14,5 +15,5 @@ import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/
  * API key (even a write key) can never grant, revoke or open tickets.
  */
 export default new Service("support", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, humanOnly],
+  middlewares: [principalGuard, readOnlyAuthExposed, readOnlyAuthInternal, humanOnly],
 });

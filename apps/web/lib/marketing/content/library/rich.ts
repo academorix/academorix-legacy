@@ -7,7 +7,7 @@
  * Keys are positional (`b3`, `b3s1`, `b3l0`), so the English and Arabic versions of a document
  * share them.
  */
-import type { Locale } from "../../../i18n/locale";
+import type { CopyLocale } from "../../../i18n/locale";
 import type { LibraryDoc, RichBlock, RichSpan, RichText } from "../schema";
 
 const INLINE = /\*\*(.+?)\*\*|_(.+?)_|\[(.+?)\]\((.+?)\)/g;
@@ -63,7 +63,7 @@ export function rich(source: string): RichText {
     });
 }
 
-type Localized<T> = Record<Locale, T>;
+type Localized<T> = Record<CopyLocale, T>;
 
 /** Per-language fields every library document has. */
 export interface Copy {

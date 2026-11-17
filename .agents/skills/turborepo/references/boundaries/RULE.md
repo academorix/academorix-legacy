@@ -39,7 +39,7 @@ Tags allow you to create rules for which packages can depend on each other.
 ### Adding Tags to a Package
 
 ```json
-// packages/ui/turbo.json
+// packages/ui/turbo.jsonc
 {
   "tags": ["internal"]
 }
@@ -47,10 +47,10 @@ Tags allow you to create rules for which packages can depend on each other.
 
 ### Configuring Tag Rules
 
-Rules go in root `turbo.json`:
+Rules go in root `turbo.jsonc`:
 
 ```json
-// turbo.json
+// turbo.jsonc
 {
   "boundaries": {
     "tags": {

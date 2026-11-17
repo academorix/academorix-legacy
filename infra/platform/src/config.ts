@@ -27,9 +27,9 @@ export const BEDROCK_MODEL_ID = "zai.glm-5";
 /**
  * The GitHub OIDC `sub` prefix of this repository. The repository uses GitHub's IMMUTABLE subject
  * (owner and repository ids, so a renamed or re-created repository can't inherit the trust):
- * `gh api repos/figentra/academorix-legacy/actions/oidc/customization/sub` → sub_claim_prefix.
+ * `gh api repos/academorix/academorix-legacy/actions/oidc/customization/sub` → sub_claim_prefix.
  */
-export const DEFAULT_GITHUB_SUB_PREFIX = "repo:figentra@314302700/academorix-legacy@1394036842";
+export const DEFAULT_GITHUB_SUB_PREFIX = "repo:academorix@298895523/academorix-legacy@1394036842";
 /** The only workflow whose jobs may deploy (the deploy roles' trust pins its job_workflow_ref). */
 export const DEPLOY_WORKFLOW = ".github/workflows/infra-platform.yml";
 
@@ -313,7 +313,7 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(alertEmail)) throw new Error("alertEmail is not an email");
   const account = str(ctx, "account") ?? DEFAULT_ACCOUNT;
   if (!/^\d{12}$/.test(account)) throw new Error("account must be 12 digits");
-  const githubRepo = str(ctx, "githubRepo") ?? "figentra/academorix-legacy";
+  const githubRepo = str(ctx, "githubRepo") ?? "academorix/academorix-legacy";
   if (!/^[\w.-]+\/[\w.-]+$/.test(githubRepo)) throw new Error("githubRepo must be owner/repo");
   const githubSubPrefix = str(ctx, "githubSubPrefix") ?? DEFAULT_GITHUB_SUB_PREFIX;
   if (!/^repo:[^:*]+$/.test(githubSubPrefix))
@@ -348,7 +348,8 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
       rdsInstanceType:
         str(ctx, `ops.${stage}.rdsInstanceType`) ?? (prod ? "t4g.medium" : "t4g.small"),
       rdsAllocatedGb: num(ctx, `ops.${stage}.rdsAllocatedGb`, prod ? 50 : 20),
-      cacheNodeType: str(ctx, `ops.${stage}.cacheNodeType`) ?? "cache.t4g.micro",
+      // cache.t4g.* has no offering in me-central-1 (read in the KS account, 17 Nov 2026); cache.t3.micro does.
+      cacheNodeType: str(ctx, `ops.${stage}.cacheNodeType`) ?? "cache.t3.micro",
       protectData: prod,
       logRetentionDays: prod ? 90 : 30,
       vpcCidr: prod ? "10.40.0.0/16" : "10.41.0.0/16",

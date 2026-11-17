@@ -144,8 +144,8 @@ export const STRINGS: Record<string, string> = {
   "marketing messages.": "маркетинговые сообщения.",
   "The Academy must respect these choices. It must not ask us to process a child's data for a purpose the guardian has declined or withdrawn.":
     "Академия обязана уважать этот выбор. Она не должна просить нас обрабатывать данные ребёнка в целях, от которых родитель (законный представитель) отказался или согласие на которые отозвал.",
-  "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and, on Business and Enterprise, safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.":
-    "Сервис включает инструменты безопасности, такие как безопасная передача ребёнка, контроль соотношения тренеров и детей, журналы доступа, сообщения о тревожных ситуациях, а на тарифах Business и Enterprise — ведение дел по защите детей. Эти инструменты поддерживают собственные правила Академии по защите детей, её обученный персонал и выполнение ею юридических обязанностей, включая обязанность сообщать в компетентные органы. Они их не заменяют. Мы не отслеживаем Данные Клиента в целях защиты детей.",
+  "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.":
+    "Сервис включает инструменты безопасности, такие как безопасная передача ребёнка, контроль соотношения тренеров и детей, журналы доступа, сообщения о тревожных ситуациях и ведение дел по защите детей. Эти инструменты поддерживают собственные правила Академии по защите детей, её обученный персонал и выполнение ею юридических обязанностей, включая обязанность сообщать в компетентные органы. Они их не заменяют. Мы не отслеживаем Данные Клиента в целях защиты детей.",
   "Medical information is kept in a separate, isolated store. The Academy is responsible for its accuracy. The Service is not a medical device and does not give medical advice. In an emergency, call the local emergency services.":
     "Медицинская информация хранится в отдельном изолированном хранилище. Академия отвечает за её точность. Сервис не является медицинским изделием и не даёт медицинских рекомендаций. В экстренной ситуации звоните в местные экстренные службы.",
   "8. Your data": "8. Ваши данные",
@@ -199,8 +199,8 @@ export const STRINGS: Record<string, string> = {
   "12. Security and data location": "12. Безопасность и местонахождение данных",
   "We maintain appropriate technical and organisational security measures, described in the DPA and our Trust Center. We do not currently hold security certifications such as ISO/IEC 27001 or SOC 2. Our Trust Center shows the ones we plan to pursue.":
     "Мы поддерживаем надлежащие технические и организационные меры безопасности, описанные в DPA и в нашем Центре доверия. В настоящее время у нас нет сертификатов безопасности, таких как ISO/IEC 27001 или SOC 2. В нашем Центре доверия указаны сертификаты, которые мы планируем получить.",
-  "Customer Data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center. Enterprise customers can discuss other data locations with us.":
-    "Данные Клиента размещаются в Европейском союзе (Encore Cloud, регион Ирландия), как указано в нашем Центре доверия. Клиенты на тарифе Enterprise могут обсудить с нами другие места размещения данных.",
+  "Customer Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. Enterprise customers can discuss other data locations with us.":
+    "Данные Клиента размещаются в Объединённых Арабских Эмиратах (Amazon Web Services, регион ОАЭ), как указано в нашем Центре доверия. Клиенты на тарифе Enterprise могут обсудить с нами другие места размещения данных.",
   "We will notify you of a personal data breach affecting Customer Data as the DPA sets out.":
     "Мы уведомим вас об утечке персональных данных, затрагивающей Данные Клиента, в порядке, установленном DPA.",
   "13. Suspension": "13. Приостановление",
@@ -403,10 +403,10 @@ export const STRINGS: Record<string, string> = {
     "Sanity — управление контентом нашего сайта. Без данных академий.",
   "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).":
     "Cloudflare — хостинг сайта, доставка контента и защита от атак; а также, только если академия включила видео в своём сообществе, хранение и доставка видеоклипов и прямых трансляций (Cloudflare Stream).",
-  "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).":
-    "Encore Cloud — хостинг и развёртывание приложения и хранение файлов в регионе Ирландия (ЕС).",
-  "Neon — the application's databases and their backups, provisioned through Encore Cloud.":
-    "Neon — базы данных приложения и их резервные копии, подключаемые через Encore Cloud.",
+  "Amazon Web Services — application hosting, databases, file storage and backups, in its UAE region.":
+    "Amazon Web Services — хостинг приложения, базы данных, хранение файлов и резервные копии в регионе ОАЭ.",
+  "Encore Cloud — provisions and deploys the application in our Amazon Web Services account and receives tracing metadata. It stores no academy data.":
+    "Encore Cloud — подготавливает инфраструктуру и развёртывает приложение в нашем аккаунте Amazon Web Services и получает метаданные трассировки. Данные академий не хранит.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.":
     "PostHog — продуктовая аналитика и запись сеансов с маскированием, только с согласия. Размещается в ЕС.",
   "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.":
@@ -417,15 +417,13 @@ export const STRINGS: Record<string, string> = {
     "Footbar — необязательная интеграция с носимыми устройствами, только с согласия родителя.",
   "Better Stack — our status page (status.academorix.com).":
     "Better Stack — наша страница статуса (status.academorix.com).",
-  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.":
-    "Amazon Web Services (Amazon Bedrock) — Academorix AI, только когда академия включает его. Обработка в ЕС.",
+  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).":
+    "Amazon Web Services (Amazon Bedrock) — Academorix AI, только когда академия включает его и только если Academorix перейдёт на него с Claude API. Обработка в ЕС (Швеция).",
   // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).
   "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.":
     "Anthropic — Academorix AI (Claude API), только когда академия включает его. Обработка в США; данные не используются для обучения моделей ИИ.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
     "Amazon Web Services (Amazon Textract) — чтение отсканированных документов, которые импортирует академия. Обработка в ЕС (Ирландия).",
-  "Intercom — in-app support chat for academy staff, only if we use it instead of our own support chat, which runs on our servers in the UAE. Hosted in the EU.":
-    "Intercom — чат поддержки в приложении для сотрудников академии, только если мы используем его вместо собственного чата поддержки, который работает на наших серверах в ОАЭ. Размещается в ЕС.",
   "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
     "Этот список будет подтверждён до общего запуска. Актуальный список, включая место обработки данных каждым поставщиком, опубликован в нашем Центре доверия.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
@@ -434,8 +432,8 @@ export const STRINGS: Record<string, string> = {
   "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 on the website, PostHog on the website and console) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.":
     "Мы используем строго необходимые файлы cookie и аналогичные хранилища для работы нашего сайта и приложений. Аналитика (Google Analytics 4 на сайте, PostHog на сайте и в панели управления) и запись сеансов запускаются только после вашего согласия, и вы можете изменить свой выбор в любой момент через «Настройки конфиденциальности» в нижней части страницы. В нашей политике в отношении файлов cookie перечислены все файлы cookie и ключи хранилища.",
   "10. International transfers": "10. Международная передача данных",
-  "Academy data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center.":
-    "Данные академий размещаются в Европейском союзе (Encore Cloud, регион Ирландия), как указано в нашем Центре доверия.",
+  "Academy data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center.":
+    "Данные академий размещаются в Объединённых Арабских Эмиратах (Amazon Web Services, регион ОАЭ), как указано в нашем Центре доверия.",
   "Some sub-processors process limited data in other countries. For example, PostHog processes analytics events in the EU, and Stripe, Cloudflare, Resend and Expo operate international networks.":
     "Некоторые субобработчики обрабатывают ограниченный объём данных в других странах. Например, PostHog обрабатывает события аналитики в ЕС, а Stripe, Cloudflare, Resend и Expo используют международные сети.",
   "We transfer personal data out of the UAE or Saudi Arabia only as the UAE PDPL and the Saudi PDPL allow: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another exception the law provides. We will tell academies before moving their data to another hosting region.":
@@ -567,8 +565,8 @@ export const STRINGS: Record<string, string> = {
     "Мы уведомим не менее чем за 30 дней о новом или заменяющем субобработчике по электронной почте и в нашем Центре доверия. Академия может возразить в течение этого срока по обоснованным причинам, связанным с защитой данных. Если мы не сможем урегулировать возражение, Академия может прекратить использование затронутой части Сервиса, и мы вернём предоплаченные платежи за период после её прекращения.",
   "8. Data location and international transfers":
     "8. Местонахождение данных и международная передача",
-  "Customer Personal Data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center. We will tell the Academy before moving its data to another hosting region.":
-    "Персональные данные Клиента размещаются в Европейском союзе (Encore Cloud, регион Ирландия), как указано в нашем Центре доверия. Мы сообщим Академии до переноса её данных в другой регион размещения.",
+  "Customer Personal Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. We will tell the Academy before moving its data to another hosting region.":
+    "Персональные данные Клиента размещаются в Объединённых Арабских Эмиратах (Amazon Web Services, регион ОАЭ), как указано в нашем Центре доверия. Мы сообщим Академии до переноса её данных в другой регион размещения.",
   "Where a sub-processor processes Customer Personal Data outside the country where it is hosted, we make sure the transfer is permitted by Data Protection Law: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another lawful basis. This includes, where they apply, the Saudi regulations on transferring personal data outside the Kingdom.":
     "Если субобработчик обрабатывает Персональные данные Клиента за пределами страны их размещения, мы обеспечиваем, чтобы такая передача была разрешена Законодательством о защите данных: в страну с адекватным уровнем защиты, с надлежащими гарантиями, такими как договорные положения, или на ином законном основании. Это включает, когда они применимы, положения Саудовской Аравии о передаче персональных данных за пределы Королевства.",
   "9. Assisting the Academy": "9. Содействие Академии",

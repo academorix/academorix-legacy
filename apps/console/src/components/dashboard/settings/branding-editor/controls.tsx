@@ -35,16 +35,19 @@ export const toWire = (t: TenantThemeInput): TenantThemeInputWire => ({
   allowUserMode: t.allowUserMode,
 });
 
-/** Which control a finding belongs beside (7.3). */
+/**
+ * Which control a finding belongs beside (7.3). There is no corner control any more (the console
+ * and Ops draw corners by role; the stored `radius` stays for the academy's public website), so a
+ * `radius` finding has no control to sit beside and is shown with the colours.
+ */
 export function controlOf(
   f: Pick<Finding, "subject">,
-): "primary" | "accent" | "fontId" | "radius" | "defaultMode" | "logo" | "favicon" {
+): "primary" | "accent" | "fontId" | "defaultMode" | "logo" | "favicon" {
   const s = f.subject;
   if (
     s === "primary" ||
     s === "accent" ||
     s === "fontId" ||
-    s === "radius" ||
     s === "defaultMode" ||
     s === "logo" ||
     s === "favicon"

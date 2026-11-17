@@ -46,6 +46,7 @@ check_format() {
     TwilioApiKeySid) [[ "$v" =~ ^SK[0-9a-f]{32}$ ]] || echo "must be SK + 32 hex" ;;
     TwilioVerifyServiceSid) [[ "$v" =~ ^VA[0-9a-f]{32}$ ]] || echo "must be VA + 32 hex" ;;
     TwilioApiKeySecret) (( len >= 32 )) || echo "too short ($len chars)" ;;
+    SanityOpsToken) { [[ "$v" =~ [[:space:]] ]] || (( len < 20 )); } && echo "a Sanity token is one string of 20+ characters, no spaces (Editor role, project 8h1qe8ww)" ;;
     ResendApiKey) [[ "$v" =~ ^re_ ]] || echo "must start re_" ;;
     ResendWebhookSecret) [[ "$v" =~ ^whsec_ ]] || echo "must start whsec_" ;;
     AnthropicApiKey) [[ "$v" =~ ^sk-ant- ]] || echo "must start sk-ant-" ;;

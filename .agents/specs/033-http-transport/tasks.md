@@ -213,7 +213,7 @@ or a similarly concrete verification. Checkpoints have no sub-tasks, no
   design's stated fallback. Editing `packages/os/container` is not part of this plan.
 - **Not in this plan:** spec 031's required revisions (design Open Question 2), the roadmap's
   spec 019 renumbering (requirements Assumption 3, owned by `docs-governance`), and a
-  workspace-level `pnpm validate` or `.oxlintrc.json` check for 13.7 and 13.8 (design Open
+  workspace-level `pnpm validate` or `.oxlintrc.jsonc` check for 13.7 and 13.8 (design Open
   Question 8). Until that check exists, member tests in 12.2 enforce those two criteria. A Workers
   or browser conformance run (design Open Question 6) waits for a named consumer.
 

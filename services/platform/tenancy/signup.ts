@@ -88,7 +88,7 @@ export interface SlugAvailabilityWire {
 async function slugTaken(slug: string): Promise<boolean> {
   const orm = await getOrm();
   // An old address still redirecting (workspace-slug.ts) is taken too.
-  return withGlobal(orm, (em) => slugHeld(em, slug));
+  return withGlobal(orm, (em) => slugHeld(em, slug, undefined, new Date(), { readOnly: true }));
 }
 
 async function suggestion(slug: string): Promise<string | null> {

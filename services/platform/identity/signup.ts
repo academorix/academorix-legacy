@@ -343,7 +343,12 @@ interface SignupOutboxRequest {
 }
 
 export interface SignupOutboxResponse {
-  entry: { kind: "verify_email" | "magic_link"; url: string } | null;
+  /** `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only). */
+  entry: {
+    kind: "verify_email" | "magic_link" | "operator_sign_in";
+    url: string;
+    code?: string;
+  } | null;
 }
 
 export const signupOutbox = api(
@@ -357,7 +362,9 @@ export const signupOutbox = api(
       entry:
         e && (e.kind === "verify_email" || e.kind === "magic_link")
           ? { kind: e.kind, url: e.url }
-          : null,
+          : e && e.kind === "operator_sign_in"
+            ? { kind: e.kind, url: e.url, ...(e.code ? { code: e.code } : {}) }
+            : null,
     };
   },
 );

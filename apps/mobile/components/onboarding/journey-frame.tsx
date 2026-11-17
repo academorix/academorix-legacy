@@ -4,7 +4,14 @@ import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  ScrollView,
+  Text,
+  View,
+  type ViewInstance,
+} from "react-native";
 import Animated, { FadeIn, FadeOut, SlideInLeft, SlideInRight } from "react-native-reanimated";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -142,7 +149,7 @@ export function StepShell({
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
-  const titleRef = useRef<View>(null);
+  const titleRef = useRef<ViewInstance>(null);
   const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
 
   useEffect(() => {

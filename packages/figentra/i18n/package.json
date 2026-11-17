@@ -34,26 +34,31 @@
     },
     "./locales/en.json": "./locales/en.json",
     "./locales/ar.json": "./locales/ar.json",
-    "./locales/ru.json": "./locales/ru.json"
+    "./locales/ru.json": "./locales/ru.json",
+    "./locales/en/oversight.json": "./locales/en/oversight.json",
+    "./locales/ar/oversight.json": "./locales/ar/oversight.json",
+    "./locales/oversight-coverage.json": "./locales/oversight-coverage.json",
+    "./locales/*/oversight.json": "./locales/*/oversight.json"
   },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "node scripts/check.mjs",
-    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src && node scripts/check.mjs",
+    "check": "node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src && node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
-    "format": "oxfmt -c ../../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
+    "oversight:coverage": "node scripts/oversight-catalogs.mjs --write"
   },
   "dependencies": {
     "@academorix/domain": "workspace:^",
-    "@formatjs/icu-messageformat-parser": "3.5.20",
-    "intl-messageformat": "12.1.2"
+    "@formatjs/icu-messageformat-parser": "catalog:",
+    "intl-messageformat": "catalog:"
   },
   "peerDependencies": {
-    "react": ">=19",
-    "react-native": "*"
+    "react": "catalog:",
+    "react-native": "catalog:"
   },
   "peerDependenciesMeta": {
     "react-native": {
@@ -61,11 +66,11 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^20.19.0",
-    "@types/react": "19.3.0",
-    "react": "19.2.3",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

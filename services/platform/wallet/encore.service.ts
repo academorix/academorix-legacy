@@ -6,6 +6,7 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * wallet — Apple Wallet and Google Wallet passes (row 2.21, ADR 0023). The QR on a pass is an
@@ -14,5 +15,11 @@ import {
  * `humanOnly`: adding a pass to a phone is a person's act, never an API key's.
  */
 export default new Service("wallet", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, humanOnly, suspendedGuard],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    suspendedGuard,
+  ],
 });

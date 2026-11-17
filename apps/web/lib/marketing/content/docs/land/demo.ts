@@ -1,0 +1,134 @@
+/**
+ * Documents of the "demo" area in the 2026-11 redesign (part of the local snapshot, the seed of
+ * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
+ *
+ * `/demo` (canvas v43 boards LandDemo and LandDemoDone) replaces `page.demo` of `docs/product.ts`:
+ * the same one `demoBooking` section, its words kept, plus the 2026-11 `booking` words (what
+ * happens next, the trial link, the privacy line, the done state with the acknowledgement email,
+ * and the three ways a request may not go through). The form's labels and messages stay in
+ * `siteSettings.forms`. Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3, with the
+ * confirmed, change and cancel pages) waits for the self-hosted scheduler; until it exists the
+ * page keeps the boards' own fallback, today's email flow.
+ */
+import { TRIAL_DAYS } from "@academorix/domain";
+
+import { START_TRIAL_HREF } from "../../../site";
+import type { AnyDoc, PageDoc } from "../../schema";
+
+/** The three steps, word for word as in the acknowledgement email (`lead-acknowledged`, demo). */
+const NEXT = [
+  "Someone from the team reads your request.",
+  "We email you to find a time that suits you.",
+  "On the call, we show Academorix with your own questions in mind.",
+];
+
+const DEMO: PageDoc = {
+  _type: "page",
+  _id: "page.demo",
+  slug: "demo",
+  path: "/demo",
+  title: "Book a demo",
+  seo: {
+    title: "Book a demo",
+    description:
+      "See Academorix with your own sports, branches and squads in a 30-minute demo with our team.",
+  },
+  sections: [
+    {
+      _type: "demoBooking",
+      _key: "booking",
+      eyebrow: "Book a demo",
+      title: "See it with your academy",
+      titleMark: "academy",
+      body: "Tell us a little about your academy and we'll set up a walkthrough with your own sports and structure.",
+      expectTitle: "What to expect",
+      expect: [
+        "A 30-minute video call at a time that suits you",
+        "Your sports, branches and squads, not a generic tour",
+        "The coach, family and athlete app, and the owner console",
+        "A price sized to your academy",
+      ],
+      booking: {
+        picker: {
+          done: "Done",
+          clear: "Clear",
+          selected: "{count} selected",
+          remove: "Remove {label}",
+          close: "Close",
+          search: "Search",
+          noMatches: "No matches for “{query}”",
+          clearSearch: "Clear search",
+        },
+        nextTitle: "What happens next",
+        next: NEXT,
+        trialPrompt: "Rather try it yourself first?",
+        trial: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+        formTitle: "Tell us about your academy",
+        consentName: "Permission to contact you",
+        privacy:
+          "We use these details only to arrange your demo, and store them in the UAE. Read the {link}.",
+        privacyLink: { label: "privacy notice", href: "/legal/privacy" },
+        flag: "Flag of the United Arab Emirates",
+        done: {
+          chip: "Request received",
+          reference: "Reference",
+          title: "Thanks, {name}",
+          body: "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.",
+          primary: { label: "Explore the product", href: "/product" },
+          more: {
+            label: "Read how academies get set up",
+            href: "/solutions/academy-owners#start",
+          },
+          help: "No email from us yet? Check your spam folder, or write to {address} with your reference.",
+          helpNoReference:
+            "No email from us yet? Check your spam folder, or write to {address} and mention the demo.",
+          ack: {
+            from: "Academorix · forms@academorix.com",
+            subject: "We've got your demo request",
+            to: "To {email} · {date}",
+            eyebrow: "Request received",
+            title: "Thanks for asking for a demo",
+            intro: "Your request reached the Academorix team.",
+            reference: "Reference",
+            reply: "Questions in the meantime? Reply to this email and quote the reference.",
+            reason:
+              "You're getting this because this address was entered on a form at academorix.com. If that wasn't you, you can ignore this email.",
+            alt: "The acknowledgement email: We've got your demo request, from Academorix to {email}, with the three next steps and the reference",
+            caption:
+              "The same email in the page's language. It never repeats what was typed, only the reference.",
+          },
+        },
+        failed: {
+          kept: "Your answers are still here.",
+          keptLabels: { academy: "Academy", sports: "Sports" },
+          edit: "Change my answers",
+          retry: {
+            lead: "We couldn't send that just now.",
+            body: "Please try again in a moment.",
+            action: "Try again",
+            aside: "Nothing was sent yet.",
+            fine: "Your answers stay on this page, so you won't need to type them twice.",
+          },
+          offline: {
+            lead: "You seem to be offline.",
+            body: "Check your connection and try again.",
+          },
+          wait: {
+            lead: "Too many requests from this connection.",
+            body: "Please try again in a few minutes.",
+            action: "Try again in a few minutes",
+            fine: "In a hurry? Email {address} and mention the demo.",
+          },
+          mail: {
+            lead: "This form is temporarily unavailable.",
+            body: "Please email {address} instead.",
+            action: "Email {address}",
+            fine: "Mention your academy, its size and the sports you run, and we reply from there.",
+          },
+        },
+      },
+    },
+  ],
+};
+
+export const DOCS: AnyDoc[] = [DEMO];

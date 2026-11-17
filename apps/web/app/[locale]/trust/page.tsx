@@ -1,4 +1,4 @@
-import { pageRoute } from "@/components/marketing/page-route";
+import { pageRoute } from "@/components/land/page-route";
 
 const route = pageRoute("trust");
 export const generateMetadata = route.generateMetadata;

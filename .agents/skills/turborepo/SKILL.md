@@ -1,7 +1,7 @@
 ---
 name: turborepo
 description: |
-  Turborepo monorepo build system guidance. Triggers on: turbo.json, task pipelines,
+  Turborepo monorepo build system guidance. Triggers on: turbo.jsonc, task pipelines,
   dependsOn, caching, remote cache, the "turbo" CLI, --filter, --affected, CI optimization, environment
   variables, internal packages, monorepo structure/best practices, and boundaries.
 
@@ -23,7 +23,7 @@ Build system for JavaScript/TypeScript monorepos. Turborepo caches task outputs 
 When creating tasks/scripts/pipelines, you MUST default to package tasks:
 
 1. Add the script to each relevant package's `package.json`
-2. Register the task in root `turbo.json`
+2. Register the task in root `turbo.jsonc`
 3. Root `package.json` only delegates via `turbo run <task>`
 
 **DO NOT** put task logic in root `package.json` when it can live in packages. This defeats Turborepo's parallelization.
@@ -41,7 +41,7 @@ When creating tasks/scripts/pipelines, you MUST default to package tasks:
 ```
 
 ```json
-// turbo.json - register tasks
+// turbo.jsonc - register tasks
 {
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
@@ -324,7 +324,7 @@ Scripts like `prebuild` that manually build other packages bypass Turborepo's de
   }
 }
 
-// turbo.json
+// turbo.jsonc
 {
   "tasks": {
     "build": {
@@ -434,16 +434,16 @@ The `--parallel` flag bypasses Turborepo's dependency graph. It is deprecated an
 turbo run lint --parallel
 
 # CORRECT - configure tasks to allow parallel execution
-# In turbo.json, set dependsOn appropriately (or use transit nodes)
+# In turbo.jsonc, set dependsOn appropriately (or use transit nodes)
 turbo run lint
 ```
 
-### Package-Specific Task Overrides in Root turbo.json
+### Package-Specific Task Overrides in Root turbo.jsonc
 
-When multiple packages need different task configurations, use **Package Configurations** (`turbo.json` in each package) instead of cluttering root `turbo.json` with `package#task` overrides.
+When multiple packages need different task configurations, use **Package Configurations** (`turbo.jsonc` in each package) instead of cluttering root `turbo.jsonc` with `package#task` overrides.
 
 ```json
-// WRONG - root turbo.json with many package-specific overrides
+// WRONG - root turbo.jsonc with many package-specific overrides
 {
   "tasks": {
     "test": { "dependsOn": ["build"] },
@@ -456,14 +456,14 @@ When multiple packages need different task configurations, use **Package Configu
 }
 
 // CORRECT - use Package Configurations
-// Root turbo.json - base config only
+// Root turbo.jsonc - base config only
 {
   "tasks": {
     "test": { "dependsOn": ["build"] }
   }
 }
 
-// packages/web/turbo.json - package-specific override
+// packages/web/turbo.jsonc - package-specific override
 {
   "extends": ["//"],
   "tasks": {
@@ -471,7 +471,7 @@ When multiple packages need different task configurations, use **Package Configu
   }
 }
 
-// packages/api/turbo.json
+// packages/api/turbo.jsonc
 {
   "extends": ["//"],
   "tasks": {
@@ -483,7 +483,7 @@ When multiple packages need different task configurations, use **Package Configu
 **Benefits of Package Configurations:**
 
 - Keeps configuration close to the code it affects
-- Root turbo.json stays clean and focused on base patterns
+- Root turbo.jsonc stays clean and focused on base patterns
 - Easier to understand what's special about each package
 - Works with `$TURBO_EXTENDS$` to inherit + extend arrays
 
@@ -758,10 +758,10 @@ Add a `transit` task if you have tasks that need parallel execution with cache i
 
 ### Dev Task with `^dev` Pattern (for `turbo watch`)
 
-A `dev` task with `dependsOn: ["^dev"]` and `persistent: false` in root turbo.json may look unusual but is **correct for `turbo watch` workflows**:
+A `dev` task with `dependsOn: ["^dev"]` and `persistent: false` in root turbo.jsonc may look unusual but is **correct for `turbo watch` workflows**:
 
 ```json
-// Root turbo.json
+// Root turbo.jsonc
 {
   "tasks": {
     "dev": {
@@ -772,7 +772,7 @@ A `dev` task with `dependsOn: ["^dev"]` and `persistent: false` in root turbo.js
   }
 }
 
-// Package turbo.json (apps/web/turbo.json)
+// Package turbo.jsonc (apps/web/turbo.jsonc)
 {
   "extends": ["//"],
   "tasks": {
@@ -878,7 +878,7 @@ With `futureFlags.globalConfiguration`, the same config moves global settings un
 
 | File                                                                            | Purpose                                                                   |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [configuration/RULE.md](./references/configuration/RULE.md)                     | turbo.json overview, Package Configurations                               |
+| [configuration/RULE.md](./references/configuration/RULE.md)                     | turbo.jsonc overview, Package Configurations                               |
 | [configuration/tasks.md](./references/configuration/tasks.md)                   | dependsOn, outputs, inputs, env, cache, persistent                        |
 | [configuration/global-options.md](./references/configuration/global-options.md) | globalEnv, globalDependencies, global key, futureFlags, cacheDir, envMode |
 | [configuration/gotchas.md](./references/configuration/gotchas.md)               | Common configuration mistakes                                             |

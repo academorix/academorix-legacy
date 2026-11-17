@@ -11,7 +11,9 @@ import { ArrowUpRightFromSquare, Wallet } from "@gravity-ui/icons";
 import { Button, buttonVariants } from "@heroui/react";
 import { useLocation, useNavigate } from "react-router";
 
-import { Kpi, KpiGroup, Notice } from "@/components/platform";
+import { KpiStrip as KpiGroup } from "@/components/dashboard/analytics/kpi-strip";
+import { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
+import { Notice } from "@/components/platform";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";

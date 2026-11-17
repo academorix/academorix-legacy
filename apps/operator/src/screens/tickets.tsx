@@ -1,3 +1,4 @@
+import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   SUPPORT_TICKET_MESSAGE_MAX,
@@ -29,15 +30,12 @@ import { useI18n } from "@/lib/i18n";
 import {
   ActionError,
   Choice,
-  Empty,
   Facts,
   LoadError,
   Loading,
   PageHeader,
   RefreshAction,
-  SearchBox,
   Section,
-  Toolbar,
 } from "@/ui";
 
 /*
@@ -127,90 +125,92 @@ export function TicketsScreen() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.desc.tickets")}
-        title={t("ops.tickets.title")}
-      />
-      <Toolbar>
-        <SearchBox label={t("ops.tickets.search")} value={search} onChange={setSearch} />
-        <Choice
-          label={t("ops.tickets.col.status")}
-          options={[
-            ...SUPPORT_TICKET_STATUSES.map((s) => ({
-              id: s,
-              label: t(`ops.tickets.status.${s}`),
-            })),
-            { id: "all" as const, label: t("ops.tickets.all") },
-          ]}
-          value={status}
-          onChange={setStatus}
-        />
-        {categories.length > 1 ? (
-          <Picker
-            className="w-56"
-            label={t("ops.tickets.col.category")}
+    <ListScreen
+      after={
+        <>
+          <DetailDrawer
+            eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
+            footer={
+              viewing ? (
+                <Link className="button button--primary button--sm" to={`/tickets/${viewing.id}`}>
+                  {t("ops.tickets.openThread")}
+                </Link>
+              ) : null
+            }
+            isOpen={!!viewing}
+            title={viewing?.preview || viewing?.id || ""}
+            onClose={() => setViewing(null)}
+          >
+            {viewing ? (
+              <Facts
+                single
+                items={[
+                  {
+                    label: t("ops.tickets.col.status"),
+                    value: t(`ops.tickets.status.${viewing.status}`),
+                  },
+                  { label: t("ops.tickets.col.category"), value: viewing.category },
+                  {
+                    label: t("ops.tenants.col.name"),
+                    value: (
+                      <Link className="hover:underline" to={`/tenants/${viewing.tenantId}`}>
+                        {names.get(viewing.tenantId) ?? viewing.tenantId}
+                      </Link>
+                    ),
+                  },
+                  {
+                    label: t("ops.tickets.col.updated"),
+                    value: format.dateTime(viewing.updatedAt),
+                  },
+                ]}
+              />
+            ) : null}
+          </DetailDrawer>
+        </>
+      }
+      description={t("ops.desc.tickets")}
+      emptyText={t("ops.tickets.empty")}
+      filters={
+        <>
+          <Choice
+            label={t("ops.tickets.col.status")}
             options={[
-              { id: "all", label: t("ops.tickets.allCategories") },
-              ...categories.map((c) => ({ id: c, label: c })),
+              ...SUPPORT_TICKET_STATUSES.map((s) => ({
+                id: s,
+                label: t(`ops.tickets.status.${s}`),
+              })),
+              { id: "all" as const, label: t("ops.tickets.all") },
             ]}
-            value={category}
-            onChange={(id) => setCategory(id ?? "all")}
+            value={status}
+            onChange={setStatus}
           />
-        ) : null}
-      </Toolbar>
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <LoadError onRetry={() => void q.refetch()} />
-      ) : shown.length === 0 ? (
-        <Empty>{t("ops.tickets.empty")}</Empty>
-      ) : (
-        <OpsGrid<OperatorTicket>
-          aria-label={t("ops.tickets.title")}
-          columns={columns}
-          contentClassName="min-w-[820px]"
-          data={shown}
-          getRowId={(x) => x.id}
-        />
-      )}
-      <DetailDrawer
-        eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
-        footer={
-          viewing ? (
-            <Link className="button button--primary button--sm" to={`/tickets/${viewing.id}`}>
-              {t("ops.tickets.openThread")}
-            </Link>
-          ) : null
-        }
-        isOpen={!!viewing}
-        title={viewing?.preview || viewing?.id || ""}
-        onClose={() => setViewing(null)}
-      >
-        {viewing ? (
-          <Facts
-            single
-            items={[
-              {
-                label: t("ops.tickets.col.status"),
-                value: t(`ops.tickets.status.${viewing.status}`),
-              },
-              { label: t("ops.tickets.col.category"), value: viewing.category },
-              {
-                label: t("ops.tenants.col.name"),
-                value: (
-                  <Link className="hover:underline" to={`/tenants/${viewing.tenantId}`}>
-                    {names.get(viewing.tenantId) ?? viewing.tenantId}
-                  </Link>
-                ),
-              },
-              { label: t("ops.tickets.col.updated"), value: format.dateTime(viewing.updatedAt) },
-            ]}
-          />
-        ) : null}
-      </DetailDrawer>
-    </div>
+          {categories.length > 1 ? (
+            <Picker
+              className="w-56"
+              label={t("ops.tickets.col.category")}
+              options={[
+                { id: "all", label: t("ops.tickets.allCategories") },
+                ...categories.map((c) => ({ id: c, label: c })),
+              ]}
+              value={category}
+              onChange={(id) => setCategory(id ?? "all")}
+            />
+          ) : null}
+        </>
+      }
+      isEmpty={shown.length === 0}
+      query={q}
+      search={{ label: t("ops.tickets.search"), value: search, onChange: setSearch }}
+      title={t("ops.tickets.title")}
+    >
+      <OpsGrid<OperatorTicket>
+        aria-label={t("ops.tickets.title")}
+        columns={columns}
+        contentClassName="min-w-[820px]"
+        data={shown}
+        getRowId={(x) => x.id}
+      />
+    </ListScreen>
   );
 }
 

@@ -273,6 +273,10 @@ export interface WidgetConnectPollWire {
   academyName?: string;
   /** The academy's website address, for `GET /sites/widget-access?host=&key=`. */
   siteHost?: string | null;
+  /**
+   * Who said yes: present ONLY when the approver chose to show their name to the shop's side
+   * (`showApproverName` on approve, default false). Absent otherwise: the plugin then shows no name.
+   */
   approvedByName?: string;
   approvedAt?: string;
 }
@@ -295,6 +299,11 @@ export interface WidgetConnectPreviewWire {
   backTo: string | null;
   /** The server's answer: may this person say yes. */
   canManage: boolean;
+  /**
+   * Where the request came from, as a coarse country name from the edge's country header
+   * ("United Arab Emirates"), or null when the edge did not say. Never an address.
+   */
+  requestRegion: string | null;
 }
 
 /** A shop connected from a plugin or app (Usage and Keys cards). */

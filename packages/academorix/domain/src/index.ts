@@ -100,6 +100,7 @@ export * from "./site-news";
 export * from "./site-results";
 export * from "./site-teams";
 export * from "./site-widget-keys";
+export * from "./site-editor-panels";
 export * from "./site-forms";
 export * from "./site-blocks";
 export * from "./site-words";

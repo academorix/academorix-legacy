@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "ow8xdm";
+export const SETTINGS_REGISTRY_FINGERPRINT = "ns7tlv";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -317,7 +317,8 @@ export type SettingKey =
   | "ui.dismissals"
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
-  | "units.system";
+  | "units.system"
+  | "website.editor.panels";
 
 export interface SettingValues {
   "ai.academy.features": unknown;
@@ -629,6 +630,7 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "website.editor.panels": string;
 }
 
 export type SettingValue<K extends SettingKey> = SettingValues[K];
@@ -12409,6 +12411,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "website.editor.panels": {
+    "key": "website.editor.panels",
+    "module": "marketing",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.website.editor.panels",
+    "description": "setting.website.editor.panels.description",
+    "keywords": [
+      "website",
+      "editor",
+      "panels",
+      "layout",
+      "sidebar"
+    ],
+    "page": "website",
+    "group": "editorLayout",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   }
 };
 
@@ -13366,6 +13404,17 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       }
     ]
+  },
+  {
+    "id": "website",
+    "groups": [
+      {
+        "id": "editorLayout",
+        "keys": [
+          "website.editor.panels"
+        ]
+      }
+    ]
   }
 ];
 
@@ -14048,5 +14097,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",
-  "setting.units.system.description"
+  "setting.units.system.description",
+  "setting.website.editor.panels",
+  "setting.website.editor.panels.description"
 ];

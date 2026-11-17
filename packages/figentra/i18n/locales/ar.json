@@ -20669,6 +20669,8 @@
   "setting.appearance.haptics.description": "اهتزازات خفيفة عند التأكيد أو الاختيار أو حدوث خطأ.",
   "setting.marketing.website.showMe": "أظهرني على موقع الأكاديمية",
   "setting.marketing.website.showMe.description": "إجابتك الخاصة في هذه الأكاديمية. لا يظهر المدرب على الموقع العام إلا بموافقته، ويُحفظ كل تغيير مع اسم من أجراه ووقته.",
+  "setting.website.editor.panels": "طريقة حفظ لوحات محرّر الموقع",
+  "setting.website.editor.panels.description": "يتذكّر المحرّر اللوحات التي تركتها مفتوحة أو مغلقة وعرضها، لك وحدك، على كل جهاز تسجّل الدخول منه.",
   "setting.notifications.smsCredentials.unifonic": "بيانات اعتماد Unifonic",
   "setting.notifications.smsCredentials.twilio": "بيانات اعتماد Twilio",
   "setting.notifications.smsCredentials.description": "حساب الرسائل النصية الخاص بأكاديميتك. تُحفظ مشفّرة ولا تُعرض مرة أخرى.",

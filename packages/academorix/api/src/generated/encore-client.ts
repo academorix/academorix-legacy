@@ -20353,6 +20353,16 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface ApproveWidgetConnectRequest {
+        /**
+         * Let the shop's side (the plugin's poll answer) show the approver's name. Default false.
+         */
+        showApproverName?: boolean
+
+        idempotencyKey: string
+        code: string
+    }
+
     export interface AudienceInputWire {
         name: string
         filters: src.AudienceFilters
@@ -20619,11 +20629,6 @@ export namespace marketing {
         colour?: src.SiteTemplateColour
 
         idempotencyKey: string
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        code: string
     }
 
     export interface DecideRequest {
@@ -23134,10 +23139,11 @@ export namespace marketing {
          * sites of a NEW live key named for the platform ("WordPress site", "Shop"), made by the person
          * who said yes, in the same transaction that closes the request. Five working keys at most
          * (`marketing_widget_key_limit`). A shop already connected on a working key of this academy gets
-         * that connection back, with no second key. Single use: a request answered by another academy
+         * that connection back, with no second key. The approver's name reaches the shop's side (the poll
+         * answer) only when `showApproverName` is true (default false). Single use: a request answered by another academy
          * answers `marketing_connect_request_closed`.
          */
-        public async approveWidgetConnect(params: DecideRequest): Promise<src.WidgetConnectionWire> {
+        public async approveWidgetConnect(params: ApproveWidgetConnectRequest): Promise<src.WidgetConnectionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -23145,7 +23151,8 @@ export namespace marketing {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                code: params.code,
+                code:             params.code,
+                showApproverName: params.showApproverName,
             }
 
             // Now make the actual call to the API
@@ -24754,7 +24761,8 @@ export namespace marketing {
          * `POST /sites/connect/poll` — PUBLIC on purpose: the plugin reads the answer with its code AND its
          * poll value. A wrong code, a wrong poll value and an ended request all answer `expired`, so
          * nothing can be learned by guessing. An approved answer carries the publishable key (public by
-         * design), the academy's name, the website's address and who said yes, until the request ends.
+         * design), the academy's name and the website's address until the request ends, and who said yes
+         * (`approvedByName`) only when the approver chose to show their name (`showApproverName`).
          */
         public async pollWidgetConnect(params: {
     code: string
@@ -38870,6 +38878,11 @@ export namespace identity {
          * Local only: the session counts as signed in with a second factor (see devSessionFactor).
          */
         secondFactor?: boolean
+
+        /**
+         * Local only: the second factor was proved just now, so a step-up passes (see devSessionFreshFactor).
+         */
+        freshSecondFactor?: boolean
     }
 
     export interface DevSignInResult {
@@ -46009,6 +46022,11 @@ export namespace tenancy {
          * The name of the member who added it, as it was then ("Added … by Mariam Saleh").
          */
         createdByName: string | null
+
+        /**
+         * The member who added it erased their account: the name is gone, the id stays (finding 48 list).
+         */
+        addedByFormerMember: boolean
 
         /**
          * What the last check found at the routing name when it points elsewhere ("parking.registrar.example").
@@ -57762,7 +57780,12 @@ export namespace src {
          */
         siteHost?: string | null
 
+        /**
+         * Who said yes: present ONLY when the approver chose to show their name to the shop's side
+         * (`showApproverName` on approve, default false). Absent otherwise: the plugin then shows no name.
+         */
         approvedByName?: string
+
         approvedAt?: string
     }
 
@@ -57806,6 +57829,12 @@ export namespace src {
          * The server's answer: may this person say yes.
          */
         canManage: boolean
+
+        /**
+         * Where the request came from, as a coarse country name from the edge's country header
+         * ("United Arab Emirates"), or null when the edge did not say. Never an address.
+         */
+        requestRegion: string | null
     }
 
     /**

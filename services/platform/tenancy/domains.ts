@@ -103,6 +103,8 @@ export interface CustomDomainView {
   certificateProblem: string | null;
   /** The name of the member who added it, as it was then ("Added … by Mariam Saleh"). */
   createdByName: string | null;
+  /** The member who added it erased their account: the name is gone, the id stays (finding 48 list). */
+  addedByFormerMember: boolean;
   /** What the last check found at the routing name when it points elsewhere ("parking.registrar.example"). */
   foundCname: string | null;
   /** When the certificate ends (ISO), once it is issued. */
@@ -228,6 +230,7 @@ export const domainView = (
   liveAt: iso(r.live_at),
   certificateProblem: r.status === "verified" && !r.live_at ? r.cf_error : null,
   createdByName: r.created_by_name ?? null,
+  addedByFormerMember: !r.created_by_name && !!r.created_by,
   foundCname: r.status === "verified" ? null : (r.found_cname ?? null),
   certificateValidUntil: iso(r.certificate_valid_until ?? null),
   isMain: r.is_main === true,
@@ -485,6 +488,13 @@ export async function refreshDomain(
         uuid,
         tenantUuid,
       ],
+    );
+    // The daily health sweep's due-row marker: a live domain is due (now, once, when it goes live);
+    // anything else is not (finding 87, migration 49).
+    await em.execute(
+      `UPDATE custom_domain_index SET health_due_at = CASE WHEN ? THEN COALESCE(health_due_at, now()) ELSE NULL END
+        WHERE domain_id = ?`,
+      [status === "verified" && stamp(cert.live, before.live_at) != null, uuid],
     );
     if (opts.manual)
       await em.execute(

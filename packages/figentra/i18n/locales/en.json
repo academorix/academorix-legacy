@@ -20669,6 +20669,8 @@
   "setting.appearance.haptics.description": "Small vibrations when you confirm, select or hit an error.",
   "setting.marketing.website.showMe": "Show me on the academy website",
   "setting.marketing.website.showMe.description": "Your own answer in this academy. A coach appears on the public website only with their yes; every change is kept with who made it and when.",
+  "setting.website.editor.panels": "How the Website editor's panels are kept",
+  "setting.website.editor.panels.description": "The editor remembers which panels you left open or closed and how wide you made them, for you only, on every device you sign in on.",
   "setting.notifications.smsCredentials.unifonic": "Unifonic credentials",
   "setting.notifications.smsCredentials.twilio": "Twilio credentials",
   "setting.notifications.smsCredentials.description": "Your academy's own SMS account. Stored encrypted and never shown again.",

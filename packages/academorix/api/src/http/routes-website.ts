@@ -261,7 +261,11 @@ export const WEBSITE_ROUTES: HttpRoutes = {
     endpoint: "POST /marketing/site/widget-connect/approve",
     impl: (c) => (i) =>
       wire(
-        c.enc.marketing.approveWidgetConnect({ idempotencyKey: i.idempotencyKey, code: i.code }),
+        c.enc.marketing.approveWidgetConnect({
+          idempotencyKey: i.idempotencyKey,
+          code: i.code,
+          showApproverName: i.showApproverName === true,
+        }),
       ),
   },
   declineWidgetConnect: {

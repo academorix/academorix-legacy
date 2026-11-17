@@ -27,6 +27,7 @@ import { tenancy } from "~encore/clients";
 import { coded, guard } from "../../lib/errors";
 import { envConfig } from "../../lib/env-config";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { edgeCountryName } from "../../lib/edge-country";
 import { clientIp, hit, hitIp } from "../../lib/rate-limit";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
@@ -114,10 +115,13 @@ interface RequestRow {
   tenant_id: string | null;
   key_id: string | null;
   approved_by: string | null;
+  request_region: string | null;
+  show_approver_name: boolean;
 }
 
 const REQUEST_COLUMNS = `code_hash, poll_hash, platform, shop, return_path, state, expires_at,
-  tenant_id::text AS tenant_id, key_id, approved_by::text AS approved_by`;
+  tenant_id::text AS tenant_id, key_id, approved_by::text AS approved_by,
+  request_region, show_approver_name`;
 
 const ended = (r: Pick<RequestRow, "expires_at">, now = Date.now()) =>
   new Date(r.expires_at).getTime() <= now;
@@ -186,14 +190,17 @@ export const startWidgetConnect = api(
           "The way back is a path on the shop that starts with one /",
         );
       await hit(sendLimits, START_SHOP, `${s.shop}:${clientIp()}`);
+      // A coarse country name from the edge's header, kept for the approval page; never the address.
+      const region = edgeCountryName();
       const code = secret();
       const poll = secret();
       const expiresAt = new Date(Date.now() + WIDGET_CONNECT_MINUTES * MINUTE_MS);
       await withGlobal(await getOrm(), (em) =>
         em.execute(
-          `INSERT INTO site_connect_requests (code_hash, poll_hash, platform, shop, return_path, expires_at)
-           VALUES (?, ?, ?, ?, ?, ?)`,
-          [sha256(code), sha256(poll), platform, s.shop, returnPath, expiresAt],
+          `INSERT INTO site_connect_requests
+             (code_hash, poll_hash, platform, shop, return_path, expires_at, request_region)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [sha256(code), sha256(poll), platform, s.shop, returnPath, expiresAt, region],
         ),
       );
       return {
@@ -211,7 +218,8 @@ export const startWidgetConnect = api(
  * `POST /sites/connect/poll` — PUBLIC on purpose: the plugin reads the answer with its code AND its
  * poll value. A wrong code, a wrong poll value and an ended request all answer `expired`, so
  * nothing can be learned by guessing. An approved answer carries the publishable key (public by
- * design), the academy's name, the website's address and who said yes, until the request ends.
+ * design), the academy's name and the website's address until the request ends, and who said yes
+ * (`approvedByName`) only when the approver chose to show their name (`showApproverName`).
  */
 export const pollWidgetConnect = api(
   { expose: true, auth: false, method: "POST", path: "/sites/connect/poll" },
@@ -249,7 +257,8 @@ export const pollWidgetConnect = api(
       const [{ academy }, hosts, names] = await Promise.all([
         tenancy.academyProfile({ tenantId: tenantPublicId }),
         tenancy.academySiteHosts({ tenantId: tenantPublicId }).catch(() => ({ primary: null })),
-        namesOf([userRef(row.approved_by)]),
+        // The approver's name goes to the shop's side only when they chose so on Allow.
+        row.show_approver_name ? namesOf([userRef(row.approved_by)]) : Promise.resolve(null),
       ]);
       return {
         state: "approved",
@@ -258,7 +267,7 @@ export const pollWidgetConnect = api(
         shop: row.shop,
         academyName: academy?.name ?? "",
         siteHost: hosts.primary ?? null,
-        approvedByName: names.get(userRef(row.approved_by) ?? "") ?? "",
+        ...(names ? { approvedByName: names.get(userRef(row.approved_by) ?? "") ?? "" } : {}),
         approvedAt: iso(key.connect_at ?? null) ?? new Date().toISOString(),
       };
     }),
@@ -316,6 +325,7 @@ export const previewWidgetConnect = api(
         alreadyConnected: !!already,
         backTo: row.return_path ? `${row.shop}${row.return_path}` : null,
         canManage: mayEdit(a),
+        requestRegion: row.request_region ?? null,
       };
     }),
 );
@@ -325,17 +335,23 @@ interface DecideRequest {
   code: string;
 }
 
+interface ApproveWidgetConnectRequest extends DecideRequest {
+  /** Let the shop's side (the plugin's poll answer) show the approver's name. Default false. */
+  showApproverName?: boolean;
+}
+
 /**
  * `POST /marketing/site/widget-connect/approve` — Allow: adds the shop's address to the allowed
  * sites of a NEW live key named for the platform ("WordPress site", "Shop"), made by the person
  * who said yes, in the same transaction that closes the request. Five working keys at most
  * (`marketing_widget_key_limit`). A shop already connected on a working key of this academy gets
- * that connection back, with no second key. Single use: a request answered by another academy
+ * that connection back, with no second key. The approver's name reaches the shop's side (the poll
+ * answer) only when `showApproverName` is true (default false). Single use: a request answered by another academy
  * answers `marketing_connect_request_closed`.
  */
 export const approveWidgetConnect = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-connect/approve" },
-  async (req: DecideRequest): Promise<WidgetConnectionWire> =>
+  async (req: ApproveWidgetConnectRequest): Promise<WidgetConnectionWire> =>
     guard(async () => {
       const a = editor();
       await requireWidgets();
@@ -412,9 +428,10 @@ export const approveWidgetConnect = api(
             }
             await em.execute(
               `UPDATE site_connect_requests
-                  SET state = 'approved', tenant_id = ?::uuid, key_id = ?, approved_by = ?::uuid, decided_at = now()
+                  SET state = 'approved', tenant_id = ?::uuid, key_id = ?, approved_by = ?::uuid,
+                      show_approver_name = ?, decided_at = now()
                 WHERE code_hash = ?`,
-              [tid(em), key.id, userId(a), hash],
+              [tid(em), key.id, userId(a), req.showApproverName === true, hash],
             );
             return { key, created };
           });

@@ -1,5 +1,6 @@
 import {
   DEFAULT_CONSENT_TEXT_VERSION,
+  editorPanelsError,
   MARKETING_DEFAULTS,
   REFERRAL_DEFAULTS,
   REFERRAL_MAX_REWARD_MONTHS,
@@ -213,5 +214,29 @@ export default defineSettings("marketing", {
     order: 1,
     ui: { customPage: "profile" },
     surfaces: ["console"],
+  },
+  /**
+   * The Website editor remembers a person's panels (rail, pages list, aside, their widths) as one JSON
+   * text of at most 400 characters, per person across academies (a layout preference, not personal
+   * data). "" = no choice yet. The shape is `EditorPanelsPref` (domain `site-editor-panels.ts`). No
+   * settings page lists it: the group below is rendered nowhere; the editor reads and writes it
+   * through the usual settings hooks.
+   */
+  "website.editor.panels": {
+    type: "string",
+    default: "",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.website.editor.panels",
+      description: "setting.website.editor.panels.description",
+    },
+    keywords: ["website", "editor", "panels", "layout", "sidebar"],
+    page: "website",
+    group: "editorLayout",
+    order: 1,
+    surfaces: ["console"],
+    validate: editorPanelsError,
   },
 });

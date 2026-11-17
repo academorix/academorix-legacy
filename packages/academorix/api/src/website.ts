@@ -231,7 +231,9 @@ export interface WebsiteApi {
   /** What the approval page asks before Allow (read-only; the code in the address is the capability). */
   previewWidgetConnect(code: string): Promise<WidgetConnectPreviewWire>;
   /** Allow: a new key whose allowed site is the shop's address (or the shop's existing connection). */
-  approveWidgetConnect(input: Idempotent & { code: string }): Promise<WidgetConnectionWire>;
+  approveWidgetConnect(
+    input: Idempotent & { code: string; showApproverName?: boolean },
+  ): Promise<WidgetConnectionWire>;
   /** Cancel: the plugin's poll then reads "declined". */
   declineWidgetConnect(input: Idempotent & { code: string }): Promise<{ declined: boolean }>;
   /** Remove the shop's address from the key it made (a key left with no site is stopped). */

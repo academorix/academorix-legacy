@@ -90,6 +90,11 @@ export interface CustomDomainView {
   certificateProblem: string | null;
   /** The name of the member who added it, as it was then ("Added … by Mariam Saleh"). */
   createdByName: string | null;
+  /**
+   * True when the member who added it has erased their account (the name above was cleared): the
+   * console reads "Added by a former member". False while a name is shown.
+   */
+  addedByFormerMember: boolean;
   /** What the last check found at the routing name when it points elsewhere ("parking.registrar.example"). */
   foundCname: string | null;
   /** When the certificate ends (ISO), once it is issued ("Valid until 10 Feb 2027"). */

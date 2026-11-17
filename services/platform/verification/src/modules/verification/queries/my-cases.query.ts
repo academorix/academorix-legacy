@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: \
+// Boundary: what my-cases.query declares and nothing the rest of the verification module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 /** \ */

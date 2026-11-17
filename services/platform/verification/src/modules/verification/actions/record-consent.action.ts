@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `POST /verification/cases/:id/consent` action (key `consent.record`).
+// Boundary: what record-consent.action declares and nothing the rest of the verification module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The `POST /verification/cases/:id/consent` action (key `consent.record`). */

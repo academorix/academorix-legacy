@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The subject asks a reviewer to look again at a rejection: once per case, within APPEAL_WINDOW_DAYS.
+// Boundary: what appeal-case.action declares and nothing the rest of the verification module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The subject asks a reviewer to look again at a rejection: once per case, within APPEAL_WINDOW_DAYS. */

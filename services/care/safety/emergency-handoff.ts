@@ -9,7 +9,13 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded, withCode } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
-import { emitIntentsOrThrow, INTENTS_PER_HANDOFF, iso, publishAlert } from "./core";
+import {
+  emitIntentsOrThrow,
+  INTENTS_FIRST_CHUNK,
+  INTENTS_PER_HANDOFF,
+  iso,
+  publishAlert,
+} from "./core";
 import { BroadcastRow, RecipientRow } from "./entities";
 import { runJobCancel } from "./emergency-cancel";
 import { emergencyHandoff, type EmergencyHandoffV1 } from "./events";
@@ -17,7 +23,8 @@ import { getOrm } from "./orm";
 
 /*
  * The emergency alert hand-off (reviews of 731d34208 and de33507fa). A stored broadcast's
- * recipients go to notifications in recipient order, in chunks of 500, each chunk keyed per
+ * recipients go to notifications in recipient order, in chunks of 500 (the first chunk of a new alert,
+ * handed off by the request, is 50: INTENTS_FIRST_CHUNK), each chunk keyed per
  * broadcast and recipient (so a repeat sends nobody anything twice):
  *
  *   - the request (send, Send again) hands off the FIRST chunk itself, so the alert is live at
@@ -132,7 +139,11 @@ export async function runHandOff(
       // Closing the alert stops the rest of the hand-off.
       if (n > 0 && (await isClosed(a, uuid))) return { first, complete: true };
       const start = from;
-      const chunk = intents.slice(start, start + INTENTS_PER_HANDOFF);
+      // A NEW alert's request (nothing handed off yet, a bounded number of chunks) answers after a
+      // small first chunk; every later chunk, a resend and the job use the full size.
+      const size =
+        start === 0 && Number.isFinite(maxChunks) ? INTENTS_FIRST_CHUNK : INTENTS_PER_HANDOFF;
+      const chunk = intents.slice(start, start + size);
       attempted = chunk;
       await emitIntentsOrThrow(chunk, a);
       await handoffHooks.afterEmit();

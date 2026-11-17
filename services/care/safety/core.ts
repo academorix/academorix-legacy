@@ -460,6 +460,15 @@ export const intentsPort: {
 export const INTENTS_PER_HANDOFF = 500;
 
 /**
+ * The first chunk of a NEW alert, handed off by the send request itself before it answers (the
+ * rest goes by the hand-off job in chunks of INTENTS_PER_HANDOFF). Notifications delivers one
+ * recipient at a time, so a request that waited for 500 answered the coach after about a minute
+ * and a quarter on a busy box; 50 answers in seconds and still makes the alert live at once. It
+ * changes the chunk boundary only: the recipients, their order and their dedupe keys are the same.
+ */
+export const INTENTS_FIRST_CHUNK = 50;
+
+/**
  * Hand intents to notifications in chunks of INTENTS_PER_HANDOFF and let a failure reach the
  * caller. Only the emergency broadcast uses it directly: an alert that didn't go out must not read
  * as sent. A failure in a later chunk is safe to retry from the start: every intent carries a

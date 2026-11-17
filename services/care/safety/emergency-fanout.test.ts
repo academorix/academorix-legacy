@@ -5,18 +5,21 @@ import { safety } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { getOrm as notificationsOrm } from "../../platform/notifications/orm";
-import { INTENTS_PER_HANDOFF, intentsPort } from "./core";
+import { INTENTS_FIRST_CHUNK, INTENTS_PER_HANDOFF, intentsPort } from "./core";
 import { emergencyHandoff } from "./events";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /*
  * An emergency alert reaches EVERY recipient, however many: the safety hand-off goes to
- * notifications in chunks of 500 (notifications used to cut a request at 500 and answer 200).
+ * notifications in chunks of 500 after a first chunk of 50 that the send request hands off itself
+ * (notifications used to cut a request at 500 and answer 200).
  * A failure in a later chunk fails the call; the retry with the same key re-sends from the start
  * and the per-recipient dedupe keys keep it at exactly one alert each.
  */
 
 const GUARDIANS = 1_200;
+/** The request's first chunk (50) plus the job's first chunk (500): what is out when the job is held. */
+const FIRST_PLUS_ONE_JOB_CHUNK = INTENTS_FIRST_CHUNK + INTENTS_PER_HANDOFF;
 let w: CareWorld;
 let adam: string;
 /** The 1,200 guardians added here (the world's own guardian links come on top). */
@@ -74,15 +77,21 @@ const alert = (eventId: string) => ({
 });
 
 describe("an alert to more than 500 recipients", () => {
-  it("1,200 guardians get exactly 1,200 alerts: the first 500 at once, the rest by the job", async () => {
-    const b = await safety.sendEmergencyBroadcast(alert(await soonSession(w, 30)), {
+  it("1,200 guardians get exactly 1,200 alerts: the first 50 at once, the rest by the job", async () => {
+    const session = await soonSession(w, 30);
+    const startedAt = Date.now();
+    const b = await safety.sendEmergencyBroadcast(alert(session), {
       authData: w.owner,
     });
+    const answeredInMs = Date.now() - startedAt;
     const n = b.recipients.length;
     expect(n).toBeGreaterThan(GUARDIANS);
-    // The request answers after the first chunk: live, still sending.
+    // The request answers after the first chunk: live, still sending. Measured on this box (notifications spends
+    // about 200 ms of round trips per recipient): a first chunk of 500 kept the coach waiting 75 to 100 s, a first
+    // chunk of 50 answers in about 10 s. The bound is generous for a loaded box and far below the old wait.
+    expect(answeredInMs).toBeLessThan(60_000);
     expect(b.notifiedAt).not.toBeNull();
-    expect(b.handedOff).toBe(INTENTS_PER_HANDOFF);
+    expect(b.handedOff).toBe(INTENTS_FIRST_CHUNK);
     expect(b.handoffCompletedAt).toBeNull();
     await vi.waitFor(
       async () => expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS }),
@@ -155,7 +164,7 @@ describe("an alert to more than 500 recipients", () => {
       });
       expect(b.restQueued).toBe(false);
       expect(spy).toHaveBeenCalledTimes(3);
-      expect(b.handedOff).toBe(INTENTS_PER_HANDOFF);
+      expect(b.handedOff).toBe(INTENTS_FIRST_CHUNK);
       expect(b.handoffCompletedAt).toBeNull();
     } finally {
       spy.mockRestore();
@@ -187,15 +196,15 @@ describe("an alert to more than 500 recipients", () => {
         async () =>
           expect(
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handedOff,
-          ).toBe(2 * INTENTS_PER_HANDOFF),
+          ).toBe(FIRST_PLUS_ONE_JOB_CHUNK),
         // The held chunk is 500 alerts delivered one at a time, about 100 s, and `handedOff` moves only once it is done.
         { timeout: 240_000, interval: 200 },
       );
       await new Promise((r) => setTimeout(r, 3_000));
       const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
-      expect(now.handedOff).toBe(2 * INTENTS_PER_HANDOFF);
+      expect(now.handedOff).toBe(FIRST_PLUS_ONE_JOB_CHUNK);
       expect(now.handoffCompletedAt).toBeNull();
-      expect((await delivered(b.id)).alerts).toBe(2 * INTENTS_PER_HANDOFF);
+      expect((await delivered(b.id)).alerts).toBe(FIRST_PLUS_ONE_JOB_CHUNK);
       expect(calls).toBe(2);
     } finally {
       release();

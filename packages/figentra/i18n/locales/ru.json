@@ -26408,5 +26408,13 @@
   "console.brand.r128.save.body": "Сотрудники, тренеры и семьи сразу увидят новый вид в консоли, в приложении и в письмах, которые вы отправляете. Сразу после этого можно отменить.",
   "console.brand.r128.save.confirm": "Опубликовать бренд",
   "console.brand.r128.save.undo": "Отменить",
-  "console.brand.r128.save.undone": "Бренд возвращён"
+  "console.brand.r128.save.undone": "Бренд возвращён",
+  "console.support.r180.files": "Вложения",
+  "console.support.r180.file": "Вложение {n}",
+  "console.support.r180.fileOpen": "Открыть вложение {n}",
+  "console.support.r180.sentFrom": "Отправлено со страницы {place}",
+  "console.support.r180.where": "К обращению будет приложена страница, на которой вы находитесь: {place}",
+  "console.support.r180.lastReply.support": "Последний ответ поддержки Academorix, {time}",
+  "console.support.r180.lastReply.member": "Последний ответ от {name}, {time}",
+  "console.support.r180.lastReply.none": "Ответа пока нет"
 }

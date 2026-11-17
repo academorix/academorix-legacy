@@ -26408,5 +26408,13 @@
   "console.brand.r128.save.body": "Staff, coaches and families see the new look at once in the console, the app and the emails you send. You can undo it right after.",
   "console.brand.r128.save.confirm": "Publish brand",
   "console.brand.r128.save.undo": "Undo",
-  "console.brand.r128.save.undone": "Brand put back"
+  "console.brand.r128.save.undone": "Brand put back",
+  "console.support.r180.files": "Attachments",
+  "console.support.r180.file": "Attachment {n}",
+  "console.support.r180.fileOpen": "Open attachment {n}",
+  "console.support.r180.sentFrom": "Sent from {place}",
+  "console.support.r180.where": "This request carries the page you are on: {place}",
+  "console.support.r180.lastReply.support": "Last reply from Academorix support, {time}",
+  "console.support.r180.lastReply.member": "Last reply from {name}, {time}",
+  "console.support.r180.lastReply.none": "No reply yet"
 }

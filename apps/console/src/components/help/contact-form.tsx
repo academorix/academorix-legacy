@@ -12,6 +12,8 @@ import { notify } from "@/components/platform/notify";
 import { APP_VERSION } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 
+import { ticketPlace } from "./support-ticket-model";
+
 /*
  * Contact support (spec 046, criteria 6.3, 6.4, 7.3). The ticket carries the surface, the
  * current route, the console's version and the locale — never a screenshot unless the member
@@ -115,6 +117,11 @@ export function ContactSupportForm({
         </Description>
         <FieldError>{t("support.ticket.messageHint")}</FieldError>
       </TextField>
+
+      <p className="type-small flex items-start gap-2 text-muted">
+        <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>{t("console.support.r180.where", { place: ticketPlace(pathname) })}</span>
+      </p>
 
       <p className="type-small flex items-start gap-2 text-muted">
         <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />

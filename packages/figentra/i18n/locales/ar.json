@@ -26408,5 +26408,13 @@
   "console.brand.r128.save.body": "سيرى الموظفون والمدربون والعائلات المظهر الجديد فورًا في لوحة التحكم والتطبيق ورسائل البريد التي ترسلها. يمكنك التراجع مباشرة بعد ذلك.",
   "console.brand.r128.save.confirm": "نشر الهوية",
   "console.brand.r128.save.undo": "تراجع",
-  "console.brand.r128.save.undone": "أُعيدت الهوية السابقة"
+  "console.brand.r128.save.undone": "أُعيدت الهوية السابقة",
+  "console.support.r180.files": "المرفقات",
+  "console.support.r180.file": "المرفق {n}",
+  "console.support.r180.fileOpen": "فتح المرفق {n}",
+  "console.support.r180.sentFrom": "أُرسل من {place}",
+  "console.support.r180.where": "سيحمل هذا الطلب الصفحة التي أنت فيها: {place}",
+  "console.support.r180.lastReply.support": "آخر رد من دعم أكاديموركس، {time}",
+  "console.support.r180.lastReply.member": "آخر رد من {name}، {time}",
+  "console.support.r180.lastReply.none": "لا يوجد رد بعد"
 }

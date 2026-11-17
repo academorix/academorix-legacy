@@ -14,6 +14,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
+import { mirrorClear, mirrorKeyOf, mirrorRead, mirrorWrite, offersMirror } from "./draft-mirror";
+
 /*
  * The editor's draft: the model being drawn with its undo history, the autosave (1.5 s after a change, one
  * save at a time, the draft version the server last gave) and publish. Only a manager (the server's
@@ -38,47 +40,6 @@ export type SaveState = "saved" | "saving" | "dirty" | "failed";
 /** The server's draft changed under the person's edits (or a browser-mirrored draft sits beside it). */
 export interface DraftConflict {
   serverDraftVersion: number;
-}
-
-const MIRROR_PREFIX = "academorix.venue-draft";
-interface Mirror {
-  /** The server draft version the edits sit on. */
-  base: number;
-  model: VenueModel;
-  at: number;
-}
-
-function mirrorWrite(key: string | null, model: VenueModel, base: number) {
-  if (!key) return;
-  try {
-    window.localStorage.setItem(
-      key,
-      JSON.stringify({ base, model, at: Date.now() } satisfies Mirror),
-    );
-  } catch {
-    // storage full or blocked: the edits are still in memory
-  }
-}
-function mirrorClear(key: string | null) {
-  if (!key) return;
-  try {
-    window.localStorage.removeItem(key);
-  } catch {
-    // nothing to clear
-  }
-}
-function mirrorRead(key: string | null): Mirror | null {
-  if (!key) return null;
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const v = JSON.parse(raw) as Partial<Mirror> | null;
-    if (!v || typeof v.base !== "number") return null;
-    const parsed = parseVenueModel(v.model);
-    return parsed.ok ? { base: v.base, model: parsed.model, at: Number(v.at) || 0 } : null;
-  } catch {
-    return null;
-  }
 }
 
 export interface VenueEditor {
@@ -122,7 +83,7 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
   const save = useSaveVenueDraft();
   const publishMutation = usePublishVenue();
   const { tenant } = useTenant();
-  const mirrorKey = tenant?.id ? `${MIRROR_PREFIX}.${tenant.id}.${venueId}` : null;
+  const mirrorKey = mirrorKeyOf(tenant?.id, venueId);
 
   const [history, setHistory] = useState<History | null>(null);
   const historyRef = useRef<History | null>(null);
@@ -159,10 +120,8 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
     setLoadedFor(venueId);
     versionRef.current = d.draftVersion;
     // edits this browser kept after a failed save, sitting on top of the server's draft: offer them
-    const mirror = mirrorRead(mirrorKey);
-    const sameAsServer =
-      mirror && d.model && JSON.stringify(mirror.model) === JSON.stringify(d.model);
-    if (mirror && !sameAsServer && mirror.base >= d.draftVersion) {
+    const mirror = mirrorRead(mirrorKey, parseVenueModel);
+    if (mirror && offersMirror(mirror, d.model, d.draftVersion)) {
       savedRef.current = d.model;
       setSaved(d.model);
       setBoth(createHistory(mirror.model));

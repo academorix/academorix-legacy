@@ -170,3 +170,34 @@ export const sliderNow = (timeZone: string, now = Date.now()): number =>
   );
 
 export type { VenueLiveSpaceState };
+
+/**
+ * The floor to show after a space is chosen. A floor shown alone follows the choice. The Plan draws one floor even on
+ * "All floors" (the ground), so there a space on another floor brings its floor up; the 3D shows every floor and keeps
+ * "All floors". `level` is the floor shown alone (null = every floor); the answer is the new `level` (unchanged when
+ * nothing should move).
+ */
+export function floorAfterChoice(
+  level: number | null,
+  spaceLevel: number | null | undefined,
+  planShown: boolean,
+  hasLevels: boolean,
+): number | null {
+  if (spaceLevel == null || !hasLevels || level === spaceLevel) return level;
+  if (level !== null || (planShown && spaceLevel !== 0)) return spaceLevel;
+  return level;
+}
+
+/**
+ * Whether the page says "last updated at hh:mm": there is an answer to keep showing and the latest refresh failed, is
+ * paused, or the browser is offline. Without an answer there is nothing stale to show.
+ */
+export function isStale(input: {
+  isError: boolean;
+  online: boolean;
+  fetchStatus: "fetching" | "paused" | "idle";
+  hasData: boolean;
+}): boolean {
+  const offline = !input.online || input.fetchStatus === "paused";
+  return (input.isError || offline) && input.hasData;
+}

@@ -61,6 +61,7 @@ import { useUrlView, ViewSegment } from "@/components/dashboard/layout/view-segm
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
+import { floorAfterChoice } from "./live/live-state";
 import { useStored } from "./live/use-stored";
 import { LazyVenue3D } from "./venue-3d";
 import { VenuePlan } from "./venue-plan";
@@ -172,9 +173,7 @@ export function VenueBenchView() {
     const sp = id ? model?.spaces.find((x) => x.id === id) : null;
     // The Plan draws one floor even on "All floors" (the ground): a space on another floor brings its floor up;
     // the 3D shows every floor and keeps "All floors".
-    if (sp && sp.level != null && levels.length && level !== sp.level) {
-      if (level !== null || (!show3d && sp.level !== 0)) setLevel(sp.level);
-    }
+    setLevel(floorAfterChoice(level, sp?.level, !show3d, levels.length > 0));
     if (id) {
       setTab("details");
       if (!asideOpen) openAside(true);

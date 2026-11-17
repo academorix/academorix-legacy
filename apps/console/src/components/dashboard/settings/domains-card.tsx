@@ -300,6 +300,11 @@ export function CustomDomainsBody() {
                   name: d.createdByName,
                 })}
               </p>
+            ) : d.addedByFormerMember === true ? (
+              // The member erased their account: the name is gone, so the line says so plainly.
+              <p className="type-small -mt-2 text-muted">
+                {t("console.settings.domains.addedByFormer", { when: format(d.createdAt) })}
+              </p>
             ) : null}
 
             <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">

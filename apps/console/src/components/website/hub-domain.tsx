@@ -362,7 +362,9 @@ function HubDomainCard({
               when: formatDateTime(when),
               name: d.createdByName,
             })
-          : formatDateTime(when)
+          : d.addedByFormerMember === true
+            ? t("console.website.hubDomain.step.addedByFormer", { when: formatDateTime(when) })
+            : formatDateTime(when)
         : "";
     if (s === "dns_verified")
       return done && when

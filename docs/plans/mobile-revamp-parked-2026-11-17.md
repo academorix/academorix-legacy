@@ -1,15 +1,13 @@
-QUEUE: 8 ready steps
-## QUEUE (ready steps, in order; a check's findings go to the top; last updated after step 2)
-Check state: `8b49788` PASSED (4 notes handled). No check request open. Steps since: medical date fix `0c4da51ff`, register status module + tests `92bf55867`.
-1. [running] pay-split.tsx set-state-in-effect warning: derive wallet/method defaults without an effect (money: identical behaviour). Builder running; then tsc/oxlint, commit by path.
-3. [running] coach suggestions: list approved test-result suggestions again (components/development/suggestion-queue.tsx). Builder running.
-4. [privacy] story media (components/community/story-tray, community/story.tsx, components/community/immersive-item, clip poster) through MediaStage/ImageSlot with noDiskCache; post card: close the reaction tray from the body too.
-5. [docs] kit guide for what was built (docs/plans/mobile-kit-guide-2026-11-17.md): every kit piece (props, when to use, calm and motion rules), calm-screens test, add-strings script, dev gallery /kit, the gated pieces (props-driven, unmounted) with the server contract each waits for.
-6. [feature] desk payment: verify a route-param payer against the payer search so a crafted link cannot show a made-up name.
+QUEUE: 5 ready steps
+## QUEUE (ready steps, in order; a check's findings go to the top; last updated after the second check request)
+Check state: `8b49788` PASSED. SECOND CHECK REQUESTED for the steps since (pay-split defaults, suggestions, story media + tray, desk payer verify, register status module): its findings come back as the first item here. Step limit reached (5 code steps without an answer): doing own tests, lint, docs until it answers.
+5. [running, docs] kit guide (docs/plans/mobile-kit-guide-2026-11-17.md): builder running; commit when done.
 7. [tests] pure-logic tests for helpers added without one (components/ui/press helpers, programme-tone edge cases): write only, run nothing.
-8. [privacy] messages: the picture stage label uses file.name (can carry a child's name): use a generic label.
-9. [feature] a staff expense claim submission screen (useSubmitExpense exists; staff Me claims block lists claims; no mobile submit screen): props from the existing hook only.
-Rules: never push or merge; two builder agents at a time; commit by explicit path; update this queue after each step; at three steps without a check answer switch to own tests, type/lint, docs.
+9. [feature, needs review] a staff expense claim submission screen (useSubmitExpense exists; no mobile submit screen).
+10. [docs] ui.md proposal file for the build lane: the mobile look text ready to paste (from the kit guide section 8), in docs/plans.
+11. [tests] a unit test for `outcomeOfError`-like pure helpers already written is unrun; add a vitest for components/shop/basket-store clamp rules if missing; and for components/wallet/hand-off orphan sweep (pure part).
+Declined: messages picture label (accessibility only, inside the family's own thread, unchanged from before).
+Rules: never push or merge; two builder agents at a time; commit by explicit path; update this queue after each step.
 
 ## PARKED (owner's freeze, 17 Nov: the product restructure is the only build work now)
 - Branch: `claude/mobile-revamp-5a407b` (worktree `/work/worktrees/mobile-revamp`). Nothing pushed. LAST COMMIT: `373f11d54` (route inventory + Maestro tours regenerated). Working tree CLEAN, no agent or workflow running.

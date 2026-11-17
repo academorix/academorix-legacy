@@ -2,7 +2,7 @@ import { formFromStored, storedFormSchema, type StoredForm } from "@academorix/f
 
 /*
  * Pure rules of the forms service (row 12.37, ADR 0027): which submission targets exist, and how
- * an editor's document becomes the stored one. No I/O here; api.ts owns storage.
+ * an editor's document becomes the stored one. No I/O here; definitions.ts owns storage.
  */
 
 /** Where a submission can go. The target's owner checks it again on arrival (decision D-5). */

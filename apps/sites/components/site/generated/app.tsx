@@ -6,6 +6,7 @@ import { fill, hasOwnWords, wordsFor, type SiteWordsData } from "@/lib/words";
 import {
   AppFeats,
   AppIcon,
+  AppPhone,
   AppQr,
   AppSheet,
   getAppTitle,
@@ -23,7 +24,10 @@ import type { GeneratedPage } from "./types";
  * (the link opens the right store), what families do in the app, how an invite works and three
  * questions. The app is the document's `app`: the academy's own store app once it is live, else
  * the Academorix app with the academy chosen. Off when the service sent no app or the academy
- * switched the page off (a 404); a page the academy wrote at `/app` always wins.
+ * switched the page off (a 404); a page the academy wrote at `/app` always wins. The academy's own
+ * app also shows its phone picture (`AppPhone`, the iPhone frame with "This week") beside the QR
+ * code in the hero's end column; the Academorix app's page keeps the QR code alone. A phone shows
+ * neither (you are on the phone already; 80-app.css).
  */
 const PATH = "/app";
 
@@ -84,7 +88,14 @@ export const appPage: GeneratedPage = {
                 )}
                 <StoreBadges app={app} ctx={ctx} />
               </div>
-              <AppQr app={app} ctx={ctx} layout="v" lead={w.scanOpensStore} />
+              {own ? (
+                <div className="ap-end">
+                  <AppPhone app={app} ctx={ctx} />
+                  <AppQr app={app} ctx={ctx} layout="v" lead={w.scanOpensStore} />
+                </div>
+              ) : (
+                <AppQr app={app} ctx={ctx} layout="v" lead={w.scanOpensStore} />
+              )}
             </div>
           </div>
         </section>

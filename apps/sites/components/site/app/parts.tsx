@@ -29,7 +29,7 @@ export const appHref = (ctx: SiteCtx, app: PublicSiteApp): string =>
 
 /** The app pieces' stylesheet (React puts it in the head once, however many parts ask). */
 export function AppSheet() {
-  return <link href="/v3/generated/app.css?v=2" precedence="default" rel="stylesheet" />;
+  return <link href="/v3/generated/app.css?v=3" precedence="default" rel="stylesheet" />;
 }
 
 /** "Get the Elite Sports app" or "Get the Academorix app, then find Dunes Swim School". */

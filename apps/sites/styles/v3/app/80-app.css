@@ -22,6 +22,18 @@
   gap: 48px;
   align-items: center;
 }
+/* the own app's hero end column: its phone picture, then the QR code card; wraps under the words on a
+   narrow window (a phone shows neither). */
+.ax .ap-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 32px;
+}
+.ax .st-phone .ap-end {
+  display: none;
+}
 .ax .ap-h1 {
   max-width: 18em;
 }

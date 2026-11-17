@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-10-17
-- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record)
+- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record); sections 8 and 9 below (2026-11-16 and 2026-11-17)
 - Deciders: Claude (row 15.22); owner to confirm the host apex (row 3.14)
 - Amends: ADR-0014 §7 (custom domains gain a purpose); spec 051 §68 (Website / Tenant CMS)
 
@@ -42,7 +42,8 @@ again on publish. New section kinds are added to the union, never as HTML or scr
 
 `GET /marketing/site`, `PUT /marketing/site` (optimistic `version`, Idempotency-Key) and
 `PUT /marketing/site/publish` — all `site.content.edit`. Visitors only ever see the published
-copy. Saves and publishes are audited. The console editor (Settings → Website) is a later slice.
+copy. Saves and publishes are audited. The console editor was a later slice; it now exists as the Website editor at
+`/website` (section 7, and section 9 for how it sits in the console).
 
 ### 4. Hosts
 
@@ -159,8 +160,9 @@ and never fails the publish.
 
 ### 7. Amendment, 2026-11-12 — site document v2 and live data (plan `docs/plans/sites-builder-2026-11-12.md`)
 
-Behind two flags, off in staging and production (`sites.builder`, `sites.renderer`); an academy whose
-flags are off keeps exactly the behaviour above.
+Behind two flags (`sites.builder`, `sites.renderer`); an academy whose flags are off keeps exactly the behaviour
+above. (Written as "off in staging and production"; superseded 2026-11-16: the flags are on everywhere from day 1,
+ADR 0050 section 1.)
 
 - **Document v2** (`@academorix/domain/site-v2`): stable ids, hide and spacing per section, an
   announcement, a header and footer of its own, the site-only design (preset, light / dark), and
@@ -188,6 +190,67 @@ flags are off keeps exactly the behaviour above.
   changes at the source; the Worker never caches it.
 - **Unpublish** (`PUT /marketing/site/unpublish`, audited): the site answers `not_found` at once.
 - Migration: marketing 12 (11 is taken on remote branches).
+
+### 8. Amendment, 2026-11-16: the exceptions of the revamp (audit w12)
+
+Three places now differ from the policy of section 4. Each is narrow, tested and written here so the ADR
+matches the code (`apps/sites/security-headers.mjs`, `lib/embed.ts`, `lib/preview.ts`). The decision record for
+them is ADR 0050 section 2; this section is the same text kept beside the policy it amends.
+
+- **Cloudflare Turnstile on form paths (plan sites-builder R6, "the one approved exception").** A public
+  site never loads a third-party script, except `https://challenges.cloudflare.com` on the paths that draw a
+  form with the security check: the trial and registration steps, the contact page and the form widget
+  frames (`isFormPath`). On those paths only, the policy adds that origin to `script-src` and a
+  `frame-src` for it (`contentSecurityPolicy(path)`, repeated in `next.config.mjs` `headers()`); `connect-src`
+  stays `'self'`, so the check still cannot read the API, and every other path keeps the policy above.
+  The Home page does not draw the register or question form in place for this reason (it leads to the
+  form's page). Consequence for the cookie risk of section 4: on a form page, script from that one origin
+  may run on a host under `academorix.com`; it could set a cookie for `Domain=academorix.com` (cookie
+  tossing against the console) if Cloudflare's script were ever compromised. The Worker still drops
+  `Cookie` and `Authorization` before the app and `Set-Cookie` on the way out, and the console refuses a site
+  origin everywhere, so the risk is limited to tossing, which the follow-up nonce policy (limits above)
+  and the separate site domain remove.
+- **Residency.** Turnstile sees the visitor's IP address and browser signals in Cloudflare's network, and the
+  marketing service sends the visitor's IP and the token to Cloudflare's `siteverify`
+  (`services/comms/marketing/site-forms.ts`). That is personal data leaving the UAE, the one exception to
+  "all personal data stays in the UAE" for the public site. It is limited to a visitor who opens a form,
+  carries no form content, and is recorded in the AGENTS.md PII row of the website booking forms. Open for
+  the owner: confirm the exception, and add Cloudflare Turnstile to the processor and residency lists of
+  the DPIAs under `docs/policies`.
+- **Widget frames (`/~embed/<widget>`) and the editor's preview.** Both answer with `frame-ancestors` for
+  one origin instead of `'none'`: a widget frame for the embedding page's origin only when the key's allowed
+  sites list it (read by the Worker from `GET /sites/widget-access`, sent with the visitor's address and the
+  Worker's proof so the API limits visitors, not the Worker), the console origin (the set-up preview) or
+  `SITES_EMBED_FRAMING`; the preview for the token's console origin, `no-store`. Nothing else changes: no
+  cookie, no `Authorization`, the same CSP otherwise.
+- **Response headers added.** `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(),
+  usb=()` and `Cross-Origin-Opener-Policy: same-origin` on every answer and on static assets. `img-src`
+  stays `'self' https: data:` because the academy's logo, favicon and share image are the academy's own
+  https URLs, which a static policy cannot name (the page's own pictures are same-origin, `/~img`); HSTS has
+  no `includeSubDomains` because a custom domain's apex may carry subdomains the academy runs over http.
+
+### 9. Amendment, 2026-11-17: the editor is a work surface, and Shopify has an embedded app
+
+- **The Website editor is a route of the console shell, not a modal over it.** `/website` is a work-surface page
+  (`apps/console/src/components/platform/work-surface/`, rule W1 to W12 in `UI-STANDARD-NOTICE.md`): the rail
+  folds to icons by itself and opens over the content, there is no page header, the top bar carries the
+  breadcrumb "Website > page" and the four views (Website, Mobile app, Email, Invoice) as one segmented
+  control, one 48 px toolbar holds the one Filter menu, and the pages list (start side) and the settings aside
+  (end side) are docked panels that push the canvas (never under 640 px). Under 1000 px both are bottom sheets.
+  Each person's panel choice is remembered in the user setting `website.editor.panels` (localStorage is the
+  first paint). Nothing about the document, the endpoints, publish, schedule, the Beta confirmation or
+  co-editing changed. One addition to the preview bridge (section 8, widget frames and the preview): the frame
+  tells the editor about an Escape press made inside it (`{ source: "academorix-preview", type:
+  "academorix:escape" }`, to the one console origin the bridge already uses).
+- **Shopify: an embedded app beside the theme extension.** `integrations/shopify/academorix-app/` is a
+  Cloudflare Worker (own host, `shopify.academorix.com`; no database, no cookie, no access scopes). It checks
+  Shopify's session token, runs the public connect handshake of `integrations/CONNECT-CONTRACT.md` (request,
+  poll, left), stores the one result in an app-owned metafield (the academy's public site address and publishable
+  key), and answers the three privacy webhooks and the uninstall webhook. The theme blocks read that
+  metafield first and keep the by-hand settings as the fallback. It adds no new way into academy data: the
+  admin's yes on the console approval page still makes the key, and the key is the public one a widget already
+  uses (ADR 0050 section 7). The app's two Worker secrets (`SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`) are set by a
+  human through Infisical and the sync script. It has not been run against a real development store.
 
 ## Consequences
 

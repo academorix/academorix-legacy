@@ -4,7 +4,7 @@
 // Runtime: vitest (encore test), written to run on the testbed
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notifications, video_analysis } from "~encore/clients";
 

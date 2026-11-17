@@ -11,6 +11,7 @@
   "apps/console/src/components/dashboard/role-avatar.tsx": "renderer of the brand avatars",
   "apps/console/src/components/dashboard/spot-illustration.tsx": "renderer of the brand illustration set",
   "apps/console/src/components/dashboard/venue/venue-plan.tsx": "the venue's plan drawn to scale from its shape model (data, Venue in 3D)",
+  "apps/console/src/components/dashboard/venue/editor/editor-plan.tsx": "the venue editor's plan drawn to scale from its shape model (data, Venue in 3D)",
   "apps/console/src/components/dashboard/video/moment.tsx": "a match moment's pitch drawn from tracked positions (data)",
   "apps/console/src/components/dashboard/wordmark.tsx": "the brand wordmark",
   "apps/console/src/components/platform/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
@@ -42,6 +43,7 @@
   "apps/mobile/components/ui/role-avatar.tsx": "renderer of the brand avatars",
   "apps/mobile/components/viz/sparkline.tsx": "sparkline chart (data)",
   "apps/mobile/components/viz/speed-meter.tsx": "speed meter chart (data)",
+  "apps/mobile/components/ui/progress-ring.tsx": "progress ring (data)",
   "apps/operator/src/components/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/operator/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",
@@ -62,5 +64,8 @@
   "apps/web/lib/marketing/og/assets.embedded.ts": "embedded brand logos for share images",
   "packages/figentra/analytics/src/web/consent-banner.tsx": "UI glyphs (close, shield, chevron) inline, so the shared consent banner carries no icon library",
   "packages/figentra/tenancy/src/web/parts.tsx": "UI glyphs (check, chevron) inline, so the shared tenancy switcher carries no icon library",
-  "apps/web/components/land/kit/provider.tsx": "third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in kit/provider-marks.ts"
+  "apps/web/components/land/kit/provider.tsx": "third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in kit/provider-marks.ts",
+  "apps/web/components/land/kit/motion.tsx": "the landing's animated attendance line, drawn from its values (data)",
+  "apps/web/components/land/sections/addons/e-signatures/sign-mark.tsx": "to be replaced by a brand illustration, owed by the design lane",
+  "apps/web/components/land/sections/addons/video-analysis/index.tsx": "to be replaced by a brand illustration, owed by the design lane"
 }

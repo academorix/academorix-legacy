@@ -5,6 +5,7 @@ import { SCAN_MS } from "./fixture/files";
 import {
   BRAND_LOGO_MAX_BYTES,
   DOWNLOAD_URL_SECONDS,
+  PREVIEW_URL_SECONDS,
   fetchDownload,
   isApiError,
   isCancelled,
@@ -116,9 +117,22 @@ const PNG = bytesOf("not really a png, but the fixture reads bytes, not pictures
 describe("the files registry", () => {
   it("lists the calls in the files domain, the writes as writes and a read as a read", () => {
     expect(OVERSIGHT_DOMAINS).toContain("files");
-    for (const m of ["createUpload", "completeUpload", "getFile", "createDownload", "deleteFile"])
+    for (const m of [
+      "createUpload",
+      "completeUpload",
+      "getFile",
+      "createDownload",
+      "createPreview",
+      "deleteFile",
+    ])
       expect(OVERSIGHT_METHOD_DOMAINS[m as keyof typeof OVERSIGHT_METHOD_DOMAINS]).toBe("files");
-    for (const w of ["createUpload", "completeUpload", "createDownload", "deleteFile"])
+    for (const w of [
+      "createUpload",
+      "completeUpload",
+      "createDownload",
+      "createPreview",
+      "deleteFile",
+    ])
       expect(OVERSIGHT_WRITES).toContain(w);
     expect(OVERSIGHT_WRITES).not.toContain("getFile");
   });
@@ -586,6 +600,58 @@ describe.each(AUTHORITIES)("the scan and the download (%s)", (authorityId) => {
     t.advance(DOWNLOAD_URL_SECONDS * 1000 + 1);
     const late = await failure(() => fetchDownload(download));
     expect(late).toMatchObject({ code: "permission_denied", reason: "expired" });
+  });
+
+  it("previews a brand image for a minute, as a call of its own that is not a download", async () => {
+    const t = make(authorityId);
+    await t.official("chairman");
+    const auditBefore = (await t.api.listAuditEntries({})).total;
+    await t.official("head_of_licensing");
+    const file = await t.scanned("brand_logo_light", "logo.png", "image/png", PNG);
+    const preview = await t.api.createPreview({ fileId: file.fileId, idempotencyKey: key() });
+    expect(preview).toMatchObject({
+      fileId: file.fileId,
+      method: "GET",
+      lastsSeconds: PREVIEW_URL_SECONDS,
+      contentType: "image/png",
+      size: PNG.length,
+    });
+    expect(PREVIEW_URL_SECONDS).toBeLessThan(DOWNLOAD_URL_SECONDS);
+    expect(preview.url).not.toMatch(/^https?:/);
+    // No name and no checksum travel with it, and nothing reaches the audit log.
+    expect(preview).not.toHaveProperty("fileName");
+    expect(preview).not.toHaveProperty("sha256");
+    await t.official("chairman");
+    expect((await t.api.listAuditEntries({})).total).toBe(auditBefore);
+    const blob = await fetchDownload(preview);
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(PNG);
+    t.advance(PREVIEW_URL_SECONDS * 1000 + 1);
+    expect(await failure(() => fetchDownload(preview))).toMatchObject({ reason: "expired" });
+  });
+
+  it("previews the brand's images only, and only a clean one the caller may read", async () => {
+    const t = make(authorityId);
+    await t.official("head_of_licensing");
+    const pending = await t.upload("brand_tab_icon", "icon.png", "image/png", PNG);
+    expect(
+      await failure(() => t.api.createPreview({ fileId: pending.fileId, idempotencyKey: key() })),
+    ).toMatchObject({ code: "failed_precondition", reason: "not_clean" });
+    const zones = await t.scanned("boundary_import", "zones.geojson", "application/geo+json", PNG);
+    expect(
+      await failure(() => t.api.createPreview({ fileId: zones.fileId, idempotencyKey: key() })),
+    ).toMatchObject({ code: "failed_precondition", reason: "not_previewable" });
+    expect(
+      isApiError(
+        await failure(() => t.api.createPreview({ fileId: "fil_none", idempotencyKey: key() })),
+        "not_found",
+      ),
+    ).toBe(true);
+    await t.official("inspector");
+    const photo = await t.scanned("visit_photo", "court-four-gate.jpg", "image/jpeg", PNG);
+    // A facility photo is opened through createDownload only.
+    expect(
+      await failure(() => t.api.createPreview({ fileId: photo.fileId, idempotencyKey: key() })),
+    ).toMatchObject({ reason: "not_previewable" });
   });
 
   it("shows a file only to who may read it", async () => {

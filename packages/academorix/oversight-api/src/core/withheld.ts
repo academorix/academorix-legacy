@@ -30,6 +30,7 @@ export const WITHHELD_CALLS = [
   // Signed links: bytes in, bytes out.
   "createUpload",
   "createDownload",
+  "createPreview",
   "createExportDownload",
   // A SCIM token shown once, and the provider's start address of a sign-in test (a single-use link).
   "setProvisioning",

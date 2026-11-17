@@ -55,9 +55,9 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | ACADEMY RECORD (licence, documents, facilities, what an academy shares) | 6 | 3 |
 | PARTICIPATION (the pathway view) | 2 | 0 |
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
-| FILES (section 8.1) | 5 | 4 |
+| FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **296** | **148** |
+| **All** | **297** | **149** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -1175,6 +1175,7 @@ The upload protocol, the purposes and their limits are section 8.1; the routes a
 | `completeUpload({ uploadId })` | `POST /oversight/uploads/:uploadId/complete` | B | the uploader's own session, by purpose (8.1) | yes | 200; session either; `X-Oversight-Request`, `Idempotency-Key` | verifies size and SHA-256, starts the scan, answers `FileRef { fileId, name, size, contentType, sha256, purpose, scanState, reason? }` (`scanState` `pending`, `clean` or `rejected`). A refused file is a success with `scanState: "rejected"` |
 | `getFile({ fileId })` | `GET /oversight/files/:fileId` | B | the uploader's own session, by purpose (8.1) | no | 200; session either | the `FileRef` as it is now (poll while `pending`) |
 | `createDownload({ fileId })` | `POST /oversight/files/:fileId/downloads` | B | the uploader's own session, by purpose (8.1) | yes | 200; session either; `X-Oversight-Request`, `Idempotency-Key` | signed `GET` URL, **5 minutes**, never a public URL; `failed_precondition` `not_clean` for a file that is pending or rejected |
+| `createPreview({ fileId })` | `POST /oversight/files/:fileId/previews` | B | a signed-in official who may read the file; the brand's images only | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | signed `GET` URL to draw a brand image (`brand_logo_light`, `brand_logo_dark`, `brand_tab_icon`), **1 minute**, served inline, `nosniff`, an SVG with a sandboxing policy. **Not recorded as a download** and not in the audit log: a preview is the authority's own mark, public once the brand is published, and never leaves the page as a file (a document, a photo or an appeal has no preview: `failed_precondition` `not_previewable`, open it with `createDownload`, which is recorded). A POST so the link is withheld from the mutation cache like every signed link, never the query cache; `failed_precondition` `not_clean` while the file is pending or rejected |
 | `deleteFile({ fileId })` | `DELETE /oversight/files/:fileId` | B | the uploader's own file | yes | 200; session either; `X-Oversight-Request`, `Idempotency-Key` | the uploader's own file; `failed_precondition` `file_in_use` while a record refers to it |
 <!-- gen:routes:end -->
 
@@ -2100,7 +2101,18 @@ every write that takes a file names it by `fileId`. The client side is `src/core
 | `completeUpload({ uploadId })` | `POST /oversight/uploads/:uploadId/complete` | yes | verifies size and SHA-256, starts the scan, answers `FileRef { fileId, name, size, contentType, sha256, purpose, scanState, reason? }` (`scanState` `pending`, `clean` or `rejected`). A refused file is a success with `scanState: "rejected"` |
 | `getFile({ fileId })` | `GET /oversight/files/:fileId` | no | the `FileRef` as it is now (poll while `pending`) |
 | `createDownload({ fileId })` | `POST /oversight/files/:fileId/downloads` | yes | signed `GET` URL, **5 minutes**, never a public URL; `failed_precondition` `not_clean` for a file that is pending or rejected |
+| `createPreview({ fileId })` | `POST /oversight/files/:fileId/previews` | yes | signed `GET` URL to draw a brand image (`PREVIEW_PURPOSES`: `brand_logo_light`, `brand_logo_dark`, `brand_tab_icon`), **1 minute**, **not recorded as a download** and not in the audit log; `failed_precondition` `not_previewable` for any other purpose, `not_clean` while pending or rejected |
 | `deleteFile({ fileId })` | `DELETE /oversight/files/:fileId` | yes | the uploader's own file; `failed_precondition` `file_in_use` while a record refers to it |
+
+**Preview or download (decision).** Drawing the brand's own image (the logo editor's preview, the email and the report
+letterhead) is not an opening of a file, so it must not write a download line. It is a call of its own, `createPreview`,
+limited to the three brand-image purposes: that mark is the authority's own, and shown on its public sign-in page once
+the brand is published, so a short-lived link to it reveals nothing the page does not already show. Everything else
+(documents, photos of a facility, appeals, imports) has no preview and is opened through `createDownload`, which the
+server records. A preview is a POST, not a GET read, for the same reason every signed link is: its answer is withheld
+from the mutation cache (`WITHHELD_CALLS`) and a read would sit in the query cache. The link lasts 60 seconds, the page
+turns the bytes into a blob at once and drops the link, and the object store serves it inline with `nosniff` (an SVG with a
+`sandbox` content-security policy, so no script in it runs).
 
 The client PUTs the bytes to `ticket.url` with `ticket.headers` (the `Content-Type` is the declared one).
 The object store is not the API: it answers `200`/`201` (complete), `308` with `Range: bytes=0-N` (a

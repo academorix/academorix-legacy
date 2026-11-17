@@ -1291,6 +1291,22 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       idempotencyKey: key,
     }),
   },
+  createPreview: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => ({
+      fileId: (
+        await upload(
+          w,
+          "brand_logo_light",
+          "logo.svg",
+          "image/svg+xml",
+          '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>',
+          key,
+        )
+      ).fileId,
+      idempotencyKey: key,
+    }),
+  },
   deleteFile: {
     as: [{ kind: "official", role: "head_of_licensing" }],
     input: async (w, key) => ({

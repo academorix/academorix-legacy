@@ -2,6 +2,8 @@ import type { FileRef, FilesApi, UploadPurpose, UploadRefusal } from "../contrac
 import {
   DOWNLOAD_URL_SECONDS,
   MAX_OPEN_UPLOADS,
+  PREVIEW_PURPOSES,
+  PREVIEW_URL_SECONDS,
   UPLOAD_LIMITS,
   UPLOAD_PURPOSES,
   UPLOAD_URL_SECONDS,
@@ -435,6 +437,26 @@ export function filesFixture(rt: FixtureRuntime): FilesApi {
           size: f.size,
           sha256: f.sha256,
           fileId: f.id,
+        };
+      }),
+
+    // A preview draws the brand's own image: no download is recorded, nothing reaches the audit log.
+    createPreview: ({ fileId, idempotencyKey }) =>
+      rt.write("createPreview", idempotencyKey, () => {
+        const f = readable(rt, fileId);
+        if (!(PREVIEW_PURPOSES as readonly string[]).includes(f.purpose))
+          throw refused("This file has no preview: open it as a download.", "not_previewable");
+        if (scanOf(rt, f).scanState !== "clean")
+          throw refused("The file is not clean.", "not_clean");
+        const signed = objectStoreOf(rt).sign("file", f.id, PREVIEW_URL_SECONDS);
+        return {
+          fileId: f.id,
+          url: signed.url,
+          method: "GET" as const,
+          expiresAt: new Date(signed.expiresAt).toISOString(),
+          lastsSeconds: PREVIEW_URL_SECONDS,
+          contentType: f.contentType,
+          size: f.size,
         };
       }),
 

@@ -5734,6 +5734,33 @@
     "$ref": "#/$defs/FileDownload"
    }
   },
+  "createPreview": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "fileId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "fileId",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/FilePreview"
+   }
+  },
   "deleteFile": {
    "deprecated": false,
    "inputOptional": false,
@@ -25817,6 +25844,43 @@
    ],
    "additionalProperties": false,
    "description": "A signed, short-lived link to the bytes. Never a public URL."
+  },
+  "FilePreview": {
+   "type": "object",
+   "properties": {
+    "fileId": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "method": {
+     "const": "GET"
+    },
+    "expiresAt": {
+     "type": "string"
+    },
+    "lastsSeconds": {
+     "type": "number"
+    },
+    "contentType": {
+     "type": "string"
+    },
+    "size": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "fileId",
+    "url",
+    "method",
+    "expiresAt",
+    "lastsSeconds",
+    "contentType",
+    "size"
+   ],
+   "additionalProperties": false,
+   "description": "A signed, short-lived link to draw an image of the brand (`createPreview`). The same shape as a\ndownload's link without the checksum or a file name: the page draws it and keeps nothing of it."
   },
   "FileRef": {
    "type": "object",

@@ -50,6 +50,7 @@ describe("which calls withhold their answer", () => {
       "rotateApiKey",
       "createUpload",
       "createDownload",
+      "createPreview",
       "createExportDownload",
       "acceptInvitation",
       "beginPasskeyRegistration",

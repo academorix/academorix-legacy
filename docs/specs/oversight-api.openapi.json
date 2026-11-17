@@ -25576,6 +25576,90 @@
     }
    }
   },
+  "/oversight/files/{fileId}/previews": {
+   "post": {
+    "operationId": "createPreview",
+    "tags": [
+     "files"
+    ],
+    "summary": "A signed URL (`PREVIEW_URL_SECONDS`) to draw a brand image the caller may read (`PREVIEW_PURPOSES`), for the editor's preview, the email ...",
+    "description": "signed `GET` URL to draw a brand image (`brand_logo_light`, `brand_logo_dark`, `brand_tab_icon`), **1 minute**, served inline, `nosniff`, an SVG with a sandboxing policy. **Not recorded as a download** and not in the audit log: a preview is the authority's own mark, public once the brand is published, and never leaves the page as a file (a document, a photo or an appeal has no preview: `failed_precondition` `not_previewable`, open it with `createDownload`, which is recorded). A POST so the link is withheld from the mutation cache like every signed link, never the query cache; `failed_precondition` `not_clean` while the file is pending or rejected\n\nContract: A signed URL (`PREVIEW_URL_SECONDS`) to draw a brand image the caller may read (`PREVIEW_PURPOSES`), for the editor's preview, the email and the letterhead. **Not recorded as a download**: a preview is the authority's own mark, shown on its public sign-in page once published, and never leaves the page as a file. A call of its own (not `createDownload`) so the audit log keeps only real openings. The link is served inline for an image only, `nosniff`, and an SVG with a sandboxing policy so no script in it runs. `failed_precondition` with reason `not_previewable` for a file of another purpose (open it with `createDownload`) and `not_clean` while it is pending or rejected; `not_found` for a file the caller may not read. A write (POST) and withheld from the mutation cache, like every signed link: it must not sit in the query cache.\n\nWho: a signed-in official who may read the file; the brand's images only. Levels: B.",
+    "parameters": [
+     {
+      "name": "fileId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FilePreview"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "a signed-in official who may read the file; the brand's images only",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
   "/oversight/exports": {
    "post": {
     "operationId": "requestExport",
@@ -46386,6 +46470,43 @@
     ],
     "additionalProperties": false,
     "description": "A signed, short-lived link to the bytes. Never a public URL."
+   },
+   "FilePreview": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "method": {
+      "const": "GET"
+     },
+     "expiresAt": {
+      "type": "string"
+     },
+     "lastsSeconds": {
+      "type": "number"
+     },
+     "contentType": {
+      "type": "string"
+     },
+     "size": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "fileId",
+     "url",
+     "method",
+     "expiresAt",
+     "lastsSeconds",
+     "contentType",
+     "size"
+    ],
+    "additionalProperties": false,
+    "description": "A signed, short-lived link to draw an image of the brand (`createPreview`). The same shape as a\ndownload's link without the checksum or a file name: the page draws it and keeps nothing of it."
    },
    "FileRef": {
     "type": "object",

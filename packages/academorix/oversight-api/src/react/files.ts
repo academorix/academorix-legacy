@@ -23,6 +23,12 @@ export const useFile = (fileId: string | null, poll = false) =>
 /** A signed link for the bytes (5 minutes). Each press is a new intent with a new link. */
 export const useCreateDownload = () => useOversightWrite("createDownload", []);
 
+/**
+ * A signed link to draw a brand image (a minute; not recorded as a download). Like a download's, the
+ * answer is withheld from the cache: take it from `mutateAsync` and let it go once the bytes are read.
+ */
+export const useCreatePreview = () => useOversightWrite("createPreview", []);
+
 /** Deletes a file nothing refers to. */
 export const useDeleteFile = () => useOversightWrite("deleteFile", []);
 

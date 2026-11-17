@@ -26158,6 +26158,10 @@ export namespace commerce {
         status: string
         arrivalDate: string
         createdAt: string
+        /**
+         * Why a failed payout failed: Stripe's code as a fixed union; null when it did not fail.
+         */
+        failureCode: PayoutFailureCode | null
     }
 
     export interface ConnectStatusWire {
@@ -26198,6 +26202,21 @@ export namespace commerce {
          * The countries where Connect is offered (ISO alpha-2).
          */
         connectCountries: string[]
+
+        /**
+         * The payout bank account: last 4 and bank name, read from Stripe for this response only. Null
+         * when not connected, no bank is attached yet, or Stripe was not read (`GET …/connect` and
+         * `GET …/connect/payouts` read it; other responses carry null).
+         */
+        payoutBank: {
+            last4: string
+            bankName: string | null
+        } | null
+
+        /**
+         * The payout schedule (read only; changed on Stripe); null as for `payoutBank`.
+         */
+        payoutSchedule: PayoutSchedule | null
     }
 
     export interface CreateCaseRequest {
@@ -26891,6 +26910,35 @@ export namespace commerce {
          * Stripe's balance minus the ledger's at that run (0 = reconciled; null: never ran).
          */
         driftMinor: number | null
+
+        /**
+         * The connected account's Stripe balance that can be paid out now (null: Stripe not read).
+         */
+        availableMinor: number | null
+
+        /**
+         * Stripe's pending balance, on the way to the bank (null: Stripe not read).
+         */
+        onTheWayMinor: number | null
+
+        /**
+         * Open card disputes (needs response or under review), summed; from our own records.
+         */
+        heldMinor: number
+
+        /**
+         * The earliest payout not yet paid (pending or in transit); null: none, or Stripe not read.
+         */
+        nextPayout: {
+            amountMinor: number
+            arrivalDate: string
+            status: string
+        } | null
+
+        /**
+         * The current month (UTC) from the ledger.
+         */
+        statement: PeriodStatement
     }
 
     export interface MethodChange {
@@ -27153,6 +27201,74 @@ export namespace commerce {
         url: string
         expiresAt: string
         tokenHint: string
+    }
+
+    /**
+     * Stripe's payout `failure_code` as a fixed set the console words; anything new is `other`.
+     */
+    export type PayoutFailureCode = "account_closed" | "account_frozen" | "bank_account_restricted" | "bank_ownership_changed" | "could_not_process" | "debit_not_authorized" | "declined" | "incorrect_account_holder_address" | "incorrect_account_holder_name" | "incorrect_account_holder_tax_id" | "insufficient_funds" | "invalid_account_number" | "invalid_currency" | "no_account" | "unsupported_card" | "other"
+
+    export interface PayoutSchedule {
+        interval: "manual" | "daily" | "weekly" | "monthly"
+        /**
+         * Working days between a payment and its payout (`delay_days`); null when manual.
+         */
+        delayDays: number | null
+
+        /**
+         * `monday` … `friday`, for a weekly schedule.
+         */
+        weeklyAnchor: string | null
+
+        /**
+         * 1 to 31, for a monthly schedule.
+         */
+        monthlyAnchor: number | null
+    }
+
+    export interface PeriodStatement {
+        /**
+         * First day of the month (UTC), `YYYY-MM-DD`.
+         */
+        periodStart: string
+
+        /**
+         * First day of the next month (UTC), `YYYY-MM-DD`; the period is `[start, end)`.
+         */
+        periodEnd: string
+
+        /**
+         * The ledger balance carried over from before the month.
+         */
+        openingMinor: number
+
+        collectedMinor: number
+        /**
+         * Academorix Pay fees.
+         */
+        feesMinor: number
+
+        /**
+         * Stripe's processing fees.
+         */
+        stripeFeesMinor: number
+
+        refundedMinor: number
+        /**
+         * Disputes open now (as `heldMinor`).
+         */
+        heldMinor: number
+
+        paidOutMinor: number
+        /**
+         * Everything else that moved the balance (dispute funds, reversals, adjustments).
+         */
+        otherMinor: number
+
+        /**
+         * The ledger balance at the end of the period so far: opening + collected − fees − … + other.
+         */
+        closingMinor: number
     }
 
     export interface PlanOutWire {
@@ -27436,6 +27552,11 @@ export namespace commerce {
          */
         note?: string
     }
+
+    /**
+     * `ok`; `unavailable` when a Stripe read failed (Stripe figures null); `not_connected`.
+     */
+    export type StripeReadState = "ok" | "unavailable" | "not_connected"
 
     export interface TaxRegime {
         country: string
@@ -28617,17 +28738,21 @@ export namespace commerce {
 
         /**
          * `GET /commerce/admin/connect/balance` — the merchant wallet (D6): derived from the ledger per
-         * currency, never a stored balance. `finance.manage`.
+         * currency, never a stored balance, plus Stripe's available / on-the-way figures, the open
+         * disputes held, the next payout and this month's statement. `finance.manage`. A Stripe read
+         * that fails answers the ledger figures with the Stripe ones null and `stripe: "unavailable"`.
          */
         public async connectBalance(): Promise<{
     balances: MerchantBalanceWire[]
     feeBps: number
+    stripe: StripeReadState
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/balance`)
             return await resp.json() as {
     balances: MerchantBalanceWire[]
     feeBps: number
+    stripe: StripeReadState
 }
         }
 

@@ -30,6 +30,10 @@ import {
   sandboxRoutingOn,
   type ChargeAccount,
   type ConnectAccountState,
+  type ConnectPayout,
+  type PayoutDetails,
+  type PayoutFailureCode,
+  type PayoutSchedule,
 } from "./stripe";
 
 /*
@@ -46,7 +50,10 @@ import {
  * (card payments in; Academorix's fee, Stripe's fee, refunds and payouts out —
  * `GET …/connect/balance`); payouts are mirrored from the signed `payout.paid` / `payout.failed`.
  *
- * `finance.manage`. Ids and flags only: no bank details, no identity documents reach us.
+ * `finance.manage`. Ids and flags only: no identity documents reach us. The one bank detail shown
+ * is the payout account's last 4 and bank name (+ the payout schedule), read from Stripe per
+ * request (`PayoutDetails`), never stored, never logged, never cached. The three reads that carry
+ * it are tagged `financial`: an operator in a support session is refused.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -74,6 +81,14 @@ export interface ConnectStatusWire {
   cardsAvailable: boolean;
   /** The countries where Connect is offered (ISO alpha-2). */
   connectCountries: string[];
+  /**
+   * The payout bank account: last 4 and bank name, read from Stripe for this response only. Null
+   * when not connected, no bank is attached yet, or Stripe was not read (`GET …/connect` and
+   * `GET …/connect/payouts` read it; other responses carry null).
+   */
+  payoutBank: { last4: string; bankName: string | null } | null;
+  /** The payout schedule (read only; changed on Stripe); null as for `payoutBank`. */
+  payoutSchedule: PayoutSchedule | null;
 }
 
 /** The refusal for a country without Stripe Connect: before any provider call. */
@@ -128,6 +143,8 @@ export function statusWire(r: Row | null): ConnectStatusWire {
       updatedAt: null,
       cardsAvailable: true,
       connectCountries: [...CONNECT_COUNTRIES],
+      payoutBank: null,
+      payoutSchedule: null,
     };
   const state =
     r.charges_enabled && r.payouts_enabled
@@ -148,7 +165,14 @@ export function statusWire(r: Row | null): ConnectStatusWire {
     updatedAt: new Date(r.updated_at).toISOString(),
     cardsAvailable: true,
     connectCountries: [...CONNECT_COUNTRIES],
+    payoutBank: null,
+    payoutSchedule: null,
   };
+}
+
+/** The status with the payout bank and schedule of this response (never stored). */
+export function withPayout(w: ConnectStatusWire, p: PayoutDetails | null): ConnectStatusWire {
+  return { ...w, payoutBank: p?.bank ?? null, payoutSchedule: p?.schedule ?? null };
 }
 
 /** Store the flags of an Account object (status refresh or the verified webhook). */
@@ -265,7 +289,14 @@ function checkUrl(u: string, field: string): string {
 
 /** `GET /commerce/admin/connect` — the academy's Connect status, refreshed from Stripe when connected. */
 export const connectStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/connect" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/connect",
+    // Carries the payout bank's last 4: not for an operator in a support session.
+    tags: ["financial"],
+  },
   async (): Promise<ConnectStatusWire> =>
     guard(async () => {
       const a = me();
@@ -280,30 +311,32 @@ export const connectStatus = api(
 );
 
 async function connectStatusOf(a: ReturnType<typeof me>): Promise<ConnectStatusWire> {
-  {
-    {
-      const row = await read(a, connectRow);
-      if (!row) return statusWire(null);
-      try {
-        const fresh = await (await paymentProviderFor(a.tenantID)).retrieveAccount(row.account_ref);
-        // The fake provider knows nothing a webhook set; keep what is stored then.
-        if ((await paymentProviderFor(a.tenantID)).name === "stripe")
-          return statusWire(
-            await read(a, async (em) => {
-              await saveAccountState(em, fresh);
-              return connectRow(em);
-            }),
-          );
-      } catch (e) {
-        // Stripe unreachable: show what we last knew (the reason is logged, backlog E8).
-        warn("commerce: connect account refresh failed", {
-          code: e instanceof APIError ? e.code : "error",
-          reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
-        });
-      }
-      return statusWire(row);
-    }
+  const row = await read(a, connectRow);
+  if (!row) return statusWire(null);
+  try {
+    const provider = await paymentProviderFor(a.tenantID);
+    const fresh = await provider.retrieveAccount(row.account_ref);
+    const payout = fresh.payout ?? null;
+    // The fake provider knows nothing a webhook set; keep what is stored then.
+    if (provider.name === "stripe")
+      return withPayout(
+        statusWire(
+          await read(a, async (em) => {
+            await saveAccountState(em, fresh);
+            return connectRow(em);
+          }),
+        ),
+        payout,
+      );
+    return withPayout(statusWire(row), payout);
+  } catch (e) {
+    // Stripe unreachable: show what we last knew (the reason is logged, backlog E8).
+    warn("commerce: connect account refresh failed", {
+      code: e instanceof APIError ? e.code : "error",
+      reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
+    });
   }
+  return statusWire(row);
 }
 
 interface OnboardingRequest extends Idem {
@@ -668,11 +701,19 @@ export interface ConnectPayoutWire {
   status: string;
   arrivalDate: string;
   createdAt: string;
+  /** Why a failed payout failed: Stripe's code as a fixed union; null when it did not fail. */
+  failureCode: PayoutFailureCode | null;
 }
 
 /** `GET /commerce/admin/connect/payouts` — the connected account's recent payouts (from Stripe). */
 export const connectPayouts = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/connect/payouts" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/connect/payouts",
+    tags: ["financial"],
+  },
   async (): Promise<{ payouts: ConnectPayoutWire[]; status: ConnectStatusWire }> =>
     guard(async () => {
       const a = me();
@@ -681,19 +722,16 @@ export const connectPayouts = api(
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const row = await read(a, connectRow);
       if (!row) return { payouts: [], status: statusWire(null) };
+      const provider = await paymentProviderFor(a.tenantID);
       // Backlog E8: a refused read answers `unavailable`, which is never logged, so the cause
       // stayed invisible on staging. Log Stripe's error code (no account ref, no amounts).
-      const list = await (
-        await paymentProviderFor(a.tenantID)
-      )
-        .listPayouts(row.account_ref, 50)
-        .catch((e: unknown) => {
-          warn("commerce: payouts read failed", {
-            code: e instanceof APIError ? e.code : "error",
-            reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
-          });
-          throw e;
+      const list = await provider.listPayouts(row.account_ref, 50).catch((e: unknown) => {
+        warn("commerce: payouts read failed", {
+          code: e instanceof APIError ? e.code : "error",
+          reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
         });
+        throw e;
+      });
       return {
         payouts: list.map((p) => ({
           id: p.id,
@@ -701,11 +739,28 @@ export const connectPayouts = api(
           status: p.status,
           arrivalDate: p.arrivalDate,
           createdAt: p.createdAt,
+          failureCode: p.failureCode ?? null,
         })),
-        status: statusWire(row),
+        // The bank and schedule are a second, best-effort read: the list still answers without them.
+        status: withPayout(statusWire(row), await readPayoutDetails(provider, row.account_ref)),
       };
     }),
 );
+
+/** The payout bank and schedule from Stripe, or null when it can't be read. Logs the code only. */
+async function readPayoutDetails(
+  provider: { retrieveAccount(ref: string): Promise<ConnectAccountState> },
+  accountRef: string,
+): Promise<PayoutDetails | null> {
+  try {
+    return (await provider.retrieveAccount(accountRef)).payout ?? null;
+  } catch (e) {
+    warn("commerce: payout details read failed", {
+      code: e instanceof APIError ? e.code : "error",
+    });
+    return null;
+  }
+}
 
 export interface MerchantBalanceWire {
   currency: string;
@@ -728,31 +783,181 @@ export interface MerchantBalanceWire {
   lastReconciledAt: string | null;
   /** Stripe's balance minus the ledger's at that run (0 = reconciled; null: never ran). */
   driftMinor: number | null;
+  /** The connected account's Stripe balance that can be paid out now (null: Stripe not read). */
+  availableMinor: number | null;
+  /** Stripe's pending balance, on the way to the bank (null: Stripe not read). */
+  onTheWayMinor: number | null;
+  /** Open card disputes (needs response or under review), summed; from our own records. */
+  heldMinor: number;
+  /** The earliest payout not yet paid (pending or in transit); null: none, or Stripe not read. */
+  nextPayout: { amountMinor: number; arrivalDate: string; status: string } | null;
+  /** The current month (UTC) from the ledger. */
+  statement: PeriodStatement;
+}
+
+export interface PeriodStatement {
+  /** First day of the month (UTC), `YYYY-MM-DD`. */
+  periodStart: string;
+  /** First day of the next month (UTC), `YYYY-MM-DD`; the period is `[start, end)`. */
+  periodEnd: string;
+  /** The ledger balance carried over from before the month. */
+  openingMinor: number;
+  collectedMinor: number;
+  /** Academorix Pay fees. */
+  feesMinor: number;
+  /** Stripe's processing fees. */
+  stripeFeesMinor: number;
+  refundedMinor: number;
+  /** Disputes open now (as `heldMinor`). */
+  heldMinor: number;
+  paidOutMinor: number;
+  /** Everything else that moved the balance (dispute funds, reversals, adjustments). */
+  otherMinor: number;
+  /** The ledger balance at the end of the period so far: opening + collected − fees − … + other. */
+  closingMinor: number;
+}
+
+/** `ok`; `unavailable` when a Stripe read failed (Stripe figures null); `not_connected`. */
+export type StripeReadState = "ok" | "unavailable" | "not_connected";
+
+/** A ledger sum for the statement: one currency, transaction kind, account, and side of the month start. */
+export interface StatementRow {
+  currency: string;
+  kind: string;
+  account: string;
+  /** `before` the period start, or `in` the period. */
+  bucket: "before" | "in";
+  s: string;
+}
+
+const DAY = (d: Date) => d.toISOString().slice(0, 10);
+
+/** The UTC month containing `now`: `[start, end)`. */
+export function monthBoundsUtc(now: Date): { start: Date; end: Date } {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return { start, end };
+}
+
+/** Per-currency period statements from the ledger sums (minor units; integers only). */
+export function statementsFrom(
+  rows: readonly StatementRow[],
+  heldByCurrency: ReadonlyMap<string, number>,
+  bounds: { start: Date; end: Date },
+): Map<string, PeriodStatement> {
+  const out = new Map<string, PeriodStatement>();
+  const blank = (currency: string): PeriodStatement => ({
+    periodStart: DAY(bounds.start),
+    periodEnd: DAY(bounds.end),
+    openingMinor: 0,
+    collectedMinor: 0,
+    feesMinor: 0,
+    stripeFeesMinor: 0,
+    refundedMinor: 0,
+    heldMinor: heldByCurrency.get(currency) ?? 0,
+    paidOutMinor: 0,
+    otherMinor: 0,
+    closingMinor: 0,
+  });
+  for (const r of rows) {
+    const st = out.get(r.currency) ?? blank(r.currency);
+    out.set(r.currency, st);
+    const n = Number(r.s);
+    if (r.bucket === "before") {
+      if (r.account === "cash") st.openingMinor += n;
+      continue;
+    }
+    if (r.account === "platform_fees") st.feesMinor += n;
+    else if (r.account === "processing_fees") st.stripeFeesMinor += n;
+    else if (r.account === "cash") {
+      if (r.kind === "card_payment") st.collectedMinor += n;
+      else if (r.kind === "refund_to_card") st.refundedMinor -= n;
+      else if (r.kind === "payout" || r.kind === "payout_reversed") st.paidOutMinor -= n;
+      else if (r.kind !== "platform_fee" && r.kind !== "processing_fee") st.otherMinor += n;
+    }
+  }
+  for (const currency of heldByCurrency.keys())
+    if (!out.has(currency)) out.set(currency, blank(currency));
+  for (const st of out.values())
+    st.closingMinor =
+      st.openingMinor +
+      st.collectedMinor -
+      st.feesMinor -
+      st.stripeFeesMinor -
+      st.refundedMinor -
+      st.paidOutMinor +
+      st.otherMinor;
+  return out;
+}
+
+/** The earliest payout in `currency` that has not been paid (pending or in transit), or null. */
+export function nextPayoutOf(
+  payouts: readonly ConnectPayout[],
+  currency: string,
+): MerchantBalanceWire["nextPayout"] {
+  const open = payouts
+    .filter((p) => p.currency === currency && (p.status === "pending" || p.status === "in_transit"))
+    .sort((x, y) => x.arrivalDate.localeCompare(y.arrivalDate));
+  const p = open[0];
+  return p ? { amountMinor: p.amountMinor, arrivalDate: p.arrivalDate, status: p.status } : null;
 }
 
 /**
  * `GET /commerce/admin/connect/balance` — the merchant wallet (D6): derived from the ledger per
- * currency, never a stored balance. `finance.manage`.
+ * currency, never a stored balance, plus Stripe's available / on-the-way figures, the open
+ * disputes held, the next payout and this month's statement. `finance.manage`. A Stripe read
+ * that fails answers the ledger figures with the Stripe ones null and `stripe: "unavailable"`.
  */
 export const connectBalance = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/connect/balance" },
-  async (): Promise<{ balances: MerchantBalanceWire[]; feeBps: number }> =>
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/connect/balance",
+    tags: ["financial"],
+  },
+  async (): Promise<{
+    balances: MerchantBalanceWire[];
+    feeBps: number;
+    stripe: StripeReadState;
+  }> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      const rows = await read(a, (em) =>
-        em.execute<{ currency: string; kind: string; account: string; s: string }[]>(
+      const bounds = monthBoundsUtc(new Date());
+      const { rows, period, held } = await read(a, async (em) => ({
+        rows: await em.execute<{ currency: string; kind: string; account: string; s: string }[]>(
           `SELECT e.currency, t.kind, e.account, SUM(e.amount_minor)::text AS s
              FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id
             WHERE e.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
               AND e.account IN ('cash', 'platform_fees', 'processing_fees')
             GROUP BY e.currency, t.kind, e.account`,
         ),
-      );
+        period: await em.execute<StatementRow[]>(
+          `SELECT e.currency, t.kind, e.account,
+                  CASE WHEN t.at < ? THEN 'before' ELSE 'in' END AS bucket,
+                  SUM(e.amount_minor)::text AS s
+             FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id
+            WHERE e.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+              AND e.account IN ('cash', 'platform_fees', 'processing_fees')
+              AND t.at < ?
+            GROUP BY e.currency, t.kind, e.account, bucket`,
+          [bounds.start, bounds.end],
+        ),
+        held: await em.execute<{ currency: string; s: string }[]>(
+          `SELECT currency, SUM(amount_minor)::text AS s FROM disputes
+            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+              AND status IN ('needs_response', 'under_review')
+            GROUP BY currency`,
+        ),
+      }));
+      const heldBy = new Map(held.map((h) => [h.currency, Number(h.s)]));
+      const statements = statementsFrom(period, heldBy, bounds);
+
       const by = new Map<string, MerchantBalanceWire>();
-      for (const r of rows) {
-        const b = by.get(r.currency) ?? {
-          currency: r.currency,
+      const entry = (currency: string): MerchantBalanceWire => {
+        const b = by.get(currency) ?? {
+          currency,
           balanceMinor: 0,
           collectedMinor: 0,
           feesMinor: 0,
@@ -761,7 +966,19 @@ export const connectBalance = api(
           paidOutMinor: 0,
           lastReconciledAt: null,
           driftMinor: null,
+          availableMinor: null,
+          onTheWayMinor: null,
+          heldMinor: heldBy.get(currency) ?? 0,
+          nextPayout: null,
+          statement:
+            statements.get(currency) ??
+            statementsFrom([], new Map([[currency, 0]]), bounds).get(currency)!,
         };
+        by.set(currency, b);
+        return b;
+      };
+      for (const r of rows) {
+        const b = entry(r.currency);
         const n = Number(r.s);
         if (r.account === "platform_fees") b.feesMinor += n;
         else if (r.account === "processing_fees") b.stripeFeesMinor += n;
@@ -771,8 +988,8 @@ export const connectBalance = api(
           else if (r.kind === "refund_to_card") b.refundedMinor -= n;
           else if (r.kind === "payout" || r.kind === "payout_reversed") b.paidOutMinor -= n;
         }
-        by.set(r.currency, b);
       }
+      for (const currency of heldBy.keys()) entry(currency);
       for (const [currency, run] of await read(a, latestReconciliation)) {
         const b = by.get(currency);
         if (b) {
@@ -780,7 +997,33 @@ export const connectBalance = api(
           b.driftMinor = run.driftMinor;
         }
       }
-      return { balances: [...by.values()], feeBps: await payFeeBps(a.tenantID) };
+
+      // Stripe's own figures: read per request, never stored. A failure keeps the ledger figures.
+      let stripe: StripeReadState = "not_connected";
+      const row = await read(a, connectRow);
+      if (row) {
+        try {
+          const provider = await paymentProviderFor(a.tenantID);
+          const [lines, payouts] = await Promise.all([
+            provider.retrieveBalance(row.account_ref),
+            provider.listPayouts(row.account_ref, 50),
+          ]);
+          for (const l of lines) {
+            const b = entry(l.currency);
+            b.availableMinor = l.availableMinor;
+            b.onTheWayMinor = l.pendingMinor;
+          }
+          for (const b of by.values()) b.nextPayout = nextPayoutOf(payouts, b.currency);
+          stripe = "ok";
+        } catch (e) {
+          // The code only: no account ref, no amounts.
+          warn("commerce: connect balance read failed", {
+            code: e instanceof APIError ? e.code : "error",
+          });
+          stripe = "unavailable";
+        }
+      }
+      return { balances: [...by.values()], feeBps: await payFeeBps(a.tenantID), stripe };
     }),
 );
 

@@ -154,3 +154,16 @@ Run the whole of `packages/academorix/oversight-api` (the three new suites, the 
 package checks. Then read the two readings the tests cannot make: the older field tests (`contract.field.test.ts`, the follow-up that
 closes at 12 met, 1 not met, 2 not seen) against the new close rules, and the parity suite's walk through every new call as a
 valid input (the inputs are in `http-parity-inputs.ts`, section "the inspection spine").
+
+## Notes from the second check (17 Nov, on `2965af7`): decide before the backend is built
+
+Fixed already: the supervisor start code (start only, random, kept hashed, five tries, consumed), the handshake lookup lock (checked first, per academy session, ten minutes), the incident group key (a published key), photos without EXIF or GPS (spec). The rest are decisions, not defects of the fixture:
+
+1. **Mystery visits cannot always be revealed.** No cancel, decline or reassign call; a visit stamped but never left or never submitted cannot be revealed (`not_ready`, `not_submitted`, `not_waiting`), so the academy is never told; no overdue state or alert for `revealDueBy`; the audit line names neither academy nor visit and reads of `listMysteryVisits` are not audited; `contracts/mystery.ts` says `not_found` in one place and `permission_denied` in another (and the spec follows the latter); ordinary planners cannot see a hidden assignment and can double-book that inspector. Needs counsel and the owner (wave 8).
+2. **Bound devices have no reach scoping.** `listBoundDevices({ scope: "authority" })` and `approveRebind` read and act across offices: a regional reviewer sees every office's officials' `lastUsedAt` and can end another office's inspector's key. Scope by reach before the backend.
+3. **Offline challenges.** `getVisitPack` carries six single-use presence challenges but is a cached read (`issuePresenceChallenge` is withheld, `getVisitPack` is not); the pre-issued ones are purpose `start` only and carry no purpose field, so offline evidence and close stamps cannot be signed, which contradicts "the whole visit works with no signal"; purpose `handshake` has no consumer. Decide: a challenge per purpose in the pack, and withhold the pack read from the cache.
+4. **Retention and monitoring.** Retention is not stated for stamps, the coordinates held in `proposeVisitPlace` and `requestHelp`, bound devices and rebinds; `requestHelp.place` has no response shape; employee monitoring (`app_left` events, kept 12 months) is not in the DPIA or in the root Oversight PII row; mark `checkPlace` bodies sensitive; the off-site `distanceM` is exact at any distance (consider a band).
+5. **`refuseHandshake` with `cannot_verify` or `not_expected`** is recorded as obstruction: an academy that declines an unverified visitor at a children's venue is penalised. Make those reasons provisional until the authority confirms who the visitor was.
+6. **`stampVisit.silent`** is sent by the client but the fixture derives the real value: drop it or document it as a hint only.
+7. **The public handshake token** travels in a URL and is hashed only as a demo: specify random generation (128 bits) and hashed storage.
+8. **Principal guards.** The authority and personal principal-guard tags are not visible in the route table (only `service` is): not verified; list them in the route table before the backend.

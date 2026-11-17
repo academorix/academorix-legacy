@@ -1160,7 +1160,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds stop-db-instance 
 - `stop-db-instance` answers with the status `stopping`; a few minutes later the table shows `stopped` for
   all three databases, and **RDS** → **Snapshots** lists the three pause snapshots.
 - Each week, before day 7, run the three `stop-db-instance` lines again without `--db-snapshot-identifier`
-  (AWS restarts a stopped database after 7 days and emails nothing about it).
+  (AWS restarts a stopped database after 7 days; nothing in this account alerts you when it does).
 - The status page reports Support, CRM and Errors as down, and emails once per check. That is expected while
   paused.
 

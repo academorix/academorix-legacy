@@ -66,6 +66,7 @@ function goodRoot() {
 const GOOD = [
   ["academy/widgets", 11],
   ["platform/gadgets", 6],
+  ["platform/metas", 6],
   ["platform/rosters", 7],
 ];
 
@@ -153,6 +154,7 @@ describe("good fixtures", () => {
     assert.deepEqual(findDeclarations(goodRoot()), [
       "academy/widgets",
       "platform/gadgets",
+      "platform/metas",
       "platform/rosters",
     ]);
   });
@@ -2222,6 +2224,412 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
       maxBackoff: "10m",
       maxRetries: 20,
     });
+  });
+});
+
+describe("meta: app gate, input check and live notices written into the wrapper only when it asks", () => {
+  const INPUTS = `export const thingInput = { parse: (req: unknown) => req };\nexport const otherInput = { parse: (req: unknown) => req };\n`;
+  const withInputs = { "inputs.ts": INPUTS };
+  const META_INPUT = `input: { file: "./inputs", export: "thingInput" }`;
+  const apiOf = (mutate, opts = {}) => {
+    const g = refuse(mutate, { extra: withInputs, ...opts });
+    assert.deepEqual(
+      g.findings.map((f) => `${f.rule}: ${f.message}`),
+      [],
+    );
+    return g;
+  };
+  const apiText = (mutate, opts) => apiOf(mutate, opts).files.find((f) => f.name === "api.ts").text;
+  const slice = (api, name) => {
+    const from = api.indexOf(`export const ${name} =`);
+    assert.ok(from >= 0, `${name} not in api.ts`);
+    const next = api.indexOf("\nexport const ", from + 1);
+    return api.slice(from, next < 0 ? undefined : next);
+  };
+  const inOrder = (text, steps) => {
+    const at = steps.map((x) => text.indexOf(x));
+    assert.ok(
+      at.every((n) => n >= 0),
+      `missing step: ${steps.filter((_, i) => at[i] < 0).join(" | ")}`,
+    );
+    assert.deepEqual(
+      at,
+      [...at].sort((x, y) => x - y),
+      `steps out of order: ${steps.join(" | ")}`,
+    );
+  };
+  /** `meta` on the write (createThing) or on the read (listThings). */
+  const onWrite = (meta) => (t) =>
+    swap(
+      t,
+      `      request: "Idem & ThingDraftWire",`,
+      `      meta: ${meta},\n      request: "Idem & ThingDraftWire",`,
+    );
+  const onRead = (meta) => (t) =>
+    swap(t, `      request: null,`, `      meta: ${meta},\n      request: null,`);
+  const onReadWithRequest = (meta) => (t) =>
+    swap(t, `      request: null,`, `      meta: ${meta},\n      request: "{ name: string }",`);
+  const PLAIN = apiText((t) => t);
+  const IMPORT_CLIENTS = /from "~encore\/clients"/;
+
+  test("none: no meta, or a meta that writes nothing, gives the same files and the same hash", () => {
+    const plain = apiOf((t) => t);
+    for (const meta of [
+      `{ risk: "L2" }`,
+      `{ risk: "L2", app: null, live: false, resource: "thing" }`,
+      `{ risk: "L1", actors: ["user", "agent"], invalidates: ["thing"], sensitive: true, tool: { name: "add_thing", default: false } }`,
+    ]) {
+      const g = apiOf(onWrite(meta));
+      assert.deepEqual(g.files, plain.files, meta);
+      assert.equal(g.hash, plain.hash, meta);
+    }
+    assert.ok(!PLAIN.includes("assertApp") && !PLAIN.includes("validateInput"));
+    assert.ok(!PLAIN.includes("announce") && !IMPORT_CLIENTS.test(PLAIN));
+  });
+
+  test("none: a read with only catalogue fields is unchanged too", () => {
+    const plain = apiOf((t) => t);
+    const g = apiOf(onRead(`{ risk: "L0", actors: ["user"], app: null, sensitive: false }`));
+    assert.deepEqual(g.files, plain.files);
+    assert.equal(g.hash, plain.hash);
+  });
+
+  test("app only: the gate after the permission check, with the service's own tenancy client", () => {
+    const api = apiText(onWrite(`{ risk: "L2", app: "payroll" }`));
+    const create = slice(api, "createThing");
+    inOrder(create, [
+      "tenantCaller()",
+      "requirePermission(a,",
+      `await assertApp("payroll", () => tenancy.academyPlan());`,
+      "idempotent(",
+      "recordAudit(",
+    ]);
+    assert.ok(!create.includes("validateInput") && !create.includes("announce"));
+    assert.match(api, /import \{ tenancy \} from "~encore\/clients";/);
+    assert.match(api, /import \{ assertApp \} from "\.\.\/\.\.\/lib\/app-gate";/);
+    assert.ok(!api.includes("validate-input") && !api.includes("realtime/changes"));
+    // the other endpoint of the service is untouched
+    assert.ok(!slice(api, "listThings").includes("assertApp"));
+  });
+
+  test("input only: validateInput after the permission check, before prepare and the replay", () => {
+    const api = apiText((t) =>
+      onWrite(`{ risk: "L2", ${META_INPUT} }`)(
+        swap(
+          t,
+          `      request: "Idem & ThingDraftWire",`,
+          `      prepare: { file: "./things", export: "prepareThingName" },\n      request: "Idem & ThingDraftWire",`,
+        ),
+      ),
+    );
+    const create = slice(api, "createThing");
+    inOrder(create, [
+      "requirePermission(a,",
+      "validateInput(thingInput, req);",
+      "const prepared = prepareThingName(req);",
+      "idempotent(",
+    ]);
+    assert.match(api, /import \{ validateInput \} from "\.\.\/\.\.\/lib\/kit\/validate-input";/);
+    assert.match(api, /import \{ thingInput \} from "\.\/inputs";/);
+    assert.ok(!api.includes("assertApp") && !IMPORT_CLIENTS.test(api) && !api.includes("announce"));
+  });
+
+  test("input and app on a write whose prepare runs before the permission: both still follow the permission", () => {
+    const api = apiText((t) =>
+      onWrite(`{ risk: "L2", app: "payroll", ${META_INPUT} }`)(
+        swap(
+          t,
+          `      request: "Idem & ThingDraftWire",`,
+          `      prepare: { file: "./things", export: "prepareThingName", phase: "beforePermission" },\n      request: "Idem & ThingDraftWire",`,
+        ),
+      ),
+    );
+    inOrder(slice(api, "createThing"), [
+      "const prepared = prepareThingName(req);",
+      "requirePermission(a,",
+      "assertApp(",
+      "validateInput(thingInput, req);",
+      "idempotent(",
+    ]);
+  });
+
+  test("a permission by member, by anyGranted or by `or` still comes first, and the gate follows it", () => {
+    const anyGranted = apiText(onWrite(`{ risk: "L2", app: "payroll" }`));
+    assert.ok(anyGranted.includes("assertApp"));
+    const memberApi = apiText((t) =>
+      onWrite(`{ risk: "L2", app: "payroll", ${META_INPUT} }`)(
+        swap(
+          t,
+          `      permission: { key: "structure.edit", scope: null },\n`,
+          `      permission: "member",\n`,
+        ),
+      ),
+    );
+    const create = slice(memberApi, "createThing");
+    assert.ok(!create.includes("requirePermission"));
+    inOrder(create, ["tenantCaller()", "assertApp(", "validateInput(", "idempotent("]);
+    const any = apiText((t) =>
+      onWrite(`{ risk: "L2", app: "payroll" }`)(
+        swap(
+          t,
+          `      permission: { key: "structure.edit", scope: null },\n`,
+          `      permission: { key: "structure.edit", scope: "anyGranted" },\n`,
+        ),
+      ),
+    );
+    inOrder(slice(any, "createThing"), ["a.grantedPaths.some(", "assertApp(", "idempotent("]);
+  });
+
+  test("live only: one notice per ActionResult.live entry, after the audit line, before finish", () => {
+    const api = apiText((t) =>
+      onWrite(`{ risk: "L1", resource: "thing", live: true }`)(
+        swap(
+          t,
+          `      request: "Idem & ThingDraftWire",`,
+          `      afterCommit: { file: "./things", export: "afterThingCommit" },\n      finish: { file: "./things", export: "finishThing" },\n      request: "Idem & ThingDraftWire",`,
+        ),
+      ),
+    );
+    const create = slice(api, "createThing");
+    inOrder(create, [
+      "idempotent(",
+      "getOrm()",
+      "withTenant(",
+      "await afterThingCommit(a, req, done.out);",
+      "recordAudit(",
+      "for (const c of done.live ?? [])",
+      "await announce(",
+      "recordChanged.publish(recordChange(a.tenantID, c.scopePath,",
+      `"thing", c.id, c.op`,
+      "return finishThing(done.out);",
+    ]);
+    assert.match(
+      api,
+      /import \{ announce, recordChange \} from "\.\.\/\.\.\/lib\/realtime\/changes";/,
+    );
+    assert.match(api, /import \{ recordChanged \} from "\.\.\/\.\.\/platform\/live\/events";/);
+    assert.ok(!api.includes("assertApp") && !api.includes("validateInput"));
+    assert.ok(!IMPORT_CLIENTS.test(api));
+    assert.ok(!slice(api, "listThings").includes("announce"));
+  });
+
+  test("live: the notice sits inside the replay, so a retried write announces the stored answer's changes only once", () => {
+    const create = slice(
+      apiText(onWrite(`{ risk: "L1", resource: "thing", live: true }`)),
+      "createThing",
+    );
+    const replay = create.indexOf("async () => {");
+    assert.ok(replay > 0 && create.indexOf("announce(") > replay);
+  });
+
+  test("all three: the order is permission, app, input, prepare, replay, audit, live", () => {
+    const api = apiText((t) =>
+      onWrite(`{ risk: "L3", app: "payroll", ${META_INPUT}, resource: "thing", live: true }`)(
+        swap(
+          t,
+          `      request: "Idem & ThingDraftWire",`,
+          `      prepare: { file: "./things", export: "prepareThingName" },\n      request: "Idem & ThingDraftWire",`,
+        ),
+      ),
+    );
+    inOrder(slice(api, "createThing"), [
+      "guard(",
+      "tenantCaller()",
+      "requirePermission(a,",
+      `await assertApp("payroll", () => tenancy.academyPlan());`,
+      "validateInput(thingInput, req);",
+      "const prepared = prepareThingName(req);",
+      "idempotent(",
+      "getOrm()",
+      "withTenant(",
+      "recordAudit(",
+      "for (const c of done.live ?? [])",
+      "return done.out;",
+    ]);
+  });
+
+  test("a read: app and input are written; live is not (it is refused, and resource alone writes nothing)", () => {
+    const api = apiText(
+      onReadWithRequest(`{ risk: "L0", app: "payroll", ${META_INPUT}, resource: "thing" }`),
+    );
+    const list = slice(api, "listThings");
+    inOrder(list, [
+      "requirePermission(",
+      `await assertApp("payroll", () => tenancy.academyPlan());`,
+      "validateInput(thingInput, req);",
+      "getOrm()",
+    ]);
+    assert.ok(!list.includes("announce") && !api.includes("realtime/changes"));
+  });
+
+  test("a read with db: false gets the app gate before the handler", () => {
+    const list = slice(
+      apiText((t) =>
+        onRead(`{ risk: "L0", app: "payroll" }`)(
+          swap(t, `      request: null,`, `      db: false,\n      request: null,`),
+        ),
+      ),
+      "listThings",
+    );
+    inOrder(list, ["requirePermission(", "assertApp(", "return listThingsHandler({ a })"]);
+  });
+
+  test("the hash follows meta exactly when meta changes the generated text", () => {
+    const hash = (meta) => apiOf(onWrite(meta)).hash;
+    const plain = apiOf((t) => t).hash;
+    const app = hash(`{ risk: "L2", app: "payroll" }`);
+    const live = hash(`{ risk: "L2", resource: "thing", live: true }`);
+    const input = hash(`{ risk: "L2", ${META_INPUT} }`);
+    const all = new Set([plain, app, live, input]);
+    assert.equal(all.size, 4, "each block is a different hash");
+    // a field the wrapper does not read does not move it
+    assert.equal(hash(`{ risk: "L4", app: "payroll", sensitive: true }`), app);
+    // the app, the input and the resource are written, so they move it
+    assert.notEqual(hash(`{ risk: "L2", app: "white_label" }`), app);
+    assert.notEqual(hash(`{ risk: "L2", resource: "other", live: true }`), live);
+    assert.notEqual(
+      hash(`{ risk: "L2", input: { file: "./inputs", export: "otherInput" } }`),
+      input,
+    );
+  });
+
+  test("the surface of a service without meta is unchanged, and the folder's own text is the only difference with meta", () => {
+    const folder = (mutate) => {
+      const r = tempRoot();
+      const dir = "services/academy/neg";
+      for (const f of readdirSync(join(fixtures, "negative/support")))
+        put(r, `${dir}/${f}`, read(join(fixtures, "negative/support", f)));
+      put(r, `${dir}/inputs.ts`, INPUTS);
+      put(r, `${dir}/service.declaration.ts`, mutate(base));
+      const g = generate({ root: r, id: "academy/neg", ts });
+      assert.deepEqual(g.findings, []);
+      writeFiles({ root: r, id: "academy/neg", generated: g });
+      return surface({ root: r, id: "academy/neg", ts });
+    };
+    assert.equal(
+      folder((t) => t),
+      folder(onWrite(`{ risk: "L2" }`)),
+    );
+  });
+
+  // ---- refusals --------------------------------------------------------------------------------
+
+  const refusedMeta = (mutate, includes, rule = "shape", opts = {}) =>
+    assertRefused(rule, mutate, { extra: withInputs, ...opts }, includes);
+
+  test("meta.live without meta.resource, or on a write with audit: null, or not a boolean", () => {
+    refusedMeta(onWrite(`{ risk: "L1", live: true }`), "meta.live needs meta.resource");
+    refusedMeta(
+      onWrite(`{ risk: "L1", live: true, resource: "" }`),
+      "meta.live needs meta.resource",
+    );
+    refusedMeta(
+      (t) =>
+        onWrite(`{ risk: "L1", live: true, resource: "thing" }`)(
+          swap(t, `      audit: { action: "thing.created" },\n`, `      audit: null,\n`),
+        ),
+      "audit: null",
+    );
+    refusedMeta(onWrite(`{ risk: "L1", live: "yes", resource: "thing" }`), "true or false");
+    refusedMeta(onWrite(`{ risk: "L1", resource: 7 }`), "meta.resource is a non-empty string");
+  });
+
+  test("meta.live on a query, true or false", () => {
+    refusedMeta(
+      onRead(`{ risk: "L0", live: true, resource: "thing" }`),
+      "meta.live is for a write",
+    );
+    refusedMeta(onRead(`{ risk: "L0", live: false }`), "meta.live is for a write");
+  });
+
+  test("meta.app that is not a string or null, or not an add-on id shape", () => {
+    for (const app of [
+      `7`,
+      `true`,
+      `["payroll"]`,
+      `""`,
+      `"Payroll"`,
+      `"pay roll"`,
+      `{ id: "payroll" }`,
+    ])
+      refusedMeta(onWrite(`{ risk: "L2", app: ${app} }`), "meta.app is an add-on id", "shape");
+  });
+
+  test("meta.app in tenancy itself (it would call its own client)", () => {
+    refusedMeta(
+      (t) => onWrite(`{ risk: "L2", app: "payroll" }`)(swap(t, `name: "neg"`, `name: "tenancy"`)),
+      "tenancy cannot call its own client",
+    );
+  });
+
+  test("meta.input that is not an ExportRef", () => {
+    for (const bad of [
+      `"./inputs"`,
+      `{ file: "./inputs" }`,
+      `{ export: "thingInput" }`,
+      `{ file: "inputs", export: "thingInput" }`,
+      `{ file: "./inputs", export: "thing-input" }`,
+      `{ file: "./inputs", export: "thingInput", phase: "x" }`,
+      `{ file: 3, export: "thingInput" }`,
+      `null`,
+    ]) {
+      const g = refuse(onWrite(`{ risk: "L2", input: ${bad} }`), { extra: withInputs });
+      assert.deepEqual(g.files, [], bad);
+      assert.ok(
+        g.findings.length > 0 && g.findings.every((f) => f.rule === "shape" && f.blocking),
+        `${bad}: ${g.findings.map((f) => f.rule + ": " + f.message).join(" | ")}`,
+      );
+    }
+  });
+
+  test("meta.input whose file or export does not exist (also with --unsplit)", () => {
+    refusedMeta(
+      onWrite(`{ risk: "L2", input: { file: "./nope", export: "thingInput" } }`),
+      "./nope does not exist",
+      "G9",
+    );
+    refusedMeta(
+      onWrite(`{ risk: "L2", input: { file: "./inputs", export: "missingInput" } }`),
+      "does not export missingInput",
+      "G9",
+    );
+    refusedMeta(
+      onWrite(`{ risk: "L2", input: { file: "./nope", export: "thingInput" } }`),
+      "./nope does not exist",
+      "G9",
+      { unsplit: true },
+    );
+  });
+
+  test("meta.input on an endpoint with no request, or named like a name the wrapper writes", () => {
+    refusedMeta(onRead(`{ risk: "L0", ${META_INPUT} }`), "request is null");
+    for (const name of ["assertApp", "validateInput", "tenancy", "announce", "recordChanged", "a"])
+      refusedMeta(
+        onWrite(`{ risk: "L2", input: { file: "./inputs", export: ${JSON.stringify(name)} } }`),
+        "a name the generated wrapper uses",
+        "shape",
+        { extra: { "inputs.ts": `export const ${name} = {};\n` } },
+      );
+  });
+
+  test("unknown meta keys (only the keys of ActionMeta), and a meta that is not an object", () => {
+    refusedMeta(onWrite(`{ risk: "L2", audit: true }`), `unknown key "audit" in meta`);
+    refusedMeta(onWrite(`{ risk: "L2", Live: true }`), `unknown key "Live" in meta`);
+    refusedMeta(onRead(`{ risk: "L0", cache: 60 }`), `unknown key "cache" in meta`);
+    refusedMeta(onWrite(`"L2"`), "meta is an object");
+    refusedMeta(onWrite(`[]`), "meta is an object");
+  });
+
+  test("meta must be literals: a variable, a call, a spread or a template with ${} is refused (G8)", () => {
+    for (const meta of [
+      `someMeta`,
+      `{ risk: "L2", app: appName }`,
+      `{ risk: "L2", ...shared }`,
+      `{ risk: "L2", app: \`pay\${x}\` }`,
+      `{ risk: riskOf("x") }`,
+      `{ risk: "L2", live }`,
+    ])
+      refusedMeta(onWrite(meta), "only literals are allowed", "G8");
   });
 });
 

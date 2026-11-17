@@ -1,0 +1,218 @@
+{
+  "service": "money/finance",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "finance",
+      "summary": "The core of the service: expense claims, vendors and categories, pay profiles and pay runs with their exports and the P&L, the write transaction that posts to commerce's ledger, the entities, the wire shapes, settings, retention and the wearable-cost listener.",
+      "pii": [
+        "Staff bank details (IBAN",
+        "UAE MOL personal number",
+        "Staff display name, pay rates",
+        "Receipts (file refs), vendor tax numbers",
+        "Reimbursed staff user id",
+        "Staff names / titles"
+      ]
+    },
+    {
+      "name": "expense_planning",
+      "summary": "Planning ahead for spending: a budget per branch, category and month, and recurring expense templates that raise a submitted expense on each due date.",
+      "pii": ["Recurring payee (vendor", "Reimbursed staff user id"]
+    },
+    {
+      "name": "staff_file",
+      "summary": "The staff file kept beside payroll: HR documents, benefits, experience and achievements of each staff member.",
+      "pii": [
+        "Staff HR documents: kind",
+        "Staff benefits (insurer",
+        "Staff experience (organisations"
+      ]
+    },
+    {
+      "name": "reporting",
+      "summary": "Reading finance back out: the overview from the one ledger, and the ledger journal and pay run bank exports built as background jobs for the member who asked.",
+      "pii": ["Staff bank details (IBAN"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/finance/actions/finance.action.ts",
+      "purpose": "Declares the expense and payroll endpoints (settings, setup, categories, vendors, expenses submit/decide/pay, pay profiles, payroll preview, pay runs prepare/adjust/approve/export/mark paid, and the P&L) plus the pay run export builder the worker reuses."
+    },
+    {
+      "from": "op.ts",
+      "to": "src/modules/finance/actions/write-op.action.ts",
+      "purpose": "Holds the finance write transaction (record change, idempotency row, staged audit event and ledger postings in one commit), the delivery of staged postings to commerce's ledger, and the deliver-pending endpoint and cron that retry what is left."
+    },
+    {
+      "from": "settings.ts",
+      "to": "src/modules/finance/actions/finance-settings.action.ts",
+      "purpose": "Reads and writes the finance.* setting values through the Settings Service, copies the former finance_settings row across on first read, and declares the internal endpoint that moves every academy at once."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/finance/actions/retention.action.ts",
+      "purpose": "Declares the internal retention sweep endpoint and its daily cron that purge anonymised expenses, pay runs and pay profiles once the VAT retention period after their date has passed."
+    },
+    {
+      "from": "subscriptions.ts",
+      "to": "src/modules/finance/listeners/subscriptions.listener.ts",
+      "purpose": "Subscribes to submitted registers (the delivered-session read model) and to wearable costs (turned into expenses owed to the provider's vendor), with the helpers the second one uses."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/finance/models/entities.model.ts",
+      "purpose": "Declares the MikroORM entities of the service (expenses, vendors, categories, pay profiles, pay runs, recurring templates, budgets, staff file rows) and their JSON shapes."
+    },
+    {
+      "from": "present.ts",
+      "to": "src/modules/finance/services/present.service.ts",
+      "purpose": "Turns rows into the wire views (expenses, vendors, recurring templates, pay profiles, payslips, pay runs, WPS files) with names read from tenancy and identity and bank details masked."
+    },
+    {
+      "from": "records.ts",
+      "to": "src/modules/finance/services/records.service.ts",
+      "purpose": "Creates expense records and numbers (expense and pay run counters) inside a write transaction so the row, its number and its audit event commit together."
+    },
+    {
+      "from": "documents.ts",
+      "to": "src/modules/finance/services/documents.service.ts",
+      "purpose": "Checks and resolves the papers attached to a vendor or recurring expense (up to 10 finance_document uploads the caller owns) against platform files."
+    },
+    {
+      "from": "expense-notices.ts",
+      "to": "src/modules/finance/functions/expense-notices.function.ts",
+      "purpose": "Pure rules for who is told when an expense is submitted, decided or paid, as notification intents carrying ids only."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/finance/finance.settings.ts",
+      "purpose": "Defines the finance.* setting keys (approval threshold, receipt threshold, WPS employer ids) and their validators as data for the Settings Service registry."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "Declares the wire shapes of every finance response, field for field the FinanceApi types, with bank details masked in all but the export file."
+    },
+    {
+      "from": "budgets.ts",
+      "to": "src/modules/expense_planning/actions/budgets.action.ts",
+      "purpose": "Declares the endpoints that list budgets and save one cell (branch, category, month), with the budget wire type the overview compares with ledger actuals."
+    },
+    {
+      "from": "recurring.ts",
+      "to": "src/modules/expense_planning/actions/recurring.action.ts",
+      "purpose": "Declares the recurring expense endpoints and raises submitted expenses for due template occurrences, once each, under a per-template lock."
+    },
+    {
+      "from": "staff-file.ts",
+      "to": "src/modules/staff_file/actions/staff-file.action.ts",
+      "purpose": "Declares the staff file endpoints (read the file; save a document, experience entry, benefit or achievement; archive an entry) with last-4 masking of document numbers and expiry status."
+    },
+    {
+      "from": "overview.ts",
+      "to": "src/modules/reporting/queries/overview.query.ts",
+      "purpose": "Declares the finance overview read: P&L per branch from commerce's ledger, ledger health, what the academy owes, reclaimable VAT and queue counts."
+    },
+    {
+      "from": "journal.ts",
+      "to": "src/modules/reporting/queries/journal.query.ts",
+      "purpose": "Declares the ledger journal export request, which starts a background job, and builds the CSV from commerce's ledger in the worker."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/reporting/actions/jobs.action.ts",
+      "purpose": "Declares finance's background worker: the internal run-job endpoint and the subscriptions that build a queued ledger or bank export as the member who asked and resume dead jobs."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/reporting/events/finance-job-requested.event.ts",
+      "purpose": "Declares the internal finance-job-requested topic that tells the worker a member asked for an export."
+    },
+    {
+      "from": "job-ports.ts",
+      "to": "src/modules/reporting/drivers/job-ports.driver.ts",
+      "purpose": "Wraps the notifications and files service clients as the plain ports the shared queued-jobs library needs."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/finance/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo coverage endpoint that counts this service's tenant rows per table for the seed coverage check (counts only, refused where the seed policy forbids demo data)."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/finance/actions/demo-purge.action.ts",
+      "purpose": "Declares the private endpoints that wipe this service's demo rows for the demo reset, the review academy refresh and sample-data removal."
+    },
+    {
+      "from": "documents.test.ts",
+      "to": "src/modules/finance/services/__tests__/documents.service.test.ts",
+      "purpose": "Tests that a vendor keeps its attached papers, finance staff can open them, a family cannot, and wrong uploads are refused."
+    },
+    {
+      "from": "expense-notices.test.ts",
+      "to": "src/modules/finance/functions/__tests__/expense-notices.function.test.ts",
+      "purpose": "Tests that submitted, decided and paid expenses notify the right people only and carry the claim id and no amount or description."
+    },
+    {
+      "from": "staff-file.test.ts",
+      "to": "src/modules/staff_file/actions/__tests__/staff-file.action.test.ts",
+      "purpose": "Tests expiry status words and the staff file endpoints: masked document numbers, refused input, replayed keys, archiving and permission-based sections."
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/modules/finance/listeners/__tests__/subscriptions.listener.test.ts",
+      "purpose": "Tests that a wearable cost message accrues the Footbar pass-through once on the academy ledger, owed to one platform vendor."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure changes nothing on request or cancel, anonymises pay profiles and deletes operational tables on due while keeping amounts, and that a redelivery is a no-op."
+    },
+    {
+      "from": "finance.test.ts",
+      "to": "src/__tests__/finance.test.ts",
+      "purpose": "Tests the expense and payroll endpoints against the real database: VAT split and reclaim, four-eyes approval, thresholds, validation and pay runs."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that another tenant gets not_found or nothing for expenses, recurring templates, budgets and staff file rows, and that a query without a tenant sees zero rows."
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts",
+      "purpose": "Tests that expense, category and vendor writes publish the matching live create and update events."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that every tenant-owned table has RLS enabled and forced, the global tables match the known list, and entities agree with the migrations."
+    },
+    {
+      "from": "payroll-sessions-read.test.ts",
+      "to": "src/__tests__/payroll-sessions-read.test.ts",
+      "purpose": "Tests that a payroll preview over scheduling's ceiling or an unreadable schedule is refused with a clear message instead of paying no sessions."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "orm.ts",
+    "support-recorder.ts",
+    "migrations/1_finance.up.sql",
+    "migrations/2_recurring.up.sql",
+    "migrations/3_staff_file.up.sql",
+    "migrations/4_budgets.up.sql",
+    "migrations/5_finance_documents.up.sql",
+    "migrations/6_event_outbox.up.sql"
+  ],
+  "stubs": []
+}

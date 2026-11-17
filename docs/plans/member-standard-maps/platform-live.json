@@ -1,0 +1,50 @@
+{
+  "service": "platform/live",
+  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "modules": [
+    {
+      "name": "live",
+      "summary": "Tells connected apps that a list changed so they refetch it: owners publish ids-only record-changed notices, one authenticated change stream per client forwards the notices its tenant, grants and channel allow, and fan-out across instances goes through the shared cache log.",
+      "pii": ["Record public ids, resource, op, time", "Scope path", "Match channel (`audience`)"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "events.ts",
+      "to": "src/modules/live/events/record-changed.event.ts",
+      "purpose": "Declares the record-changed v1 topic and its ids-only message type that every owning service publishes after a committed write."
+    },
+    {
+      "from": "fanout.ts",
+      "to": "src/modules/live/listeners/fanout.listener.ts",
+      "purpose": "Creates this instance's hub and relay and runs the one live-record-changed subscription that writes each notice into the shared-cache log."
+    },
+    {
+      "from": "filter.ts",
+      "to": "src/modules/live/access/live-filter.policy.ts",
+      "purpose": "Holds the pure access rule that decides which connection may hear a record-changed notice (tenant, staff grant paths, family team paths, member target, Match Day channel) and builds the outbound frame."
+    },
+    {
+      "from": "hub.ts",
+      "to": "src/modules/live/services/change-hub.service.ts",
+      "purpose": "Transport-free hub that keeps this instance's connections by tenant, tails the tenant's relay room and delivers each notice only to the connections the filter allows."
+    },
+    {
+      "from": "stream.ts",
+      "to": "src/modules/live/queries/live-changes.query.ts",
+      "purpose": "Declares the one read-only authenticated /live/changes stream (no writes) that sends hello, change and ping frames for the session's tenant and grants and ends after 30 minutes."
+    },
+    {
+      "from": "live.test.ts",
+      "to": "src/modules/live/access/__tests__/live-filter.policy.test.ts",
+      "purpose": "Tests the grant filter, frame building, the hub, family admission, member-targeted notices and the Match Day channels without Encore."
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/modules/live/listeners/__tests__/fanout.listener.test.ts",
+      "purpose": "Tests the subscription handler on one instance and a connection on another tailing the shared cache log, with the grant filter in between."
+    }
+  ],
+  "keep": ["cache.ts", "encore.service.ts"],
+  "stubs": []
+}

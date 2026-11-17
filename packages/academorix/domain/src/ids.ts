@@ -73,6 +73,8 @@ export const ID_PREFIX = {
   facilityBlock: "fbl",
   /** Facilities: a recurring hire (weekly rule; its occurrences are bookings). Row 2.34. */
   hireSeries: "fhs",
+  /** Facilities: an extra an academy offers with a hire (floodlights, goods, a referee, a room). Wave 6. */
+  hireExtra: "fhx",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

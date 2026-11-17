@@ -4,7 +4,8 @@ import {
   useOperatorTenants,
   useSupportSession,
 } from "@academorix/api/react";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Chip } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -190,14 +191,12 @@ export function HistoryScreen() {
       ) : entries.length === 0 ? (
         <Empty>{t("ops.history.empty")}</Empty>
       ) : (
-        <DataGrid<OperatorChange>
+        <OpsGrid<OperatorChange>
           aria-label={t("ops.history.title")}
           columns={columns}
           contentClassName="min-w-[1080px]"
           data={[...entries]}
           getRowId={(e) => `${e.source}:${e.id}`}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
     </div>

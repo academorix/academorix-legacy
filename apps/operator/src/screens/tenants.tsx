@@ -5,7 +5,8 @@ import {
   useSetAcademySuspended,
 } from "@academorix/api/react";
 import { ACADEMY_PLANS, dataRegion, dataRegionName, isAcademyPlanId } from "@academorix/domain";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   AlertDialog,
   Button,
@@ -241,14 +242,12 @@ export function TenantsScreen() {
       ) : rows.length === 0 ? (
         <Empty>{t("ops.tenants.empty")}</Empty>
       ) : (
-        <DataGrid<OperatorTenant>
+        <OpsGrid<OperatorTenant>
           aria-label={t("ops.tenants.title")}
           columns={columns}
           contentClassName="min-w-[1340px]"
           data={rows}
           getRowId={(a) => a.id}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
       <DetailDrawer

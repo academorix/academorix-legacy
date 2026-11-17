@@ -13,7 +13,8 @@ import {
   useOperatorTickets,
 } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation, CircleMinus, Clock } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -166,14 +167,12 @@ export function TicketsScreen() {
       ) : shown.length === 0 ? (
         <Empty>{t("ops.tickets.empty")}</Empty>
       ) : (
-        <DataGrid<OperatorTicket>
+        <OpsGrid<OperatorTicket>
           aria-label={t("ops.tickets.title")}
           columns={columns}
           contentClassName="min-w-[820px]"
           data={shown}
           getRowId={(x) => x.id}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
       <DetailDrawer

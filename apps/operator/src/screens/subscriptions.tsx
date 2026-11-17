@@ -2,7 +2,8 @@ import type { OperatorSubscription } from "@academorix/api";
 import { useOperatorSubscriptions } from "@academorix/api/react";
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { CircleMinus, CreditCard } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -125,14 +126,12 @@ export function SubscriptionsScreen() {
       {shown.length === 0 ? (
         <Empty>{t("ops.subs.empty")}</Empty>
       ) : (
-        <DataGrid<OperatorSubscription>
+        <OpsGrid<OperatorSubscription>
           aria-label={t("ops.subs.title")}
           columns={columns}
           contentClassName="min-w-[960px]"
           data={shown}
           getRowId={(s) => s.tenantId}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
     </div>

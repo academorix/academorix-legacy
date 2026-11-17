@@ -8,7 +8,8 @@ import {
   useRemoveOperatorRoster,
   useSetOperatorRoster,
 } from "@academorix/api/react";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
@@ -103,14 +104,12 @@ export function OperatorsScreen() {
       ) : q.isError ? (
         <LoadError onRetry={() => void q.refetch()} />
       ) : (
-        <DataGrid<OperatorRosterEntry>
+        <OpsGrid<OperatorRosterEntry>
           aria-label={t("ops.operators.title")}
           columns={columns}
           contentClassName="min-w-[720px]"
           data={[...q.data]}
           getRowId={(o) => o.userId}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
       {edit ? <RosterDialog edit={edit} onClose={() => setEdit(null)} /> : null}

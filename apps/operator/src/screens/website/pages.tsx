@@ -11,7 +11,8 @@ import {
   CircleCheck,
   Lock,
 } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button, Dropdown, Tabs } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -378,14 +379,12 @@ function PagesBody({
         )
       ) : (
         <div aria-busy={isFetching} className={isFetching ? "opacity-70" : undefined}>
-          <DataGrid<WebsitePageRow>
+          <OpsGrid<WebsitePageRow>
             aria-label={w("tableLabel")}
             columns={columns}
             contentClassName="min-w-[1000px]"
             data={data.pages}
             getRowId={(r) => r.key}
-            scrollContainerClassName="overflow-auto"
-            variant="secondary"
           />
         </div>
       )}

@@ -11,7 +11,8 @@ import {
   Magnifier,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button, Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { useMemo, useState } from "react";
 
@@ -270,7 +271,7 @@ function Loaded({
           title={w("emptyTitle")}
         />
       ) : (
-        <DataGrid<WebsiteStatusChip>
+        <OpsGrid<WebsiteStatusChip>
           aria-label={w("title")}
           columns={columns}
           contentClassName="min-w-[760px]"
@@ -281,11 +282,9 @@ function Loaded({
             </span>
           }
           getRowId={(s) => s.key}
-          scrollContainerClassName="overflow-auto"
           selectedKeys={new Set(selected)}
           selectionMode={canEdit ? "multiple" : "none"}
           showSelectionCheckboxes={canEdit}
-          variant="secondary"
           onSelectionChange={(keys) =>
             setSelected(
               keys === "all" ? new Set(rows.map((r) => r.key)) : new Set([...keys].map(String)),

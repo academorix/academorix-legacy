@@ -1,7 +1,8 @@
 import type { AiFeedbackGroup, AiFeedbackSample } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useAiOperatorFeedback } from "@academorix/api/react";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
@@ -130,14 +131,12 @@ export function AiFeedbackScreen() {
       ) : q.data.groups.length === 0 ? (
         <Empty>{t("ops.ai.feedback.empty")}</Empty>
       ) : (
-        <DataGrid<AiFeedbackGroup>
+        <OpsGrid<AiFeedbackGroup>
           aria-label={t("ops.ai.feedback.title")}
           columns={columns}
           contentClassName="min-w-[960px]"
           data={[...q.data.groups]}
           getRowId={rowId}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
       {q.data && q.data.samples.length > 0 ? <Samples samples={q.data.samples} /> : null}

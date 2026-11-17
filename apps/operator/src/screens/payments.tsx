@@ -1,7 +1,8 @@
 import type { OperatorFeeTotal, OperatorPayments } from "@academorix/api";
 import { useOperatorPayments } from "@academorix/api/react";
 import { CircleCheck, CircleDashed, Hourglass, TriangleExclamation } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -128,14 +129,12 @@ export function PaymentsScreen() {
       {shown.length === 0 ? (
         <Empty>{t("ops.pay.empty")}</Empty>
       ) : (
-        <DataGrid<OperatorPayments>
+        <OpsGrid<OperatorPayments>
           aria-label={t("ops.pay.title")}
           columns={columns}
           contentClassName="min-w-[960px]"
           data={shown}
           getRowId={(p) => p.tenantId}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
     </div>

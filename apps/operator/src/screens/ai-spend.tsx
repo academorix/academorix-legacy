@@ -1,6 +1,7 @@
 import type { AiSpendRow } from "@academorix/api";
 import { useAiOperatorSpend } from "@academorix/api/react";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -164,14 +165,12 @@ function SpendBody({
       {shown.length === 0 ? (
         <Empty>{t("ops.ai.spend.empty")}</Empty>
       ) : (
-        <DataGrid<AiSpendRow>
+        <OpsGrid<AiSpendRow>
           aria-label={t("ops.ai.spend.title")}
           columns={columns}
           contentClassName="min-w-[720px]"
           data={[...shown]}
           getRowId={(r) => `${r.tenantId}:${r.month}`}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
     </>

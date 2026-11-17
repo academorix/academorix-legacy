@@ -101,6 +101,10 @@ can look at it.
 
 ## Rules that are checked
 
+- `lint` also runs `check-states` (hover and focus on every link and button), `check-words` (no typed word in a
+  component) and `check-pickers` (no native `<select>`; a HeroUI `Select` only from the reasoned allow list).
+- The `/ai` journey's easings and durations are the `--aj-*` tokens at the top of `styles/land/ai.css`
+  (JavaScript-side numbers mirrored in `sections/ai/motion.ts`); a new move there takes a token, not a literal.
 - Tokens only (`bg-surface`, `text-muted`, `bg-accent`, `text-mark`, `border-separator`, …); no hex,
   no raw colour. Lime (`accent`) is a fill with ink on it, never text on a light ground: use
   `text-mark` / `text-link`. One lime action per view; the header's "Book a demo" steps down when a
@@ -143,17 +147,20 @@ can look at it.
 
 ## The UI standard is mandatory (owner, 14 Nov 2026)
 
-`docs/standards/ui.md` is not advice: a breach is a review BLOCK. This branch carries an old copy of
-the file; the current version (rules index, 5e, 5f, 5g) is on `build/integrate-2026-11-15`: read it
-with `git show build/integrate-2026-11-15:docs/standards/ui.md` until the branch is rebased (at least
-the rules index, section 4's spacing table, "Where a menu opens" and section 5f). The owner's decisions
-of 14 and 15 Nov that the file records are summarised in `.claude/worktrees/UI-STANDARD-NOTICE.md`; the
-landing's own additions are proposed in `.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md` and in
+`docs/standards/ui.md` is not advice: a breach is a review BLOCK. The file in this tree is current (rules index,
+section 4's spacing table, "Where a menu opens", 5e, 5f and 5g). The owner's decisions of 14 and 15 Nov that it
+records are summarised in `.claude/worktrees/UI-STANDARD-NOTICE.md`; the landing's own additions are proposed in
+`.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md` and in
 ADR 0050. For the website that means, beyond the rules above:
 
 - Menus: a small menu opens 8px below its button, lined up with it (end edge in the end half of a
   bar), never covering it; a select opens 4px below its field; a tooltip 6px above. At phone width
-  nothing floats: small menus and selects are bottom sheets.
+  nothing floats: small menus and selects are bottom sheets (the footer and menu language and currency
+  pickers, `util/preferences/picker.tsx`, do this below 768 px).
+- Pickers: a list of eight options or fewer may be a HeroUI `Select` (only in a file named in
+  `scripts/check-pickers-allow.json`); a longer list is a searchable `ComboBox`
+  (`sections/integrations/category-picker.tsx`); never a native `<select>`. `check-pickers` is in `lint`.
+  A language row shows its own script with no flag or globe; only a currency row may carry a flag.
 - Stat tiles are KPI components, never hand-made cards, where a page shows live figures (a static
   marketing fact strip uses `ld-stats`).
 - A standalone link is a quiet action link (`More`) or a link card, never underlined body text.
@@ -236,14 +243,15 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
 
 ## Every interactive element has every state (owner, 14 Nov evening; mandatory, a breach is a BLOCK)
 
-Read `docs/standards/ui.md` (current copy: `git show build/integrate-2026-11-15:docs/standards/ui.md`),
-section 5e "Every interactive element has every state". For this app:
+Read `docs/standards/ui.md` section 5e "Every interactive element has every state". For this app:
 
 - A pressable is a HeroUI / HeroUI Pro component, a kit part (`Cta`, `More`) or a real `a` /
   `button` / `summary`; never a clickable `div`, `span` or `li`.
 - States: rest; hover (pointer devices; one step lighter or darker surface; a text link goes from
   muted to foreground, underline offset 3px allowed); pressed (one step further; buttons and
-  pressable cards scale to 0.98, not under reduced motion); focus visible (2px ring, 2px offset);
+  pressable cards scale to 0.98, a chip 0.97 through `--press-scale`, not under reduced motion); focus visible
+  (2px ring, 2px offset: one global rule, `:where(:focus-visible)` in `styles/globals.css`, in `--focus` at zero
+  specificity so every deliberate state wins; a card with a clipping edge sets `data-card-focus` for an inset ring);
   selected / current (accent tint and its mark, strong weight, never the same as hover);
   disabled (50% opacity, no hover); loading (spinner in place, size unchanged); invalid (danger edge
   and a message under the field).
@@ -252,8 +260,10 @@ section 5e "Every interactive element has every state". For this app:
 - Transitions 120 to 160 ms on colour, background and shadow only.
 - `styles/land.css` section 15 gives these states to the marketing classes (`ld-more`, `ld-feat`
   as a link, `ld-fcard`, `ld-mlink`, `ld-chip` as a link or button, `ld-faq-q`, footer links, HeroUI
-  `button` classes). Anything else you make pressable spells out `hover:`, `active:` and
-  `focus-visible:` classes itself.
+  `button` classes). Anything else you make pressable spells out `hover:` and `active:` classes itself (the
+  focus ring is global; a component that sets its own `focus-visible:` ring overrides it on purpose).
+- A menu that lists pages marks the one being read with `aria-current="page"` (the phone menu does it in
+  `shell/mobile-menu.tsx`, the desktop panels at render).
 - `node scripts/check-states.mjs components/land/sections/<area>` must pass (it fails on a link or
   button with neither a stateful class nor its own hover and focus-visible classes).
 
@@ -512,7 +522,10 @@ proof", "Languages tooling"); what a kit author needs to know is here.
   the announcement bar, header menus and actions, phone menu and help chat with `:has([data-plain-shell])`
   (`styles/land/flows.css`). Pay page and certificate check use it; no marketing page does.
 - **Pay page** (`components/pay`): states `ready`, `declined`, `paid`, `processing`, `gone`, `error` come from the pure
-  `lib/pay/state.ts`; never mark an invoice paid from the page. **Certificate check** (`sections/flows/certificate-check.tsx`
+  `lib/pay/state.ts`; never mark an invoice paid from the page. The card step (`cardStep()`: `loading`, `ready`,
+  `loadFailed`, `notSetUp`) never guesses paid or failed: a failed load shows an error notice with Try again (a reload
+  before the form is ready), a `confirmPayment` that throws shows a neutral line and keeps Pay usable
+  (`scripts/pay-state.test.mjs`). **Certificate check** (`sections/flows/certificate-check.tsx`
   and `routes/certificate-route.tsx`): a typed number never shows a name; only the QR token may. Both set `noindex`
   and `no-referrer`, and their private paths are masked by `lib/recognition/private-path.ts` in analytics and error reports.
 - **Prices** in section words are tokens (`{{price:KEY}}`, `{{amount:KEY}}`, `{{currency}}`; grammar in

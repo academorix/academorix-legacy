@@ -23,7 +23,7 @@ pnpm --filter @academorix/web build:cf     # OpenNext build for Cloudflare
 pnpm --filter @academorix/web smoke:cf     # run that build under local workerd and fetch a few pages
 pnpm --filter @academorix/web typecheck    # tsc --noEmit
 pnpm --filter @academorix/web test         # node tests in scripts/*.test.mjs (two chains; the second runs through scripts/run-node-tests.mjs)
-pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, check-illustrations
+pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, check-illustrations, check-states, check-words, check-pickers
 ```
 
 ## Layout
@@ -47,6 +47,8 @@ Scripts worth knowing (details and arguments in `AGENTS.md`):
 - `scripts/land-i18n-missing.mjs` and `scripts/land-i18n-assemble.mjs`: export the strings a language still lacks and build `public/i18n/<code>.json` from a translation run (never edit that folder by hand; section "Languages tooling").
 - `scripts/gen-section-types.mjs`: regenerates the renderable section types (`lib/marketing/content/shape.ts`) after a section component is added or removed; `content-shape-guard.test.mjs` fails when it is stale.
 - `scripts/run-node-tests.mjs`: the runner the second chain of `test` uses.
+- `scripts/check-states.mjs`, `check-words.mjs` and `check-pickers.mjs`: the three landing guards in `lint` (every link and button has hover and focus; no word typed in a component; no native `<select>`, a HeroUI `Select` only from `scripts/check-pickers-allow.json`).
+- `scripts/html-snapshot.mjs` and `scripts/css-cascade-proof.mjs`: proof that a refactor or a CSS merge moved nothing (section "Proof tools" of `AGENTS.md`).
 
 `smoke:cf` (after `build:cf`) starts the built Worker with `wrangler dev` on a free local port,
 fetches `/`, `/pricing`, `/ar`, two on-demand languages (`/hi`, `/ur/pricing`) and a dictionary asset

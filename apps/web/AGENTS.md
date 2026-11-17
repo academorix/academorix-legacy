@@ -97,6 +97,9 @@ scripts/                  generators, guards and node tests (see Tests)
    `MotionRuntime`, `data-motion`, `Rail`); entrances play once, `live` loops run for the one element in view with
    the tab visible; only transform, opacity and clip-path move; nothing a visitor must read depends on motion;
    `prefers-reduced-motion` shows the settled state. No layout shift: reserve every box (CLS 0 at 1440 and 390).
+   The `/ai` journey reads its easings and durations from the `--aj-*` tokens at the top of `styles/land/ai.css`
+   (`--aj-ease-*`, `--aj-dur-*`, mapped to the brand `--ease-*` and `--motion-*` where one fits); the few numbers
+   JavaScript needs are mirrored in `sections/ai/motion.ts`: change a number and its token together.
 9. **Right to left is real.** Logical properties only (`ms-`, `pe-`, `start-`, `text-start`, `border-s`); a physical
    one needs an `rtl-physical:` reason; arrows mirror (`rtl:-scale-x-100`); Arabic display type is upright, never
    capitals; Latin digits. `check-rtl` is in `lint`.
@@ -108,7 +111,13 @@ scripts/                  generators, guards and node tests (see Tests)
     lines (`.claude/worktrees/LANDING-ILLUSTRATION-ALLOWLIST-LINES.md`); lint is red at that check until they are added.
 11. **Native elements.** Pressables are HeroUI, a kit part, or a real `a` / `button` / `summary`: never a clickable
     `div`, `span` or `li`, no `cursor-pointer` (`check-cursors`). A native `<dialog>` with `showModal()` and the
-    `.ld-scrim` is allowed for overlays (ADR 0050). A select is the searchable picker, not a raw `<select>`.
+    `.ld-scrim` is allowed for overlays (ADR 0050). A select is the searchable picker, not a raw `<select>`: more than
+    eight options is a HeroUI `ComboBox` (`sections/integrations/category-picker.tsx` is the pattern: type to filter,
+    arrows, Enter, Escape); a HeroUI `Select` is allowed for eight options or fewer, and only in a file named with a
+    reason in `scripts/check-pickers-allow.json`; a native `<select>` never. `check-pickers` enforces it in `lint`.
+    A language is shown in its own script with no flag or globe; a flag appears only on a currency row
+    (`util/preferences/flag.tsx`). The footer and menu language and currency pickers open as a bottom sheet on a phone
+    (`util/preferences/use-phone.ts`, below 768 px) and as the select popover elsewhere.
 12. **Locales** (ADR 0051): English unprefixed, then `ar` and `ru` (TypeScript dictionaries, prerendered) and twelve
     on-demand languages from `public/i18n/<code>.json`, all but English and Arabic flagged Beta
     (`lib/i18n/locale.ts` `LOCALE_META`). The list is also in `next.config.mjs`; `locale-table.test.mjs` keeps
@@ -138,7 +147,12 @@ scripts/                  generators, guards and node tests (see Tests)
     is stored in the UAE; AI processing in the EU or US is the one exception: say it in those words. The region a
     statement names is read through `lib/marketing/residency.ts`, never typed.
 17. **Accessibility.** One h1 (the hero's), headings in order, a name on every interactive element, colour never the
-    only signal, skip link and `<main id="main">`, focus visible, two-decimal money read in order.
+    only signal, skip link and `<main id="main">`, focus visible, two-decimal money read in order. Keyboard focus has
+    one global ring: `:where(:focus-visible)` in `styles/globals.css` (2px in `--focus`, 2px offset, zero specificity,
+    base layer), so any deliberate state still wins and a stop never goes without. A card with a clipping edge opts in
+    with `data-card-focus` and gets the ring inset on the card. A pressable group (a chip row, tabs) shows hover and a
+    pressed step (`scale: var(--press-scale)`, not under reduced motion) on each unselected option. The phone menu
+    marks the link of the page being read with `aria-current="page"` (`shell/mobile-menu.tsx`).
 
 ## The enter runtime, the header and shared kit parts (16 to 17 Nov)
 
@@ -253,7 +267,11 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   (paid, cancelled, expired or replaced all come back as one answer), `error` (a `redirect_status` it does not know:
   never guessed, never "paid"). Nothing here marks an invoice paid; settlement is the signed webhook. Stripe's own
   words use `stripeLocale()`. Its words are a typed copy table in `pay-route.tsx` (`en`, `ar`, `ru`; rule 12).
-  Test: `scripts/pay-route.test.mjs`.
+  The card step is decided by `cardStep()` in `lib/pay/state.ts` (`loading`, `ready`, `loadFailed`, `notSetUp`) and
+  never guesses paid or failed: a Stripe.js or intent failure shows an error notice with Try again, which reloads
+  before the form is ready; a `confirmPayment` that throws shows a neutral line (reload to see the status) and keeps
+  Pay usable. Tests: `scripts/pay-state.test.mjs` (state, copy keys, form; runs without the domain package) and
+  `scripts/pay-route.test.mjs` (needs `@academorix/domain` built).
 - **Certificate check** (`components/land/routes/certificate-route.tsx`, `components/land/sections/flows/certificate-check.tsx`,
   words in `docs/land/certificate-check.ts`, `noIndex: true`). Addresses: `/check` (the form; `?number=` redirects to the
   next address, so it works without JavaScript), `/check/<number>` (a typed number: award, academy, dates, **never a
@@ -373,14 +391,14 @@ read the `swept` count of each chunk against the routes you gave it.
 
 ```bash
 pnpm --filter @academorix/web typecheck
-pnpm --filter @academorix/web lint        # oxlint + check-cursors + check-rtl + check-illustrations + check-states
+pnpm --filter @academorix/web lint        # oxlint + check-cursors + check-rtl + check-illustrations + check-states + check-words + check-pickers
 pnpm --filter @academorix/web test        # node:test files in scripts/*.test.mjs (content boundary, prices in
                                           # content, locale table and parity, dictionaries, live-shot anchors,
                                           # add-on status, pricing catalogue, forms, SEO, share, fonts, OG, enter-format
                                           # count-up rules, shadow clip lists, sport terms, the redirect
                                           # list of next.config.mjs, font preload, plan facts and residency
-                                          # (plan-facts.test.mjs), pay-route, recognition-client,
-                                          # land-i18n-assemble)
+                                          # (plan-facts.test.mjs), pay-route, pay-state, recognition-client,
+                                          # land-i18n-assemble, land-form-machine, check-pickers)
 pnpm --filter @academorix/web build:cf && pnpm --filter @academorix/web smoke:cf   # OpenNext build + workerd smoke
 pnpm e2e:landing                          # Playwright, tests/e2e/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
 node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (in lint, over components/land)
@@ -389,16 +407,26 @@ node scripts/check-states.mjs components/land/sections/<area>    # every link / 
 `check-states` (`scripts/check-states.mjs`) is in `lint` over `components/land` (0 findings, 0.2 s). It reads the
 marketing stylesheets (`styles/land.css`, `styles/land/*.css`): a class counts when some rule for it has hover and
 focus-visible. A deliberate exception, or a link styled by a descendant rule, takes a comment on the line above:
-`// states: <reason>` (in JSX, `{/* states: <reason> */}`). Not in `lint` today: `check-pickers` (the console's script,
-`apps/console/scripts/check-pickers.mjs`, not wired to this app): it reports 7 findings (five HeroUI `Select` imports in
-forms, the footer language and currency picker, and one native `<select>` in the integrations directory) that wait for a
-design decision, listed in `docs/plans/landing-states-pickers-2026-11-17.md`. The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
+`// states: <reason>` (in JSX, `{/* states: <reason> */}`).
+
+`check-pickers` (`scripts/check-pickers.mjs`, in `lint`, test `scripts/check-pickers.test.mjs`) keeps rule 11 true: a native
+`<select>` never passes, a HeroUI `Select` passes only for a file listed in `scripts/check-pickers-allow.json` with a
+reason and `maxOptions` of eight or fewer (or `exception: true`, today the footer language and currency pill only), and a
+listed file that no longer imports `Select` fails as stale. Adding a `Select` means adding its entry with the reason;
+a longer list is a `ComboBox`. The findings it was built from are in `docs/plans/landing-states-pickers-2026-11-17.md`.
+The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0050 sets the goal).
 
 Every landing form posts through `lib/forms/post.ts` (`sendForm` is the one request, `postForm` reads the answer into `sent`, `already`, `invalid`, `limit` or `failed`); `submitForm`, `submitLeadForm`, `submitDemo` and `submitApplication` are thin adapters that keep their own failure names, and `scripts/post-form.test.mjs` proves each against its old code row by row (HIGH RISK, forms): change none of them without a new oracle row.
 
 The shared state of a landing form is the pure reducer `components/land/kit/land-form-machine.ts` with the hook `kit/use-land-form.ts` over it (stage A of P6: built and tested by `scripts/land-form-machine.test.mjs`; no form uses it yet, each switch is its own HIGH RISK commit proved by an idle-state html-snapshot and a browser comparison).
+
+### Commits
+
+The commit-msg hook runs commitlint: the first line (header) is at most 100 characters and conventional (`fix(web): ...`,
+`feat(web): ...`, `test(web): ...`, `docs: ...`). Put proofs, hashes, counts and risk labels in the body after a blank line,
+then the `Co-Authored-By` trailer. A rejected commit is not made: fix the message, never bypass the hook.
 
 ### Proof tools (no product code)
 

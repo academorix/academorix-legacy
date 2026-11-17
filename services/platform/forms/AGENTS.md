@@ -17,3 +17,18 @@ Academy-authored forms (row 12.37, ADR 0027). The document format and compiler a
 | --- | --- | --- |
 | Form definitions (labels, options, rules) | `form_definitions` | academy-authored content; no personal data expected |
 | Editor / publisher user ids | `form_definitions` | ids only |
+
+## Generated files
+
+- The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
+  `node tools/scripts/gen-service.mjs platform/forms` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `audit-publish.ts`, `erasure.ts` and `api.ts`; `--check` exits 1 when one is stale, missing or edited by hand.
+  **Never edit those seven files**: change the declaration and run the command.
+- A new endpoint is declared there too (its handler is a plain function in `definitions.ts`:
+  `(ctx, req, prepared) => { out, audit }` for a write, `(ctx, req, prepared) => out` for a read); the two internal
+  endpoints (`formForTarget`, `checkSubmission`, in `internal.ts`) are listed under `handWritten`. The order in the
+  generated wrapper is fixed: permission, input checks, key and replay, one transaction, audit.
+- The permission is checked at the academy **root** (`academyRoot` in `definitions.ts`, named as every permission's
+  `scope`), never "anywhere the caller holds it". Do not change a permission to `scope: null`. `order.test.ts` pins
+  this, the order of the writes and the audit of an unassign that changes nothing.
+- Wire types (and the request interfaces the typed client names) live in `wire.ts`.

@@ -28,6 +28,4 @@ export const WalletPassRow = defineEntity({
   },
 });
 
-export const ENTITIES = [WalletPassRow];
-
 export type WalletPassEntity = InferEntity<typeof WalletPassRow>;

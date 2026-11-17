@@ -7,6 +7,7 @@
  * arrow at an end. Card widths are read only when an arrow or a key is pressed.
  */
 import { ChevronLeft, ChevronRight } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 
@@ -189,27 +190,31 @@ export function RailClient({
       <div className="ld-rail-bar">
         {head}
         <span className="ld-rail-arrows">
-          <button
+          <Button
+            isIconOnly
+            isDisabled
             aria-label={labels.previous}
-            className="ld-rail-arrow ld-press"
-            disabled
-            onClick={() => go(-1)}
+            className="ld-rail-arrow"
             ref={prevRef}
-            type="button"
+            size="sm"
+            variant="ghost"
+            onPress={() => go(-1)}
           >
             {/* rtl-mirrored: .ld-rail-arrow svg in motion.css */}
             <ChevronLeft aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button
+            isIconOnly
             aria-label={labels.next}
-            className="ld-rail-arrow ld-press"
-            onClick={() => go(1)}
+            className="ld-rail-arrow"
             ref={nextRef}
-            type="button"
+            size="sm"
+            variant="ghost"
+            onPress={() => go(1)}
           >
             {/* rtl-mirrored: .ld-rail-arrow svg in motion.css */}
             <ChevronRight aria-hidden="true" />
-          </button>
+          </Button>
         </span>
       </div>
       <div className="ld-rail-wrap">

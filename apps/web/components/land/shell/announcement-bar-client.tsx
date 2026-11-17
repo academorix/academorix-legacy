@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Xmark } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
@@ -138,15 +139,16 @@ export function AnnouncementBarView({
           {isExternal(bar.link.href) ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}
         </SiteLink>
       </p>
-      <button
+      <Button
+        isIconOnly
         aria-label={bar.dismiss}
-        className="ld-annc-x hover:bg-default active:scale-[0.97] active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-        title={bar.dismiss}
-        type="button"
-        onClick={close}
+        className="ld-annc-x"
+        size="sm"
+        variant="ghost"
+        onPress={close}
       >
         <Xmark aria-hidden="true" />
-      </button>
+      </Button>
     </div>
   );
 }

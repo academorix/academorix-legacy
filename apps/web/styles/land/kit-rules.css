@@ -64,6 +64,16 @@
     width: 18px;
     height: 18px;
   }
+  /* phones: a touch target is 44 px (C9). The shared layer carries no phone height yet; delete this
+     block when it does. */
+  @media (max-width: 767px) {
+    .button {
+      min-block-size: 44px;
+    }
+    .button.button--icon-only {
+      min-inline-size: 44px;
+    }
+  }
 }
 
 /* ── 3 · arrow links (kit More / MoreLabel) ──────────────────────────────────────────────────────────

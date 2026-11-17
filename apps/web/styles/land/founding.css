@@ -195,23 +195,12 @@
   .fd-bar-more:active {
     opacity: 0.8;
   }
-  /* the close button: hover, pressed and focus are its utilities; colour moves in 140 ms */
+  /* the close is a library icon button: only its place is ours */
   .fd-x {
     position: absolute;
     top: 50%;
     inset-inline-end: 12px;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    margin-top: -18px;
-    border-radius: var(--radius);
-    color: var(--foreground);
-    transition: background-color 140ms ease-out;
-  }
-  .fd-x svg {
-    width: 16px;
-    height: 16px;
+    translate: 0 -50%;
   }
 
   /* ── the pricing callout above Pro ── */
@@ -258,9 +247,6 @@
     }
     .fd-x {
       inset-inline-end: 4px;
-      width: 44px;
-      height: 44px;
-      margin-top: -22px;
     }
   }
 }

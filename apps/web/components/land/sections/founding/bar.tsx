@@ -1,6 +1,7 @@
 "use client";
 
 import { Xmark } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useSyncExternalStore } from "react";
 
 import { More } from "../../kit/base";
@@ -89,15 +90,16 @@ export function FoundingBarView({
           {link.label}
         </More>
       </p>
-      <button
+      <Button
+        isIconOnly
         aria-label={dismiss}
-        className="fd-x hover:bg-default active:scale-[0.97] active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-        title={dismiss}
-        type="button"
-        onClick={close}
+        className="fd-x"
+        size="sm"
+        variant="ghost"
+        onPress={close}
       >
         <Xmark aria-hidden="true" />
-      </button>
+      </Button>
     </div>
   );
 }

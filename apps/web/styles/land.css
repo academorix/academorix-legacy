@@ -1925,8 +1925,7 @@
   .ld-faq-q:active {
     opacity: 0.8;
   }
-  .ld-page :where(.button, a.ld-feat, a.ld-fcard):active,
-  dialog :where(.button):active {
+  .ld-page :where(a.ld-feat, a.ld-fcard):active {
     transform: scale(0.98);
   }
   a.ld-feat:active {
@@ -1942,8 +1941,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ld-page :where(.button, a.ld-feat, a.ld-fcard):active,
-    dialog :where(.button):active {
+    .ld-page :where(a.ld-feat, a.ld-fcard):active {
       transform: none;
     }
     .ld-more svg,
@@ -2020,22 +2018,12 @@
   .ld-annc-more:active {
     opacity: 0.8;
   }
+  /* the close is a library icon button: only its place is ours */
   .ld-annc-x {
     position: absolute;
     top: 50%;
     inset-inline-end: 12px;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    margin-top: -18px;
-    border-radius: var(--radius);
-    color: var(--foreground);
-    transition: background-color 140ms ease-out;
-  }
-  .ld-annc-x svg {
-    width: 16px;
-    height: 16px;
+    translate: 0 -50%;
   }
   /* on a phone the sentence drops (screen readers still read it) and the link carries the message */
   @media (max-width: 767px) {
@@ -2061,9 +2049,6 @@
     }
     .ld-annc-x {
       inset-inline-end: 4px;
-      width: 44px;
-      height: 44px;
-      margin-top: -22px;
     }
   }
 

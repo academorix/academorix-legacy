@@ -66,6 +66,15 @@ import {
   type PreviewTheme,
 } from "@/lib/website/page-detail";
 import { pageDetailStrings } from "@/lib/website/page-detail-strings";
+import {
+  isInFuture,
+  previewLoadKey,
+  previewLoadState,
+  previewLoaded,
+  previewOutcomeOnAddress,
+  previewTimedOut,
+  type PreviewOutcome,
+} from "@/lib/website/preview-load";
 import { parsePageParam } from "@/lib/website/pages";
 import {
   isBetaLanguage,
@@ -691,7 +700,7 @@ function PreviewCard({
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [theme, setTheme] = useState<PreviewTheme>("light");
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [outcome, setOutcome] = useState<PreviewOutcome>(null);
   const [boxRef, boxWidth] = useWidth<HTMLDivElement>();
 
   const safe = isSafeOrigin(data.previewOrigin);
@@ -699,20 +708,29 @@ function PreviewCard({
   const src = safe ? previewUrl(data.previewOrigin, path, { theme }) : null;
   const liveUrl = safe ? previewUrl(data.previewOrigin, path) : null;
   const frameWidth = PREVIEW_WIDTH[device];
+  const loadKey = previewLoadKey(src, attempt);
+  // A new address or a retry starts a new load: the last outcome is dropped while rendering (React's
+  // way to adjust state to a changed input), not by an effect.
+  const [shownKey, setShownKey] = useState(loadKey);
+  if (shownKey !== loadKey) {
+    setShownKey(loadKey);
+    setOutcome(previewOutcomeOnAddress(shownKey, loadKey, outcome));
+  }
+  const state = previewLoadState(loadKey, outcome);
   const scale = boxWidth > 0 ? Math.min(1, boxWidth / frameWidth) : 1;
   const deviceWord = device === "desktop" ? w("dDesktop") : w("dPhone");
   const themeWord = theme === "light" ? w("tLight") : w("tDark");
 
   // A new address (language, device, theme, retry) starts a new load and its own clock.
+  // The state is read from the load key (see `previewLoadState`); only the clock lives in the effect.
   useEffect(() => {
-    setState(src ? "loading" : "failed");
-    if (!src) return;
+    if (loadKey === null) return;
     const timer = setTimeout(
-      () => setState((s) => (s === "loading" ? "failed" : s)),
+      () => setOutcome((o) => previewTimedOut(loadKey, o)),
       PREVIEW_TIMEOUT_MS,
     );
     return () => clearTimeout(timer);
-  }, [src, attempt]);
+  }, [loadKey]);
 
   return (
     <section
@@ -819,7 +837,9 @@ function PreviewCard({
                   device: deviceWord,
                   theme: themeWord,
                 })}
-                onLoad={() => setState("ready")}
+                onLoad={() => {
+                  if (loadKey !== null) setOutcome(previewLoaded(loadKey));
+                }}
               />
             </div>
           </>
@@ -1107,7 +1127,7 @@ function ScheduleDialog({
   );
   const [tried, setTried] = useState(false);
   const iso = fromDubaiInput(value);
-  const inFuture = iso !== null && new Date(iso).getTime() > Date.now();
+  const inFuture = isInFuture(iso);
   return (
     <ActionDialog
       body={w("scheduleBody")}

@@ -321,7 +321,7 @@ export function OnboardingGate() {
 export function PageSkeleton({ shape = "list" }: { shape?: "list" | "kpi" | "form" }) {
   return (
     <div className="loading-delayed space-y-6">
-      <SkeletonBlock className="h-9 w-56 rounded-md" />
+      <SkeletonBlock className="h-9 w-56 rounded-surface" />
       {shape === "kpi" ? (
         <KpiSkeleton rows={8} />
       ) : shape === "form" ? (

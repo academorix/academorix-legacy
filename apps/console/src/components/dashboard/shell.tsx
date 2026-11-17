@@ -122,8 +122,8 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
         })}
         className={
           compact
-            ? "flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:size-9"
-            : "flex min-w-0 items-center gap-3 rounded-lg border border-separator bg-surface px-2.5 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+            ? "flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:size-9"
+            : "flex min-w-0 items-center gap-3 rounded-control border border-separator bg-surface px-2.5 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
         }
         type="button"
         onClick={() => setOpen(true)}

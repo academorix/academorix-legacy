@@ -1031,7 +1031,7 @@ function MagicSent({
         {MAIL_APPS.map((m) => (
           <Link
             key={m.id}
-            className="justify-center rounded-md border border-separator px-3 py-2 type-small no-underline"
+            className="justify-center rounded-control border border-separator px-3 py-2 type-small no-underline"
             href={m.href}
             rel="noopener noreferrer"
             target="_blank"

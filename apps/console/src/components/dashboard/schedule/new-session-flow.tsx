@@ -203,7 +203,7 @@ function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, Flo
         {t("console.ops.schedule.newFlow.sentenceEnd")}
       </p>
       <ol
-        className="max-h-[46vh] divide-y divide-separator overflow-auto rounded-lg border border-separator"
+        className="max-h-[46vh] divide-y divide-separator overflow-auto rounded-surface border border-separator"
         aria-label={t("console.ops.schedule.newFlow.toCreate")}
       >
         {p.occurrences.map((o) => (

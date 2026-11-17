@@ -121,7 +121,7 @@ export function ElementInspector({
             onChange={(v) => upd({ kind: v })}
           />
           {el.athleteId ? (
-            <div className="rounded-lg bg-surface-secondary p-2">
+            <div className="rounded-surface bg-surface-secondary p-2">
               <p className="type-small font-semibold">
                 {squad.get(el.athleteId)?.name ?? el.label}
               </p>
@@ -346,7 +346,7 @@ export function ElementInspector({
       {layerSelect}
       {/* Per-step patches: visible, zone size, note text */}
       {activeStep && activeStep > 0 && selection.length === 1 && onStepPatch ? (
-        <div className="space-y-2 rounded-lg border border-border p-3">
+        <div className="space-y-2 rounded-surface border border-border p-3">
           <h3 className="type-small font-semibold">
             {t("console.studio.inspector.atStep", { n: activeStep })}
           </h3>
@@ -468,7 +468,7 @@ export function LayersPanel({
         {shown.map(({ l, i }) => (
           <li
             key={l.id}
-            className="flex items-center gap-1 rounded-md px-1 py-0.5 hover:bg-surface-secondary"
+            className="flex items-center gap-1 rounded-surface px-1 py-0.5 hover:bg-surface-secondary"
           >
             <span className="min-w-0 flex-1 truncate type-small">{l.name}</span>
             <Button

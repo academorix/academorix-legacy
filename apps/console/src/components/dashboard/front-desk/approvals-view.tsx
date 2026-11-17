@@ -56,7 +56,7 @@ function DecisionCell({ a }: { a: Approval }) {
         aria-label={t("console.rest.approvals.cantDecide", {
           reason: a.can.blocker ?? t("console.rest.approvals.notAllowed"),
         })}
-        className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip size="sm" variant="soft">
           <TriangleExclamation aria-hidden className="size-3" />

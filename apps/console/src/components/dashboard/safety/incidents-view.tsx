@@ -423,7 +423,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
                     key={s.stage}
                     aria-current={current ? "step" : undefined}
                     className={clsx(
-                      "flex items-start gap-3 rounded-md px-3 py-2",
+                      "flex items-start gap-3 rounded-surface px-3 py-2",
                       current ? "bg-surface-secondary" : undefined,
                     )}
                   >

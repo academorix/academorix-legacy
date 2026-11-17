@@ -238,7 +238,7 @@ export function VatStatusCard({
   return (
     <section
       aria-labelledby={titleId}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
       id={given ? undefined : "vat-status"}
     >
       <div className="space-y-0.5">

@@ -128,7 +128,7 @@ export function CertificatePreview({ c }: { c: CertificateView }) {
     <figure
       aria-label={t("console.development.awards.certificateAria", { title: c.title })}
       className={clsx(
-        "relative overflow-hidden rounded-lg border-2 bg-gradient-to-b to-transparent p-6 text-center",
+        "relative overflow-hidden rounded-surface border-2 bg-gradient-to-b to-transparent p-6 text-center",
         ACCENT[c.accent],
       )}
     >

@@ -190,7 +190,7 @@ function HelpPanelContent({
         ) : (
           <span
             aria-hidden
-            className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary"
+            className="grid size-9 shrink-0 place-items-center rounded-surface bg-surface-secondary"
           >
             <CircleQuestion className="size-4" />
           </span>
@@ -259,7 +259,7 @@ function ActionCard({
     <>
       <span
         aria-hidden
-        className={`grid size-12 shrink-0 place-items-center rounded-lg ${TINTS[tint]}`}
+        className={`grid size-12 shrink-0 place-items-center rounded-surface ${TINTS[tint]}`}
       >
         {icon}
       </span>
@@ -314,7 +314,7 @@ function HelpHome({
             {data.articles.map((a) => (
               <li key={a.id}>
                 <a
-                  className="type-body flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
+                  className="type-body flex min-h-11 items-center gap-2 rounded-control px-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
                   href={a.url}
                   rel={EXTERNAL}
                   target="_blank"
@@ -338,7 +338,7 @@ function HelpHome({
           </ul>
         ) : (
           // No articles for this page (or help couldn't load): the Help Centre search instead.
-          <div className="space-y-2 rounded-md border border-separator p-3">
+          <div className="space-y-2 rounded-surface border border-separator p-3">
             <p className="type-small text-muted">{t("support.help.noArticles")}</p>
             {data ? (
               <a

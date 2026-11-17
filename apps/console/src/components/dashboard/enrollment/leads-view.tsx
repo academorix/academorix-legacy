@@ -316,7 +316,7 @@ function Attribution({
       className="flex shrink-0 gap-2 overflow-x-auto pb-1"
     >
       {shown.map((s) => (
-        <div key={s.source} className="min-w-36 rounded-md border border-separator px-3 py-2">
+        <div key={s.source} className="min-w-36 rounded-surface border border-separator px-3 py-2">
           <p className="type-label text-muted">{labels.leadSource(s.source)}</p>
           <p className="mt-0.5 type-small">
             <span className="type-data font-semibold">{s.total}</span>{" "}

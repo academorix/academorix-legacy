@@ -147,7 +147,7 @@ function Section({
     <Card className="space-y-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary">
+          <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary">
             {icon}
           </span>
           <div className="min-w-0">
@@ -488,7 +488,7 @@ export function TwoFactorCard() {
             {flow.qr ? (
               <img
                 alt={t("auth.security.qrAlt")}
-                className="size-48 rounded-md bg-white p-2"
+                className="size-48 rounded-surface bg-white p-2"
                 src={flow.qr}
               />
             ) : (
@@ -612,11 +612,11 @@ function SessionsCard() {
             return (
               <li key={s.sessionId} className="flex min-h-14 items-center gap-3 py-2">
                 <button
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-start focus-visible:outline-2 focus-visible:outline-focus"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-control text-start focus-visible:outline-2 focus-visible:outline-focus"
                   type="button"
                   onClick={() => setSelected(s.sessionId)}
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary text-muted">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted">
                     <DeviceIcon kind={d.kind} />
                   </span>
                   <span className="min-w-0">

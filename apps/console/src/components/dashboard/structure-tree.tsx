@@ -33,7 +33,7 @@ function Node({
   children?: ReactNode;
 }) {
   return (
-    <div className="inline-flex min-w-48 max-w-72 flex-col gap-1 rounded-lg border border-separator bg-surface px-3 py-2">
+    <div className="inline-flex min-w-48 max-w-72 flex-col gap-1 rounded-surface border border-separator bg-surface px-3 py-2">
       <Chip className="self-start" size="sm" variant="soft">
         <Chip.Label>{kind}</Chip.Label>
       </Chip>
@@ -98,7 +98,7 @@ function BranchNode({
               open ? "console.structure.view.hideTeams" : "console.structure.view.showTeams",
               { teams: terms.teams.toLowerCase(), branch: b.name },
             )}
-            className="type-small flex items-center gap-1 self-start rounded text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+            className="type-small flex items-center gap-1 self-start rounded-control text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
             type="button"
             onClick={() => setOpen((o) => !o)}
           >

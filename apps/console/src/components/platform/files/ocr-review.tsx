@@ -119,7 +119,7 @@ export function OcrReview({
   return (
     <section
       aria-label={t("console.ocr.title")}
-      className="space-y-3 rounded-lg border border-border p-3"
+      className="space-y-3 rounded-surface border border-border p-3"
     >
       <h3 className="type-small font-medium">{t("console.ocr.title")}</h3>
       <dl className="space-y-1.5">

@@ -234,7 +234,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
         {model === "byo" ? (
           <section
             aria-label={t("marketing.sms.credentials")}
-            className="space-y-3 rounded-md border border-separator p-3"
+            className="space-y-3 rounded-surface border border-separator p-3"
           >
             <h3 className="flex items-center gap-1.5 font-semibold">
               <Key aria-hidden className="size-4" />
@@ -300,7 +300,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
         {readOnly ? null : (
           <section
             aria-label={t("marketing.sms.verify")}
-            className="space-y-3 rounded-md border border-separator p-3"
+            className="space-y-3 rounded-surface border border-separator p-3"
           >
             <h3 className="font-semibold">{t("marketing.sms.verify")}</h3>
             <div className="flex flex-wrap items-end gap-3">

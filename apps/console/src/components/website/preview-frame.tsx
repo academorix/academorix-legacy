@@ -229,7 +229,7 @@ export function PreviewFrame({
       <div
         className={
           width
-            ? "h-full overflow-hidden rounded-lg border border-separator bg-background shadow-sm"
+            ? "h-full overflow-hidden rounded-surface border border-separator bg-background shadow-sm"
             : "h-full w-full overflow-hidden bg-background"
         }
         style={width ? { width: Math.min(width, boxSize.w || width) } : undefined}

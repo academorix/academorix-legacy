@@ -459,7 +459,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
             title={t("console.commerce.disputes.evidenceCount", { count: d.evidence.length })}
           >
             {d.evidence.length ? (
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {d.evidence.map((e, i) => (
                   <li
                     key={`${e.name}-${i}`}

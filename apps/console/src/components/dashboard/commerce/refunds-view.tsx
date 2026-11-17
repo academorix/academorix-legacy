@@ -120,7 +120,7 @@ function DecisionCell({ r }: { r: RefundView }) {
         aria-label={t("console.commerce.refunds.decision.cantDecide", {
           reason: r.can.blocker ?? t("console.commerce.refunds.decision.notAllowed"),
         })}
-        className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip size="sm" variant="soft">
           <TriangleExclamation aria-hidden className="size-3" />

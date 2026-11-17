@@ -75,7 +75,7 @@ export function GuardianDocuments({
               {added.map((d) => (
                 <li
                   key={d.id}
-                  className="flex flex-col gap-2 rounded-lg border border-separator px-4 py-3 sm:flex-row sm:items-start"
+                  className="flex flex-col gap-2 rounded-surface border border-separator px-4 py-3 sm:flex-row sm:items-start"
                 >
                   <FileText
                     aria-hidden
@@ -153,7 +153,7 @@ export function GuardianDocuments({
             why={t("console.people360.guardian.documents.noFormsWhy")}
           />
         ) : (
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
+          <ul className="divide-y divide-separator rounded-surface border border-separator">
             {requests.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
                 <div className="min-w-0">

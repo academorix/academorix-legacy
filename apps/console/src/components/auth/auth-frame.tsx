@@ -162,7 +162,7 @@ function BrandPanel({
       data-testid="auth-brand-panel"
     >
       {/* The stage: inset, rounded, lit; the aside is sticky so a long form scrolls past it. */}
-      <div className="auth-stage flex h-full overflow-hidden rounded-3xl text-foreground ring-1 ring-foreground/5">
+      <div className="auth-stage flex h-full overflow-hidden rounded-surface text-foreground ring-1 ring-foreground/5">
         <div
           aria-hidden
           className="brand-pattern-slash-field pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_60%_50%_at_88%_0%,black,transparent_80%)] rtl:[mask-image:radial-gradient(ellipse_60%_50%_at_12%_0%,black,transparent_80%)]"
@@ -200,7 +200,7 @@ function AcademyInitial({ academy, size }: { academy: AuthAcademy; size: number 
   return (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-md bg-surface-secondary font-semibold text-surface-secondary-foreground"
+      className="grid shrink-0 place-items-center rounded-surface bg-surface-secondary font-semibold text-surface-secondary-foreground"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
     >
       {academy.name.trim().charAt(0).toUpperCase()}
@@ -226,7 +226,7 @@ function AcademyPanel({ academy }: { academy: AuthAcademy }) {
       data-testid="auth-academy-context"
     >
       <div className="flex items-center gap-5">
-        <span className="rounded-2xl bg-surface p-2 shadow-2xl shadow-black/25">
+        <span className="rounded-surface bg-surface p-2 shadow-2xl shadow-black/25">
           <AcademyLogo academy={academy} size={96} />
         </span>
         {academy.brandColor ? (

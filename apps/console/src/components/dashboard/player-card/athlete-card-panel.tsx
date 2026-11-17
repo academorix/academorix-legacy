@@ -99,7 +99,7 @@ export function AthleteCardPanel({
           className="m-0 flex list-none flex-wrap gap-3 p-0 type-small"
         >
           {history.map((h) => (
-            <li key={h.seasonId} className="rounded-md border border-border px-3 py-2">
+            <li key={h.seasonId} className="rounded-surface border border-border px-3 py-2">
               <div className="font-semibold">{h.seasonName}</div>
               <div className="text-muted">
                 {h.card.tierLabel ?? "—"}

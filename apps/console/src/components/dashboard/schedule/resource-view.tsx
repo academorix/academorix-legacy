@@ -232,7 +232,7 @@ export function ResourceView({
   return (
     <div
       aria-label={t("console.ops.schedule.resource.on", { day: day.toString() })}
-      className="agenda agenda--week relative overflow-auto rounded-xl border border-separator bg-surface"
+      className="agenda agenda--week relative overflow-auto rounded-surface border border-separator bg-surface"
       data-slot="agenda"
       role="grid"
       style={{ ["--agenda-slot-height" as string]: `${slotPx}px`, height: "min(72vh, 760px)" }}
@@ -297,7 +297,7 @@ export function ResourceView({
                       from: formatClock(b.start, tz),
                       to: formatClock(b.end, tz),
                     })}
-                    className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-md border border-dashed border-separator px-1 text-[10px] text-muted"
+                    className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-surface border border-dashed border-separator px-1 text-[10px] text-muted"
                     role="img"
                     style={{
                       top: Math.max(0, topOf(b.start)),

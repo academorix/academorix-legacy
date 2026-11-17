@@ -100,7 +100,7 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
             controls
             muted
             aria-label={t("console.video.moment.videoLabel")}
-            className="aspect-video w-full rounded-md border border-separator bg-black object-contain"
+            className="aspect-video w-full rounded-surface border border-separator bg-black object-contain"
             src={src}
             onPause={(e) => setTMs(Math.round(e.currentTarget.currentTime * 1000))}
             onSeeked={(e) => setTMs(Math.round(e.currentTarget.currentTime * 1000))}
@@ -179,7 +179,7 @@ function MomentPreview({ moment: d, time }: { moment: VideoMoment; time: string 
     <div className="space-y-2">
       <svg
         aria-label={label}
-        className="w-full rounded-md border border-separator bg-surface-secondary"
+        className="w-full rounded-surface border border-separator bg-surface-secondary"
         role="img"
         viewBox={`-2 -2 ${L + 4} ${W + 4}`}
       >

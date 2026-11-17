@@ -200,7 +200,7 @@ function SectionRow({
     <li
       ref={sortable.setNodeRef}
       className={clsx(
-        "flex items-center gap-1 rounded-md border bg-surface pe-1",
+        "flex items-center gap-1 rounded-surface border bg-surface pe-1",
         isSelected ? "border-mark" : "border-transparent",
         sortable.isDragging && "relative z-10 shadow-overlay",
       )}
@@ -216,7 +216,7 @@ function SectionRow({
         <button
           ref={sortable.setActivatorNodeRef}
           aria-label={t("console.website.dragSection", { name })}
-          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
           type="button"
           {...sortable.attributes}
           {...sortable.listeners}
@@ -226,7 +226,7 @@ function SectionRow({
       )}
       <button
         aria-current={isSelected ? "true" : undefined}
-        className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-sm px-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-control px-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onSelect}
       >

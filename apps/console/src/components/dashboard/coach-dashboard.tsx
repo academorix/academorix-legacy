@@ -380,7 +380,7 @@ function FormGuide({ form }: { form: readonly ("win" | "draw" | "loss")[] }) {
       {form.map((o, i) => (
         <abbr
           key={i}
-          className={`inline-flex size-7 items-center justify-center rounded-md type-small font-semibold no-underline ${tone[o]}`}
+          className={`inline-flex size-7 items-center justify-center rounded-surface type-small font-semibold no-underline ${tone[o]}`}
           title={t(`console.analytics.coach.outcome.${o}`)}
         >
           {t(`console.analytics.coach.outcomeShort.${o}`)}

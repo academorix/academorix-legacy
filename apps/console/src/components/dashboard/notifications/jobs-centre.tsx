@@ -115,7 +115,7 @@ function JobSection({
       <h3 className="mb-2 type-caption font-semibold tracking-wide text-muted uppercase">
         {title}
       </h3>
-      <ul className="divide-y divide-separator/60 rounded-xl border border-separator/60 bg-surface">
+      <ul className="divide-y divide-separator/60 rounded-surface border border-separator/60 bg-surface">
         {jobs.map((j) => (
           <li key={j.id}>
             <JobRow focused={j.id === focus} job={j} onClose={onClose} />

@@ -137,7 +137,7 @@ function FilterLabel({ count }: { count?: number }) {
       <Sliders aria-hidden className="size-4" />
       <span>{t("console.athletes.list.filters")}</span>
       {count ? (
-        <span className="type-data ms-0.5 rounded-sm bg-accent px-1 text-[11px] leading-4 text-accent-foreground">
+        <span className="type-data ms-0.5 rounded-control bg-accent px-1 text-[11px] leading-4 text-accent-foreground">
           {count}
         </span>
       ) : null}

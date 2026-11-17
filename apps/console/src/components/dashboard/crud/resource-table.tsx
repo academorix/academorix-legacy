@@ -1288,7 +1288,7 @@ const CardRow = React.memo(function CardRow<T>({
       ) : null}
       {onView ? (
         <button
-          className="min-w-0 flex-1 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="min-w-0 flex-1 rounded-control text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
           type="button"
           onClick={() => onView(row)}
         >

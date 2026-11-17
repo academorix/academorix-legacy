@@ -59,7 +59,7 @@ function DisabledWithReason({
     <Tooltip delay={200}>
       <Tooltip.Trigger
         aria-label={`${typeof label === "string" ? label : t("console.care.safety.accessLog.action")} — ${reason}`}
-        className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <Button isDisabled aria-hidden excludeFromTabOrder variant={variant}>
           {icon}
@@ -348,7 +348,7 @@ export function DrawerFacts({
       {items.map((f) => (
         <div
           key={f.label}
-          className={clsx("rounded-md bg-surface-secondary p-3", f.wide && "col-span-2")}
+          className={clsx("rounded-surface bg-surface-secondary p-3", f.wide && "col-span-2")}
         >
           <dt className="type-label text-muted">{f.label}</dt>
           <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{f.value}</dd>

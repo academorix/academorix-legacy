@@ -717,7 +717,7 @@ function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit
               <section
                 key={p.enrollmentId}
                 aria-label={p.team.name}
-                className="rounded-lg border border-separator p-4"
+                className="rounded-surface border border-separator p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{p.team.name}</p>
@@ -787,7 +787,7 @@ function AttendanceTab({ detail: d }: { detail: AdminAthleteDetail }) {
         {d.attendance.recent.length === 0 ? (
           <p className="type-small text-muted">{t("console.athletes.profile.noSessions")}</p>
         ) : (
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
+          <ul className="divide-y divide-separator rounded-surface border border-separator">
             {d.attendance.recent.map((r) => (
               <li
                 key={r.eventId}
@@ -838,7 +838,7 @@ function PerformanceTab({ athleteId }: { athleteId: Id<"athlete"> }) {
       ) : q.data.tests.length === 0 ? (
         <EmptyState title={t("console.development.performance.noTests")} />
       ) : (
-        <ul className="divide-y divide-separator rounded-lg border border-separator">
+        <ul className="divide-y divide-separator rounded-surface border border-separator">
           {q.data.tests.map((x) => (
             <li key={x.test.key} className="flex flex-wrap items-center gap-4 px-4 py-3">
               <span className="min-w-0 flex-1">

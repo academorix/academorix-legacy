@@ -567,7 +567,7 @@ function FileRow({
       {preview ? (
         <img
           alt={t("files.preview.alt", { name })}
-          className="size-10 shrink-0 rounded-md border border-separator object-cover"
+          className="size-10 shrink-0 rounded-surface border border-separator object-cover"
           src={preview}
         />
       ) : (
@@ -674,7 +674,7 @@ function FileCard({
   return (
     <div
       className={clsx(
-        "flex flex-wrap items-center gap-3 rounded-lg border p-3",
+        "flex flex-wrap items-center gap-3 rounded-surface border p-3",
         over ? "border-mark bg-accent/10" : "border-separator bg-surface",
       )}
       role="group"
@@ -695,7 +695,7 @@ function FileCard({
       {preview ? (
         <img
           alt={t("files.preview.alt", { name })}
-          className="size-12 shrink-0 rounded-md border border-separator bg-surface-secondary object-contain"
+          className="size-12 shrink-0 rounded-surface border border-separator bg-surface-secondary object-contain"
           src={preview}
         />
       ) : (

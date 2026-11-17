@@ -163,7 +163,7 @@ export function PermButton({
     <Tooltip delay={200}>
       <Tooltip.Trigger
         aria-label={`${label ?? (typeof children === "string" ? children : t("console.commerce.kit.action"))} — ${a.reason}`}
-        className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Button
           isDisabled

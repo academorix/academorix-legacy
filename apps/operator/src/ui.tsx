@@ -280,7 +280,7 @@ export function Section({
   return (
     <section
       aria-label={title}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-bold uppercase">{title}</h2>

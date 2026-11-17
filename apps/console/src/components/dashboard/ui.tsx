@@ -143,7 +143,7 @@ function PlainKpiTiles() {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="space-y-3 rounded-2xl bg-surface p-4">
+        <div key={i} className="space-y-3 rounded-surface bg-surface p-4">
           <Skeleton className="h-3 w-24 rounded-sm" />
           <Skeleton className="h-7 w-20 rounded-sm" />
         </div>

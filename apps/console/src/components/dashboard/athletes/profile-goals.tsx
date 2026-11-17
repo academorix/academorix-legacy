@@ -70,7 +70,7 @@ export function GoalsTab({ detail: d }: { detail: AdminAthleteDetail }) {
                 why={g.can.create ? t("console.goals.emptyCurrentHint") : null}
               />
             ) : (
-              <ul className="divide-y divide-separator rounded-lg border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {g.current.map((goal) => (
                   <GoalRow key={goal.id} goal={goal} onOpen={open} />
                 ))}
@@ -81,7 +81,7 @@ export function GoalsTab({ detail: d }: { detail: AdminAthleteDetail }) {
             {g.past.length === 0 ? (
               <p className="type-small text-muted">{t("console.goals.emptyPast")}</p>
             ) : (
-              <ul className="divide-y divide-separator rounded-lg border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {g.past.map((goal) => (
                   <GoalRow key={goal.id} goal={goal} onOpen={open} />
                 ))}

@@ -90,7 +90,7 @@ export function TransfersTab({ detail }: { detail: AdminAthleteDetail }) {
           {detail.transfers.map((tr) => {
             const isOpen = OPEN_TRANSFER_STATUSES.includes(tr.status);
             return (
-              <li key={tr.id} className="rounded-lg border border-separator px-4 py-3">
+              <li key={tr.id} className="rounded-surface border border-separator px-4 py-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="flex flex-wrap items-center gap-1.5 font-medium">

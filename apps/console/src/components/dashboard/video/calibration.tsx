@@ -169,7 +169,7 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
                     ? t("console.video.calibration.clickFor", { landmark: label(landmark) })
                     : t("console.video.calibration.pickFirst")
                 }
-                className={`relative overflow-hidden rounded-md border border-separator bg-black ${landmark ? "cursor-crosshair" : ""}`}
+                className={`relative overflow-hidden rounded-control border border-separator bg-black ${landmark ? "cursor-crosshair" : ""}`}
                 role="group"
                 onClick={mark}
               >

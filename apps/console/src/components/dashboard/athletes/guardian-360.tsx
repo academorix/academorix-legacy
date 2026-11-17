@@ -214,7 +214,7 @@ function GuardianOverview({
         ]}
       />
       <DrawerSection title={t("console.athletes.profile.tab.consents")}>
-        <ul className="divide-y divide-separator rounded-lg border border-separator">
+        <ul className="divide-y divide-separator rounded-surface border border-separator">
           {CONSENT_KINDS.map((k) => (
             <li key={k} className="flex items-center justify-between gap-2 px-4 py-2.5 type-small">
               <span>{t(CONSENT_LABEL[k])}</span>

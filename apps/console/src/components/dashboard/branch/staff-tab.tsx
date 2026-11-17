@@ -31,7 +31,7 @@ export function StaffTab({ branchScopeId }: { branchScopeId: Id<"scope"> }) {
   return (
     <div className="space-y-2">
       {staff.map((member) => (
-        <div key={member.staffId} className="rounded-lg border border-separator p-3">
+        <div key={member.staffId} className="rounded-surface border border-separator p-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <Link

@@ -114,7 +114,7 @@ export function LogoHandover() {
         </motion.div>
         <motion.p
           animate={{ opacity: 1 }}
-          className="flex items-center gap-1.5 rounded-md px-2 py-1.5 type-caption"
+          className="flex items-center gap-1.5 rounded-surface px-2 py-1.5 type-caption"
           initial={{ opacity: reduce ? 1 : 0 }}
           style={pinned}
           transition={reduce ? { duration: 0 } : step(0.5, 0.7)}
@@ -143,7 +143,10 @@ export function ByAcademorix() {
     color: p.foreground,
   } as CSSProperties;
   return (
-    <p className="flex items-center gap-1.5 rounded-md px-2 py-1.5 type-caption" style={pinned}>
+    <p
+      className="flex items-center gap-1.5 rounded-surface px-2 py-1.5 type-caption"
+      style={pinned}
+    >
       <span>{t("theming.handover.by")}</span>
       <Wordmark className="h-3.5 type-small" />
     </p>

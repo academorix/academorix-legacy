@@ -115,7 +115,7 @@ export function ResourcePageHeader({
             <h1 className="type-title text-[26px] leading-none italic sm:text-[28px]">{title}</h1>
             <RouteHelpButton className="-ms-1" help={help} />
             {count !== undefined && count !== null ? (
-              <span className="type-data rounded-sm bg-surface-secondary px-1.5 py-0.5 type-small text-muted">
+              <span className="type-data rounded-control bg-surface-secondary px-1.5 py-0.5 type-small text-muted">
                 {count}
               </span>
             ) : null}

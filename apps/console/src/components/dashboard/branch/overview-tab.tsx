@@ -170,7 +170,7 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
         </Card>
 
         {pin ? (
-          <div className="aspect-video overflow-hidden rounded-lg border border-separator">
+          <div className="aspect-video overflow-hidden rounded-surface border border-separator">
             <LazyVenueMap
               pins={[pin]}
               selectedId={b.scopeId}

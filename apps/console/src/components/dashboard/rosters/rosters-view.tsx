@@ -414,7 +414,7 @@ function TeamStrip({
             <button
               aria-pressed={on}
               className={clsx(
-                "flex min-h-11 w-full flex-col gap-2 rounded-lg border bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
+                "flex min-h-11 w-full flex-col gap-2 rounded-control border bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
                 on ? "border-accent" : "border-separator",
               )}
               type="button"
@@ -469,7 +469,7 @@ function StaffLine({ team }: { team: RosterTeam }) {
       <span className="type-label text-muted">{t("console.athletes.rosters.staff")}</span>
       {team.staff.length ? (
         team.staff.map((s) => (
-          <span key={s.staffId} className="rounded-sm bg-surface-secondary px-2 py-1">
+          <span key={s.staffId} className="rounded-control bg-surface-secondary px-2 py-1">
             {s.name}
             <span className="text-muted">
               {" "}

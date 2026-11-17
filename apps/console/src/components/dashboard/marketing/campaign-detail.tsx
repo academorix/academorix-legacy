@@ -202,7 +202,7 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
         <Panel title={t("marketing.campaign.details")}>
           <dl className="grid gap-3 sm:grid-cols-2">
             {facts.map((f) => (
-              <div key={f.label} className="rounded-md bg-surface-secondary p-3">
+              <div key={f.label} className="rounded-surface bg-surface-secondary p-3">
                 <dt className="type-label text-muted">{f.label}</dt>
                 <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{f.value}</dd>
               </div>

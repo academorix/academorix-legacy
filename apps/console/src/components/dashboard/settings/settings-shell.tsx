@@ -78,7 +78,7 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
       <Link
         aria-current={active ? "page" : undefined}
         className={clsx(
-          "flex items-start gap-3 rounded-md px-2.5 py-2 type-small",
+          "flex items-start gap-3 rounded-control px-2.5 py-2 type-small",
           "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
           active ? "bg-surface-secondary font-semibold" : "text-foreground",
         )}
@@ -177,7 +177,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
       )}
     >
       <Link
-        className="type-small inline-flex w-fit items-center gap-1.5 rounded-md px-1 py-0.5 font-semibold hover:bg-surface-secondary"
+        className="type-small inline-flex w-fit items-center gap-1.5 rounded-control px-1 py-0.5 font-semibold hover:bg-surface-secondary"
         to={lastRoute()}
       >
         <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
@@ -200,7 +200,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
       <section
         aria-label={t("console.settings.scopePicker")}
         className={
-          variant === "index" ? "rounded-xl border border-separator bg-surface p-4" : undefined
+          variant === "index" ? "rounded-surface border border-separator bg-surface p-4" : undefined
         }
       >
         <p className="type-caption px-1 pb-1 font-semibold text-muted">
@@ -208,7 +208,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
         </p>
         {scope ? (
           <div className="mb-2 flex items-center gap-2.5 px-1.5">
-            <InitialsAvatar className="size-8 rounded-md" text={initialsOf(scope.name)} />
+            <InitialsAvatar className="size-8 rounded-surface" text={initialsOf(scope.name)} />
             <span className="min-w-0">
               <span className="block truncate type-small font-semibold">{scope.name}</span>
               <span className="type-caption block text-muted tabular-nums">
@@ -245,7 +245,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             key={g}
             aria-label={t.dynamic(`console.settings.group.${g}`, g)}
             className={
-              variant === "index" ? "rounded-xl border border-separator bg-surface" : undefined
+              variant === "index" ? "rounded-surface border border-separator bg-surface" : undefined
             }
           >
             <h2
@@ -274,7 +274,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             {hits.map((h) => (
               <li key={h.key}>
                 <Link
-                  className="block rounded-md px-2.5 py-1.5 type-small hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                  className="block rounded-control px-2.5 py-1.5 type-small hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                   to={`/settings/${settingsRouteOf(h.page)}#setting-${h.key}`}
                 >
                   <span className="block truncate">{h.label}</span>

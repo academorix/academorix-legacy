@@ -267,7 +267,7 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
               {taggable.data?.length === 0 ? (
                 <p className="type-small text-muted">{t("console.community.compose.tagNone")}</p>
               ) : null}
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {taggable.data?.map((a) => (
                   <li key={a.athleteId} className="flex items-center gap-3 px-3 py-2">
                     <Checkbox

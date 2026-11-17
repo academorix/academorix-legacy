@@ -157,7 +157,7 @@ function AppCard({
       <div className="flex items-start gap-3">
         <span
           aria-hidden
-          className="grid size-10 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground"
+          className="grid size-10 shrink-0 place-items-center rounded-surface bg-accent text-accent-foreground"
         >
           <I className="size-5" />
         </span>
@@ -176,7 +176,7 @@ function AppCard({
       {sample ? (
         <div
           aria-hidden
-          className="pointer-events-none space-y-2 rounded-md border border-separator bg-surface-secondary p-3 select-none"
+          className="pointer-events-none space-y-2 rounded-surface border border-separator bg-surface-secondary p-3 select-none"
         >
           {sample}
         </div>
@@ -405,13 +405,13 @@ function MobileCard({
             {qr ? (
               <img
                 alt={t("console.appsPage.mobile.qrAlt")}
-                className="size-28 rounded-sm"
+                className="size-28 rounded-control"
                 height={112}
                 src={qr}
                 width={112}
               />
             ) : (
-              <span className="grid size-28 place-items-center rounded-sm bg-surface-secondary">
+              <span className="grid size-28 place-items-center rounded-control bg-surface-secondary">
                 <QrCode aria-hidden className="size-8 text-muted" />
               </span>
             )}

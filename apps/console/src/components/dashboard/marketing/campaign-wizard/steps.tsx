@@ -111,7 +111,7 @@ export function AudienceStep({
       </div>
       <section
         aria-label={t("marketing.audience.liveCount")}
-        className="h-fit rounded-md border border-separator p-3"
+        className="h-fit rounded-surface border border-separator p-3"
       >
         <h3 className="type-label mb-2 text-muted">{t("marketing.audience.liveCount")}</h3>
         {effectiveFilters ? (
@@ -171,7 +171,7 @@ export function ChannelsStep({
           const a = availability[c];
           const I = CHANNEL_ICON[c];
           return (
-            <li key={c} className="rounded-md border border-separator p-3">
+            <li key={c} className="rounded-surface border border-separator p-3">
               <Checkbox
                 isDisabled={!a.available}
                 isSelected={value.includes(c) && a.available}
@@ -360,7 +360,7 @@ export function SendTimes({
   return (
     <section
       aria-label={t("marketing.schedule.nextSends")}
-      className="h-fit space-y-2 rounded-md border border-separator p-3"
+      className="h-fit space-y-2 rounded-surface border border-separator p-3"
     >
       <h3 className="type-label text-muted">{t("marketing.schedule.nextSends")}</h3>
       {times.length ? (
@@ -413,7 +413,7 @@ export function ConfirmSummary({
     <div className="space-y-4">
       <dl className="grid gap-3 sm:grid-cols-2">
         {rows.map((r) => (
-          <div key={r.label} className="rounded-md bg-surface-secondary p-3">
+          <div key={r.label} className="rounded-surface bg-surface-secondary p-3">
             <dt className="type-label text-muted">{r.label}</dt>
             <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{r.value}</dd>
           </div>
@@ -497,7 +497,7 @@ export function ValidationPanel({ checks }: { checks: readonly CampaignCheck[] }
           return (
             <li
               key={`${c.id}-${i}`}
-              className="flex items-start gap-2 rounded-md bg-surface-secondary px-3 py-2 type-small"
+              className="flex items-start gap-2 rounded-surface bg-surface-secondary px-3 py-2 type-small"
               data-level={c.level}
             >
               <I aria-hidden className={`mt-0.5 size-4 shrink-0 ${CHECK_TONE[c.level]}`} />
@@ -531,7 +531,7 @@ export function TestSendPanel({
   return (
     <section
       aria-label={t("marketing.confirm.testSend")}
-      className="space-y-3 rounded-md border border-separator p-3"
+      className="space-y-3 rounded-surface border border-separator p-3"
     >
       <h3 className="font-semibold">{t("marketing.confirm.testSend")}</h3>
       <p className="type-small text-muted">{t("marketing.confirm.testSendHint")}</p>

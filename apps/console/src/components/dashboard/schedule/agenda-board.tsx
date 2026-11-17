@@ -117,7 +117,7 @@ function BusyBlocks({
               from: formatClock(b.start, board.timeZone),
               to: formatClock(b.end, board.timeZone),
             })}
-            className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-md border border-dashed border-separator text-[10px] text-muted"
+            className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-surface border border-dashed border-separator text-[10px] text-muted"
             role="img"
             style={{
               top: `calc(var(--agenda-slot-height) * ${Math.max(0, from) / slotDuration})`,

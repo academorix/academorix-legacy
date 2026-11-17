@@ -518,7 +518,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
                   onSelect={setSelected}
                 />
               ) : (
-                <div className="h-full overflow-hidden rounded-xl border border-separator bg-surface">
+                <div className="h-full overflow-hidden rounded-surface border border-separator bg-surface">
                   <AgendaBoard
                     agenda={{ ...agenda, setDropPreview }}
                     board={data}

@@ -116,7 +116,7 @@ function SwitcherBody() {
                     <button
                       aria-busy={busy}
                       aria-current={current ? "true" : undefined}
-                      className="flex min-h-16 w-full items-center gap-3 rounded-lg border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60 aria-[current=true]:border-mark aria-[current=true]:bg-accent-soft"
+                      className="flex min-h-16 w-full items-center gap-3 rounded-control border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60 aria-[current=true]:border-mark aria-[current=true]:bg-accent-soft"
                       disabled={switching && !busy}
                       type="button"
                       onClick={() => void pick(r.id)}

@@ -34,7 +34,7 @@ export function NotesTab({ detail: d }: { detail: AdminAthleteDetail }) {
       ) : notes.length === 0 ? (
         <EmptyState title={t("console.coachNotes.empty")} why={t("console.coachNotes.emptyHint")} />
       ) : (
-        <ul className="divide-y divide-separator rounded-lg border border-separator">
+        <ul className="divide-y divide-separator rounded-surface border border-separator">
           {notes.map((n) => (
             <NoteRow key={n.id} note={n} />
           ))}

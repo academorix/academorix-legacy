@@ -302,7 +302,7 @@ function Sessions({
           return (
             <li
               key={s.id}
-              className="flex min-w-0 flex-col gap-3 rounded-lg border border-separator bg-surface p-4"
+              className="flex min-w-0 flex-col gap-3 rounded-surface border border-separator bg-surface p-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -371,7 +371,7 @@ function LeadBookings({ bookings }: { bookings: readonly TrialBookingView[] }) {
         </h2>
         <p className="type-small text-muted">{t("console.enrollment.trials.fromLeadsHint")}</p>
       </div>
-      <ul className="divide-y divide-separator rounded-lg border border-separator bg-surface">
+      <ul className="divide-y divide-separator rounded-surface border border-separator bg-surface">
         {bookings.map((b) => (
           <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
             <div className="min-w-0">

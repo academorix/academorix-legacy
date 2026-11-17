@@ -431,7 +431,7 @@ function ReviewBody({ review: r }: { review: TermReview }) {
                   {r.card.changed.map((label) => (
                     <li
                       key={label}
-                      className="type-small rounded-md border border-separator px-2 py-1"
+                      className="type-small rounded-surface border border-separator px-2 py-1"
                     >
                       {label}
                     </li>

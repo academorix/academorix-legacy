@@ -44,7 +44,7 @@ export function SpotlightRing({
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[70]">
       <div
-        className={`absolute rounded-xl outline outline-2 outline-offset-2 outline-accent ${
+        className={`absolute rounded-surface outline outline-2 outline-offset-2 outline-accent ${
           reducedMotion ? "" : "motion-safe:animate-pulse"
         }`}
         style={{

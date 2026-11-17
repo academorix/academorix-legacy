@@ -75,7 +75,7 @@ function Toggle({
   onChange: (on: boolean) => void;
 }) {
   return (
-    <div className="rounded-lg border border-separator p-4">
+    <div className="rounded-surface border border-separator p-4">
       <Switch isSelected={isSelected} onChange={onChange}>
         <Switch.Content>
           <Switch.Control>
@@ -125,7 +125,7 @@ function TargetPreview({ values, set }: StepRenderProps<TransferValues, Transfer
   return (
     <section
       aria-label={t("console.athletes.transfer.theMove")}
-      className="space-y-2 rounded-lg border border-separator p-4"
+      className="space-y-2 rounded-surface border border-separator p-4"
     >
       <p className="font-semibold">
         {p.kind === "branch"

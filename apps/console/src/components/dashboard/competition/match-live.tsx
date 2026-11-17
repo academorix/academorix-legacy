@@ -68,7 +68,7 @@ function TodayList() {
         <li key={f.id}>
           <Link
             to={`/competition/match-live?fixture=${f.id}`}
-            className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3 hover:bg-surface-secondary"
+            className="flex items-center justify-between rounded-control border border-border bg-surface px-4 py-3 hover:bg-surface-secondary"
           >
             <span className="font-semibold">
               {f.home.name} · {f.away?.name}

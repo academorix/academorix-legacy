@@ -38,7 +38,7 @@ export function MyCredits() {
   return (
     <section
       aria-labelledby="ai-credits-me"
-      className="space-y-2 rounded-lg border border-separator px-4 py-3"
+      className="space-y-2 rounded-surface border border-separator px-4 py-3"
       data-testid="ai-credits-me"
     >
       <h2 className="flex items-center gap-1.5 font-semibold" id="ai-credits-me">
@@ -86,7 +86,7 @@ export function AcademyCredits() {
   return (
     <section
       aria-labelledby="ai-credits-academy"
-      className="space-y-3 rounded-lg border border-separator px-4 py-3"
+      className="space-y-3 rounded-surface border border-separator px-4 py-3"
       data-testid="ai-credits-academy"
     >
       <div className="space-y-1">

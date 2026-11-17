@@ -491,7 +491,7 @@ function ProfileBody({
         {p.clearances.length ? (
           <ul className="space-y-2">
             {p.clearances.map((c) => (
-              <li key={c.id} className="rounded-md border border-border px-3 py-2 type-small">
+              <li key={c.id} className="rounded-surface border border-border px-3 py-2 type-small">
                 <span className="font-medium">
                   {t.dynamic(
                     `console.care.care.medical.clearanceKind.${c.kind}`,

@@ -190,12 +190,12 @@ function SportListItem({
   const blocked = row.enabled && row.disableBlockedReason !== null;
   return (
     <div
-      className={`flex items-center gap-2 rounded-lg border p-2 ${selected ? "border-accent bg-accent-soft" : "border-separator bg-surface"}`}
+      className={`flex items-center gap-2 rounded-surface border p-2 ${selected ? "border-accent bg-accent-soft" : "border-separator bg-surface"}`}
     >
       <button
         aria-current={selected ? "true" : undefined}
         aria-label={row.name}
-        className="min-w-0 flex-1 rounded-md p-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="min-w-0 flex-1 rounded-control p-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onPick}
       >
@@ -363,7 +363,7 @@ function AttributeSubset({ row, canManage }: { row: AdminSportRow; canManage: bo
   });
   return (
     <CheckboxGroup
-      className="rounded-md bg-surface-secondary p-3"
+      className="rounded-surface bg-surface-secondary p-3"
       isDisabled={!canManage || save.mutation.isPending}
       value={[...row.activeAttributeKeys]}
       onChange={(keys) => {

@@ -1118,7 +1118,7 @@ function TemplatePreview({ title, body }: { title: string; body: string }) {
       <Card className="space-y-3 border-s-4 border-accent p-4">
         <div className="flex items-center gap-2">
           {branding?.logoUrl ? (
-            <img alt="" className="size-8 rounded-md object-contain" src={branding.logoUrl} />
+            <img alt="" className="size-8 rounded-surface object-contain" src={branding.logoUrl} />
           ) : null}
           <span className="type-small text-muted">{academy}</span>
         </div>
@@ -1174,7 +1174,7 @@ function TemplateVersions({
   return (
     <section aria-label={tr("console.care.care.documents.versions")} className="space-y-2">
       <p className="font-medium">{tr("console.care.care.documents.versions")}</p>
-      <ul className="divide-y divide-default rounded-md border border-default">
+      <ul className="divide-y divide-default rounded-surface border border-default">
         {versions.data.map((v) => (
           <li key={v.version} className="flex items-center justify-between gap-2 p-3">
             <div className="min-w-0">

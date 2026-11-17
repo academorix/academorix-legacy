@@ -342,7 +342,7 @@ function ReviewList({
     <section aria-label={title}>
       <h3 className="mb-1.5 type-small font-semibold">{title}</h3>
       {items.length ? (
-        <ul className="divide-y divide-separator rounded-lg border border-separator">
+        <ul className="divide-y divide-separator rounded-surface border border-separator">
           {items.map((i) => (
             <li key={i.key} className="px-3 py-2">
               <span className="block type-small font-medium">{i.title}</span>

@@ -202,7 +202,7 @@ function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
           acknowledged: b.rollCall.acknowledged,
           total: b.rollCall.total,
         })}${b.closedAt ? `, ${t("console.care.safety.emergency.closedLower")}` : ""}`}
-        className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="block rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         to={b.id}
       >
         <Card className="gap-3 p-4 hover:bg-surface-secondary">
@@ -502,7 +502,10 @@ function RecipientList({
   const t = useT();
   if (items.length === 0) return <p className="type-small text-muted">{empty}</p>;
   return (
-    <ul aria-label={label} className="divide-y divide-separator rounded-lg border border-separator">
+    <ul
+      aria-label={label}
+      className="divide-y divide-separator rounded-surface border border-separator"
+    >
       {items.map((r) => (
         <li key={r.userId} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2">
           <span className="min-w-0 flex-1">
@@ -663,7 +666,7 @@ function RollCall({ id }: { id: string | null }) {
                 title={`${t("console.care.safety.emergency.needHelp")} (${groups.help.length})`}
               >
                 {groups.help.length ? (
-                  <div className="rounded-lg border border-danger/50 bg-danger-soft/40 p-1">
+                  <div className="rounded-surface border border-danger/50 bg-danger-soft/40 p-1">
                     <RecipientList
                       empty=""
                       items={groups.help}

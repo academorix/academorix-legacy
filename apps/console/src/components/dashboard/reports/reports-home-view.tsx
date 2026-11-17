@@ -188,7 +188,7 @@ function ReportCard({
   );
   return href ? (
     <Link
-      className="block h-full rounded-md focus-visible:ring-2 focus-visible:ring-focus"
+      className="block h-full rounded-control focus-visible:ring-2 focus-visible:ring-focus"
       to={href}
     >
       {body}
@@ -703,7 +703,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             ) : !preview.data ? (
               <RowsSkeleton rows={3} />
             ) : (
-              <div className="space-y-2 rounded-md border border-separator p-3 type-small">
+              <div className="space-y-2 rounded-surface border border-separator p-3 type-small">
                 <p className="inline-flex items-center gap-1.5 font-semibold">
                   <Envelope aria-hidden className="size-4" />
                   {preview.data.reportTitle}

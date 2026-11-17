@@ -131,7 +131,7 @@ export function MessagesView() {
       <div className="grid h-full min-h-0 grid-cols-1 gap-4 md:grid-cols-[320px_1fr]">
         <aside
           aria-label={tr("console.care.care.messages.conversations")}
-          className="min-h-0 overflow-y-auto rounded-md border border-border bg-surface"
+          className="min-h-0 overflow-y-auto rounded-surface border border-border bg-surface"
         >
           {/* Message search hits */}
           {q.trim().length >= 2 ? <MessageSearchHits q={q} onSelect={(id) => open(id)} /> : null}
@@ -163,7 +163,7 @@ export function MessagesView() {
         </aside>
         <section
           aria-label={tr("console.care.care.messages.conversation")}
-          className="flex min-h-0 flex-col rounded-md border border-border bg-surface"
+          className="flex min-h-0 flex-col rounded-surface border border-border bg-surface"
         >
           {selected ? (
             <ThreadPane id={selected} />
@@ -201,7 +201,7 @@ function MessageSearchHits({ q, onSelect }: { q: string; onSelect: (id: Id<"thre
         {search.data.items.slice(0, 5).map((h) => (
           <li key={`${h.threadId}-${h.messageId}`}>
             <button
-              className="block w-full rounded-md px-2 py-1.5 text-start hover:bg-surface-secondary"
+              className="block w-full rounded-control px-2 py-1.5 text-start hover:bg-surface-secondary"
               type="button"
               onClick={() => onSelect(h.threadId)}
             >
@@ -439,7 +439,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
           <li key={m.id} className={clsx("flex", m.mine ? "justify-end" : "justify-start")}>
             <div
               className={clsx(
-                "max-w-[75%] space-y-1 rounded-lg px-3.5 py-2.5",
+                "max-w-[75%] space-y-1 rounded-surface px-3.5 py-2.5",
                 m.mine ? "bg-surface-secondary" : "border border-border",
               )}
             >
@@ -781,7 +781,7 @@ function ComposeBody({
                   ))}
                 </div>
               ) : null}
-              <ul className="max-h-56 overflow-y-auto rounded-md border border-border">
+              <ul className="max-h-56 overflow-y-auto rounded-surface border border-border">
                 {(contacts.data ?? [])
                   .filter((c) => !picked.some((p) => p.userId === c.userId))
                   .slice(0, 12)

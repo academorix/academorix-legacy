@@ -448,7 +448,7 @@ function FlowBody<V extends FlowValues, D>({
     >
       <div className={clsx("space-y-5", focus && "mx-auto max-w-2xl py-2")}>
         {showRestored ? (
-          <div className="type-small flex flex-wrap items-center gap-2 rounded-md bg-surface-secondary px-3 py-2">
+          <div className="type-small flex flex-wrap items-center gap-2 rounded-surface bg-surface-secondary px-3 py-2">
             <ClockArrowRotateLeft aria-hidden className="size-3.5 text-muted" />
             <span className="me-auto">{t("console.flow.pickedUp")}</span>
             <Button
@@ -569,7 +569,11 @@ function Review<V extends FlowValues, D>({
       {steps.map((s, i) => {
         const rows = stepSummary(s, values, data, t);
         return (
-          <section key={s.id} aria-label={s.title} className="rounded-lg border border-separator">
+          <section
+            key={s.id}
+            aria-label={s.title}
+            className="rounded-surface border border-separator"
+          >
             <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-2.5">
               <h3 className="font-semibold">{s.title}</h3>
               <Button size="sm" variant="ghost" onPress={() => onEdit(i)}>

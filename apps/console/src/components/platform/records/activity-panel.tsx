@@ -71,7 +71,7 @@ function Body({ body }: { body: string }) {
   for (const m of body.matchAll(TOKEN)) {
     if (m.index > at) parts.push(body.slice(at, m.index));
     parts.push(
-      <span key={m.index} className="rounded bg-accent-soft px-0.5 font-medium text-mark">
+      <span key={m.index} className="rounded-control bg-accent-soft px-0.5 font-medium text-mark">
         @<bdi>{m[1]}</bdi>
       </span>,
     );
@@ -163,7 +163,7 @@ export function ActivityPanel({
             {first.pinned.map((c) => (
               <div
                 key={c.id}
-                className="rounded-lg border border-separator bg-surface-secondary p-3"
+                className="rounded-surface border border-separator bg-surface-secondary p-3"
               >
                 <CommentView comment={c} replies={replies.get(c.id) ?? []} />
               </div>
@@ -314,7 +314,7 @@ function CommentView({
   return (
     <article
       aria-label={t("console.activity.commentBy", { name: c.author.name })}
-      className={`space-y-1.5 rounded-md ${focused ? "ring-2 ring-mark ring-offset-2 ring-offset-surface" : ""}`}
+      className={`space-y-1.5 rounded-surface ${focused ? "ring-2 ring-mark ring-offset-2 ring-offset-surface" : ""}`}
       id={`activity-comment-${c.id}`}
     >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">

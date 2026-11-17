@@ -373,7 +373,7 @@ function SortableStep({
   return (
     <li
       ref={setNodeRef}
-      className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface p-2"
+      className="flex flex-wrap items-end gap-2 rounded-surface border border-border bg-surface p-2"
       style={{
         transform: CSS.Transform.toString(transform),
         transition,

@@ -73,7 +73,7 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
       <TabHeader title="Footbar">{t("console.development.footbar.tab.intro")}</TabHeader>
 
       <DrawerSection title={t("console.development.footbar.tab.connection")}>
-        <div className="space-y-3 rounded-md bg-surface-secondary p-3">
+        <div className="space-y-3 rounded-surface bg-surface-secondary p-3">
           <div className="flex flex-wrap items-center gap-2">
             <ConnectionChip status={v.status} />
             {v.connection?.lastSyncAt ? (
@@ -186,7 +186,7 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
                 why={t("console.development.footbar.tab.emptyBody")}
               />
             ) : (
-              <ul className="divide-y divide-separator overflow-hidden rounded-md border border-separator">
+              <ul className="divide-y divide-separator overflow-hidden rounded-surface border border-separator">
                 {rows.slice(0, 20).map((r) => (
                   <li key={r.id}>
                     <button

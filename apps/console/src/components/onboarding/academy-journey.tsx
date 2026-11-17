@@ -413,7 +413,7 @@ function OfferCard({ offer }: { offer: OfferView }) {
   return (
     <section
       aria-label={t("console.onb.plan.offerLabel")}
-      className="space-y-3 rounded-lg border border-accent bg-accent-soft/40 p-5"
+      className="space-y-3 rounded-surface border border-accent bg-accent-soft/40 p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="type-title">{offer.planName}</h2>
@@ -624,7 +624,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
       </div>
       <section
         aria-labelledby="onb-you"
-        className="grid gap-4 rounded-lg border border-separator p-4 sm:grid-cols-2"
+        className="grid gap-4 rounded-surface border border-separator p-4 sm:grid-cols-2"
       >
         <h2 className="type-small font-semibold sm:col-span-2" id="onb-you">
           {t("console.onb.profile.you")}
@@ -942,7 +942,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           <h2 className="type-small font-medium" id="onb-palette">
             {t("console.onb.branding.palette")}
           </h2>
-          <ol className="grid grid-cols-11 overflow-hidden rounded-md border border-separator">
+          <ol className="grid grid-cols-11 overflow-hidden rounded-surface border border-separator">
             {PALETTE_STEPS.map((s) => (
               <li
                 key={s}

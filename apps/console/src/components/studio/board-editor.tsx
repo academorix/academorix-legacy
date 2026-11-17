@@ -265,7 +265,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
       ref={setNodeRef}
       data-testid="studio-board-canvas"
       className={clsx(
-        "relative h-full rounded-xl transition-shadow",
+        "relative h-full rounded-surface transition-shadow",
         isOver && "ring-4 ring-accent/60",
       )}
     >
@@ -1598,7 +1598,7 @@ function BoardEditor({
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Link
         aria-label={tr("console.studio.common.back")}
-        className="rounded-md p-1 text-muted hover:bg-surface-secondary"
+        className="rounded-control p-1 text-muted hover:bg-surface-secondary"
         to={board.drillId ? "/development/drills" : "/studio"}
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />

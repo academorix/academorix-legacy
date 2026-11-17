@@ -360,7 +360,7 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
           <Modal.Body>
             <PrintStyles />
             {link ? (
-              <figure className="report-print flex flex-col items-center gap-4 rounded-lg border border-separator bg-surface p-6 text-center">
+              <figure className="report-print flex flex-col items-center gap-4 rounded-surface border border-separator bg-surface p-6 text-center">
                 {tenant ? (
                   <div className="flex items-center gap-3">
                     <BrandLogo
@@ -378,7 +378,7 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
                 {src ? (
                   <img
                     alt={t("marketing.shortLinks.poster.qrAlt", { label: link.label })}
-                    className="size-64 rounded-lg bg-white p-2"
+                    className="size-64 rounded-surface bg-white p-2"
                     src={src}
                   />
                 ) : (

@@ -449,7 +449,7 @@ function Body(props: ImportDrawerProps) {
               </li>
             ) : null}
           </ul>
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
+          <ul className="divide-y divide-separator rounded-surface border border-separator">
             {fields.map((f) => {
               const unmapped = (mapping[f.key] ?? -1) < 0;
               return (
@@ -738,7 +738,7 @@ function ValidateStep({
             <Skeleton key={i} className="h-16 rounded-md" />
           ))}
         </div>
-        <div aria-hidden className="space-y-3 rounded-lg border border-separator p-4">
+        <div aria-hidden className="space-y-3 rounded-surface border border-separator p-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="space-y-1.5">
               <Skeleton className="h-3 w-1/3 rounded-sm" />
@@ -761,7 +761,7 @@ function ValidateStep({
             [t("console.import.ready"), report.valid],
             [t("console.import.withErrors"), report.invalid],
           ].map(([label, n]) => (
-            <div key={label} className="rounded-md bg-surface-secondary p-3">
+            <div key={label} className="rounded-surface bg-surface-secondary p-3">
               <dt className="type-label text-muted">{label}</dt>
               <dd className="type-data type-body-lg">{n}</dd>
             </div>
@@ -802,7 +802,7 @@ function ValidateStep({
               </Button>
             </div>
           </div>
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
+          <ul className="divide-y divide-separator rounded-surface border border-separator">
             {groups.map((g) => {
               const column = g.field ? columnOf(g.field) : undefined;
               return (
@@ -830,7 +830,7 @@ function ValidateStep({
       {rows.length ? (
         <ul
           aria-label={t("console.import.resultsLabel")}
-          className="divide-y divide-separator rounded-lg border border-separator"
+          className="divide-y divide-separator rounded-surface border border-separator"
         >
           {rows.map((row) => (
             <li key={row.line} className="space-y-1 px-4 py-3">

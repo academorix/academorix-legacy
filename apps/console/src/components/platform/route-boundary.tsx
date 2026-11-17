@@ -42,7 +42,7 @@ function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
         <details className="type-small text-start">
           <summary className="cursor-pointer text-muted">{t("console.routeError.details")}</summary>
           <pre
-            className="mt-2 max-h-48 overflow-auto rounded-md bg-surface-secondary p-3 type-caption"
+            className="mt-2 max-h-48 overflow-auto rounded-surface bg-surface-secondary p-3 type-caption"
             dir="ltr"
           >
             {error.message}

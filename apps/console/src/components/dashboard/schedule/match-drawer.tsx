@@ -78,7 +78,7 @@ function MatchBody({ row, onClose }: { row: MatchRow; onClose: () => void }) {
       ) : board.isPending ? (
         <DetailSkeleton label={t("console.matches.loadingSession")} rows={4} />
       ) : null}
-      <section aria-label={t("console.matches.details")} className="rounded-xl bg-surface p-3">
+      <section aria-label={t("console.matches.details")} className="rounded-surface bg-surface p-3">
         <DrawerFacts
           items={[
             {

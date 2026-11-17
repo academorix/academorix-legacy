@@ -745,7 +745,7 @@ function FieldRow({
     <li
       ref={s.setNodeRef}
       className={clsx(
-        "rounded-lg border border-separator bg-surface",
+        "rounded-surface border border-separator bg-surface",
         s.isDragging && "relative z-10 shadow-overlay",
       )}
       style={{ transform: CSS.Transform.toString(s.transform), transition: s.transition }}
@@ -754,7 +754,7 @@ function FieldRow({
         <button
           ref={s.setActivatorNodeRef}
           aria-label={t("console.settings.forms.dragField", { field: label })}
-          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
           type="button"
           {...s.attributes}
           {...s.listeners}
@@ -763,7 +763,7 @@ function FieldRow({
         </button>
         <button
           aria-expanded={isOpen}
-          className="flex min-w-0 flex-1 flex-col items-start rounded-sm px-1 py-0.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="flex min-w-0 flex-1 flex-col items-start rounded-control px-1 py-0.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
           type="button"
           onClick={onToggle}
         >

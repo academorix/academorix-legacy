@@ -437,7 +437,7 @@ function PayslipCard({
   const t = useT();
   const m = (n: number) => formatMoney({ amountMinor: n, currency: slip.currency });
   return (
-    <details className="rounded-md border border-separator">
+    <details className="rounded-surface border border-separator">
       <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2">
         <span className="min-w-0">
           <span className="font-semibold">{slip.staff.name}</span>

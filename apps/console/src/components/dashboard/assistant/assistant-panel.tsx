@@ -568,7 +568,7 @@ export function AssistantPanel() {
       <Sheet.Header className="flex flex-row items-start gap-3 border-b border-separator pt-[max(1rem,env(safe-area-inset-top))] pb-3">
         <span
           aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary text-(--mark)"
+          className="grid size-9 shrink-0 place-items-center rounded-surface bg-surface-secondary text-(--mark)"
         >
           <AiMark size={16} />
         </span>
@@ -635,7 +635,7 @@ export function AssistantPanel() {
             {ai && !ai.enabled ? (
               <section
                 aria-labelledby="ai-off-title"
-                className="space-y-2 rounded-lg bg-surface-secondary px-4 py-3"
+                className="space-y-2 rounded-surface bg-surface-secondary px-4 py-3"
                 data-testid="ai-off"
               >
                 <h3 className="type-small font-semibold" id="ai-off-title">

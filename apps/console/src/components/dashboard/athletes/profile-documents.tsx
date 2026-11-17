@@ -293,7 +293,7 @@ export function ScanPreview({
             ) : file.mime === "application/pdf" ? (
               <object
                 aria-label={t("console.athletes.documents.view", { type: doc.typeLabel })}
-                className="h-[70vh] w-full rounded-md border border-separator"
+                className="h-[70vh] w-full rounded-surface border border-separator"
                 data={src}
                 type="application/pdf"
               >
@@ -304,7 +304,7 @@ export function ScanPreview({
             ) : (
               <img
                 alt={t("console.athletes.documents.view", { type: doc.typeLabel })}
-                className="mx-auto max-h-[70vh] rounded-md object-contain"
+                className="mx-auto max-h-[70vh] rounded-surface object-contain"
                 src={src}
               />
             )}
@@ -538,7 +538,7 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
       // data-document-id: how the list's right-click menu finds its document (documentMenu).
       <li
         key={d.id}
-        className="rounded-lg border border-separator px-4 py-3"
+        className="rounded-surface border border-separator px-4 py-3"
         data-document-id={d.id}
       >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -669,7 +669,7 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
           {missing.map((label) => (
             <li
               key={label}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-separator px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-dashed border-separator px-4 py-3"
             >
               <span className="font-medium">{label}</span>
               <DocumentStatusChip status="missing" />

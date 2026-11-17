@@ -82,7 +82,7 @@ export function CameraScan<T>({
             muted
             playsInline
             aria-label={t("console.rest.reception.scanA11y")}
-            className="aspect-video w-full rounded-lg bg-black object-cover"
+            className="aspect-video w-full rounded-surface bg-black object-cover"
           />
           {hint ? (
             <p className="type-small text-muted" role="status">

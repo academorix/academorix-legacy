@@ -247,7 +247,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
           return (
             <li
               key={id}
-              className="flex flex-col gap-3 rounded-md border border-separator p-4 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-surface border border-separator p-4 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -278,7 +278,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
             </li>
           );
         })}
-        <li className="flex flex-col gap-3 rounded-md border border-separator p-4 sm:flex-row sm:items-center">
+        <li className="flex flex-col gap-3 rounded-surface border border-separator p-4 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1 space-y-1">
             <p className="font-semibold">{ACADEMY_PLANS.enterprise.name}</p>
             <p className="type-small">

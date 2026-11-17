@@ -674,7 +674,10 @@ function CaseDetail({ id }: { id: string | null }) {
           {c.readers.length ? (
             <ul className="flex flex-wrap gap-1.5">
               {c.readers.map((r) => (
-                <li key={r.userId} className="rounded-sm bg-surface-secondary px-2 py-1 type-small">
+                <li
+                  key={r.userId}
+                  className="rounded-control bg-surface-secondary px-2 py-1 type-small"
+                >
                   {r.name}
                 </li>
               ))}

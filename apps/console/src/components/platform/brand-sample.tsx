@@ -55,7 +55,7 @@ export function BrandSample({
         onChange={setMode}
       />
       <div
-        className={`${mode} overflow-hidden rounded-lg border border-separator bg-background text-foreground`}
+        className={`${mode} overflow-hidden rounded-surface border border-separator bg-background text-foreground`}
         data-testid="brand-sample"
         style={{ ...vars, colorScheme: mode, fontFamily: output.fonts.sans }}
       >

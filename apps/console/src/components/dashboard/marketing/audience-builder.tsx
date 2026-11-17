@@ -328,7 +328,7 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
         />
         <section
           aria-label={t("marketing.audience.liveCount")}
-          className="rounded-md border border-separator p-3"
+          className="rounded-surface border border-separator p-3"
         >
           <h3 className="type-label mb-2 text-muted">{t("marketing.audience.liveCount")}</h3>
           <AudienceCounts channels={[]} filters={filters} />

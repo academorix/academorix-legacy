@@ -113,7 +113,7 @@ export function StoryDialog({
                 <div
                   aria-hidden
                   inert
-                  className="grid aspect-video place-items-center rounded-2xl bg-surface-secondary text-mark"
+                  className="grid aspect-video place-items-center rounded-surface bg-surface-secondary text-mark"
                 >
                   <Suspense
                     fallback={

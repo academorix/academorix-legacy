@@ -196,7 +196,7 @@ export function StudioContextMenu({
       aria-label={label}
       data-testid="studio-context-menu"
       tabIndex={-1}
-      className="fixed z-50 min-w-[180px] rounded-lg border border-border bg-overlay shadow-overlay motion-overlay"
+      className="fixed z-50 min-w-[180px] rounded-surface border border-border bg-overlay shadow-overlay motion-overlay"
       style={{
         // rtl-physical: viewport coordinates are physical, not layout-directional
         left: position.left,

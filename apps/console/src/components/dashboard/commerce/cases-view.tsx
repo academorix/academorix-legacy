@@ -826,8 +826,8 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                     key={`${n.at}-${i}`}
                     className={
                       n.internal
-                        ? "rounded-md border border-dashed border-separator bg-surface-secondary px-3 py-2"
-                        : "rounded-md border border-separator px-3 py-2"
+                        ? "rounded-surface border border-dashed border-separator bg-surface-secondary px-3 py-2"
+                        : "rounded-surface border border-separator px-3 py-2"
                     }
                   >
                     <div className="flex flex-wrap items-center gap-2">

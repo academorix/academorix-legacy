@@ -123,7 +123,7 @@ export function GuideBubble({
       aria-labelledby={inline ? undefined : titleId}
       aria-modal={inline ? undefined : false}
       className={clsx(
-        "w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-separator bg-overlay p-4 text-start shadow-overlay",
+        "w-[min(22rem,calc(100vw-2rem))] rounded-surface border border-separator bg-overlay p-4 text-start shadow-overlay",
         inline ? "absolute end-0 top-full z-20 mt-2 w-64 p-3" : "fixed z-[71]",
       )}
       data-testid={testId}

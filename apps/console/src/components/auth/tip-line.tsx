@@ -31,7 +31,7 @@ export function TipLine({ slides, stopped }: { slides: readonly Slide[]; stopped
   return (
     <aside
       aria-label={t("auth.tipLine.label")}
-      className="flex items-start gap-3 rounded-md border border-separator bg-surface/80 p-3"
+      className="flex items-start gap-3 rounded-surface border border-separator bg-surface/80 p-3"
     >
       <div className="min-w-0 flex-1">
         <p className="type-small font-semibold">{t(slide.title)}</p>

@@ -558,7 +558,7 @@ export function HouseholdRoute() {
             ) : null}
 
             <DrawerSection title={t("console.athletes.families.children")}>
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {h.children.map((c) => {
                   const missing = Object.values(c.consents).filter((given) => !given).length;
                   return (
@@ -608,7 +608,7 @@ export function HouseholdRoute() {
               }
               title={t("console.athletes.profile.billing.invoices")}
             >
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {h.children.map((c) => (
                   <li
                     key={c.athleteId}
@@ -724,7 +724,7 @@ function HouseholdGuardians({
         }
         title={t("console.athletes.families.guardiansOrder")}
       >
-        <ol className="divide-y divide-separator rounded-md border border-separator">
+        <ol className="divide-y divide-separator rounded-surface border border-separator">
           {ordered.map(({ g, link }) => (
             <li key={g.userId} className="flex items-start gap-3 p-3">
               <RoleAvatar className="size-8" name={g.name} role="guardian" seed={g.userId} />

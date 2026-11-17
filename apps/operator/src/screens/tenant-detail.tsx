@@ -158,7 +158,7 @@ export function TenantDetailScreen() {
       {line ? (
         // Live: a statement, not an action. There is no way back to setup from ops (the backend
         // has none), so nothing is offered here.
-        <div className="space-y-0.5 rounded border border-separator bg-surface px-3 py-2 text-sm">
+        <div className="space-y-0.5 rounded-control border border-separator bg-surface px-3 py-2 text-sm">
           <p className="font-medium">
             {line.at
               ? t("ops.lifecycle.liveSince", { at: format.dateTime(line.at) })
@@ -244,7 +244,7 @@ export function TenantDetailScreen() {
           {health.data ? (
             <div
               aria-live="polite"
-              className="mb-3 space-y-1 rounded-lg border border-separator p-3"
+              className="mb-3 space-y-1 rounded-surface border border-separator p-3"
             >
               <p className="flex items-center gap-2 text-xs text-muted">
                 <AiMark height={12} width={12} />

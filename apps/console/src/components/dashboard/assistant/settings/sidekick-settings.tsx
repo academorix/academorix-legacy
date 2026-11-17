@@ -413,7 +413,7 @@ function AcademyTab({ ceiling }: { ceiling: boolean }) {
   const ai = useAiSettings();
   return (
     <div className="space-y-4">
-      <section className="space-y-1 rounded-lg border border-separator px-4 py-3">
+      <section className="space-y-1 rounded-surface border border-separator px-4 py-3">
         <h3 className="type-small m-0 font-semibold">
           {t("console.assistant.settings.academyAi")}
         </h3>

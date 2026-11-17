@@ -469,7 +469,7 @@ function LinkList({
         <p className="type-small text-muted">{t("console.settings.website.noLinks")}</p>
       ) : null}
       {links.map((l, i) => (
-        <div key={i} className="flex items-start gap-2 rounded-lg border border-separator p-3">
+        <div key={i} className="flex items-start gap-2 rounded-surface border border-separator p-3">
           <LinkFields
             lang={lang}
             link={l}
@@ -518,7 +518,7 @@ function PageEditor({
   const name = page.title[lang] || page.path;
   const setSections = (sections: SiteSection[]) => onChange({ ...page, sections });
   return (
-    <div className="space-y-4 rounded-lg border border-separator p-3">
+    <div className="space-y-4 rounded-surface border border-separator p-3">
       <div className="flex items-start gap-2">
         <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
           <TextInput
@@ -538,7 +538,7 @@ function PageEditor({
       </div>
 
       {page.sections.map((s, j) => (
-        <div key={j} className="space-y-3 rounded-lg bg-surface-secondary p-3">
+        <div key={j} className="space-y-3 rounded-surface bg-surface-secondary p-3">
           <div className="flex items-center gap-2">
             <span className="type-small min-w-0 flex-1 font-medium">
               {t.dynamic(`console.settings.website.section.${s.kind}`, s.kind)}
@@ -781,7 +781,10 @@ function SectionFields({
           {title(false)}
           <p className="type-small text-muted">{t("console.settings.website.event.help")}</p>
           {s.items.map((e, k) => (
-            <div key={k} className="flex items-start gap-2 rounded-lg border border-separator p-3">
+            <div
+              key={k}
+              className="flex items-start gap-2 rounded-surface border border-separator p-3"
+            >
               <EventFields
                 event={e}
                 lang={lang}

@@ -128,7 +128,7 @@ function DecisionCell({ e }: { e: ExpenseView }) {
         aria-label={t("console.finance.expenses.decision.cantAria", {
           reason: e.can.blocker ?? t("console.finance.expenses.decision.notAllowed"),
         })}
-        className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip size="sm" variant="soft">
           <Chip.Label>{t("console.finance.expenses.decision.someoneElse")}</Chip.Label>
@@ -701,7 +701,7 @@ function VendorsTab({ setup }: { setup: FinanceSetup }) {
           {setup.categories.map((c) => (
             <li
               key={c.id}
-              className="flex items-center justify-between rounded-md border border-separator px-3 py-2"
+              className="flex items-center justify-between rounded-surface border border-separator px-3 py-2"
             >
               <span>
                 {c.name}

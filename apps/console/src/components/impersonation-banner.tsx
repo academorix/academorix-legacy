@@ -81,7 +81,7 @@ function BannerView({
       <p className="type-small min-w-0 flex-1 font-medium">
         {t("support.banner.text", { name: actingFor.memberName })}
         {actingFor.special ? (
-          <span className="ms-2 inline-flex items-center gap-1 rounded-sm border border-current px-1.5 type-caption">
+          <span className="ms-2 inline-flex items-center gap-1 rounded-control border border-current px-1.5 type-caption">
             <ShieldExclamation aria-hidden className="size-3" />
             {t("support.banner.special")}
           </span>

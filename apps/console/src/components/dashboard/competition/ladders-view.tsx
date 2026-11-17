@@ -517,7 +517,7 @@ function LadderBody({ d }: { d: LadderDetail }) {
               {open.map((c) => (
                 <li
                   key={c.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-secondary p-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-surface bg-surface-secondary p-3"
                 >
                   <span>
                     <span className="font-semibold">

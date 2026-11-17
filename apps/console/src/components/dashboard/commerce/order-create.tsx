@@ -123,7 +123,7 @@ function LineEditor({
   const err = (f: string) => errors[`lines.${index}.${f}`];
   const str = (v: FieldValue) => (typeof v === "string" && v ? v : null);
   return (
-    <fieldset className="space-y-3 rounded-lg border border-separator p-3">
+    <fieldset className="space-y-3 rounded-surface border border-separator p-3">
       <legend className="type-label px-1 text-muted">
         {t("console.commerce.orderCreate.item", { n: index + 1 })}
       </legend>
@@ -243,7 +243,7 @@ function QuoteTotals({ quote }: { quote: OrderQuote }) {
   return (
     <dl
       aria-live="polite"
-      className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-surface-secondary px-3 py-2 type-small sm:grid-cols-4"
+      className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-surface bg-surface-secondary px-3 py-2 type-small sm:grid-cols-4"
     >
       <div>
         <dt className="type-label text-muted">
@@ -357,7 +357,7 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
       ) : null}
       <section
         aria-label={t("console.commerce.orderCreate.quote.issuer")}
-        className="rounded-lg border border-separator px-3 py-2"
+        className="rounded-surface border border-separator px-3 py-2"
       >
         <h4 className="type-label text-muted">
           {t("console.commerce.orderCreate.quote.issuedBy")}

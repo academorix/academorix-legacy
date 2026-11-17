@@ -157,7 +157,7 @@ function Checklist({
         </ul>
 
         {/* One entry for every import (S2): they are otherwise behind each list's own button. */}
-        <ImportYourData className="rounded-lg bg-surface-secondary p-3" />
+        <ImportYourData className="rounded-surface bg-surface-secondary p-3" />
 
         {limits ? (
           <p className="type-small text-muted">
@@ -203,7 +203,7 @@ function Row({
   return (
     <li>
       <Link
-        className="group flex items-center gap-3 rounded-md py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="group flex items-center gap-3 rounded-control py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
         to={to}
       >
         {done ? (

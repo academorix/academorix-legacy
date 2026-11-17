@@ -133,7 +133,7 @@ export function VenueMap({
         </Map.Controls>
       </Map>
       {pins.length === 0 ? (
-        <p className="type-small absolute inset-x-0 top-4 mx-auto w-fit rounded-md bg-overlay px-3 py-1.5 text-muted shadow">
+        <p className="type-small absolute inset-x-0 top-4 mx-auto w-fit rounded-surface bg-overlay px-3 py-1.5 text-muted shadow">
           {t("console.map.venueMap.noLocationsToShowYet")}
         </p>
       ) : null}

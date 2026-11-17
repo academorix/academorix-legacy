@@ -70,7 +70,7 @@ export function InlineHelp({
             <div className="flex items-center gap-2">
               <span
                 aria-hidden
-                className="grid size-7 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground"
+                className="grid size-7 shrink-0 place-items-center rounded-surface bg-accent-soft text-accent-soft-foreground"
                 data-testid="inline-help-pictogram"
               >
                 <Pictogram name="ui-info" size={16} />

@@ -202,7 +202,7 @@ function LedgerIndicator() {
             ? t("console.commerce.wallets.ledger.balanced")
             : t("console.commerce.wallets.ledger.outOfBalance")
         }
-        className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip color={ok ? "success" : "danger"} size="sm" variant="soft">
           {ok ? (

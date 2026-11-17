@@ -249,7 +249,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
             title={t("console.commerce.orders.detail.refunds", { count: o.refunds.length })}
           >
             {o.refunds.length ? (
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {o.refunds.map((r) => (
                   <li
                     key={r.id}
@@ -282,7 +282,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
             title={t("console.commerce.orders.detail.returns", { count: o.returns.length })}
           >
             {o.returns.length ? (
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {o.returns.map((r) => (
                   <li
                     key={r.id}
@@ -314,7 +314,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
             title={t("console.commerce.orders.detail.cases", { count: o.cases.length })}
           >
             {o.cases.length ? (
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {o.cases.map((c) => (
                   <li key={c.id} className="flex items-center gap-3 px-3 py-2 type-small">
                     <Link
@@ -368,7 +368,7 @@ function Timeline({ order }: { order: OrderView }) {
             key={`${s.status}-${i}`}
             aria-current={s.state === "current" ? "step" : undefined}
             className={clsx(
-              "flex min-w-[120px] flex-1 items-start gap-2 rounded-md border px-3 py-2",
+              "flex min-w-[120px] flex-1 items-start gap-2 rounded-surface border px-3 py-2",
               s.state === "current" ? "border-accent bg-accent-soft" : "border-separator",
               s.state === "skipped" && "opacity-60",
             )}

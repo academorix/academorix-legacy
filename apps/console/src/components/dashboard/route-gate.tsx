@@ -60,7 +60,7 @@ function ModuleOffPage({ pathname }: { pathname: string }) {
     <div className="mx-auto max-w-2xl space-y-6" data-testid="module-off">
       <title>{t("console.routeTitle.withApp", { page: name })}</title>
       <PageHeader title={name} />
-      <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
+      <div className="space-y-3 rounded-surface border border-separator px-4 py-4">
         <p className="flex items-start gap-2 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>{t("console.routeGate.moduleOff", { name })}</span>
@@ -101,7 +101,7 @@ function NoAccessPage({ pathname }: { pathname: string }) {
     <div className="mx-auto max-w-2xl space-y-6" data-testid="no-access">
       <title>{t("console.routeTitle.withApp", { page: title })}</title>
       <PageHeader title={title} />
-      <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
+      <div className="space-y-3 rounded-surface border border-separator px-4 py-4">
         <p className="flex items-start gap-2 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>

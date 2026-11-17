@@ -1132,7 +1132,7 @@ function AthleteCard({
         </Checkbox.Content>
       </Checkbox>
       <button
-        className="flex min-w-0 flex-1 gap-3 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex min-w-0 flex-1 gap-3 rounded-control text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onOpen}
       >

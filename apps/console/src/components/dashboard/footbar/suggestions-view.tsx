@@ -252,7 +252,7 @@ function SuggestionRow({
       </div>
 
       {rejecting ? (
-        <div className="mt-3 space-y-2 rounded-md bg-surface-secondary p-3">
+        <div className="mt-3 space-y-2 rounded-surface bg-surface-secondary p-3">
           <TextField className="w-full" name="note" value={note} onChange={setNote}>
             <Label>{t("console.development.footbar.suggestions.noteLabel")}</Label>
             <TextArea

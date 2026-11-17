@@ -87,7 +87,7 @@ export function SettingsPageHeader({
         {domain || Icon ? (
           <span
             aria-hidden
-            className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-secondary text-muted"
+            className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted"
             style={domain ? { color: `var(--settings-accent-${domain})` } : undefined}
           >
             {domain ? (
@@ -111,7 +111,7 @@ export function SettingsPageHeader({
               ) : null}
               {openHelp ? (
                 <button
-                  className="rounded-sm text-link underline outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="rounded-control text-link underline outline-none focus-visible:ring-2 focus-visible:ring-focus"
                   type="button"
                   onClick={() => openHelp({ page: help })}
                 >
@@ -130,7 +130,7 @@ export function SettingsPageHeader({
     <>
       {backTo ? (
         <Link
-          className="type-small -mb-2 inline-flex w-fit items-center gap-1.5 rounded-md py-0.5 font-semibold text-link focus-visible:outline-2 focus-visible:outline-focus"
+          className="type-small -mb-2 inline-flex w-fit items-center gap-1.5 rounded-control py-0.5 font-semibold text-link focus-visible:outline-2 focus-visible:outline-focus"
           to={backTo.to}
         >
           <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
@@ -138,7 +138,7 @@ export function SettingsPageHeader({
         </Link>
       ) : null}
       {domain ? (
-        <div className="overflow-hidden rounded-xl border border-separator bg-surface">
+        <div className="overflow-hidden rounded-surface border border-separator bg-surface">
           <div
             aria-hidden
             className="h-1"

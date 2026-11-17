@@ -625,7 +625,7 @@ function GuardiansStep({
           const errs = Object.entries(errors).filter(([k]) => k.startsWith(`guardians.${i}.`));
           const consents = CONSENT_KINDS.filter((k) => g.consents[k]);
           return (
-            <li key={g.key} className="rounded-lg border border-separator p-4">
+            <li key={g.key} className="rounded-surface border border-separator p-4">
               <div className="flex flex-wrap items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -846,7 +846,7 @@ function DocumentsStep({
     <div className="space-y-3">
       <StepNote>{t("console.athletes.register.documentsNote")}</StepNote>
       {values.documents.map((d, i) => (
-        <fieldset key={d.key} className="rounded-lg border border-separator p-4">
+        <fieldset key={d.key} className="rounded-surface border border-separator p-4">
           <legend className="sr-only">
             {t("console.athletes.register.documentN", { n: i + 1 })}
           </legend>
@@ -957,7 +957,7 @@ function EligibilityPanel({
   return (
     <section
       aria-label={t("console.athletes.field.eligibility")}
-      className="space-y-3 rounded-lg border border-separator p-4"
+      className="space-y-3 rounded-surface border border-separator p-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">
@@ -1026,7 +1026,7 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
   return (
     <section
       aria-label={t("console.athletes.register.firstInvoice")}
-      className="rounded-lg border border-separator p-4"
+      className="rounded-surface border border-separator p-4"
     >
       <h3 className="font-semibold">{t("console.athletes.register.firstInvoice")}</h3>
       <dl className="mt-2 grid grid-cols-2 gap-3 type-small">

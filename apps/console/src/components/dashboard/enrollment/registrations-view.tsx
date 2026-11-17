@@ -353,7 +353,7 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
   const { t } = useI18n();
   return (
     <Radio
-      className="w-full rounded-md border border-separator data-[selected=true]:border-accent"
+      className="w-full rounded-control border border-separator data-[selected=true]:border-accent"
       value={p.teamId}
     >
       <Radio.Content className="w-full items-start p-3">

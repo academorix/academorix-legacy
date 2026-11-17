@@ -64,7 +64,7 @@ export function MyNotificationsPanel({
     const v = prefs.data;
     const channels = v.channels.filter((c) => c.available);
     body = (
-      <div className="overflow-x-auto rounded-lg border border-separator">
+      <div className="overflow-x-auto rounded-surface border border-separator">
         <table className="w-full min-w-[420px] type-small">
           <caption className="sr-only">{title}</caption>
           <thead>

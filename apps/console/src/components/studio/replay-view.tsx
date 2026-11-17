@@ -152,7 +152,7 @@ export function ReplayView({
           {t("console.studio.board.exportVideo")}
         </Button>
       </div>
-      <div className="relative overflow-hidden rounded-lg" dir="ltr">
+      <div className="relative overflow-hidden rounded-surface" dir="ltr">
         <img
           alt={t("console.studio.eventMap.replay.label", {
             count: String(ordered.length),

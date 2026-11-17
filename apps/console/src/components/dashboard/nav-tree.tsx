@@ -58,7 +58,7 @@ function RailFlyout({
                   <li key={i.id}>
                     <Link
                       aria-current={current === i.id ? "page" : undefined}
-                      className="flex items-start gap-3 rounded-lg px-3 py-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-default"
+                      className="flex items-start gap-3 rounded-control px-3 py-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-default"
                       to={i.href}
                       onClick={() => {
                         track("click", { target: `nav.${i.id}`, area: "sidebar", href: i.href });

@@ -42,7 +42,7 @@ export function VideoPlayer({
     return (
       <video
         aria-label={label}
-        className={clsx("w-full rounded-md bg-surface-secondary", className)}
+        className={clsx("w-full rounded-surface bg-surface-secondary", className)}
         controls
         onError={() => setFailed(true)}
         playsInline
@@ -55,7 +55,7 @@ export function VideoPlayer({
   return (
     <div
       className={clsx(
-        "flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border border-separator bg-surface-secondary p-4 text-center",
+        "flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-surface border border-separator bg-surface-secondary p-4 text-center",
         className,
       )}
       role="group"
@@ -89,7 +89,7 @@ export function MediaGrid({ media }: { media: readonly CommunityMedia[] }) {
       {photos.length ? (
         <ul className={clsx("grid gap-1", cols)}>
           {photos.map((m, i) => (
-            <li key={i} className="overflow-hidden rounded-md bg-surface-secondary">
+            <li key={i} className="overflow-hidden rounded-surface bg-surface-secondary">
               {m.ready && m.url ? (
                 <img
                   alt={t("console.community.media.photoOf", { n: i + 1, total: photos.length })}
@@ -134,12 +134,12 @@ export function SharedEmbed({ post }: { post: CommunitySharedPost }) {
   const t = useT();
   if (!post.available || !post.author)
     return (
-      <div className="type-small rounded-md border border-dashed border-separator p-3 text-muted">
+      <div className="type-small rounded-surface border border-dashed border-separator p-3 text-muted">
         {t("console.community.shared.unavailable")}
       </div>
     );
   return (
-    <div className="space-y-2 rounded-md border border-separator p-3">
+    <div className="space-y-2 rounded-surface border border-separator p-3">
       <Author author={post.author} />
       {post.audience ? (
         <p className="type-small text-muted">

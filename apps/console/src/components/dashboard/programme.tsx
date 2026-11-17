@@ -128,7 +128,7 @@ export function TeamAvatar({
       aria-hidden
       data-programme-tag={programmeOf(sportKey)}
       className={clsx(
-        "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold",
+        "inline-flex size-6 shrink-0 items-center justify-center rounded-surface text-[10px] font-semibold",
         TAG[programmeOf(sportKey)],
         className,
       )}

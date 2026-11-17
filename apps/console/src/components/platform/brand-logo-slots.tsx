@@ -199,7 +199,7 @@ function LogoSlotCard({
   const used = (tile: LogoSlot) => tile === slot || otherEmpty;
 
   return (
-    <div className="space-y-2 rounded-lg border border-separator p-3">
+    <div className="space-y-2 rounded-surface border border-separator p-3">
       <p className="type-label">{t(`console.onb.branding.logos.${slot}`)}</p>
       {hasImage ? (
         <>
@@ -208,7 +208,7 @@ function LogoSlotCard({
               <div key={tile} className="space-y-1">
                 <div
                   aria-label={t(`console.onb.branding.logos.on.${tile}`)}
-                  className={`${tile} flex h-16 items-center justify-center rounded-md border border-separator bg-background p-2`}
+                  className={`${tile} flex h-16 items-center justify-center rounded-surface border border-separator bg-background p-2`}
                   role="img"
                 >
                   {url ? (
@@ -346,7 +346,7 @@ export function BrandIconSlot({
   const checking = ref?.status === "scanning" || ref?.status === "pending";
   const showDrop = !isDisabled && (!hasImage || replacing);
   return (
-    <div className="space-y-2 rounded-lg border border-separator p-3">
+    <div className="space-y-2 rounded-surface border border-separator p-3">
       <p className="type-label">{t("theming.branding.favicon.title")}</p>
       {hasImage ? (
         <>
@@ -355,7 +355,7 @@ export function BrandIconSlot({
               <div key={tile} className="space-y-1">
                 <div
                   aria-label={t(`console.onb.branding.logos.on.${tile}`)}
-                  className={`${tile} flex h-12 items-center justify-center rounded-md border border-separator bg-background p-2`}
+                  className={`${tile} flex h-12 items-center justify-center rounded-surface border border-separator bg-background p-2`}
                   role="img"
                 >
                   {url ? <img alt="" className="size-8 object-contain" src={url} /> : null}

@@ -39,7 +39,7 @@ export function BoardOverlay({
     <>
       <div
         aria-label={t("console.studio.v2.legend")}
-        className="pointer-events-auto absolute bottom-4 start-4 z-10 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface/90 px-2.5 py-1.5 type-caption shadow-sm md:flex"
+        className="pointer-events-auto absolute bottom-4 start-4 z-10 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-surface bg-surface/90 px-2.5 py-1.5 type-caption shadow-sm md:flex"
         data-slot="studio-legend"
         role="group"
       >

@@ -252,7 +252,7 @@ function PayLinkQr({ invoiceId }: { invoiceId: NonNullable<OrderView["invoice"]>
           {src ? (
             <img
               alt={t("console.commerce.takePayment.payLink.qrAlt")}
-              className="mx-auto size-48 rounded-lg bg-white p-2"
+              className="mx-auto size-48 rounded-surface bg-white p-2"
               src={src}
             />
           ) : (

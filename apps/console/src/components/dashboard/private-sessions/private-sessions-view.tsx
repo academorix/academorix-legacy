@@ -754,7 +754,7 @@ export function PrivateBookingRoute() {
             />
             {b.preferredSlots.length && (b.status === "requested" || b.status === "proposed") ? (
               <DrawerSection title={t("console.enrollment.privateSessions.preferredTimes")}>
-                <ul className="divide-y divide-separator rounded-md border border-separator">
+                <ul className="divide-y divide-separator rounded-surface border border-separator">
                   {b.preferredSlots.map((iso) => {
                     const chosen = b.status === "proposed" && iso === b.startsAt;
                     const ends = Date.parse(iso) + Date.parse(b.endsAt) - Date.parse(b.startsAt);
@@ -799,7 +799,7 @@ export function PrivateBookingRoute() {
               </DrawerSection>
             ) : null}
             <DrawerSection title={t("console.enrollment.privateSessions.athletes")}>
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {b.athletes.map((a) => (
                   <li key={a.id} className="p-3">
                     <Link className="font-medium text-link" to={`/people/athletes/${a.id}`}>
@@ -812,7 +812,7 @@ export function PrivateBookingRoute() {
             {b.payment ? (
               <DrawerSection title={t("console.enrollment.privateSessions.payment")}>
                 {b.payment.invoices.length ? (
-                  <ul className="divide-y divide-separator rounded-md border border-separator">
+                  <ul className="divide-y divide-separator rounded-surface border border-separator">
                     {b.payment.invoices.map((i) => (
                       <li
                         key={i.orderId}

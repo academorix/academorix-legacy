@@ -125,7 +125,7 @@ export function StructureView() {
             <StructureTree structure={data} />
           </Panel>
         ) : showMap ? (
-          <div className="h-[min(70vh,640px)] overflow-hidden rounded-xl border border-separator">
+          <div className="h-[min(70vh,640px)] overflow-hidden rounded-surface border border-separator">
             <LazyVenueMap
               ariaLabel={tr("console.structure.view.onTheMap", { branches: t!.branches })}
               pins={pins}
@@ -184,7 +184,7 @@ function StructureList({ data, onOpen }: { data: AdminStructure; onOpen: (id: st
           </h2>
           <ul className="space-y-2">
             {data.regions.map((r) => (
-              <li key={r.id} className="rounded-lg border border-separator bg-surface p-3">
+              <li key={r.id} className="rounded-surface border border-separator bg-surface p-3">
                 <p className="flex items-center justify-between gap-2 font-medium">
                   {r.name}
                   <span className="type-small text-muted">
@@ -329,7 +329,7 @@ function BranchTable({
                           : "console.structure.view.showTeams",
                         { teams: terms.teams.toLowerCase(), branch: b.name },
                       )}
-                      className="grid size-7 place-items-center rounded-md text-muted hover:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-focus"
+                      className="grid size-7 place-items-center rounded-control text-muted hover:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-focus"
                       type="button"
                       onClick={() => toggle(b.scopeId)}
                     >

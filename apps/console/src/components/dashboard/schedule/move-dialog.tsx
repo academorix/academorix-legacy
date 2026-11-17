@@ -66,7 +66,7 @@ export function ConflictList({ conflicts }: { conflicts: readonly Conflict[] }) 
       {conflicts.map((c, i) => (
         <li
           key={`${c.kind}-${i}`}
-          className="flex items-start gap-2 rounded-md px-2 py-1.5 type-small"
+          className="flex items-start gap-2 rounded-surface px-2 py-1.5 type-small"
           data-severity={c.severity}
           style={{
             background:

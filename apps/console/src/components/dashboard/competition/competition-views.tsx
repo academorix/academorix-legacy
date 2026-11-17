@@ -499,7 +499,7 @@ function FixtureLine({ f }: { f: FixtureView }) {
   const t = useT();
   return (
     <Link
-      className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 type-small hover:bg-surface-secondary"
+      className="flex flex-wrap items-center gap-2 rounded-control px-2 py-1.5 type-small hover:bg-surface-secondary"
       to={`/competition/fixtures/${f.id}`}
     >
       <span className="type-small w-36 shrink-0 text-muted">{whenLabel(f.startsAt)}</span>

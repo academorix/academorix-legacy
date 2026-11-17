@@ -124,7 +124,7 @@ function TourStep({ ctx }: { ctx: StepContext }) {
     >
       <ul aria-label={t("console.onb.tour.items")} className="flex flex-col gap-3">
         {steps.map((step) => (
-          <li key={step} className="rounded-2xl bg-surface-secondary p-4">
+          <li key={step} className="rounded-surface bg-surface-secondary p-4">
             <p className="type-title font-medium">
               {t.dynamic(`console.welcome.${step}.title`, "")}
             </p>
@@ -205,7 +205,7 @@ function ChoiceCard({
 }) {
   return (
     <Radio
-      className="group mt-0! w-full rounded-lg border border-separator transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+      className="group mt-0! w-full rounded-control border border-separator transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
       isDisabled={isDisabled}
       value={value}
     >
@@ -405,7 +405,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
         await ctx.complete(answers({}));
       }}
     >
-      <div className="overflow-x-auto rounded-lg border border-separator">
+      <div className="overflow-x-auto rounded-surface border border-separator">
         <table className="w-full min-w-[420px] type-small">
           <caption className="sr-only">{t("console.onb.notifications.title")}</caption>
           <thead>
@@ -476,7 +476,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
         {t("console.onb.notifications.lockedHint")}
       </p>
 
-      <div className="space-y-3 rounded-lg border border-separator p-3">
+      <div className="space-y-3 rounded-surface border border-separator p-3">
         <Switch
           className="flex-row items-start gap-3"
           isSelected={quiet.enabled}

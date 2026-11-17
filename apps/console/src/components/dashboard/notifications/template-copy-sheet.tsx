@@ -316,7 +316,7 @@ function Editor({
 
           <DrawerSection title={t("console.ops.notifications.copy.preview")}>
             <div
-              className="space-y-1 rounded-md border border-default bg-surface p-3"
+              className="space-y-1 rounded-surface border border-default bg-surface p-3"
               dir={dirOf(locale)}
               lang={locale}
             >

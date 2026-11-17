@@ -423,7 +423,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
                         <span
                           key={`${it.id}:${row.facility.resourceId}`}
                           className={clsx(
-                            "absolute inset-y-1 truncate rounded-sm border-s-[3px] px-1.5 text-[11px] leading-8",
+                            "absolute inset-y-1 truncate rounded-control border-s-[3px] px-1.5 text-[11px] leading-8",
                             ITEM_TONE[it.kind],
                             inherited && "opacity-50",
                           )}

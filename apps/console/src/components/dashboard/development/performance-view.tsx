@@ -1032,7 +1032,7 @@ function ResultsGrid({
         <span className="font-mono">m:ss.hh</span>{" "}
         {tr("console.development.performance.swimTimesRest")}
       </p>
-      <div className="overflow-x-auto rounded-md border border-separator">
+      <div className="overflow-x-auto rounded-surface border border-separator">
         <table className="w-full min-w-[560px] type-small">
           <thead>
             <tr className="bg-surface-secondary">

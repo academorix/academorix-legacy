@@ -33,14 +33,14 @@ export function DisclosureSection({
 }) {
   return (
     <Disclosure
-      className={clsx("rounded-lg border border-separator", className)}
+      className={clsx("rounded-surface border border-separator", className)}
       defaultExpanded={defaultExpanded}
       isExpanded={isExpanded}
       onExpandedChange={onExpandedChange}
     >
       <div className="flex items-center gap-1 p-1.5">
         <Disclosure.Heading className="flex min-w-0 flex-1" level={headingLevel}>
-          <Disclosure.Trigger className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 text-start">
+          <Disclosure.Trigger className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-control px-2 text-start">
             <Disclosure.Indicator className="ms-0" />
             {title}
           </Disclosure.Trigger>

@@ -425,7 +425,7 @@ function RunBody({
                 {q.data.steps.map((s) => (
                   <li
                     key={s.step}
-                    className="rounded-xl border border-separator bg-surface px-3 py-2"
+                    className="rounded-surface border border-separator bg-surface px-3 py-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold">{s.step}</span>

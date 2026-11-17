@@ -96,7 +96,7 @@ export function NextStepCards({
         <li
           key={c.id}
           className={clsx(
-            "flex flex-col gap-2 rounded-lg border p-4",
+            "flex flex-col gap-2 rounded-surface border p-4",
             c.primary ? "border-accent bg-accent-soft/40" : "border-separator",
           )}
         >
@@ -178,7 +178,7 @@ export function FinishReady({
             {owed.map((s) => (
               <li
                 key={s.id}
-                className="flex items-center gap-3 rounded-md border border-separator px-3 py-2"
+                className="flex items-center gap-3 rounded-surface border border-separator px-3 py-2"
               >
                 <Circle aria-hidden className="size-4 shrink-0 text-warning" />
                 <span className="min-w-0 flex-1">

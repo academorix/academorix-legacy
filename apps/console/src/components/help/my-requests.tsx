@@ -61,7 +61,7 @@ export function MyRequests({
       {q.data.items.map((r) => (
         <li key={r.id}>
           <button
-            className="flex min-h-11 w-full items-center gap-3 rounded-md border border-separator p-3 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+            className="flex min-h-11 w-full items-center gap-3 rounded-control border border-separator p-3 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
             type="button"
             onClick={() => onOpen(r.id)}
           >

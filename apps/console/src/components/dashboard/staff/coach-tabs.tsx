@@ -93,7 +93,7 @@ function useCoachData(row: AdminStaffRow) {
 function SessionRow({ s }: { s: BoardSession }) {
   const t = useT();
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-separator p-3">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-separator p-3">
       <span className="min-w-0">
         <span className="block font-medium">
           <bdi dir="auto">{s.title}</bdi>
@@ -225,7 +225,7 @@ export function CoachTeamsTab({ row }: { row: AdminStaffRow }) {
         const a = d.teamRows.find((x) => x.teamId === tm.id);
         const r = d.record(tm.id);
         return (
-          <li key={tm.id} className="space-y-2 rounded-md border border-separator p-3">
+          <li key={tm.id} className="space-y-2 rounded-surface border border-separator p-3">
             <div className="flex flex-wrap items-center gap-2">
               <SportTag sportKey={tm.sportKey} />
               <span className="font-medium">
@@ -299,7 +299,7 @@ function FixtureRow({ f }: { f: FixtureView }) {
   const t = useT();
   const opponent = f.ourSide === "away" ? f.home.name : (f.away?.name ?? null);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-separator p-3">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-separator p-3">
       <span className="min-w-0">
         <span className="block font-medium">
           <bdi dir="auto">{f.team?.name ?? f.home.name}</bdi>
@@ -431,7 +431,7 @@ export function CoachPlayersTab({ row }: { row: AdminStaffRow }) {
             {d.teamAwards.slice(0, 30).map((a) => (
               <li
                 key={a.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-separator p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-separator p-3"
               >
                 <span className="min-w-0">
                   <span className="block font-medium">

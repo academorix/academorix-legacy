@@ -1,0 +1,38 @@
+# Academorix
+
+> Academorix is a platform for youth sports academies: one Encore.ts backend (44 services), a web console, an Ops console, a mobile app and public sites. These are the files an agent reads first. Paths are relative to the repository root.
+
+Rules that cannot bend: tenant and scope come from the session, never from client input; money is integer minor units; no secret is ever written to a file; special-category data (medical, safeguarding, pickup people, messages) never reaches an AI tool.
+
+## Start here
+
+- [README.md](README.md): the backend layout, how to run it and test it
+- [AGENTS.md](AGENTS.md): the rules every agent follows, how to verify, and the PII table
+- [STATE.md](STATE.md): what is proven by a real run and what is not, each with its evidence
+
+## Standards
+
+- [docs/standards](docs/standards): the written standards; each file is one topic
+- [docs/standards/ui.md](docs/standards/ui.md): the UI rule, mandatory for every screen, email and PDF
+- [docs/standards/package.md](docs/standards/package.md): how a package is shaped
+- [docs/standards/repository.md](docs/standards/repository.md): how the repository is laid out
+- [docs/standards/backend-events.md](docs/standards/backend-events.md): how events are named, versioned and delivered
+
+## Decisions
+
+- [docs/adr/README.md](docs/adr/README.md): the index of architecture decision records, with each record's status
+
+## API and platform catalogues (generated, never edited by hand)
+
+- [docs/api/actions.json](docs/api/actions.json): every endpoint with its permission, risk, idempotency, audit and shape hash
+- [docs/api/events.json](docs/api/events.json): every topic, its subscribers and every cron job
+- [docs/api/services.md](docs/api/services.md): one section per service with its group, path, endpoints, permissions, topics and cron jobs
+- [docs/api/addons.json](docs/api/addons.json): the facts about each add-on's code
+- [docs/api/measures.json](docs/api/measures.json): size and ceremony counts per service
+- [docs/privacy/field-classes.json](docs/privacy/field-classes.json): which fields are public, internal, personal or special
+
+## Optional
+
+- [REMAINING-TASKS.md](REMAINING-TASKS.md): the open work
+- [docs/runbooks/ci.md](docs/runbooks/ci.md): how CI gates a change
+- [docs/plans](docs/plans): plans and their logs

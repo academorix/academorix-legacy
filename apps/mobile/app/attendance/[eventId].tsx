@@ -22,17 +22,20 @@ import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
-import { AttendanceToggle } from "@/components/coach/attendance-toggle";
+import { ATTENDANCE_ICON, RegisterTile } from "@/components/coach/register-tile";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { ATTENDANCE } from "@/components/status";
-import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
 import { ListScreen, QueryPending, QueryState } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
+import { CountUp } from "@/components/ui/count-up";
+import { Rise } from "@/components/ui/rise";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { Title } from "@/components/ui/typography";
 import { dayLabel, timeRange } from "@/lib/format";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
@@ -41,6 +44,9 @@ import { useQueue, useQueuedMarks } from "@/lib/queue-runtime";
 import { useIsOnline } from "@/lib/connectivity";
 
 type Athletes = Map<string, { firstName: string; lastName: string; photoUrl: string | null }>;
+
+/** The state the sheet reached on submit; the register shows its "sent" view for it. */
+type SentState = Extract<AttendanceSheet["state"], "submitted" | "confirmed">;
 
 const STATE_LABEL: Record<
   AttendanceSheet["state"],
@@ -58,6 +64,8 @@ export default function AttendanceScreen() {
   const id = eventId as Id<"event">;
   const eventQ = useEvent(id);
   const sheetQ = useAttendance(id);
+  // Kept here, not in `Register`: a newer sheet version remounts the register, and the sent view stays.
+  const [sent, setSent] = useState<SentState | null>(null);
   return (
     <QueryState query={eventQ}>
       {(detail) => (
@@ -68,6 +76,8 @@ export default function AttendanceScreen() {
               key={sheet.version}
               detail={detail}
               sheet={sheet}
+              sent={sent}
+              onSent={setSent}
               refetch={async () => {
                 await Promise.all([sheetQ.refetch(), eventQ.refetch()]);
               }}
@@ -82,10 +92,14 @@ export default function AttendanceScreen() {
 function Register({
   detail,
   sheet,
+  sent,
+  onSent,
   refetch,
 }: {
   detail: EventDetail;
   sheet: AttendanceSheet;
+  sent: SentState | null;
+  onSent: (state: SentState) => void;
   refetch: () => Promise<void>;
 }) {
   const { t } = useI18n();
@@ -227,7 +241,9 @@ function Register({
                   : t("mobile.attendance.submittedToast"),
               description: `${event.title} · ${team.name}`,
             });
-            router.back();
+            // The "register sent" view (done button goes back); it replaces the old straight pop.
+            if (next.state === "submitted" || next.state === "confirmed") onSent(next.state);
+            else router.back();
           } else {
             toast.show({ variant: "default", label: t("mobile.attendance.draftSaved") });
           }
@@ -253,6 +269,76 @@ function Register({
       },
     );
   };
+
+  const countTiles = (
+    <View
+      accessible
+      accessibilityLabel={t("mobile.attendance.countsA11y", {
+        present: counts.present,
+        late: counts.late,
+        absent: counts.absent,
+        excused: counts.excused,
+      })}
+      className="flex-row gap-2"
+    >
+      {(Object.keys(ATTENDANCE) as AttendanceStatus[]).map((s) => (
+        <View
+          key={s}
+          className="flex-1 items-center gap-0.5 rounded-lg border border-border bg-surface-secondary py-2.5"
+        >
+          <Icon as={ATTENDANCE_ICON[s]} size={14} color="muted" />
+          <CountUp value={counts[s]} className="text-xl leading-6" />
+          <Text numberOfLines={1} className="font-body text-xs text-muted">
+            {t(ATTENDANCE[s].labelKey)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+
+  // Frame "register sent": the tick draws once, the counts say what went in, one accent action.
+  if (sent)
+    return (
+      <View testID={`attendance.${sent}`} className="flex-1 bg-background">
+        <Stack.Screen options={{ title: t("mobile.attendance.registerTitle", { kind }) }} />
+        <ToneGlow programme={event.sportKey} testID="attendance.sent.glow" />
+        <View className="flex-1 justify-center gap-6 px-4 pb-16">
+          <View className="items-center gap-4">
+            <SuccessTick
+              size={72}
+              label={
+                sent === "confirmed"
+                  ? t("mobile.coach.register.confirmedTitle")
+                  : t("mobile.coach.register.sentTitle")
+              }
+              testID="attendance.sent.tick"
+            />
+            <Rise index={1} className="items-center gap-1">
+              <Title className="text-center">
+                {sent === "confirmed"
+                  ? t("mobile.coach.register.confirmedTitle")
+                  : t("mobile.coach.register.sentTitle")}
+              </Title>
+              <Text className="text-center font-body text-sm text-muted">
+                {event.title} · {team.name}
+              </Text>
+            </Rise>
+          </View>
+          <Rise index={2}>{countTiles}</Rise>
+          <Rise index={3}>
+            <Button
+              testID="attendance.done"
+              onPress={() => router.back()}
+              accessibilityLabel={t("mobile.coach.register.doneA11y")}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.coach.register.done")}
+              </Button.Label>
+            </Button>
+          </Rise>
+        </View>
+      </View>
+    );
 
   return (
     <View className="flex-1 bg-background">
@@ -281,51 +367,33 @@ function Register({
         contentClassName="pt-4"
         data={teamQ.isPending && athletes.size === 0 ? undefined : shownRows}
         pending={<QueryPending query={teamQ} rows={5} />}
-        grouped
         keyExtractor={(r) => r.id}
-        renderItem={({ id, athlete }, i) => {
+        renderItem={({ id, athlete }) => {
           const name = athlete
             ? `${athlete.firstName} ${athlete.lastName}`
             : t("mobile.attendance.athleteFallback");
-          const jersey = roster.get(id)?.enrollment.jerseyNumber;
           return (
-            <View
-              testID={`attendance.row.${id}`}
-              className={`flex-row items-center gap-3 px-3 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
-            >
-              <Avatar
-                role="athlete"
-                firstName={athlete?.firstName ?? "?"}
-                lastName={athlete?.lastName ?? ""}
-                photoUrl={athlete?.photoUrl}
-                seed={id}
-                sportKey={event.sportKey}
-                size="sm"
-              />
-              <View className="flex-1">
-                <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
-                  {name}
-                </Text>
-                {jersey != null ? (
-                  <Text className="font-body text-xs text-muted">#{jersey}</Text>
-                ) : null}
-              </View>
-              <AttendanceToggle
-                athleteName={name}
-                value={displayedMarks[id] ?? "absent"}
-                onChange={(s) => setOne(id, s)}
-                disabled={readOnly || save.isPending}
-              />
-            </View>
+            <RegisterTile
+              id={id}
+              name={name}
+              jersey={roster.get(id)?.enrollment.jerseyNumber}
+              sportKey={event.sportKey}
+              athlete={athlete}
+              value={displayedMarks[id] ?? "absent"}
+              {...(readOnly
+                ? {}
+                : { onChange: (s) => (save.isPending ? undefined : setOne(id, s)) })}
+            />
           );
         }}
         header={
           <>
+            <ToneGlow programme={event.sportKey} testID="attendance.glow" />
             <OfflineBanner />
-            <View className="gap-1 px-1">
-              <Text className="font-heading-bold uppercase text-xl text-foreground">
+            <Rise index={0} className="gap-1 px-1">
+              <Title numberOfLines={2} className="text-xl leading-6">
                 {event.title}
-              </Text>
+              </Title>
               <Text className="font-body text-sm text-muted">
                 {team.name} · {dayLabel(event.startsAt, now)}{" "}
                 {timeRange(event.startsAt, event.endsAt)}
@@ -346,7 +414,7 @@ function Register({
                   <Pill label={t("mobile.attendance.needsCorrection")} tone="danger" />
                 ) : null}
               </View>
-            </View>
+            </Rise>
 
             {sentBackNote ? (
               <Card className="flex-row items-center gap-3 border-danger/40">
@@ -375,26 +443,7 @@ function Register({
               </Card>
             ) : null}
 
-            <View
-              accessible
-              accessibilityLabel={t("mobile.attendance.countsA11y", {
-                present: counts.present,
-                late: counts.late,
-                absent: counts.absent,
-                excused: counts.excused,
-              })}
-              className="flex-row gap-2"
-            >
-              {(Object.keys(ATTENDANCE) as AttendanceStatus[]).map((s) => (
-                <View
-                  key={s}
-                  className="flex-1 items-center rounded-md border border-border bg-surface-secondary py-2.5"
-                >
-                  <DataNum className="text-xl">{counts[s]}</DataNum>
-                  <Text className="font-body text-xs text-muted">{t(ATTENDANCE[s].labelKey)}</Text>
-                </View>
-              ))}
-            </View>
+            <Rise index={1}>{countTiles}</Rise>
 
             <FilterSegment options={filterOptions} value={show} onChange={setShow} />
 
@@ -428,6 +477,7 @@ function Register({
                 </Button.Label>
               </Button>
               <Button
+                testID="attendance.saveDraft"
                 variant="secondary"
                 onPress={handleSaveDraft}
                 isDisabled={save.isPending || !dirty}

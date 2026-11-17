@@ -1,7 +1,7 @@
 import type { EventSummary } from "@academorix/api";
 import { useCoachToday } from "@academorix/api/react";
 import { router } from "expo-router";
-import { Button, PressableFeedback, Skeleton } from "heroui-native";
+import { Button, Skeleton } from "heroui-native";
 import { sport } from "@academorix/domain";
 import {
   ChevronRight,
@@ -21,10 +21,9 @@ import { AtRiskList, WorkloadCard } from "@/components/coach/insights";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
-import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { EventDetailPane } from "@/components/event/event-detail";
-import { EventCard } from "@/components/event-card";
 import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
+import { CoachSessionRow } from "@/components/coach/session-row";
 import { TrialSessions } from "@/components/coach/trial-sessions";
 import { CoachPrivateSessions } from "@/components/private-sessions/coach-private-sessions";
 import { SnapshotCards } from "@/components/reports/snapshot-cards";
@@ -32,12 +31,17 @@ import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adap
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Empty } from "@/components/ui/empty";
-import { Card, Section } from "@/components/ui/section";
+import { Section } from "@/components/ui/section";
+import { CountUp } from "@/components/ui/count-up";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Pill } from "@/components/ui/pill";
-import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { RsvpBar } from "@/components/viz/rsvp-bar";
 import { dayLabel, relativeFromNow, time, timeRange, weekdayDayMonth } from "@/lib/format";
-import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
+import { programmeOf, sportPictogram } from "@/lib/programme";
 import { CoachFixturesLink } from "@/components/development/coach-fixtures-link";
 import { CoachGradingsLink } from "@/components/development/coach-gradings-link";
 import { SkillsLink } from "@/components/skills/skills-link";
@@ -67,11 +71,54 @@ function pickNextUp(today: readonly EventSummary[], upcoming: readonly EventSumm
 }
 
 /**
- * The session to think about now. Neutral card, the programme's 4px calendar tab on the
- * leading edge, the session title in italic display (coach surfaces), replies as a stacked
- * bar — and, once the register opens, the screen's one volt action: Take attendance.
+ * The poster for the session to think about now (kit: hero poster, in the session's programme
+ * tone): the kind and the countdown above the title. Once the register opens it carries the
+ * screen's one accent action, Take attendance; before that it carries none.
  */
-function NextUpHero({
+function NextUpPoster({
+  summary,
+  now,
+  index,
+}: {
+  summary: EventSummary;
+  now: Date;
+  index: number;
+}) {
+  const { t } = useI18n();
+  const { event } = summary;
+  const started = new Date(event.startsAt).getTime() <= now.getTime();
+  const countdown = started
+    ? t("mobile.coach.today.happeningNow")
+    : t("mobile.coach.today.starts", { when: relativeFromNow(event.startsAt, now) });
+  return (
+    <HeroPoster
+      testID="today.poster"
+      index={index}
+      programme={event.sportKey}
+      eyebrow={`${kindLabel(t, summary)} · ${countdown}`}
+      title={event.title}
+      {...(attendanceOpen(event.startsAt, now)
+        ? {
+            action: {
+              label: t("mobile.coach.today.takeAttendance"),
+              accessibilityLabel: t("mobile.coach.today.takeAttendanceFor", {
+                title: event.title,
+              }),
+              testID: `today.takeAttendance.${event.id}`,
+              onPress: () => openAttendance(event.id),
+            },
+          }
+        : {})}
+    />
+  );
+}
+
+/**
+ * The details of the session under its poster: the programme stripe, the team, the day and
+ * time, the countdown as a word and an icon, the venue, the replies as a stacked bar, and the
+ * two secondary actions once the register is open (session safety, tag shots and events).
+ */
+function NextUpCard({
   summary,
   now,
   onOpen,
@@ -90,158 +137,128 @@ function NextUpHero({
   const countdown = started
     ? t("mobile.coach.today.happeningNow")
     : t("mobile.coach.today.starts", { when: relativeFromNow(event.startsAt, now) });
-  const programme = PROGRAMMES[programmeOf(event.sportKey)];
   return (
-    <View
-      className={`flex-row overflow-hidden rounded-md border bg-surface ${selected ? "border-link" : "border-border"}`}
-    >
-      <View className={`w-1 ${programme.solid}`} />
-      <View className="flex-1 gap-4 p-4">
-        <PressableFeedback
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.coach.today.nextUpA11y", {
-            kind: kindLabel(t, summary),
-            title: event.title,
-            team: team.name,
-            countdown,
-          })}
-          accessibilityState={selected ? { selected: true } : undefined}
-          onPress={
-            onOpen ?? (() => router.push({ pathname: "/events/[id]", params: { id: event.id } }))
-          }
-          className="gap-3"
-        >
-          <View className="flex-row items-center justify-between gap-2">
-            <Eyebrow>
-              {t("mobile.coach.today.nextUpEyebrow", { kind: kindLabel(t, summary) })}
-            </Eyebrow>
-            <Pill label={countdown} tone={started ? "success" : "neutral"} icon={Clock} />
+    <StripeRow
+      testID="today.nextUp"
+      programme={programmeOf(event.sportKey)}
+      title={team.name}
+      subtitle={`${dayLabel(event.startsAt, now)} ${timeRange(event.startsAt, event.endsAt)}${
+        event.meetAt ? ` · ${t("mobile.coach.today.meet", { time: time(event.meetAt) })}` : ""
+      }`}
+      subtitleLines={2}
+      selected={selected}
+      accessibilityLabel={t("mobile.coach.today.nextUpA11y", {
+        kind: kindLabel(t, summary),
+        title: event.title,
+        team: team.name,
+        countdown,
+      })}
+      accessibilityHint={t("mobile.schedule.row.openHint")}
+      onPress={
+        onOpen ?? (() => router.push({ pathname: "/events/[id]", params: { id: event.id } }))
+      }
+      leading={
+        <View className="size-12 items-center justify-center rounded-md bg-surface-secondary">
+          <Pictogram name={sportPictogram(event.sportKey)} size={32} color="foreground" />
+        </View>
+      }
+      trailing={<Pill label={countdown} tone={started ? "success" : "neutral"} icon={Clock} />}
+      footer={
+        <>
+          <View className="flex-row items-center gap-1">
+            <Icon as={MapPin} size={14} color="muted" />
+            <Text numberOfLines={1} className="flex-1 font-body text-sm text-muted">
+              {event.venue}
+            </Text>
           </View>
-          <View className="flex-row items-start gap-3">
-            <View className="size-12 items-center justify-center rounded-md bg-surface-secondary">
-              <Pictogram name={sportPictogram(event.sportKey)} size={32} color="foreground" />
-            </View>
-            <View className="flex-1 gap-1">
-              <Title numberOfLines={2} className="text-2xl leading-7">
-                {event.title}
-              </Title>
-              <Text className="font-body text-sm text-muted">
-                {team.name} · {dayLabel(event.startsAt, now)}{" "}
-                {timeRange(event.startsAt, event.endsAt)}
-                {event.meetAt
-                  ? ` · ${t("mobile.coach.today.meet", { time: time(event.meetAt) })}`
-                  : ""}
-              </Text>
-              <View className="flex-row items-center gap-1">
-                <Icon as={MapPin} size={14} color="muted" />
-                <Text numberOfLines={1} className="flex-1 font-body text-sm text-muted">
-                  {event.venue}
-                </Text>
-              </View>
-            </View>
-            <Icon as={ChevronRight} mirror size={18} color="muted" />
-          </View>
-          <ProgrammeTag sportKey={event.sportKey} />
           <RsvpBar rsvp={rsvp} />
-        </PressableFeedback>
-        {canTake ? (
-          <Button
-            testID={`today.takeAttendance.${event.id}`}
-            size="lg"
-            onPress={() => openAttendance(event.id)}
-            accessibilityLabel={t("mobile.coach.today.takeAttendanceFor", { title: event.title })}
-          >
-            <Button.Label className="font-body-semibold">
-              {t("mobile.coach.today.takeAttendance")}
-            </Button.Label>
-          </Button>
-        ) : null}
-        {canTake ? (
-          <Button
-            testID={`today.sessionSafety.${event.id}`}
-            variant="secondary"
-            onPress={() =>
-              router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })
-            }
-            accessibilityLabel={t("mobile.coach.today.sessionSafetyFor", { title: event.title })}
-          >
-            <Icon as={ShieldCheck} size={16} />
-            <Button.Label className="font-body-semibold">
-              {t("mobile.coach.today.sessionSafety")}
-            </Button.Label>
-          </Button>
-        ) : null}
-        {/* ACA-315: two-tap shot & event tagging, for sports with an event map. */}
-        {canTake && sport(event.sportKey).studio.eventMap ? (
-          <Button
-            testID={`today.tagEvents.${event.id}`}
-            variant="secondary"
-            onPress={() =>
-              router.push({
-                pathname: "/studio/event-map/[eventId]",
-                params: {
-                  eventId: event.id,
-                  teamId: team.id,
-                  startsAt: event.startsAt,
-                  endsAt: event.endsAt,
-                },
-              })
-            }
-            accessibilityLabel={t("mobile.coach.today.tagEventsFor", { title: event.title })}
-          >
-            <Icon as={Crosshair} size={16} />
-            <Button.Label className="font-body-semibold">
-              {t("console.studio.eventMap.tagTitle")}
-            </Button.Label>
-          </Button>
-        ) : null}
-      </View>
-    </View>
+          {canTake ? (
+            <Button
+              testID={`today.sessionSafety.${event.id}`}
+              variant="secondary"
+              className="min-h-11"
+              onPress={() =>
+                router.push({
+                  pathname: "/safety/session/[eventId]",
+                  params: { eventId: event.id },
+                })
+              }
+              accessibilityLabel={t("mobile.coach.today.sessionSafetyFor", { title: event.title })}
+            >
+              <Icon as={ShieldCheck} size={16} />
+              <Button.Label className="font-body-semibold">
+                {t("mobile.coach.today.sessionSafety")}
+              </Button.Label>
+            </Button>
+          ) : null}
+          {/* ACA-315: two-tap shot & event tagging, for sports with an event map. */}
+          {canTake && sport(event.sportKey).studio.eventMap ? (
+            <Button
+              testID={`today.tagEvents.${event.id}`}
+              variant="secondary"
+              className="min-h-11"
+              onPress={() =>
+                router.push({
+                  pathname: "/studio/event-map/[eventId]",
+                  params: {
+                    eventId: event.id,
+                    teamId: team.id,
+                    startsAt: event.startsAt,
+                    endsAt: event.endsAt,
+                  },
+                })
+              }
+              accessibilityLabel={t("mobile.coach.today.tagEventsFor", { title: event.title })}
+            >
+              <Icon as={Crosshair} size={16} />
+              <Button.Label className="font-body-semibold">
+                {t("console.studio.eventMap.tagTitle")}
+              </Button.Label>
+            </Button>
+          ) : null}
+        </>
+      }
+    />
   );
 }
 
+/** One count that counts up once, with its pictogram and word. */
 function Stat({ icon, value, label }: { icon: PictoName; value: number; label: string }) {
   return (
     <View
       accessible
       accessibilityLabel={`${value} ${label}`}
-      className="flex-1 gap-2 rounded-md border border-border bg-surface p-3"
+      className="flex-1 gap-2 rounded-lg border border-border bg-surface p-3"
     >
       <Pictogram name={icon} size={20} color="muted" />
-      <DataNum className="text-3xl leading-9">{value}</DataNum>
+      <CountUp value={value} className="text-3xl leading-9" />
       <Text className="font-body text-xs text-muted">{label}</Text>
     </View>
   );
 }
 
+/** A register still to take: the programme stripe, the session, and the words "Register due" with an icon. */
 function AttendanceDueRow({ summary }: { summary: EventSummary }) {
   const { t } = useI18n();
   const { event, team } = summary;
   return (
-    <Card className="flex-row items-center gap-3">
-      <View className="size-10 items-center justify-center rounded-md bg-warning-soft">
-        <Icon as={ClipboardCheck} size={20} color="warning-soft-foreground" />
-      </View>
-      <View className="flex-1">
-        <Text numberOfLines={1} className="font-body-semibold text-base text-foreground">
-          {event.title}
-        </Text>
-        <Text className="font-body text-xs text-muted">
-          {team.name} · {dayLabel(event.startsAt)} {time(event.startsAt)}
-        </Text>
-      </View>
-      <Button
-        size="sm"
-        variant="secondary"
-        onPress={() => openAttendance(event.id)}
-        accessibilityLabel={t("mobile.coach.today.takeAttendanceForTeam", {
-          title: event.title,
-          team: team.name,
-        })}
-      >
-        <Button.Label className="font-body-semibold">{t("mobile.coach.today.take")}</Button.Label>
-      </Button>
-    </Card>
+    <StripeRow
+      testID={`today.attendanceDue.${event.id}`}
+      programme={programmeOf(event.sportKey)}
+      title={event.title}
+      subtitle={`${team.name} · ${dayLabel(event.startsAt)} ${time(event.startsAt)}`}
+      accessibilityLabel={t("mobile.coach.today.takeAttendanceForTeam", {
+        title: event.title,
+        team: team.name,
+      })}
+      onPress={() => openAttendance(event.id)}
+      leading={
+        <View className="size-10 items-center justify-center rounded-md bg-warning-soft">
+          <Icon as={ClipboardCheck} size={20} color="warning-soft-foreground" />
+        </View>
+      }
+      trailing={<Pill label={t("mobile.coach.today.registerDue")} tone="warning" />}
+    />
   );
 }
 
@@ -266,11 +283,12 @@ const shortDay = weekdayDayMonth;
 function WeekLink({ count }: { count: number }) {
   const { t } = useI18n();
   return (
-    <PressableFeedback
+    <PressableScale
+      testID="today.week"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.coach.today.weekA11y", { count })}
       onPress={() => router.push("/coach/schedule")}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+      className="min-h-11 flex-row items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3"
     >
       <Pictogram name="schedule" size={24} color="muted" />
       <View className="flex-1">
@@ -280,7 +298,7 @@ function WeekLink({ count }: { count: number }) {
         </Text>
       </View>
       <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+    </PressableScale>
   );
 }
 
@@ -290,12 +308,12 @@ function TestsLink() {
   const { pending, conflicts } = useQueue();
   const waiting = [...pending, ...conflicts].filter((e) => e.payload.kind === "test.record").length;
   return (
-    <PressableFeedback
+    <PressableScale
       testID="today.recordTests"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.tests.linkA11y")}
       onPress={() => router.push("/tests")}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+      className="min-h-11 flex-row items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3"
     >
       <Pictogram name="report" size={24} color="muted" />
       <View className="flex-1 gap-1">
@@ -308,7 +326,7 @@ function TestsLink() {
         ) : null}
       </View>
       <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+    </PressableScale>
   );
 }
 
@@ -344,29 +362,44 @@ export default function CoachToday() {
                 />
               </View>
             ) : null}
-            <AcademyHeader
-              title={t("mobile.tab.today")}
-              subtitle={[shortDay(now), branch].filter(Boolean).join(" · ")}
-            />
-            <FirstRunChecklist />
-            <CommunityStrip />
-
-            {next ? (
-              <NextUpHero
-                summary={next}
-                now={now}
-                onOpen={select(next.event.id)}
-                selected={isShown(next.event.id)}
-              />
-            ) : (
-              <Empty
-                illustration="empty-week"
-                title={t("mobile.coach.today.emptyTitle")}
-                description={t("mobile.coach.today.emptyBody")}
+            {next ? null : (
+              <ToneGlow
+                programme={d.today[0]?.event.sportKey ?? d.upcoming[0]?.event.sportKey}
+                testID="today.glow"
               />
             )}
+            <Rise index={0}>
+              <AcademyHeader
+                title={t("mobile.tab.today")}
+                subtitle={[shortDay(now), branch].filter(Boolean).join(" · ")}
+              />
+            </Rise>
+            <FirstRunChecklist />
+            <CommunityStrip index={1} />
 
-            <View className="flex-row gap-3">
+            {next ? (
+              <>
+                <NextUpPoster summary={next} now={now} index={2} />
+                <Rise index={3}>
+                  <NextUpCard
+                    summary={next}
+                    now={now}
+                    onOpen={select(next.event.id)}
+                    selected={isShown(next.event.id)}
+                  />
+                </Rise>
+              </>
+            ) : (
+              <Rise index={2}>
+                <Empty
+                  illustration="empty-week"
+                  title={t("mobile.coach.today.emptyTitle")}
+                  description={t("mobile.coach.today.emptyBody")}
+                />
+              </Rise>
+            )}
+
+            <Rise index={4} className="flex-row gap-3">
               <Stat
                 icon="session"
                 value={d.today.length}
@@ -382,17 +415,19 @@ export default function CoachToday() {
                 value={d.attendanceDue.length}
                 label={t("mobile.coach.today.statRegisters")}
               />
-            </View>
+            </Rise>
 
             {/* Academorix AI — drafts the brief from the coach's own sessions. */}
-            <AiCard
-              topic="coach.brief"
-              title={t("mobile.coach.today.aiBriefTitle")}
-              description={t("mobile.coach.today.aiBriefBody", {
-                sessions: d.today.length,
-                pending: d.pendingRsvps,
-              })}
-            />
+            <Rise index={5}>
+              <AiCard
+                topic="coach.brief"
+                title={t("mobile.coach.today.aiBriefTitle")}
+                description={t("mobile.coach.today.aiBriefBody", {
+                  sessions: d.today.length,
+                  pending: d.pendingRsvps,
+                })}
+              />
+            </Rise>
 
             {d.attendanceDue.length ? (
               <Section title={t("mobile.coach.today.attendanceToTake")} pictogram="attendance">
@@ -415,10 +450,9 @@ export default function CoachToday() {
               {restToday.length ? (
                 <View className="gap-3">
                   {restToday.map((s) => (
-                    <EventCard
+                    <CoachSessionRow
                       key={s.event.id}
                       summary={s}
-                      mode="coach"
                       onPress={select(s.event.id)}
                       selected={isShown(s.event.id)}
                     />
@@ -469,10 +503,9 @@ export default function CoachToday() {
                   {d.upcoming
                     .filter((s) => s.event.id !== next?.event.id)
                     .map((s) => (
-                      <EventCard
+                      <CoachSessionRow
                         key={s.event.id}
                         summary={s}
-                        mode="coach"
                         onPress={select(s.event.id)}
                         selected={isShown(s.event.id)}
                       />

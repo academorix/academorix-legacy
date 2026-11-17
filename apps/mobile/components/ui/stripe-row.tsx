@@ -36,14 +36,23 @@ export interface StripeRowProps {
    * (a meta line, inline action buttons). The row above it is still the one target.
    */
   footer?: ReactNode;
+  /** The row is the one shown in a tablet detail pane: a link-coloured border and the selected state. */
+  selected?: boolean;
   /** Draw the stripe (default). A row that belongs to nothing in particular passes `false`. */
   stripe?: boolean;
   /** Lines of the subtitle before it is cut (default 1). */
   subtitleLines?: number;
-  /** Long press and custom accessibility actions of the pressable row (an inbox row's archive). */
+  /**
+   * Long press and custom accessibility actions of the pressable row (an inbox row's archive); also
+   * a role other than the default button (a register tile is a `switch`) with its state.
+   */
   pressableProps?: Pick<
     PressableProps,
-    "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
+    | "onLongPress"
+    | "accessibilityActions"
+    | "onAccessibilityAction"
+    | "accessibilityRole"
+    | "accessibilityState"
   >;
 }
 
@@ -60,6 +69,7 @@ export function StripeRow({
   className = "",
   children,
   footer,
+  selected = false,
   stripe: showStripe = true,
   subtitleLines = 1,
   pressableProps,
@@ -100,7 +110,7 @@ export function StripeRow({
   );
   const under = children ? <View className="gap-3 pb-3 pe-3 ps-5">{children}</View> : null;
   const foot = footer ? <View className="gap-3 pb-3 pe-3 ps-5">{footer}</View> : null;
-  const shell = `overflow-hidden rounded-lg border border-border bg-surface ${className}`;
+  const shell = `overflow-hidden rounded-lg border ${selected ? "border-link" : "border-border"} bg-surface ${className}`;
   if (!onPress)
     return (
       <View testID={testID} className={shell}>
@@ -114,6 +124,7 @@ export function StripeRow({
     accessibilityRole: "button" as const,
     accessibilityLabel: accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title),
     accessibilityHint,
+    ...(selected ? { accessibilityState: { selected: true } } : {}),
     onPress,
     ...pressableProps,
   };

@@ -1,17 +1,18 @@
 import type { CoachAtRiskAthlete } from "@academorix/api";
 import type { CoachWorkload } from "@academorix/domain";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Avatar } from "@/components/ui/avatar";
+import { CountUp } from "@/components/ui/count-up";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { dayLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
 
 /** C1 — this week's planned sessions, hours and athlete places against the 4-week average. */
 export function WorkloadCard({ workload }: { workload: CoachWorkload }) {
@@ -37,7 +38,7 @@ export function WorkloadCard({ workload }: { workload: CoachWorkload }) {
               })}
               className="flex-1 gap-1"
             >
-              <DataNum className="text-2xl leading-8">{c.value}</DataNum>
+              <CountUp value={c.value} className="text-2xl leading-8" />
               <Text className="font-body text-xs text-muted">{c.label}</Text>
               <Text className="font-body text-xs text-muted">
                 {t("mobile.coach.insights.average", { avg: c.avg })}
@@ -62,7 +63,7 @@ export function AtRiskList({ athletes }: { athletes: readonly CoachAtRiskAthlete
   if (athletes.length === 0) return null;
   return (
     <Section title={t("mobile.coach.insights.atRiskTitle")} pictogram="attendance">
-      <View className="gap-2">
+      <View className="gap-3">
         {athletes.map((r) => {
           const name = `${r.athlete.firstName} ${r.athlete.lastName}`.trim();
           const missed = t("mobile.coach.insights.missed", { missed: r.missed, of: r.of });
@@ -70,35 +71,34 @@ export function AtRiskList({ athletes }: { athletes: readonly CoachAtRiskAthlete
             ? t("mobile.coach.insights.lastAttended", { when: dayLabel(r.lastAttendedAt) })
             : null;
           return (
-            <PressableFeedback
+            <StripeRow
               key={r.athlete.id}
               testID={`today.atRisk.${r.athlete.id}`}
-              accessibilityRole="button"
+              programme={programmeOf(r.team.sportKey)}
+              title={name}
+              subtitle={[r.team.name, last].filter(Boolean).join(" · ")}
               accessibilityLabel={[name, r.team.name, missed, last].filter(Boolean).join(", ")}
               onPress={() =>
                 router.push({ pathname: "/players/[id]", params: { id: r.athlete.id } })
               }
-              className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-3"
-            >
-              <Avatar
-                role="athlete"
-                firstName={r.athlete.firstName}
-                lastName={r.athlete.lastName}
-                photoUrl={r.athlete.photoUrl}
-                seed={r.athlete.id}
-                size="sm"
-              />
-              <View className="flex-1 gap-0.5">
-                <Text numberOfLines={1} className="font-body-semibold text-base text-foreground">
-                  {name}
-                </Text>
-                <Text numberOfLines={1} className="font-body text-xs text-muted">
-                  {[r.team.name, last].filter(Boolean).join(" · ")}
-                </Text>
-              </View>
-              <Pill tone="warning" label={missed} />
-              <Icon as={ChevronRight} mirror size={18} color="muted" />
-            </PressableFeedback>
+              leading={
+                <Face
+                  kind="athlete"
+                  size="sm"
+                  firstName={r.athlete.firstName}
+                  lastName={r.athlete.lastName}
+                  photoUrl={r.athlete.photoUrl}
+                  seed={r.athlete.id}
+                  sportKey={r.team.sportKey}
+                />
+              }
+              trailing={
+                <View className="flex-row items-center gap-2">
+                  <Pill tone="warning" label={missed} />
+                  <Icon as={ChevronRight} mirror size={18} color="muted" />
+                </View>
+              }
+            />
           );
         })}
       </View>

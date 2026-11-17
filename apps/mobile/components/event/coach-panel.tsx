@@ -12,18 +12,20 @@ import {
   ChevronRight,
   ClipboardCheck,
   ShieldCheck,
+  X,
 } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Platform, Pressable, Text, View } from "react-native";
+import { Alert, Platform, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { AiCard } from "@/components/ai/ai-card";
 import { ReasonPrompt } from "@/components/coach/reason-prompt";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { RSVP } from "@/components/status";
-import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { Face } from "@/components/ui/staff-avatar";
 import { Section } from "@/components/ui/section";
 import { RsvpBar } from "@/components/viz/rsvp-bar";
 import { EventLoadPanel } from "@/components/wearables/event-load-panel";
@@ -160,10 +162,12 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
     <View className="gap-6">
       <Section title={t("mobile.event.coach.replies")} pictogram="message">
         <RsvpBar rsvp={detail.rsvp} className="px-1" />
-        <View className="overflow-hidden rounded-md border border-border bg-surface">
+        <View className="overflow-hidden rounded-lg border border-border bg-surface">
           {BUCKETS.map((b, i) => (
             <Bucket
               key={b.key}
+              id={b.key}
+              sportKey={event.sportKey}
               title={t(b.titleKey)}
               tone={b.tone}
               rsvps={detail.rsvps.filter((r) => b.match.includes(r.status))}
@@ -178,7 +182,9 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
         {scheduled && !started ? (
           <View className="gap-1.5">
             <Button
+              testID="event.sendReminder"
               variant="secondary"
+              className="min-h-11"
               onPress={sendReminder}
               isDisabled={chase.isPending || pending === 0}
               accessibilityLabel={
@@ -207,7 +213,14 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
         {event.status !== "cancelled" &&
         (attendanceTaken || attendanceOpen(event.startsAt, now)) ? (
           <Button
+            testID="event.takeAttendance"
             variant={attendanceTaken ? "secondary" : "primary"}
+            className="min-h-11"
+            accessibilityLabel={
+              attendanceTaken
+                ? t("mobile.event.coach.viewAttendance")
+                : t("mobile.event.coach.takeAttendance")
+            }
             onPress={() =>
               router.push({ pathname: "/attendance/[eventId]", params: { eventId: event.id } })
             }
@@ -229,6 +242,7 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
           <Button
             testID="event.sessionSafety"
             variant="secondary"
+            className="min-h-11"
             onPress={() =>
               router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })
             }
@@ -242,7 +256,13 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
         ) : null}
 
         {isHeadCoach && scheduled ? (
-          <Button variant="danger-soft" onPress={askCancel} isDisabled={cancel.isPending}>
+          <Button
+            testID="event.cancel"
+            variant="danger-soft"
+            className="min-h-11"
+            onPress={askCancel}
+            isDisabled={cancel.isPending}
+          >
             {cancel.isPending ? <Spinner size="sm" /> : <Icon as={Ban} size={16} color="danger" />}
             <Button.Label className="font-body-semibold">
               {t("mobile.event.coach.cancelAction", { kind })}
@@ -282,12 +302,16 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
 }
 
 function Bucket({
+  id,
+  sportKey,
   title,
   tone,
   rsvps,
   first,
   initiallyOpen,
 }: {
+  id: string;
+  sportKey: string;
   title: string;
   tone: Tone;
   rsvps: Rsvps;
@@ -299,47 +323,65 @@ function Bucket({
   const sorted = [...rsvps].sort((a, b) => a.athlete.firstName.localeCompare(b.athlete.firstName));
   return (
     <View className={first ? "" : "border-t border-border"}>
-      <Pressable
+      <PressableScale
+        testID={`event.replies.${id}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: open, disabled: rsvps.length === 0 }}
         accessibilityLabel={`${title}, ${rsvps.length}`}
         disabled={rsvps.length === 0}
         onPress={() => setOpen((o) => !o)}
-        className="flex-row items-center gap-3 px-4 py-3"
+        className="min-h-12 flex-row items-center gap-3 px-4 py-3"
       >
-        <Pill label={String(rsvps.length)} tone={tone} />
+        <Pill label={String(rsvps.length)} tone={tone} icon={tone === "neutral" ? X : undefined} />
         <Text className="flex-1 font-body-semibold text-base text-foreground">{title}</Text>
         {rsvps.length ? (
           <Icon as={open ? ChevronDown : ChevronRight} mirror={!open} size={16} color="muted" />
         ) : null}
-      </Pressable>
+      </PressableScale>
       {open && rsvps.length ? (
-        <View className="gap-2 px-4 pb-3">
-          {sorted.map((r) => (
-            <View key={r.athleteId} className="flex-row items-center gap-3">
-              <Avatar
-                role="athlete"
-                firstName={r.athlete.firstName}
-                lastName={r.athlete.lastName}
-                photoUrl={r.athlete.photoUrl}
-                seed={r.athleteId}
-                size="sm"
-              />
-              <View className="flex-1">
-                <Text className="font-body text-sm text-foreground">
-                  {r.athlete.firstName} {r.athlete.lastName}
-                </Text>
+        <View className="gap-3 px-4 pb-3">
+          {sorted.map((r) => {
+            const name = `${r.athlete.firstName} ${r.athlete.lastName}`;
+            return (
+              <View
+                key={r.athleteId}
+                accessible
+                accessibilityLabel={
+                  r.note
+                    ? t("mobile.event.coach.replyReasonA11y", {
+                        name,
+                        status: title,
+                        reason: r.note,
+                      })
+                    : `${name}, ${title}`
+                }
+                className="gap-1.5"
+              >
+                <View className="flex-row items-center gap-3">
+                  <Face
+                    kind="athlete"
+                    size="sm"
+                    firstName={r.athlete.firstName}
+                    lastName={r.athlete.lastName}
+                    photoUrl={r.athlete.photoUrl}
+                    seed={r.athleteId}
+                    sportKey={sportKey}
+                  />
+                  <Text className="flex-1 font-body text-sm text-foreground">{name}</Text>
+                  {r.status === "cancelled" ? (
+                    <Pill label={t(RSVP.cancelled.labelKey)} tone="danger" />
+                  ) : null}
+                </View>
                 {r.note ? (
-                  <Text numberOfLines={2} className="font-body text-xs text-muted">
-                    “{r.note}”
-                  </Text>
+                  <View className="ms-11 rounded-md bg-surface-secondary px-3 py-2">
+                    <Text numberOfLines={3} className="font-body text-sm text-foreground">
+                      “{r.note}”
+                    </Text>
+                  </View>
                 ) : null}
               </View>
-              {r.status === "cancelled" ? (
-                <Pill label={t(RSVP.cancelled.labelKey)} tone="danger" />
-              ) : null}
-            </View>
-          ))}
+            );
+          })}
         </View>
       ) : null}
     </View>

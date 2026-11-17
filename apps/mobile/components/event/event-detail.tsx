@@ -3,7 +3,6 @@ import { useEvent } from "@academorix/api/react";
 import { type CoachRole, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import {
   Ban,
   CalendarDays,
@@ -31,12 +30,10 @@ import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
-import { Pill, type Tone } from "@/components/ui/pill";
+import type { Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { BigNum, Title } from "@/components/ui/typography";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
-import { SportIcon } from "@/components/coach/sport-icon";
 import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { addEventToCalendar } from "@/lib/calendar";
 import { dayLabel, longDate, time, timeRange } from "@/lib/format";
@@ -82,15 +79,24 @@ export function eventKindTitle(t: T, detail: EventDetail): string {
  * pane on tablets; it renders inside a `Screen` and never touches route params.
  */
 export function EventDetailBody({ detail: d }: { detail: EventDetail }) {
-  // The coach's session card keeps its own layout (it has its own item, C-coach-today).
+  // The coach's session card: the same poster as the family's (no faces), then the blocks arrive
+  // in order. The accent action, Take attendance, lives in the coach panel.
   if (d.canManage)
     return (
       <>
-        <Header detail={d} />
-        <ConflictBanner conflicts={d.conflicts} />
-        <Details detail={d} />
-        {d.coaches.length > 0 ? <Coaches detail={d} /> : null}
-        <CoachPanel detail={d} />
+        <FamilyHeader detail={d} faces={false} />
+        <Rise index={2} className="gap-6">
+          <ConflictBanner conflicts={d.conflicts} />
+          <Details detail={d} />
+        </Rise>
+        {d.coaches.length > 0 ? (
+          <Rise index={3}>
+            <Coaches detail={d} />
+          </Rise>
+        ) : null}
+        <Rise index={4}>
+          <CoachPanel detail={d} />
+        </Rise>
       </>
     );
   // Family and athlete: a poster in the programme's tone, then the blocks arrive in order.
@@ -122,78 +128,6 @@ export function EventDetailPane({ id }: { id: Id<"event"> }) {
         </Screen>
       )}
     </QueryState>
-  );
-}
-
-function Header({ detail }: { detail: EventDetail }) {
-  const { t } = useI18n();
-  const { event, team } = detail;
-  const cfg = localizedSport(t, event.sportKey);
-  const kindLabel = event.kind === "match" ? cfg.terminology.event : cfg.terminology.training;
-  const cancelled = event.status === "cancelled";
-  const result = event.result;
-
-  return (
-    <View className="gap-3">
-      <View className="flex-row flex-wrap items-center gap-2">
-        <ProgrammeTag sportKey={event.sportKey} />
-        <Pill label={kindLabel} tone="accent" />
-        <PressableFeedback
-          accessibilityRole="link"
-          accessibilityLabel={t("mobile.event.detail.openTeam", { name: team.name })}
-          onPress={() => router.push({ pathname: "/teams/[id]", params: { id: team.id } })}
-          className="flex-row items-center gap-1 rounded-full px-1 py-1"
-        >
-          <Text className="font-body-semibold text-sm text-muted">{team.name}</Text>
-          <Icon as={ChevronRight} mirror size={14} color="muted" />
-        </PressableFeedback>
-      </View>
-      <View className="flex-row items-start gap-3">
-        <SportIcon sportKey={event.sportKey} size={32} />
-        <Title className={`flex-1 ${cancelled ? "line-through opacity-60" : ""}`}>
-          {event.title}
-        </Title>
-      </View>
-
-      {cancelled ? <CancelledBanner event={event} /> : null}
-
-      {result ? (
-        <View
-          accessible
-          accessibilityLabel={t("mobile.event.detail.resultA11y", {
-            outcome: t(OUTCOME[result.outcome].labelKey),
-            ours: result.ours,
-            theirs: result.theirs,
-            hasOpponent: event.opponent ? "yes" : "no",
-            opponent: event.opponent ?? "",
-          })}
-          className="flex-row items-center gap-4 rounded-md border border-border bg-surface p-4"
-        >
-          <View
-            className={`size-12 items-center justify-center rounded-md ${result.outcome === "win" ? "bg-success-soft" : result.outcome === "loss" ? "bg-danger-soft" : "bg-surface-tertiary"}`}
-          >
-            <Text
-              className={`font-body-bold text-xl ${result.outcome === "win" ? "text-success-soft-foreground" : result.outcome === "loss" ? "text-danger-soft-foreground" : "text-foreground"}`}
-            >
-              {t(OUTCOME[result.outcome].shortKey)}
-            </Text>
-          </View>
-          <View className="flex-1">
-            <BigNum className="text-4xl leading-10">
-              {result.ours} – {result.theirs}
-            </BigNum>
-            <Text className="font-body text-sm text-muted">
-              {event.opponent
-                ? t("mobile.event.detail.outcomeVs", {
-                    outcome: t(OUTCOME[result.outcome].labelKey),
-                    opponent: event.opponent,
-                  })
-                : t(OUTCOME[result.outcome].labelKey)}
-            </Text>
-          </View>
-        </View>
-      ) : null}
-    </View>
   );
 }
 
@@ -271,12 +205,13 @@ function ResultCard({ event }: { event: EventDetail["event"] }) {
 }
 
 /**
- * The family and athlete top of an event: a poster in the programme's tone (the day and time over
+ * The top of an event: a poster in the programme's tone (the day and time over
  * the title, the child's drawn face on the end side), the team link, then the cancelled notice
  * and the score when there are any. The poster carries no action: the one accent action of this
- * screen is the "Going" button of the first reply below.
+ * screen is the "Going" button of the first reply below (the family) or Take attendance (the
+ * coach, who sees no faces on the poster: `faces={false}`).
  */
-function FamilyHeader({ detail }: { detail: EventDetail }) {
+function FamilyHeader({ detail, faces = true }: { detail: EventDetail; faces?: boolean }) {
   const { t } = useI18n();
   const { event, team, rsvps } = detail;
   const cfg = localizedSport(t, event.sportKey);
@@ -300,7 +235,7 @@ function FamilyHeader({ detail }: { detail: EventDetail }) {
         programme={event.sportKey}
         eyebrow={eyebrow}
         title={event.title}
-        {...(people.length > 0
+        {...(faces && people.length > 0
           ? {
               cutout: only ? (
                 <Face {...only} size="lg" />

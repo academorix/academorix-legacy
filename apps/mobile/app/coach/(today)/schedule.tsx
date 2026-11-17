@@ -7,11 +7,11 @@ import { ScrollView, View } from "react-native";
 
 import { bottomToolbarOn, filterToolbar } from "@/components/bottom-toolbar";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { CoachSessionRow } from "@/components/coach/session-row";
 import { ScheduleAgenda } from "@/components/coach/schedule-agenda";
 import { DayStrip, dayKey } from "@/components/schedule/day-strip";
 import { SwipeableDays } from "@/components/schedule/swipeable-days";
 import { SubscribeRow } from "@/components/schedule/subscribe-row";
-import { EventCard } from "@/components/event-card";
 import { Empty } from "@/components/ui/empty";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
@@ -127,7 +127,7 @@ export default function CoachSchedule() {
             <Section title={dayLabel(d.toISOString())}>
               <View className="gap-3">
                 {(byDay.get(k) ?? []).map((s) => (
-                  <EventCard key={s.event.id} summary={s} mode="coach" />
+                  <CoachSessionRow key={s.event.id} summary={s} />
                 ))}
               </View>
             </Section>

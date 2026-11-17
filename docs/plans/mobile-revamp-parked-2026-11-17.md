@@ -1,8 +1,9 @@
-QUEUE: 0 ready steps (the lead refills; meanwhile own tests, docs, type and lint work)
-## QUEUE (17 Nov, 90% of the window; a check's findings go to the top)
-Check state: `8b49788`, `1ca80ce`, `8fb16e2`, `e9068ca` all PASSED (notes handled: the expense sheet notes 1 and 3 stay as they are, note 2 fixed at `184a1a249`). FIFTH CHECK PASSED at `f8b782c4c` (idempotency key stores forgotten at sign-out; 3 notes, none needing action: a future store must register its reset the same way). No check open.
-EXACT NEXT STEP: nothing is ready; the lead refills the queue. Meanwhile (rule 4): own tests, docs, type and lint work only; the docs are written (kit guide, ui.md proposal, board checklist, data calls, server gaps).
-Docs written today: docs/plans/mobile-kit-guide, mobile-look-for-ui-md, mobile-board-comparison-checklist, mobile-data-calls, mobile-server-gaps (all 2026-11-17).
+QUEUE: list empty (every step of the lead's list 1 to 5 is done; see below). Next, when the lead provides it: the lockup files.
+## QUEUE (17 Nov; lead's list handled; a check's findings go to the top)
+Lead's list: 1 Wave A done (every kit piece with logic has a unit test, incl. lean and lockups: `test(mobile): ... lean helpers and the lockup map`); 2, 3, 4 Wave B done and reviewed; 5 Wave C done and reviewed (and all of Wave C after it). After each wave: typecheck 0 errors, the unit tests are written (the check lane ran the ones it could: 9 + 37 passed), the list of screens changed for the design check is docs/plans/mobile-board-comparison-checklist-2026-11-17.md.
+Check state: five checks PASSED (`8b49788`, `1ca80ce`, `8fb16e2`, `e9068ca`, `f8b782c4c`); a SIXTH check requested for the lean and lockup tests. No BLOCK open.
+ASK TO THE LEAD (from step 5 of your list): the four product lockups (Pay, Studio, Shop, Showcase, light and dark: eight SVGs, names in apps/mobile/components/ui/lockups.ts) from the design repository on the Mac (brand-family/svg). I will not draw any. When they are in the worktree (apps/mobile/assets/brand/lockups/) I fill lockups.ts (ratios, requires), the lockups test already pins both-grounds-or-none, and ProductLockup stops showing the wordmark fallback.
+WHAT I WOULD DO NEXT (own list is empty): (a) the lockup wiring above; (b) rebase onto the new base (c495415ba: pnpm 12, RN 0.88) when told: the check says the trial merge is clean; (c) fix what the owner's board comparison on the Mac finds (docs/plans/mobile-board-comparison-checklist-2026-11-17.md); (d) the server-lane gaps are in docs/plans/mobile-server-gaps-2026-11-17.md: when a contract lands, mount the gated pieces (shop, wallet tickets, staff ID, loyalty, character picker, family invites).
 Rules: never push or merge; two builder agents at a time; commit by explicit path.
 
 ## PARKED (owner's freeze, 17 Nov: the product restructure is the only build work now)

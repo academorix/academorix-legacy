@@ -16,6 +16,9 @@
  *      live shots types a currency amount literal, and the two doors none at all.
  *   5. The doors export what their callers import (every caller found by reading the sources, not a
  *      list kept here), and no caller outside the doors reads the residency table from the package.
+ *   6. Hard guard: no file under `lib/marketing/content/docs`, `content/ar`, `content/ru` or
+ *      `components/land` imports a name the two doors export straight from `@academorix/domain`; the
+ *      allow list for files that must is in the test, each with its reason (empty today).
  *
  * No network, no browser, no `.next` output. Run: `pnpm --filter @academorix/web test`.
  */
@@ -459,15 +462,12 @@ test("the release manifest reader (A3) exports what the download page's helper i
 });
 
 test("the residency table is read through the door: no caller imports it from the package", () => {
-  // Known leftovers (none now), each with its reason; the test fails when one is fixed, so the list shrinks.
-  const KNOWN = new Map();
   const direct = [];
   for (const file of ALL) {
     const rel = relative(WEB, file);
     if (DOOR_FILES.includes(rel)) continue;
     const bad = importsOf(stripComments(readFileSync(file, "utf8"))).filter(
       (i) =>
-        i.keyword === "import" &&
         i.from === "@academorix/domain" &&
         /^(dataRegion|defaultDataRegion|DATA_REGION_REGISTRY|liveDataRegions|shownDataRegions)$/.test(
           i.name,
@@ -475,8 +475,65 @@ test("the residency table is read through the door: no caller imports it from th
     );
     if (bad.length) direct.push(rel);
   }
-  const unexpected = direct.filter((r) => !KNOWN.has(r));
-  assert.deepEqual(unexpected, [], "a module reads the residency table from the package");
-  for (const rel of KNOWN.keys())
-    assert.ok(direct.includes(rel), `${rel} is fixed: remove it from KNOWN`);
+  assert.deepEqual(direct, [], "a module reads the residency table from the package");
+});
+
+/* ------------------------------------------ 6. hard guard: no plan fact straight from the package */
+
+/**
+ * Files that must read a plan, allowance, trial or residency name from `@academorix/domain` itself,
+ * each with its reason. Empty: the content documents (English, Arabic, Russian) and the components
+ * all read them through the doors. A file listed here that no longer imports one fails the test, so
+ * the list can only shrink.
+ */
+const DIRECT_ALLOWED = new Map(
+  /** @type {[string, string][]} */ ([
+    // ["path/relative/to/apps/web.ts", "why this file must import the package directly"],
+  ]),
+);
+
+/** Every name the two doors export (values and types): the facts the landing must not import itself. */
+const FORBIDDEN = new Set([
+  ...importsOf(FACTS_SRC).map((i) => i.name),
+  ...importsOf(RESIDENCY_SRC).map((i) => i.name),
+  "DATA_REGION_REGISTRY",
+  "liveDataRegions",
+  "shownDataRegions",
+]);
+
+const GUARDED = [
+  ...walk(join(WEB, "lib/marketing/content/docs")),
+  ...walk(join(WEB, "lib/marketing/content/ar")),
+  ...walk(join(WEB, "lib/marketing/content/ru")),
+  ...walk(join(WEB, "components/land")),
+];
+
+test("content documents and components import no plan, allowance, trial or residency name from the package", () => {
+  assert.ok(FORBIDDEN.size >= 25, `only ${FORBIDDEN.size} forbidden names`);
+  for (const name of ["TRIAL_DAYS", "ACADEMY_PLANS", "AI_TOKEN_CREDITS_PER_MONTH", "dataRegion"])
+    assert.ok(FORBIDDEN.has(name), `${name} is not in the forbidden set`);
+  assert.ok(GUARDED.length >= 150, `only ${GUARDED.length} guarded files read`);
+  assert.ok(GUARDED.some((f) => f.endsWith("docs/land/pricing.ts")));
+  assert.ok(GUARDED.some((f) => f.endsWith("ar/land/ai.ts")));
+  assert.ok(GUARDED.some((f) => f.endsWith("sections/integrations/catalogue.ts")));
+
+  const offenders = new Map();
+  for (const file of GUARDED) {
+    const rel = relative(WEB, file);
+    const bad = importsOf(stripComments(readFileSync(file, "utf8")))
+      .filter((i) => i.from === "@academorix/domain" && FORBIDDEN.has(i.name))
+      .map((i) => i.name);
+    if (bad.length) offenders.set(rel, bad);
+  }
+  const unexpected = [...offenders].filter(([rel]) => !DIRECT_ALLOWED.has(rel));
+  assert.deepEqual(
+    unexpected,
+    [],
+    `import these from lib/marketing/plan-facts or residency instead: ${JSON.stringify(unexpected)}`,
+  );
+  for (const rel of DIRECT_ALLOWED.keys())
+    assert.ok(
+      offenders.has(rel),
+      `${rel} no longer imports a plan fact directly: remove it from DIRECT_ALLOWED`,
+    );
 });

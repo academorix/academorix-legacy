@@ -63,7 +63,7 @@ describe("attendance live publish", () => {
   it("markAthlete publishes one attendance update", async () => {
     const spy = vi.spyOn(recordChanged, "publish").mockResolvedValue("msg");
 
-    const sheet = await attendance.attendance({ eventId: sessionId }, { authData: w.headCoach });
+    await attendance.attendance({ eventId: sessionId }, { authData: w.headCoach });
     const athleteId = w.u10.athletes[0]!;
 
     await attendance.markAthlete(

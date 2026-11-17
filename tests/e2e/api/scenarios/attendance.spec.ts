@@ -305,8 +305,6 @@ test.afterAll(async ({ as }) => {
 });
 
 test.describe("attendance: register lifecycle", () => {
-  let version = 0;
-
   test("draft register is pre-filled from the roster, with the caller's capabilities", async ({
     as,
   }) => {
@@ -320,7 +318,6 @@ test.describe("attendance: register lifecycle", () => {
       expect(["present", "late", "absent", "excused"]).toContain(str(m, "status"));
       expect(str(m, "firstName")).not.toBe("");
     }
-    version = Number(rec(s.json).version);
   });
 
   test("mark one athlete: late with minutes, then present; idempotent replay", async ({ as }) => {
@@ -366,7 +363,6 @@ test.describe("attendance: register lifecycle", () => {
       status: "present",
       minutesLate: null,
     });
-    version = Number(rec(now.json).version);
     const sum = ok(
       await send(owner, "owner", "GET", "/attendance/registers", {
         query: { eventIds: [w.open, w.later] },
@@ -521,7 +517,6 @@ test.describe("attendance: register lifecycle", () => {
       "second save with the old version and a new key",
       ["aborted"],
     );
-    version = Number(rec(saved.json).version);
   });
 
   test("role matrix on the open register", async ({ as }) => {

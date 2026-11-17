@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { CAPABILITY_FLAGS, FLAG_CATALOGUE, MODULE_KEYS } from "@academorix/api";
+import { CAPABILITY_FLAGS, FLAG_CATALOGUE } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
 /*
@@ -158,7 +158,6 @@ const RESERVED: Record<string, string> = {
 
 describe("flag catalogue coverage", () => {
   const known = new Set(Object.keys(FLAG_CATALOGUE));
-  const moduleKeySet = new Set(MODULE_KEYS);
 
   it("every literal read key is a key of FLAG_CATALOGUE", () => {
     const missing = new Set<string>();

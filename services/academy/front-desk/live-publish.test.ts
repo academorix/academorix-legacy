@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { frontdesk, people } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../people/testing";
+import { buildTestWorld, draft } from "../people/testing";
 import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { recordChanged, type RecordChangedV1 } from "../../platform/live/events";
 
@@ -22,14 +22,13 @@ function lastOf(spy: { mock: { calls: unknown[][] } }, resource: string): Record
 }
 
 let w: OpsWorld;
-let P: TestWorld;
 let session: string;
 let payer: ReturnType<typeof authAs>;
 
 beforeAll(async () => {
   w = await opsWorld("desklive");
   session = await oneOff(w, 0, laterToday());
-  P = await buildTestWorld("desklivep");
+  await buildTestWorld("desklivep");
   // Create a payer for discount test
   const kid = await people.createAthlete(draft(null) as never, { authData: w.owner });
   payer = authAs({

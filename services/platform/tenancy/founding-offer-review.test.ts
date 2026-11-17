@@ -1,5 +1,4 @@
 import { withTenant } from "@academorix/db";
-import { FOUNDING_OFFERS } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -31,8 +30,6 @@ afterAll(() => overrideOfferClock(null));
  */
 
 const KEY = "founding_2026";
-const OFFER = FOUNDING_OFFERS[KEY];
-const DEADLINE = Date.parse(OFFER.grantableUntil);
 const urls = {
   successUrl: "https://app.academorix.test/settings/billing?checkout=done",
   cancelUrl: "https://app.academorix.test/settings/billing?checkout=cancelled",

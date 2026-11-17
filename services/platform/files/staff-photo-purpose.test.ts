@@ -140,7 +140,7 @@ describe("staff_official_photo", () => {
 
   it("other purposes keep their best-effort removal (unchanged)", async () => {
     const owner2 = newPublicId("staff");
-    const id = await photo(["256"], "profile_photo", owner2);
+    await photo(["256"], "profile_photo", owner2);
     vi.spyOn(careFiles, "remove").mockRejectedValue(new Error("bucket unavailable"));
     expect(
       await files.removeOwnedFiles({ ownerId: owner2, purpose: "profile_photo" }, as(owner)),

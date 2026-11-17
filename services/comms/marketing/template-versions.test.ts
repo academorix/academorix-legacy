@@ -6,7 +6,6 @@ import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 
 describe("template versions", () => {
   let world: TestWorld;
-  let templateId: string;
 
   beforeAll(async () => {
     world = await buildTestWorld();
@@ -29,7 +28,6 @@ describe("template versions", () => {
 
     expect(result.version).toBe(1);
     expect(result.name).toBe("Test Template");
-    templateId = result.id;
 
     const versions = await marketing.templateVersions(
       { templateId: result.id },

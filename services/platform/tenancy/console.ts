@@ -73,7 +73,6 @@ import { driveProvision, startProvisionIn } from "./workflows";
 export type Caller = AuthData & { tenantID: string };
 export type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
-const DAY = 86_400_000;
 
 // --- wire ------------------------------------------------------------------------------------------
 

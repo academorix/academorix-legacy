@@ -72,29 +72,6 @@ const queueRow = async (fileId: string) =>
     )
   )[0] ?? null;
 
-function fakeStaging() {
-  const objects = new Map<string, Buffer>();
-  const provider: ScanProvider = {
-    name: "local",
-    scan: async (key) => {
-      const buf = objects.get(key);
-      if (!buf) return null;
-      // EICAR anywhere ⇒ infected (same rule as localProvider)
-      const EICAR = [
-        "X5O!P%@AP[4\\PZX54(P^)7CC)7}$",
-        "EICAR-STANDARD-ANTIVIRUS-TEST-FILE!",
-        "$H+H*",
-      ].join("");
-      return buf.includes(EICAR, 0, "latin1") ? "infected" : "clean";
-    },
-  };
-  return {
-    objects,
-    provider,
-    put: (key: string, buf: Buffer) => void objects.set(key, buf),
-  };
-}
-
 describe("files ← files.file-uploaded (files-virus-scan)", () => {
   it("a provider returning clean marks the file clean and dequeues; tenant B is untouched", async () => {
     const f = await inFlight(A);

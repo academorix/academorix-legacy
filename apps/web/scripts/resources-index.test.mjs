@@ -93,9 +93,20 @@ test("only a hub served as a page is indexable; every hub document is kept", () 
 
 test("the hub lists each type below the threshold on a shelf at the address it redirects to", () => {
   const hub = LOCAL_DOCS.page.find((d) => d.slug === "resources");
+  // The hub is a magazine: blog and guides are the "More to read" list (`libraryMore`, drawn by
+  // hub.tsx with the hidden anchors #blog and #guides); templates and the latest releases are
+  // shelves (`libraryShelf`; shelf.tsx adds a hidden anchor of the hub name when the section's
+  // own anchor, a product-bar topic such as `whats-new`, differs).
   const shelves = hub.sections.filter((s) => s._type === "libraryShelf");
-  assert.deepEqual(shelves.map((s) => s.collection).sort(), [...SHELF_TYPES].sort());
-  for (const s of shelves) assert.equal(s.anchor, COLLECTIONS[s.collection].hub);
+  assert.deepEqual(shelves.map((s) => s.collection).sort(), ["changelog", "templates"]);
+  for (const s of shelves) assert.ok(s.anchor, `${s.collection} shelf has an anchor`);
+  assert.ok(
+    hub.sections.some((s) => s._type === "libraryMore"),
+    "the hub lists blog and guides in its More to read section",
+  );
+  const hubTsx = read("components/land/sections/library/hub.tsx");
+  for (const id of ["blog", "guides"])
+    assert.ok(hubTsx.includes(`id="${id}"`), `hub.tsx draws the #${id} anchor`);
   const text = JSON.stringify(hub);
   assert.equal(/\/resources\/(case-studies|webinars|help)\b/.test(text), false);
   for (const c of SHELF_TYPES)

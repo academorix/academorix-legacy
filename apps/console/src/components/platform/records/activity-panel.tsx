@@ -144,8 +144,8 @@ export function ActivityPanel({
   if (q.isPending)
     return (
       <div aria-busy className="space-y-2" aria-label={t("console.activity.loading")}>
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-12 w-full rounded-lg" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-12 w-full" />
       </div>
     );
   if (q.isError) return <ErrorState compact error={q.error} onRetry={() => void q.refetch()} />;

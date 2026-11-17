@@ -134,11 +134,11 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
             size={compact ? 28 : 40}
           />
         ) : (
-          <Skeleton className={compact ? "size-7 rounded-md" : "size-10 rounded-md"} />
+          <Skeleton className={compact ? "size-7" : "size-10 "} />
         )}
         <span className={compact ? "sr-only" : "min-w-0 flex-1"}>
           {!academy ? (
-            <Skeleton className="h-4 w-32 rounded-sm" />
+            <Skeleton className="h-4 w-32" />
           ) : (
             <span className="bidi-name block truncate type-body font-semibold" dir="auto">
               {academy.name}

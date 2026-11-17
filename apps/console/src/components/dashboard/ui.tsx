@@ -79,8 +79,8 @@ export function RowsSkeleton({ rows = 6, label }: { rows?: number; label?: strin
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-3">
           <Skeleton className="size-8 shrink-0 rounded-full" />
-          <Skeleton className="h-3 flex-1 rounded-sm" />
-          <Skeleton className="h-3 w-20 rounded-sm" />
+          <Skeleton className="h-3 flex-1" />
+          <Skeleton className="h-3 w-20" />
         </div>
       ))}
     </div>
@@ -144,8 +144,8 @@ function PlainKpiTiles() {
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {Array.from({ length: 4 }, (_, i) => (
         <div key={i} className="space-y-3 rounded-surface bg-surface p-4">
-          <Skeleton className="h-3 w-24 rounded-sm" />
-          <Skeleton className="h-7 w-20 rounded-sm" />
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-7 w-20" />
         </div>
       ))}
     </div>
@@ -164,8 +164,8 @@ export function KpiSkeleton({ rows = 5, label }: SkeletonProps) {
       <div className="space-y-3">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-3">
-            <Skeleton className="h-3 flex-1 rounded-sm" />
-            <Skeleton className="h-3 w-20 rounded-sm" />
+            <Skeleton className="h-3 flex-1" />
+            <Skeleton className="h-3 w-20" />
           </div>
         ))}
       </div>
@@ -180,15 +180,15 @@ export function DetailSkeleton({ rows = 6, label }: SkeletonProps) {
       <div className="flex items-center gap-4">
         <Skeleton className="size-14 shrink-0 rounded-full" />
         <div className="flex-1 space-y-2">
-          <Skeleton className="h-5 w-48 max-w-full rounded-sm" />
-          <Skeleton className="h-3 w-32 rounded-sm" />
+          <Skeleton className="h-5 w-48 max-w-full" />
+          <Skeleton className="h-3 w-32" />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="space-y-2">
-            <Skeleton className="h-3 w-20 rounded-sm" />
-            <Skeleton className="h-4 w-40 max-w-full rounded-sm" />
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-4 w-40 max-w-full" />
           </div>
         ))}
       </div>
@@ -202,11 +202,11 @@ export function FormSkeleton({ rows = 5, label }: SkeletonProps) {
     <SkeletonFrame className="max-w-xl space-y-5 py-2" label={label}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="space-y-2">
-          <Skeleton className="h-3 w-28 rounded-sm" />
-          <Skeleton className="h-10 w-full rounded-xl" />
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ))}
-      <Skeleton className="h-10 w-28 rounded-xl" />
+      <Skeleton className="h-10 w-28" />
     </SkeletonFrame>
   );
 }

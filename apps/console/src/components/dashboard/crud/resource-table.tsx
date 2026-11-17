@@ -1338,9 +1338,9 @@ function LoadingRows({ desktop }: { desktop: boolean }) {
     >
       {Array.from({ length: desktop ? 8 : 5 }, (_, i) => (
         <div key={i} className="flex items-center gap-3">
-          <Skeleton className="size-5 shrink-0 rounded-sm" />
-          <Skeleton className="h-3 flex-1 rounded-sm" />
-          <Skeleton className="h-3 w-24 rounded-sm" />
+          <Skeleton className="size-5 shrink-0" />
+          <Skeleton className="h-3 flex-1" />
+          <Skeleton className="h-3 w-24" />
         </div>
       ))}
     </div>

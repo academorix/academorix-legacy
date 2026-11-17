@@ -256,7 +256,7 @@ function PayLinkQr({ invoiceId }: { invoiceId: NonNullable<OrderView["invoice"]>
               src={src}
             />
           ) : (
-            <Skeleton className="mx-auto size-48 rounded-lg" />
+            <Skeleton className="mx-auto size-48" />
           )}
           <p className="type-small text-muted">
             {t("console.commerce.takePayment.payLink.expires", {

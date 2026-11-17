@@ -382,7 +382,7 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
                     src={src}
                   />
                 ) : (
-                  <Skeleton className="size-64 rounded-lg" />
+                  <Skeleton className="size-64" />
                 )}
                 <figcaption className="space-y-1">
                   <span className="type-small block">{t("marketing.shortLinks.poster.scan")}</span>

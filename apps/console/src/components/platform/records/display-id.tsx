@@ -35,7 +35,7 @@ export function DisplayId({ publicId, className }: { publicId: string; className
   const { t } = useI18n();
   const ref = useRecordRef(publicId);
   const [qrOpen, setQrOpen] = useState(false);
-  if (ref.isPending) return <Skeleton className="h-6 w-24 rounded-md" />;
+  if (ref.isPending) return <Skeleton className="h-6 w-24" />;
   if (!ref.data) return null;
   const id = ref.data.displayId;
   return (
@@ -116,7 +116,7 @@ function QrDialog({
           </Modal.Header>
           <Modal.Body className="space-y-3">
             {tokens.isPending ? (
-              <Skeleton className="mx-auto size-48 rounded-lg" />
+              <Skeleton className="mx-auto size-48" />
             ) : tokens.isError ? (
               <p className="type-small text-muted" role="alert">
                 {isApiError(tokens.error) && tokens.error.code === "permission_denied"
@@ -170,7 +170,7 @@ function QrImage({ token, displayId }: { token: RecordQrToken; displayId: string
           src={src}
         />
       ) : (
-        <Skeleton className="mx-auto size-48 rounded-lg" />
+        <Skeleton className="mx-auto size-48" />
       )}
       <figcaption className="type-small text-muted">
         {t("console.records.qr.issued", {

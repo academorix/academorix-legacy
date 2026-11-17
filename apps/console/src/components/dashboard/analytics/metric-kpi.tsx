@@ -173,7 +173,7 @@ export function MetricKpi({
       <KPI.Content aria-hidden={interactive || undefined} className="grid-cols-1">
         <div className="flex min-w-0 flex-col gap-1">
           {loading ? (
-            <Skeleton className="h-8 w-20 rounded-sm" />
+            <Skeleton className="h-8 w-20" />
           ) : (
             // The i18n formatter decides digits, currency and grouping; the kpi__value slot the styling.
             <span

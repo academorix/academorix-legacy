@@ -66,7 +66,7 @@ export function CredentialsPanel() {
     c: AccessCredential;
   } | null>(null);
 
-  if (list.isPending) return <Skeleton className="h-24 w-full rounded-lg" />;
+  if (list.isPending) return <Skeleton className="h-24 w-full" />;
   if (list.isError)
     return <ErrorState compact error={list.error} onRetry={() => void list.refetch()} />;
   if (!rows.length)

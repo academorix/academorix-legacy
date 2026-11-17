@@ -256,7 +256,7 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
           </Card.Header>
           <Card.Content className="space-y-3">
             {!staffQuery.data ? (
-              <Skeleton className="h-20 w-full rounded-lg" />
+              <Skeleton className="h-20 w-full" />
             ) : editingNotes ? (
               <>
                 <TextField

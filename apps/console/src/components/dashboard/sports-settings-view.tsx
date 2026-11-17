@@ -113,7 +113,7 @@ export function SportsSettingsView() {
               role="status"
             >
               {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-14 w-full rounded-sm" />
+                <Skeleton key={i} className="h-14 w-full" />
               ))}
             </div>
           ) : (
@@ -443,7 +443,7 @@ function PlayerCardPanel() {
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
-        <Skeleton className="h-16 w-full rounded-sm" />
+        <Skeleton className="h-16 w-full" />
       ) : (
         <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
           <div className="max-w-md space-y-1">

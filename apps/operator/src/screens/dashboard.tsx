@@ -149,7 +149,7 @@ function BlockSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div aria-busy="true" aria-label={t("ops.state.loading")} className="space-y-3" role="status">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full" />
       ))}
     </div>
   );
@@ -462,7 +462,7 @@ function HealthHistory() {
   const { t, format } = useI18n();
   const history = useOperatorHealthHistory(7);
   const now = useNow(history.dataUpdatedAt);
-  if (history.isPending) return <Skeleton className="h-10 w-full rounded-md" />;
+  if (history.isPending) return <Skeleton className="h-10 w-full" />;
   if (history.isError || !history.data) return null;
   const days = healthDays(history.data.samples, now, 7);
   if (days.every((d) => d.state === "none"))

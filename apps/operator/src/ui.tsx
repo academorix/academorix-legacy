@@ -127,7 +127,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
       role="status"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full" />
       ))}
     </div>
   );

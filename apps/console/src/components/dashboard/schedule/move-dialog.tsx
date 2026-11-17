@@ -244,8 +244,8 @@ function ChangeBody({
             <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />
           ) : !p ? (
             <div aria-label={t("console.ops.schedule.move.checking")} className="space-y-2">
-              <Skeleton className="h-8 w-full rounded-md" />
-              <Skeleton className="h-8 w-2/3 rounded-md" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-2/3" />
             </div>
           ) : p.conflicts.length ? (
             <ConflictList conflicts={p.conflicts} />

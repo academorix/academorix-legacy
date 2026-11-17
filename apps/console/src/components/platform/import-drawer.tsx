@@ -735,14 +735,14 @@ function ValidateStep({
         </ProgressBar>
         <div aria-hidden className="grid grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-16 rounded-md" />
+            <Skeleton key={i} className="h-16" />
           ))}
         </div>
         <div aria-hidden className="space-y-3 rounded-surface border border-separator p-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="space-y-1.5">
-              <Skeleton className="h-3 w-1/3 rounded-sm" />
-              <Skeleton className="h-3 w-2/3 rounded-sm" />
+              <Skeleton className="h-3 w-1/3" />
+              <Skeleton className="h-3 w-2/3" />
             </div>
           ))}
         </div>

@@ -368,39 +368,6 @@
 }
 
 /* ── the hub: an empty search ───────────────────────────────────────────────────────────────── */
-.rs-find input[type="search"]::-webkit-search-cancel-button,
-.rs-find input[type="search"]::-webkit-search-decoration {
-  appearance: none;
-  display: none;
-}
-.fs-find-x {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  margin-inline-end: -8px;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--muted);
-  transition: background-color 140ms;
-}
-.fs-find-x:hover {
-  background: var(--default);
-  color: var(--foreground);
-}
-.fs-find-x:active {
-  scale: 0.98;
-}
-.fs-find-x:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.fs-find-x > svg {
-  inline-size: 14px;
-  block-size: 14px;
-}
 .rs-empty-slot:empty {
   display: none;
 }
@@ -515,8 +482,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fs-sugg-a:active,
-  .fs-clear:active,
-  .fs-find-x:active {
+  .fs-clear:active {
     scale: 1;
   }
 }

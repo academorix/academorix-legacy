@@ -444,66 +444,8 @@
     gap: 14px;
   }
   .rs-find {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 40px;
     width: 300px;
-    padding: 0 14px;
-    border-radius: 9999px;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--border);
-    color: var(--muted);
-    transition: box-shadow 140ms;
-  }
-  .rs-find:hover {
-    box-shadow: inset 0 0 0 1px var(--muted);
-  }
-  .rs-find:focus-within {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .rs-find svg {
-    width: 16px;
-    height: 16px;
-    flex: none;
-  }
-  .rs-find input {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 100%;
-    background: transparent;
-    color: var(--foreground);
-    font-size: 14.5px;
-    outline: none;
-  }
-  .rs-find input::placeholder {
-    color: var(--muted);
-  }
-  .rs-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .rs-chips .ld-chip {
-    height: 36px;
-    padding: 0 16px;
-    font-size: 14.5px;
-    gap: 6px;
-  }
-  .rs-chips .ld-chip[aria-pressed="true"] {
-    background: var(--accent-soft);
-    border-color: transparent;
-    color: var(--accent-soft-foreground);
-    font-weight: 600;
-  }
-  .rs-chips .ld-chip[aria-pressed="true"] small {
-    color: inherit;
-  }
-  .rs-chips .ld-chip small {
-    font-size: 12.5px;
-    color: var(--muted);
-    font-weight: 500;
+    max-width: 100%;
   }
   .rs-empty {
     padding: 24px;
@@ -2054,8 +1996,8 @@
       margin-inline-end: calc(-1 * var(--ld-gutter));
       padding-inline-end: var(--ld-gutter);
     }
-    .rs-chips .ld-chip {
-      height: 44px;
+    .rs-chips .tag {
+      min-height: 44px;
       flex: none;
     }
     .rs-feat .rs-cov {

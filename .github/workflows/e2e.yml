@@ -76,7 +76,20 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - name: Chromium
         if: matrix.browser
-        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+        shell: bash
+        # Self-hosted runners share one machine: parallel jobs fought over apt's lock ("Could not get lock
+        # /var/lib/apt/lists/lock", exit 100) and over the shared browser folder. There the system libraries
+        # install under one machine-wide lock and the browser goes into this runner's own temp folder.
+        # GitHub-hosted runners keep the plain install.
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
       - name: Encore CLI
         if: matrix.backend
         # Pinned to the lockfile's encore.dev version and cached per version (shared action).

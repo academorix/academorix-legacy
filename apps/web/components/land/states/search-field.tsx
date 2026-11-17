@@ -1,7 +1,7 @@
 "use client";
 
-import { Magnifier } from "@gravity-ui/icons";
-import { useEffect, useId, useRef } from "react";
+import { Kbd, Label, SearchField } from "@heroui/react";
+import { useEffect, useRef } from "react";
 
 import type { StatesCopy } from "@/lib/marketing/content/schema/site";
 
@@ -18,7 +18,6 @@ export function StateSearch({
   /** The form's address, already in the page's language. */
   action: string;
 }) {
-  const id = useId();
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -36,23 +35,22 @@ export function StateSearch({
 
   return (
     <form action={action} className="st-search" method="get" role="search">
-      <Magnifier aria-hidden="true" className="st-search-ic" />
-      <label className="sr-only" htmlFor={id}>
-        {copy.label}
-      </label>
-      <input
-        ref={input}
-        autoComplete="off"
-        className="st-search-in"
-        enterKeyHint="search"
-        id={id}
-        name="q"
-        placeholder={copy.placeholder}
-        type="search"
-      />
-      <kbd aria-hidden="true" className="st-search-key">
-        {copy.key}
-      </kbd>
+      <SearchField fullWidth autoComplete="off" name="q">
+        <Label className="sr-only">{copy.label}</Label>
+        <SearchField.Group className="h-12">
+          <SearchField.SearchIcon />
+          <SearchField.Input
+            ref={input}
+            className="text-base"
+            enterKeyHint="search"
+            placeholder={copy.placeholder}
+          />
+          <SearchField.ClearButton />
+          <Kbd aria-hidden="true" className="me-2">
+            {copy.key}
+          </Kbd>
+        </SearchField.Group>
+      </SearchField>
       {/* states: screen-reader-only submit, never shown */}
       <button className="sr-only" type="submit">
         {copy.submit}

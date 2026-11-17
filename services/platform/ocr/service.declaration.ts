@@ -58,62 +58,7 @@ tenant-owned table — jobs and extracted fields are personal data (document con
       },
     ],
   },
-  endpoints: [
-    {
-      kind: "query",
-      name: "getJob",
-      doc: null,
-      http: { method: "GET", path: "/ocr/jobs/:id", expose: true, auth: true },
-      permission: "member",
-      request: "{ id: string }",
-      response: "OcrJobWire",
-      typeImports: [{ from: "./wire", names: ["OcrJobWire"] }],
-      handler: {
-        file: "./src/modules/ocr/services/ocr-job-handlers.service",
-        export: "getJobHandler",
-      },
-    },
-    {
-      kind: "action",
-      name: "editField",
-      doc: null,
-      http: { method: "PATCH", path: "/ocr/jobs/:id/fields/:key", expose: true, auth: true },
-      permission: "member",
-      idempotency: { op: "editField:{req.id}:{req.key}" },
-      audit: null,
-      prepare: {
-        file: "./src/modules/ocr/services/ocr-job-handlers.service",
-        export: "prepareEditField",
-      },
-      finish: {
-        file: "./src/modules/ocr/services/ocr-job-handlers.service",
-        export: "finishEditField",
-      },
-      request: "EditFieldRequest",
-      response: "OcrJobWire",
-      typeImports: [{ from: "./wire", names: ["EditFieldRequest", "OcrJobWire"] }],
-      handler: {
-        file: "./src/modules/ocr/services/ocr-job-handlers.service",
-        export: "editFieldHandler",
-      },
-    },
-    {
-      kind: "action",
-      name: "discardJob",
-      doc: null,
-      http: { method: "PUT", path: "/ocr/jobs/:id/discard", expose: true, auth: true },
-      permission: "member",
-      idempotency: { op: "discardJob:{req.id}" },
-      audit: { action: "ocr_job.discarded" },
-      request: "TransitionRequest",
-      response: "OcrJobWire",
-      typeImports: [{ from: "./wire", names: ["OcrJobWire", "TransitionRequest"] }],
-      handler: {
-        file: "./src/modules/ocr/services/ocr-job-handlers.service",
-        export: "discardJobHandler",
-      },
-    },
-  ],
+  order: ["getJob", "editField", "discardJob"],
   handWritten: {
     endpoints: [
       { export: "submitJob", file: "./submit" },

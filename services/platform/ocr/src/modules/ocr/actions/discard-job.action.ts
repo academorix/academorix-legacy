@@ -1,0 +1,14 @@
+import { defineAction } from "../../../../../../lib/kit/declaration";
+
+export const discardJob = defineAction({
+  key: "job.discard",
+  doc: null,
+  endpoint: { method: "PUT", path: "/ocr/jobs/:id/discard" },
+  permission: "member",
+  idempotency: { op: "discardJob:{req.id}" },
+  audit: { action: "ocr_job.discarded" },
+  input: "TransitionRequest",
+  output: "OcrJobWire",
+  typeImports: [{ from: "../../../../wire", names: ["OcrJobWire", "TransitionRequest"] }],
+  handler: { file: "../services/ocr-job-handlers.service", export: "discardJobHandler" },
+});

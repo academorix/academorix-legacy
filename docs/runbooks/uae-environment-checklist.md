@@ -44,7 +44,10 @@ This page is a checklist. It reuses the commands of the existing runbooks and ad
 >      CloudFront's global edge (academy logos only; the bucket itself is in me-central-1).
 > 3. **No secret values anywhere.** Values live in Infisical first. The repository's sync scripts copy them
 >    to AWS or Encore through stdin, never printed. This page names secrets; it never shows a value. Never
->    type a value into `aws secretsmanager put-secret-value` or `encore secret set` by hand.
+>    type a value into `aws secretsmanager put-secret-value` or `encore secret set` by hand. Two exceptions, both
+>    named where they happen: the CI cache tokens, generated in AWS and copied by hand (AWS console →
+>    clipboard → Infisical, step 9, Gaps, G23), and the password you type at GlitchTip's hidden
+>    `createsuperuser` prompt (step 8.3).
 > 4. **Production is reached only through the GitHub production approval.** Every production deploy runs in
 >    the GitHub Environment `production` and waits for your `/approve` on the issue
 >    "Approve production: `<workflow>` `<sha>` `<what>`" (`approve-production.yml`; GitHub's own required
@@ -64,9 +67,9 @@ Monthly, US$, on-demand list prices read on 17 Nov 2026 with the AWS Price List 
 
 | | Month (US$) |
 | --- | --- |
-| **(i)** `prod-aws` right-sized + all the infrastructure, ops tools running | **about 590** (261.74 + 328.49) |
-| **(ii)** `prod-aws` right-sized + all the infrastructure, ops tools paused (step 15) | **about 390** (261.74 + 128.52) |
-| (iii) the same at Encore's default sizes, for comparison: tools running / tools paused | about 1,382 / about 1,182 (1,053.86 + 328.49 / 128.52) |
+| **(i)** `prod-aws` right-sized + all the infrastructure, ops tools running | **about 590** (261.57 + 328.49) |
+| **(ii)** `prod-aws` right-sized + all the infrastructure, ops tools paused (step 15) | **about 390** (261.57 + 128.52) |
+| (iii) the same at Encore's default sizes, for comparison: tools running / tools paused | about 1,382 / about 1,182 (1,053.69 + 328.49 / 128.52) |
 
 **Recommendation: right-size `prod-aws`** (step 11). Encore's defaults (a Multi-AZ `db.m5.large` and four
 large cache nodes) cost about US$790 a month more for a pilot that needs neither.
@@ -79,6 +82,8 @@ large cache nodes) cost about US$790 a month more for a pilot that needs neither
 All prices are on-demand list prices in me-central-1 unless the row says otherwise (status page: eu-west-1;
 CloudFront: its Middle East edge price). A month is 730 hours. **(A)** marks a usage figure that is an
 assumption for light pilot traffic; every other quantity comes from the code. Prices exclude VAT and credits.
+Rows are rounded to cents; subtotals and totals are computed from the unrounded rows, so a column of rounded
+rows can differ from its total by a cent.
 
 How the prices were read (read-only, public prices; the `figentra` profile is fine for this):
 
@@ -127,7 +132,9 @@ the status page and CI cache running, staging ops tools off (`OPS_APPS_STAGING` 
 | Route 53 private hosted zone (the Cloud Map namespace `ops-production.internal`) | 0.50 per zone | 1 | 0.50 | 0.50 |
 | **Subtotal** | | | **270.89** | **70.92** |
 
-Before steps 9 and 10 the services run zero tasks with the database running: about 130.29 a month.
+Before steps 9 and 10 the services run zero tasks with the database running: about 130.29 a month. That
+figure still carries the NAT data and log-ingest rows, which vanish at zero tasks; strictly it is about 126.4
+(the paused column above already drops the NAT data row and most of the log ingest).
 
 **Security baseline** (`AcademorixSecurity`)
 
@@ -229,7 +236,8 @@ only says "Encore provisions its own AWS resources"). So the inventory comes fro
 - **The app's own declarations in `services/`** (counted on this branch): 41 `SQLDatabase` declarations (one
   server, one logical database each), 2 cache clusters (`academorix`, `academorix-strict`), 3 buckets
   (`care-files`, `account-exports`, and the public `brand-assets`, which gets the CloudFront distribution),
-  264 Pub/Sub subscriptions, 86 `secret("…")` names, 89 cron jobs (no infrastructure: Encore calls them).
+  261 Pub/Sub subscriptions in non-test files, 86 `secret("…")` names, 88 cron jobs in non-test files (90 with the
+  tests; no infrastructure: Encore calls them).
 
 `cache.m6g.large` has **no ElastiCache node price in me-central-1** (the Price List shows only a
 `SyncDurability` row for it). The default rows assume Encore uses `cache.m7g.large` (Redis OSS, US$0.1912 an
@@ -247,13 +255,13 @@ hour) instead. (A)
 | Public IPv4: ALB in 2 AZs (A: two addresses) + NAT | 0.005 per hour | 3 × 730 h | 10.95 | 10.95 |
 | NAT gateway, 1 (A: the docs say "a NAT Gateway") | 0.0528 per hour | 730 h | 38.54 | 38.54 |
 | NAT data processed | 0.0528 per GB | 20 GB (A) | 1.06 | 1.06 |
-| SQS receive calls: 264 subscriptions long-polling (20 s), about 3 calls a minute each (A) | 0.44 per million | 34.7 million | 15.26 | 15.26 |
+| SQS receive calls: 261 subscriptions long-polling (20 s), about 3 calls a minute each (A; 264 with test files gave 15.26) | 0.44 per million | 34.3 million | 15.09 | 15.09 |
 | Secrets Manager: one entry per declared secret (A) | 0.40 per secret | 86 | 34.40 | 34.40 |
 | CloudWatch Logs ingest | 0.63 per GB | 5 GB (A) | 3.15 | 3.15 |
 | ECR storage (app images) | 0.10 per GB-month | 2 GB (A) | 0.20 | 0.20 |
 | Route 53 private hosted zone (service discovery) | 0.50 per zone | 1 (A) | 0.50 | 0.50 |
 | CloudFront for the public `brand-assets` bucket (a small logo bucket): data out 0.11 per GB (first 10 TB, Middle East edge), HTTPS requests 0.012 per 10,000 | | 5 GB and 500,000 requests (A) | 1.15 | 1.15 |
-| **`prod-aws`, per month** | | | **1,053.86** | **261.74** |
+| **`prod-aws`, per month** | | | **1,053.69** | **261.57** |
 
 `prod-aws` never pauses, so this is its cost in both summary lines (i) and (ii). CloudFront's free tier (the Price
 List's rows "First 1 TB of data transfer free each month" and "First 10 Million HTTP/S requests free each
@@ -266,7 +274,7 @@ month") would cover the CloudFront row at this size; the row is counted anyway.
   assumptions.
 - **"About US$127 at the first deploy": not Encore's cost.** US$127 is the runbook's figure for the
   production ops stacks with **zero tasks** (`infra-platform.md` §3, "about US$127 a month idle"; read today:
-  130.29). The first `prod-aws` deploy adds about **US$262 a month** right-sized, or about **US$1,054** at
+  130.29, strictly about 126.4 at zero tasks). The first `prod-aws` deploy adds about **US$262 a month** right-sized, or about **US$1,054** at
   Encore's defaults.
 
 ## Overview and run order
@@ -282,7 +290,7 @@ month") would cover the CloudFront row at this size; the row is counted anyway.
 | 7 | Status page | your Mac | 10 min | 4 (runs only after 9 and 10) |
 | 8.1, 8.2 | Ops database, then the Chatwoot, Twenty and GlitchTip apps | your Mac, GitHub | 60 min + your `/approve` | 4 |
 | 8.3 | First logins | browser, your Mac | 30 min | **10** |
-| 9 | Secrets: Infisical → AWS | Infisical, your Mac | 20 min | 4 |
+| 9 | Secrets: Infisical → AWS | Infisical, your Mac | 20 min | 4, 8.1 |
 | 10 | Cloudflare tunnels and Access, then the access-ready flag | Cloudflare, your Mac, GitHub | 45 min + your `/approve` | 9 |
 | 11 | GitHub, the Encore client and `prod-aws` sizing | GitHub, Infisical, Encore | 20 min | — |
 | 12 | First deploy of `prod-aws`, behind the approval | Infisical, your Mac, GitHub, Encore | 1.5 h + your `/approve` | 1 (case resolved), 5, 9, 11 |
@@ -384,8 +392,9 @@ step 3). It is safe to run again and prints no secret.
 - Possibly `== reusing the existing GitHub OIDC provider …` (the video worker made one).
 - `== OIDC subject includes job_workflow_ref: ok` (the repository's subject is already customised).
 - `== deploy AcademorixInfraCi`: CDK lists the IAM changes and asks for `y`. Read them (three roles named
-  `academorix-infra-*`, all with the boundary; among their reads, `DockerHubCredentialMetadata` on
-  `ecr-pullthroughcache/docker-hub-*` in me-central-1) and answer `y`. The script ends with
+  `academorix-infra-*`, all with the boundary; among their reads, `DockerHubCredentialMetadata` with `DescribeSecret` and `ListSecretVersionIds` on
+  `secret:ecr-pullthroughcache/docker-hub` and `secret:ecr-pullthroughcache/docker-hub-??????` in me-central-1,
+  and nothing that reads a secret's value) and answer `y`. The script ends with
   `Done. CI now deploys everything else`.
 
 **If it fails**
@@ -461,8 +470,9 @@ Nobody deploys stacks by hand: this step starts the `infra-platform` workflow, w
 stack. Before it runs, tell upload-scan discovery that `prod-aws` has no buckets yet, or every job fails
 (`scripts/discover-encore-buckets.sh` refuses an unscanned production bucket; Gaps, G8).
 
-The CI role fix "let the CI roles read the Docker Hub credential's metadata" (`infra/platform/src/ci-stack.ts`)
-must be on `main` and deployed by step 2. Without it every job stops in `ci-context.sh` (Gaps, G22).
+The CI role fix (`infra/platform/src/ci-stack.ts`: the statement `DockerHubCredentialMetadata`, in its last
+form from the commit "allow the docker hub credential read before the secret exists") must be on `main` and
+deployed by step 2. Without it every job stops in `ci-context.sh` (Gaps, G22).
 
 Any `infra-platform` run that the merge to `main` started has failed (no CI roles and no pin yet). Ignore it
 and start a new one.
@@ -501,8 +511,12 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation descri
 **If it fails**
 
 - "Configure AWS credentials" fails: step 3. Compare the job's "OIDC subject" output with the roles' trust.
-- `::error::secrets-ready: ecr-pullthroughcache/docker-hub … AccessDenied`: stop, the CI role fix must land
-  first (Gaps, G22). Then run step 2 again (it redeploys `AcademorixInfraCi`) and start a new run.
+- `::error::secrets-ready: ecr-pullthroughcache/docker-hub … AccessDenied`: an IAM problem; read the exact
+  message. If the CI role fix (above) is not yet on `main` and deployed, this is expected: stop, the CI role
+  fix must land first (Gaps, G22); then run step 2 again (it redeploys `AcademorixInfraCi`) and start a new
+  run. If the fix is deployed, check in the IAM console that the three `academorix-infra-*` roles carry
+  `DockerHubCredentialMetadata` with both ARNs and that the message names me-central-1 and the account
+  393764321955; otherwise send the message.
 - "no Encore prod-aws bucket for 'care-files'": the SSM pin is missing or misspelled; run block A's first
   command again.
 - A stack says "already exists": a leftover from step 1.
@@ -564,7 +578,9 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws budgets describe-budg
 `academorix-account 1500`, `academorix-ops-apps 600`, `academorix-security 60`, `academorix-upload-scan 40`,
 `academorix-status 40`, `academorix-ci-cache 40`, `academorix-video-worker 150`, `academorix-bedrock 200`.
 Each emails the alert address at 50, 80 and 100% of actual spend and at 100% of the forecast. Summary line (i)
-(about US$590) fits the account budget; Encore's default sizes (iii) do not.
+(about US$590) sits well under the account budget. Encore's default sizes (iii), about US$1,382 with the tools
+running, are under the US$1,500 budget but above its 80% alert (US$1,200), with about US$118 of room: any
+extra cost raises the 100% alerts.
 
 **If it fails**
 
@@ -595,6 +611,9 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://status.academorix.com
 - `StatusUrl https://status.academorix.com` and `TunnelOrigin http://localhost:8080`.
 - Now: `0 0` and no answer from the URL (no tunnel yet). After step 10: `1 1` and `200`; the page lists the API,
   the apps, Support, CRM, Errors and DNS checks.
+- The CRM and Errors checks (`/healthz`, `/_health/`) sit behind Cloudflare Access (step 10): an unauthenticated
+  check reaches Access's login, not the app, so they stay green whatever the apps do. They prove Access is up,
+  not the app. The Support check (`/api`) reaches the app only once step 8.3 narrows Access on that host.
 - Gatus emails the alert address after 3 failed checks in a row; Slack too if `STATUS_SLACK_WEBHOOK_URL` is set.
 
 **If it fails**
@@ -814,6 +833,10 @@ Cloudflare creates the proxied DNS records itself.
   without a browser login.
 - `turbo-cache*.academorix.com`: no Access (the tokens protect them).
 
+The status page's CRM and Errors checks (`gatus.yaml`) run without a login, so they meet Access, not the app
+(step 7). This page does not add a Bypass for their health paths, because that would expose them to the
+internet; so those two checks show only that Access is up (Gaps, G27).
+
 **Rate limit.** Cloudflare → `academorix.com` → **Security** → **WAF** → **Rate limiting rules** →
 **Create rule**:
 
@@ -930,7 +953,7 @@ it.
 
 ## Step 12. First deploy of `prod-aws`, behind the production approval
 
-Time: 1.5 hours plus your `/approve` · Profile: none, then `ks-admin` (blocks B and C) · Region: me-central-1
+Time: 1.5 hours plus your `/approve` · Profile: none, then `ks-admin` (blocks C and D) · Region: me-central-1
 
 `prod-aws` (Production) already exists in Encore, in this account and region, but has never been deployed
 (`docs/HANDOVER.md` §5.1). The first deploy makes Encore create everything in cost table (b), including the
@@ -941,11 +964,20 @@ now on. `api.academorix.com` keeps pointing at Encore Cloud `prod` until you mov
 production data (Gaps, G12). Every declared secret needs a value in `prod-aws` (Encore refuses to provision
 otherwise); an empty value in Infisical means "provider off" and is synced too.
 
-**A. Start**
+**A. Check and sync the secrets first** (nothing starts yet). `check-secrets.sh` always exits 0 and the sync does
+not fail on a missing name, so read both outputs; the sync alone stops with an error on a conflict or a refusal.
 
 ```bash
 bash tools/scripts/secrets/check-secrets.sh prod
 bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws
+```
+
+Go on only when `check-secrets.sh` printed no `MISSING` and no `WRONG` line, and the sync's last lines read
+`done: … 0 conflicts, 0 failed, 0 missing`.
+
+**B. Start** (only after A is clean)
+
+```bash
 gh variable set PROD_ENCORE_ENV --repo academorix/academorix-legacy --body prod-aws
 gh workflow run backend.yml --repo academorix/academorix-legacy --ref main -f env=prod
 ```
@@ -953,14 +985,14 @@ gh workflow run backend.yml --repo academorix/academorix-legacy --ref main -f en
 When the issue "Approve production: backend `<sha>` backend → Encore prod" opens, read it and comment exactly
 `/approve`.
 
-**B. After the run is green**
+**C. After the run is green**
 
 ```bash
 curl -fsS https://prod-aws-academorix-xt52.encr.app/health
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws s3api list-buckets --query "Buckets[?contains(Name,'care-files')].Name" --output text
 ```
 
-**C. Only when B's health check answered 200 and B listed a `prod-aws` `care-files` bucket**: remove step 4's
+**D. Only when C's health check answered 200 and C listed a `prod-aws` `care-files` bucket**: remove step 4's
 `none` pin so discovery protects it, then deploy the infrastructure once more.
 
 ```bash
@@ -973,34 +1005,37 @@ Approve that run's issue too.
 
 **What you should see**
 
-- `check-secrets.sh`: `OK` or `EMPTY` per name, no `MISSING` and no `WRONG`. The sync lists the names it set
-  for `prod-aws`, without values.
+- Block A: `check-secrets.sh` prints `OK` or `EMPTY` per name, no `MISSING` and no `WRONG`. The sync lists the
+  names it set for `prod-aws`, without values, and ends `0 conflicts, 0 failed, 0 missing`.
 - The `backend` run: the Encore test shards, `approve production`, then `deploy prod (Encore, skip_tests)`.
   **Open that job and confirm the step "Roll out `<sha>` to Encore prod-aws" ran** and printed
   `rollout roll_… → https://app.encore.dev/academorix-xt52/envs/prod-aws/deploys/…`, then build, infra and deploy
   states until `completed / success`. A green job that only printed
   `ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET not set …` deployed nothing (step 11).
-- Block B: `/health` answers 200, and the bucket list includes a `care-files` bucket whose name contains
+- Block C: `/health` answers 200, and the bucket list includes a `care-files` bucket whose name contains
   `prod-aws`.
-- After C's approved run: `/academorix/infra/production/protected-upload-buckets` names that bucket.
+- After D's approved run: `/academorix/infra/production/protected-upload-buckets` names that bucket.
 
 **If it fails**
 
-- `MISSING` from `check-secrets.sh`: add the name in Infisical (`/services/backend`, Production); empty is
-  allowed. Then sync again.
+- `MISSING` or `WRONG` from `check-secrets.sh`: fix the name in Infisical (`/services/backend`, Production);
+  empty is allowed. Then run block A again. Don't start block B.
+- `conflict NAME` or `fail NAME` from the sync: the name shares a value group with another environment (or
+  Encore refused it). Split it per `encore secret list NAME` (the line prints the group id), then run the sync
+  again. Don't start block B until the sync ends clean.
 - The rollout's infra phase fails with `AccessDenied: Your account must be verified before you can add new
   CloudFront resources … contact AWS Support` (`CreateDistributionWithTags`, 403): the account is not yet
   verified for CloudFront (Gaps, G26). Open or update the support case from step 1 with that error text, wait
-  for AWS's answer, then run block A's `gh workflow run` line again and approve.
+  for AWS's answer, then run block B's `gh workflow run` line again and approve.
 - The rollout ends with an infra error about a secret: a declared secret has no value in `prod-aws`. Sync it.
 - `PROD_ENCORE_ENV=…: production is prod or prod-aws only`: a typo in the variable.
 - `approve-production` fails: `/deny`, timeout or `PRODUCTION_APPROVERS` (step 3). Start the run again.
 - The rollout ends in another Encore infrastructure error (quota, instance class not offered in me-central-1):
   open the deploy link, copy the error and send it.
-- After C, `protected-upload-buckets` says `none-discovered`, or the run says no bucket was found: discovery
+- After D, `protected-upload-buckets` says `none-discovered`, or the run says no bucket was found: discovery
   skips names starting with `academorix-` and needs `prod-aws` in the bucket's name or tags
-  (`discover-encore-buckets.sh`). Pin the bucket name instead (`infra-platform.md` §6): put the name from block B
-  into `/academorix/infra/production/encore-upload-buckets` and run C's workflow line again.
+  (`discover-encore-buckets.sh`). Pin the bucket name instead (`infra-platform.md` §6): put the name from block C
+  into `/academorix/infra/production/encore-upload-buckets` and run D's workflow line again.
 - "several buckets match": pin the right one the same way.
 - To stop production deploys going to `prod-aws`: `gh variable delete PROD_ENCORE_ENV --repo
   academorix/academorix-legacy`; production goes back to Encore Cloud `prod`.
@@ -1044,7 +1079,8 @@ Tick each line:
 - [ ] Security: GuardDuty, Access Analyzer, AWS Config and the trail `academorix-account-trail` are on (or the
       account's existing ones were kept, step 2).
 - [ ] Budgets: eight budgets listed (step 6).
-- [ ] Status: `https://status.academorix.com` answers and every check is green.
+- [ ] Status: `https://status.academorix.com` answers and the checks are green (the CRM and Errors checks prove
+      only that Access is up, step 7).
 - [ ] Ops tools: `support.`, `crm.` and `errors.academorix.com` ask for the Cloudflare Access login; each has
       one admin (you) with two-factor on; Access on `support.` is narrowed to `/app/*` and `/super_admin/*`.
 - [ ] Backups: AWS Backup vault `academorix-ops-production` shows a recovery point after the first night.
@@ -1113,7 +1149,8 @@ Then, by hand:
    me-central-1 → **GuardDuty** → **Malware Protection for S3**: both protected buckets show status *Active*.
    Once an app talks to `prod-aws`: the upload shows "Failed the virus scan" within about two minutes and the
    alert email arrives.
-2. **Status page:** `https://status.academorix.com` shows every check green.
+2. **Status page:** `https://status.academorix.com` shows the checks green (the CRM and Errors checks prove only
+   that Access is up, step 7; judge those two apps by item 3).
 3. **Tools:** sign in to `support.`, `crm.` and `errors.academorix.com` through Cloudflare Access with your
    two-factor (step 8.3).
 4. **Crash report:** with the console's DSN pointing at GlitchTip (`glitchtip-errors.md` steps 1 to 6), open
@@ -1185,13 +1222,18 @@ gh workflow run infra-platform.yml --repo academorix/academorix-legacy --ref mai
 
 When the issue "Approve production: infra-platform `<sha>` …" opens, read it and comment exactly `/approve`.
 
-**B. After the run is green**
+**B. After the run is green: check the apps are at zero**
 
 ```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs describe-services --region me-central-1 \
   --cluster academorix-ops-production \
   --services chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web cloudflared \
   --query 'services[].[serviceName,desiredCount,runningCount]' --output text
+```
+
+**C. Only when B shows `0 0` for all six services: stop the database, then verify**
+
+```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds stop-db-instance --region me-central-1 \
   --db-instance-identifier academorix-ops-production --db-snapshot-identifier academorix-ops-production-pause-$(date +%Y%m%d)
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-instances --region me-central-1 \
@@ -1200,19 +1242,23 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-insta
 
 **What you should see**
 
-- The approved deploy changes only `AcademorixOpsApps-production` (desired counts to 0); the ECS check shows
-  `0 0` for all six services. Stop the database only after that.
-- `stop-db-instance` answers with the status `stopping`; a few minutes later the last line prints `stopped`, and
-  **RDS** → **Snapshots** lists the pause snapshot.
+- The approved deploy changes only `AcademorixOpsApps-production` (desired counts to 0); block B shows `0 0`
+  for all six services. Stop the database only after that.
+- Block C: `stop-db-instance` answers with the status `stopping`; run the `describe-db-instances` line again
+  every minute or two until it prints `stopped`, and **RDS** → **Snapshots** lists the pause snapshot.
 - Each week, before day 7, run the `stop-db-instance` line again without `--db-snapshot-identifier` (AWS restarts
   a stopped database after 7 days; nothing in this account alerts you when it does).
-- The status page reports Support, CRM and Errors as down and emails once per check. Expected while paused.
+- The status page's Support check fails and emails once. The CRM and Errors checks stay green: they only reach
+  Cloudflare Access (step 7). Expected while paused.
 - `prod-aws`, staging and every other stack are untouched.
 
 **If it fails**
 
 - The ops services stay at `1 1`: the parameter still says `true`, or the run was not approved.
 - `InvalidDBInstanceState`: the database is already stopped or still starting; wait and run the line again.
+- A later `infra-platform` deploy that changes `AcademorixOpsData-production` while the database is stopped
+  fails with `InvalidDBInstanceState`. Start the database first (15.2's `start-db-instance` and `wait` lines),
+  then deploy, then stop it again (block C without the snapshot flag).
 - A nightly `infra-platform` run queues a deploy: it found a change on `main`; it still waits for your
   `/approve`. Approving it keeps the tools at zero tasks while the parameter says `false`.
 
@@ -1330,9 +1376,13 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
 - **G22. The CI roles could not read the Docker Hub credential's metadata.** `scripts/ci-context.sh` runs
   `secrets-ready.sh` on `ecr-pullthroughcache/docker-hub` in me-central-1, but the roles' `SecretMetadataOnly`
   statement (`src/ci-stack.ts`) covered only `academorix/*`, so every job that builds the context (deploys, PR
-  diff, drift) stopped with AccessDenied. Fixed on this branch in a separate commit: a statement
+  diff, drift) stopped with AccessDenied. Fixed on this branch in separate commits: a statement
   `DockerHubCredentialMetadata` with `DescribeSecret` and `ListSecretVersionIds` on that one secret in
-  me-central-1, with a stack test. It must land on `main` and be deployed by step 2 before step 4.
+  me-central-1: two resources, `…:secret:ecr-pullthroughcache/docker-hub` (a secret that doesn't exist yet can be
+  authorised only by the name without a suffix, which the first step-4 run needs, because `AcademorixRegistry`
+  creates the secret in that same run) and `…:secret:ecr-pullthroughcache/docker-hub-??????` (Secrets Manager's
+  six-character suffix), with a stack test that also forbids any read of the value. It must land on `main` and be
+  deployed by step 2 before step 4.
 - **G23. No script copies the CI cache tokens to Infisical.** `sync-secrets.sh` goes Infisical → AWS only; the
   generated turbo tokens go AWS → Infisical by hand through the clipboard (step 9).
 - **G24. No app talks to `prod-aws` yet.** The production console and apps call `api.academorix.com` (Encore
@@ -1346,3 +1396,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   CloudFront resources … contact AWS Support" (`CreateDistributionWithTags`, 403). Nothing in the code can fix
   it: the owner opens an **Account and billing** case (**Account** → **Other Account Issues**, free on Basic
   support) with the error text (step 1), then runs the deploy again (step 12).
+- **G27. The status page can't see the CRM and Errors apps.** Their checks in `gatus.yaml` (`/healthz`,
+  `/_health/`) run without a login and reach Cloudflare Access (step 10), so they stay green whatever the apps do.
+  Seeing the apps would need an Access Bypass for exactly those two paths (not added here: it would expose them)
+  or a different check.

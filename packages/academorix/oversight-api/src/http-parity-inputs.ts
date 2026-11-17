@@ -1,7 +1,7 @@
 import { SCAN_MS } from "./fixture/files";
 import type { OversightMethod } from "./http/routes";
 import { sha256Hex, uploadBytes } from "./index";
-import { makeWorld, signIn, type Actor, type World } from "./http-parity-kit";
+import { actorsFor, makeWorld, signIn, type Actor, type World } from "./http-parity-kit";
 
 /*
  * What each call is made with in the parity harness (not a test file). A call with no entry is made
@@ -1310,7 +1310,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   requestExport: {
     input: (_w, key) => ({ surface: "export_register", format: "csv", idempotencyKey: key }),
   },
+  // The job of an official: the academy's own are `requestOpeningsExport`'s and have their own test.
   getExport: {
+    as: actorsFor("official"),
     input: async (w, key) => {
       const job = await w.api.requestExport({
         surface: "export_register",
@@ -1321,6 +1323,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     },
   },
   createExportDownload: {
+    as: actorsFor("official"),
     input: async (w, key) => {
       const job = await w.api.requestExport({
         surface: "export_register",
@@ -1332,6 +1335,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     },
   },
   cancelExport: {
+    as: actorsFor("official"),
     input: async (w, key) => {
       const job = await w.api.requestExport({
         surface: "export_register",
@@ -1340,6 +1344,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       });
       return { exportId: job.exportId, idempotencyKey: key };
     },
+  },
+  requestOpeningsExport: {
+    input: (_w, key) => ({ format: "csv", idempotencyKey: key }),
   },
   retryDelivery: {
     input: async (w, key) => {

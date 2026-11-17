@@ -82,10 +82,39 @@ export function pollDelayMs(attempt: number, retryAfterSeconds?: number): number
 
 export type ExportApi = Pick<
   OversightCalls,
-  "requestExport" | "getExport" | "createExportDownload" | "cancelExport"
+  "requestExport" | "requestOpeningsExport" | "getExport" | "createExportDownload" | "cancelExport"
 >;
 
+/**
+ * Who asks: an official (`requestExport`) or the academy for its own log of openings
+ * (`requestOpeningsExport`, the academy's session; `filters.linkId` names the link). Polling, the
+ * download and the cancel are the same calls for both.
+ */
+export type ExportSource = "official" | "academy";
+
+/** The request call of a source, as `runExport` makes it. */
+export const requestOf =
+  (api: ExportApi, source: ExportSource) =>
+  (
+    input: Omit<RequestExportInput, "idempotencyKey">,
+    key: string,
+    options: { signal?: AbortSignal },
+  ): Promise<ExportJob> => {
+    if (source === "official") return api.requestExport({ ...input, idempotencyKey: key }, options);
+    const linkId = input.filters?.["linkId"];
+    return api.requestOpeningsExport(
+      {
+        format: input.format,
+        ...(typeof linkId === "string" ? { linkId } : {}),
+        idempotencyKey: key,
+      },
+      options,
+    );
+  };
+
 export interface ExportRun {
+  /** The request call (default: an official's `requestExport`). */
+  request?: ReturnType<typeof requestOf>;
   dispatch: (event: ExportEvent) => void;
   signal?: AbortSignal;
   wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -124,7 +153,8 @@ export async function runExport(
   const wait = run.wait ?? timer;
   try {
     dispatch({ type: "requesting" });
-    let job = await api.requestExport({ ...input, idempotencyKey: intent.key }, { signal });
+    const request = run.request ?? requestOf(api, "official");
+    let job = await request(input, intent.key, { signal });
     dispatch({ type: "job", job });
     for (let attempt = 0; job.state === "queued" || job.state === "running"; attempt += 1) {
       if (attempt >= (run.maxPolls ?? 120))
@@ -173,7 +203,7 @@ export interface ExportJobHook {
   reset: () => void;
 }
 
-export function useExportJob(): ExportJobHook {
+export function useExportJob(source: ExportSource = "official"): ExportJobHook {
   const api = useOversightApi();
   const [state, dispatch] = useReducer(exportReducer, initialExportState);
   const intent = useRef<IntentKey | null>(null);
@@ -193,6 +223,7 @@ export function useExportJob(): ExportJobHook {
       intent.current ??= createIntentKey();
       last.current = input;
       return runExport(api, input, intent.current, {
+        request: requestOf(api, source),
         dispatch: (e) => {
           if (id === current.current) dispatch(e);
         },
@@ -203,7 +234,7 @@ export function useExportJob(): ExportJobHook {
         return job;
       });
     },
-    [api],
+    [api, source],
   );
 
   return {

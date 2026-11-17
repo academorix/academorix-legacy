@@ -2370,12 +2370,16 @@
    "deprecated": false,
    "inputOptional": false,
    "inputFields": {
-    "reportId": true
+    "reportId": true,
+    "scope": false
    },
    "input": {
     "type": "object",
     "properties": {
      "reportId": {
+      "type": "string"
+     },
+     "scope": {
       "type": "string"
      }
     },
@@ -5779,6 +5783,21 @@
    },
    "input": {
     "$ref": "#/$defs/RequestExportInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ExportJob"
+   }
+  },
+  "requestOpeningsExport": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "linkId": false,
+    "format": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RequestOpeningsExportInput"
    },
    "output": {
     "$ref": "#/$defs/ExportJob"
@@ -41753,7 +41772,7 @@
      "additionalProperties": {
       "$ref": "#/$defs/ExportFilterValue"
      },
-     "description": "Narrowing the rows, by the keys the surface lists in `EXPORT_SURFACES[surface].filters`."
+     "description": "Narrowing the rows, by the keys the surface lists in `EXPORT_SURFACES[surface].filters`, or a\ncatalogue report's in `REPORT_EXPORT_FILTERS`."
     },
     "columns": {
      "type": "array",
@@ -41828,6 +41847,26 @@
     "readOnly"
    ],
    "additionalProperties": false
+  },
+  "RequestOpeningsExportInput": {
+   "type": "object",
+   "properties": {
+    "linkId": {
+     "type": "string"
+    },
+    "format": {
+     "$ref": "#/$defs/ReportFormat"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "format",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false,
+   "description": "An academy's own export of the log of openings (`requestOpeningsExport`, the academy's session): who\nfrom the authority opened what of the academy's, when and for what reason. `linkId` is the link whose log\nit is (default the first linked)."
   },
   "RequestOptions": {
    "type": "object",

@@ -11,6 +11,7 @@ import type {
   ReportsApi,
   ScheduledReport,
 } from "../contracts/reports";
+import { REPORT_EXPORT_FILTERS } from "../contracts/exports";
 import type { OfficialRole } from "../contracts/session";
 import { ApiError } from "../core/errors";
 import { adminOf, recordAudit } from "./admin-state";
@@ -877,13 +878,26 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
         };
       }),
 
-    getReport: ({ reportId }) =>
+    getReport: ({ reportId, scope }) =>
       rt.read("getReport", () => {
         const caller = rt.caller("reports");
         const seed = seedOf(caller, reportId);
         if (seed.safeguardingOnly && !caller.official.can.viewSafeguardingByAcademy)
           throw new ApiError("permission_denied", "This report is for the safeguarding lead.");
-        const doc = reportDocument(caller, rt.state, reportId, seed);
+        if (scope !== undefined && !REPORT_EXPORT_FILTERS[reportId]?.includes("scope"))
+          throw new ApiError(
+            "invalid_argument",
+            "This report cannot be narrowed to a place.",
+            [{ field: "scope", message: "This report takes no scope." }],
+            "unknown_filter",
+          );
+        const doc = reportDocument(
+          caller,
+          rt.state,
+          reportId,
+          seed,
+          scope === undefined ? undefined : rt.leavesFor(caller, scope),
+        );
         // The minister's report has its own call; any other id without a body is unknown here.
         if (!doc) throw notFound();
         return doc;

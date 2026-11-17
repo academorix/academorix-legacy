@@ -40,6 +40,9 @@ export const SURFACE_EXPORTS: readonly SurfaceExportSeed[] = [
     childrenFigures: true,
     suppression: { underFloor: 1, hidden: 2 },
   },
+  // The overview's Scores by office and Trend figures: academies and scores, never a child.
+  { id: "export_overview_offices", formats: CSV, childrenFigures: false },
+  { id: "export_overview_trend", formats: CSV, childrenFigures: false },
   {
     id: "export_national",
     formats: CSV,

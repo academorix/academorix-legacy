@@ -10243,12 +10243,20 @@
      "reports"
     ],
     "summary": "One report as data (every report but the minister's, which has its own call).",
-    "description": "one report of the catalogue as data (every report but the minister's, which has `getMinisterReport`), cut to the caller's reach before anything is counted: the card's group, period, `figures[]` (a headline value as a `ReportCell`) and `sections[]` (columns, rows with one `ReportCell` each, a total row marked, an optional note), `suppression` (`underFloor`, `hidden`; `null` when the report holds no figures about children), `namedRecordBehindRequest` (the report counts adults and the named record is asked for through a request), `triageTimes` (`shared`, `not_shared` or `null`), `formats`, `canExport`, `canSchedule`, who it was worked out for, and the footer facts as flags. A `ReportCell` is `number`, `percent`, `count`, `rate`, `safety`, `minutes`, `days`, `date`, `office`, `academy`, `sport`, `age`, `word` or `none`: counts of children are `count` / `rate` already suppressed by the server (floor, secondary suppression, rate base), safety is `safety` (banded below an office), and no cell holds a name. Labels are catalogue keys (`OVERSIGHT_TEXT_KEYS.reportLabel`, `reportWord`). `not_found` for an unknown report or the minister's, `permission_denied` for the safeguarding lead's report for anyone else\n\nContract: One report as data (every report but the minister's, which has its own call). `not_found` for an unknown report, `permission_denied` for a report that is another role's.\n\nWho: `reports` section. Levels: C.",
+    "description": "one report of the catalogue as data (every report but the minister's, which has `getMinisterReport`), cut to the caller's reach before anything is counted: the card's group, period, `figures[]` (a headline value as a `ReportCell`) and `sections[]` (columns, rows with one `ReportCell` each, a total row marked, an optional note), `suppression` (`underFloor`, `hidden`; `null` when the report holds no figures about children), `namedRecordBehindRequest` (the report counts adults and the named record is asked for through a request), `triageTimes` (`shared`, `not_shared` or `null`), `formats`, `canExport`, `canSchedule`, who it was worked out for, and the footer facts as flags. A `ReportCell` is `number`, `percent`, `count`, `rate`, `safety`, `minutes`, `days`, `date`, `office`, `academy`, `sport`, `age`, `word` or `none`: counts of children are `count` / `rate` already suppressed by the server (floor, secondary suppression, rate base), safety is `safety` (banded below an office), and no cell holds a name. Labels are catalogue keys (`OVERSIGHT_TEXT_KEYS.reportLabel`, `reportWord`). `not_found` for an unknown report or the minister's, `permission_denied` for the safeguarding lead's report for anyone else. `scope` (an office or an area inside reach) narrows the report to it before anything is counted, for the reports of `REPORT_EXPORT_FILTERS` (cases, participation, the map's figures): `invalid_argument` (field `scope`, reason `unknown_filter`) for one that takes none, `not_found` outside reach\n\nContract: One report as data (every report but the minister's, which has its own call). `not_found` for an unknown report, `permission_denied` for a report that is another role's. `scope` (an office or an area) narrows the report to it before anything is counted, for the reports `REPORT_EXPORT_FILTERS` lists (`invalid_argument`, field `scope`, for one that takes none; `not_found` for a scope outside reach).\n\nWho: `reports` section. Levels: C.",
     "parameters": [
      {
       "name": "reportId",
       "in": "path",
       "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "scope",
+      "in": "query",
+      "required": false,
       "schema": {
        "type": "string"
       }
@@ -25575,7 +25583,7 @@
      "exports"
     ],
     "summary": "Starts an export.",
-    "description": "`surface` is one of `EXPORT_SURFACE_IDS` (`export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands`, `export_contract`) or the id of a catalogue report. `format` is `csv`, `xlsx` or `pdf` among the ones the surface is made in (the surfaces: CSV and PDF; a report: its card's `formats`). `filters` keys are the surface's (`EXPORT_SURFACES[surface].filters`), `columns` are picked from its `columns` in the order given. Answers `ExportJob { exportId, surface, format, state, reason?, requestedAt, suppression, file?, expiresAt?, etag, retryAfterSeconds? }`. Idempotent per intent, written to the exports log and the audit log (`kind: export`, `exported_report`). A `sensitive` surface (`export_safeguarding`, `export_roles`) answers 403 `permission_denied`, reason `reauth_required`, `details: [{ field: \"purpose\", message: \"export_sensitive\" }]` while the step-up is stale (the route's `stepUp` stays `null`: only these surfaces ask). `export_contract` is for whoever may read the plan, not only `can.exportReports`\n\nContract: Starts an export. `invalid_argument` (fields `surface`, `format`, `columns`, `filters`, `language`; reasons `unknown_surface`, `unsupported_format`, `unknown_column`, `unknown_filter`); `permission_denied` without `can.exportReports` (the contract summary's own surface is for whoever may read the plan), or for another role's report; `permission_denied` with reason `reauth_required` for a `sensitive` surface while the step-up is stale; `not_found` for an academy of `filters.academyIds` outside reach; `resource_exhausted` (`too_many_exports`) past `MAX_OPEN_EXPORTS`. Replays on its key, writes the exports log line and the audit line.\n\nWho: a signed-in official: the surface's section (8.2). Levels: B, C.",
+    "description": "`surface` is one of `EXPORT_SURFACE_IDS` (`export_register`, `export_overview`, `export_overview_offices`, `export_overview_trend`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands`, `export_contract`) or the id of a catalogue report. `format` is `csv`, `xlsx` or `pdf` among the ones the surface is made in (the surfaces: CSV and PDF; a report: its card's `formats`). `filters` keys are the surface's (`EXPORT_SURFACES[surface].filters`; the overview's three figures take `scope` and `period`, the officials export the list's own `state`, `source` and `q`) or, for a catalogue report, the ones `REPORT_EXPORT_FILTERS` lists (`scope` for the cases, participation and map reports: an office or an area inside reach, `not_found` outside it; any other key is `unknown_filter`), `columns` are picked from its `columns` in the order given. Answers `ExportJob { exportId, surface, format, state, reason?, requestedAt, suppression, file?, expiresAt?, etag, retryAfterSeconds? }`. Idempotent per intent, written to the exports log and the audit log (`kind: export`, `exported_report`). A `sensitive` surface (`export_safeguarding`, `export_roles`) answers 403 `permission_denied`, reason `reauth_required`, `details: [{ field: \"purpose\", message: \"export_sensitive\" }]` while the step-up is stale (the route's `stepUp` stays `null`: only these surfaces ask). `export_contract` is for whoever may read the plan, not only `can.exportReports`\n\nContract: Starts an export. `invalid_argument` (fields `surface`, `format`, `columns`, `filters`, `language`; reasons `unknown_surface`, `unsupported_format`, `unknown_column`, `unknown_filter`); `permission_denied` without `can.exportReports` (the contract summary's own surface is for whoever may read the plan), or for another role's report; `permission_denied` with reason `reauth_required` for a `sensitive` surface while the step-up is stale; `not_found` for an academy of `filters.academyIds` outside reach; `resource_exhausted` (`too_many_exports`) past `MAX_OPEN_EXPORTS`. Replays on its key, writes the exports log line and the audit line.\n\nWho: a signed-in official: the surface's section (8.2). Levels: B, C.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -25683,14 +25691,113 @@
     }
    }
   },
+  "/academy/shared/openings/export": {
+   "post": {
+    "operationId": "requestOpeningsExport",
+    "tags": [
+     "exports"
+    ],
+    "summary": "The academy's own export of its log of openings (academy session; owner and admin): the WHOLE log, every line since the link began, not t...",
+    "description": "the academy's own export of its log of openings: the WHOLE log of the link (default: the first linked), every line since it began and not the few the page shows (`getWhatWeShare`), as a job like `requestExport` makes (`getExport`, `createExportDownload` and `cancelExport` answer for the academy that asked, and for nobody else). `format` is `csv`. The file holds adults only (the officials who opened, their role and office, when, what kind of record, why): no child, no named record, no figure about children, so `suppression` is `null`. Not in the authority's exports log. `invalid_argument` (field `format`, reason `unsupported_format`); `not_found` for a link that is not the academy's; `failed_precondition` reason `not_linked` for a link with no log; `resource_exhausted` (`too_many_exports`) past five open jobs\n\nContract: The academy's own export of its log of openings (academy session; owner and admin): the WHOLE log, every line since the link began, not the few the page shows, as a job like any other (`getExport`, `createExportDownload`, `cancelExport` answer for the academy that asked, and for nobody else). The file holds adults only (the officials who opened, their role and office, when, what kind of record, why): no child, no named record, no figure about children, so nothing is cut and `suppression` is `null`. The authority's own exports log does not list it (it is the academy's record). `invalid_argument` (reason `unsupported_format`, field `format`) for anything but `csv`; `not_found` for a link that is not the academy's; `failed_precondition` with reason `not_linked` for a link with no log; `resource_exhausted` (`too_many_exports`) past `MAX_OPEN_EXPORTS`.\n\nWho: owner, admin. Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "linkId": {
+          "type": "string"
+         },
+         "format": {
+          "$ref": "#/components/schemas/ReportFormat"
+         }
+        },
+        "required": [
+         "format"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Accepted: the answer is a job to poll.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExportJob"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "portalSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "owner, admin",
+     "session": "portal",
+     "idempotent": true,
+     "stepUp": null,
+     "async": true,
+     "service": "oversight"
+    }
+   }
+  },
   "/oversight/exports/{exportId}": {
    "get": {
     "operationId": "getExport",
     "tags": [
      "exports"
     ],
-    "summary": "The job as it is now.",
-    "description": "the job as it is now; **poll it**: the answer carries `etag` (the HTTP adapter sends `ETag` and may ask `If-None-Match`, answered `304` while nothing changed) and, while `queued` or `running`, `retryAfterSeconds` (`Retry-After`): the client waits that long, then backs off (1 s, 2 s, 4 s, at most 10 s)\n\nContract: The job as it is now. `not_found` for a job that is not the caller's.\n\nWho: the official who asked. Levels: B, C.",
+    "summary": "The job as it is now, for the official who asked or the academy that asked (`requestOpeningsExport`).",
+    "description": "the job as it is now; **poll it**: the answer carries `etag` (the HTTP adapter sends `ETag` and may ask `If-None-Match`, answered `304` while nothing changed) and, while `queued` or `running`, `retryAfterSeconds` (`Retry-After`): the client waits that long, then backs off (1 s, 2 s, 4 s, at most 10 s)\n\nContract: The job as it is now, for the official who asked or the academy that asked (`requestOpeningsExport`). `not_found` for a job that is not the caller's.\n\nWho: the official or the academy that asked. Levels: B, C.",
     "parameters": [
      {
       "name": "exportId",
@@ -25737,13 +25844,16 @@
     "security": [
      {
       "officialSession": []
+     },
+     {
+      "portalSession": []
      }
     ],
     "x-oversight": {
      "level": "C",
      "levels": "B, C",
-     "who": "the official who asked",
-     "session": "official",
+     "who": "the official or the academy that asked",
+     "session": "either",
      "idempotent": false,
      "stepUp": null,
      "service": "oversight"
@@ -25755,7 +25865,7 @@
      "exports"
     ],
     "summary": "Stops a queued or running job.",
-    "description": "stops a `queued` or `running` job (`cancelled`, audited `cancelled_export`); cancelling a cancelled job answers it again; any other state is `failed_precondition` `already_done`\n\nContract: Stops a queued or running job. `failed_precondition` with reason `already_done` for any other state.\n\nWho: the official who asked. Levels: B, C.",
+    "description": "stops a `queued` or `running` job (`cancelled`, audited `cancelled_export`); cancelling a cancelled job answers it again; any other state is `failed_precondition` `already_done`\n\nContract: Stops a queued or running job. `failed_precondition` with reason `already_done` for any other state.\n\nWho: the official or the academy that asked. Levels: B, C.",
     "parameters": [
      {
       "name": "exportId",
@@ -25819,13 +25929,16 @@
     "security": [
      {
       "officialSession": []
+     },
+     {
+      "portalSession": []
      }
     ],
     "x-oversight": {
      "level": "C",
      "levels": "B, C",
-     "who": "the official who asked",
-     "session": "official",
+     "who": "the official or the academy that asked",
+     "session": "either",
      "idempotent": true,
      "stepUp": null,
      "service": "oversight"
@@ -25839,7 +25952,7 @@
      "exports"
     ],
     "summary": "A signed URL for a `ready` file, recorded in the audit log.",
-    "description": "a signed `GET` URL for a `ready` file, **5 minutes**, audited (`downloaded_export`). `failed_precondition` with reason `not_ready`, `expired`, `cancelled` or `failed`\n\nContract: A signed URL for a `ready` file, recorded in the audit log. `failed_precondition` with reason `not_ready`, `expired` or `cancelled`.\n\nWho: the official who asked. Levels: B, C.",
+    "description": "a signed `GET` URL for a `ready` file, **5 minutes**, audited (`downloaded_export`). `failed_precondition` with reason `not_ready`, `expired`, `cancelled` or `failed`\n\nContract: A signed URL for a `ready` file, recorded in the audit log. `failed_precondition` with reason `not_ready`, `expired` or `cancelled`.\n\nWho: the official or the academy that asked. Levels: B, C.",
     "parameters": [
      {
       "name": "exportId",
@@ -25903,13 +26016,16 @@
     "security": [
      {
       "officialSession": []
+     },
+     {
+      "portalSession": []
      }
     ],
     "x-oversight": {
      "level": "C",
      "levels": "B, C",
-     "who": "the official who asked",
-     "session": "official",
+     "who": "the official or the academy that asked",
+     "session": "either",
      "idempotent": true,
      "stepUp": null,
      "service": "oversight"
@@ -62225,7 +62341,7 @@
       "additionalProperties": {
        "$ref": "#/components/schemas/ExportFilterValue"
       },
-      "description": "Narrowing the rows, by the keys the surface lists in `EXPORT_SURFACES[surface].filters`."
+      "description": "Narrowing the rows, by the keys the surface lists in `EXPORT_SURFACES[surface].filters`, or a\ncatalogue report's in `REPORT_EXPORT_FILTERS`."
      },
      "columns": {
       "type": "array",
@@ -62300,6 +62416,26 @@
      "readOnly"
     ],
     "additionalProperties": false
+   },
+   "RequestOpeningsExportInput": {
+    "type": "object",
+    "properties": {
+     "linkId": {
+      "type": "string"
+     },
+     "format": {
+      "$ref": "#/components/schemas/ReportFormat"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "format",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false,
+    "description": "An academy's own export of the log of openings (`requestOpeningsExport`, the academy's session): who\nfrom the authority opened what of the academy's, when and for what reason. `linkId` is the link whose log\nit is (default the first linked)."
    },
    "RequestOptions": {
     "type": "object",

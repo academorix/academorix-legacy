@@ -1,10 +1,12 @@
 import type { OversightApi } from "../contracts/api";
 import type { ExportJob, ExportsApi, ExportState, RequestExportInput } from "../contracts/exports";
+import type { ShareOpening } from "../contracts/academy-side";
 import {
   EXPORT_RETENTION_SECONDS,
   EXPORT_SURFACES,
   EXPORT_SURFACE_IDS,
   MAX_OPEN_EXPORTS,
+  REPORT_EXPORT_FILTERS,
   type ExportSurfaceId,
 } from "../contracts/exports";
 import { DOWNLOAD_URL_SECONDS } from "../contracts/files";
@@ -12,6 +14,7 @@ import type { ReportCard, ReportCell, ReportFormat } from "../contracts/reports"
 import { ApiError } from "../core/errors";
 import { sha256Hex } from "../core/sha256";
 import { collectMembers } from "./access";
+import { openingsForExport } from "./academy-side";
 import { adminOf, recordAudit } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import {
@@ -62,6 +65,12 @@ const col = (id: string, children = false) => ({
 type Filters = Readonly<Record<string, unknown>>;
 const str = (f: Filters, k: string): string | undefined =>
   typeof f[k] === "string" ? (f[k] as string) : undefined;
+
+/** What the overview is asked for: the figures of the page's own period and scope. */
+const overviewQuery = (f: Filters) => ({
+  scope: str(f, "scope"),
+  period: str(f, "period") as never,
+});
 
 interface Ctx extends CellContext {
   api: OversightApi;
@@ -123,7 +132,7 @@ const SURFACES: Record<ExportSurfaceId, (c: Ctx) => Promise<ExportTable>> = {
   },
 
   async export_overview(c) {
-    const d = await c.api.getOverview({ scope: str(c.filters, "scope") });
+    const d = await c.api.getOverview(overviewQuery(c.filters));
     const rows: ExportCell[][] = [];
     const sec = (s: string, measure: string, value: ExportCell) =>
       rows.push([text(s), text(measure), value]);
@@ -311,7 +320,11 @@ const SURFACES: Record<ExportSurfaceId, (c: Ctx) => Promise<ExportTable>> = {
   },
 
   async export_roles(c) {
-    const members = await collectMembers(c.api);
+    const members = await collectMembers(c.api, {
+      state: str(c.filters, "state") as never,
+      source: str(c.filters, "source") as never,
+      q: str(c.filters, "q"),
+    });
     return {
       title: "Officials and roles",
       blocks: [
@@ -349,8 +362,45 @@ const SURFACES: Record<ExportSurfaceId, (c: Ctx) => Promise<ExportTable>> = {
     };
   },
 
+  async export_overview_offices(c) {
+    const d = await c.api.getOverview(overviewQuery(c.filters));
+    const bins = ["30", "40", "50", "60", "70", "80", "90"];
+    return {
+      title: "Scores by office",
+      blocks: [
+        {
+          columns: EXPORT_SURFACES.export_overview_offices.columns.map((id) => col(id)),
+          rows: d.scoresByOffice.map((o) => [
+            { kind: "office", id: o.officeId },
+            num(o.academies),
+            num(o.scored),
+            num(o.median),
+            ...bins.map((_, i) => num(o.histogram[i] ?? 0)),
+          ]),
+        },
+      ],
+    };
+  },
+
+  async export_overview_trend(c) {
+    const d = await c.api.getOverview(overviewQuery(c.filters));
+    return {
+      title: "Median score by month",
+      blocks: [
+        {
+          columns: EXPORT_SURFACES.export_overview_trend.columns.map((id) => col(id)),
+          rows: d.trend.map((p) => [
+            { kind: "date", date: p.month },
+            num(p.median),
+            p.packChange ? text(p.packChange) : none,
+          ]),
+        },
+      ],
+    };
+  },
+
   async export_bands(c) {
-    const d = await c.api.getOverview({ scope: str(c.filters, "scope") });
+    const d = await c.api.getOverview(overviewQuery(c.filters));
     const b = d.bands;
     return {
       title: "Bands of academies",
@@ -423,7 +473,7 @@ async function reportTable(c: Ctx, reportId: string): Promise<ExportTable> {
       ],
     };
   }
-  const doc = await c.api.getReport({ reportId });
+  const doc = await c.api.getReport({ reportId, scope: str(c.filters, "scope") });
   const blocks: ExportBlock[] = [];
   if (doc.figures.length)
     blocks.push({
@@ -440,6 +490,38 @@ async function reportTable(c: Ctx, reportId: string): Promise<ExportTable> {
       rows: s.rows.map((r) => r.cells.map(reportCell)),
     });
   return { title: humanise(reportId), blocks };
+}
+
+/** A sentence the server chose (`AcademyLine`) as the words of a file: its key without the prefix, then what it was about. */
+const lineText = (line: ShareOpening["what"], prefix: string): string => {
+  const params = Object.values(line.params ?? {}).map(String);
+  const base = humanise(line.key.replace(new RegExp(`^${prefix}_`), ""));
+  return params.length && line.key === "opening_request_view"
+    ? `${base}, ${params.join(", ")}`
+    : base;
+};
+
+/**
+ * The academy's log of openings as a table: adults only (the officials who opened, their role and office),
+ * the time, what kind of record and why. Never a child, a named record's content or a figure about children.
+ */
+function openingsTable(rows: readonly ShareOpening[]): ExportTable {
+  return {
+    title: "Openings of the academy's records",
+    blocks: [
+      {
+        columns: ["official", "role", "office", "when", "what", "reason"].map((id) => col(id)),
+        rows: rows.map((o) => [
+          text(o.official.name.en),
+          text(humanise(o.official.role)),
+          o.official.office ? text(o.official.office.en) : none,
+          text(`${o.at.slice(0, 10)} ${o.at.slice(11, 16)}`),
+          text(lineText(o.what, "opening")),
+          text(lineText(o.reason, "reason")),
+        ]),
+      },
+    ],
+  };
 }
 
 /* ─────────────────────────────────── the job ─────────────────────────────────── */
@@ -510,11 +592,49 @@ interface Prepared {
 
 export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): ExportsApi {
   const own = (id: string): StoredExportJob => {
-    const me = rt.caller();
     const job = filesOf(rt).exports[id];
+    // An academy's own export is that academy's only: the viewer of the academy side asks for it.
+    if (job?.academy !== undefined) {
+      if (
+        job.academy !== rt.state.academySide.viewer.academy ||
+        job.authorityId !== rt.world().authority.id
+      )
+        throw new ApiError("not_found", "Not found.");
+      return job;
+    }
+    const me = rt.caller();
     if (!job || job.by !== me.official.id || job.authorityId !== me.world.authority.id)
       throw new ApiError("not_found", "Not found.");
     return job;
+  };
+
+  /** What the academy's own file needs from the world: the floor and the offices' names. */
+  const academyContext = (): CellContext => {
+    const world = rt.world();
+    return {
+      floor: Math.max(6, world.profile.minCount),
+      officeName: (id) =>
+        world.profile.organisation.offices.find((o) => o.id === id)?.name.en ?? humanise(id),
+    };
+  };
+
+  /** The academy's log of openings, whole, guarded and made into the file's bytes. */
+  const prepareOpenings = (input: { linkId?: string; format: ReportFormat }): Prepared => {
+    if (input.format !== "csv")
+      throw invalid("format", "This is made as a CSV file.", "unsupported_format");
+    const ctx = academyContext();
+    const table = openingsTable(openingsForExport(rt, input.linkId));
+    assertExportable(table, ctx.floor);
+    const p: Prepared = {
+      table,
+      bytes: new Uint8Array(0),
+      fileName: `academy_openings-${LOCAL_TODAY.replaceAll("-", "")}.csv`,
+      contentType: CONTENT_TYPES.csv,
+      suppression: null,
+      childrenFigures: false,
+      rows: rowCount(table),
+    };
+    return { ...p, bytes: fileBytes(table, "csv", ctx) };
   };
 
   const contextOf = (caller: Caller, filters: Filters): Ctx => {
@@ -567,8 +687,10 @@ export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): E
       input.surface
     ];
     const filters = input.filters ?? {};
+    // A surface's own filters, or the ones a catalogue report honours (`REPORT_EXPORT_FILTERS`).
+    const allowed = info?.filters ?? REPORT_EXPORT_FILTERS[input.surface] ?? [];
     for (const k of Object.keys(filters))
-      if (!info?.filters.includes(k))
+      if (!allowed.includes(k))
         throw invalid(`filters.${k}`, "This surface has no such filter.", "unknown_filter");
     if (input.columns !== undefined) {
       const known = info?.columns ?? [];
@@ -720,13 +842,74 @@ export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): E
       });
     },
 
+    requestOpeningsExport: async (input) => {
+      const p = prepareOpenings(input);
+      return rt.write("requestOpeningsExport", input.idempotencyKey, () => {
+        const world = rt.world();
+        const academy = rt.state.academySide.viewer.academy;
+        const files = filesOf(rt);
+        const open = Object.values(files.exports).filter(
+          (j) => j.academy === academy && ["queued", "running"].includes(stateOf(rt, j)),
+        );
+        if (open.length >= MAX_OPEN_EXPORTS)
+          throw new ApiError(
+            "resource_exhausted",
+            "Too many exports are being made. Wait for one to finish.",
+            [],
+            "too_many_exports",
+            undefined,
+            Math.max(1, Math.ceil((QUEUED_MS + RUNNING_MS) / 1000)),
+          );
+        const id = nextId(rt, "exp");
+        const job: StoredExportJob = {
+          id,
+          surface: "academy_openings",
+          format: input.format,
+          filters: input.linkId ? { linkId: input.linkId } : {},
+          language: world.profile.languages[0]!,
+          by: `academy:${academy}`,
+          academy,
+          authorityId: world.authority.id,
+          requestedAt: rt.now(),
+          outcome: {
+            ok: true,
+            file: {
+              name: p.fileName,
+              size: p.bytes.length,
+              contentType: p.contentType,
+              sha256: sha256Hex(p.bytes),
+              rows: p.rows,
+            },
+            suppression: null,
+          },
+        };
+        files.exports[id] = job;
+        objectStoreOf(rt).put(id, p.bytes);
+        return view(rt, job);
+      });
+    },
+
     getExport: ({ exportId }) => rt.read("getExport", () => view(rt, own(exportId))),
 
     createExportDownload: async ({ exportId, idempotencyKey }) => {
-      const caller = rt.caller();
       const job = own(exportId);
+      const academy = job.academy !== undefined;
+      const caller = academy ? null : rt.caller();
       // After a reload the demo has the job and not its bytes: make the file again.
-      if (job.outcome.ok && stateOf(rt, job) === "ready" && !objectStoreOf(rt).bytesOf(job.id)) {
+      if (
+        job.outcome.ok &&
+        stateOf(rt, job) === "ready" &&
+        !objectStoreOf(rt).bytesOf(job.id) &&
+        academy
+      ) {
+        const linkId = typeof job.filters.linkId === "string" ? job.filters.linkId : undefined;
+        objectStoreOf(rt).put(job.id, prepareOpenings({ linkId, format: job.format }).bytes);
+      } else if (
+        caller &&
+        job.outcome.ok &&
+        stateOf(rt, job) === "ready" &&
+        !objectStoreOf(rt).bytesOf(job.id)
+      ) {
         const p = await prepare(
           {
             surface: job.surface,
@@ -741,7 +924,6 @@ export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): E
         objectStoreOf(rt).put(job.id, bytesFor(p, job.format, ctxOfCaller(caller)));
       }
       return rt.write("createExportDownload", idempotencyKey, () => {
-        const me = rt.caller();
         const j = own(exportId);
         const state = stateOf(rt, j);
         if (state !== "ready" || !j.outcome.ok)
@@ -752,14 +934,16 @@ export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): E
             state === "queued" || state === "running" ? "not_ready" : state,
           );
         const signed = objectStoreOf(rt).sign("export", j.id, DOWNLOAD_URL_SECONDS);
-        recordAudit(rt, me, LOCAL_NOW, {
-          kind: "export",
-          what: {
-            key: "downloaded_export",
-            params: { report: j.surface, format: j.format.toUpperCase() },
-          },
-          academy: "all",
-        });
+        // The authority's audit log holds its officials' downloads; an academy's own file is its own record.
+        if (j.academy === undefined)
+          recordAudit(rt, rt.caller(), LOCAL_NOW, {
+            kind: "export",
+            what: {
+              key: "downloaded_export",
+              params: { report: j.surface, format: j.format.toUpperCase() },
+            },
+            academy: "all",
+          });
         return {
           url: signed.url,
           method: "GET" as const,
@@ -776,7 +960,6 @@ export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): E
 
     cancelExport: ({ exportId, idempotencyKey }) =>
       rt.write("cancelExport", idempotencyKey, () => {
-        const me = rt.caller();
         const job = own(exportId);
         const state = stateOf(rt, job);
         if (state === "cancelled") return view(rt, job);
@@ -789,11 +972,12 @@ export function exportsFixture(rt: FixtureRuntime, reads: () => OversightApi): E
           );
         job.cancelledAt = rt.now();
         objectStoreOf(rt).remove(job.id);
-        recordAudit(rt, me, LOCAL_NOW, {
-          kind: "export",
-          what: { key: "cancelled_export", params: { report: job.surface } },
-          academy: "all",
-        });
+        if (job.academy === undefined)
+          recordAudit(rt, rt.caller(), LOCAL_NOW, {
+            kind: "export",
+            what: { key: "cancelled_export", params: { report: job.surface } },
+            academy: "all",
+          });
         return view(rt, job);
       }),
   };

@@ -401,9 +401,11 @@ export interface ReportsApi {
   listReports(): Promise<ReportsCatalogue>;
   /**
    * One report as data (every report but the minister's, which has its own call). `not_found` for
-   * an unknown report, `permission_denied` for a report that is another role's.
+   * an unknown report, `permission_denied` for a report that is another role's. `scope` (an office or
+   * an area) narrows the report to it before anything is counted, for the reports `REPORT_EXPORT_FILTERS`
+   * lists (`invalid_argument`, field `scope`, for one that takes none; `not_found` for a scope outside reach).
    */
-  getReport(query: { reportId: string }): Promise<ReportDocument>;
+  getReport(query: { reportId: string; scope?: string }): Promise<ReportDocument>;
   /** Reports, recipients and editions the schedule sheet offers. `permission_denied` without `exportReports`. */
   getReportScheduleOptions(): Promise<ReportScheduleOptions>;
   /**

@@ -109,8 +109,10 @@ export interface StoredExportJob {
   filters: Record<string, unknown>;
   columns?: string[];
   language: string;
-  /** The official who asked (a job is its asker's only). */
+  /** The official who asked (a job is its asker's only), or `academy:<key>` for an academy's own export. */
   by: string;
+  /** The academy that asked (`requestOpeningsExport`): the job is that academy's only. */
+  academy?: string;
   authorityId: string;
   requestedAt: number;
   cancelledAt?: number;

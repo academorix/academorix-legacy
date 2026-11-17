@@ -1056,6 +1056,99 @@ function answerLink(c: Ctx, id: string, state: "linked" | "declined" | "stopped"
 
 /* ---------------------------------------------------------------------- what we share */
 
+/** The kinds of record the authority's officials opened before the log's first lines. */
+const OLDER_OPENINGS = [
+  { key: "opening_document", what: "insurance", reason: "inspection_prep" },
+  { key: "opening_sample", what: "credentials_sample", reason: "sample_check" },
+  { key: "opening_document", what: "premises", reason: "evidence_review" },
+] as const;
+const OLDER_OFFICIALS: readonly OfficialKey[] = ["inspector_b", "inspector_c", "licensing"];
+
+/** How many openings the log holds: the board's count and every one made in the demo, or the lines there are. */
+function openingsTotal(
+  c: Ctx,
+  link: { kind: string },
+  reqs: readonly Req[],
+  listed: number,
+): number {
+  return isElite(c) && link.kind === "authority"
+    ? ELITE_SHARE.openings +
+        reqs.reduce((n, r) => n + (c.rt.state.requestOpenings[r.serial]?.length ?? 0), 0)
+    : listed;
+}
+
+/** Every opening of the academy's records by the authority's officials, newest first: the log the page shows four lines of. */
+function openingsLog(c: Ctx, link: AuthorityLink, reqs: readonly Req[]): ShareOpening[] {
+  const { world, rt } = c;
+  const openings: ShareOpening[] = [];
+  if (link.kind === "authority" && link.state === "linked") {
+    if (isElite(c))
+      for (const o of ELITE_OPENINGS) {
+        const official = world.official(o.official);
+        openings.push({
+          id: `opn_seed_${o.at}`,
+          official: {
+            ...world.officialRef(o.official),
+            role: official.role,
+            office: officeOfOfficial(world, o.official),
+          },
+          at: world.at(o.at),
+          what:
+            o.what === "request_view"
+              ? { key: "opening_request_view", params: { request: "2026-0113" } }
+              : {
+                  key: `opening_${o.what === "insurance" ? "document" : o.what === "premises" ? "document" : "sample"}`,
+                  params: { what: o.what },
+                },
+          reason: { key: `reason_${o.reason}` },
+        });
+      }
+    for (const r of reqs)
+      for (const o of r.openings) {
+        const official = world.official(o.by as OfficialKey);
+        if (openings.some((x) => x.at === world.at(o.at) && x.official.id === official.id))
+          continue;
+        openings.push({
+          id: `opn_${r.serial}_${o.at}`,
+          official: {
+            ...world.officialRef(o.by as OfficialKey),
+            role: official.role,
+            office: officeOfOfficial(world, o.by as OfficialKey),
+          },
+          at: world.at(o.at),
+          what: { key: "opening_request_view", params: { request: r.serial } },
+          reason: { key: "reason_named_request" },
+        });
+      }
+    // The board's count is every opening so far: the ones before the log's first lines are the same
+    // few adults opening the same kinds of record on the days before (invented, level B: adults only).
+    const total = openingsTotal(c, link, reqs, openings.length);
+    for (let i = 0; openings.length < total; i += 1) {
+      const kind = OLDER_OPENINGS[i % OLDER_OPENINGS.length]!;
+      const who = OLDER_OFFICIALS[i % OLDER_OFFICIALS.length]!;
+      const official = world.official(who);
+      const at = new Date(
+        Date.UTC(2026, 10, 9 - Math.floor(i / 2), i % 2 ? 15 : 10, 20 - (i % 3) * 5),
+      )
+        .toISOString()
+        .slice(0, 19);
+      openings.push({
+        id: `opn_old_${i + 1}`,
+        official: {
+          ...world.officialRef(who),
+          role: official.role,
+          office: officeOfOfficial(world, who),
+        },
+        at: world.at(at),
+        what: { key: kind.key, params: { what: kind.what } },
+        reason: { key: `reason_${kind.reason}` },
+      });
+    }
+    openings.sort((a, b) => b.at.localeCompare(a.at));
+  }
+  return openings;
+}
+
 function shareOf(c: Ctx, linkId?: string): WhatWeShare {
   const { world, key, rt } = c;
   const links = linksOf(c);
@@ -1251,48 +1344,7 @@ function shareOf(c: Ctx, linkId?: string): WhatWeShare {
     });
   }
 
-  const openings: ShareOpening[] = [];
-  if (link.kind === "authority" && link.state === "linked") {
-    if (isElite(c))
-      for (const o of ELITE_OPENINGS) {
-        const official = world.official(o.official);
-        openings.push({
-          id: `opn_seed_${o.at}`,
-          official: {
-            ...world.officialRef(o.official),
-            role: official.role,
-            office: officeOfOfficial(world, o.official),
-          },
-          at: world.at(o.at),
-          what:
-            o.what === "request_view"
-              ? { key: "opening_request_view", params: { request: "2026-0113" } }
-              : {
-                  key: `opening_${o.what === "insurance" ? "document" : o.what === "premises" ? "document" : "sample"}`,
-                  params: { what: o.what },
-                },
-          reason: { key: `reason_${o.reason}` },
-        });
-      }
-    for (const r of reqs)
-      for (const o of r.openings) {
-        const official = world.official(o.by as OfficialKey);
-        if (openings.some((x) => x.at === world.at(o.at) && x.official.id === official.id))
-          continue;
-        openings.push({
-          id: `opn_${r.serial}_${o.at}`,
-          official: {
-            ...world.officialRef(o.by as OfficialKey),
-            role: official.role,
-            office: officeOfOfficial(world, o.by as OfficialKey),
-          },
-          at: world.at(o.at),
-          what: { key: "opening_request_view", params: { request: r.serial } },
-          reason: { key: "reason_named_request" },
-        });
-      }
-    openings.sort((a, b) => b.at.localeCompare(a.at));
-  }
+  const openings = openingsLog(c, link, reqs);
 
   return {
     link,
@@ -1301,16 +1353,33 @@ function shareOf(c: Ctx, linkId?: string): WhatWeShare {
     requests,
     openings: {
       // The board's 27 are every opening so far; each one made in the demo is one more.
-      total:
-        isElite(c) && link.kind === "authority"
-          ? ELITE_SHARE.openings +
-            reqs.reduce((n, r) => n + (rt.state.requestOpenings[r.serial]?.length ?? 0), 0)
-          : openings.length,
+      total: openingsTotal(c, link, reqs, openings.length),
       sinceLinked: link.since ?? null,
       shown: openings.slice(0, 4),
     },
     software: [],
   };
+}
+
+/**
+ * The whole log of openings for an export: every line, not the four the page shows. The link is the
+ * one asked for (default the first linked); a link that is not the authority's, or not linked, has no
+ * log (`failed_precondition`, reason `not_linked`).
+ */
+export function openingsForExport(rt: FixtureRuntime, linkId?: string): ShareOpening[] {
+  const c = ctxOf(rt);
+  const links = linksOf(c);
+  const link =
+    links.find((l) => l.id === linkId) ?? links.find((l) => l.state === "linked") ?? links[0]!;
+  if (linkId && link.id !== linkId) throw notFound();
+  if (link.kind !== "authority" || link.state !== "linked")
+    throw new ApiError(
+      "failed_precondition",
+      "This link has no log of openings.",
+      [],
+      "not_linked",
+    );
+  return openingsLog(c, link, requestsOfAcademy(rt.state, c.key));
 }
 
 /* ------------------------------------------------------------------------------ badge */

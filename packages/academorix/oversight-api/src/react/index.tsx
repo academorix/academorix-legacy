@@ -81,10 +81,12 @@ export {
   exportReducer,
   initialExportState,
   pollDelayMs,
+  requestOf,
   runExport,
   useExportJob,
   type ExportJobHook,
   type ExportPhase,
+  type ExportSource,
   type ExportState,
 } from "./export-job";
 export {
@@ -97,7 +99,13 @@ export {
   type UploadPhase,
   type UploadState,
 } from "./upload";
-export { useCancelExport, useCreateExportDownload, useExport, useRequestExport } from "./exports";
+export {
+  useCancelExport,
+  useCreateExportDownload,
+  useExport,
+  useRequestExport,
+  useRequestOpeningsExport,
+} from "./exports";
 export {
   useCompleteUpload,
   useCreateDownload,

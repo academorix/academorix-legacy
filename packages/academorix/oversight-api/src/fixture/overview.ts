@@ -5,6 +5,7 @@ import type {
   OverviewView,
   WallView,
 } from "../contracts/overview";
+import { ApiError } from "../core/errors";
 import { ALERT_SEEDS, isDismissed, dismissedInDemo, type AlertSeed } from "./alerts-data";
 import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type AcademyKey, type LeafSlot } from "./base";
 import { caseFigures } from "./cases-data";
@@ -448,6 +449,10 @@ export function overviewFixture(rt: FixtureRuntime): OverviewApi {
     getOverview: (query = {}) =>
       rt.read("getOverview", () => {
         const caller = rt.caller("overview");
+        if (query.period !== undefined && !(query.period in PERIODS))
+          throw new ApiError("invalid_argument", "Choose a period.", [
+            { field: "period", message: "30d, term or year" },
+          ]);
         const leaves = rt.leavesFor(caller, query.scope);
         return overview(caller, leaves, query.period ?? "30d", query.scope ?? null, rt.state);
       }),

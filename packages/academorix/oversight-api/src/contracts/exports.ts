@@ -28,6 +28,10 @@ import type { ReportFormat } from "./reports";
 export const EXPORT_SURFACE_IDS = [
   "export_register",
   "export_overview",
+  /** The Scores by office figure of the overview: one row per office, its median and its ten-point bins. */
+  "export_overview_offices",
+  /** The Trend figure of the overview: the median score by month. */
+  "export_overview_trend",
   "export_national",
   "export_compare",
   "export_corrective",
@@ -74,7 +78,31 @@ export const EXPORT_SURFACES: Readonly<Record<ExportSurfaceId, ExportSurfaceInfo
     columns: ["section", "measure", "value"],
     childrenFigures: true,
     sensitive: false,
-    filters: ["scope"],
+    filters: ["scope", "period"],
+  },
+  export_overview_offices: {
+    columns: [
+      "office",
+      "academies",
+      "scored",
+      "median",
+      "bin_30",
+      "bin_40",
+      "bin_50",
+      "bin_60",
+      "bin_70",
+      "bin_80",
+      "bin_90",
+    ],
+    childrenFigures: false,
+    sensitive: false,
+    filters: ["scope", "period"],
+  },
+  export_overview_trend: {
+    columns: ["month", "median", "pack_change"],
+    childrenFigures: false,
+    sensitive: false,
+    filters: ["scope", "period"],
   },
   export_national: {
     columns: [
@@ -141,7 +169,8 @@ export const EXPORT_SURFACES: Readonly<Record<ExportSurfaceId, ExportSurfaceInfo
     columns: ["official", "role", "extra_roles", "reach", "status", "last_active"],
     childrenFigures: false,
     sensitive: true,
-    filters: [],
+    /** The officials list's own filters (`listMembers`): a file holds every member that matches, not the page shown. */
+    filters: ["state", "source", "q"],
   },
   export_approvals: {
     columns: ["action", "steps", "different_people"],
@@ -153,7 +182,7 @@ export const EXPORT_SURFACES: Readonly<Record<ExportSurfaceId, ExportSurfaceInfo
     columns: ["band", "academies"],
     childrenFigures: false,
     sensitive: false,
-    filters: ["scope"],
+    filters: ["scope", "period"],
   },
   export_contract: {
     columns: ["item", "value"],
@@ -162,6 +191,29 @@ export const EXPORT_SURFACES: Readonly<Record<ExportSurfaceId, ExportSurfaceInfo
     filters: [],
   },
 };
+
+/**
+ * The filters a catalogue report's export (and `getReport`) honours. Every one is a narrowing of the
+ * caller's reach to an office or an area inside it (`scope`; `not_found` for one outside reach), applied
+ * before anything is counted, so the file holds what the screen shows for that scope. The cases screen
+ * (`cases_enforcement`), the participation screen and the map's figures (`participation_sport_age`,
+ * `licences_expiring`, `inspections_findings`) carry it. A screen's other filters (a sport, an age band, a
+ * step, an owner, a word) narrow rows the report does not hold: the file is not narrowed by them and the
+ * screen says so, it never sends a key the server would refuse with `unknown_filter`.
+ */
+export const REPORT_EXPORT_FILTERS: Readonly<Record<string, readonly string[]>> = {
+  cases_enforcement: ["scope"],
+  participation_sport_age: ["scope"],
+  retention_12_months: ["scope"],
+  girls_in_sport: ["scope"],
+  pathway_counts: ["scope"],
+  licences_expiring: ["scope"],
+  inspections_findings: ["scope"],
+};
+
+/** The surfaces of the academy's own session (`requestOpeningsExport`): never an official's. */
+export const ACADEMY_EXPORT_SURFACE_IDS = ["academy_openings"] as const;
+export type AcademyExportSurfaceId = (typeof ACADEMY_EXPORT_SURFACE_IDS)[number];
 
 /** How long the file of a ready export is kept. */
 export const EXPORT_RETENTION_SECONDS = 86_400;
@@ -200,12 +252,26 @@ export interface RequestExportInput extends Idempotent {
   /** An id of `EXPORT_SURFACE_IDS`, or the id of a catalogue report (`listReports`). */
   surface: string;
   format: ReportFormat;
-  /** Narrowing the rows, by the keys the surface lists in `EXPORT_SURFACES[surface].filters`. */
+  /**
+   * Narrowing the rows, by the keys the surface lists in `EXPORT_SURFACES[surface].filters`, or a
+   * catalogue report's in `REPORT_EXPORT_FILTERS`.
+   */
   filters?: Readonly<Record<string, ExportFilterValue>>;
   /** Which columns, from the surface's `columns`, in this order. Absent: all of them. */
   columns?: readonly string[];
   /** The language of the file's column headings (a language the authority works in). */
   language?: string;
+}
+
+/**
+ * An academy's own export of the log of openings (`requestOpeningsExport`, the academy's session): who
+ * from the authority opened what of the academy's, when and for what reason. `linkId` is the link whose log
+ * it is (default the first linked).
+ */
+export interface RequestOpeningsExportInput extends Idempotent {
+  linkId?: string;
+  /** `csv` is the one format the log is made in. */
+  format: ReportFormat;
 }
 
 export interface ExportFile {
@@ -248,7 +314,22 @@ export interface ExportsApi {
    * and the audit line.
    */
   requestExport(input: RequestExportInput): Promise<ExportJob>;
-  /** The job as it is now. `not_found` for a job that is not the caller's. */
+  /**
+   * The academy's own export of its log of openings (academy session; owner and admin): the WHOLE log, every
+   * line since the link began, not the few the page shows, as a job like any other (`getExport`,
+   * `createExportDownload`, `cancelExport` answer for the academy that asked, and for nobody else). The file
+   * holds adults only (the officials who opened, their role and office, when, what kind of record, why): no
+   * child, no named record, no figure about children, so nothing is cut and `suppression` is `null`. The
+   * authority's own exports log does not list it (it is the academy's record). `invalid_argument` (reason
+   * `unsupported_format`, field `format`) for anything but `csv`; `not_found` for a link that is not the
+   * academy's; `failed_precondition` with reason `not_linked` for a link with no log;
+   * `resource_exhausted` (`too_many_exports`) past `MAX_OPEN_EXPORTS`.
+   */
+  requestOpeningsExport(input: RequestOpeningsExportInput): Promise<ExportJob>;
+  /**
+   * The job as it is now, for the official who asked or the academy that asked (`requestOpeningsExport`).
+   * `not_found` for a job that is not the caller's.
+   */
   getExport(query: { exportId: string }): Promise<ExportJob>;
   /**
    * A signed URL for a `ready` file, recorded in the audit log. `failed_precondition` with reason

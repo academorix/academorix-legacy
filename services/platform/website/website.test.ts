@@ -622,40 +622,31 @@ describe("website control", () => {
       await set(W.a, { reason: "Back to beta by invitation as before", notes: {} });
     });
 
-    it("an operator may never mark Live what the product code marks as not built", async () => {
-      const r = await outcome(
-        website.setWebsiteStatus(
-          { idempotencyKey: idem(), key: "/product/marketing#ads", status: "live", reason: REASON },
-          { authData: W.a },
-        ),
-      );
-      expect(r).toBe("failed_precondition/website_status_not_built");
-      expect(
-        await outcome(
+    // Intended behaviour (status-rule.ts): a chip whose add-on the code marks as not built can only be
+    // Coming, and the endpoint answers failed_precondition/website_status_not_built. Owner decision
+    // 2026-11-16 (migrations 5 and 7): every add-on chip is day one, so OWNER_LIVE_OVERRIDES takes each
+    // one out of the ceiling and no real chip is refused today. The refusal itself is proven on pure
+    // inputs in status-rule.test.ts ("a chip that stands for an add-on that is not on sale can only be
+    // Coming"). Here: the endpoint follows the rule, so an owner-override chip accepts every status and
+    // the status is put back to the seeded Live at the end.
+    it("an operator may set an owner-overridden add-on chip Live, because no ceiling applies to it", async () => {
+      const key = "/product/marketing#ads";
+      const set = (status: "live" | "beta_invite" | "coming") =>
+        outcome(
           website.setWebsiteStatus(
-            {
-              idempotencyKey: idem(),
-              key: "/product/marketing#ads",
-              status: "beta_invite",
-              reason: REASON,
-            },
+            { idempotencyKey: idem(), key, status, reason: REASON },
             { authData: W.a },
           ),
-        ),
-      ).toBe("failed_precondition/website_status_not_built");
-      expect(
-        await outcome(
-          website.setWebsiteStatus(
-            {
-              idempotencyKey: idem(),
-              key: "/product/marketing#ads",
-              status: "coming",
-              reason: REASON,
-            },
-            { authData: W.a },
-          ),
-        ),
-      ).toBe("ok");
+        );
+      const { statuses } = await website.websiteStatuses({ authData: W.reader });
+      expect(statuses.find((c) => c.key === key)?.codeCeiling).toBeNull();
+      try {
+        expect(await set("coming")).toBe("ok");
+        expect(await set("beta_invite")).toBe("ok");
+        expect(await set("live")).toBe("ok");
+      } finally {
+        await set("live");
+      }
     });
   });
 

@@ -14,7 +14,6 @@ import { Text, View } from "react-native";
 
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Rise } from "@/components/ui/rise";
 import { ToneGlow } from "@/components/ui/tone-glow";
@@ -25,6 +24,7 @@ import { useI18n } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 import { toggleSlot, MAX_PREFERRED_SLOTS } from "@/lib/private-sessions";
 import { useToast } from "@/lib/toast";
+import { MessageScreen } from "@/components/ui/message-screen";
 
 /**
  * Request a private session (formSheet, row 4.36): who it is for (the family's own athletes,
@@ -43,9 +43,7 @@ export default function RequestPrivateSession() {
           board.can.request && board.coaches.length && board.athletes.length ? (
             <RequestForm board={board} />
           ) : (
-            <Screen>
-              <Empty icon={CalendarClock} title={t("mobile.privateSessions.cantRequest")} />
-            </Screen>
+            <MessageScreen icon={CalendarClock} title={t("mobile.privateSessions.cantRequest")} />
           )
         }
       </QueryState>

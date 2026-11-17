@@ -8,7 +8,7 @@ import {
   type ReturnResolution,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useToast } from "@/lib/toast";
 import { RETURN_REASON_KEY } from "@/components/commerce/labels";
 import { NumberStepper } from "heroui-native-pro";
@@ -32,6 +32,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 import { verticalScrollProps } from "@/lib/scroll";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 const SIZES = ["XS", "S", "M", "L", "XL"] as const;
 
@@ -279,36 +280,35 @@ export default function RequestReturn() {
                 />
               ))}
             </View>
-            <TextField isRequired isInvalid={submitted && !variant.trim()}>
-              <Label>{t("mobile.return.sizeLabel")}</Label>
-              <Input
-                testID="return.size.input"
-                value={variant}
-                onChangeText={setVariant}
-                placeholder={
-                  line?.variant
-                    ? t("mobile.return.currently", { variant: line.variant })
-                    : t("mobile.return.sizePlaceholder")
-                }
-                maxLength={30}
-              />
-              <Description>{t("mobile.return.pickSize")}</Description>
-            </TextField>
+            <FormField
+              label={t("mobile.return.sizeLabel")}
+              required
+              invalid={submitted && !variant.trim()}
+              description={t("mobile.return.pickSize")}
+              testID="return.size.input"
+              value={variant}
+              onChangeText={setVariant}
+              placeholder={
+                line?.variant
+                  ? t("mobile.return.currently", { variant: line.variant })
+                  : t("mobile.return.sizePlaceholder")
+              }
+              inputProps={{ maxLength: 30 }}
+            />
           </View>
         ) : null}
 
         <Rise index={4} className="gap-5">
-          <TextField>
-            <Label>{t("mobile.return.noteOptional")}</Label>
-            <TextArea
-              testID="return.note"
-              value={note}
-              onChangeText={setNote}
-              placeholder={t("mobile.return.notePlaceholder")}
-              numberOfLines={3}
-              maxLength={500}
-            />
-          </TextField>
+          <FormField
+            label={t("mobile.return.noteOptional")}
+            multiline
+            rows={3}
+            testID="return.note"
+            value={note}
+            onChangeText={setNote}
+            placeholder={t("mobile.return.notePlaceholder")}
+            inputProps={{ maxLength: 500 }}
+          />
 
           {line?.returnWindowEndsOn ? (
             <Callout
@@ -320,11 +320,7 @@ export default function RequestReturn() {
             </Callout>
           ) : null}
 
-          {submitted && problem ? (
-            <TextField isInvalid>
-              <FieldError>{problem}</FieldError>
-            </TextField>
-          ) : null}
+          {submitted && problem ? <FormError>{problem}</FormError> : null}
 
           <Button
             testID="return.submit"

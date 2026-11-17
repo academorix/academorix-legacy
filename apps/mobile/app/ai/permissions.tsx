@@ -2,7 +2,7 @@ import type { AiPermissionGroup, AiPermissionRow, AiPermissionsView } from "@aca
 import { useAiPermissions, useSetAiPermissions } from "@academorix/api/react";
 import type { AiPermissionId, AiPermissionPreset } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { Input, Switch, TextField } from "heroui-native";
+import { Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Lock } from "lucide-react-native";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * AI permissions on mobile (plan ai-full-scope §14; Permissions artboard): what Academorix AI may
@@ -142,17 +143,16 @@ function Body({ view }: { view: AiPermissionsView }) {
       ) : null}
 
       {custom ? (
-        <TextField>
-          <Input
-            value={search}
-            onChangeText={setSearch}
-            placeholder={t(key("search"))}
-            accessibilityLabel={t(key("search"))}
-            testID="ai-permissions-search"
-            returnKeyType="search"
-            className="font-body"
-          />
-        </TextField>
+        <FormField
+          label={t(key("search"))}
+          hideLabel
+          testID="ai-permissions-search"
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t(key("search"))}
+          inputClassName="font-body"
+          inputProps={{ returnKeyType: "search" }}
+        />
       ) : null}
 
       {groups.length ? (

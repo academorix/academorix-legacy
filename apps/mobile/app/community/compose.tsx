@@ -8,7 +8,7 @@ import {
 } from "@academorix/api/react";
 import type { FileDraft, Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Switch, TextArea, TextField } from "heroui-native";
+import { Button, Switch } from "heroui-native";
 import { Clapperboard, ImagePlus, ShieldCheck, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
@@ -33,6 +33,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 function ToggleRow({
   label,
@@ -280,18 +281,18 @@ export default function Compose() {
                   }}
                 />
               ) : null}
-              <TextField>
-                <TextArea
-                  value={body}
-                  onChangeText={setBody}
-                  maxLength={h.limits.postChars}
-                  numberOfLines={5}
-                  testID="community.compose.body"
-                  placeholder={t("mobile.community.compose.placeholder")}
-                  accessibilityLabel={t("mobile.community.compose.bodyLabel")}
-                  className="font-body"
-                />
-              </TextField>
+              <FormField
+                label={t("mobile.community.compose.bodyLabel")}
+                hideLabel
+                multiline
+                rows={5}
+                testID="community.compose.body"
+                value={body}
+                onChangeText={setBody}
+                placeholder={t("mobile.community.compose.placeholder")}
+                inputClassName="font-body"
+                inputProps={{ maxLength: h.limits.postChars }}
+              />
 
               {!editId ? (
                 <View className="gap-2">

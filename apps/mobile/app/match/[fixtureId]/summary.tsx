@@ -16,6 +16,7 @@ import { AiAction } from "@/components/ui/ai-action";
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { VideoReviewEntry } from "@/components/video/review-entry";
 import { Pill } from "@/components/ui/pill";
@@ -44,15 +45,13 @@ export default function MatchSummaryScreen() {
   const { toast } = useToast();
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.match.summary.title") }} />
-        <Empty
-          pictogram="athlete"
-          testID="match.summary.off"
-          title={t("mobile.match.unavailable.title")}
-          description={t("mobile.match.unavailable")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.match.summary.title")}
+        pictogram="athlete"
+        testID="match.summary.off"
+        title={t("mobile.match.unavailable.title")}
+        description={t("mobile.match.unavailable")}
+      />
     );
   const lang = locale.slice(0, 2);
   return (

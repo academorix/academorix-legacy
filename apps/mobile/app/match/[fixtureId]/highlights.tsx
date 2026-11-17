@@ -8,6 +8,7 @@ import { Play } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { useChalk } from "@/components/story/dark";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
@@ -35,15 +36,13 @@ export default function HighlightsScreen() {
   const q = useFixtureHighlights(fixtureId, on);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.video.highlights.title") }} />
-        <Empty
-          pictogram="athlete"
-          testID="video.highlights.fixture.off"
-          title={t("mobile.video.highlights.off.title")}
-          description={t("mobile.video.highlights.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.video.highlights.title")}
+        pictogram="athlete"
+        testID="video.highlights.fixture.off"
+        title={t("mobile.video.highlights.off.title")}
+        description={t("mobile.video.highlights.off.body")}
+      />
     );
   return (
     <QueryState query={q}>

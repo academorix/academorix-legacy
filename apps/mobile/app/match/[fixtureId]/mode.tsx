@@ -46,7 +46,7 @@ import { nameParts, PadTile, PlayerTile } from "@/components/competition/player-
 import { useAiRun } from "@/components/ai/use-ai-run";
 import { AiAction } from "@/components/ui/ai-action";
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
-import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
@@ -109,15 +109,13 @@ export default function MatchModeScreen() {
   const fixture = useFixture(fixtureId as never);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.match.mode.title") }} />
-        <Empty
-          pictogram="athlete"
-          testID="match.mode.off"
-          title={t("mobile.match.unavailable.title")}
-          description={t("mobile.match.unavailable")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.match.mode.title")}
+        pictogram="athlete"
+        testID="match.mode.off"
+        title={t("mobile.match.unavailable.title")}
+        description={t("mobile.match.unavailable")}
+      />
     );
   return (
     <QueryState query={fixture}>{(f) => <MatchMode f={f} fixtureId={fixtureId} />}</QueryState>

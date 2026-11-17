@@ -1,6 +1,6 @@
 import type { AttributeSuggestion } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
-import { Button, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
@@ -9,6 +9,7 @@ import { AiAction } from "@/components/ui/ai-action";
 import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 import { AiResult } from "./ai-result";
 import { useAssistant } from "./assistant";
@@ -50,16 +51,16 @@ export function AiAssessSuggest({
         </Text>
       </View>
       <Text className="font-body text-sm text-muted">{t("mobile.coach.assess.suggestBody")}</Text>
-      <TextField>
-        <TextArea
-          value={note}
-          onChangeText={setNote}
-          placeholder={t("mobile.coach.assess.suggestPlaceholder")}
-          accessibilityLabel={t("mobile.coach.assess.suggestNoteLabel")}
-          numberOfLines={3}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.coach.assess.suggestNoteLabel")}
+        hideLabel
+        multiline
+        rows={3}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t("mobile.coach.assess.suggestPlaceholder")}
+        inputClassName="font-body"
+      />
       {/* The note goes to the model as typed: say what must stay out (DPIA). */}
       <Text className="font-body text-xs text-muted">{t("mobile.ai.freeTextGuard")}</Text>
       {/* An AiAction (the AI edge, never a filled button): the sheet's Save stays the one Volt action. */}

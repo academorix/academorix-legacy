@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 import { skillKindLabel } from "@/components/skills/labels";
 import { AiMark } from "@/components/ui/ai-mark";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -31,14 +32,12 @@ export default function SkillsHome() {
   const q = useSkillTeams(on);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.skills.title") }} />
-        <Empty
-          pictogram="report"
-          title={t("mobile.skills.off.title")}
-          description={t("mobile.skills.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.skills.title")}
+        pictogram="report"
+        title={t("mobile.skills.off.title")}
+        description={t("mobile.skills.off.body")}
+      />
     );
   return (
     <QueryState query={q}>

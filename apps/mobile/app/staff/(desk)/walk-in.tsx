@@ -1,6 +1,6 @@
 import { useWalkInLookup } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
-import { Description, Input, Label, Skeleton, TextField } from "heroui-native";
+import { Skeleton } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -12,6 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSharedDesk } from "@/lib/shared-desk";
 import { deskActionAllowed } from "@/lib/shared-desk-policy";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Walk-in lookup (spec 054 wave 2; board MobileStaffDesk frame 5): a family or athlete at the desk
@@ -50,22 +51,22 @@ export default function WalkInScreen() {
       >
         <ToneGlow testID="desk.walkIn.glow" height={240} />
         <Rise index={0}>
-          <TextField>
-            <Label>{t("mobile.desk.walkIn.label")}</Label>
-            <Input
-              testID="desk.walkIn.input"
-              value={q}
-              onChangeText={setQ}
-              autoFocus
-              autoCorrect={false}
-              returnKeyType="search"
-              placeholder={t("mobile.desk.walkIn.placeholder")}
-              accessibilityLabel={t("mobile.desk.walkIn.label")}
-              className="font-body text-lg"
-              style={{ minHeight: 52 }}
-            />
-            <Description>{t("mobile.desk.walkIn.hint")}</Description>
-          </TextField>
+          <FormField
+            label={t("mobile.desk.walkIn.label")}
+            description={t("mobile.desk.walkIn.hint")}
+            testID="desk.walkIn.input"
+            value={q}
+            onChangeText={setQ}
+            placeholder={t("mobile.desk.walkIn.placeholder")}
+            accessibilityLabel={t("mobile.desk.walkIn.label")}
+            inputClassName="font-body text-lg"
+            inputProps={{
+              autoFocus: true,
+              autoCorrect: false,
+              returnKeyType: "search",
+              style: { minHeight: 52 },
+            }}
+          />
         </Rise>
         {!typed ? (
           <Empty compact pictogram="athlete" title={t("mobile.desk.walkIn.start")} />

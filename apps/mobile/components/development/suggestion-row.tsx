@@ -1,6 +1,6 @@
 import { isolate } from "@academorix/i18n";
 import { ArrowRight, Check, TrendingDown, TrendingUp, X } from "lucide-react-native";
-import { Button, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -12,6 +12,7 @@ import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
+import { FormField } from "@/components/ui/form-field";
 
 /** What a suggestion row can be doing: waiting for the coach, or already decided. */
 export type SuggestionState = "pending" | "approved" | "rejected";
@@ -182,18 +183,19 @@ export function SuggestionRow({
       ) : null}
       {showApprove && onReject && rejecting ? (
         <View className="gap-2" testID={`suggestion.${id}.rejectForm`}>
-          <TextField isRequired>
-            <Label className="font-body-semibold">{t("mobile.coachDev.suggest.rejectWhy")}</Label>
-            <TextArea
-              testID={`suggestion.${id}.rejectReason`}
-              value={reason}
-              onChangeText={setReason}
-              placeholder={t("mobile.coachDev.suggest.rejectPlaceholder")}
-              numberOfLines={2}
-              maxLength={300}
-              className="font-body"
-            />
-          </TextField>
+          <FormField
+            label={t("mobile.coachDev.suggest.rejectWhy")}
+            labelClassName="font-body-semibold"
+            required
+            multiline
+            rows={2}
+            testID={`suggestion.${id}.rejectReason`}
+            value={reason}
+            onChangeText={setReason}
+            placeholder={t("mobile.coachDev.suggest.rejectPlaceholder")}
+            inputClassName="font-body"
+            inputProps={{ maxLength: 300 }}
+          />
           <View className="flex-row gap-2">
             <Button
               testID={`suggestion.${id}.rejectConfirm`}

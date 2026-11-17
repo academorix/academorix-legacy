@@ -8,7 +8,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, ListGroup, TextField } from "heroui-native";
+import { Button, ListGroup } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -24,6 +24,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError } from "@/components/ui/form-field";
 
 /**
  * How the academy reaches this guardian about this child: channels (in the order switched
@@ -170,11 +171,7 @@ export default function ContactPreferences() {
         </Segment>
       </View>
 
-      {error ? (
-        <TextField isInvalid>
-          <FieldError>{error}</FieldError>
-        </TextField>
-      ) : null}
+      {error ? <FormError>{error}</FormError> : null}
 
       <Button
         testID="contact.save"

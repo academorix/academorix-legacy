@@ -9,7 +9,7 @@ import {
   type Id,
 } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Lock } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -25,10 +25,11 @@ import { Card, Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useToast } from "@/lib/toast";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 const KINDS: readonly [ClearanceKind, AcademorixMessageKey][] = [
   ["pre_participation", "mobile.medical.kind.preParticipation"],
@@ -198,35 +199,31 @@ function ClearanceForm({ p }: { p: MedicalProfileView }) {
       </Section>
       <Card className="gap-3">
         {outcome !== "cleared" ? (
-          <TextField isRequired={outcome === "cleared_with_restrictions"}>
-            <Label>{t("mobile.staff.clearance.restrictions")}</Label>
-            <Input
-              value={restrictions}
-              onChangeText={setRestrictions}
-              placeholder={t("mobile.staff.clearance.restrictionsHint")}
-              maxLength={200}
-            />
-          </TextField>
-        ) : null}
-        <TextField isRequired>
-          <Label>{t("mobile.staff.clearance.issuedOn")}</Label>
-          <Input
-            value={issuedOn}
-            onChangeText={setIssuedOn}
-            placeholder={t("mobile.staff.clearance.datePlaceholder")}
-            style={LTR_INPUT}
+          <FormField
+            label={t("mobile.staff.clearance.restrictions")}
+            required={outcome === "cleared_with_restrictions"}
+            value={restrictions}
+            onChangeText={setRestrictions}
+            placeholder={t("mobile.staff.clearance.restrictionsHint")}
+            inputProps={{ maxLength: 200 }}
           />
-        </TextField>
-        <TextField>
-          <Label>{t("mobile.staff.clearance.reference")}</Label>
-          <Input value={reference} onChangeText={setReference} style={LTR_INPUT} />
-        </TextField>
+        ) : null}
+        <FormField
+          label={t("mobile.staff.clearance.issuedOn")}
+          required
+          ltr
+          value={issuedOn}
+          onChangeText={setIssuedOn}
+          placeholder={t("mobile.staff.clearance.datePlaceholder")}
+        />
+        <FormField
+          label={t("mobile.staff.clearance.reference")}
+          ltr
+          value={reference}
+          onChangeText={setReference}
+        />
       </Card>
-      {submitted && problem ? (
-        <TextField isInvalid>
-          <FieldError>{problem}</FieldError>
-        </TextField>
-      ) : null}
+      {submitted && problem ? <FormError>{problem}</FormError> : null}
       {!online ? (
         <Text className="px-1 font-body text-sm text-muted">
           {t("mobile.staff.decide.offline")}

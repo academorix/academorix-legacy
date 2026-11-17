@@ -17,7 +17,7 @@ import {
 } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Description, Input, Label, Skeleton, TextField } from "heroui-native";
+import { Button, Skeleton } from "heroui-native";
 import { Banknote, ChevronRight, CloudOff, CreditCard, Plus } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -46,6 +46,7 @@ import { verticalScrollProps } from "@/lib/scroll";
 import { useSharedDesk } from "@/lib/shared-desk";
 import { deskActionAllowed } from "@/lib/shared-desk-policy";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Take payment at the desk (spec 054 wave 2; board MobileStaffDesk frames 6 and 9). Pick a payer,
@@ -195,20 +196,17 @@ function PayerPicker({
   const { t } = useI18n();
   return (
     <View className="gap-3">
-      <TextField>
-        <Label>{t("mobile.desk.payment.searchLabel")}</Label>
-        <Input
-          testID="desk.payment.search"
-          value={search}
-          onChangeText={onSearch}
-          autoCorrect={false}
-          placeholder={t("mobile.desk.payment.searchPlaceholder")}
-          accessibilityLabel={t("mobile.desk.payment.searchLabel")}
-          className="font-body text-lg"
-          style={{ minHeight: 52 }}
-        />
-        <Description>{t("mobile.desk.payment.searchHint")}</Description>
-      </TextField>
+      <FormField
+        label={t("mobile.desk.payment.searchLabel")}
+        description={t("mobile.desk.payment.searchHint")}
+        testID="desk.payment.search"
+        value={search}
+        onChangeText={onSearch}
+        placeholder={t("mobile.desk.payment.searchPlaceholder")}
+        accessibilityLabel={t("mobile.desk.payment.searchLabel")}
+        inputClassName="font-body text-lg"
+        inputProps={{ autoCorrect: false, style: { minHeight: 52 } }}
+      />
       {loading ? (
         <View className="gap-3" testID="desk.payment.payersLoading">
           {[0, 1, 2].map((i) => (
@@ -421,26 +419,25 @@ function PayForm({
           onPress={() => setMethod("card_terminal")}
         />
       </View>
-      <TextField isRequired>
-        <Label>
-          {t(
-            method === "cash"
-              ? "mobile.desk.payment.referenceCash"
-              : "mobile.desk.payment.referenceCard",
-          )}
-        </Label>
-        <Input
-          testID="desk.payment.reference"
-          value={reference}
-          onChangeText={setReference}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={80}
-          accessibilityLabel={t("mobile.desk.payment.referenceLabel")}
-          className="font-body"
-          style={{ minHeight: 48 }}
-        />
-      </TextField>
+      <FormField
+        label={t(
+          method === "cash"
+            ? "mobile.desk.payment.referenceCash"
+            : "mobile.desk.payment.referenceCard",
+        )}
+        required
+        testID="desk.payment.reference"
+        value={reference}
+        onChangeText={setReference}
+        accessibilityLabel={t("mobile.desk.payment.referenceLabel")}
+        inputClassName="font-body"
+        inputProps={{
+          autoCapitalize: "characters",
+          autoCorrect: false,
+          maxLength: 80,
+          style: { minHeight: 48 },
+        }}
+      />
       <View className="flex-row gap-2">
         <Button
           className="flex-1"

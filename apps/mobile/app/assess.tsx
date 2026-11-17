@@ -1,12 +1,11 @@
 import { useAthlete } from "@academorix/api/react";
 import { isId, type Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
-import { Text, View } from "react-native";
 
 import { AssessEditor } from "@/components/coach/assess-sheet";
 import { QueryState } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
+import { MessageScreen } from "@/components/ui/message-screen";
 
 /**
  * Native formSheet route for a coach's assessment of one enrolment, opened from the pushed
@@ -49,18 +48,14 @@ function Assess({ athleteId, enrollmentId }: { athleteId: Id<"athlete">; enrollm
 function BadLink() {
   const { t } = useI18n();
   return (
-    <View className="flex-1 items-center justify-center gap-4 bg-background px-6">
-      <Text className="text-center font-body text-base text-muted">
-        {t("console.state.loadFailedBody")}
-      </Text>
-      <Button
-        testID="coach.assess.badLink.close"
-        variant="secondary"
-        onPress={() => router.back()}
-        accessibilityLabel={t("mobile.ui.close")}
-      >
-        <Button.Label className="font-body-semibold">{t("mobile.ui.close")}</Button.Label>
-      </Button>
-    </View>
+    <MessageScreen
+      shell="note"
+      title={t("console.state.loadFailedBody")}
+      action={{
+        label: t("mobile.ui.close"),
+        testID: "coach.assess.badLink.close",
+        onPress: () => router.back(),
+      }}
+    />
   );
 }

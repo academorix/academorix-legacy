@@ -1,7 +1,7 @@
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Button, FieldError, Input, Label, Skeleton, TextField } from "heroui-native";
+import { Button, Skeleton } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -12,10 +12,11 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "@/lib/academy-address";
 import { useAcademyHint } from "@/components/auth/academy-hint";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useAppTheme } from "@/lib/theme-runtime";
+import { FormField } from "@/components/ui/form-field";
 
 const SHEET_CONTENT = {
   width: "100%",
@@ -65,28 +66,24 @@ export default function FindAcademy() {
         </Rise>
 
         <Rise index={1}>
-          <TextField isInvalid={invalid} isRequired>
-            <Label className="font-body-semibold">{t("mobile.findAcademy.label")}</Label>
-            <Input
-              testID="findAcademy.input"
-              value={value}
-              onChangeText={(v) => {
-                setValue(v);
-                setInvalid(false);
-                setSlug(null);
-              }}
-              autoFocus
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              placeholder="youracademy.academorix.com" // i18n-ignore: example address, not copy
-              style={LTR_INPUT}
-              returnKeyType="search"
-              onSubmitEditing={submit}
-              className="font-body"
-            />
-            {invalid ? <FieldError>{t("mobile.findAcademy.invalid")}</FieldError> : null}
-          </TextField>
+          <FormField
+            label={t("mobile.findAcademy.label")}
+            labelClassName="font-body-semibold"
+            kind="url"
+            required
+            invalid={invalid}
+            error={t("mobile.findAcademy.invalid")}
+            testID="findAcademy.input"
+            value={value}
+            onChangeText={(v) => {
+              setValue(v);
+              setInvalid(false);
+              setSlug(null);
+            }}
+            placeholder="youracademy.academorix.com" // i18n-ignore: example address, not copy
+            inputClassName="font-body"
+            inputProps={{ autoFocus: true, returnKeyType: "search", onSubmitEditing: submit }}
+          />
         </Rise>
 
         {slug ? (

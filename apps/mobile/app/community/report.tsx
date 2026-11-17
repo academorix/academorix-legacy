@@ -2,7 +2,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { useReportContent } from "@academorix/api/react";
 import { COMMUNITY_REPORT_REASONS, type CommunityReportReason } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -18,6 +18,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Report a post, story, comment or live session. The reporter is never named to anyone, the item
@@ -126,22 +127,23 @@ export default function ReportSheet() {
               );
             })}
           </View>
-          <TextField isRequired={needsNote}>
-            <TextArea
-              value={note}
-              onChangeText={setNote}
-              maxLength={500}
-              numberOfLines={3}
-              testID="community.report.note"
-              placeholder={
-                needsNote
-                  ? t("mobile.community.report.noteRequired")
-                  : t("mobile.community.report.noteOptional")
-              }
-              accessibilityLabel={t("mobile.community.report.noteLabel")}
-              className="font-body"
-            />
-          </TextField>
+          <FormField
+            label={t("mobile.community.report.noteLabel")}
+            hideLabel
+            required={needsNote}
+            multiline
+            rows={3}
+            testID="community.report.note"
+            value={note}
+            onChangeText={setNote}
+            placeholder={
+              needsNote
+                ? t("mobile.community.report.noteRequired")
+                : t("mobile.community.report.noteOptional")
+            }
+            inputClassName="font-body"
+            inputProps={{ maxLength: 500 }}
+          />
           <ModerationContact />
           <Button
             size="lg"

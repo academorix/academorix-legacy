@@ -17,7 +17,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Button, Label, TextArea, TextField } from "heroui-native";
+import { Button, Label } from "heroui-native";
 import { NumberField } from "heroui-native-pro";
 import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";
@@ -31,6 +31,7 @@ import { useI18n } from "@/lib/i18n";
 import { discardLocal, pickImage, type ImageSource } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormField } from "@/components/ui/form-field";
 
 import type { GoalAction } from "./goal-actions";
 import { GoalDateField } from "./goal-date-field";
@@ -344,17 +345,17 @@ export function CheckInForm({
           </NumberField.Group>
         </NumberField>
       ) : null}
-      <TextField>
-        <Label className="font-body-semibold">{t("mobile.goals.checkIn.note")}</Label>
-        <TextArea
-          value={note}
-          onChangeText={setNote}
-          placeholder={t("mobile.goals.checkIn.notePlaceholder")}
-          numberOfLines={3}
-          maxLength={500}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.goals.checkIn.note")}
+        labelClassName="font-body-semibold"
+        multiline
+        rows={3}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t("mobile.goals.checkIn.notePlaceholder")}
+        inputClassName="font-body"
+        inputProps={{ maxLength: 500 }}
+      />
       <GoalDateField
         label={t("mobile.goals.checkIn.date")}
         value={date}
@@ -413,18 +414,17 @@ export function CheerForm({
       description={t("mobile.goals.cheer.hint", { name: first })}
       programme={goal.sport}
     >
-      <TextField>
-        <Label className="font-body-semibold">{goal.title}</Label>
-        <TextArea
-          value={message}
-          onChangeText={setMessage}
-          placeholder={t("mobile.goals.cheer.placeholder")}
-          numberOfLines={2}
-          maxLength={GOAL_CHEER_MAX}
-          autoFocus
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={goal.title}
+        labelClassName="font-body-semibold"
+        multiline
+        rows={2}
+        value={message}
+        onChangeText={setMessage}
+        placeholder={t("mobile.goals.cheer.placeholder")}
+        inputClassName="font-body"
+        inputProps={{ maxLength: GOAL_CHEER_MAX, autoFocus: true }}
+      />
       <Text className="self-end font-body text-xs text-muted">
         {t("mobile.goals.cheer.counter", { used: message.length, max: GOAL_CHEER_MAX })}
       </Text>
@@ -478,18 +478,18 @@ export function ReasonForm({
       description={goal.title}
       programme={goal.sport}
     >
-      <TextField isRequired>
-        <Label className="font-body-semibold">{t("mobile.goals.reason.label")}</Label>
-        <TextArea
-          value={reason}
-          onChangeText={setReason}
-          placeholder={t("mobile.goals.reason.placeholder")}
-          numberOfLines={3}
-          maxLength={300}
-          autoFocus
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.goals.reason.label")}
+        labelClassName="font-body-semibold"
+        required
+        multiline
+        rows={3}
+        value={reason}
+        onChangeText={setReason}
+        placeholder={t("mobile.goals.reason.placeholder")}
+        inputClassName="font-body"
+        inputProps={{ maxLength: 300, autoFocus: true }}
+      />
       <Problem text={problem} />
       <Submit
         variant="danger"
@@ -540,16 +540,16 @@ export function ExtendForm({
         onChange={setDate}
         minimumDate={tomorrow}
       />
-      <TextField>
-        <Label className="font-body-semibold">{t("mobile.goals.extend.reason")}</Label>
-        <TextArea
-          value={reason}
-          onChangeText={setReason}
-          numberOfLines={2}
-          maxLength={300}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.goals.extend.reason")}
+        labelClassName="font-body-semibold"
+        multiline
+        rows={2}
+        value={reason}
+        onChangeText={setReason}
+        inputClassName="font-body"
+        inputProps={{ maxLength: 300 }}
+      />
       <Problem text={problem} />
       <Submit
         label={t("mobile.goals.extend.confirm")}

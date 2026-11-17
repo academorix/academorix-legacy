@@ -34,6 +34,7 @@ import { IllustrationPanel } from "@/components/ui/illustration-panel";
 import { GlassTag, MediaStage, Sticker } from "@/components/ui/media-stage";
 import { Icon } from "@/components/ui/icon";
 import { LinkCard } from "@/components/ui/link-card";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Pill } from "@/components/ui/pill";
 import { NavRow } from "@/components/ui/nav-row";
 import { PhotoCard } from "@/components/ui/photo-card";
@@ -48,6 +49,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { StoryRing, type StoryRingState } from "@/components/ui/story-ring";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { SuccessTick } from "@/components/ui/success-tick";
+import { FormField } from "@/components/ui/form-field";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { AvatarGroup, Face, type AvatarGroupPerson } from "@/components/ui/staff-avatar";
 import { Avatar } from "@/components/ui/avatar";
@@ -97,6 +99,8 @@ function KitGalleryBody() {
   const [typed, setTyped] = useState("12");
   const [switchOn, setSwitchOn] = useState(true);
   const [chipOn, setChipOn] = useState(true);
+  const [fieldName, setFieldName] = useState("");
+  const [fieldNote, setFieldNote] = useState("");
   const [chipOne, setChipOne] = useState<string | null>("cash");
   const [chipMany, setChipMany] = useState<readonly string[]>(["mon"]);
   const accent = useThemeColor("accent");
@@ -619,6 +623,75 @@ function KitGalleryBody() {
           <BannerBar tone="warning" icon={CloudOff} safeTop={false} testID="kit.banner.offline">
             Offline. Changes are waiting to be sent.
           </BannerBar>
+        </Group>
+
+        <Group title="MessageScreen">
+          <View className="h-96 overflow-hidden rounded-lg border border-border">
+            <MessageScreen
+              shell="plain"
+              rootTestID="kit.message.root"
+              testID="kit.message"
+              illustration="primer-kiosk"
+              title="Not open yet"
+              description="A whole-screen message: a drawing, a title, one sentence and at most one action."
+              action={{ label: "Back", testID: "kit.message.action", onPress: () => undefined }}
+              secondaryAction={{
+                label: "Contact the academy",
+                testID: "kit.message.secondary",
+                onPress: () => undefined,
+              }}
+            />
+          </View>
+          <View className="h-48 overflow-hidden rounded-lg border border-border">
+            <MessageScreen
+              shell="note"
+              rootTestID="kit.message.note"
+              title="This link cannot be opened."
+              action={{
+                label: "Close",
+                testID: "kit.message.note.close",
+                onPress: () => undefined,
+              }}
+            />
+          </View>
+        </Group>
+        <Group title="FormField">
+          <FormField
+            label="Full name"
+            required
+            error={fieldName.trim() === "" ? "Enter a name." : undefined}
+            description="As it appears on the document."
+            testID="kit.formField.name"
+            value={fieldName}
+            onChangeText={setFieldName}
+            placeholder="Sara Al Nuaimi"
+          />
+          <FormField
+            label="Email"
+            kind="email"
+            testID="kit.formField.email"
+            value=""
+            onChangeText={() => undefined}
+            placeholder="you@example.com"
+          />
+          <FormField
+            label="Note"
+            multiline
+            rows={3}
+            testID="kit.formField.note"
+            value={fieldNote}
+            onChangeText={setFieldNote}
+            placeholder="A text area, 128 high"
+            inputProps={{ maxLength: 200 }}
+          />
+          <FormField
+            label="Search"
+            hideLabel
+            testID="kit.formField.search"
+            value=""
+            onChangeText={() => undefined}
+            placeholder="No visible label, read out as Search"
+          />
         </Group>
       </Screen>
     </>

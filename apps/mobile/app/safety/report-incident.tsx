@@ -9,7 +9,6 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { useLocalSearchParams } from "expo-router";
-import { Description, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -32,6 +31,7 @@ import { uploadSourceFromUri } from "@/lib/upload-source";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 const KINDS = Object.keys(INCIDENT_KIND_LABELS) as IncidentKind[];
 const KIND_KEY: Record<IncidentKind, AcademorixMessageKey> = {
@@ -187,11 +187,7 @@ export default function ReportIncidentSheet() {
     }
   };
 
-  const error = shown ? (
-    <TextField isInvalid>
-      <FieldError testID="incidentReport.error">{shown}</FieldError>
-    </TextField>
-  ) : null;
+  const error = shown ? <FormError testID="incidentReport.error">{shown}</FormError> : null;
 
   const athleteName = roster.find((r) => r.athleteId === athleteId)?.name;
 
@@ -277,38 +273,36 @@ export default function ReportIncidentSheet() {
               title={t("mobile.safety.report.step.when")}
             />
             <View className="flex-row gap-3">
-              <TextField className="w-28" isRequired>
-                <Label>{t("mobile.safety.report.time")}</Label>
-                <Input
-                  testID="incidentReport.time"
-                  value={at}
-                  onChangeText={setAt}
-                  placeholder={t("mobile.safety.report.timePlaceholder")}
-                  keyboardType="numbers-and-punctuation"
-                  maxLength={5}
-                />
-              </TextField>
-              <TextField className="flex-1" isRequired>
-                <Label>{t("mobile.safety.report.where")}</Label>
-                <Input
-                  testID="incidentReport.where"
-                  value={location}
-                  onChangeText={setLocation}
-                  placeholder={t("mobile.safety.report.wherePlaceholder")}
-                />
-              </TextField>
+              <FormField
+                label={t("mobile.safety.report.time")}
+                className="w-28"
+                required
+                testID="incidentReport.time"
+                value={at}
+                onChangeText={setAt}
+                placeholder={t("mobile.safety.report.timePlaceholder")}
+                inputProps={{ keyboardType: "numbers-and-punctuation", maxLength: 5 }}
+              />
+              <FormField
+                label={t("mobile.safety.report.where")}
+                className="flex-1"
+                required
+                testID="incidentReport.where"
+                value={location}
+                onChangeText={setLocation}
+                placeholder={t("mobile.safety.report.wherePlaceholder")}
+              />
             </View>
 
             {kind === "injury" ? (
-              <TextField isRequired>
-                <Label>{t("mobile.safety.report.bodyPart")}</Label>
-                <Input
-                  testID="incidentReport.bodyPart"
-                  value={bodyPart}
-                  onChangeText={setBodyPart}
-                  placeholder={t("mobile.safety.report.bodyPartPlaceholder")}
-                />
-              </TextField>
+              <FormField
+                label={t("mobile.safety.report.bodyPart")}
+                required
+                testID="incidentReport.bodyPart"
+                value={bodyPart}
+                onChangeText={setBodyPart}
+                placeholder={t("mobile.safety.report.bodyPartPlaceholder")}
+              />
             ) : null}
 
             {kind === "injury" ? (
@@ -345,39 +339,37 @@ export default function ReportIncidentSheet() {
               total={STEPS}
               title={t("mobile.safety.report.step.what")}
             />
-            <TextField isRequired>
-              <Label>{t("mobile.safety.report.description")}</Label>
-              <TextArea
-                testID="incidentReport.description"
-                value={description}
-                onChangeText={setDescription}
-                placeholder={t("mobile.safety.report.descriptionPlaceholder")}
-                numberOfLines={4}
-                accessibilityLabel={t("mobile.safety.report.description")}
-                className="font-body"
-              />
-            </TextField>
+            <FormField
+              label={t("mobile.safety.report.description")}
+              required
+              multiline
+              rows={4}
+              testID="incidentReport.description"
+              value={description}
+              onChangeText={setDescription}
+              placeholder={t("mobile.safety.report.descriptionPlaceholder")}
+              accessibilityLabel={t("mobile.safety.report.description")}
+              inputClassName="font-body"
+            />
 
-            <TextField isRequired>
-              <Label>{t("mobile.safety.report.firstAid")}</Label>
-              <Input
-                testID="incidentReport.firstAid"
-                value={firstAid}
-                onChangeText={setFirstAid}
-                placeholder={t("mobile.safety.report.firstAidPlaceholder")}
-              />
-            </TextField>
+            <FormField
+              label={t("mobile.safety.report.firstAid")}
+              required
+              testID="incidentReport.firstAid"
+              value={firstAid}
+              onChangeText={setFirstAid}
+              placeholder={t("mobile.safety.report.firstAidPlaceholder")}
+            />
 
-            <TextField isRequired>
-              <Label>{t("mobile.safety.report.outcome")}</Label>
-              <Input
-                testID="incidentReport.outcome"
-                value={outcome}
-                onChangeText={setOutcome}
-                placeholder={t("mobile.safety.report.outcomePlaceholder")}
-              />
-              <Description>{t("mobile.safety.report.outcomeHint")}</Description>
-            </TextField>
+            <FormField
+              label={t("mobile.safety.report.outcome")}
+              required
+              description={t("mobile.safety.report.outcomeHint")}
+              testID="incidentReport.outcome"
+              value={outcome}
+              onChangeText={setOutcome}
+              placeholder={t("mobile.safety.report.outcomePlaceholder")}
+            />
             {error}
             <StepFooter
               testIDPrefix="incidentReport"

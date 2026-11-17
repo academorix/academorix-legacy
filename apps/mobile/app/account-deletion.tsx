@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Archive, LogOut, Trash2, type LucideIcon } from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
-import { Button, Input, Label, Spinner, TextField } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 
 import { CalmNotice } from "@/components/security/calm-notice";
 import { ExternalLink } from "@/components/ui/external-mark";
@@ -16,6 +16,7 @@ import { isApiError } from "@academorix/api";
 import { consoleUrl } from "@/lib/console-url";
 import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
+import { FormField } from "@/components/ui/form-field";
 
 /** On an iPad the sheet is wider than a phone: the form keeps the Auth Frame's column width. */
 /** The identity service's stable refusal for an academy owner (spec 054 B9). */
@@ -87,19 +88,18 @@ export default function AccountDeletionScreen() {
         </View>
       </View>
 
-      <TextField isDisabled={isDeleting}>
-        <Label className="font-body-semibold">{t("accountDeletion.confirmLabel")}</Label>
-        <Input
-          testID="accountDeletion.confirmInput"
-          accessibilityLabel={t("accountDeletion.confirmHint")}
-          value={confirmText}
-          onChangeText={setConfirmText}
-          placeholder={t("accountDeletion.placeholder")}
-          className="font-body"
-          autoCapitalize="characters"
-          autoCorrect={false}
-        />
-      </TextField>
+      <FormField
+        label={t("accountDeletion.confirmLabel")}
+        labelClassName="font-body-semibold"
+        disabled={isDeleting}
+        testID="accountDeletion.confirmInput"
+        accessibilityLabel={t("accountDeletion.confirmHint")}
+        value={confirmText}
+        onChangeText={setConfirmText}
+        placeholder={t("accountDeletion.placeholder")}
+        inputClassName="font-body"
+        inputProps={{ autoCapitalize: "characters", autoCorrect: false }}
+      />
 
       {error ? <CalmNotice kind="danger" testID="accountDeletion.error" text={error} /> : null}
 

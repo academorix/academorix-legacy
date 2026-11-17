@@ -1,6 +1,6 @@
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -8,10 +8,11 @@ import { OfflineNotice } from "@/components/onboarding/offline-notice";
 import { Rise } from "@/components/ui/rise";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { inviteRouteOf } from "@/lib/join-link";
 import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
+import { FormField } from "@/components/ui/form-field";
 
 const SHEET_CONTENT = {
   width: "100%",
@@ -66,26 +67,22 @@ export default function HaveInvite() {
         />
 
         <Rise index={1}>
-          <TextField isInvalid={error} isRequired>
-            <Label className="font-body-semibold">{t("mobile.haveInvite.label")}</Label>
-            <Input
-              testID="haveInvite.input"
-              value={value}
-              onChangeText={(v) => {
-                setValue(v);
-                setError(false);
-              }}
-              autoFocus
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              style={LTR_INPUT}
-              returnKeyType="go"
-              onSubmitEditing={submit}
-              className="font-body"
-            />
-            {error ? <FieldError>{t("mobile.haveInvite.invalid")}</FieldError> : null}
-          </TextField>
+          <FormField
+            label={t("mobile.haveInvite.label")}
+            labelClassName="font-body-semibold"
+            kind="url"
+            required
+            invalid={error}
+            error={t("mobile.haveInvite.invalid")}
+            testID="haveInvite.input"
+            value={value}
+            onChangeText={(v) => {
+              setValue(v);
+              setError(false);
+            }}
+            inputClassName="font-body"
+            inputProps={{ autoFocus: true, returnKeyType: "go", onSubmitEditing: submit }}
+          />
         </Rise>
 
         <Rise index={2}>

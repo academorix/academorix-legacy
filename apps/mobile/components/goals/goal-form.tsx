@@ -11,7 +11,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, CloseButton, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button, CloseButton, Label } from "heroui-native";
 import { NumberField, NumberStepper, Segment, Stepper } from "heroui-native-pro";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
@@ -24,6 +24,7 @@ import { PressableScale } from "@/components/ui/press";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 import { GoalDateField } from "./goal-date-field";
 import { TeamGoalSheetHead } from "./team-goal-sheet-head";
@@ -450,26 +451,26 @@ function Steps({
 
         {step === 2 ? (
           <View className="gap-4">
-            <TextField isRequired>
-              <Label className="font-body-semibold">{t("mobile.goals.form.title")}</Label>
-              <Input
-                value={d.title}
-                onChangeText={(v) => set({ title: v })}
-                placeholder={suggestedTitle || t("mobile.goals.form.titlePlaceholder")}
-                maxLength={GOAL_TITLE_MAX}
-                className="font-body"
-              />
-            </TextField>
-            <TextField>
-              <Label className="font-body-semibold">{t("mobile.goals.form.description")}</Label>
-              <TextArea
-                value={d.description}
-                onChangeText={(v) => set({ description: v })}
-                numberOfLines={3}
-                maxLength={500}
-                className="font-body"
-              />
-            </TextField>
+            <FormField
+              label={t("mobile.goals.form.title")}
+              labelClassName="font-body-semibold"
+              required
+              value={d.title}
+              onChangeText={(v) => set({ title: v })}
+              placeholder={suggestedTitle || t("mobile.goals.form.titlePlaceholder")}
+              inputClassName="font-body"
+              inputProps={{ maxLength: GOAL_TITLE_MAX }}
+            />
+            <FormField
+              label={t("mobile.goals.form.description")}
+              labelClassName="font-body-semibold"
+              multiline
+              rows={3}
+              value={d.description}
+              onChangeText={(v) => set({ description: v })}
+              inputClassName="font-body"
+              inputProps={{ maxLength: 500 }}
+            />
             <GoalDateField
               label={t("mobile.goals.form.dueDate")}
               value={d.dueDate}

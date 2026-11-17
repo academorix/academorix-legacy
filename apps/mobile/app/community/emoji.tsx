@@ -1,7 +1,6 @@
 import { COMMUNITY_EMOJI_GROUPS, searchCommunityEmoji } from "@academorix/domain";
 import { useSetReaction } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Input, TextField } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
@@ -14,6 +13,7 @@ import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 
 import type { AcademorixMessageKey } from "@/lib/message";
+import { FormField } from "@/components/ui/form-field";
 
 const GROUP_LABEL: Record<(typeof COMMUNITY_EMOJI_GROUPS)[number]["key"], AcademorixMessageKey> = {
   cheer: "mobile.community.emoji.group.cheer",
@@ -85,16 +85,15 @@ export default function EmojiPicker() {
       contentContainerClassName="gap-4 px-5 pb-10 pt-6"
     >
       <Title>{t("mobile.community.emoji.title")}</Title>
-      <TextField>
-        <Input
-          value={q}
-          onChangeText={setQ}
-          testID="community.emoji.search"
-          placeholder={t("mobile.community.emoji.search")}
-          accessibilityLabel={t("mobile.community.emoji.search")}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.community.emoji.search")}
+        hideLabel
+        testID="community.emoji.search"
+        value={q}
+        onChangeText={setQ}
+        placeholder={t("mobile.community.emoji.search")}
+        inputClassName="font-body"
+      />
       {searching ? (
         results.length ? (
           grid(results)

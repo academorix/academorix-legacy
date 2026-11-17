@@ -1,13 +1,12 @@
 import { useGoal } from "@academorix/api/react";
 import { isId, type Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
-import { Text, View } from "react-native";
 
 import { isGoalAction, type GoalAction as Action } from "@/components/goals/goal-actions";
 import { CheckInForm, CheerForm, ExtendForm, ReasonForm } from "@/components/goals/goal-sheets";
 import { QueryState } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
+import { MessageScreen } from "@/components/ui/message-screen";
 
 /**
  * Native formSheet route for one goal action (check in, cheer, decline, drop, extend), opened
@@ -46,18 +45,14 @@ function GoalAction({ goalId, action }: { goalId: Id<"goal">; action: Action }) 
 function BadLink() {
   const { t } = useI18n();
   return (
-    <View className="flex-1 items-center justify-center gap-4 bg-background px-6">
-      <Text className="text-center font-body text-base text-muted">
-        {t("console.state.loadFailedBody")}
-      </Text>
-      <Button
-        testID="goals.action.badLink.close"
-        variant="secondary"
-        onPress={() => router.back()}
-        accessibilityLabel={t("mobile.ui.close")}
-      >
-        <Button.Label className="font-body-semibold">{t("mobile.ui.close")}</Button.Label>
-      </Button>
-    </View>
+    <MessageScreen
+      shell="note"
+      title={t("console.state.loadFailedBody")}
+      action={{
+        label: t("mobile.ui.close"),
+        testID: "goals.action.badLink.close",
+        onPress: () => router.back(),
+      }}
+    />
   );
 }

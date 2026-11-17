@@ -1,7 +1,7 @@
 import { useCreateSkillChallenge, useFlag, useTeamSkillChallenges } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, Input, Label, RadioGroup, TextField } from "heroui-native";
+import { Button, RadioGroup } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text } from "react-native";
 
@@ -15,6 +15,7 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /**
  * The coach sets a skills challenge for a team (formSheet). The kinds are the ones the team's
@@ -87,17 +88,16 @@ export default function NewSkillChallenge() {
               );
             })}
           </RadioGroup>
-          <TextField>
-            <Label className="font-body-semibold">{t("mobile.skills.noteLabel")}</Label>
-            <Input
-              testID="skills.note"
-              value={note}
-              onChangeText={setNote}
-              maxLength={200}
-              placeholder={t("mobile.skills.notePlaceholder")}
-              className="font-body"
-            />
-          </TextField>
+          <FormField
+            label={t("mobile.skills.noteLabel")}
+            labelClassName="font-body-semibold"
+            testID="skills.note"
+            value={note}
+            onChangeText={setNote}
+            placeholder={t("mobile.skills.notePlaceholder")}
+            inputClassName="font-body"
+            inputProps={{ maxLength: 200 }}
+          />
           <Button
             size="lg"
             testID="skills.create"

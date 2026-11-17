@@ -3,7 +3,7 @@ import { useAddCoachNote, useAthleteNotes, useSetCoachNoteVisibility } from "@ac
 import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, Label, Skeleton, TextArea, TextField } from "heroui-native";
+import { Button, Skeleton } from "heroui-native";
 import { ChevronRight, Eye, EyeOff } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -20,6 +20,7 @@ import { dayLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Coach notes (row 2.57). The server decides who sees what: a family's list only ever holds
@@ -208,21 +209,23 @@ function NoteComposer({
   };
   return (
     <View className="gap-3 rounded-md border border-border bg-surface p-4">
-      <TextField>
-        <Label className="font-body-semibold">{t("mobile.coachNotes.newLabel")}</Label>
-        <TextArea
-          ref={bodyRef}
-          value={body}
-          onChangeText={setBody}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          {...bodyInput}
-          placeholder={t("mobile.coachNotes.placeholder")}
-          numberOfLines={4}
-          maxLength={NOTE_MAX}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.coachNotes.newLabel")}
+        labelClassName="font-body-semibold"
+        multiline
+        rows={4}
+        inputRef={bodyRef}
+        value={body}
+        onChangeText={setBody}
+        placeholder={t("mobile.coachNotes.placeholder")}
+        inputClassName="font-body"
+        inputProps={{
+          onFocus: () => setFocused(true),
+          onBlur: () => setFocused(false),
+          ...bodyInput,
+          maxLength: NOTE_MAX,
+        }}
+      />
       {teams.length > 1 ? (
         <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
           {teams.map((tm) => (

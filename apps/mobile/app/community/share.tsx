@@ -1,7 +1,7 @@
 import { useCommunityHome, useCommunityPost, useCreatePost } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -22,6 +22,7 @@ import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Share a post inside the academy, to one of the places I may post to. The server refuses a wider
@@ -112,18 +113,18 @@ export default function ShareSheet() {
                 {t("mobile.community.compose.heldNote")}
               </Text>
             ) : null}
-            <TextField>
-              <TextArea
-                value={body}
-                onChangeText={setBody}
-                maxLength={h.limits.postChars}
-                numberOfLines={3}
-                testID="community.share.body"
-                placeholder={t("mobile.community.share.note")}
-                accessibilityLabel={t("mobile.community.share.note")}
-                className="font-body"
-              />
-            </TextField>
+            <FormField
+              label={t("mobile.community.share.note")}
+              hideLabel
+              multiline
+              rows={3}
+              testID="community.share.body"
+              value={body}
+              onChangeText={setBody}
+              placeholder={t("mobile.community.share.note")}
+              inputClassName="font-body"
+              inputProps={{ maxLength: h.limits.postChars }}
+            />
             {error ? (
               <Text accessibilityRole="alert" className="font-body-semibold text-sm text-danger">
                 {error}

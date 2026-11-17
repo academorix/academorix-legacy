@@ -16,7 +16,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Description, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -33,6 +33,7 @@ import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 /**
  * Add a document record for a child (family) — type, number, issue and expiry dates. The
@@ -192,66 +193,54 @@ export default function NewDocument() {
         </View>
 
         {type === "other" ? (
-          <TextField isRequired>
-            <Label>{t("mobile.documents.new.name")}</Label>
-            <Input
-              testID="documentNew.name"
-              value={label}
-              onChangeText={setLabel}
-              placeholder={t("mobile.documents.new.namePlaceholder")}
-              maxLength={60}
-            />
-          </TextField>
+          <FormField
+            label={t("mobile.documents.new.name")}
+            required
+            testID="documentNew.name"
+            value={label}
+            onChangeText={setLabel}
+            placeholder={t("mobile.documents.new.namePlaceholder")}
+            inputProps={{ maxLength: 60 }}
+          />
         ) : null}
 
-        <TextField>
-          <Label>{t("mobile.documents.new.number")}</Label>
-          <Input
-            testID="documentNew.number"
-            value={number}
-            onChangeText={setNumber}
-            placeholder={t("mobile.documents.new.optional")}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={40}
-          />
-          <Description>{t("mobile.documents.new.numberHint")}</Description>
-        </TextField>
+        <FormField
+          label={t("mobile.documents.new.number")}
+          description={t("mobile.documents.new.numberHint")}
+          testID="documentNew.number"
+          value={number}
+          onChangeText={setNumber}
+          placeholder={t("mobile.documents.new.optional")}
+          inputProps={{ autoCapitalize: "characters", autoCorrect: false, maxLength: 40 }}
+        />
 
         <View className="flex-row gap-3">
-          <TextField className="flex-1">
-            <Label>{t("mobile.documents.new.issued")}</Label>
-            <Input
-              testID="documentNew.issued"
-              value={issuedOn}
-              onChangeText={setIssuedOn}
-              placeholder={t("mobile.documents.new.datePlaceholder")}
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-          </TextField>
-          <TextField className="flex-1" isRequired={expires}>
-            <Label>{t("mobile.documents.new.expires")}</Label>
-            <Input
-              testID="documentNew.expires"
-              value={expiresOn}
-              onChangeText={setExpiresOn}
-              placeholder={
-                expires
-                  ? t("mobile.documents.new.datePlaceholder")
-                  : t("mobile.documents.new.optional")
-              }
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-          </TextField>
+          <FormField
+            label={t("mobile.documents.new.issued")}
+            className="flex-1"
+            testID="documentNew.issued"
+            value={issuedOn}
+            onChangeText={setIssuedOn}
+            placeholder={t("mobile.documents.new.datePlaceholder")}
+            inputProps={{ keyboardType: "numbers-and-punctuation", maxLength: 10 }}
+          />
+          <FormField
+            label={t("mobile.documents.new.expires")}
+            className="flex-1"
+            required={expires}
+            testID="documentNew.expires"
+            value={expiresOn}
+            onChangeText={setExpiresOn}
+            placeholder={
+              expires
+                ? t("mobile.documents.new.datePlaceholder")
+                : t("mobile.documents.new.optional")
+            }
+            inputProps={{ keyboardType: "numbers-and-punctuation", maxLength: 10 }}
+          />
         </View>
 
-        {showProblem ? (
-          <TextField isInvalid>
-            <FieldError>{showProblem}</FieldError>
-          </TextField>
-        ) : null}
+        {showProblem ? <FormError>{showProblem}</FormError> : null}
 
         <View testID="documentNew.photo">
           <PhotoField

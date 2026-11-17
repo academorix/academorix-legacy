@@ -20,7 +20,7 @@ import { toastFailure } from "@/components/commerce/feedback";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CountUp } from "@/components/ui/count-up";
-import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Icon } from "@/components/ui/icon";
 import { GlassTag, MediaStage } from "@/components/ui/media-stage";
 import { Pill } from "@/components/ui/pill";
@@ -62,14 +62,12 @@ export default function RecordSkillAttempt() {
 
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.skills.title") }} />
-        <Empty
-          pictogram="report"
-          title={t("mobile.skills.off.title")}
-          description={t("mobile.skills.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.skills.title")}
+        pictogram="report"
+        title={t("mobile.skills.off.title")}
+        description={t("mobile.skills.off.body")}
+      />
     );
 
   const send = async (clip: SkillClip) => {

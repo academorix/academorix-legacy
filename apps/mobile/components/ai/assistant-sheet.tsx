@@ -4,7 +4,7 @@ import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
-import { BottomSheet, Button, Input, Spinner, TextField } from "heroui-native";
+import { BottomSheet, Button, Spinner } from "heroui-native";
 import {
   Check,
   CreditCard,
@@ -42,6 +42,7 @@ import { useChatTurns } from "./chat/use-chat-turns";
 import { WebToggle } from "./chat/web-toggle";
 import { useAiRun } from "./use-ai-run";
 import { assistantGuideSteps, playGuide } from "@/components/guides/guide-host";
+import { FormField } from "@/components/ui/form-field";
 
 /** The agent's sheet scrolls: a conversation outgrows a dynamically sized sheet. */
 const AGENT_SHEET: { snapPoints: string[]; enableDynamicSizing: boolean } = {
@@ -425,18 +426,20 @@ export function AssistantSheet({
                         <WebToggle selected={web} isDisabled={turns.busy} onChange={setWeb} />
                       ) : null}
                       <View className="flex-row items-end gap-2">
-                        <TextField className="flex-1">
-                          <Input
-                            value={question}
-                            onChangeText={setQuestion}
-                            placeholder={t("mobile.ai.sheet.askPlaceholder")}
-                            accessibilityLabel={t("mobile.ai.sheet.askLabel")}
-                            testID="ai-composer-input"
-                            returnKeyType="send"
-                            onSubmitEditing={() => ask(question)}
-                            className="font-body"
-                          />
-                        </TextField>
+                        <FormField
+                          label={t("mobile.ai.sheet.askLabel")}
+                          hideLabel
+                          className="flex-1"
+                          value={question}
+                          onChangeText={setQuestion}
+                          placeholder={t("mobile.ai.sheet.askPlaceholder")}
+                          testID="ai-composer-input"
+                          inputClassName="font-body"
+                          inputProps={{
+                            returnKeyType: "send",
+                            onSubmitEditing: () => ask(question),
+                          }}
+                        />
                         {dictation ? (
                           <DictationButton
                             text={question}

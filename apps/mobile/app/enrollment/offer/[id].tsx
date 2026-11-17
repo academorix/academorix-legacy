@@ -3,7 +3,7 @@ import { useFamilyEnrollment, useRespondOffer } from "@academorix/api/react";
 import { formatMoney, type OfferId } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 import { usePriceText } from "@/lib/price";
+import { FormField } from "@/components/ui/form-field";
 
 /**
  * Answer a place offer (a native formSheet). Accepting places the child and issues the first
@@ -249,17 +250,16 @@ export default function OfferSheet() {
       ) : null}
       {open && declining ? (
         <Rise index={0} className="gap-3">
-          <TextField>
-            <Label>{t("mobile.enrollment.offer.reason")}</Label>
-            <TextArea
-              testID="offer.reason"
-              value={reason}
-              onChangeText={setReason}
-              placeholder={t("mobile.enrollment.offer.reasonPlaceholder")}
-              numberOfLines={3}
-              maxLength={500}
-            />
-          </TextField>
+          <FormField
+            label={t("mobile.enrollment.offer.reason")}
+            multiline
+            rows={3}
+            testID="offer.reason"
+            value={reason}
+            onChangeText={setReason}
+            placeholder={t("mobile.enrollment.offer.reasonPlaceholder")}
+            inputProps={{ maxLength: 500 }}
+          />
           <Button
             testID="offer.declineConfirm"
             size="lg"

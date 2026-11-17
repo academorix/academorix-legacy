@@ -17,6 +17,7 @@ import { Alert, Text, View } from "react-native";
 import { AiMark } from "@/components/ui/ai-mark";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
@@ -41,14 +42,12 @@ export default function HighlightQueueScreen() {
   const q = useHighlightQueue(on);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.video.highlights.queueTitle") }} />
-        <Empty
-          pictogram="athlete"
-          title={t("mobile.video.highlights.off.title")}
-          description={t("mobile.video.highlights.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.video.highlights.queueTitle")}
+        pictogram="athlete"
+        title={t("mobile.video.highlights.off.title")}
+        description={t("mobile.video.highlights.off.body")}
+      />
     );
   return (
     <QueryState query={q}>

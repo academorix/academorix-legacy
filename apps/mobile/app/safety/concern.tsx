@@ -8,7 +8,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { useLocalSearchParams } from "expo-router";
-import { FieldError, Label, Radio, RadioGroup, TextArea, TextField } from "heroui-native";
+import { Radio, RadioGroup } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -27,6 +27,7 @@ import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 const STEPS = 3;
 type Step = 1 | 2 | 3;
@@ -133,11 +134,7 @@ export default function ConcernSheet() {
     }
   };
 
-  const error = shown ? (
-    <TextField isInvalid>
-      <FieldError testID="concern.error">{shown}</FieldError>
-    </TextField>
-  ) : null;
+  const error = shown ? <FormError testID="concern.error">{shown}</FormError> : null;
 
   return (
     <KeyboardAvoidingView
@@ -281,18 +278,18 @@ export default function ConcernSheet() {
               total={STEPS}
               title={t("mobile.safety.concern.whatSee")}
             />
-            <TextField isRequired>
-              <Label>{t("mobile.safety.concern.whatSee")}</Label>
-              <TextArea
-                testID="concern.summary"
-                value={summary}
-                onChangeText={setSummary}
-                placeholder={t("mobile.safety.concern.placeholder")}
-                numberOfLines={5}
-                accessibilityLabel={t("mobile.safety.concern.whatSee")}
-                className="font-body"
-              />
-            </TextField>
+            <FormField
+              label={t("mobile.safety.concern.whatSee")}
+              required
+              multiline
+              rows={5}
+              testID="concern.summary"
+              value={summary}
+              onChangeText={setSummary}
+              placeholder={t("mobile.safety.concern.placeholder")}
+              accessibilityLabel={t("mobile.safety.concern.whatSee")}
+              inputClassName="font-body"
+            />
 
             <View testID="concern.photo">
               <PhotoField

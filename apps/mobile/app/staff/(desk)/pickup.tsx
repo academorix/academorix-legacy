@@ -19,6 +19,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CodeField } from "@/components/ui/code-field";
 import type { CodeStatus } from "@/components/ui/code-field-logic";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending } from "@/components/ui/screen";
 import { SuccessTick } from "@/components/ui/success-tick";
@@ -60,26 +61,24 @@ export default function DeskPickupScreen() {
 
   if (!allowedHere)
     return (
-      <View className="flex-1 bg-background">
-        <Empty
-          calm
-          illustration="primer-kiosk"
-          testID="desk.pickup.actionOff"
-          title={t("mobile.sharedDesk.actionOff")}
-        />
-      </View>
+      <MessageScreen
+        shell="plain"
+        calm
+        illustration="primer-kiosk"
+        testID="desk.pickup.actionOff"
+        title={t("mobile.sharedDesk.actionOff")}
+      />
     );
   if (!allowed)
     return (
-      <View className="flex-1 bg-background">
-        <Empty
-          calm
-          illustration="primer-kiosk"
-          testID="desk.pickup.noAccess"
-          title={t("mobile.frontDesk.noAccessTitle")}
-          description={t("mobile.frontDesk.noAccessDescription")}
-        />
-      </View>
+      <MessageScreen
+        shell="plain"
+        calm
+        illustration="primer-kiosk"
+        testID="desk.pickup.noAccess"
+        title={t("mobile.frontDesk.noAccessTitle")}
+        description={t("mobile.frontDesk.noAccessDescription")}
+      />
     );
 
   // Offline: refuse, never queue; the academy's written instruction is the fallback (OD-5).

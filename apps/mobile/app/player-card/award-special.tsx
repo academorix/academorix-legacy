@@ -10,7 +10,7 @@ import {
   isId,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { Button, Description, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { Check } from "lucide-react-native";
 import { Text, View } from "react-native";
@@ -26,6 +26,7 @@ import { SheetHeader } from "@/components/ui/sheet-header";
 import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormField } from "@/components/ui/form-field";
 
 /**
  * Native formSheet route for awarding a special card (Player of the Match,
@@ -216,26 +217,23 @@ function Form({
           );
         })}
       </View>
-      <TextField isRequired={rule.required}>
-        <Label className="font-body-semibold">
-          {rule.required ? prompt : t("mobile.ui.award.promptOptional", { prompt })}
-        </Label>
-        <Input
-          accessibilityLabel={prompt}
-          testID="award-special-title"
-          value={title}
-          onChangeText={(v) => {
-            setTitle(v);
-            setError(null);
-          }}
-          maxLength={40}
-          placeholder={
-            rule.required ? t("mobile.ui.award.required") : t("mobile.ui.award.optional")
-          }
-          className="font-body"
-        />
-        <Description className="font-body text-xs">{t("mobile.ui.award.hint")}</Description>
-      </TextField>
+      <FormField
+        label={rule.required ? prompt : t("mobile.ui.award.promptOptional", { prompt })}
+        labelClassName="font-body-semibold"
+        required={rule.required}
+        description={t("mobile.ui.award.hint")}
+        descriptionClassName="font-body text-xs"
+        accessibilityLabel={prompt}
+        testID="award-special-title"
+        value={title}
+        onChangeText={(v) => {
+          setTitle(v);
+          setError(null);
+        }}
+        placeholder={rule.required ? t("mobile.ui.award.required") : t("mobile.ui.award.optional")}
+        inputClassName="font-body"
+        inputProps={{ maxLength: 40 }}
+      />
       {error ? (
         <Text accessibilityRole="alert" className="font-body text-sm text-danger">
           {error}

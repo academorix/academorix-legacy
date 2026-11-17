@@ -1,13 +1,14 @@
 import { isIdentityError } from "@academorix/identity";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import * as Haptics from "@/lib/haptics";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Profile completion (spec 057 V.35): attach a verified phone number from the arrival journey.
@@ -77,39 +78,30 @@ export function AttachPhone({ onAttached }: { onAttached: (phone: string) => voi
           ? t("mobile.auth.phone.codeBody", { phone })
           : t("mobile.arrival.profile.phone.addHint")}
       </Text>
-      <TextField isInvalid={!!error}>
-        <Label className="font-body-semibold">
-          {t(sent ? "mobile.auth.phone.code" : "mobile.auth.phone.number")}
-        </Label>
-        {sent ? (
-          <Input
-            testID="arrival.profile.phone.code"
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            autoComplete="sms-otp"
-            textContentType="oneTimeCode"
-            maxLength={10}
-            accessibilityLabel={t("mobile.auth.phone.code")}
-            className="font-body"
-            style={LTR_INPUT}
-          />
-        ) : (
-          <Input
-            testID="arrival.profile.phone.number"
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            placeholder="+971501234567"
-            accessibilityLabel={t("mobile.auth.phone.number")}
-            className="font-body"
-            style={LTR_INPUT}
-          />
-        )}
-        {error ? <FieldError>{t(error)}</FieldError> : null}
-      </TextField>
+      <FormField
+        label={t(sent ? "mobile.auth.phone.code" : "mobile.auth.phone.number")}
+        labelClassName="font-body-semibold"
+        kind={sent ? "text" : "phone"}
+        ltr
+        error={error ? t(error) : undefined}
+        invalid={!!error}
+        testID={sent ? "arrival.profile.phone.code" : "arrival.profile.phone.number"}
+        value={sent ? code : phone}
+        onChangeText={sent ? setCode : setPhone}
+        placeholder={sent ? undefined : "+971501234567"}
+        accessibilityLabel={t(sent ? "mobile.auth.phone.code" : "mobile.auth.phone.number")}
+        inputClassName="font-body"
+        inputProps={
+          sent
+            ? {
+                keyboardType: "number-pad",
+                autoComplete: "sms-otp",
+                textContentType: "oneTimeCode",
+                maxLength: 10,
+              }
+            : undefined
+        }
+      />
       <Button
         size="md"
         variant="secondary"

@@ -7,7 +7,7 @@ import {
   type VisitorPurpose,
 } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { LogOut } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
@@ -31,6 +31,7 @@ import type { AcademorixMessageKey } from "@/lib/message";
 import { useSharedDesk } from "@/lib/shared-desk";
 import { deskActionAllowed } from "@/lib/shared-desk-policy";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Front desk — visitors (M9; board MobileStaffDesk frame 3): a poster with who is on site, the
@@ -290,20 +291,25 @@ function CheckInForm({
         <Text className="font-body text-sm text-muted">
           {t("mobile.visitors.nextBadge", { badge: nextBadge })}
         </Text>
-        <TextField isInvalid={invalid("name")} isRequired>
-          <Label className="font-body-semibold">{t("mobile.visitors.name")}</Label>
-          <Input testID="visitors.name" value={name} onChangeText={setName} maxLength={60} />
-          {invalid("name") ? <FieldError>{t("mobile.visitors.nameInvalid")}</FieldError> : null}
-        </TextField>
-        <TextField>
-          <Label className="font-body-semibold">{t("mobile.visitors.company")}</Label>
-          <Input
-            testID="visitors.company"
-            value={company}
-            onChangeText={setCompany}
-            maxLength={80}
-          />
-        </TextField>
+        <FormField
+          label={t("mobile.visitors.name")}
+          labelClassName="font-body-semibold"
+          required
+          invalid={invalid("name")}
+          error={t("mobile.visitors.nameInvalid")}
+          testID="visitors.name"
+          value={name}
+          onChangeText={setName}
+          inputProps={{ maxLength: 60 }}
+        />
+        <FormField
+          label={t("mobile.visitors.company")}
+          labelClassName="font-body-semibold"
+          testID="visitors.company"
+          value={company}
+          onChangeText={setCompany}
+          inputProps={{ maxLength: 80 }}
+        />
         <View className="gap-2" accessibilityRole="radiogroup">
           <Text className="font-body-semibold text-sm text-foreground">
             {t("mobile.visitors.purpose")}
@@ -323,16 +329,26 @@ function CheckInForm({
             ))}
           </View>
         </View>
-        <TextField isInvalid={invalid("hostName")} isRequired>
-          <Label className="font-body-semibold">{t("mobile.visitors.host")}</Label>
-          <Input testID="visitors.host" value={hostName} onChangeText={setHostName} />
-          {invalid("hostName") ? <FieldError>{t("mobile.visitors.hostInvalid")}</FieldError> : null}
-        </TextField>
-        <TextField isInvalid={invalid("area")} isRequired>
-          <Label className="font-body-semibold">{t("mobile.visitors.area")}</Label>
-          <Input testID="visitors.area" value={area} onChangeText={setArea} />
-          {invalid("area") ? <FieldError>{t("mobile.visitors.areaInvalid")}</FieldError> : null}
-        </TextField>
+        <FormField
+          label={t("mobile.visitors.host")}
+          labelClassName="font-body-semibold"
+          required
+          invalid={invalid("hostName")}
+          error={t("mobile.visitors.hostInvalid")}
+          testID="visitors.host"
+          value={hostName}
+          onChangeText={setHostName}
+        />
+        <FormField
+          label={t("mobile.visitors.area")}
+          labelClassName="font-body-semibold"
+          required
+          invalid={invalid("area")}
+          error={t("mobile.visitors.areaInvalid")}
+          testID="visitors.area"
+          value={area}
+          onChangeText={setArea}
+        />
         {nearMinors ? (
           <View className="gap-2">
             <Text className="font-body-semibold text-sm text-foreground">

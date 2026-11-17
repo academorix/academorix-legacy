@@ -12,6 +12,7 @@ import { Text, View } from "react-native";
 import { nameParts } from "@/components/competition/player-tile";
 import { AiMark } from "@/components/ui/ai-mark";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
@@ -54,15 +55,13 @@ export default function VideoResultsScreen() {
   const matches = useVideoMatches(fixtureId, on);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.video.stats.title") }} />
-        <Empty
-          pictogram="athlete"
-          testID="video.results.off"
-          title={t("mobile.video.off.title")}
-          description={t("mobile.video.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.video.stats.title")}
+        pictogram="athlete"
+        testID="video.results.off"
+        title={t("mobile.video.off.title")}
+        description={t("mobile.video.off.body")}
+      />
     );
   return (
     <QueryState query={matches}>
@@ -70,15 +69,14 @@ export default function VideoResultsScreen() {
         const m = list[0];
         if (!m || (m.status !== "review" && m.status !== "approved"))
           return (
-            <Screen onRefresh={matches.refetch}>
-              <Stack.Screen options={{ title: t("mobile.video.stats.title") }} />
-              <Empty
-                pictogram="athlete"
-                testID="video.results.notReady"
-                title={t("mobile.video.stats.notReady.title")}
-                description={t("mobile.video.stats.notReady.body")}
-              />
-            </Screen>
+            <MessageScreen
+              headerTitle={t("mobile.video.stats.title")}
+              onRefresh={matches.refetch}
+              pictogram="athlete"
+              testID="video.results.notReady"
+              title={t("mobile.video.stats.notReady.title")}
+              description={t("mobile.video.stats.notReady.body")}
+            />
           );
         return (
           <Results

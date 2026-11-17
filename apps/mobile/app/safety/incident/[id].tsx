@@ -2,7 +2,7 @@ import type { IncidentView } from "@academorix/api";
 import { useAdvanceRtp, useIncident, useSignOffIncident } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Brain, ChevronsRight, CircleCheck, MessageCircleWarning } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
@@ -21,6 +21,7 @@ import { Eyebrow } from "@/components/ui/typography";
 import { shortDate, time } from "@/lib/format";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 /** One incident: what happened, first aid, outcome, return-to-play — sign-off for guardians, RTP advance for coaches. */
 export default function IncidentScreen() {
@@ -159,19 +160,20 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
       </Text>
       {querying ? (
         <View className="gap-3">
-          <TextField isRequired isInvalid={!!error}>
-            <TextArea
-              testID="incident.query.comment"
-              value={comment}
-              onChangeText={setComment}
-              placeholder={t("mobile.safety.incident.notRight")}
-              accessibilityLabel={t("mobile.safety.incident.notRight")}
-              numberOfLines={4}
-              autoFocus
-              className="font-body"
-            />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </TextField>
+          <FormField
+            label={t("mobile.safety.incident.notRight")}
+            hideLabel
+            required
+            multiline
+            rows={4}
+            error={error}
+            testID="incident.query.comment"
+            value={comment}
+            onChangeText={setComment}
+            placeholder={t("mobile.safety.incident.notRight")}
+            inputClassName="font-body"
+            inputProps={{ autoFocus: true }}
+          />
           <View className="flex-row gap-2">
             <Button
               testID="incident.query.back"

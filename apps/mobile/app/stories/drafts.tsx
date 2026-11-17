@@ -15,6 +15,7 @@ import { Text, TextInput, View } from "react-native";
 
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
@@ -42,15 +43,13 @@ export default function StoryDraftsScreen() {
   const q = useStoryDrafts({ status: "open" }, on);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.stories.title") }} />
-        <Empty
-          pictogram="coach"
-          title={t("mobile.stories.title")}
-          description={t("mobile.stories.unavailable")}
-          testID="stories.drafts.off"
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.stories.title")}
+        pictogram="coach"
+        title={t("mobile.stories.title")}
+        description={t("mobile.stories.unavailable")}
+        testID="stories.drafts.off"
+      />
     );
   return (
     <QueryState query={q}>

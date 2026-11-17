@@ -9,7 +9,7 @@ import {
   type RefundReason,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Description, Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useToast } from "@/lib/toast";
 import { REFUND_REASON_KEY } from "@/components/commerce/labels";
 import { Clock } from "lucide-react-native";
@@ -29,6 +29,7 @@ import { DisplayNum, Eyebrow, Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { verticalScrollProps } from "@/lib/scroll";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 /** A family asks for card or wallet credit only; cash / transfer refunds are staff decisions. */
 type FamilyRefundDestination = Extract<RefundDestination, "card" | "wallet">;
@@ -153,22 +154,20 @@ export default function RequestRefund() {
           </Rise>
         ) : null}
 
-        <TextField isRequired isInvalid={submitted && !!amountProblem}>
-          <Label>{t("mobile.refund.amountLabel", { currency: o.currency })}</Label>
-          <Input
-            value={amountText}
-            onChangeText={setAmountText}
-            keyboardType="decimal-pad"
-            accessibilityLabel={t("mobile.refund.amountA11y", {
-              amount: formatMoney(o.refundable),
-            })}
-          />
-          {submitted && amountProblem ? (
-            <FieldError>{amountProblem}</FieldError>
-          ) : (
-            <Description>{t("mobile.refund.amountDefault")}</Description>
-          )}
-        </TextField>
+        <FormField
+          label={t("mobile.refund.amountLabel", { currency: o.currency })}
+          required
+          invalid={submitted && !!amountProblem}
+          error={amountProblem}
+          description={t("mobile.refund.amountDefault")}
+          replaceDescription
+          value={amountText}
+          onChangeText={setAmountText}
+          accessibilityLabel={t("mobile.refund.amountA11y", {
+            amount: formatMoney(o.refundable),
+          })}
+          inputProps={{ keyboardType: "decimal-pad" }}
+        />
 
         <View className="gap-2">
           <ChoiceGroup label={t("mobile.refund.refundTo")}>
@@ -197,26 +196,25 @@ export default function RequestRefund() {
           ))}
         </ChoiceGroup>
 
-        <TextField isRequired isInvalid={submitted && !note.trim()}>
-          <Label>{t("mobile.refund.whatHappened")}</Label>
-          <TextArea
-            value={note}
-            onChangeText={setNote}
-            placeholder={t("mobile.refund.notePlaceholder")}
-            numberOfLines={3}
-            maxLength={500}
-            accessibilityLabel={t("mobile.refund.noteA11y")}
-          />
-        </TextField>
+        <FormField
+          label={t("mobile.refund.whatHappened")}
+          required
+          multiline
+          rows={3}
+          invalid={submitted && !note.trim()}
+          value={note}
+          onChangeText={setNote}
+          placeholder={t("mobile.refund.notePlaceholder")}
+          accessibilityLabel={t("mobile.refund.noteA11y")}
+          inputProps={{ maxLength: 500 }}
+        />
 
         <Callout tone="info" title={t("mobile.refund.approvalTitle")} icon={Clock}>
           {t("mobile.refund.approvalBody")}
         </Callout>
 
         {submitted && problem && problem !== amountProblem ? (
-          <TextField isInvalid>
-            <FieldError>{problem}</FieldError>
-          </TextField>
+          <FormError>{problem}</FormError>
         ) : null}
 
         <Button

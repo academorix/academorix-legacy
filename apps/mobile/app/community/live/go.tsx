@@ -1,7 +1,7 @@
 import type { CommunityLiveStart } from "@academorix/api";
 import { useCommunityHome, useLivePreflight, useStartLiveSession } from "@academorix/api/react";
 import { router } from "expo-router";
-import { Button, Input, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { TriangleAlert } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -19,6 +19,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Go live (staff, only where `home.livePaths` is not empty). Before starting, the audience's photo
@@ -141,17 +142,17 @@ export default function GoLive() {
                   setConfirmed(false);
                 }}
               />
-              <TextField isRequired>
-                <Input
-                  value={title}
-                  onChangeText={setTitle}
-                  maxLength={80}
-                  testID="community.live.title"
-                  placeholder={t("mobile.community.live.titlePlaceholder")}
-                  accessibilityLabel={t("mobile.community.live.titleLabel")}
-                  className="font-body"
-                />
-              </TextField>
+              <FormField
+                label={t("mobile.community.live.titleLabel")}
+                hideLabel
+                required
+                testID="community.live.title"
+                value={title}
+                onChangeText={setTitle}
+                placeholder={t("mobile.community.live.titlePlaceholder")}
+                inputClassName="font-body"
+                inputProps={{ maxLength: 80 }}
+              />
               {preflight.data && !preflight.data.video ? (
                 <Text className="font-body text-sm text-muted">
                   {t("mobile.community.live.videoOff")}

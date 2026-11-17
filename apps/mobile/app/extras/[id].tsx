@@ -2,7 +2,7 @@ import type { FamilyExtra } from "@academorix/api";
 import { useGiveExtraAuthorization, useMyExtras } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -21,6 +21,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Spec 058 E.25 — the extra-session authorization sheet (a formSheet route, opened from the
@@ -149,18 +150,18 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
         {scope === "standing" ? (
           <View className="gap-2">
             <Text className="font-body text-sm text-muted">{t("mobile.extras.standingHelp")}</Text>
-            <TextField isInvalid={limitBad}>
-              <Label className="font-body-semibold">{t("mobile.extras.limit")}</Label>
-              <Input
-                testID="extras.limit"
-                accessibilityLabel={t("mobile.extras.limit")}
-                keyboardType="number-pad"
-                className="font-body"
-                value={limitText}
-                onChangeText={setLimitText}
-              />
-              {limitBad ? <FieldError>{t("mobile.extras.limitBad")}</FieldError> : null}
-            </TextField>
+            <FormField
+              label={t("mobile.extras.limit")}
+              labelClassName="font-body-semibold"
+              invalid={limitBad}
+              error={t("mobile.extras.limitBad")}
+              testID="extras.limit"
+              accessibilityLabel={t("mobile.extras.limit")}
+              inputClassName="font-body"
+              value={limitText}
+              onChangeText={setLimitText}
+              inputProps={{ keyboardType: "number-pad" }}
+            />
           </View>
         ) : null}
         <SwitchRow

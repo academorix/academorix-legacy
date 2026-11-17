@@ -12,7 +12,7 @@ import { DeskSessionChips } from "@/components/front-desk/desk-session-chips";
 import { DeskSessionGrid } from "@/components/front-desk/desk-session-grid";
 import { DeskStats } from "@/components/front-desk/desk-stats";
 import { ConflictRow } from "@/components/sync/conflict-row";
-import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Icon } from "@/components/ui/icon";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -54,24 +54,22 @@ export default function DeskBoardScreen() {
 
   if (!allows("checkIn"))
     return (
-      <View className="flex-1 bg-background">
-        <Empty
-          illustration="primer-kiosk"
-          testID="desk.actionOff"
-          title={t("mobile.sharedDesk.actionOff")}
-        />
-      </View>
+      <MessageScreen
+        shell="plain"
+        illustration="primer-kiosk"
+        testID="desk.actionOff"
+        title={t("mobile.sharedDesk.actionOff")}
+      />
     );
   if (!canCheckInHere)
     return (
-      <View className="flex-1 bg-background">
-        <Empty
-          illustration="primer-kiosk"
-          testID="desk.noAccess"
-          title={t("mobile.frontDesk.noAccessTitle")}
-          description={t("mobile.frontDesk.noAccessDescription")}
-        />
-      </View>
+      <MessageScreen
+        shell="plain"
+        illustration="primer-kiosk"
+        testID="desk.noAccess"
+        title={t("mobile.frontDesk.noAccessTitle")}
+        description={t("mobile.frontDesk.noAccessDescription")}
+      />
     );
 
   const conflicts = entries.filter(

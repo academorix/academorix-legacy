@@ -13,7 +13,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, Radio, TextField } from "heroui-native";
+import { Button, Radio } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { useState } from "react";
 import { I18nManager, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -52,6 +52,7 @@ import { useCardPayments } from "@/lib/stripe-provider";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 import { verticalScrollProps } from "@/lib/scroll";
+import { FormField } from "@/components/ui/form-field";
 
 const NEW_CARD = "__new";
 
@@ -383,23 +384,20 @@ export default function PaySplit() {
                 disabled={unconfirmed}
               />
             </View>
-            <TextField isInvalid={!!inputProblem}>
-              <Label>{t("mobile.pay.split.fromWalletLabel", { currency })}</Label>
-              <Input
-                editable={!unconfirmed}
-                value={walletText}
-                onChangeText={(text) => {
-                  setWalletText(text);
-                  const v = parseMinor(text, currency);
-                  if (v !== null && v <= max) setWalletMinor(v);
-                }}
-                keyboardType="decimal-pad"
-                accessibilityLabel={t("mobile.pay.split.walletA11y", {
-                  amount: formatMoney(qd.maxFromWallet),
-                })}
-              />
-              {inputProblem ? <FieldError>{inputProblem}</FieldError> : null}
-            </TextField>
+            <FormField
+              label={t("mobile.pay.split.fromWalletLabel", { currency })}
+              error={inputProblem}
+              value={walletText}
+              onChangeText={(text) => {
+                setWalletText(text);
+                const v = parseMinor(text, currency);
+                if (v !== null && v <= max) setWalletMinor(v);
+              }}
+              accessibilityLabel={t("mobile.pay.split.walletA11y", {
+                amount: formatMoney(qd.maxFromWallet),
+              })}
+              inputProps={{ editable: !unconfirmed, keyboardType: "decimal-pad" }}
+            />
           </View>
         ) : null}
 

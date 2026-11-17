@@ -16,7 +16,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { ListGroup, TextField, Input, Label, FieldError } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Check, Lock, Moon } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -35,6 +35,7 @@ import { Eyebrow } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useNotificationCategoryOffered } from "@/lib/modules";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -439,19 +440,17 @@ function ClockField({
 }) {
   const { t } = useI18n();
   return (
-    <TextField isInvalid={!valid} className="flex-1">
-      <Label className="font-body-semibold">{label}</Label>
-      <Input
-        testID={`notificationsPrefs.clock.${id}`}
-        value={value}
-        onChangeText={onChange}
-        onEndEditing={onDone}
-        placeholder={t("mobile.notifications.prefs.clockPlaceholder")}
-        keyboardType="numbers-and-punctuation"
-        maxLength={5}
-        accessibilityLabel={t("mobile.notifications.prefs.clockA11y", { label })}
-      />
-      <FieldError>{t("mobile.notifications.prefs.clockError")}</FieldError>
-    </TextField>
+    <FormField
+      label={label}
+      className="flex-1"
+      invalid={!valid}
+      error={t("mobile.notifications.prefs.clockError")}
+      testID={`notificationsPrefs.clock.${id}`}
+      value={value}
+      onChangeText={onChange}
+      placeholder={t("mobile.notifications.prefs.clockPlaceholder")}
+      accessibilityLabel={t("mobile.notifications.prefs.clockA11y", { label })}
+      inputProps={{ onEndEditing: onDone, keyboardType: "numbers-and-punctuation", maxLength: 5 }}
+    />
   );
 }

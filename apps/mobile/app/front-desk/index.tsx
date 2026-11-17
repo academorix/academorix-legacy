@@ -10,7 +10,7 @@ import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { DeskPoster } from "@/components/front-desk/desk-poster";
 import { DeskSessionChips } from "@/components/front-desk/desk-session-chips";
 import { DeskStats } from "@/components/front-desk/desk-stats";
-import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
@@ -40,24 +40,22 @@ export default function FrontDeskScreen() {
 
   if (!deskAllows)
     return (
-      <View className="flex-1 bg-background">
-        <Empty
-          illustration="primer-kiosk"
-          testID="frontDesk.actionOff"
-          title={t("mobile.sharedDesk.actionOff")}
-        />
-      </View>
+      <MessageScreen
+        shell="plain"
+        illustration="primer-kiosk"
+        testID="frontDesk.actionOff"
+        title={t("mobile.sharedDesk.actionOff")}
+      />
     );
   if (!allowed)
     return (
-      <View className="flex-1 bg-background">
-        <Empty
-          illustration="primer-kiosk"
-          testID="frontDesk.noAccess"
-          title={t("mobile.frontDesk.noAccessTitle")}
-          description={t("mobile.frontDesk.noAccessDescription")}
-        />
-      </View>
+      <MessageScreen
+        shell="plain"
+        illustration="primer-kiosk"
+        testID="frontDesk.noAccess"
+        title={t("mobile.frontDesk.noAccessTitle")}
+        description={t("mobile.frontDesk.noAccessDescription")}
+      />
     );
 
   return (

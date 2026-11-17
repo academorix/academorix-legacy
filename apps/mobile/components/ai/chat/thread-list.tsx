@@ -1,5 +1,5 @@
 import { useAssistantThreads } from "@academorix/api/react";
-import { Button, Input, PressableFeedback, Spinner, TextField } from "heroui-native";
+import { Button, PressableFeedback, Spinner } from "heroui-native";
 import { Check, ChevronLeft, MessageSquare, Pencil, Plus, Trash2, X } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
@@ -9,6 +9,7 @@ import { Eyebrow } from "@/components/ui/typography";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Saved conversations in the assistant sheet (`ai.threads`, docs/standards/ui.md "Assistant
@@ -162,18 +163,21 @@ export function ThreadTitle({
   if (editing)
     return (
       <View className="flex-row items-center gap-2">
-        <TextField className="flex-1" isInvalid={!valid}>
-          <Input
-            value={draft}
-            onChangeText={setDraft}
-            maxLength={80}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={() => void save()}
-            accessibilityLabel={t("mobile.ai.threads.renameLabel")}
-            className="font-body"
-          />
-        </TextField>
+        <FormField
+          label={t("mobile.ai.threads.renameLabel")}
+          hideLabel
+          className="flex-1"
+          invalid={!valid}
+          value={draft}
+          onChangeText={setDraft}
+          inputClassName="font-body"
+          inputProps={{
+            maxLength: 80,
+            autoFocus: true,
+            returnKeyType: "done",
+            onSubmitEditing: () => void save(),
+          }}
+        />
         <Button
           isIconOnly
           size="sm"

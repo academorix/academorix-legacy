@@ -9,7 +9,7 @@ import * as Haptics from "@/lib/haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button, FieldError, ListGroup, TextField } from "heroui-native";
+import { Button, ListGroup } from "heroui-native";
 import { Activity, Clock, ShieldCheck, Trash2, Watch } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View, type ViewProps } from "react-native";
@@ -22,6 +22,7 @@ import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
+import { FormError } from "@/components/ui/form-field";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
 const returnUrl = () => Linking.createURL("integrations/footbar/connected");
@@ -140,11 +141,7 @@ export default function FootbarConnectSheet() {
         <Text className="font-body text-sm text-muted">{v.blockedReason}</Text>
       )}
 
-      {error ? (
-        <TextField isInvalid>
-          <FieldError>{error}</FieldError>
-        </TextField>
-      ) : null}
+      {error ? <FormError>{error}</FormError> : null}
 
       {v.canConnect ? (
         <Button

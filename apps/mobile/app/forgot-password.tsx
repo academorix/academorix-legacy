@@ -2,7 +2,7 @@ import { isApiError } from "@academorix/api";
 import { useRequestPasswordReset } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { AccessibilityInfo, ScrollView, Text, View } from "react-native";
 
@@ -12,9 +12,10 @@ import { Rise } from "@/components/ui/rise";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { AUTH_TABLET_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
+import { FormField } from "@/components/ui/form-field";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -115,27 +116,25 @@ export default function ForgotPassword() {
         </Rise>
 
         <Rise index={1}>
-          <TextField isInvalid={!!error} isRequired>
-            <Label className="font-body-semibold">{t("mobile.forgotPassword.email")}</Label>
-            <Input
-              testID="forgotPassword.email"
-              value={email}
-              onChangeText={(v) => {
-                setEmail(v);
-                setError(null);
-              }}
-              autoFocus={!email}
-              autoCapitalize="none"
-              autoComplete="email"
-              keyboardType="email-address"
-              textContentType="emailAddress"
-              style={LTR_INPUT}
-              returnKeyType="send"
-              onSubmitEditing={() => void submit()}
-              className="font-body"
-            />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </TextField>
+          <FormField
+            label={t("mobile.forgotPassword.email")}
+            labelClassName="font-body-semibold"
+            kind="email"
+            required
+            error={error}
+            testID="forgotPassword.email"
+            value={email}
+            onChangeText={(v) => {
+              setEmail(v);
+              setError(null);
+            }}
+            inputClassName="font-body"
+            inputProps={{
+              autoFocus: !email,
+              returnKeyType: "send",
+              onSubmitEditing: () => void submit(),
+            }}
+          />
         </Rise>
 
         <Rise index={2}>

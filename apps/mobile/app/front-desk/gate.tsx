@@ -16,6 +16,7 @@ import { Platform, Text, View } from "react-native";
 import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -63,15 +64,14 @@ export default function GateCheckInScreen() {
 
   if (!allowed)
     return (
-      <View className="flex-1 bg-background">
-        <Empty
-          calm
-          illustration="primer-kiosk"
-          testID="gate.noAccess"
-          title={t("mobile.frontDesk.noAccessTitle")}
-          description={t("mobile.frontDesk.noAccessDescription")}
-        />
-      </View>
+      <MessageScreen
+        shell="plain"
+        calm
+        illustration="primer-kiosk"
+        testID="gate.noAccess"
+        title={t("mobile.frontDesk.noAccessTitle")}
+        description={t("mobile.frontDesk.noAccessDescription")}
+      />
     );
 
   const submit = (gateId: string, raw: string) => {

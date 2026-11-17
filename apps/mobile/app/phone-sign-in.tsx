@@ -1,6 +1,6 @@
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text } from "react-native";
 
@@ -12,8 +12,9 @@ import { CodeField } from "@/components/ui/code-field";
 import { Rise } from "@/components/ui/rise";
 import { authErrorKey } from "@/lib/auth-errors";
 import { identity } from "@/lib/identity";
-import { LTR_INPUT, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { FormField } from "@/components/ui/form-field";
 
 /** E.164, as the server's validator (`isE164` in services/platform/identity/phone-verify.ts). */
 const E164 = /^\+[1-9]\d{7,14}$/;
@@ -117,24 +118,20 @@ export default function PhoneSignIn() {
             disabled={pending}
           />
         ) : (
-          <TextField isInvalid={!!error}>
-            <Label className="font-body-semibold">{t("mobile.auth.phone.number")}</Label>
-            <Input
-              testID="phoneSignIn.number"
-              value={phone}
-              onChangeText={(v) => {
-                setError(null);
-                setPhone(v);
-              }}
-              placeholder="+971501234567" // i18n-ignore: example value, not copy
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-              style={LTR_INPUT}
-              className="font-body"
-            />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </TextField>
+          <FormField
+            label={t("mobile.auth.phone.number")}
+            labelClassName="font-body-semibold"
+            kind="phone"
+            error={error}
+            testID="phoneSignIn.number"
+            value={phone}
+            onChangeText={(v) => {
+              setError(null);
+              setPhone(v);
+            }}
+            placeholder="+971501234567" // i18n-ignore: example value, not copy
+            inputClassName="font-body"
+          />
         )}
         <Button
           testID="phoneSignIn.submit"

@@ -6,7 +6,7 @@ import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Info } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -19,6 +19,7 @@ import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
+import { FormField } from "@/components/ui/form-field";
 
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 5000;
@@ -94,18 +95,21 @@ export default function ContactSupport() {
           ))}
         </ChoiceGroup>
 
-        <TextField isRequired isInvalid={submitted && tooShort}>
-          <Label>{t("support.ticket.message")}</Label>
-          <TextArea
-            value={message}
-            onChangeText={setMessage}
-            placeholder={t("support.ticket.messageHint")}
-            numberOfLines={6}
-            maxLength={MESSAGE_MAX}
-            accessibilityHint={t("support.ticket.messageHint")}
-          />
-          <FieldError>{t("support.mobile.ticket.tooShort")}</FieldError>
-        </TextField>
+        <FormField
+          label={t("support.ticket.message")}
+          required
+          multiline
+          rows={6}
+          invalid={submitted && tooShort}
+          error={t("support.mobile.ticket.tooShort")}
+          value={message}
+          onChangeText={setMessage}
+          placeholder={t("support.ticket.messageHint")}
+          inputProps={{
+            accessibilityHint: t("support.ticket.messageHint"),
+            maxLength: MESSAGE_MAX,
+          }}
+        />
 
         <View
           accessible

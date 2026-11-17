@@ -6,7 +6,7 @@ import { Text, View } from "react-native";
 
 import { MatchScoreboard } from "@/components/competition/scoreboard";
 import { nameParts } from "@/components/competition/player-tile";
-import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -34,15 +34,13 @@ export default function MatchLiveScreen() {
   const q = useMatchLive(fixtureId, on);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.match.live.title") }} />
-        <Empty
-          pictogram="athlete"
-          testID="match.live.off"
-          title={t("mobile.match.unavailable.title")}
-          description={t("mobile.match.unavailable")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.match.live.title")}
+        pictogram="athlete"
+        testID="match.live.off"
+        title={t("mobile.match.unavailable.title")}
+        description={t("mobile.match.unavailable")}
+      />
     );
   return (
     <QueryState query={q}>

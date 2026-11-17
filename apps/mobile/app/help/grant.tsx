@@ -12,7 +12,7 @@ import {
 import { useCreateSupportGrant, useRevokeSupportGrant } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, FieldError, Label, ListGroup, TextArea, TextField } from "heroui-native";
+import { Button, ListGroup } from "heroui-native";
 import { ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -28,6 +28,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSignedIn } from "@/lib/session";
+import { FormField } from "@/components/ui/form-field";
 
 /**
  * Grant support access (spec 046, criteria 1.1, 1.3, 1.6, 7.2): scope (the academy only for an
@@ -190,19 +191,21 @@ export default function GrantSupportAccess() {
           })}
         </ChoiceGroup>
 
-        <TextField isRequired isInvalid={submitted && reasonInvalid}>
-          <Label>{t("support.grant.reason")}</Label>
-          <TextArea
-            value={reason}
-            onChangeText={setReason}
-            placeholder={t("support.grant.reasonHint")}
-            accessibilityHint={t("support.grant.reasonHint")}
-            numberOfLines={4}
-            maxLength={SUPPORT_REASON_MAX}
-          />
-
-          <FieldError>{t("support.mobile.grant.reasonInvalid")}</FieldError>
-        </TextField>
+        <FormField
+          label={t("support.grant.reason")}
+          required
+          multiline
+          rows={4}
+          invalid={submitted && reasonInvalid}
+          error={t("support.mobile.grant.reasonInvalid")}
+          value={reason}
+          onChangeText={setReason}
+          placeholder={t("support.grant.reasonHint")}
+          inputProps={{
+            accessibilityHint: t("support.grant.reasonHint"),
+            maxLength: SUPPORT_REASON_MAX,
+          }}
+        />
 
         <ListGroup className="rounded-md">
           <SwitchRow

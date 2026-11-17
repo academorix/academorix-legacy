@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 
 import { AiMark } from "@/components/ui/ai-mark";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
@@ -30,15 +31,13 @@ export default function VideoSummaryScreen() {
   const q = useVideoSummary(fixtureId, on);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.video.title") }} />
-        <Empty
-          pictogram="athlete"
-          testID="video.summary.off"
-          title={t("mobile.video.off.title")}
-          description={t("mobile.video.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.video.title")}
+        pictogram="athlete"
+        testID="video.summary.off"
+        title={t("mobile.video.off.title")}
+        description={t("mobile.video.off.body")}
+      />
     );
   return (
     <QueryState query={q}>

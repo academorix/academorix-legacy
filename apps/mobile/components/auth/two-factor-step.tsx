@@ -1,6 +1,6 @@
 import { isIdentityError } from "@academorix/identity";
 import * as Haptics from "@/lib/haptics";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -10,8 +10,9 @@ import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { LTR_INPUT, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { FormField } from "@/components/ui/form-field";
 
 import { AuthFrame } from "./auth-frame";
 
@@ -96,29 +97,30 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
           disabled={pending}
         />
       ) : (
-        <TextField isInvalid={!!error}>
-          <Label className="font-body-semibold">{t("auth.twoFactor.backupCode")}</Label>
-          <Input
-            testID="twoFactor.code"
-            autoFocus
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect={false}
-            className="font-body text-lg tracking-widest"
-            keyboardType="default"
-            maxLength={32}
-            returnKeyType="go"
-            style={LTR_INPUT}
-            textContentType="none"
-            value={code}
-            onChangeText={(v) => {
-              setError(null);
-              setCode(v);
-            }}
-            onSubmitEditing={() => void submit()}
-          />
-          {error ? <FieldError>{error}</FieldError> : null}
-        </TextField>
+        <FormField
+          label={t("auth.twoFactor.backupCode")}
+          labelClassName="font-body-semibold"
+          ltr
+          error={error}
+          testID="twoFactor.code"
+          value={code}
+          onChangeText={(v) => {
+            setError(null);
+            setCode(v);
+          }}
+          inputClassName="font-body text-lg tracking-widest"
+          inputProps={{
+            autoFocus: true,
+            autoCapitalize: "none",
+            autoComplete: "off",
+            autoCorrect: false,
+            keyboardType: "default",
+            maxLength: 32,
+            returnKeyType: "go",
+            textContentType: "none",
+            onSubmitEditing: () => void submit(),
+          }}
+        />
       )}
       <Button
         testID="twoFactor.verify"

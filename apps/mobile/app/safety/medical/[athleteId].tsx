@@ -9,6 +9,7 @@ import { Callout } from "@/components/safety/callout";
 import { splitName } from "@/components/safety/labels";
 import { MedicalCardView } from "@/components/safety/medical-card-view";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Face } from "@/components/ui/staff-avatar";
@@ -60,30 +61,30 @@ export default function MedicalScreen() {
           if (!d.access.allowed || !d.card) {
             const opens = d.access.window?.opensAt;
             return (
-              <View className="flex-1 bg-background">
-                <Empty
-                  calm
-                  illustration="primer-biometric"
-                  testID="medical.locked"
-                  title={t("mobile.safety.medical.locked")}
-                  description={
-                    opens
-                      ? new Date(opens).toDateString() === new Date().toDateString()
-                        ? t("mobile.safety.medical.opensAt", { first, time: time(opens) })
-                        : t("mobile.safety.medical.opensAtDay", {
-                            first,
-                            time: time(opens),
-                            day: dayLabel(opens).toLowerCase(),
-                          })
-                      : d.access.reason
-                  }
-                />
+              <MessageScreen
+                shell="plain"
+                calm
+                illustration="primer-biometric"
+                testID="medical.locked"
+                title={t("mobile.safety.medical.locked")}
+                description={
+                  opens
+                    ? new Date(opens).toDateString() === new Date().toDateString()
+                      ? t("mobile.safety.medical.opensAt", { first, time: time(opens) })
+                      : t("mobile.safety.medical.opensAtDay", {
+                          first,
+                          time: time(opens),
+                          day: dayLabel(opens).toLowerCase(),
+                        })
+                    : d.access.reason
+                }
+              >
                 {opens ? (
                   <Text className="px-8 pb-10 text-center font-body text-sm text-muted">
                     {d.access.reason}
                   </Text>
                 ) : null}
-              </View>
+              </MessageScreen>
             );
           }
           const card = d.card;

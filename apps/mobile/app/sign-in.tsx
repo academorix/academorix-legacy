@@ -5,7 +5,7 @@ import { LOGO_TILE, logoForMode, ownLogos } from "@academorix/theming";
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
+import { Button, FieldError, ListGroup, Spinner } from "heroui-native";
 import { ChevronLeft, KeyRound, Mail } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
@@ -38,6 +38,7 @@ import { PERSONAS } from "@/lib/persona";
 import { useSession } from "@/lib/session";
 import type { SocialToken } from "@/lib/social-sign-in";
 import { useAppTheme } from "@/lib/theme-runtime";
+import { FormField } from "@/components/ui/form-field";
 
 /**
  * Sign-in, email first (spec 044 + the 1.0 auth rebuild), in the app's Auth Frame:
@@ -186,30 +187,29 @@ export default function SignIn() {
 
       {step === "email" ? (
         <Rise key="email" index={2} className="gap-3" testID="signIn.screen">
-          <TextField isInvalid={!!error}>
-            <Label className="font-body-semibold">{t("mobile.auth.email")}</Label>
-            <Input
-              testID="signIn.email"
-              value={email}
-              onFocus={() => setTouched(true)}
-              onChangeText={(v) => {
-                setError(null);
-                setEmail(v);
-              }}
-              placeholder="you@example.com" // i18n-ignore: example address, not copy
-              autoCapitalize="none"
-              autoCorrect={false}
+          <FormField
+            label={t("mobile.auth.email")}
+            labelClassName="font-body-semibold"
+            kind="email"
+            error={error}
+            testID="signIn.email"
+            value={email}
+            onChangeText={(v) => {
+              setError(null);
+              setEmail(v);
+            }}
+            placeholder="you@example.com" // i18n-ignore: example address, not copy
+            inputClassName="font-body"
+            inputProps={{
+              onFocus: () => setTouched(true),
+              autoCorrect: false,
               // `username` lets iOS offer the saved Academorix login (webcredentials domain).
-              autoComplete="username"
-              textContentType="username"
-              keyboardType="email-address"
-              style={LTR_INPUT}
-              returnKeyType="next"
-              onSubmitEditing={() => void toMethods()}
-              className="font-body"
-            />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </TextField>
+              autoComplete: "username",
+              textContentType: "username",
+              returnKeyType: "next",
+              onSubmitEditing: () => void toMethods(),
+            }}
+          />
           <Button
             testID="signIn.continue"
             size="lg"

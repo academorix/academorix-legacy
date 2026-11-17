@@ -1,7 +1,7 @@
 import { useFamily, useMyOrders, useOpenCase } from "@academorix/api/react";
 import { CASE_CATEGORY_LABELS, type CaseCategory, type Id, type OrderId } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -14,6 +14,7 @@ import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
 import { verticalScrollProps } from "@/lib/scroll";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 const CATEGORIES = Object.keys(CASE_CATEGORY_LABELS) as CaseCategory[];
 const RECENT_ORDERS = 6;
@@ -137,34 +138,31 @@ export default function NewCase() {
           />
         ) : null}
 
-        <TextField isRequired isInvalid={submitted && subject.trim().length < 4}>
-          <Label>{t("mobile.cases.new.subject")}</Label>
-          <Input
-            testID="caseNew.subject"
-            value={subject}
-            onChangeText={setSubject}
-            placeholder={t("mobile.cases.new.subjectPlaceholder")}
-            maxLength={80}
-          />
-        </TextField>
+        <FormField
+          label={t("mobile.cases.new.subject")}
+          required
+          invalid={submitted && subject.trim().length < 4}
+          testID="caseNew.subject"
+          value={subject}
+          onChangeText={setSubject}
+          placeholder={t("mobile.cases.new.subjectPlaceholder")}
+          inputProps={{ maxLength: 80 }}
+        />
 
-        <TextField isRequired isInvalid={submitted && description.trim().length < 10}>
-          <Label>{t("mobile.cases.new.whatHappened")}</Label>
-          <TextArea
-            testID="caseNew.description"
-            value={description}
-            onChangeText={setDescription}
-            placeholder={t("mobile.cases.new.whatHappenedPlaceholder")}
-            numberOfLines={5}
-            maxLength={2000}
-          />
-        </TextField>
+        <FormField
+          label={t("mobile.cases.new.whatHappened")}
+          required
+          multiline
+          rows={5}
+          invalid={submitted && description.trim().length < 10}
+          testID="caseNew.description"
+          value={description}
+          onChangeText={setDescription}
+          placeholder={t("mobile.cases.new.whatHappenedPlaceholder")}
+          inputProps={{ maxLength: 2000 }}
+        />
 
-        {submitted && problem ? (
-          <TextField isInvalid>
-            <FieldError>{problem}</FieldError>
-          </TextField>
-        ) : null}
+        {submitted && problem ? <FormError>{problem}</FormError> : null}
 
         <Button
           testID="caseNew.send"

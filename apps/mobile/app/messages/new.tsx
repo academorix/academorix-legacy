@@ -10,7 +10,7 @@ import {
 import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Megaphone, ShieldCheck, Users } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -31,6 +31,7 @@ import { Title } from "@/components/ui/typography";
 import { ViewSegment } from "@/components/ui/view-segment";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 /*
  * New message (a formSheet). Pick people from your contacts — the server decides who they
@@ -263,37 +264,34 @@ export default function NewMessage() {
           </View>
         )}
 
-        <TextField isRequired>
-          <Label>{t("mobile.messages.subject")}</Label>
-          <Input
-            value={subject}
-            onChangeText={setSubject}
-            testID="messagesNew.subject"
-            placeholder={t("mobile.messages.subjectPlaceholder")}
-            accessibilityLabel={t("mobile.messages.subject")}
-            className="font-body"
-          />
-        </TextField>
-        <TextField isRequired>
-          <Label>{t("mobile.messages.message")}</Label>
-          <TextArea
-            ref={bodyRef}
-            value={body}
-            onChangeText={setBody}
-            onFocus={() => setBodyFocused(true)}
-            onBlur={() => setBodyFocused(false)}
-            {...bodyInput}
-            numberOfLines={5}
-            testID="messagesNew.body"
-            accessibilityLabel={t("mobile.messages.message")}
-            className="font-body"
-          />
-        </TextField>
-        {error ? (
-          <TextField isInvalid>
-            <FieldError>{error}</FieldError>
-          </TextField>
-        ) : null}
+        <FormField
+          label={t("mobile.messages.subject")}
+          required
+          value={subject}
+          onChangeText={setSubject}
+          testID="messagesNew.subject"
+          placeholder={t("mobile.messages.subjectPlaceholder")}
+          accessibilityLabel={t("mobile.messages.subject")}
+          inputClassName="font-body"
+        />
+        <FormField
+          label={t("mobile.messages.message")}
+          required
+          multiline
+          rows={5}
+          inputRef={bodyRef}
+          value={body}
+          onChangeText={setBody}
+          testID="messagesNew.body"
+          accessibilityLabel={t("mobile.messages.message")}
+          inputClassName="font-body"
+          inputProps={{
+            onFocus: () => setBodyFocused(true),
+            onBlur: () => setBodyFocused(false),
+            ...bodyInput,
+          }}
+        />
+        {error ? <FormError>{error}</FormError> : null}
         <Button
           size="lg"
           isDisabled={!ready || pending}

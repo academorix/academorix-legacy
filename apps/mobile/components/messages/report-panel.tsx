@@ -4,11 +4,12 @@
  * A safeguarding action, so it is quiet: no motion, no poster. The report goes to the safeguarding
  * lead with the message quoted; the person gets a reference and cannot read the case back.
  */
-import { Button, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 export function ReportPanel({
   note,
@@ -33,17 +34,17 @@ export function ReportPanel({
         {tr("mobile.messages.reportTitle")}
       </Text>
       <Text className="font-body text-sm text-muted">{tr("mobile.messages.reportBody")}</Text>
-      <TextField>
-        <TextArea
-          value={note}
-          onChangeText={onNoteChange}
-          testID="messagesThread.report.note"
-          placeholder={tr("mobile.messages.reportNotePlaceholder")}
-          accessibilityLabel={tr("mobile.messages.reportNoteLabel")}
-          numberOfLines={3}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={tr("mobile.messages.reportNoteLabel")}
+        hideLabel
+        multiline
+        rows={3}
+        testID="messagesThread.report.note"
+        value={note}
+        onChangeText={onNoteChange}
+        placeholder={tr("mobile.messages.reportNotePlaceholder")}
+        inputClassName="font-body"
+      />
       <View className="flex-row gap-3">
         <Button
           variant="secondary"

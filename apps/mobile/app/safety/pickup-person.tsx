@@ -11,7 +11,7 @@ import * as Haptics from "@/lib/haptics";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -27,6 +27,7 @@ import { Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError } from "@/components/ui/form-field";
 
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,
@@ -224,11 +225,7 @@ export default function PickupPersonSheet() {
           hint={t("mobile.safety.pickupPerson.photoHint")}
         />
 
-        {shown ? (
-          <TextField isInvalid>
-            <FieldError>{shown}</FieldError>
-          </TextField>
-        ) : null}
+        {shown ? <FormError>{shown}</FormError> : null}
 
         <Button
           testID="pickupPerson.save"

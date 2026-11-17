@@ -1,10 +1,9 @@
 import { isId, type Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
-import { Text, View } from "react-native";
 
 import { WalletPassFlow } from "@/components/wallet/wallet-pass-flow";
 import { useI18n } from "@/lib/i18n";
+import { MessageScreen } from "@/components/ui/message-screen";
 
 /**
  * The Wallet pass sheet for one child (MobileFamilyWalletPass): add the membership pass, see that
@@ -30,19 +29,15 @@ export default function WalletPassRoute() {
       {valid ? (
         <WalletPassFlow athleteId={valid} />
       ) : (
-        <View className="flex-1 items-center justify-center gap-4 bg-background px-6">
-          <Text className="text-center font-body text-base text-muted">
-            {t("mobile.walletPass.notFound")}
-          </Text>
-          <Button
-            variant="secondary"
-            testID="walletpass.close"
-            onPress={() => router.back()}
-            accessibilityLabel={t("mobile.ui.close")}
-          >
-            <Button.Label className="font-body-semibold">{t("mobile.ui.close")}</Button.Label>
-          </Button>
-        </View>
+        <MessageScreen
+          shell="note"
+          title={t("mobile.walletPass.notFound")}
+          action={{
+            label: t("mobile.ui.close"),
+            testID: "walletpass.close",
+            onPress: () => router.back(),
+          }}
+        />
       )}
     </>
   );

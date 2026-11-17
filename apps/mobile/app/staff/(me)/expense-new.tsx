@@ -45,6 +45,7 @@ import { discardLocal } from "@/lib/media";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useSignedIn } from "@/lib/session";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * New expense claim (staff, Me tab): a member's own reimbursement for money they paid out of pocket.
@@ -375,19 +376,17 @@ function ClaimForm({ setup, staffId }: { setup: Setup; staffId: string }) {
 
       <Rise index={3}>
         <View className="gap-4">
-          <TextField isRequired>
-            <Label>{t("mobile.staff.expenseNew.description")}</Label>
-            <Input
-              testID="expenseNew.description"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              textAlignVertical="top"
-              className="min-h-20"
-              placeholder={t("mobile.staff.expenseNew.descriptionPlaceholder")}
-              accessibilityLabel={t("mobile.staff.expenseNew.description")}
-            />
-          </TextField>
+          <FormField
+            label={t("mobile.staff.expenseNew.description")}
+            required
+            testID="expenseNew.description"
+            value={description}
+            onChangeText={setDescription}
+            placeholder={t("mobile.staff.expenseNew.descriptionPlaceholder")}
+            accessibilityLabel={t("mobile.staff.expenseNew.description")}
+            inputClassName="min-h-20"
+            inputProps={{ multiline: true, textAlignVertical: "top" }}
+          />
 
           <View testID="expenseNew.receipt">
             <PhotoField

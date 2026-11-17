@@ -12,7 +12,7 @@ import {
   type StudioDraft,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { Button, Input, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Send, TriangleAlert, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -26,6 +26,7 @@ import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Academorix AI drafts on the phone (Coach Studio v2, ADR 0039; behind `studio.layout.v2`). The
@@ -266,18 +267,16 @@ export function StudioAiDrafts({
       ) : null}
 
       <View className="flex-row items-end gap-2">
-        <TextField className="flex-1">
-          <Input
-            value={text}
-            onChangeText={setText}
-            maxLength={500}
-            placeholder={t("mobile.studio.ai.placeholder")}
-            accessibilityLabel={t("mobile.studio.ai.input")}
-            returnKeyType="send"
-            onSubmitEditing={ask}
-            className="font-body"
-          />
-        </TextField>
+        <FormField
+          label={t("mobile.studio.ai.input")}
+          hideLabel
+          className="flex-1"
+          value={text}
+          onChangeText={setText}
+          placeholder={t("mobile.studio.ai.placeholder")}
+          inputClassName="font-body"
+          inputProps={{ maxLength: 500, returnKeyType: "send", onSubmitEditing: ask }}
+        />
         <Button
           isIconOnly
           accessibilityLabel={t("mobile.studio.ai.send")}

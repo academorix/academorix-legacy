@@ -1,6 +1,6 @@
 import { isIdentityError, passkeyErrorName, type PasskeySummary } from "@academorix/identity";
 import * as Haptics from "@/lib/haptics";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Fingerprint, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -19,6 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { passkeysSupported } from "@/lib/passkey";
 import { useFactorsChanged, usePasskeys } from "@/lib/security";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Settings → Passkeys (spec 044, 6.1; L.37): the account's passkeys (every device, not only this
@@ -144,24 +145,25 @@ export default function PasskeysScreen() {
       {supported ? (
         <View className="gap-3">
           <Eyebrow className="px-1">{t("auth.security.addPasskey")}</Eyebrow>
-          <TextField isInvalid={!!error}>
-            <Label className="font-body-semibold">{t("auth.security.passkeyName")}</Label>
-            <Input
-              testID="passkeys.name"
-              accessibilityLabel={t("auth.security.passkeyName")}
-              value={name}
-              maxLength={60}
-              placeholder={t("mobile.security.passkeyNameHint")}
-              onChangeText={(v) => {
-                setName(v);
-                setError(null);
-              }}
-              returnKeyType="done"
-              onSubmitEditing={() => void add()}
-              className="font-body"
-            />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </TextField>
+          <FormField
+            label={t("auth.security.passkeyName")}
+            labelClassName="font-body-semibold"
+            error={error}
+            testID="passkeys.name"
+            accessibilityLabel={t("auth.security.passkeyName")}
+            value={name}
+            placeholder={t("mobile.security.passkeyNameHint")}
+            onChangeText={(v) => {
+              setName(v);
+              setError(null);
+            }}
+            inputClassName="font-body"
+            inputProps={{
+              maxLength: 60,
+              returnKeyType: "done",
+              onSubmitEditing: () => void add(),
+            }}
+          />
           <Button
             size="lg"
             testID="passkeys.add"

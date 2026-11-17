@@ -1,15 +1,5 @@
 import type { AskView } from "@academorix/api";
-import {
-  Button,
-  Checkbox,
-  ControlField,
-  Description,
-  FieldError,
-  Label,
-  RadioGroup,
-  TextArea,
-  TextField,
-} from "heroui-native";
+import { Button, Checkbox, ControlField, Label, RadioGroup } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -18,6 +8,7 @@ import { AiMark } from "@/components/ui/ai-mark";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * The question picker on mobile (docs/standards/ui.md "Assistant answers"): the agent asks one
@@ -144,23 +135,23 @@ export function AskCard({
           })}
         </View>
       ) : (
-        <TextField isDisabled={sending} isInvalid={!!ask.error}>
-          <Label>{t("mobile.ai.ask.textLabel")}</Label>
-          <TextArea
-            value={text}
-            onChangeText={setText}
-            maxLength={ask.maxLength ?? undefined}
-            numberOfLines={3}
-            accessibilityLabel={t("mobile.ai.ask.textLabel")}
-            accessibilityHint={t("mobile.ai.freeTextGuard")}
-            className="font-body"
-          />
-          {/* Free text goes to the model: say what must stay out (the server refuses it too). */}
-          <Description className="font-body-medium text-foreground">
-            {t("mobile.ai.freeTextGuard")}
-          </Description>
-          {ask.error ? <FieldError>{ask.error}</FieldError> : null}
-        </TextField>
+        <FormField
+          label={t("mobile.ai.ask.textLabel")}
+          disabled={sending}
+          multiline
+          rows={3}
+          error={ask.error}
+          description={t("mobile.ai.freeTextGuard")}
+          descriptionClassName="font-body-medium text-foreground"
+          value={text}
+          onChangeText={setText}
+          accessibilityLabel={t("mobile.ai.ask.textLabel")}
+          inputClassName="font-body"
+          inputProps={{
+            maxLength: ask.maxLength ?? undefined,
+            accessibilityHint: t("mobile.ai.freeTextGuard"),
+          }}
+        />
       )}
 
       {ask.error && ask.mode !== "text" ? (

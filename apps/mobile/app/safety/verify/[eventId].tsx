@@ -3,7 +3,7 @@ import { useSessionSafety, useVerifyPickup } from "@academorix/api/react";
 import { PICKUP_CODE_LENGTH, type Id, type PickupPresentation } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, Label, TextArea, TextField } from "heroui-native";
+import { Button, Label } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Camera, QrCode, ShieldX } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -33,6 +33,7 @@ import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 type Mode = "code" | "list" | "unknown";
 
@@ -330,17 +331,17 @@ export default function VerifyPickupScreen() {
                 </Text>
               </View>
               <AthletePicker roster={waiting} value={athleteId} onChange={setAthleteId} />
-              <TextField isRequired>
-                <Label>{t("mobile.safety.verify.describePerson")}</Label>
-                <TextArea
-                  value={description}
-                  onChangeText={setDescription}
-                  placeholder={t("mobile.safety.verify.describePlaceholder")}
-                  numberOfLines={3}
-                  accessibilityLabel={t("mobile.safety.verify.describePerson")}
-                  className="font-body"
-                />
-              </TextField>
+              <FormField
+                label={t("mobile.safety.verify.describePerson")}
+                required
+                multiline
+                rows={3}
+                value={description}
+                onChangeText={setDescription}
+                placeholder={t("mobile.safety.verify.describePlaceholder")}
+                accessibilityLabel={t("mobile.safety.verify.describePerson")}
+                inputClassName="font-body"
+              />
               <Button
                 testID="verifyPickup.block"
                 size="lg"

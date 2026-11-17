@@ -2,7 +2,7 @@ import { useDeclineSignature, useSignatureRequest, useSignDocument } from "@acad
 import { validateSignature, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useCallback, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -19,6 +19,7 @@ import { Eyebrow, Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 /*
  * Sign a waiver / consent form. The guardian reads the exact text, types their name as it is
@@ -112,22 +113,19 @@ export default function SignForm() {
                 </Text>
               ) : (
                 <>
-                  <TextField isRequired>
-                    <Label>{t("mobile.documents.signForm.fullName")}</Label>
-                    <Input
-                      testID="documentSign.typedName"
-                      value={typed}
-                      onChangeText={setTyped}
-                      autoCapitalize="words"
-                      placeholder={
-                        doc.signerName
-                          ? `${doc.signerName.firstName} ${doc.signerName.lastName}`
-                          : ""
-                      }
-                      accessibilityLabel={t("mobile.documents.signForm.fullNameA11y")}
-                      className="font-body"
-                    />
-                  </TextField>
+                  <FormField
+                    label={t("mobile.documents.signForm.fullName")}
+                    required
+                    testID="documentSign.typedName"
+                    value={typed}
+                    onChangeText={setTyped}
+                    placeholder={
+                      doc.signerName ? `${doc.signerName.firstName} ${doc.signerName.lastName}` : ""
+                    }
+                    accessibilityLabel={t("mobile.documents.signForm.fullNameA11y")}
+                    inputClassName="font-body"
+                    inputProps={{ autoCapitalize: "words" }}
+                  />
                   <View className="gap-2">
                     <Eyebrow className="px-1">{t("mobile.documents.signForm.signature")}</Eyebrow>
                     <View testID="documentSign.signaturePad">
@@ -153,9 +151,7 @@ export default function SignForm() {
                     })}
                   </Text>
                   {tried && (problem ?? serverError) ? (
-                    <TextField isInvalid>
-                      <FieldError>{problem ?? serverError}</FieldError>
-                    </TextField>
+                    <FormError>{problem ?? serverError}</FormError>
                   ) : null}
                   <Button
                     testID="documentSign.sign"

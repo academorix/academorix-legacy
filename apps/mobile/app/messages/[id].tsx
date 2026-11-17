@@ -18,7 +18,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Bell, BellOff, Mic, Paperclip, Send } from "lucide-react-native";
 import { useRef, useState } from "react";
 
@@ -43,6 +43,7 @@ import { useSignedIn } from "@/lib/session";
 import { useQueue, useQueuedMessages } from "@/lib/queue-runtime";
 import { verticalScrollProps } from "@/lib/scroll";
 import { discardRecording, useAudio } from "@/lib/voice";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * A conversation. Bubbles (mine on the end side) with sent / delivered / read on my messages,
@@ -533,24 +534,24 @@ function Conversation({ t }: { t: ThreadDetail }) {
                     </Pressable>
                   </>
                 ) : null}
-                <TextField className="flex-1">
-                  <TextArea
-                    ref={inputRef}
-                    value={body}
-                    onChangeText={handleBodyChange}
-                    onBlur={handleBlur}
-                    {...inputProps}
-                    testID="messagesThread.body"
-                    placeholder={
-                      privateReply
-                        ? tr("mobile.messages.replyPlaceholder")
-                        : tr("mobile.messages.message")
-                    }
-                    accessibilityLabel={tr("mobile.messages.message")}
-                    numberOfLines={3}
-                    className="font-body"
-                  />
-                </TextField>
+                <FormField
+                  label={tr("mobile.messages.message")}
+                  hideLabel
+                  multiline
+                  rows={3}
+                  className="flex-1"
+                  inputRef={inputRef}
+                  value={body}
+                  onChangeText={handleBodyChange}
+                  testID="messagesThread.body"
+                  placeholder={
+                    privateReply
+                      ? tr("mobile.messages.replyPlaceholder")
+                      : tr("mobile.messages.message")
+                  }
+                  inputClassName="font-body"
+                  inputProps={{ onBlur: handleBlur, ...inputProps }}
+                />
                 <Button
                   isIconOnly
                   testID="messagesThread.send"

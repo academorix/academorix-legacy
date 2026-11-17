@@ -1,6 +1,6 @@
 import type { AiFailure } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
-import { Button, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { RotateCcw, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Share, Text, View } from "react-native";
@@ -10,6 +10,7 @@ import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 /**
  * What an Academorix AI entry point shows after it runs: a "writing" state, the reason it
@@ -80,16 +81,16 @@ function Draft({ text, credits }: { text: string; credits?: number }) {
   return (
     <View className="gap-2">
       <AiDraftLabel {...(credits !== undefined ? { credits } : {})} />
-      <TextField>
-        <TextArea
-          value={draft}
-          onChangeText={setDraft}
-          accessibilityLabel={t("mobile.ai.draftLabel")}
-          accessibilityHint={t("mobile.ai.draftHint")}
-          numberOfLines={8}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.ai.draftLabel")}
+        hideLabel
+        multiline
+        rows={8}
+        value={draft}
+        onChangeText={setDraft}
+        inputClassName="font-body"
+        inputProps={{ accessibilityHint: t("mobile.ai.draftHint") }}
+      />
       <Text className="font-body text-xs text-muted">{t("mobile.ai.draftNote")}</Text>
       <Button
         size="sm"

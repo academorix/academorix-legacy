@@ -20,7 +20,7 @@ import {
 } from "@/components/skills/labels";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { AiMark } from "@/components/ui/ai-mark";
-import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
@@ -51,14 +51,12 @@ export default function SkillChallengeScreen() {
   const { toast } = useToast();
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.skills.title") }} />
-        <Empty
-          pictogram="report"
-          title={t("mobile.skills.off.title")}
-          description={t("mobile.skills.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.skills.title")}
+        pictogram="report"
+        title={t("mobile.skills.off.title")}
+        description={t("mobile.skills.off.body")}
+      />
     );
   return (
     <QueryState query={q}>

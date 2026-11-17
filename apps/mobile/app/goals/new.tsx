@@ -1,10 +1,9 @@
 import { isId, type Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
-import { Text, View } from "react-native";
 
 import { GoalForm } from "@/components/goals/goal-form";
 import { useI18n } from "@/lib/i18n";
+import { MessageScreen } from "@/components/ui/message-screen";
 
 /**
  * Native formSheet route for "Propose a goal" / "New goal", opened from the athlete's Goals tab
@@ -18,18 +17,14 @@ export default function NewGoalRoute() {
   if (isId("athlete", athleteId))
     return <GoalForm athleteId={athleteId as Id<"athlete">} onClose={() => router.back()} />;
   return (
-    <View className="flex-1 items-center justify-center gap-4 bg-background px-6">
-      <Text className="text-center font-body text-base text-muted">
-        {t("console.state.loadFailedBody")}
-      </Text>
-      <Button
-        testID="goals.new.badLink.close"
-        variant="secondary"
-        onPress={() => router.back()}
-        accessibilityLabel={t("mobile.ui.close")}
-      >
-        <Button.Label className="font-body-semibold">{t("mobile.ui.close")}</Button.Label>
-      </Button>
-    </View>
+    <MessageScreen
+      shell="note"
+      title={t("console.state.loadFailedBody")}
+      action={{
+        label: t("mobile.ui.close"),
+        testID: "goals.new.badLink.close",
+        onPress: () => router.back(),
+      }}
+    />
   );
 }

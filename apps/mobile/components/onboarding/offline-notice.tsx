@@ -5,9 +5,8 @@
  * when it opens. Icon and words, never colour alone; a polite live region.
  */
 import { CloudOff } from "lucide-react-native";
-import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { useIsOnline } from "@/lib/connectivity";
 
 export function OfflineNotice({
@@ -21,19 +20,16 @@ export function OfflineNotice({
 }) {
   if (useIsOnline()) return null;
   return (
-    <View
+    <Notice
+      tone="warning"
+      icon={CloudOff}
+      title={title}
+      radius="lg"
+      role="alert"
+      liveRegion="polite"
       testID={testID}
-      accessible
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={`${title}. ${body}`}
-      className="flex-row items-start gap-3 rounded-lg border border-warning bg-warning-soft p-4"
     >
-      <Icon as={CloudOff} size={20} color="warning-soft-foreground" />
-      <View className="flex-1 gap-1">
-        <Text className="font-body-bold text-base text-warning-soft-foreground">{title}</Text>
-        <Text className="font-body text-sm text-foreground">{body}</Text>
-      </View>
-    </View>
+      {body}
+    </Notice>
   );
 }

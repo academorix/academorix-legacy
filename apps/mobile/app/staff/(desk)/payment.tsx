@@ -29,6 +29,7 @@ import { splitName } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
 import { ProductLockup } from "@/components/ui/product-lockup";
 import { Rise } from "@/components/ui/rise";
@@ -121,16 +122,15 @@ export default function DeskPaymentScreen() {
       >
         <ToneGlow testID="desk.payment.glow" height={240} />
         {!online ? (
-          <View
+          <Notice
+            tone="warning"
+            icon={CloudOff}
+            align="center"
+            role="alert"
             testID="desk.payment.offline"
-            accessibilityRole="alert"
-            className="flex-row items-center gap-3 rounded-md border border-warning bg-warning-soft p-4"
           >
-            <Icon as={CloudOff} size={20} color="warning-soft-foreground" />
-            <Text className="flex-1 font-body text-sm text-warning-soft-foreground">
-              {t("mobile.desk.payment.offline")}
-            </Text>
-          </View>
+            {t("mobile.desk.payment.offline")}
+          </Notice>
         ) : null}
         {payer ? (
           <Rise index={0}>

@@ -18,12 +18,14 @@
  */
 import { Redirect, Stack } from "expo-router";
 import { ListGroup, useThemeColor } from "heroui-native";
-import { ShieldCheck, Target } from "lucide-react-native";
+import { CloudOff, FlaskConical, ShieldCheck, Target } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
 import { programmeTone } from "@/components/brand/programme-tone";
+import { BannerBar } from "@/components/ui/banner-bar";
+import { Notice } from "@/components/ui/notice";
 import { CodeDisplay, CodeField } from "@/components/ui/code-field";
 import { CountUp } from "@/components/ui/count-up";
 import { ExternalLink, ExternalMark } from "@/components/ui/external-mark";
@@ -567,6 +569,56 @@ function KitGalleryBody() {
             />
           ))}
           <ProductLockup product="pay" size="lg" testID="kit.lockup.pay.lg" />
+        </Group>
+
+        <Group title="Notice">
+          <Notice tone="info" title="Info notice" testID="kit.notice.info">
+            A title, a line of words and the tone's own icon.
+          </Notice>
+          <Notice
+            tone="warning"
+            title="Offline"
+            role="alert"
+            liveRegion="polite"
+            testID="kit.notice.warning"
+          >
+            Changes wait on this phone and are sent when you are back online.
+          </Notice>
+          <Notice tone="danger" title="Danger notice" testID="kit.notice.danger">
+            A danger notice is an alert by default.
+          </Notice>
+          <Notice tone="success" title="Success notice" testID="kit.notice.success">
+            Success is the teal role, with its own icon.
+          </Notice>
+          <Notice
+            tone="warning"
+            icon={ShieldCheck}
+            compact
+            radius="lg"
+            bordered={false}
+            role="none"
+            testID="kit.notice.compact"
+          >
+            Compact, no title, no hairline: a note inside a card.
+          </Notice>
+        </Group>
+
+        <Group title="BannerBar">
+          <BannerBar
+            tone="warning"
+            icon={FlaskConical}
+            safeTop={false}
+            testID="kit.banner.sandbox"
+            actionLabel="Set up now"
+            onAction={() => undefined}
+            dismissLabel="Later"
+            onDismiss={() => undefined}
+          >
+            A slim bar: an icon, one line, a text action and a close control.
+          </BannerBar>
+          <BannerBar tone="warning" icon={CloudOff} safeTop={false} testID="kit.banner.offline">
+            Offline. Changes are waiting to be sent.
+          </BannerBar>
         </Group>
       </Screen>
     </>

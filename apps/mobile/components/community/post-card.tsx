@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { GlassTag, MediaStage } from "@/components/ui/media-stage";
 import { Pill } from "@/components/ui/pill";
 import { RoleAvatar } from "@/components/ui/role-avatar";
@@ -53,15 +54,19 @@ export function HeldNotice({ post }: { post: CommunityPostView }) {
     ? t(HOLD_TEXT[post.holdReason])
     : t("mobile.community.hold.generic");
   return (
-    <View
+    <Notice
+      tone="warning"
+      icon={false}
+      compact
+      radius="lg"
+      bordered={false}
+      role="none"
+      header={<Pill label={t("mobile.community.hold.chip")} tone="warning" />}
       testID={`community.post.${post.id}.held`}
-      className="gap-2 rounded-lg bg-warning-soft p-3"
-      accessible
       accessibilityLabel={`${t("mobile.community.hold.chip")}. ${reason}`}
     >
-      <Pill label={t("mobile.community.hold.chip")} tone="warning" />
-      <Text className="font-body text-sm text-warning-soft-foreground">{reason}</Text>
-    </View>
+      {reason}
+    </Notice>
   );
 }
 

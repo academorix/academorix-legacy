@@ -22,6 +22,7 @@ import { useCommunityOn } from "@/components/community/on";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
 import { QueryState } from "@/components/ui/screen";
 import { Image } from "@/components/ui/styled";
@@ -492,15 +493,19 @@ export default function Compose() {
 function HeldNote({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   return (
-    <View
+    <Notice
+      tone="warning"
+      icon={ShieldCheck}
+      compact
+      radius="lg"
+      bordered={false}
+      role="none"
+      accessible={false}
+      className="items-start"
+      header={<Pill label={t("mobile.community.hold.chip")} tone="warning" />}
       testID="community.compose.heldNote"
-      className="items-start gap-2 rounded-lg bg-warning-soft p-3"
     >
-      <Pill label={t("mobile.community.hold.chip")} tone="warning" />
-      <View className="flex-row items-start gap-2">
-        <Icon as={ShieldCheck} size={16} color="warning-soft-foreground" />
-        <Text className="flex-1 font-body text-sm text-warning-soft-foreground">{children}</Text>
-      </View>
-    </View>
+      <Text className="font-body text-sm text-warning-soft-foreground">{children}</Text>
+    </Notice>
   );
 }

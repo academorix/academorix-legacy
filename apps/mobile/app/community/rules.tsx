@@ -7,7 +7,7 @@ import { Text, View, ScrollView } from "react-native";
 import { ModerationContact } from "@/components/community/contact";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { Rise } from "@/components/ui/rise";
 import { QueryState } from "@/components/ui/screen";
 import { ToneGlow } from "@/components/ui/tone-glow";
@@ -61,16 +61,17 @@ export default function RulesSheet() {
             </View>
             {/* Only where the server really holds a minor's posts (postsHeld): never a promise it does not keep. */}
             {h.minor && h.postsHeld ? (
-              <View
+              <Notice
+                tone="warning"
+                icon={Clock}
+                compact
+                radius="lg"
+                bordered={false}
+                role="none"
                 testID="community.rules.minor"
-                accessible
-                className="flex-row items-start gap-2 rounded-lg bg-warning-soft p-3"
               >
-                <Icon as={Clock} size={16} color="warning-soft-foreground" />
-                <Text className="flex-1 font-body text-sm text-warning-soft-foreground">
-                  {t("mobile.community.hold.minor_author")}
-                </Text>
-              </View>
+                {t("mobile.community.hold.minor_author")}
+              </Notice>
             ) : null}
             <ModerationContact />
             <Button

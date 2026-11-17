@@ -28,6 +28,7 @@ import { CountUp } from "@/components/ui/count-up";
 import { ExternalMark } from "@/components/ui/external-mark";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
 import type { Tone } from "@/components/ui/pill";
@@ -134,27 +135,21 @@ export function EventDetailPane({ id }: { id: Id<"event"> }) {
 function CancelledBanner({ event }: { event: EventDetail["event"] }) {
   const { t } = useI18n();
   return (
-    <View
+    <Notice
+      tone="danger"
+      icon={Ban}
+      tight
+      role="alert"
+      title={t("mobile.event.detail.cancelled")}
       testID="event.cancelled"
-      accessible
-      accessibilityRole="alert"
       accessibilityLabel={
         event.cancelReason
           ? t("mobile.event.detail.cancelledReasonA11y", { reason: event.cancelReason })
           : t("mobile.event.detail.cancelled")
       }
-      className="flex-row gap-3 rounded-md border border-danger bg-danger-soft p-4"
     >
-      <Icon as={Ban} size={20} color="danger-soft-foreground" />
-      <View className="flex-1 gap-0.5">
-        <Text className="font-body-bold text-base text-danger-soft-foreground">
-          {t("mobile.event.detail.cancelled")}
-        </Text>
-        {event.cancelReason ? (
-          <Text className="font-body text-sm text-foreground">{event.cancelReason}</Text>
-        ) : null}
-      </View>
-    </View>
+      {event.cancelReason ? event.cancelReason : null}
+    </Notice>
   );
 }
 

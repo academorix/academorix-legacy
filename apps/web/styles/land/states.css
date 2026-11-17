@@ -29,52 +29,8 @@
     margin-block-start: 4px;
   }
   .st-search {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 48px;
     width: 300px;
     max-width: 100%;
-    padding-inline: 14px;
-    border-radius: var(--radius);
-    background: var(--field-background);
-    box-shadow: inset 0 0 0 1px var(--field-border);
-    color: var(--foreground);
-    transition: box-shadow 140ms ease-out;
-  }
-  .st-search:hover {
-    box-shadow: inset 0 0 0 1px var(--foreground);
-  }
-  .st-search:focus-within {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .st-search-ic {
-    width: 18px;
-    height: 18px;
-    flex: none;
-    color: var(--muted);
-  }
-  .st-search-in {
-    flex: 1 1 0;
-    min-width: 0;
-    height: 100%;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: 400 16px/1 var(--font-sans);
-    outline: none;
-  }
-  .st-search-in::placeholder {
-    color: var(--field-placeholder);
-  }
-  .st-search-key {
-    margin-inline-start: auto;
-    padding: 4px 6px;
-    border-radius: 6px;
-    box-shadow: inset 0 0 0 1px var(--field-border);
-    color: var(--muted);
-    font: 500 12px/1 var(--font-mono);
   }
   .st-ref {
     font: 500 13px/1.4 var(--font-mono);

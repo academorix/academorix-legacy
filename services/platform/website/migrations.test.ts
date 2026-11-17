@@ -135,8 +135,9 @@ describe("website migrations", () => {
       const chips = await em
         .getConnection()
         .execute<{ key: string; kind: string; status: string }[]>(
-          `SELECT key, kind, status FROM website_status_chips WHERE key = ANY(?::text[])`,
-          [keys],
+          // MikroORM expands an array parameter into a comma list, so one placeholder per key, not ANY(?::text[]).
+          `SELECT key, kind, status FROM website_status_chips WHERE key IN (${keys.map(() => "?").join(", ")})`,
+          keys,
         );
       expect(chips.map((c) => c.key).sort()).toEqual([...keys].sort());
       for (const chip of chips) {

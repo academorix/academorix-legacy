@@ -1,7 +1,7 @@
 import { VIDEO_CALIBRATION_MIN_POINTS, VIDEO_UPLOAD_MIMES, type Id } from "@academorix/domain";
 import { isApiError, type VideoCalibrationPoint, type VideoMatchView } from "@academorix/api";
 import { useFlag, useMatchCalibration, useSetMatchCalibration } from "@academorix/api/react";
-import { CircleCheck, Xmark } from "@gravity-ui/icons";
+import { CircleCheck, CircleExclamation, Xmark } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
@@ -9,8 +9,8 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
-import { SelectField } from "../pickers/select-field";
 import { ErrorNote, Panel } from "../ui";
+import { calibrationStatus, splitLandmarks } from "./calibration-model";
 
 /*
  * Venue pitch calibration (`video.analysis.calibration`, AI scope wave 2). The coach opens the
@@ -67,7 +67,13 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
   if (q.isPending) return null;
   const d = q.data;
   const label = (key: string) => t(`console.video.calibration.landmark.${key as LandmarkKey}`);
-  const free = d.landmarks.filter((l) => !points.some((p) => p.landmark === l.key));
+  const status = calibrationStatus(points, d.landmarks, VIDEO_CALIBRATION_MIN_POINTS);
+  const { marked, free } = splitLandmarks(d.landmarks, points);
+  const atWords = (l: { xM: number; yM: number }) =>
+    t("console.video.calibration.at", {
+      x: formatNumber(l.xM, { maximumFractionDigits: 1 }),
+      y: formatNumber(l.yM, { maximumFractionDigits: 1 }),
+    });
 
   const mark = (e: MouseEvent<HTMLDivElement>) => {
     const el = video.current;
@@ -143,22 +149,13 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
             <Button variant="tertiary" onPress={() => input.current?.click()}>
               {t("console.video.calibration.open")}
             </Button>
-            <SelectField
-              className="min-w-56"
-              isDisabled={!src}
-              label={t("console.video.calibration.pick")}
-              options={free.map((l) => ({
-                id: l.key,
-                label: label(l.key),
-                description: t("console.video.calibration.at", {
-                  x: formatNumber(l.xM, { maximumFractionDigits: 1 }),
-                  y: formatNumber(l.yM, { maximumFractionDigits: 1 }),
-                }),
-              }))}
-              placeholder={t("console.video.calibration.pickPlaceholder")}
-              value={landmark}
-              onChange={setLandmark}
-            />
+            <p className="type-small text-muted">
+              {src
+                ? landmark
+                  ? t("console.video.calibration.clickFor", { landmark: label(landmark) })
+                  : t("console.video.calibration.pickFirst")
+                : t("console.video.calibration.openFirst")}
+            </p>
           </div>
           {src ? (
             <div className="space-y-2">
@@ -180,44 +177,112 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
                   className="aspect-video w-full object-contain"
                   src={src}
                 />
-                {points.map((p) => (
+                {points.map((p, i) => (
                   <span
                     key={p.landmark}
                     aria-hidden
-                    className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent"
+                    className="pointer-events-none absolute grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-accent text-[10px] font-semibold tabular-nums text-accent-foreground"
                     // rtl-physical: a point in the video picture, which never mirrors.
                     style={{ left: `${p.u * 100}%`, top: `${p.v * 100}%` }}
-                  />
+                  >
+                    {i + 1}
+                  </span>
                 ))}
               </div>
-              <p className="type-small text-muted">
-                {landmark
-                  ? t("console.video.calibration.clickFor", { landmark: label(landmark) })
-                  : t("console.video.calibration.pickFirst")}
-              </p>
             </div>
           ) : null}
-          {points.length ? (
-            <ul aria-label={t("console.video.calibration.marked")} className="flex flex-wrap gap-2">
-              {points.map((p) => (
-                <li key={p.landmark}>
-                  <Chip size="sm" variant="soft">
-                    <Chip.Label>{label(p.landmark)}</Chip.Label>
-                    <button
-                      aria-label={t("console.video.calibration.remove", {
-                        landmark: label(p.landmark),
-                      })}
-                      className="ms-1 inline-flex"
-                      type="button"
-                      onClick={() => setPoints((ps) => ps.filter((x) => x.landmark !== p.landmark))}
+          <section aria-label={t("console.video.calibration.landmarks")} className="space-y-3">
+            <p className="font-medium">
+              {t("console.video.calibration.progress", {
+                marked: status.marked,
+                needed: VIDEO_CALIBRATION_MIN_POINTS,
+              })}
+            </p>
+            {marked.length ? (
+              <div>
+                <p className="type-small mb-1 text-muted">
+                  {t("console.video.calibration.marked")}
+                </p>
+                <ul className="flex flex-col gap-1.5">
+                  {marked.map(({ landmark: l, number }) => (
+                    <li
+                      className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${landmark === l.key ? "border-accent" : "border-border"}`}
+                      key={l.key}
                     >
-                      <Xmark aria-hidden className="size-3" />
-                    </button>
-                  </Chip>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+                      <span className="grid size-5 place-items-center rounded-full bg-accent text-[10px] font-semibold tabular-nums text-accent-foreground">
+                        {number}
+                      </span>
+                      <button
+                        className="text-start font-medium"
+                        disabled={!src}
+                        type="button"
+                        onClick={() => setLandmark(l.key)}
+                      >
+                        {label(l.key)}
+                      </button>
+                      <span className="type-small text-muted">{atWords(l)}</span>
+                      <button
+                        aria-label={t("console.video.calibration.remove", {
+                          landmark: label(l.key),
+                        })}
+                        className="ms-auto inline-flex"
+                        type="button"
+                        onClick={() => setPoints((ps) => ps.filter((x) => x.landmark !== l.key))}
+                      >
+                        <Xmark aria-hidden className="size-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="type-small mt-1 text-muted">
+                  {t("console.video.calibration.markAgain")}
+                </p>
+              </div>
+            ) : null}
+            {free.length ? (
+              <div>
+                <p className="type-small mb-1 text-muted">
+                  {t("console.video.calibration.stillToMark")}
+                  {status.marked >= VIDEO_CALIBRATION_MIN_POINTS
+                    ? ` · ${t("console.video.calibration.optional")}`
+                    : ""}
+                </p>
+                <ul className="flex flex-col gap-1.5">
+                  {free.map((l) => (
+                    <li key={l.key}>
+                      <button
+                        className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-start ${landmark === l.key ? "border-accent" : "border-border"}`}
+                        disabled={!src}
+                        type="button"
+                        onClick={() => setLandmark(l.key)}
+                      >
+                        <span className="font-medium">{label(l.key)}</span>
+                        <span className="type-small ms-auto text-muted">{atWords(l)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p aria-live="polite" className="type-small flex items-start gap-1.5">
+              {status.enough ? (
+                <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+              ) : (
+                <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+              )}
+              <span>
+                {status.onOneLine
+                  ? t("console.video.calibration.onOneLine", { count: status.marked })
+                  : status.enough
+                    ? t("console.video.calibration.enough", { count: status.marked })
+                    : t("console.video.calibration.needMore", { count: status.needed })}
+              </span>
+            </p>
+            <p className="type-small text-muted">
+              {t("console.video.calibration.laterMatches", { venue: d.venue })}
+            </p>
+            <p className="type-small text-muted">{t("console.video.calibration.localOnly")}</p>
+          </section>
           <div className="flex justify-end gap-2">
             <Button
               variant="tertiary"
@@ -229,7 +294,7 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
               {t("console.video.calibration.cancel")}
             </Button>
             <Button
-              isDisabled={points.length < VIDEO_CALIBRATION_MIN_POINTS}
+              isDisabled={!status.enough}
               isPending={save.isPending}
               variant="secondary"
               onPress={() => void submit()}

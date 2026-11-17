@@ -11,11 +11,10 @@
  * Only the slide shown and the next one are loaded; the first is the page's largest paint.
  */
 import { Pause, Play } from "@gravity-ui/icons";
-import { Tabs } from "@heroui/react";
-import { cn } from "@heroui/styles";
+import { Tabs, ToggleButton } from "@heroui/react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, type Key } from "react-aria-components";
+import type { Key } from "react-aria-components";
 
 import { AiMark } from "../../brand/ai-mark";
 import { useAutoplay } from "./autoplay";
@@ -136,13 +135,15 @@ export function HeroCarousel({
                 </Tabs.List>
               </Tabs.ListContainer>
               {auto.reduced ? null : (
-                <Button
+                <ToggleButton
+                  isIconOnly
                   aria-label={auto.playing ? pauseLabel : playLabel}
-                  className={cn("aj-play")}
-                  onPress={() => auto.setPlaying(!auto.playing)}
+                  isSelected={!auto.playing}
+                  variant="ghost"
+                  onChange={(paused) => auto.setPlaying(!paused)}
                 >
                   {auto.playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-                </Button>
+                </ToggleButton>
               )}
             </div>
           </div>
@@ -150,7 +151,7 @@ export function HeroCarousel({
         {/* After the tabs in the document (React Aria's order); placed over the photo. */}
         <div className="aj-hero-cards">
           {slides.map((s) => (
-            <Tabs.Panel key={s.key} shouldForceMount className="aj-hero-card m-0" id={s.key}>
+            <Tabs.Panel key={s.key} shouldForceMount className="aj-hero-card m-0 p-0" id={s.key}>
               <p className="aj-hero-card-moment">
                 <span aria-hidden="true" className="aj-moment-bars">
                   <i />

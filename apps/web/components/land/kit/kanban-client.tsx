@@ -15,7 +15,7 @@
 import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { SliderLocale } from "../sections/pricing/slider-locale";
+import { SliderLocale } from "../util/slider-locale";
 
 const PLAYED = new Set<string>();
 const WIDE = "(min-width: 768px)";
@@ -63,8 +63,8 @@ export function KanbanFlow({
   children,
 }: {
   tabs: KanbanTab[];
-  /** Names the phone's column tabs: the board's heading, when it has one. */
-  label?: string;
+  /** Names the phone's column tabs: the board's own label. */
+  label: string;
   playKey: string;
   children: ReactNode;
 }) {
@@ -246,6 +246,12 @@ export function KanbanFlow({
                 ))}
               </Tabs.List>
             </Tabs.ListContainer>
+            {/* The lit tab names its panel (aria-controls); the columns scroll, so each is an empty one. */}
+            {tabs.map((t) => (
+              <Tabs.Panel key={t.id} className="hidden" id={t.id}>
+                {null}
+              </Tabs.Panel>
+            ))}
           </Tabs>
         </SliderLocale>
       ) : null}

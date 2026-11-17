@@ -136,8 +136,11 @@ test.describe("scrolling the hero's layers", () => {
     const sp = await progress(page);
     const liftBefore = await lift(page, 3);
 
-    await page.getByRole("radio", { name: "Volleyball" }).click();
-    await expect(page.getByRole("radio", { name: "Volleyball" })).toBeChecked();
+    await page.getByRole("tab", { name: "Volleyball" }).click();
+    await expect(page.getByRole("tab", { name: "Volleyball" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThan(2);
     expect(Math.abs((await progress(page)) - sp)).toBeLessThan(0.02);
     // the new surface is drawn with the same layers apart
@@ -202,7 +205,7 @@ test.describe("Arabic", () => {
   }) => {
     await open(page, `/ar${PATH}`);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    const chips = page.locator(".csl-sports [role=radio]");
+    const chips = page.locator(".csl-switch [role=tab]");
     const first = await chips.first().boundingBox();
     const last = await chips.last().boundingBox();
     expect(first!.x).toBeGreaterThan(last!.x);

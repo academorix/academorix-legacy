@@ -4,9 +4,8 @@
  * When a carousel on the AI page may move on by itself (docs/standards/ui.md 5g.11, Carousels): never under
  * reduced motion, and never while keyboard focus is inside it, it is off screen, the tab is hidden or
  * the person pressed Pause (a tap on a phone counts as Pause). A mouse resting over it does not stop
- * it (owner, 15 Nov: the progress must keep moving); a click on a tab or step is a choice, not a pause. The progress bar of the current tab is a CSS animation
- * whose play state follows `running`; its end moves the carousel on, so the bar and the change can
- * never disagree.
+ * it (owner, 15 Nov: it keeps moving); a click on a tab or step is a choice, not a pause. The carousel
+ * waits its hold time (a timer) only while `running` is true and moves on when it ends.
  */
 import { useEffect, useState, type RefObject } from "react";
 

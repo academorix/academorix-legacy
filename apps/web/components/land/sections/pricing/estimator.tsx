@@ -29,7 +29,7 @@ import { Amounts } from "./amounts";
 import { formatAmount, formatPrice } from "./format";
 import { PriceLine } from "./price-line";
 import { BillingSwitch, Stepper } from "./controls";
-import { SliderLocale } from "./slider-locale";
+import { SliderLocale } from "../../util/slider-locale";
 import { billed, formatFee, priceIn, quote, type Billing, type Quote } from "./pricing-math";
 import { usePricing } from "./state";
 
@@ -337,7 +337,7 @@ export function PricingEstimator({
               </p>
               <Actions>
                 {section.cta ? (
-                  <Cta href={withPlan(section.cta.href, best.q.plan.id)} variant="outline">
+                  <Cta href={withPlan(section.cta.href, best.q.plan.id)} variant="secondary">
                     {section.cta.label}
                   </Cta>
                 ) : null}
@@ -363,7 +363,7 @@ export function PricingEstimator({
                 </p>
               ) : null}
               <Actions>
-                <Cta href={section.overLimit.cta.href} variant="outline">
+                <Cta href={section.overLimit.cta.href} variant="secondary">
                   {section.overLimit.cta.label}
                 </Cta>
               </Actions>

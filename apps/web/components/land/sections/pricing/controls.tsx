@@ -14,7 +14,7 @@ import { useId } from "react";
 import { fill } from "@/lib/marketing/copy";
 
 import { useSiteCopy } from "../../util/site-copy";
-import { SliderLocale } from "./slider-locale";
+import { SliderLocale } from "../../util/slider-locale";
 import { monthsSaved, type Billing } from "./pricing-math";
 
 export function BillingSwitch({

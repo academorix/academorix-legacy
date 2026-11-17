@@ -4,6 +4,7 @@ import { Display, Moon, Sun } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { useTheme } from "next-themes";
 import { useMounted } from "../util/use-mounted";
+import { SliderLocale } from "../util/slider-locale";
 import { useSiteCopy } from "../util/site-copy";
 
 const OPTIONS = [
@@ -28,19 +29,21 @@ export function ThemeSwitch({
   const { theme: copy } = useSiteCopy().settings.land;
   const mounted = useMounted();
   return (
-    <Segment
-      aria-label={copy.label}
-      className={className}
-      selectedKey={mounted && theme ? theme : ""}
-      size="sm"
-      onSelectionChange={(k) => setTheme(String(k))}
-    >
-      {(compact ? OPTIONS.filter((o) => o.id !== "system") : OPTIONS).map(({ id, Icon }) => (
-        <Segment.Item key={id} id={id}>
-          <Icon aria-hidden="true" className="size-3.5" />
-          {copy[id]}
-        </Segment.Item>
-      ))}
-    </Segment>
+    <SliderLocale>
+      <Segment
+        aria-label={copy.label}
+        className={className}
+        selectedKey={mounted && theme ? theme : ""}
+        size="sm"
+        onSelectionChange={(k) => setTheme(String(k))}
+      >
+        {(compact ? OPTIONS.filter((o) => o.id !== "system") : OPTIONS).map(({ id, Icon }) => (
+          <Segment.Item key={id} id={id}>
+            <Icon aria-hidden="true" className="size-3.5" />
+            {copy[id]}
+          </Segment.Item>
+        ))}
+      </Segment>
+    </SliderLocale>
   );
 }

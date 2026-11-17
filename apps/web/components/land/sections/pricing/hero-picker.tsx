@@ -18,7 +18,7 @@ import { fill } from "@/lib/marketing/copy";
 
 import { useSiteCopy } from "../../util/site-copy";
 import { BillingSwitch } from "./controls";
-import { SliderLocale } from "./slider-locale";
+import { SliderLocale } from "../../util/slider-locale";
 import { formatPrice } from "./format";
 import { quote } from "./pricing-math";
 import { usePricing } from "./state";

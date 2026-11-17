@@ -250,7 +250,7 @@ export function PricingComparison({
               <td />
               {cols.map((p, i) => (
                 <td key={p.id} className={cn(pick(i) && "bg-surface-secondary")}>
-                  <Cta href={p.cta.href} size="sm" variant="outline">
+                  <Cta href={p.cta.href} size="sm" variant="secondary">
                     {p.cta.label}
                     <span className="sr-only">{fill(t.planCta, { plan: p.name })}</span>
                   </Cta>

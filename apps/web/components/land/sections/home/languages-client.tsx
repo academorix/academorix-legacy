@@ -9,6 +9,7 @@ import type { HomeLanguagesSection } from "@/lib/marketing/content";
 
 import { BrowserFrame, PhoneCrop } from "../../kit/frames";
 import { WipeBars, motion } from "../../kit/motion";
+import { SliderLocale } from "../../util/slider-locale";
 
 /** The order of a language's lines (documented on `HomeLanguage`, schema/land/home.ts). */
 const L = {
@@ -267,22 +268,24 @@ export function LanguagesDemo({
           ))}
         </div>
       </div>
-      <Segment
-        aria-label={labels.switch}
-        selectedKey={active.code}
-        onSelectionChange={(k) => setCode(String(k))}
-      >
-        {languages.map((l) => (
-          <Segment.Item key={l.code} id={l.code}>
-            <span
-              lang={l.code}
-              className={l.code === "ar" ? "font-(family-name:--font-arabic)" : undefined}
-            >
-              {line(l, L.name)}
-            </span>
-          </Segment.Item>
-        ))}
-      </Segment>
+      <SliderLocale>
+        <Segment
+          aria-label={labels.switch}
+          selectedKey={active.code}
+          onSelectionChange={(k) => setCode(String(k))}
+        >
+          {languages.map((l) => (
+            <Segment.Item key={l.code} id={l.code}>
+              <span
+                lang={l.code}
+                className={l.code === "ar" ? "font-(family-name:--font-arabic)" : undefined}
+              >
+                {line(l, L.name)}
+              </span>
+            </Segment.Item>
+          ))}
+        </Segment>
+      </SliderLocale>
       <ul aria-label={labels.proofs} className="h3l-proofs" {...motion("rise")}>
         {proofs.map((p, i) => (
           <li key={p.key} className="h3l-pf" style={{ "--i": i } as CSSProperties}>

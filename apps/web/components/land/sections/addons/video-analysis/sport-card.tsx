@@ -9,6 +9,8 @@
 import { Segment } from "@heroui-pro/react/segment";
 import { useState, type ReactNode } from "react";
 
+import { SliderLocale } from "../../../util/slider-locale";
+
 export function VideoSportCard({
   head,
   label,
@@ -28,18 +30,20 @@ export function VideoSportCard({
     <div className="ao-va-card ao-va-sport" data-sport={sport}>
       <div className="ao-va-card-h">
         {head}
-        <Segment
-          aria-label={label}
-          selectedKey={sport}
-          onSelectionChange={(k) => setSport(String(k))}
-        >
-          {sports.map((sp) => (
-            <Segment.Item key={sp.key} id={sp.key}>
-              {sp.icon}
-              {sp.tab}
-            </Segment.Item>
-          ))}
-        </Segment>
+        <SliderLocale>
+          <Segment
+            aria-label={label}
+            selectedKey={sport}
+            onSelectionChange={(k) => setSport(String(k))}
+          >
+            {sports.map((sp) => (
+              <Segment.Item key={sp.key} id={sp.key}>
+                {sp.icon}
+                {sp.tab}
+              </Segment.Item>
+            ))}
+          </Segment>
+        </SliderLocale>
       </div>
       {children}
     </div>

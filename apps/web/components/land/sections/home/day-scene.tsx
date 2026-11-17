@@ -3,7 +3,7 @@
 import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { SliderLocale } from "../pricing/slider-locale";
+import { SliderLocale } from "../../util/slider-locale";
 
 /** One step of the busiest hour: which card of the scene it lifts, its time and its word. */
 export type DaySceneStep = { key: "kiosk" | "console" | "phone"; time: string; label: string };
@@ -79,8 +79,17 @@ export function DayScene({
         >
           <Tabs.ListContainer className="max-w-full self-center">
             <Tabs.List aria-label={label}>
-              {steps.map((s) => (
-                <Tabs.Tab key={s.key} className="gap-2.5" id={s.key}>
+              {steps.map((s, i) => (
+                <Tabs.Tab
+                  key={s.key}
+                  className="gap-2.5"
+                  id={s.key}
+                  onPress={() => {
+                    // Pressing the lit step counts too (no selection change fires for it).
+                    setAuto(false);
+                    setActive(i);
+                  }}
+                >
                   <b dir="ltr">{s.time}</b>
                   <span>{s.label}</span>
                   <Tabs.Indicator />
@@ -88,6 +97,12 @@ export function DayScene({
               ))}
             </Tabs.List>
           </Tabs.ListContainer>
+          {/* The lit tab names its panel (aria-controls); the steps have none, so each is an empty one. */}
+          {steps.map((s) => (
+            <Tabs.Panel key={s.key} className="hidden" id={s.key}>
+              {null}
+            </Tabs.Panel>
+          ))}
         </Tabs>
       </SliderLocale>
     </div>

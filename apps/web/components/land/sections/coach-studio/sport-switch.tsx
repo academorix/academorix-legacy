@@ -22,7 +22,7 @@ import { Tabs } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useScrollScrub } from "../../kit/scroll-scrub";
-import { SliderLocale } from "../pricing/slider-locale";
+import { SliderLocale } from "../../util/slider-locale";
 
 export function SportSwitch({
   sports,
@@ -82,16 +82,11 @@ export function SportSwitch({
       <div ref={track} className="csl-scrub">
         <div className="csl-scrub-pin" data-scrub-pin="">
           <SliderLocale>
-            <Tabs
-              className="csl-scrub-pin"
-              data-scrub-pin=""
-              selectedKey={on}
-              onSelectionChange={(k) => pick(String(k))}
-            >
+            <Tabs className="contents" selectedKey={on} onSelectionChange={(k) => pick(String(k))}>
               <Tabs.ListContainer className="max-w-full self-center">
                 <Tabs.List aria-label={label}>
                   {sports.map((s) => (
-                    <Tabs.Tab key={s.key} id={s.key}>
+                    <Tabs.Tab key={s.key} id={s.key} onPress={() => pick(s.key)}>
                       {s.label}
                       <Tabs.Indicator />
                     </Tabs.Tab>

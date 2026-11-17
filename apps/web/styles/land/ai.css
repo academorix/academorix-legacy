@@ -309,37 +309,6 @@
     max-width: calc(100vw - 2 * var(--ld-gutter));
     margin-top: 8px;
   }
-  .aj-play[data-focus-visible] {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .aj-play {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--foreground);
-    cursor: var(--cursor-interactive, pointer);
-    outline: none;
-    transition: background-color var(--motion-quick, 140ms) var(--ease-enter);
-  }
-  .aj-play svg {
-    width: 16px;
-    height: 16px;
-  }
-  @media (hover: hover) {
-    .aj-play[data-hovered] {
-      background: var(--surface-secondary);
-    }
-  }
-  .aj-play[data-pressed] {
-    background: var(--default);
-    transform: scale(var(--press-scale, 0.97));
-  }
 
   /* ── the cases player ─────────────────────────────────────────────────────────────────────── */
   .aj-stage {
@@ -1620,15 +1589,13 @@
     }
     .sj-block,
     .sj-rail-link,
-    .aj-play,
     .aj-hero-photo {
       transition: none;
     }
     .sj-scan {
       display: none;
     }
-    .sj-rail-link[data-pressed],
-    .aj-play[data-pressed] {
+    .sj-rail-link[data-pressed] {
       transform: none;
     }
     /* Every picture is shown in its final state, with no motion. */

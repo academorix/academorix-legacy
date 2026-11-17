@@ -187,6 +187,7 @@ const PAGE = {
         people: j.signature.run.people,
         peopleWord: "people",
         net: j.signature.run.net,
+        netWord: "net",
         bankLine: j.signature.run.bankLine,
         payslip: j.signature.run.payslip,
       },

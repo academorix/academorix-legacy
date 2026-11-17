@@ -7,6 +7,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
@@ -82,6 +83,31 @@ export async function removePending(
   return rows.length;
 }
 
+/**
+ * The part links for a pending upload whose row is already committed. When the storage fails the
+ * pending row is removed again (best effort, logged) and the error goes on to the caller.
+ */
+export async function createLinksOrDropRow(
+  a: { tenantID: string; userID?: string },
+  storage: Awaited<ReturnType<typeof videoStorage>>,
+  row: { id: unknown; objectKey: string; mime: string; sizeBytes: number },
+) {
+  try {
+    return await storage.createUpload({
+      objectKey: row.objectKey,
+      mime: row.mime,
+      sizeBytes: row.sizeBytes,
+      fileId: row.id as string,
+      tenantId: a.tenantID,
+    });
+  } catch (e) {
+    await withTenant(await getOrm(), a as never, (em) =>
+      em.nativeDelete(FileRow, { id: row.id as never, status: "pending" }),
+    ).catch(() => warn("files: pending video row not removed after a storage failure"));
+    throw e;
+  }
+}
+
 export interface VideoUploadWire {
   file: StoredFileWire;
   uploadId: string;
@@ -128,7 +154,9 @@ export const requestVideoUpload = api(
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/video/${fromPublicId("file", id)}`;
-      const { f, up } = await withTenant(await getOrm(), a, async (em) => {
+      // A closed storage refuses here, before any row changes (an earlier pending upload stays).
+      await storage.assertReady();
+      const f = await withTenant(await getOrm(), a, async (em) => {
         // A pending upload for the same match is replaced: its uploaded parts go with its row, or
         // they would stay in the bucket with no row any purge could find (children on video).
         await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE);
@@ -152,18 +180,11 @@ export const requestVideoUpload = api(
           uploadedAt: null,
           scannedAt: null,
         });
-        // The links are made inside the transaction: when the storage refuses (the real bucket
-        // before its privacy assessment is signed, or a missing bucket) the pending row is rolled
-        // back with it and no dangling row is left.
-        const links = await storage.createUpload({
-          objectKey,
-          mime: req.mime,
-          sizeBytes: req.sizeBytes,
-          fileId: id,
-          tenantId: a.tenantID,
-        });
-        return { f: row, up: links };
+        return row;
       });
+      // The storage's own calls (S3 round trips) run after the row is committed, never inside the
+      // transaction; if they fail the pending row is taken out again (nothing dangles).
+      const up = await createLinksOrDropRow(a, storage, f);
       return {
         file: fileWire(f),
         uploadId: up.uploadId,

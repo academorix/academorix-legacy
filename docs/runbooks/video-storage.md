@@ -210,7 +210,8 @@ runner flag `video.analysis.runner` (`docs/runbooks/video-worker.md`).
   match and file (name, size, date); choosing the same file again continues with the missing parts.
   Another browser or a cleared one starts the upload again (the old pending upload is replaced).
 - A part link is signed with its exact `Content-Length`, so S3 refuses a body of another size.
-- Known follow-up (check lane note 3): the create calls run inside the open database transaction (a
-  failed commit leaves an in-flight upload for the 7-day rule to abort).
+- The storage's calls (S3 round trips) run after the pending row is committed, never inside the
+  database transaction; if they fail, the pending row is removed again. A closed storage refuses
+  before any row changes.
 - Storage: US$ per GB-month for S3 Standard in me-central-1 (read the price in the AWS console or
   with the CLI, never from memory); videos are kept 30 days.

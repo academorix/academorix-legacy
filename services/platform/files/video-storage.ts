@@ -87,6 +87,11 @@ export interface MatchVideoStorage {
   /** The part size this storage cuts a file of that size into (pure, never refuses). */
   partSizeFor(sizeBytes: number): number;
   /**
+   * Refuses now (the one `files_video_storage_not_configured`) when the storage may not run, with
+   * no side effect. A caller asks before it changes anything, so a refusal leaves everything as it was.
+   */
+  assertReady(): Promise<void>;
+  /**
    * Start (or, for S3, resume) an upload. `parts` are the parts still to upload, each with a
    * link; `ttlSeconds` is how long those links work (the caller's `expiresAt`).
    */
@@ -129,6 +134,8 @@ const partBytes = (sizeBytes: number, partSize: number, n: number) =>
 
 export class LocalFakeVideoStorage implements MatchVideoStorage {
   readonly name = "fake" as const;
+
+  async assertReady(): Promise<void> {}
 
   partSizeFor(): number {
     return FAKE_PART_BYTES;
@@ -298,6 +305,10 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
     };
   }
 
+  async assertReady(): Promise<void> {
+    await this.env();
+  }
+
   partSizeFor(sizeBytes: number): number {
     return s3PartSizeFor(sizeBytes);
   }
@@ -452,6 +463,7 @@ export function withRealBucketDeletion(
   return {
     name: primary.name,
     partSizeFor: (n) => primary.partSizeFor(n),
+    assertReady: () => primary.assertReady(),
     createUpload: (slot) => primary.createUpload(slot),
     completedSize: (k, size, part) => primary.completedSize(k, size, part),
     stageLocal: (k, size, part, ext) => primary.stageLocal(k, size, part, ext),

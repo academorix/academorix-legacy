@@ -17,6 +17,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Bars, Pin, PinFill } from "@gravity-ui/icons";
 import { Button, Checkbox, Input } from "@heroui/react";
 import { clsx } from "clsx";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 
 import { useT } from "@/lib/i18n";
 import type { CustomizableColumn } from "./column-customizer";
@@ -120,7 +121,11 @@ function Row({
       <button
         ref={s.setActivatorNodeRef}
         aria-label={t("console.table.dragColumn", { column: c.label })}
-        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className={clsx(
+          "flex size-8 shrink-0 items-center justify-center",
+          DRAG_HANDLE_STATES,
+          s.isDragging && DRAG_HANDLE_DRAGGING,
+        )}
         type="button"
         {...s.attributes}
         {...s.listeners}

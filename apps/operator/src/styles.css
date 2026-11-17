@@ -17,3 +17,12 @@
 @theme inline {
   --font-heading: var(--font-display);
 }
+
+/* Every link shows the theme's focus ring to keyboard users (docs/standards/ui.md, states). Base layer, so a
+   component's own focus style (utilities) still wins. */
+@layer base {
+  a:where(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

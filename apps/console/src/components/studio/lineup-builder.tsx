@@ -153,8 +153,9 @@ function BenchItem({ player, readOnly }: { player: StudioPlayer; readOnly: boole
       ref={setNodeRef}
       className={clsx(
         "flex items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5",
-        !readOnly && "cursor-grab",
-        isDragging && "opacity-50",
+        !readOnly &&
+          "cursor-grab outline-none hover:bg-default focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing",
+        isDragging && "relative z-10 cursor-grabbing opacity-70 shadow-overlay",
       )}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...attributes}

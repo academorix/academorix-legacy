@@ -18,6 +18,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Bars, Database, Ellipsis, EyeSlash } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Separator } from "@heroui/react";
 import { clsx } from "clsx";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { useCallback, type ComponentType, type ReactNode } from "react";
 
 import { ContextMenu, StatusChip, type ContextMenuAction } from "@/components/platform";
@@ -216,7 +217,11 @@ function SectionRow({
         <button
           ref={sortable.setActivatorNodeRef}
           aria-label={t("console.website.dragSection", { name })}
-          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className={clsx(
+            "flex size-8 shrink-0 items-center justify-center",
+            DRAG_HANDLE_STATES,
+            sortable.isDragging && DRAG_HANDLE_DRAGGING,
+          )}
           type="button"
           {...sortable.attributes}
           {...sortable.listeners}

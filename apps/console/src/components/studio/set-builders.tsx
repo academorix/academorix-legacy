@@ -38,6 +38,8 @@ import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
+import { clsx } from "clsx";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { FillMeter } from "@/components/platform/fill-meter";
 import { useT } from "@/lib/i18n";
 
@@ -378,7 +380,10 @@ function SortableStep({
   return (
     <li
       ref={setNodeRef}
-      className="flex flex-wrap items-end gap-2 rounded-surface border border-border bg-surface p-2"
+      className={clsx(
+        "flex flex-wrap items-end gap-2 rounded-surface border border-border bg-surface p-2",
+        isDragging && "relative z-10 shadow-overlay",
+      )}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -388,7 +393,11 @@ function SortableStep({
       {!readOnly ? (
         <button
           aria-label={t("console.studio.sets.reorderStep", { n: index + 1 })}
-          className="cursor-grab self-center p-1 text-muted"
+          className={clsx(
+            "self-center p-1",
+            DRAG_HANDLE_STATES,
+            isDragging && DRAG_HANDLE_DRAGGING,
+          )}
           type="button"
           {...attributes}
           {...listeners}

@@ -22,6 +22,7 @@ import { Bars, PinSlash } from "@gravity-ui/icons";
 import { Button, Card, Skeleton } from "@heroui/react";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { clsx } from "clsx";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { useEffect, useMemo, useState, type JSX, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
@@ -263,7 +264,11 @@ function PinRow({
       <button
         ref={s.setActivatorNodeRef}
         aria-label={t("console.rail.dragPin", { page: name })}
-        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none hover:bg-default focus-visible:ring-2 focus-visible:ring-focus"
+        className={clsx(
+          "flex size-8 shrink-0 items-center justify-center",
+          DRAG_HANDLE_STATES,
+          s.isDragging && DRAG_HANDLE_DRAGGING,
+        )}
         type="button"
         {...s.attributes}
         {...s.listeners}

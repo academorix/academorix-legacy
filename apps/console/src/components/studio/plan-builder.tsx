@@ -53,6 +53,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -161,7 +162,7 @@ function BlockRow({
       className={clsx(
         "relative flex gap-2 rounded-xl border bg-surface p-2.5 ps-3",
         flagged ? "border-warning" : "border-border",
-        isDragging && "z-10 opacity-70 shadow-lg",
+        isDragging && "opacity-70 shadow-overlay",
       )}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
@@ -172,7 +173,7 @@ function BlockRow({
       {!readOnly ? (
         <button
           aria-label={t("console.studio.plan.reorder", { title: block.title })}
-          className="cursor-grab self-start p-1 text-muted"
+          className={clsx("self-start p-1", DRAG_HANDLE_STATES, isDragging && DRAG_HANDLE_DRAGGING)}
           type="button"
           {...attributes}
           {...listeners}

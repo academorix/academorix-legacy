@@ -10,6 +10,7 @@ import {
   isRegisterPage,
   originList,
   robotsFor,
+  referrerPolicyFor,
   robotsTxt,
   secured,
   type HostPolicy,
@@ -318,5 +319,28 @@ describe("the Worker's own answers for search engines", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("the referrer policy of a page that carries a token", () => {
+  it("is no-referrer for /confirm-visit, with or without a trailing slash", () => {
+    assert.equal(referrerPolicyFor("/confirm-visit"), "no-referrer");
+    assert.equal(referrerPolicyFor("/confirm-visit/"), "no-referrer");
+  });
+
+  it("is the default policy for every other page", () => {
+    for (const path of ["/", "/register", "/requests/123", "/confirm-visits", "/confirm-visit/x"])
+      assert.equal(referrerPolicyFor(path), "strict-origin-when-cross-origin", path);
+  });
+
+  it("is set on the response of the page, and left alone when no path is given", () => {
+    const page = secured(new Response("x"), { pathname: "/confirm-visit" });
+    assert.equal(page.headers.get("Referrer-Policy"), "no-referrer");
+    const other = secured(new Response("x"), { pathname: "/requests/1" });
+    assert.equal(other.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");
+    assert.equal(
+      secured(new Response("x")).headers.get("Referrer-Policy"),
+      "strict-origin-when-cross-origin",
+    );
   });
 });

@@ -75,6 +75,7 @@ export async function handle(req: Request, env: Env, f: typeof fetch = fetch): P
   const res = await answer(req, env, f);
   const host = await hostPolicyFor(url, env, f);
   return secured(res, {
+    pathname: url.pathname,
     csp: cspFor(env),
     robots: robotsFor({ environment: env.ENVIRONMENT, pathname: url.pathname, host }),
     buildId: env.BUILD_ID,

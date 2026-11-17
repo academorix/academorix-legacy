@@ -135,7 +135,24 @@ export function robotsTxt(allowRegister: boolean): string {
   ].join("\n");
 }
 
+/** The page an academy off Academorix opens with a token in its address: it leaves with no referrer at all. */
+export const NO_REFERRER_PAGES: readonly string[] = ["/confirm-visit"];
+
+/**
+ * The referrer policy of a page. The token of `/confirm-visit` sits in the fragment, which a browser never sends
+ * in a Referer, so nothing leaks today; the page still sends no referrer, so a later change that moves a token
+ * into the path or the query cannot leak it either.
+ */
+export function referrerPolicyFor(pathname: string): string {
+  const route = pathname.replace(/\/+$/, "") || "/";
+  return NO_REFERRER_PAGES.includes(route)
+    ? "no-referrer"
+    : (SECURITY_HEADERS["Referrer-Policy"] as string);
+}
+
 export interface SecuredOptions {
+  /** The path of the request: a page that carries a token sends no referrer (`referrerPolicyFor`). */
+  pathname?: string;
   csp?: string;
   robots?: "index" | "noindex";
   /** The build's id (`BUILD_ID`), for support: sent as `X-Oversight-Build`. */
@@ -147,6 +164,8 @@ export function secured(res: Response, options: SecuredOptions = {}): Response {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
   if (options.csp) out.headers.set("Content-Security-Policy", options.csp);
+  if (options.pathname !== undefined)
+    out.headers.set("Referrer-Policy", referrerPolicyFor(options.pathname));
   // `public/_headers` may have put a noindex on the file: an indexable page takes it off.
   if (options.robots === "index") out.headers.delete("X-Robots-Tag");
   else out.headers.set("X-Robots-Tag", NOINDEX);

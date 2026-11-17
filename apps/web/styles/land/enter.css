@@ -358,3 +358,12 @@
 [data-ld-frame]:is([data-shot="sports/football-hero"], [data-shot="sports/swimming-hero"]) > .axl {
   overflow: visible;
 }
+/* Heroes whose card or scene stands near the hero's foot: the hero keeps no sideways scroll, but no
+   longer cuts a shadow at its foot (the next band is the same page ground, the shadow falls on it).
+   Add-on heroes (`.ao-hero`), the company heroes (`.co-hx`) and the AI hero (`.aj-hero`). */
+.ao-hero,
+.aj-hero,
+.co-hx {
+  overflow-x: clip;
+  overflow-y: visible;
+}

@@ -1,4 +1,5 @@
 import type { OperatorChange } from "@academorix/api";
+import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useOperatorChangeHistory,
@@ -23,16 +24,7 @@ import {
   type HistorySource,
 } from "@/lib/history";
 import { useI18n } from "@/lib/i18n";
-import {
-  Choice,
-  Empty,
-  LoadError,
-  Loading,
-  PageHeader,
-  RefreshAction,
-  SearchBox,
-  Toolbar,
-} from "@/ui";
+import { Choice, SearchBox } from "@/ui";
 
 /** The "no filter" choice of a picker (an id no academy or account can have). */
 const ANY = "any";
@@ -147,58 +139,55 @@ export function HistoryScreen() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.history.note")}
-        title={t("ops.history.title")}
-      />
-      <Choice<HistorySource>
-        label={t("ops.history.source")}
-        options={allowed.map((s) => ({ id: s, label: t(`ops.history.source.${s}`) }))}
-        value={filters.source}
-        onChange={(source) => setFilters({ source })}
-      />
-      <Toolbar>
-        <div className="space-y-1">
-          <SearchBox label={t("ops.history.key")} value={keyText} onChange={setKeyText} />
-          <p className="text-xs text-muted">{t("ops.history.keyHint")}</p>
-        </div>
-        {academyFilterApplies(filters.source) ? (
+    <ListScreen
+      beforeToolbar={
+        <Choice<HistorySource>
+          label={t("ops.history.source")}
+          options={allowed.map((s) => ({ id: s, label: t(`ops.history.source.${s}`) }))}
+          value={filters.source}
+          onChange={(source) => setFilters({ source })}
+        />
+      }
+      description={t("ops.history.note")}
+      emptyText={t("ops.history.empty")}
+      filters={
+        <>
+          <div className="space-y-1">
+            <SearchBox label={t("ops.history.key")} value={keyText} onChange={setKeyText} />
+            <p className="text-xs text-muted">{t("ops.history.keyHint")}</p>
+          </div>
+          {academyFilterApplies(filters.source) ? (
+            <Picker
+              className="w-full sm:w-64"
+              label={t("ops.history.academy")}
+              options={[
+                { id: ANY, label: t("ops.history.anyAcademy") },
+                ...(tenants.data ?? []).map((x) => ({ id: x.id, label: x.name })),
+              ]}
+              value={filters.tenantId || ANY}
+              onChange={(id) => setFilters({ tenantId: !id || id === ANY ? "" : id })}
+            />
+          ) : null}
           <Picker
             className="w-full sm:w-64"
-            label={t("ops.history.academy")}
-            options={[
-              { id: ANY, label: t("ops.history.anyAcademy") },
-              ...(tenants.data ?? []).map((x) => ({ id: x.id, label: x.name })),
-            ]}
-            value={filters.tenantId || ANY}
-            onChange={(id) => setFilters({ tenantId: !id || id === ANY ? "" : id })}
+            label={t("ops.history.actor")}
+            options={[{ id: ANY, label: t("ops.history.anyActor") }, ...actors]}
+            value={filters.actorId || ANY}
+            onChange={(id) => setFilters({ actorId: !id || id === ANY ? "" : id })}
           />
-        ) : null}
-        <Picker
-          className="w-full sm:w-64"
-          label={t("ops.history.actor")}
-          options={[{ id: ANY, label: t("ops.history.anyActor") }, ...actors]}
-          value={filters.actorId || ANY}
-          onChange={(id) => setFilters({ actorId: !id || id === ANY ? "" : id })}
-        />
-      </Toolbar>
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <LoadError onRetry={() => void q.refetch()} />
-      ) : entries.length === 0 ? (
-        <Empty>{t("ops.history.empty")}</Empty>
-      ) : (
-        <OpsGrid<OperatorChange>
-          aria-label={t("ops.history.title")}
-          columns={columns}
-          contentClassName="min-w-[1080px]"
-          data={[...entries]}
-          getRowId={(e) => `${e.source}:${e.id}`}
-        />
-      )}
-    </div>
+        </>
+      }
+      isEmpty={entries.length === 0}
+      query={q}
+      title={t("ops.history.title")}
+    >
+      <OpsGrid<OperatorChange>
+        aria-label={t("ops.history.title")}
+        columns={columns}
+        contentClassName="min-w-[1080px]"
+        data={[...entries]}
+        getRowId={(e) => `${e.source}:${e.id}`}
+      />
+    </ListScreen>
   );
 }

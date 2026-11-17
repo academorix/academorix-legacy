@@ -10,7 +10,7 @@ import {
   missingRequiredRoles,
   POLICY_VERSION,
   returnUrlAllowed,
-} from "./domain";
+} from "../../../../../domain";
 import {
   diditKyb,
   diditKyc,
@@ -19,7 +19,7 @@ import {
   mapDiditStatus,
   parseDiditKybPeople,
   ProviderSetupError,
-} from "./providers/didit";
+} from "../../drivers/didit.driver";
 
 describe("KYB aggregation", () => {
   const req = (status: Parameters<typeof aggregateKyb>[2][number]["status"]) => ({

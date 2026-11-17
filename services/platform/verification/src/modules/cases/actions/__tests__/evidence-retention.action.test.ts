@@ -1,10 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import type { IndividualVerificationProvider } from "./domain";
-import { VerificationCaseRow, VerificationEvidenceRow } from "./entities";
-import { getOrm } from "./orm";
-import { runEvidenceRetention } from "./retention";
+import type { IndividualVerificationProvider } from "../../../../../domain";
+import { VerificationCaseRow, VerificationEvidenceRow } from "../../../../../entities";
+import { getOrm } from "../../../../../orm";
+import { runEvidenceRetention } from "../evidence-retention.action";
 
 /*
  * Evidence retention sweep: due references are deleted at the provider, then marked; a provider

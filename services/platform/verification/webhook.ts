@@ -29,9 +29,9 @@ import {
   WebhookEventRow,
   type VerificationCaseEntity,
 } from "./entities";
-import { caseDecided } from "./events";
+import { caseDecided } from "./src/modules/cases/events/case-decided.event";
 import { getOrm } from "./orm";
-import { kycProvider } from "./providers/registry";
+import { kycProvider } from "./src/modules/cases/drivers/provider-registry.driver";
 
 /*
  * Provider webhook (backlog 17.4):

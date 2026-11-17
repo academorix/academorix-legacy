@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Adapts Didit to the provider interfaces: creates KYC and KYB sessions, verifies webhook signatures, maps Didit statuses and key people to Academorix words, and deletes evidence.
+// Boundary: what didit.driver declares and nothing the rest of the cases module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { createHmac } from "node:crypto";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
@@ -12,7 +17,7 @@ import type {
   ProviderSession,
   Reason,
   VerifiedProviderEvent,
-} from "../domain";
+} from "../../../../domain";
 
 /*
  * Didit KYC adapter (POC provider, 17.2 pending). Assumes Didit's v2 session API (create, and

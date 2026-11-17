@@ -2,12 +2,12 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy, verification } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import type { CaseStatus, IndividualVerificationProvider } from "./domain";
-import { VerificationAttemptRow, VerificationCaseRow } from "./entities";
-import { getOrm } from "./orm";
-import { handleVerificationWebhook } from "./webhook";
+import type { AuthData } from "../../../../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../../../../lib/testing";
+import type { CaseStatus, IndividualVerificationProvider } from "../../../../../domain";
+import { VerificationAttemptRow, VerificationCaseRow } from "../../../../../entities";
+import { getOrm } from "../../../../../orm";
+import { handleVerificationWebhook } from "../../../../../webhook";
 
 /*
  * KYB (17.4): owner / admin only, isolated per academy, and the business case is verified only

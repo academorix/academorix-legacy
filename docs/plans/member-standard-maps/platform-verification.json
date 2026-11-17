@@ -29,31 +29,6 @@
   ],
   "moves": [
     {
-      "from": "cases.ts",
-      "to": "src/modules/cases/services/case-handlers.service.ts",
-      "purpose": "Holds the case wire mapper, the case loader and row rules shared by the case endpoints, and the handler functions for myCases, getCase, recordConsent and appealCase that the generated api.ts calls inside its transaction."
-    },
-    {
-      "from": "open.ts",
-      "to": "src/modules/cases/actions/open-case.action.ts",
-      "purpose": "Declares the two POST endpoints openCase (open or reuse my case for a purpose) and requestCheck (an owner or admin asks a member to verify), with the shared two-transaction openOrReuse."
-    },
-    {
-      "from": "session.ts",
-      "to": "src/modules/cases/actions/create-session.action.ts",
-      "purpose": "Declares the POST endpoint that starts a provider session for a consented case, with its two transactions around the kill switch and the provider call, and maps provider setup failures to API errors."
-    },
-    {
-      "from": "badges.ts",
-      "to": "src/modules/cases/queries/badges.query.ts",
-      "purpose": "Declares the GET endpoint that answers, for up to 100 members of the caller's academy, whether each is verified and since when, for display only."
-    },
-    {
-      "from": "webhook.ts",
-      "to": "src/modules/cases/actions/didit-webhook.action.ts",
-      "purpose": "Declares the public signed raw POST webhook for Didit, verifies and records each provider event once, moves the case forward only, re-aggregates linked business cases and publishes the decided topic."
-    },
-    {
       "from": "retention.ts",
       "to": "src/modules/cases/actions/evidence-retention.action.ts",
       "purpose": "Holds the internal endpoint the daily cron calls and the run that deletes provider-held evidence past its deadline at the provider, then marks the reference and audits it."
@@ -69,11 +44,6 @@
       "purpose": "Declares the four Didit secret names and reads them only through readAppSecret(), never holding a value."
     },
     {
-      "from": "domain.ts",
-      "to": "src/modules/cases/functions/verification-domain.function.ts",
-      "purpose": "Holds the provider-neutral rules: case statuses and reasons, transitions, the versioned policy engine, KYB aggregation, review and appeal rules, the badge rule, return-url check and the provider capability interfaces."
-    },
-    {
       "from": "providers/didit.ts",
       "to": "src/modules/cases/drivers/didit.driver.ts",
       "purpose": "Adapts Didit to the provider interfaces: creates KYC and KYB sessions, verifies webhook signatures, maps Didit statuses and key people to Academorix words, and deletes evidence."
@@ -82,16 +52,6 @@
       "from": "providers/registry.ts",
       "to": "src/modules/cases/drivers/provider-registry.driver.ts",
       "purpose": "Resolves the provider adapter by key or for a new session behind the verification.provider kill switch, failing closed."
-    },
-    {
-      "from": "kyb.ts",
-      "to": "src/modules/business/actions/business-verification.action.ts",
-      "purpose": "Declares the business check endpoints (open, read, add and link a party, and the internal business-verified answer) and the business case and party wire shapes."
-    },
-    {
-      "from": "review.ts",
-      "to": "src/modules/review/actions/review-console.action.ts",
-      "purpose": "Declares the reviewer endpoints (queue, usage, case read, decision) behind the operator flag, second factor and roster capability, with the decision write in the case's academy."
     },
     {
       "from": "domain.test.ts",
@@ -132,11 +92,6 @@
       "from": "migrations.test.ts",
       "to": "src/__tests__/migrations.test.ts",
       "purpose": "Checks that the case tables are tenant-owned with row-level security enabled and forced, that the webhook ledger is the only global table, and that the schema has no drift from the entities."
-    },
-    {
-      "from": "order.test.ts",
-      "to": "src/__tests__/order.test.ts",
-      "purpose": "Pins the order of session, input checks, replay, transaction and audit for the consent and appeal writes and the case reads."
     }
   ],
   "keep": [
@@ -155,8 +110,27 @@
     "migrations/2_review.up.sql",
     "migrations/3_kyb_parties.up.sql",
     "migrations/4_erasure.up.sql",
-    "migrations/5_party_sources.up.sql"
+    "migrations/5_party_sources.up.sql",
+    "kyb.ts",
+    "badges.ts",
+    "order.test.ts",
+    "session.ts",
+    "webhook.ts",
+    "domain.ts",
+    "cases.ts",
+    "review.ts",
+    "open.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["entities.ts", "wire.ts"]
+  "keptAtRootForTheClient": [
+    "kyb.ts",
+    "badges.ts",
+    "order.test.ts",
+    "session.ts",
+    "webhook.ts",
+    "domain.ts",
+    "cases.ts",
+    "review.ts",
+    "open.ts"
+  ]
 }

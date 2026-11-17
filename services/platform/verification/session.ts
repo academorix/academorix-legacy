@@ -11,8 +11,11 @@ import { actsFor, LOCALES, loadCase } from "./cases";
 import { isTerminal, returnUrlAllowed, type CaseStatus } from "./domain";
 import { VerificationAttemptRow, VerificationCaseRow, VerificationConsentRow } from "./entities";
 import { getOrm } from "./orm";
-import { ProviderSetupError } from "./providers/didit";
-import { activeKybProvider, activeKycProvider } from "./providers/registry";
+import { ProviderSetupError } from "./src/modules/cases/drivers/didit.driver";
+import {
+  activeKybProvider,
+  activeKycProvider,
+} from "./src/modules/cases/drivers/provider-registry.driver";
 import type { SessionWire } from "./wire";
 
 /*

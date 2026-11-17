@@ -2,10 +2,14 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, support, tenancy, verification } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { VerificationAttemptRow, VerificationCaseRow, VerificationReviewRow } from "./entities";
-import { getOrm } from "./orm";
+import type { AuthData } from "../../../../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../../../../lib/testing";
+import {
+  VerificationAttemptRow,
+  VerificationCaseRow,
+  VerificationReviewRow,
+} from "../../../../../entities";
+import { getOrm } from "../../../../../orm";
 
 /*
  * Manual review console (backlog 17.5): least-privilege reviewer gate (Operator Flag + second

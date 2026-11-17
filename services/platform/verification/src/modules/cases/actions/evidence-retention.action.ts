@@ -1,13 +1,18 @@
+// Academorix file contract:
+// Purpose: Holds the internal endpoint the daily cron calls and the run that deletes provider-held evidence past its deadline at the provider, then marks the reference and audits it.
+// Boundary: what evidence-retention.action declares and nothing the rest of the cases module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { toPublicId, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
-import { recordSystemAudit } from "./audit-publish";
-import type { IndividualVerificationProvider } from "./domain";
-import { getOrm } from "./orm";
-import { providerByKey } from "./providers/registry";
+import { recordSystemAudit } from "../../../../audit-publish";
+import type { IndividualVerificationProvider } from "../../../../domain";
+import { getOrm } from "../../../../orm";
+import { providerByKey } from "../drivers/provider-registry.driver";
 
 /*
  * Evidence retention (backlog 17.4). Each terminal result recorded an evidence *reference* with a

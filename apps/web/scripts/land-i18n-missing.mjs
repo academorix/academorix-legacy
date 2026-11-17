@@ -66,7 +66,7 @@ export function buildMaster(entries) {
   for (const { en } of entries) {
     if (idOf.has(en)) continue;
     const id = stringId(en);
-    if (id in master)
+    if (Object.hasOwn(master, id))
       throw new Error(`id collision: ${JSON.stringify(en)} and ${JSON.stringify(master[id])}`);
     master[id] = en;
     idOf.set(en, id);
@@ -153,11 +153,11 @@ export function checkChunks(todo, chunks, master) {
         continue;
       }
       seen.set(id, name);
-      if (!(id in master)) {
+      if (!Object.hasOwn(master, id)) {
         problems.push({ id, kind: "unknown-id", detail: name });
         continue;
       }
-      if (!(id in todo)) {
+      if (!Object.hasOwn(todo, id)) {
         problems.push({ id, kind: "not-requested", en: master[id], detail: name });
         continue;
       }

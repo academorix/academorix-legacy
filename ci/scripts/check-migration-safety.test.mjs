@@ -36,6 +36,7 @@ test("every advisory kind is reported, with its line, and none of them blocks", 
       ["add-constraint", 9],
       ["create-index", 10],
       ["drop-not-null", 12],
+      ["drop-policy", 13],
     ],
   );
   assert.ok(found.every((f) => f.level === "WARN"));
@@ -45,10 +46,10 @@ test("every advisory kind is reported, with its line, and none of them blocks", 
   // CREATE INDEX CONCURRENTLY and ADD COLUMN ... DEFAULT are not reported.
   const r = cli("--files", fx("warn-only.up.sql"));
   assert.equal(r.status, 0);
-  assert.match(r.stdout, /8 risky statement\(s\), 0 blocked/);
+  assert.match(r.stdout, /9 risky statement\(s\), 0 blocked/);
 });
 
-test("DROP TABLE, DROP COLUMN and RENAME block (exit 1) without an allow comment", () => {
+test("DROP TABLE, DROP COLUMN, RENAME, TRUNCATE and DROP SCHEMA block (exit 1) without an allow comment", () => {
   const found = analyse(read(fx("block.up.sql")), "block.up.sql");
   assert.deepEqual(
     found.map((f) => [f.rule, f.level]),
@@ -57,11 +58,13 @@ test("DROP TABLE, DROP COLUMN and RENAME block (exit 1) without an allow comment
       ["drop-column", "BLOCK"],
       ["rename", "BLOCK"],
       ["rename", "BLOCK"],
+      ["truncate", "BLOCK"],
+      ["drop-schema", "BLOCK"],
     ],
   );
   const r = cli("--files", fx("block.up.sql"));
   assert.equal(r.status, 1);
-  assert.equal((r.stdout.match(/^BLOCK /gm) ?? []).length, 4);
+  assert.equal((r.stdout.match(/^BLOCK /gm) ?? []).length, 6);
 });
 
 test("an allow comment on the line above, with a reason, lets that statement through (exit 0)", () => {

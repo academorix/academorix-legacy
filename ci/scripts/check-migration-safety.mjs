@@ -6,13 +6,14 @@
 //   pnpm repo:migration-safety                         (default base: origin/main)
 //
 // Statements reported (WARN unless noted):
-//   DROP TABLE, DROP COLUMN, RENAME            BLOCK: exit 1 unless the line above is `-- migration-safety: allow <reason>`
+//   DROP TABLE, DROP COLUMN, RENAME, TRUNCATE, DROP SCHEMA   BLOCK: exit 1 unless the line above is `-- migration-safety: allow <reason>`
 //   ALTER COLUMN ... TYPE                       the column is rewritten under an exclusive lock
 //   ADD COLUMN ... NOT NULL without DEFAULT     fails on a table that already holds rows
 //   UPDATE / DELETE on an existing table        a data rewrite (the note says when it sets app.bypass_rls)
 //   ADD CONSTRAINT / CHECK on an existing table every row is validated under a lock (NOT VALID is noted)
 //   CREATE INDEX without CONCURRENTLY on an existing table   blocks writes while it builds
 //   ALTER COLUMN ... DROP NOT NULL              old code may assume the value is there
+//   DROP POLICY                                  row-level security is looser until a replacement is created
 // "Existing table": not created by this file or by an earlier changed file of the same migrations folder.
 // Exit 0 always (advisory), except an un-allowed BLOCK statement. Not wired into CI yet.
 import { execFileSync } from "node:child_process";
@@ -168,6 +169,19 @@ export function analyse(sql, file, known = new Set()) {
     let m;
     if ((m = new RegExp(String.raw`^DROP TABLE (?:IF EXISTS )?(${NAME})`, "i").exec(t)))
       add(s, "BLOCK", "drop-table", `drops table ${unq(m[1])}`);
+    if ((m = new RegExp(String.raw`^TRUNCATE (?:TABLE )?(?:ONLY )?(${NAME})`, "i").exec(t)))
+      add(s, "BLOCK", "truncate", `empties table ${unq(m[1])}`);
+    if ((m = new RegExp(String.raw`^DROP SCHEMA (?:IF EXISTS )?(${NAME})`, "i").exec(t)))
+      add(s, "BLOCK", "drop-schema", `drops schema ${unq(m[1])} and everything in it`);
+    if (
+      (m = new RegExp(String.raw`^DROP POLICY (?:IF EXISTS )?(${NAME}) ON (${NAME})`, "i").exec(t))
+    )
+      add(
+        s,
+        "WARN",
+        "drop-policy",
+        `drops the row-level security policy ${unq(m[1])} on ${unq(m[2])}: no replacement, no protection`,
+      );
     const alter = new RegExp(String.raw`^ALTER TABLE (?:ONLY )?(?:IF EXISTS )?(${NAME})`, "i").exec(
       t,
     );

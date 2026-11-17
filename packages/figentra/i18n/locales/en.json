@@ -21898,6 +21898,7 @@
   "ops.video.runs.daysOption": "{count, plural, one {# day} other {# days}}",
   "ops.video.runs.desc": "How many match analyses ran for each academy, how they ended and how long the GPU held them.",
   "ops.video.runs.empty": "No video analysis runs in this window.",
+  "ops.video.runs.export": "Export the runs",
   "ops.video.runs.failuresTitle": "Failures by code",
   "ops.video.runs.note": "A run is paid in Video Analytics videos, not credits. Videos shows used / held now. Cost is an estimate from GPU seconds at the g6.xlarge list price. Counts, runner words and error codes only: no athlete, no video, no error text.",
   "ops.video.runs.recentTitle": "Newest runs",

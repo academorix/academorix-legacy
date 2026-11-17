@@ -1,6 +1,6 @@
 import type { VideoRun, VideoRunsAcademy, VideoRunsMonth } from "@academorix/api";
 import { useVideoOperatorRuns } from "@academorix/api/react";
-import { Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import { Link } from "react-router";
 
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
+import { videoRunsCsv } from "@/lib/video-runs-csv";
 import {
   Choice,
   Empty,
@@ -41,6 +42,17 @@ const statusWord = (r: VideoRun) =>
       ? "cancelled"
       : r.status;
 
+/** The newest runs as a CSV file in this browser (counts and an estimate; nothing from a video). */
+function exportRuns(runs: Parameters<typeof videoRunsCsv>[0]) {
+  const blob = new Blob([videoRunsCsv(runs)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "video-runs.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function VideoRunsScreen() {
   const { t } = useI18n();
   const [days, setDays] = useState<Days>("30");
@@ -49,7 +61,18 @@ export function VideoRunsScreen() {
   return (
     <div className="space-y-6">
       <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        actions={
+          <>
+            <Button
+              isDisabled={!q.data?.recent.length}
+              variant="secondary"
+              onPress={() => q.data && exportRuns(q.data.recent)}
+            >
+              {t("ops.video.runs.export")}
+            </Button>
+            <RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />
+          </>
+        }
         description={t("ops.video.runs.desc")}
         title={t("ops.video.runs.title")}
       />

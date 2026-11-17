@@ -60,6 +60,7 @@
     "units:check": "node tools/scripts/unit-check.mjs",
     "units:check:test": "node --test tools/scripts/__tests__/unit-check.test.mjs",
     "units:inventory": "node tools/scripts/unit-inventory.mjs",
+    "databases:test": "node --test tools/scripts/lib/__tests__/encore-databases.test.mjs tools/scripts/restore-check.test.mjs",
     "privacy:field-classes": "node tools/scripts/field-classes.mjs",
     "privacy:field-classes:check": "node tools/scripts/field-classes.mjs --check",
     "privacy:field-classes:test": "node --test tools/scripts/field-classes.test.mjs",

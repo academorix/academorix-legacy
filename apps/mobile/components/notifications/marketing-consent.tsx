@@ -6,8 +6,12 @@ import { ListGroup } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
+import { Notice } from "@/components/ui/notice";
+import { PressableScale } from "@/components/ui/press";
 import { Eyebrow } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -23,6 +27,39 @@ export function MarketingConsentSection() {
   const save = useSetMyMarketingConsent();
   const track = useTrack();
   const { toast } = useToast();
+  const online = useIsOnline();
+  // A read that failed says so (with Try again where it can help) instead of the section vanishing.
+  if (!q.data && q.isError) {
+    const copy = ERROR_COPY[errorKind(q.error, online)];
+    return (
+      <View className="gap-3">
+        <Eyebrow className="px-1">{t("mobile.marketing.title")}</Eyebrow>
+        <Notice
+          testID="notificationsPrefs.consent.error"
+          tone="danger"
+          compact
+          title={t("mobile.notifications.state.consentFailedTitle")}
+          action={
+            copy.action === "retry" ? (
+              <PressableScale
+                testID="notificationsPrefs.consent.retry"
+                accessibilityRole="button"
+                accessibilityLabel={t("mobile.queryState.retry")}
+                onPress={() => void q.refetch()}
+                className="min-h-11 justify-center"
+              >
+                <Text className="font-body-semibold text-sm text-link">
+                  {t("mobile.queryState.retry")}
+                </Text>
+              </PressableScale>
+            ) : undefined
+          }
+        >
+          {t(copy.descriptionKey)}
+        </Notice>
+      </View>
+    );
+  }
   if (!q.data) return null;
   const view = q.data;
   const text = locale === "ar" ? view.consentText.ar : view.consentText.en;
@@ -72,8 +109,8 @@ export function MarketingConsentSection() {
                   : t("marketing.consent.value.none")
               }
               selected={on}
-              disabled={save.isPending}
-              blockRow={save.isPending}
+              disabled={save.isPending || !online}
+              blockRow={save.isPending || !online}
               onRowPress={() => void toggle(c, !on)}
               onSelectedChange={(v) => void toggle(c, v)}
               accessibilityLabel={t("mobile.marketing.toggle", { channel: label })}
@@ -81,6 +118,15 @@ export function MarketingConsentSection() {
           );
         })}
       </ListGroup>
+      {!online ? (
+        <Text
+          testID="notificationsPrefs.consent.offlineNote"
+          className="px-1 font-body text-xs text-muted"
+          accessibilityLiveRegion="polite"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <Text className="px-1 font-body text-xs text-muted">
         {text} {t("marketing.consent.version", { version: view.consentText.version })}
       </Text>

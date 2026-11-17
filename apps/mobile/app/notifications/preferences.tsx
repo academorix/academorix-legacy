@@ -34,6 +34,7 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useNotificationCategoryOffered } from "@/lib/modules";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { FormField } from "@/components/ui/form-field";
 
@@ -45,6 +46,7 @@ const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
  * overrides. Each change saves immediately; a failure reverts and says why.
  */
 export default function NotificationPreferences() {
+  const { t } = useI18n();
   const q = useNotificationPreferences();
   return (
     <Screen onRefresh={() => q.refetch()} contentClassName="gap-8">
@@ -52,7 +54,9 @@ export default function NotificationPreferences() {
       <View pointerEvents="none" className="absolute -inset-x-4 -top-2">
         <ToneGlow testID="notificationsPrefs.glow" height={240} />
       </View>
-      <QueryState query={q}>{(view) => <Editor view={view} />}</QueryState>
+      <QueryState query={q} title={t("mobile.queryState.title.preferences")}>
+        {(view) => <Editor view={view} />}
+      </QueryState>
     </Screen>
   );
 }
@@ -62,6 +66,7 @@ function Editor({ view }: { view: PreferencesView }) {
   const offered = useNotificationCategoryOffered();
   const save = useUpdateNotificationPreferences();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [pref, setPref] = useState<Preference>(view.preference);
   const [child, setChild] = useState<string | null>(null);
   useEffect(() => setPref(view.preference), [view.preference]);
@@ -132,6 +137,8 @@ function Editor({ view }: { view: PreferencesView }) {
                 title={t("mobile.notifications.prefs.pauseTitle", { name: childName ?? "" })}
                 description={t("mobile.notifications.prefs.pauseHint")}
                 selected={!!childPref?.paused}
+                disabled={!online}
+                blockRow={!online}
                 onRowPress={() => {
                   const next = structuredClone(pref);
                   next.children[child] = { ...childPref, paused: !childPref?.paused };
@@ -150,6 +157,7 @@ function Editor({ view }: { view: PreferencesView }) {
                 <ListGroup.Item
                   testID="notificationsPrefs.useDefaults"
                   accessibilityRole="button"
+                  disabled={!online}
                   accessibilityLabel={t("mobile.notifications.prefs.resetA11y", {
                     name: childName ?? "",
                   })}
@@ -173,6 +181,15 @@ function Editor({ view }: { view: PreferencesView }) {
 
       <Rise index={1} className="gap-3">
         <Eyebrow className="px-1">{t("mobile.notifications.prefs.whatYouGet")}</Eyebrow>
+        {!online ? (
+          <Text
+            testID="notificationsPrefs.offlineNote"
+            className="px-1 font-body text-xs text-muted"
+            accessibilityLiveRegion="polite"
+          >
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
         {/* Marketing is governed by consent (below), not the matrix (spec 048). */}
         {/* shortcut: staff tasks hidden for everyone until the staff persona's Me screen (spec 054 6.6) shows them. */}
         {view.categories
@@ -216,11 +233,14 @@ function Editor({ view }: { view: PreferencesView }) {
                           testID={`notificationsPrefs.cell.${cat.category}.${c.channel}`}
                           accessibilityRole="switch"
                           accessibilityLabel={`${cat.label}, ${c.label}`}
-                          accessibilityState={{ checked: on, disabled: locked || paused }}
+                          accessibilityState={{
+                            checked: on,
+                            disabled: locked || paused || !online,
+                          }}
                           accessibilityHint={
                             locked ? t("mobile.notifications.prefs.alwaysOn") : undefined
                           }
-                          disabled={locked || paused || save.isPending}
+                          disabled={locked || paused || save.isPending || !online}
                           onPress={() => toggleCell(cat, c.channel, !on)}
                           className={`min-h-11 flex-row items-center gap-1.5 rounded-full border px-4 ${
                             on
@@ -253,6 +273,7 @@ function Editor({ view }: { view: PreferencesView }) {
                   ) : null}
                   {!cat.mandatory && !child ? (
                     <Segment
+                      isDisabled={!online}
                       value={pref.mode[cat.category]}
                       onValueChange={(v: string) => {
                         const mode = v === "digest" ? "digest" : "instant";
@@ -299,7 +320,7 @@ function Editor({ view }: { view: PreferencesView }) {
 
       {!child ? (
         <Rise index={6}>
-          <Timing pref={pref} onCommit={commit} />
+          <Timing pref={pref} online={online} onCommit={commit} />
         </Rise>
       ) : null}
 
@@ -318,9 +339,11 @@ function Editor({ view }: { view: PreferencesView }) {
 
 function Timing({
   pref,
+  online,
   onCommit,
 }: {
   pref: Preference;
+  online: boolean;
   onCommit: (patch: PreferencePatch, next: Preference) => Promise<void>;
 }) {
   const { t } = useI18n();
@@ -346,12 +369,19 @@ function Timing({
   return (
     <View className="gap-3">
       <Eyebrow className="px-1">{t("mobile.notifications.prefs.timing")}</Eyebrow>
+      {!online ? (
+        <Text className="px-1 font-body text-xs text-muted" accessibilityLiveRegion="polite">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <ListGroup className="rounded-md">
         <SwitchRow
           testID="notificationsPrefs.quietHours"
           title={t("mobile.notifications.prefs.quietHours")}
           description={t("mobile.notifications.prefs.quietHoursHint")}
           selected={pref.quietHours.enabled}
+          disabled={!online}
+          blockRow={!online}
           onRowPress={() => saveQuiet(start, end, !pref.quietHours.enabled)}
           onSelectedChange={(v) => saveQuiet(start, end, v)}
           accessibilityLabel={t("mobile.notifications.prefs.quietHours")}
@@ -379,6 +409,7 @@ function Timing({
             value={start}
             onChange={setStart}
             onDone={() => saveQuiet()}
+            disabled={!online}
             valid={valid(start)}
           />
           <ClockField
@@ -387,6 +418,7 @@ function Timing({
             value={end}
             onChange={setEnd}
             onDone={() => saveQuiet()}
+            disabled={!online}
             valid={valid(end)}
           />
         </View>
@@ -397,6 +429,7 @@ function Timing({
         value={digestAt}
         onChange={setDigestAt}
         valid={valid(digestAt)}
+        disabled={!online}
         onDone={() => {
           if (valid(digestAt)) void onCommit({ digestAt }, { ...pref, digestAt });
         }}
@@ -410,7 +443,8 @@ function Timing({
             accessibilityRole="button"
             accessibilityLabel={t("mobile.notifications.prefs.useZoneA11y", { zone })}
             onPress={() => void onCommit({ timezone: zone }, { ...pref, timezone: zone })}
-            hitSlop={12}
+            hitSlop={14}
+            disabled={!online}
             testID="notificationsPrefs.useZone"
           >
             <Text className="font-body-semibold text-xs text-link">
@@ -430,6 +464,7 @@ function ClockField({
   onChange,
   onDone,
   valid,
+  disabled = false,
 }: {
   id: string;
   label: string;
@@ -437,10 +472,12 @@ function ClockField({
   onChange: (v: string) => void;
   onDone: () => void;
   valid: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useI18n();
   return (
     <FormField
+      disabled={disabled}
       label={label}
       className="flex-1"
       invalid={!valid}

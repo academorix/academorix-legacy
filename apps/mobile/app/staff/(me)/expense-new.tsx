@@ -97,7 +97,9 @@ export default function ExpenseNewSheet() {
           title={t("mobile.staff.expenseNew.title")}
           subtitle={t("mobile.staff.expenseNew.subtitle")}
         />
-        <QueryState query={setup}>{(s) => <ClaimGate setup={s} />}</QueryState>
+        <QueryState query={setup} title={t("mobile.queryState.title.claim")}>
+          {(s) => <ClaimGate setup={s} />}
+        </QueryState>
       </FormScreen>
     </>
   );

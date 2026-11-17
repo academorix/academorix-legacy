@@ -10,6 +10,7 @@ import {
 } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
 import { Archive, SearchX, Settings2 } from "lucide-react-native";
@@ -27,6 +28,7 @@ import { Rise } from "@/components/ui/rise";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { useNotificationCategoryOffered } from "@/lib/modules";
+import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
 
 const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
@@ -52,6 +54,7 @@ export default function NotificationsInbox() {
   const q = useNotifications({ folder, ...(category ? { category } : {}), limit: 100 });
   const prefs = useNotificationPreferences();
   const mark = useMarkNotifications();
+  const { toast } = useToast();
   const counts = q.data?.counts;
   const folderLabel = (f: (typeof FOLDERS)[number]) =>
     f.value === "unread" && counts?.unread
@@ -104,7 +107,12 @@ export default function NotificationsInbox() {
           hidden: !counts || counts.unread === 0,
           onPress: () => {
             void Haptics.selectionAsync();
-            mark.mutate({ ids: "all", action: "read" });
+            const label = t("mobile.notifications.state.markAllFailed");
+            // A failure says what did not happen (the request itself is unchanged).
+            mark.mutate(
+              { ids: "all", action: "read" },
+              { onError: (e) => toastFailure(toast, label, e) },
+            );
           },
         })}
         {headerAction({
@@ -198,7 +206,11 @@ export default function NotificationsInbox() {
                   ? t("mobile.notifications.inbox.emptyCategory", {
                       category: t(CATEGORY_SHORT[category]),
                     })
-                  : t("mobile.notifications.inbox.emptyDefault")
+                  : folder === "unread"
+                    ? t("mobile.notifications.state.emptyUnreadBody")
+                    : folder === "archived"
+                      ? t("mobile.notifications.state.emptyArchivedBody")
+                      : t("mobile.notifications.inbox.emptyDefault")
               }
             />
           )

@@ -25,9 +25,13 @@ import { CampaignsCard } from "@/components/marketing/campaigns-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { NavRow } from "@/components/ui/nav-row";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
+import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useT } from "@/lib/i18n";
 import { useLeaveGuard } from "@/lib/leave-guard";
 import { useModuleOn } from "@/lib/modules";
@@ -61,12 +65,16 @@ export function MeScreen({
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const t = useT();
+  const online = useIsOnline();
   const pathname = usePathname();
   const leaveGuard = useLeaveGuard();
   // Community is off in production until the module is switched on: with the flag off, no entry.
   const communityOn = useModuleOn("community");
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
-  const academy = tenant.data?.tenant ?? membership?.tenant ?? null;
+  // Never a skeleton for ever: the active membership, else the first one, stands in while the
+  // academy's own read is out; with neither and a read that is not coming, a Notice says so.
+  const academy = tenant.data?.tenant ?? membership?.tenant ?? me.memberships[0]?.tenant ?? null;
+  const academyFailed = !academy && (tenant.isError || tenant.fetchStatus === "idle");
   // Staff official photo (2026-11-14): only in a staff persona, and only when the server says
   // the member holds a staff role here (`eligible`). Families and athletes never see a slot.
   const staff = isStaffPersona(persona);
@@ -144,6 +152,7 @@ export function MeScreen({
         <Button
           size="sm"
           variant="secondary"
+          className="min-h-11"
           testID="me.changeAvatar"
           onPress={() =>
             // An athlete with their own login builds the avatar their teams see (their athlete
@@ -202,6 +211,28 @@ export function MeScreen({
               ) : null}
             </View>
           </View>
+        ) : academyFailed ? (
+          <Notice
+            testID="me.academy.error"
+            tone="danger"
+            compact
+            title={t("mobile.notifications.state.academyFailedTitle")}
+            action={
+              <PressableScale
+                testID="me.academy.retry"
+                accessibilityRole="button"
+                accessibilityLabel={t("mobile.queryState.retry")}
+                onPress={() => void tenant.refetch()}
+                className="min-h-11 justify-center"
+              >
+                <Text className="font-body-semibold text-sm text-link">
+                  {t("mobile.queryState.retry")}
+                </Text>
+              </PressableScale>
+            }
+          >
+            {t(ERROR_COPY[errorKind(tenant.error, online)].descriptionKey)}
+          </Notice>
         ) : (
           <Skeleton className="h-20 w-full rounded-md" />
         )}

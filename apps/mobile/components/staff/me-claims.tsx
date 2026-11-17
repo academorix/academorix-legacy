@@ -8,14 +8,19 @@ import { Plus, ReceiptText } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
+import { Notice } from "@/components/ui/notice";
+import { PressableScale } from "@/components/ui/press";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StripeRow } from "@/components/ui/stripe-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useModuleOn } from "@/lib/modules";
 import { useSignedIn } from "@/lib/session";
@@ -131,7 +136,7 @@ export function MeClaims({
               <StripeRow
                 key={c.id}
                 testID={`staffMe.claims.row.${c.id}`}
-                title={c.description}
+                title={memberText(c.description)}
                 subtitle={`${c.number} · ${shortDate(c.incurredOn)}`}
                 accessibilityLabel={t("mobile.staff.me.claims.rowLabel", {
                   description: c.description,
@@ -152,7 +157,7 @@ export function MeClaims({
               >
                 {c.status === "rejected" && c.decisionNote ? (
                   <Text className="font-body text-sm text-muted">
-                    {t("mobile.staff.me.claims.note", { note: c.decisionNote })}
+                    {t("mobile.staff.me.claims.note", { note: memberText(c.decisionNote) })}
                   </Text>
                 ) : null}
               </StripeRow>
@@ -171,6 +176,7 @@ export function MeClaims({
  * module is off or the server's grant says the member may not read expenses.
  */
 export function MeClaimsCard({ index }: { index?: number }) {
+  const { t } = useI18n();
   const { me } = useSignedIn();
   const moduleOn = useModuleOn("expenses");
   // The server returns only the caller's own claims to a holder of `expenses.submit` alone, and the
@@ -179,8 +185,42 @@ export function MeClaimsCard({ index }: { index?: number }) {
   const canSubmit = useCan("expenses.submit");
   const allowed = (canView || canSubmit) && moduleOn;
   const q = useExpenses(undefined, allowed);
+  const online = useIsOnline();
   if (!allowed) return null;
-  // An optional block: nothing while it loads, offline or failed, never a full-screen state in the middle of Me.
+  // An optional block: nothing while it loads, never a full-screen state in the middle of Me. A
+  // failed read says so in a small notice (an empty list would read as "no claims").
+  if (!q.data && q.isError) {
+    const copy = ERROR_COPY[errorKind(q.error, online)];
+    return (
+      <Rise index={index ?? 0}>
+        <Section title={t("mobile.staff.me.claims.title")}>
+          <Notice
+            testID="staffMe.claims.error"
+            tone="danger"
+            compact
+            title={t("mobile.notifications.state.claimsFailedTitle")}
+            action={
+              copy.action === "retry" ? (
+                <PressableScale
+                  testID="staffMe.claims.retry"
+                  accessibilityRole="button"
+                  accessibilityLabel={t("mobile.queryState.retry")}
+                  onPress={() => void q.refetch()}
+                  className="min-h-11 justify-center"
+                >
+                  <Text className="font-body-semibold text-sm text-link">
+                    {t("mobile.queryState.retry")}
+                  </Text>
+                </PressableScale>
+              ) : undefined
+            }
+          >
+            {t(copy.descriptionKey)}
+          </Notice>
+        </Section>
+      </Rise>
+    );
+  }
   if (!q.data) return null;
   const name = `${me.user.firstName} ${me.user.lastName}`;
   return (

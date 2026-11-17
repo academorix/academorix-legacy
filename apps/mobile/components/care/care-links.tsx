@@ -43,7 +43,9 @@ export function CareLinks() {
           description={
             unread
               ? t("mobile.care.links.unread", { count: unread })
-              : t("mobile.care.links.messagesEmpty")
+              : inbox.isError && !inbox.data
+                ? t("mobile.notifications.state.messagesUnknown")
+                : t("mobile.care.links.messagesEmpty")
           }
           badge={unread ? `${unread}` : null}
           href="/messages"
@@ -56,7 +58,9 @@ export function CareLinks() {
           description={
             actions
               ? t("mobile.care.links.needYou", { count: actions })
-              : t("mobile.care.links.documentsEmpty")
+              : docs.isError && !docs.data
+                ? t("mobile.notifications.state.documentsUnknown")
+                : t("mobile.care.links.documentsEmpty")
           }
           badge={actions ? `${actions}` : null}
           href="/documents"

@@ -25,6 +25,7 @@ import { Icon } from "@/components/ui/icon";
 import { Rise } from "@/components/ui/rise";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { dismissPrimer, primerDismissedRecently, push, type PushPermission } from "@/lib/push";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -117,6 +118,7 @@ export function PushPrimer({
   const { persona } = useSession();
   const register = useRegisterPushDevice();
   const { toast } = useToast();
+  const online = useIsOnline();
   const track = useTrack();
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const [busy, setBusy] = useState(false);
@@ -208,18 +210,29 @@ export function PushPrimer({
       </Button.Label>
     </Button>
   ) : (
-    <Button
-      size={sheet ? "lg" : "md"}
-      isDisabled={busy}
-      onPress={() => void turnOn()}
-      testID="push-primer.turn-on"
-      accessibilityLabel={t("mobile.notifications.push.turnOn")}
-    >
-      {busy ? <ButtonSpinner /> : null}
-      <Button.Label className="font-body-semibold">
-        {t("mobile.notifications.push.turnOn")}
-      </Button.Label>
-    </Button>
+    <View className="gap-2">
+      <Button
+        size={sheet ? "lg" : "md"}
+        isDisabled={busy || !online}
+        onPress={() => void turnOn()}
+        testID="push-primer.turn-on"
+        accessibilityLabel={t("mobile.notifications.push.turnOn")}
+      >
+        {busy ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {t("mobile.notifications.push.turnOn")}
+        </Button.Label>
+      </Button>
+      {!online ? (
+        <Text
+          testID="push-primer.offlineNote"
+          className="font-body text-xs text-muted"
+          accessibilityLiveRegion="polite"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
+    </View>
   );
 
   if (!sheet) {

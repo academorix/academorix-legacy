@@ -3,18 +3,22 @@ import { useActOnNotification, useMarkNotifications } from "@academorix/api/reac
 import type { InlineActionKind, Notification } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, type Href } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { SwipeableRow } from "heroui-native-pro";
 import { Lock } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { toastFailure } from "@/components/commerce/feedback";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { programmeTone } from "@/components/brand/programme-tone";
 import { Pill } from "@/components/ui/pill";
 import { StripeRow } from "@/components/ui/stripe-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { staffNotificationKeys } from "@/lib/staff";
@@ -39,15 +43,33 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
   const act = useActOnNotification();
   const mark = useMarkNotifications();
   const { toast } = useToast();
+  const online = useIsOnline();
   const unread = n.readAt === null && n.archivedAt === null;
   const archived = n.archivedAt !== null;
   // Staff kinds are kind-only copy: read them in the app's language (row 15.12).
   const staffKeys = staffNotificationKeys(n);
   const title = staffKeys ? t(staffKeys.title) : n.title;
   const body = staffKeys ? t(staffKeys.body) : n.body;
+  // Displayed text from the server may carry a member's words (a message preview): isolate its
+  // direction; the staff kinds are our own copy. The spoken label below keeps the plain strings.
+  const shownTitle = staffKeys ? title : memberText(title);
+  const shownBody = staffKeys ? body : memberText(body);
+
+  // A failed mark or archive says what did not happen (the request itself is unchanged).
+  const update = (action: "read" | "unread" | "archive" | "unarchive") => {
+    const label =
+      action === "archive"
+        ? t("mobile.notifications.state.archiveFailed")
+        : t("mobile.notifications.state.updateFailed");
+    mark.mutate({ ids: [n.id], action }, { onError: (e) => toastFailure(toast, label, e) });
+  };
 
   const open = () => {
-    if (unread) mark.mutate({ ids: [n.id], action: "read" });
+    if (unread)
+      mark.mutate(
+        { ids: [n.id], action: "read" },
+        { onError: (e) => toastFailure(toast, t("mobile.notifications.state.updateFailed"), e) },
+      );
     const target = n.deepLink?.mobile;
     if (target && target !== "/notifications") router.push(target as Href);
   };
@@ -56,7 +78,10 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
     if (kind === "pay") {
       const invoiceId = n.data.invoiceId;
       if (typeof invoiceId === "string") router.push(`/pay/${invoiceId}` as Href);
-      mark.mutate({ ids: [n.id], action: "read" });
+      mark.mutate(
+        { ids: [n.id], action: "read" },
+        { onError: (e) => toastFailure(toast, t("mobile.notifications.state.updateFailed"), e) },
+      );
       return;
     }
     try {
@@ -74,7 +99,7 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
 
   const toggleArchive = () => {
     void Haptics.selectionAsync();
-    mark.mutate({ ids: [n.id], action: archived ? "unarchive" : "archive" });
+    update(archived ? "unarchive" : "archive");
   };
 
   const a11y = [
@@ -112,7 +137,7 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
             variant="accent"
             onPress={() => {
               void Haptics.selectionAsync();
-              mark.mutate({ ids: [n.id], action: "read" });
+              update("read");
             }}
           >
             {t("mobile.notifications.row.markRead")}
@@ -133,8 +158,8 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
           testID={`notifications.row.${n.id}`}
           stripe={belongs}
           programme={programme}
-          title={title}
-          subtitle={body}
+          title={shownTitle}
+          subtitle={shownBody}
           subtitleLines={3}
           titleBold={unread}
           accessibilityLabel={a11y}
@@ -158,8 +183,7 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
             ],
             onAccessibilityAction: (e) => {
               if (e.nativeEvent.actionName === "archive") toggleArchive();
-              if (e.nativeEvent.actionName === "toggleRead")
-                mark.mutate({ ids: [n.id], action: unread ? "read" : "unread" });
+              if (e.nativeEvent.actionName === "toggleRead") update(unread ? "read" : "unread");
             },
           }}
           leading={
@@ -201,21 +225,39 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
                     <Pill label={t(ACTED_LABEL[n.actedWith])} tone="success" rowHeight />
                   </View>
                 ) : (
-                  <View className="flex-row flex-wrap gap-2">
-                    {n.actions.map((a, i) => (
-                      <Button
-                        key={a.kind}
-                        testID={`notifications.action.${a.kind}.${n.id}`}
-                        size="sm"
-                        variant={i === 0 ? "primary" : "secondary"}
-                        isDisabled={act.isPending}
-                        onPress={() => void run(a.kind)}
-                        accessibilityLabel={`${a.label}: ${title}`}
-                        className="min-h-11"
+                  <View className="gap-2">
+                    <View className="flex-row flex-wrap gap-2">
+                      {n.actions.map((a, i) => (
+                        <Button
+                          key={a.kind}
+                          testID={`notifications.action.${a.kind}.${n.id}`}
+                          size="sm"
+                          variant={i === 0 ? "primary" : "secondary"}
+                          isDisabled={act.isPending || (!online && a.kind !== "pay")}
+                          onPress={() => void run(a.kind)}
+                          accessibilityLabel={`${a.label}: ${title}`}
+                          className="min-h-11"
+                        >
+                          {act.isPending && act.variables?.action === a.kind ? (
+                            i === 0 ? (
+                              <ButtonSpinner />
+                            ) : (
+                              <Spinner size="sm" />
+                            )
+                          ) : null}
+                          <Button.Label className="font-body-semibold">{a.label}</Button.Label>
+                        </Button>
+                      ))}
+                    </View>
+                    {!online && n.actions.some((a) => a.kind !== "pay") ? (
+                      <Text
+                        testID={`notifications.action.offline.${n.id}`}
+                        className="font-body text-xs text-muted"
+                        accessibilityLiveRegion="polite"
                       >
-                        <Button.Label className="font-body-semibold">{a.label}</Button.Label>
-                      </Button>
-                    ))}
+                        {t("mobile.offline.needsConnection")}
+                      </Text>
+                    ) : null}
                   </View>
                 )
               ) : null}

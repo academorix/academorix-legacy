@@ -1,6 +1,5 @@
 import type { EndpointSpec } from "../endpoint-registry";
 import { useEndpointQuery } from "./endpoint-hooks";
-import { usePageWrite } from "./page-write";
 
 /*
  * Identity verification (rows 16.6, 17.5–17.7). Generated (row 14.4): the hooks come from
@@ -10,7 +9,8 @@ import { usePageWrite } from "./page-write";
  *                                   consents themselves)
  *   useMyVerificationChecks         my own checks in the active academy
  *   useBusinessVerification         the academy's business check (KYB) — owner / admin only
- *   useOpenBusinessVerification     open (or reuse) it; useAddBusinessVerificationParty links a member
+ *   useOpenBusinessVerification     open (or reuse) it; useAddBusinessVerificationParty adds a party
+ *   useLinkBusinessVerificationParty  link a person the provider named to a member (owner / admin; F15j)
  *   useStartVerificationCheck       consent to the notice, then the provider's launch URL
  *   useAppealVerificationCase       ask a reviewer to look again at my rejected check
  *
@@ -27,6 +27,7 @@ export {
   useBusinessVerification,
   useDecideVerificationCaseMutation as useDecideVerificationCase,
   useInfiniteVerificationReviewQueue,
+  useLinkBusinessVerificationPartyMutation as useLinkBusinessVerificationParty,
   useMyVerificationChecks,
   useOpenBusinessVerificationMutation as useOpenBusinessVerification,
   useRequestVerificationMutation as useRequestVerification,
@@ -51,7 +52,3 @@ export const useVerifiedBadge = (userId: string | null | undefined) =>
     async (api, p) => (await api.verificationBadges(p.userIds)).items[0]?.verified === true,
     { enabled: !!userId },
   );
-
-/** Link a person the provider's registry / document result named to a member (owner / admin). */
-export const useLinkBusinessVerificationParty = () =>
-  usePageWrite("linkBusinessVerificationParty", ["verification"]);

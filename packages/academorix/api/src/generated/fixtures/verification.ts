@@ -112,6 +112,23 @@ export const getBusinessCaseFixture: Res<verification.ServiceClient, "getBusines
   missingRoles: ["director"],
 };
 
+/** `POST /verification/business/parties/:partyId/link` (verification.linkBusinessParty) */
+export const linkBusinessPartyFixture: Res<verification.ServiceClient, "linkBusinessParty"> = {
+  businessCase: null,
+  parties: [
+    {
+      id: "id",
+      role: "director",
+      userId: null,
+      source: "registry",
+      required: false,
+      caseId: null,
+      status: null,
+    },
+  ],
+  missingRoles: ["director"],
+};
+
 /** `GET /verification/mine` (verification.myCases) */
 export const myCasesFixture: Res<verification.ServiceClient, "myCases"> = {
   items: [
@@ -255,6 +272,7 @@ export const verificationFixtures = {
   "verification.badges": { method: "GET", path: "/verification/badges", response: badgesFixture },
   "verification.decideCase": { method: "POST", path: "/verification/review/cases/:id/decision", response: decideCaseFixture },
   "verification.getBusinessCase": { method: "GET", path: "/verification/business", response: getBusinessCaseFixture },
+  "verification.linkBusinessParty": { method: "POST", path: "/verification/business/parties/:partyId/link", response: linkBusinessPartyFixture },
   "verification.myCases": { method: "GET", path: "/verification/mine", response: myCasesFixture },
   "verification.openBusinessCase": { method: "POST", path: "/verification/business", response: openBusinessCaseFixture },
   "verification.recordConsent": { method: "POST", path: "/verification/cases/:id/consent", response: recordConsentFixture },

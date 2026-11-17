@@ -27,6 +27,11 @@ export const requestDataExportFixture: Res<identity.ServiceClient, "requestDataE
 /** `POST /identity/me/deletion` (identity.requestDeletion) */
 export const requestDeletionFixture: Res<identity.ServiceClient, "requestDeletion"> = undefined;
 
+/** `PATCH /identity/me/avatar` (identity.saveMyAvatar) */
+export const saveMyAvatarFixture: Res<identity.ServiceClient, "saveMyAvatar"> = {
+  avatar: null,
+};
+
 /** `PATCH /identity/me/profile` (identity.saveMyProfile) */
 export const saveMyProfileFixture: Res<identity.ServiceClient, "saveMyProfile"> = {
   preferredName: null,
@@ -42,6 +47,7 @@ export const identityFixtures = {
   "identity.dataExportStatus": { method: "GET", path: "/identity/me/data-export", response: dataExportStatusFixture },
   "identity.requestDataExport": { method: "POST", path: "/identity/me/data-export", response: requestDataExportFixture },
   "identity.requestDeletion": { method: "POST", path: "/identity/me/deletion", response: requestDeletionFixture },
+  "identity.saveMyAvatar": { method: "PATCH", path: "/identity/me/avatar", response: saveMyAvatarFixture },
   "identity.saveMyProfile": { method: "PATCH", path: "/identity/me/profile", response: saveMyProfileFixture },
   "identity.stepUp": { method: "POST", path: "/identity/me/step-up", response: stepUpFixture },
 } as const;

@@ -390,13 +390,128 @@
       "endpoints": { "development.publicShare": { "hooks": [{ "nullable": true }] } }
     },
     "assistant": {
-      "resources": ["assistant"],
+      "resources": ["assistant", "assistantThreads", "assistantDrafts", "assistantWorkflows"],
       "endpoints": {
         "ai.aiSettings": { "op": "get", "hooks": [{ "gate": true, "staleTime": 60000 }] },
         "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
         "ai.checkAiProvider": { "op": "action", "hooks": [{}] },
         "assistant.myAssistantJobs": { "op": "list", "hooks": [{ "retry": false }] },
-        "assistant.assistantRun": { "op": "action", "hooks": [{}] }
+        "assistant.assistantRun": { "op": "action", "hooks": [{}] },
+        "ai.myAiCredits": {
+          "hooks": [
+            {
+              "name": "useMyAiCredits",
+              "key": ["assistant", "my-ai-credits"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "ai.academyAiCredits": {
+          "hooks": [
+            {
+              "name": "useAcademyAiCredits",
+              "key": ["assistant", "academy-ai-credits"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "ai.aiAllowances": {
+          "hooks": [
+            {
+              "name": "useAiAllowances",
+              "key": ["assistant", "ai-allowances"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "ai.setMemberAiCap": { "hooks": [{}] },
+        "assistant.assistantAvailability": {
+          "hooks": [
+            {
+              "name": "useAssistantAvailability",
+              "key": ["assistant", "availability"],
+              "gate": true,
+              "staleTime": 300000
+            }
+          ]
+        },
+        "assistant.sidekickSettings": {
+          "hooks": [
+            {
+              "name": "useSidekickSettings",
+              "key": ["assistant", "sidekick"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "assistant.aiHints": {
+          "hooks": [
+            {
+              "name": "useAiHints",
+              "key": ["assistant", "hints"],
+              "gate": true,
+              "staleTime": 300000
+            }
+          ]
+        },
+        "assistant.aiPermissions": {
+          "hooks": [
+            {
+              "name": "useAiPermissions",
+              "key": ["assistant", "permissions"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "assistant.academyAiFeatures": {
+          "hooks": [
+            {
+              "name": "useAcademyAiFeatures",
+              "key": ["assistant", "academy-features"],
+              "gate": true,
+              "staleTime": 60000
+            }
+          ]
+        },
+        "assistant.connectorGrants": {
+          "hooks": [
+            { "name": "useConnectorGrants", "key": ["assistant", "connector-grants"], "gate": true }
+          ]
+        },
+        "assistant.createConnectorGrant": { "hooks": [{}] },
+        "assistant.savedGuides": {
+          "hooks": [
+            { "name": "useSavedGuidesQuery", "key": ["assistant", "saved-guides"], "gate": true }
+          ]
+        },
+        "assistant.saveGuide": { "hooks": [{}] },
+        "assistant.assistantOperatorFeedback": {
+          "hooks": [
+            {
+              "name": "useAssistantOperatorFeedbackQuery",
+              "key": ["assistant", "operator-feedback"],
+              "gate": true
+            }
+          ]
+        },
+        "assistant.assistantThreads": {
+          "hooks": [{ "name": "useAssistantThreadsQuery", "gate": true }]
+        },
+        "assistant.assistantThread": {
+          "hooks": [{ "name": "useAssistantThreadQuery", "nullable": true, "gate": true }]
+        },
+        "assistant.renameAssistantThread": { "hooks": [{}] },
+        "assistant.deleteAssistantThread": { "hooks": [{}] },
+        "assistant.assistantDraftFeedback": { "hooks": [{}] },
+        "assistant.assistantWorkflows": {
+          "hooks": [{ "name": "useAssistantWorkflows", "gate": true }]
+        },
+        "assistant.setAssistantWorkflow": { "hooks": [{}] }
       }
     },
     "coach-notes": {
@@ -427,6 +542,7 @@
           "op": "action",
           "hooks": [{ "name": "useConfirmSecondFactorMutation", "call": "confirmSecondFactor" }]
         },
+        "identity.saveMyAvatar": { "op": "update", "hooks": [{}] },
         "identity.saveMyProfile": { "op": "update", "hooks": [{}] },
         "identity.dataExportStatus": { "op": "get", "hooks": [{}] },
         "identity.requestDataExport": { "op": "action", "hooks": [{}] }
@@ -522,6 +638,14 @@
               "call": "businessVerification",
               "key": ["verification", "business"],
               "gate": true
+            }
+          ]
+        },
+        "verification.linkBusinessParty": {
+          "hooks": [
+            {
+              "name": "useLinkBusinessVerificationPartyMutation",
+              "call": "linkBusinessVerificationParty"
             }
           ]
         },

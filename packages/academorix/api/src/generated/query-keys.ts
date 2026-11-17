@@ -12,6 +12,20 @@ import { endpointKey, infiniteKey, type EndpointSpec } from "../endpoint-registr
 
 export const endpointSpecs = {
   assistant: {
+    /** `GET /ai/credits/academy` (ai.academyAiCredits) */
+    academyAiCredits: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "academy-ai-credits"],
+    },
+    /** `GET /ai/allowances` (ai.aiAllowances) */
+    aiAllowances: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "ai-allowances"],
+    },
     /** `GET /ai/settings` (ai.aiSettings) */
     aiSettings: {
       resource: "assistant",
@@ -26,6 +40,22 @@ export const endpointSpecs = {
       invalidates: ["assistant"],
       idempotent: true,
     },
+    /** `GET /ai/credits/me` (ai.myAiCredits) */
+    myAiCredits: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "my-ai-credits"],
+    },
+    /** `PUT /ai/credits/member-caps/:userId` (ai.setMemberAiCap) */
+    setMemberAiCap: {
+      resource: "assistant",
+      op: "update",
+      method: "PUT",
+      params: ["userId", "cap"],
+      invalidates: ["assistant"],
+      idempotent: true,
+    },
     /** `PUT /ai/settings` (ai.updateAiSettings) */
     updateAiSettings: {
       resource: "assistant",
@@ -34,6 +64,52 @@ export const endpointSpecs = {
       params: ["acceptedNotice", "enabled", "monthlyCap", "provider"],
       invalidates: ["assistant"],
       idempotent: true,
+    },
+    /** `GET /assistant/academy-features` (assistant.academyAiFeatures) */
+    academyAiFeatures: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "academy-features"],
+    },
+    /** `GET /assistant/hints` (assistant.aiHints) */
+    aiHints: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "hints"],
+    },
+    /** `GET /assistant/permissions` (assistant.aiPermissions) */
+    aiPermissions: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "permissions"],
+    },
+    /** `GET /assistant/availability` (assistant.assistantAvailability) */
+    assistantAvailability: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "availability"],
+    },
+    /** `POST /assistant/drafts/:id/feedback` (assistant.assistantDraftFeedback) */
+    assistantDraftFeedback: {
+      resource: "assistantDrafts",
+      op: "action",
+      method: "POST",
+      params: ["id", "note", "verdict"],
+      invalidates: ["assistantThreads"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `GET /assistant/operator/feedback` (assistant.assistantOperatorFeedback) */
+    assistantOperatorFeedbackQuery: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["assistant", "operator-feedback"],
     },
     /** `POST /assistant/run` (assistant.assistantRun) */
     assistantRun: {
@@ -53,11 +129,101 @@ export const endpointSpecs = {
       idempotent: true,
       sensitive: true,
     },
+    /** `GET /assistant/threads/:id` (assistant.assistantThread) */
+    assistantThreadQuery: {
+      resource: "assistantThreads",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+    },
+    /** `GET /assistant/threads` (assistant.assistantThreads) */
+    assistantThreadsQuery: {
+      resource: "assistantThreads",
+      op: "list",
+      method: "GET",
+      params: ["before", "limit"],
+      sensitive: true,
+    },
+    /** `GET /assistant/workflows` (assistant.assistantWorkflows) */
+    assistantWorkflows: {
+      resource: "assistantWorkflows",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /assistant/connectors/grants` (assistant.connectorGrants) */
+    connectorGrants: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "connector-grants"],
+    },
+    /** `POST /assistant/connectors/grants` (assistant.createConnectorGrant) */
+    createConnectorGrant: {
+      resource: "assistant",
+      op: "create",
+      method: "POST",
+      params: ["clientId", "clientName", "scopes"],
+      invalidates: ["assistant"],
+      idempotent: true,
+    },
+    /** `DELETE /assistant/threads/:id` (assistant.deleteAssistantThread) */
+    deleteAssistantThread: {
+      resource: "assistantThreads",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["assistantThreads"],
+      idempotent: true,
+    },
     /** `GET /assistant/jobs` (assistant.myAssistantJobs) */
     myAssistantJobs: {
       resource: "assistant",
       op: "list",
       method: "GET",
+    },
+    /** `PATCH /assistant/threads/:id` (assistant.renameAssistantThread) */
+    renameAssistantThread: {
+      resource: "assistantThreads",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "title"],
+      invalidates: ["assistantThreads"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /assistant/guides` (assistant.saveGuide) */
+    saveGuide: {
+      resource: "assistant",
+      op: "create",
+      method: "POST",
+      params: ["app", "guide"],
+      invalidates: ["assistant"],
+      idempotent: true,
+    },
+    /** `GET /assistant/guides` (assistant.savedGuides) */
+    savedGuidesQuery: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      params: ["app"],
+      key: ["assistant", "saved-guides"],
+    },
+    /** `PUT /assistant/workflows/:kind` (assistant.setAssistantWorkflow) */
+    setAssistantWorkflow: {
+      resource: "assistantWorkflows",
+      op: "update",
+      method: "PUT",
+      params: ["kind", "locale", "optedIn"],
+      invalidates: ["assistantWorkflows"],
+      idempotent: true,
+    },
+    /** `GET /assistant/sidekick` (assistant.sidekickSettings) */
+    sidekickSettings: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+      key: ["assistant", "sidekick"],
     },
   },
   athletes: {
@@ -1413,6 +1579,15 @@ export const endpointSpecs = {
       resource: "me",
       op: "action",
       method: "POST",
+      invalidates: ["me"],
+      idempotent: true,
+    },
+    /** `PATCH /identity/me/avatar` (identity.saveMyAvatar) */
+    saveMyAvatar: {
+      resource: "me",
+      op: "update",
+      method: "PATCH",
+      params: ["avatar"],
       invalidates: ["me"],
       idempotent: true,
     },
@@ -3551,6 +3726,15 @@ export const endpointSpecs = {
       invalidates: ["trials", "admin", "audit"],
       idempotent: true,
     },
+    /** `PUT /people/trials/candidates/:candidateId/video-consent` (people.recordTrialVideoConsent) */
+    recordTrialVideoConsent: {
+      resource: "trials",
+      op: "action",
+      method: "PUT",
+      params: ["candidateId", "givenBy", "granted", "textVersion"],
+      invalidates: ["trials", "trial-video", "admin", "audit"],
+      idempotent: true,
+    },
     /** `GET /people/trials` (people.trialBoard) */
     trialBoard: {
       resource: "trials",
@@ -3592,6 +3776,15 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       key: ["verification", "business"],
+    },
+    /** `POST /verification/business/parties/:partyId/link` (verification.linkBusinessParty) */
+    linkBusinessVerificationParty: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["partyId", "subjectUserId"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
     },
     /** `GET /verification/mine` (verification.myCases) */
     myVerificationChecks: {
@@ -4474,8 +4667,22 @@ export const endpointSpecs = {
 
 export const endpointKeys = {
   assistant: {
+    academyAiCredits: () => endpointKey(endpointSpecs.assistant.academyAiCredits),
+    aiAllowances: () => endpointKey(endpointSpecs.assistant.aiAllowances),
     aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
+    myAiCredits: () => endpointKey(endpointSpecs.assistant.myAiCredits),
+    academyAiFeatures: () => endpointKey(endpointSpecs.assistant.academyAiFeatures),
+    aiHints: () => endpointKey(endpointSpecs.assistant.aiHints),
+    aiPermissions: () => endpointKey(endpointSpecs.assistant.aiPermissions),
+    assistantAvailability: () => endpointKey(endpointSpecs.assistant.assistantAvailability),
+    assistantOperatorFeedbackQuery: (params: object = {}) => endpointKey(endpointSpecs.assistant.assistantOperatorFeedbackQuery, params),
+    assistantThreadQuery: (id: unknown) => endpointKey(endpointSpecs.assistant.assistantThreadQuery, { id }),
+    assistantThreadsQuery: (params: object = {}) => endpointKey(endpointSpecs.assistant.assistantThreadsQuery, params),
+    assistantWorkflows: () => endpointKey(endpointSpecs.assistant.assistantWorkflows),
+    connectorGrants: () => endpointKey(endpointSpecs.assistant.connectorGrants),
     myAssistantJobs: () => endpointKey(endpointSpecs.assistant.myAssistantJobs),
+    savedGuidesQuery: (params: object = {}) => endpointKey(endpointSpecs.assistant.savedGuidesQuery, params),
+    sidekickSettings: () => endpointKey(endpointSpecs.assistant.sidekickSettings),
   },
   athletes: {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),
@@ -4768,6 +4975,8 @@ export const endpointKeys = {
 export const resourceRoots = {
   academyClosure: ["academyClosure"],
   assistant: ["assistant"],
+  assistantThreads: ["assistantThreads"],
+  assistantWorkflows: ["assistantWorkflows"],
   athleteDevelopment: ["athlete"],
   athletes: ["admin", "athlete"],
   businessEntities: ["admin"],

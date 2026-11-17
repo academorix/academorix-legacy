@@ -148,6 +148,36 @@ export const recordTrialAttendanceFixture: Res<people.ServiceClient, "recordTria
   canRecordVideoConsent: false,
 };
 
+/** `PUT /people/trials/candidates/:candidateId/video-consent` (people.recordTrialVideoConsent) */
+export const recordTrialVideoConsentFixture: Res<people.ServiceClient, "recordTrialVideoConsent"> = {
+  id: "id",
+  slotId: "slotId",
+  teamId: "teamId",
+  teamName: "teamName",
+  startsAt: "startsAt",
+  child: {
+    firstName: "firstName",
+    lastName: "lastName",
+    dateOfBirth: "dateOfBirth",
+    gender: "gender",
+    age: 1,
+  },
+  guardian: null,
+  source: null,
+  status: "status",
+  decision: null,
+  note: null,
+  registrationId: null,
+  invitedAt: "invitedAt",
+  can: {
+    attend: false,
+    decide: false,
+    convert: false,
+  },
+  videoConsent: null,
+  canRecordVideoConsent: false,
+};
+
 /** `GET /people/trials` (people.trialBoard) */
 export const trialBoardFixture: Res<people.ServiceClient, "trialBoard"> = {
   slots: [
@@ -238,5 +268,6 @@ export const trialsFixtures = {
   "people.decideTrialCandidate": { method: "PUT", path: "/people/trials/candidates/:candidateId/decision", response: decideTrialCandidateFixture },
   "people.inviteTrialCandidate": { method: "POST", path: "/people/trials/candidates", response: inviteTrialCandidateFixture },
   "people.recordTrialAttendance": { method: "PUT", path: "/people/trials/candidates/:candidateId/attendance", response: recordTrialAttendanceFixture },
+  "people.recordTrialVideoConsent": { method: "PUT", path: "/people/trials/candidates/:candidateId/video-consent", response: recordTrialVideoConsentFixture },
   "people.trialBoard": { method: "GET", path: "/people/trials", response: trialBoardFixture },
 } as const;

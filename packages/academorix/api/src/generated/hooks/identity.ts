@@ -7,7 +7,7 @@ import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hook
 import { endpointSpecs } from "../query-keys";
 
 /*
- * identity: hooks for 5 registry endpoint(s). Tenant and scope are never parameters
+ * identity: hooks for 6 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -25,6 +25,10 @@ export const useRequestDataExportMutation = () =>
 /** `POST /identity/me/deletion` (identity.requestDeletion); the idempotency key is added here. Refreshes: me. */
 export const useRequestAccountDeletionMutation = () =>
   useEndpointMutation(E.requestAccountDeletion, (api, input: In<"requestAccountDeletion">) => api.requestAccountDeletion(input));
+
+/** `PATCH /identity/me/avatar` (identity.saveMyAvatar); the idempotency key is added here. Refreshes: me. */
+export const useSaveMyAvatarMutation = () =>
+  useEndpointMutation(E.saveMyAvatar, (api, input: In<"saveMyAvatar">) => api.saveMyAvatar(input));
 
 /** `PATCH /identity/me/profile` (identity.saveMyProfile); the idempotency key is added here. Refreshes: me. */
 export const useSaveMyProfileMutation = () =>

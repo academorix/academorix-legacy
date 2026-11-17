@@ -41,6 +41,171 @@
     "idempotent": true,
     "sensitive": true
   },
+  "ai.myAiCredits": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/credits/me",
+    "resource": "assistant"
+  },
+  "ai.academyAiCredits": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/credits/academy",
+    "resource": "assistant"
+  },
+  "ai.aiAllowances": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/allowances",
+    "resource": "assistant"
+  },
+  "ai.setMemberAiCap": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/ai/credits/member-caps/:userId",
+    "resource": "assistant",
+    "invalidates": ["assistant"],
+    "idempotent": true
+  },
+  "assistant.assistantAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/availability",
+    "resource": "assistant"
+  },
+  "assistant.sidekickSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/sidekick",
+    "resource": "assistant"
+  },
+  "assistant.aiHints": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/hints",
+    "resource": "assistant"
+  },
+  "assistant.aiPermissions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/permissions",
+    "resource": "assistant"
+  },
+  "assistant.academyAiFeatures": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/academy-features",
+    "resource": "assistant"
+  },
+  "assistant.connectorGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/connectors/grants",
+    "resource": "assistant"
+  },
+  "assistant.createConnectorGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/connectors/grants",
+    "resource": "assistant",
+    "invalidates": ["assistant"],
+    "idempotent": true
+  },
+  "assistant.savedGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/guides",
+    "resource": "assistant"
+  },
+  "assistant.saveGuide": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/guides",
+    "resource": "assistant",
+    "invalidates": ["assistant"],
+    "idempotent": true
+  },
+  "assistant.assistantOperatorFeedback": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/operator/feedback",
+    "resource": "assistant"
+  },
+  "assistant.assistantThreads": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/threads",
+    "resource": "assistantThreads",
+    "sensitive": true
+  },
+  "assistant.assistantThread": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/threads/:id",
+    "resource": "assistantThreads",
+    "sensitive": true
+  },
+  "assistant.renameAssistantThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/assistant/threads/:id",
+    "resource": "assistantThreads",
+    "invalidates": ["assistantThreads"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "assistant.deleteAssistantThread": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/assistant/threads/:id",
+    "resource": "assistantThreads",
+    "invalidates": ["assistantThreads"],
+    "idempotent": true
+  },
+  "assistant.assistantDraftFeedback": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/drafts/:id/feedback",
+    "resource": "assistantDrafts",
+    "invalidates": ["assistantThreads"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "assistant.assistantWorkflows": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/workflows",
+    "resource": "assistantWorkflows"
+  },
+  "assistant.setAssistantWorkflow": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/workflows/:kind",
+    "resource": "assistantWorkflows",
+    "invalidates": ["assistantWorkflows"],
+    "idempotent": true
+  },
   "assistant.approveStoryDraft": {
     "expose": true,
     "auth": true,
@@ -576,6 +741,15 @@
     "invalidates": ["me"],
     "idempotent": true
   },
+  "identity.saveMyAvatar": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/identity/me/avatar",
+    "resource": "me",
+    "invalidates": ["me"],
+    "idempotent": true
+  },
   "identity.saveMyProfile": {
     "expose": true,
     "auth": true,
@@ -906,6 +1080,15 @@
     "path": "/people/trials/candidates/:candidateId/attendance",
     "resource": "trials",
     "invalidates": ["trials"],
+    "idempotent": true
+  },
+  "people.recordTrialVideoConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/trials/candidates/:candidateId/video-consent",
+    "resource": "trials",
+    "invalidates": ["trials", "trial-video"],
     "idempotent": true
   },
   "people.removeFromRoster": {
@@ -1554,6 +1737,15 @@
     "method": "GET",
     "path": "/verification/business",
     "resource": "verification"
+  },
+  "verification.linkBusinessParty": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/business/parties/:partyId/link",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true
   },
   "verification.myCases": {
     "expose": true,

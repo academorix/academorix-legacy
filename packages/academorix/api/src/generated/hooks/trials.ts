@@ -7,7 +7,7 @@ import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hook
 import { endpointSpecs } from "../query-keys";
 
 /*
- * trials: hooks for 6 registry endpoint(s). Tenant and scope are never parameters
+ * trials: hooks for 7 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -33,6 +33,10 @@ export const useInviteTrialCandidateMutation = () =>
 /** `PUT /people/trials/candidates/:candidateId/attendance` (people.recordTrialAttendance); the idempotency key is added here. Refreshes: trials, admin, audit. */
 export const useRecordTrialAttendanceMutation = () =>
   useEndpointMutation(E.recordTrialAttendance, (api, input: In<"recordTrialAttendance">) => api.recordTrialAttendance(input));
+
+/** `PUT /people/trials/candidates/:candidateId/video-consent` (people.recordTrialVideoConsent); the idempotency key is added here. Refreshes: trials, trial-video, admin, audit. */
+export const useRecordTrialVideoConsentMutation = () =>
+  useEndpointMutation(E.recordTrialVideoConsent, (api, input: In<"recordTrialVideoConsent">) => api.recordTrialVideoConsent(input));
 
 /** `GET /people/trials` (people.trialBoard). */
 export const useTrialBoard = () =>

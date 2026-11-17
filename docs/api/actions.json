@@ -18,7 +18,7 @@
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
   "withRisk": 605,
-  "withResource": 463,
+  "withResource": 487,
   "withApp": 19,
   "live": 234,
   "sensitive": 70,
@@ -894,7 +894,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -1023,7 +1023,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -1622,7 +1622,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -1794,8 +1794,10 @@
    "audit": [
     "ai_member_cap.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "assistant",
+   "invalidates": [
+    "assistant"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -2105,7 +2107,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2323,7 +2325,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2367,7 +2369,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2503,7 +2505,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2636,8 +2638,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "assistantDrafts",
+   "invalidates": [
+    "assistantThreads"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -2722,7 +2726,7 @@
    "audit": [
     "ai_feedback.reviewed"
    ],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2856,7 +2860,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistantThreads",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2898,7 +2902,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistantThreads",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2982,7 +2986,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistantWorkflows",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -3070,7 +3074,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -3116,8 +3120,10 @@
    "audit": [
     "assistant.connector_granted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "assistant",
+   "invalidates": [
+    "assistant"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -3210,8 +3216,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "assistantThreads",
+   "invalidates": [
+    "assistantThreads"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -4457,8 +4465,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "assistantThreads",
+   "invalidates": [
+    "assistantThreads"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -4763,8 +4773,10 @@
    "audit": [
     "assistant.guide_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "assistant",
+   "invalidates": [
+    "assistant"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -4807,7 +4819,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -5075,8 +5087,10 @@
     "assistant.workflow_opted_in",
     "assistant.workflow_opted_out"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "assistantWorkflows",
+   "invalidates": [
+    "assistantWorkflows"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -5117,7 +5131,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "assistant",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -37885,8 +37899,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "me",
+   "invalidates": [
+    "me"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51799,8 +51815,11 @@
    "audit": [
     "trial_booking.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "trials",
+   "invalidates": [
+    "trials",
+    "trial-video"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81010,8 +81029,10 @@
     "verification_case.opened",
     "verification_case.party_added"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "verification",
+   "invalidates": [
+    "verification"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

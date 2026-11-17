@@ -7,12 +7,21 @@ import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hook
 import { endpointSpecs } from "../query-keys";
 
 /*
- * assistant: hooks for 5 registry endpoint(s). Tenant and scope are never parameters
+ * assistant: hooks for 26 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
 type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: infer A) => unknown ? A : never;
+type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...args: never[]) => Promise<infer R> ? R : never;
 const E = endpointSpecs.assistant;
+
+/** `GET /ai/credits/academy` (ai.academyAiCredits). Idle while `enabled` is false. */
+export const useAcademyAiCredits = (enabled = true) =>
+  useEndpointQuery(E.academyAiCredits, {}, (api) => api.academyAiCredits(), { enabled, staleTime: 60000 });
+
+/** `GET /ai/allowances` (ai.aiAllowances). Idle while `enabled` is false. */
+export const useAiAllowances = (enabled = true) =>
+  useEndpointQuery(E.aiAllowances, {}, (api) => api.aiAllowances(), { enabled, staleTime: 60000 });
 
 /** `GET /ai/settings` (ai.aiSettings). Idle while `enabled` is false. */
 export const useAiSettings = (enabled = true) =>
@@ -22,14 +31,90 @@ export const useAiSettings = (enabled = true) =>
 export const useCheckAiProviderMutation = () =>
   useEndpointMutation(E.checkAiProvider, (api, input: In<"checkAiProvider">) => api.checkAiProvider(input));
 
+/** `GET /ai/credits/me` (ai.myAiCredits). Idle while `enabled` is false. */
+export const useMyAiCredits = (enabled = true) =>
+  useEndpointQuery(E.myAiCredits, {}, (api) => api.myAiCredits(), { enabled, staleTime: 60000 });
+
+/** `PUT /ai/credits/member-caps/:userId` (ai.setMemberAiCap); the idempotency key is added here. Refreshes: assistant. */
+export const useSetMemberAiCapMutation = () =>
+  useEndpointMutation(E.setMemberAiCap, (api, input: In<"setMemberAiCap">) => api.setMemberAiCap(input));
+
 /** `PUT /ai/settings` (ai.updateAiSettings); the idempotency key is added here. Refreshes: assistant. */
 export const useUpdateAiSettingsMutation = () =>
   useEndpointMutation(E.updateAiSettings, (api, input: In<"updateAiSettings">) => api.updateAiSettings(input));
+
+/** `GET /assistant/academy-features` (assistant.academyAiFeatures). Idle while `enabled` is false. */
+export const useAcademyAiFeatures = (enabled = true) =>
+  useEndpointQuery(E.academyAiFeatures, {}, (api) => api.academyAiFeatures(), { enabled, staleTime: 60000 });
+
+/** `GET /assistant/hints` (assistant.aiHints). Idle while `enabled` is false. */
+export const useAiHints = (enabled = true) =>
+  useEndpointQuery(E.aiHints, {}, (api) => api.aiHints(), { enabled, staleTime: 300000 });
+
+/** `GET /assistant/permissions` (assistant.aiPermissions). Idle while `enabled` is false. */
+export const useAiPermissions = (enabled = true) =>
+  useEndpointQuery(E.aiPermissions, {}, (api) => api.aiPermissions(), { enabled, staleTime: 60000 });
+
+/** `GET /assistant/availability` (assistant.assistantAvailability). Idle while `enabled` is false. */
+export const useAssistantAvailability = (enabled = true) =>
+  useEndpointQuery(E.assistantAvailability, {}, (api) => api.assistantAvailability(), { enabled, staleTime: 300000 });
+
+/** `POST /assistant/drafts/:id/feedback` (assistant.assistantDraftFeedback); the idempotency key is added here. Refreshes: assistantThreads. */
+export const useAssistantDraftFeedbackMutation = () =>
+  useEndpointMutation(E.assistantDraftFeedback, (api, input: In<"assistantDraftFeedback">) => api.assistantDraftFeedback(input));
+
+/** `GET /assistant/operator/feedback` (assistant.assistantOperatorFeedback). Idle while `enabled` is false. */
+export const useAssistantOperatorFeedbackQuery = (params?: In<"assistantOperatorFeedback">, enabled = true) =>
+  useEndpointQuery<NonNullable<In<"assistantOperatorFeedback">>, Out<"assistantOperatorFeedback">>(E.assistantOperatorFeedbackQuery, params ?? {}, (api, p) => api.assistantOperatorFeedback(p), { enabled });
 
 /** `POST /assistant/run` (assistant.assistantRun); the idempotency key is added here. Refreshes: assistant. */
 export const useAssistantRunMutation = () =>
   useEndpointMutation(E.assistantRun, (api, input: In<"assistantRun">) => api.assistantRun(input));
 
+/** `GET /assistant/threads/:id` (assistant.assistantThread). Never cached (gcTime 0). Pass null (or undefined) until ready. Idle while `enabled` is false. */
+export const useAssistantThreadQuery = (id: In<"assistantThread"> | null | undefined, enabled = true) =>
+  useEndpointQuery(E.assistantThreadQuery, { id }, (api) => api.assistantThread(id as In<"assistantThread">), { enabled: id != null && enabled });
+
+/** `GET /assistant/threads` (assistant.assistantThreads). Never cached (gcTime 0). Idle while `enabled` is false. */
+export const useAssistantThreadsQuery = (params?: In<"assistantThreads">, enabled = true) =>
+  useEndpointQuery<NonNullable<In<"assistantThreads">>, Out<"assistantThreads">>(E.assistantThreadsQuery, params ?? {}, (api, p) => api.assistantThreads(p), { enabled });
+
+/** `GET /assistant/workflows` (assistant.assistantWorkflows). Idle while `enabled` is false. */
+export const useAssistantWorkflows = (enabled = true) =>
+  useEndpointQuery(E.assistantWorkflows, {}, (api) => api.assistantWorkflows(), { enabled });
+
+/** `GET /assistant/connectors/grants` (assistant.connectorGrants). Idle while `enabled` is false. */
+export const useConnectorGrants = (enabled = true) =>
+  useEndpointQuery(E.connectorGrants, {}, (api) => api.connectorGrants(), { enabled });
+
+/** `POST /assistant/connectors/grants` (assistant.createConnectorGrant); the idempotency key is added here. Refreshes: assistant. */
+export const useCreateConnectorGrantMutation = () =>
+  useEndpointMutation(E.createConnectorGrant, (api, input: In<"createConnectorGrant">) => api.createConnectorGrant(input));
+
+/** `DELETE /assistant/threads/:id` (assistant.deleteAssistantThread); the idempotency key is added here. Refreshes: assistantThreads. */
+export const useDeleteAssistantThreadMutation = () =>
+  useEndpointMutation(E.deleteAssistantThread, (api, input: In<"deleteAssistantThread">) => api.deleteAssistantThread(input));
+
 /** `GET /assistant/jobs` (assistant.myAssistantJobs). */
 export const useMyAssistantJobs = () =>
   useEndpointQuery(E.myAssistantJobs, {}, (api) => api.myAssistantJobs(), { retry: false });
+
+/** `PATCH /assistant/threads/:id` (assistant.renameAssistantThread); the idempotency key is added here. Refreshes: assistantThreads. */
+export const useRenameAssistantThreadMutation = () =>
+  useEndpointMutation(E.renameAssistantThread, (api, input: In<"renameAssistantThread">) => api.renameAssistantThread(input));
+
+/** `POST /assistant/guides` (assistant.saveGuide); the idempotency key is added here. Refreshes: assistant. */
+export const useSaveGuideMutation = () =>
+  useEndpointMutation(E.saveGuide, (api, input: In<"saveGuide">) => api.saveGuide(input));
+
+/** `GET /assistant/guides` (assistant.savedGuides). Idle while `enabled` is false. */
+export const useSavedGuidesQuery = (params: In<"savedGuides">, enabled = true) =>
+  useEndpointQuery<In<"savedGuides">, Out<"savedGuides">>(E.savedGuidesQuery, params, (api, p) => api.savedGuides(p), { enabled });
+
+/** `PUT /assistant/workflows/:kind` (assistant.setAssistantWorkflow); the idempotency key is added here. Refreshes: assistantWorkflows. */
+export const useSetAssistantWorkflowMutation = () =>
+  useEndpointMutation(E.setAssistantWorkflow, (api, input: In<"setAssistantWorkflow">) => api.setAssistantWorkflow(input));
+
+/** `GET /assistant/sidekick` (assistant.sidekickSettings). Idle while `enabled` is false. */
+export const useSidekickSettings = (enabled = true) =>
+  useEndpointQuery(E.sidekickSettings, {}, (api) => api.sidekickSettings(), { enabled, staleTime: 60000 });

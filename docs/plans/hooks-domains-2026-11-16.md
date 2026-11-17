@@ -6,7 +6,7 @@ domain below is agreed with them first, then moved in its own pull request. Two 
 
 ## Converted so far
 
-On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2; F15f, the next three, C3, C4 and C5; F15g, the next three, C6, C7 and C8; F15h, the next two, C9 and C10) eighteen domains moved. The proof for each:
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2; F15f, the next three, C3, C4 and C5; F15g, the next three, C6, C7 and C8; F15h, the next two, C9 and C10; F15j, the leftovers of wave A, A2 and A4) eighteen domains moved, and two partly generated ones were finished as far as the rules allow. The proof for each:
 `pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
 and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
 names as seen through `src/react/index.tsx`, identical before and after.
@@ -393,19 +393,99 @@ names as seen through `src/react/index.tsx`, identical before and after.
   Branding page: load, save, reset; the appearance setting; the website editor's staged brand), the sign-in page
   prefetch of the academy theme, and the onboarding fees step (Stripe Connect status, payouts, balance, the
   invoicing entity create and edit) end to end for a new academy.
-- Next in order: wave C is done. Wave D and E wait.
+- A2 Identity leftovers, security, search, trials, person-links, player-card, medical, verification, F15j: three of the
+  hand hooks moved (defaulted: move only what is one registry endpoint with the same input and the same refreshes; each
+  of the others was read for why it was kept, and stays). Generated: `useSaveMyAvatar` (`identity.saveMyAvatar`, resource
+  `me`, refreshes `me`: the hand version was already a one-endpoint write with the same refresh), `useRecordTrialVideoConsent`
+  (`people.recordTrialVideoConsent`, resource `trials`, refreshes `trials`, `trial-video`, `admin`, `audit`, the same
+  roots `usePageWrite` refreshed) and `useLinkBusinessVerificationParty` (`verification.linkBusinessParty`, refreshes
+  `verification`, `admin`, `audit`). Three registry entries were added to `services/endpoints.json`, one config entry each
+  in the `identity` and `verification` domains (the trials write needs none); the hand files re-export the generated
+  hooks under the old names. Stays hand-written, with the reason: `useRefreshMySecurity` (a query-client helper, no
+  endpoint), `useEntitySearch` (the screen rule: trim and idle below two characters, over the generated read),
+  `useLookupAcademorixId` (rate limited and logged, no idempotency key on purpose, never a background query, never
+  retried), `useCardPortrait` and `useAthleteAvatarUrl` (compose the generated extras read with the file download
+  link), `useMedicalProfile` (the client call takes the athlete and an `{ eventId, reason }` pair, which a generated
+  read cannot; it keeps `gcTime: 0` through the registry's `sensitive` flag, no refetch on focus, no retry) and
+  `useVerifiedBadge` (answers a boolean from one member's badge; display only). Medical and verification reads are
+  exactly as sensitive as before: the profile read and the review case read are `sensitive` (never kept once unused, never
+  persisted); the roster, team status, my checks, business case, queue and usage reads were not sensitive before and are not
+  now (defaulted: unchanged; the privacy lane can raise them with one registry flag each).
+- A4 Assistant (`assistant.tsx`), F15j: 32 hooks before, 14 now generated directly, 7 generated behind a one-line wrapper,
+  11 hand-written. Registry resources: `assistant` (the plain reads and the cap, grant and guide writes),
+  `assistantThreads`, `assistantDrafts` and `assistantWorkflows` (all four in the `assistant` domain). 21 registry
+  entries added. Generated and re-exported as they are: `useAssistantAvailability`, `useMyAiCredits`,
+  `useAcademyAiCredits`, `useAiAllowances`, `useSidekickSettings`, `useAiHints`, `useAiPermissions`,
+  `useAcademyAiFeatures`, `useConnectorGrants`, `useAssistantWorkflows` (all `(enabled = true)`, the stale times
+  kept: 5 minutes for availability and hints, one minute for credits, allowances, Sidekick settings, permissions and the
+  academy's features) and `useRenameAssistantThread`, `useDeleteAssistantThread`, `useAssistantDraftFeedback`,
+  `useSetAssistantWorkflow`. Generated behind a wrapper in `react/custom/assistant.tsx` that keeps the screens'
+  arguments: `useAssistantThreads(opts)`, `useAssistantThread(id, enabled)`, `useAiOperatorFeedback(days, enabled)`,
+  `useSavedGuides(app, enabled)`, and `useSetMemberAiCap`, `useCreateConnectorGrant`, `useSaveGuide` (`narrowInput`: the
+  old input had no idempotency key, the generated write accepts an optional one). Stays hand-written: the writes that
+  put the server's answer into the cache (`useSetAiPreferences`, `useAiHintPress`, `useResetAiHints`,
+  `useSetAiPermissions`, `useSetAcademyAiFeatures`), `useConnectorConsent` (two arguments), `useAiOperatorSpend` (an
+  internal endpoint: not in the generated client, so not a registry row), the three writes that have no idempotency key
+  on the server (`useRevokeConnectorGrant`, `useOperatorTicketAiTriage`, `useOperatorAcademyAiHealth`) and the chat
+  socket `useAssistantChat`. Sensitive, as the plan says: the saved conversations (`assistantThreads` list and detail)
+  and the draft feedback and rename writes are marked `sensitive` in the registry, as the action catalogue already says.
+  For the two reads that means `gcTime: 0` and no persistence, new (the hand reads were cached by default). AI output
+  never carries special-category data: that rule stays on the server (every draft is screened there); no hook adds
+  or caches anything beyond what the server answered, and the cache keeps no thread once its screen closes. `assistantKeys`
+  now holds the generated keys, so the hand writes that call `setQueryData` (preferences, hints, permissions, the
+  academy's features) meet the read on one key.
+- Skipped in wave A on purpose: A1 (competition, match, highlights: `syncMatchEvents` and `voidMatchEvent` need an idempotency
+  key in their service first) and A3 (tenancy and scheduling leftovers: `moveSession` and `cancelSession` carry a `scope`,
+  which the rule refuses, and the two previews have no key; they wait for the rule decision).
+- Proof for A2 and A4 (F15j): `pnpm gen:hooks` (9 files written: 4 hook files, 4 fixture files, the query keys) then
+  `pnpm gen:hooks:check` current (102 files), the typecheck of `packages/academorix/api` clean (0 errors before and
+  after), and a strict type-identity file for every export of `identity.tsx` (6), `trials.tsx` (8), `verification.tsx`
+  (14) and `assistant.tsx` (38): a copy of the old file next to the new one, `Eq<typeof old.x, typeof new.x>`, each also
+  through `src/react/index.tsx`, 132 comparisons: all equal except `assistantKeys` (its key literals changed on purpose,
+  listed below); the same export names in every file (nothing missing, nothing extra); the negative control (five pairs
+  of different hooks) failed as expected; the scratch files are deleted. `api-compat --base HEAD`: zero wire differences.
+  The query-keys baseline needed no change (`check-query-keys --write` wrote the same file: none of the moved code held
+  an array-literal key). `docs/api/actions.json` was NOT regenerated in this run (it is read only here): `pnpm api:catalogue`
+  is needed at the commit step (24 rows gain `resource` and `invalidates`). Tests written, not run (box rule):
+  `identity-trials-verification-assistant-hooks.test.ts` in `packages/academorix/api/src/react/`.
+- Changed query keys in A4 (A2 changes none: the three writes have no key). The generated reads are `[root, name, {}]`:
+  availability `["assistant","availability"]` is now `["assistant","availability",{}]`; credits
+  `["assistant","ai-credits","me"]` is `["assistant","my-ai-credits",{}]`, the academy's
+  `["assistant","ai-credits","academy"]` is `["assistant","academy-ai-credits",{}]`, allowances
+  `["assistant","ai-credits","allowances"]` is `["assistant","ai-allowances",{}]`; the operator feedback
+  `["assistant","ai-operator","feedback",days]` is `["assistant","operator-feedback",{days}]`; Sidekick settings,
+  hints, permissions and the academy's features gained a trailing `{}` (`["assistant","sidekick"]`, `hints`,
+  `permissions`, `academy-features`); connected apps `["assistant","connectors","grants"]` is
+  `["assistant","connector-grants",{}]`; saved guides `["assistant","guides",app]` is `["assistant","saved-guides",{app}]`;
+  the thread list `["assistantThreads","list",{limit,before}]` no longer carries `before: null` (it is left out) and the
+  thread detail with no id is `{id: ""}` no more (the read is idle). Unchanged: the consent keys, the operator spend, the
+  workflows read (`["assistantWorkflows","list",{}]`). Only `assistantKeys` builds them in `apps` (`threads` and
+  `aiSettings`, both by prefix), and both still match. Behaviour changes: `gcTime: 0` and no persistence on the two thread
+  reads; the cap, grant and guide writes refresh the whole `assistant` root where the hand writes refreshed named keys
+  (more refetches of mounted reads, never fewer) and refresh on settle, not on success; no other `gcTime` or
+  `staleTime` changed.
+- Console, mobile and operator screens the check lane should run for A2 and A4: console and mobile avatar picker (save
+  a character, the member header refreshes), the console trial video panel (record a consent, granted and refused; the
+  trial board and the clip list refresh), the console people verification checks (link a business party), console assistant panel (a
+  chat turn, the saved conversations list, open one, rename, delete, thumbs up and down on an answer; closing the panel and
+  opening it again fetches the thread again), the Sidekick settings drawer (every tab: preferences save, permissions
+  preset, the academy's features, usage with a member cap, workflows opt in and out), the guide save in an answer,
+  the console AI credits and allowances cards, mobile AI (chat with its thread list and a deleted thread, settings, usage,
+  permissions, connected apps and a new grant, the tours page with saved guides, the AI hint), and the operator AI
+  feedback screen.
+- Next in order: wave C and wave A (but A1 and A3) are done. Wave D and E wait; A1 needs the idempotency keys in the competition service first, A3 the rule decision.
 
 ## Where we are
 
-- 50 domains are generated (`packages/academorix/api/hooks.config.json`, recount on 17 Nov after F15h): 468 hooks in
+- 50 domains are generated (`packages/academorix/api/hooks.config.json`, recount on 17 Nov after F15j): 492 hooks in
   `src/generated/hooks/`, and a hand file that re-exports them under the old names.
 - 739 hand-written hooks remain in 60 files under `packages/academorix/api/src/react/` and `custom/` (recounted on 17 Nov
   after F15f, as `export function use...` or `export const use...`; the earlier 928 was counted before wave B). That figure includes the hand hooks left in files whose
-  domain is only partly generated (assistant 32, identity 1, medical 1, ops-console 6, scheduling 4, tenancy 2,
-  verification 2, competition 12, player-card 2, security 1, search 1, trials 1, person-links 1).
+  domain is only partly generated (assistant 18, identity 0, medical 1, ops-console 6, scheduling 4, tenancy 2,
+  verification 1, competition 12, player-card 2, security 1, search 1, trials 0, person-links 1; after F15j the counts for assistant, identity, trials and verification are 18, 0, 0 and 1; the 739 above predates it).
 - The generator needs one registry entry per endpoint (`services/endpoints.json`: `resource`, `invalidates`,
-  `idempotent`, `sensitive`). The registry holds 438 endpoints (17 Nov); the action catalogue (`docs/api/actions.json`)
-  lists 1,241 exposed endpoints. So about 1,057 endpoints have no resource yet. Converting a domain means
+  `idempotent`, `sensitive`). The registry holds 487 endpoints (17 Nov, after F15j); the action catalogue (`docs/api/actions.json`)
+  lists 1,241 exposed endpoints. So about 1,008 endpoints have no resource yet. Converting a domain means
   first giving its endpoints a resource and invalidations, then writing the `hooks.config.json` domain.
 - The generator now reads `resource` and `invalidates` from the catalogue where a row has them
   (`overlayCatalogue` in `tools/scripts/hooks-generator.mjs`). Today the catalogue copies those two fields from
@@ -445,9 +525,9 @@ that need a rule decision first. Within a wave, one domain per pull request.
 | # | Domain (hand file) | Hand hooks left | Hand hooks that would become generated | Importers | Risk |
 | --- | --- | --- | --- | --- | --- |
 | A1 | Competition and match (`competition.tsx`, `match.tsx`, `highlights.tsx`) | 12 + 9 + 7 | ladders (10 writes), match events, highlights | console 4 files, mobile 8 | Medium. `syncMatchEvents` and `voidMatchEvent` have no idempotency key, so a key must be added in the service first. Match results are shared with families, so a wrong invalidation shows stale scores. |
-| A2 | Identity leftovers, security, search, trials, person-links, player-card, medical, verification (the hand hooks still in files that already re-export) | about 12 | the one or two hooks per file that were left because they compose several calls | console about 10 files, mobile 6 | Low to medium. These were kept hand-written on purpose; each needs a look at why before it moves. Medical and verification carry special-category data: keep `gcTime: 0` and no persistence. |
+| A2 | Identity leftovers, security, search, trials, person-links, player-card, medical, verification (the hand hooks still in files that already re-export) | about 12 | the one or two hooks per file that were left because they compose several calls | console about 10 files, mobile 6 | Done in part (F15j): three moved, the rest stay with their reasons (see "Converted so far"). Low to medium. These were kept hand-written on purpose; each needs a look at why before it moves. Medical and verification carry special-category data: keep `gcTime: 0` and no persistence. |
 | A3 | Tenancy and scheduling leftovers (`tenancy.tsx`, `scheduling.tsx`) | 2 + 4 | `setScopeLevels`, schedule previews | tenancy: console 5, mobile 1; scheduling: none found by name | Medium. `moveSession` and `cancelSession` take a `scope` (this one or the series), which the rule refuses; the two previews have no idempotency key. Leave these hand-written until the rule decision (wave E). |
-| A4 | Assistant (`assistant.tsx`) | 32 | threads, drafts, connector grants, operator spend, triage | console 11 files, mobile 16, operator 4 | Medium. Four endpoints are sensitive (threads, draft feedback), 4 writes lack a key, and AI output must never carry special-category data. Highest fan-out of wave A: do it last in the wave, with the mobile and operator lanes. |
+| A4 | Assistant (`assistant.tsx`) | 32 | threads, drafts, connector grants, operator spend, triage | console 11 files, mobile 16, operator 4 | Done in part (F15j): 21 of 32 generated, 11 stay hand-written. Medium. Four endpoints are sensitive (threads, draft feedback), 4 writes lack a key, and AI output must never carry special-category data. Highest fan-out of wave A: do it last in the wave, with the mobile and operator lanes. |
 
 ### Wave B: small single-service domains, console only or mobile only
 

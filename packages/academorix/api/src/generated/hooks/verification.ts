@@ -7,7 +7,7 @@ import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from 
 import { endpointSpecs } from "../query-keys";
 
 /*
- * verification: hooks for 12 registry endpoint(s). Tenant and scope are never parameters
+ * verification: hooks for 13 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  * No hook for verification.badges: react/verification.tsx's useVerifiedBadge reads one member's badge and answers a boolean (display only, never a gate).
  */
@@ -31,6 +31,10 @@ export const useDecideVerificationCaseMutation = () =>
 /** `GET /verification/business` (verification.getBusinessCase). Idle while `enabled` is false. */
 export const useBusinessVerification = (enabled = true) =>
   useEndpointQuery(E.businessVerification, {}, (api) => api.businessVerification(), { enabled });
+
+/** `POST /verification/business/parties/:partyId/link` (verification.linkBusinessParty); the idempotency key is added here. Refreshes: verification, admin, audit. */
+export const useLinkBusinessVerificationPartyMutation = () =>
+  useEndpointMutation(E.linkBusinessVerificationParty, (api, input: In<"linkBusinessVerificationParty">) => api.linkBusinessVerificationParty(input));
 
 /** `GET /verification/mine` (verification.myCases). */
 export const useMyVerificationChecks = () =>

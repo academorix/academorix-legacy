@@ -22,7 +22,7 @@ export interface EventDraft {
 export type DraftField = "kind" | "clock" | "xM" | "yM";
 
 /** i18n keys of the reasons a draft is refused (console.video.events.error.*). */
-export type DraftError = "kind" | "clock" | "afterEnd" | "number" | "offPitch";
+export type DraftError = "kind" | "clock" | "afterEnd" | "number" | "offPitch" | "spotBoth";
 
 /** "12:34" → 754000; "1:02:03" → 3723000; "90" → 90000; anything else → null. */
 export function parseClock(text: string): number | null {
@@ -40,8 +40,9 @@ export interface DraftOk {
     kind: VideoEventView["kind"];
     tMs: number;
     trackId: string | null;
-    xM: number;
-    yM: number;
+    /** Both null: the event has no spot on the pitch. */
+    xM: number | null;
+    yM: number | null;
   };
 }
 export interface DraftBad {
@@ -59,13 +60,19 @@ export function checkDraft(
   const tMs = parseClock(d.clock);
   if (tMs === null) errors.clock = "clock";
   else if (match.durationS != null && tMs > match.durationS * 1000) errors.clock = "afterEnd";
-  const num = (s: string) => (s.trim() === "" ? Number.NaN : Number(s));
-  const xM = num(d.xM);
-  const yM = num(d.yM);
-  if (!Number.isFinite(xM)) errors.xM = "number";
-  else if (xM < 0 || (match.pitch && xM > match.pitch.lengthM)) errors.xM = "offPitch";
-  if (!Number.isFinite(yM)) errors.yM = "number";
-  else if (yM < 0 || (match.pitch && yM > match.pitch.widthM)) errors.yM = "offPitch";
+  // The spot is optional: both blank is an event with no spot; one blank is a mistake.
+  const blank = (v: string) => v.trim() === "";
+  let xM: number | null = null;
+  let yM: number | null = null;
+  if (blank(d.xM) !== blank(d.yM)) errors[blank(d.xM) ? "xM" : "yM"] = "spotBoth";
+  else if (!blank(d.xM)) {
+    xM = Number(d.xM);
+    yM = Number(d.yM);
+    if (!Number.isFinite(xM)) errors.xM = "number";
+    else if (xM < 0 || (match.pitch && xM > match.pitch.lengthM)) errors.xM = "offPitch";
+    if (!Number.isFinite(yM)) errors.yM = "number";
+    else if (yM < 0 || (match.pitch && yM > match.pitch.widthM)) errors.yM = "offPitch";
+  }
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
@@ -84,21 +91,17 @@ export const draftOf = (e: VideoEventView, clock: (ms: number) => string): Event
   kind: e.kind,
   clock: clock(e.tMs),
   trackId: e.trackId ?? "",
-  xM: String(Math.round(e.xM * 10) / 10),
-  yM: String(Math.round(e.yM * 10) / 10),
+  xM: e.xM == null ? "" : String(Math.round(e.xM * 10) / 10),
+  yM: e.yM == null ? "" : String(Math.round(e.yM * 10) / 10),
 });
 
-/** A fresh draft for "add an event": the first kind, at the given time, at the pitch's centre. */
-export const emptyDraft = (
-  atMs: number,
-  pitch: VideoEventsView["pitch"],
-  clock: (ms: number) => string,
-): EventDraft => ({
+/** A fresh draft for "add an event": the first kind, at the given time, with no spot until the plan is clicked. */
+export const emptyDraft = (atMs: number, clock: (ms: number) => string): EventDraft => ({
   kind: VIDEO_EVENT_KINDS[0],
   clock: clock(atMs),
   trackId: "",
-  xM: pitch ? String(Math.round(pitch.lengthM / 2)) : "",
-  yM: pitch ? String(Math.round(pitch.widthM / 2)) : "",
+  xM: "",
+  yM: "",
 });
 
 /** How many events of each kind (kinds with none are left out). */
@@ -113,3 +116,29 @@ export function countByKind(
 /** Events a coach changed or added, for the "edited" line. */
 export const editedCount = (events: readonly VideoEventView[]): number =>
   events.filter((e) => e.source !== "detected").length;
+
+/**
+ * A click on the pitch plan as metres: `x`, `y` are the click's offset inside the plan and `width`,
+ * `height` the plan's size on screen (the plan shows the pitch end to end, length along x). Clamped
+ * to the pitch and rounded to a tenth of a metre.
+ */
+export function spotFromClick(
+  click: { x: number; y: number; width: number; height: number },
+  pitch: { lengthM: number; widthM: number },
+): { xM: number; yM: number } {
+  const share = (v: number, size: number) => (size > 0 ? Math.min(1, Math.max(0, v / size)) : 0);
+  const round = (m: number) => Math.round(m * 10) / 10;
+  return {
+    xM: round(share(click.x, click.width) * pitch.lengthM),
+    yM: round(share(click.y, click.height) * pitch.widthM),
+  };
+}
+
+/** A row's words about who it is for: the player's name, else the shirt number, else the team. */
+export function playerWords(
+  trackId: string | null,
+  tracks: readonly { trackId: string; shirtNumber: number | null; name: string | null }[],
+): { shirt: number | null; name: string | null; linked: boolean } {
+  const t = trackId ? tracks.find((x) => x.trackId === trackId) : undefined;
+  return { shirt: t?.shirtNumber ?? null, name: t?.name ?? null, linked: !!t };
+}

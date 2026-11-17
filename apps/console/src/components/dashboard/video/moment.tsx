@@ -14,7 +14,7 @@ import { useNavigate } from "react-router";
 import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
-import { registerVideoPlayer } from "@/lib/video-seek";
+import { registerVideoPlayer, reportVideoTime } from "@/lib/video-seek";
 
 import { useAssistantContext, useOptionalAssistant } from "../assistant";
 import { ErrorNote, Panel } from "../ui";
@@ -67,6 +67,11 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
     goRef.current = go;
   });
   useEffect(() => registerVideoPlayer((ms) => goRef.current(ms)), []);
+  // The events timeline's "Use this time" reads where the player is.
+  useEffect(() => {
+    reportVideoTime(tMs);
+    return () => reportVideoTime(null);
+  }, [tMs]);
 
   const submit = async () => {
     try {

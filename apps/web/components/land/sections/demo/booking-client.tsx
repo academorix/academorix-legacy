@@ -10,7 +10,15 @@
  * Checks run when a field loses focus and on the action; once a field shows an error it re-checks
  * as the visitor types and clears as soon as it is right (docs/standards/ui.md 5g.6).
  */
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 import { localizeFieldErrors } from "@/lib/forms/submit";
 import type { Locale } from "@/lib/i18n/locale";
@@ -30,6 +38,36 @@ type Phase =
 
 /** How long a rate-limited request waits when the server does not say. */
 const WAIT_DEFAULT_S = 120;
+
+const subscribe = () => () => {};
+
+/**
+ * The plan sent with the request: the address's `?plan=` when the pricing document names it, kept
+ * once named (a later address without one does not clear it). It is read once the page is in the
+ * DOM, never while the server or a hydrating client renders (the markup never depends on it: the
+ * plan is only sent), and never in the first render of a client-side navigation, where the address
+ * is still the previous page's: React reads the snapshot again after commit and renders once more.
+ * On a full load the notice is already shown (the page's inline script marks the wrapper before the
+ * first paint); after a client-side navigation (a plan's "Get an exact quote") that script does not
+ * run, so the wrapper is marked here too.
+ */
+function useDemoPlan(plans: readonly LabeledOption[]): string | undefined {
+  const named = useSyncExternalStore(
+    subscribe,
+    () => {
+      if (!document.querySelector("[data-plan-root]")) return undefined;
+      const p = new URLSearchParams(window.location.search).get("plan") ?? undefined;
+      return p && plans.some((x) => x.id === p) ? p : undefined;
+    },
+    () => undefined,
+  );
+  const [plan, setPlan] = useState<string | undefined>(undefined);
+  if (named !== undefined && named !== plan) setPlan(named);
+  useEffect(() => {
+    if (named) document.querySelector("[data-plan-root]")?.setAttribute("data-plan", named);
+  }, [named]);
+  return plan;
+}
 
 export function DemoBookingClient({
   intro,
@@ -61,23 +99,12 @@ export function DemoBookingClient({
   const [alert, setAlert] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [trap, setTrap] = useState("");
-  const [plan, setPlan] = useState<string | undefined>(undefined);
+  const plan = useDemoPlan(plans);
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
   const formWrap = useRef<HTMLDivElement>(null);
   const failedRef = useRef<HTMLElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
-
-  // The plan sent with the request. On a full load its notice is already shown (the page's inline
-  // script marks the wrapper before the first paint); after a client-side navigation (a plan's
-  // "Get an exact quote") that script does not run, so the wrapper is marked here too.
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get("plan") ?? undefined;
-    if (p && plans.some((x) => x.id === p)) {
-      setPlan(p);
-      document.querySelector("[data-plan-root]")?.setAttribute("data-plan", p);
-    }
-  }, [plans]);
 
   // A rate-limited request may be tried again once the server's wait has passed.
   useEffect(() => {

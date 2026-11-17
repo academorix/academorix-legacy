@@ -329,5 +329,9 @@
     "hub.ts",
     "notify.ts",
     "api-external.ts"
-  ]
+  ],
+  "applied": {
+    "commit": "df1b7de20",
+    "on": "2026-11-17"
+  }
 }

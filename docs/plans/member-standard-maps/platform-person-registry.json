@@ -72,5 +72,9 @@
     "registry.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["registry.ts"]
+  "keptAtRootForTheClient": ["registry.ts"],
+  "applied": {
+    "commit": "6a03ee004",
+    "on": "2026-11-17"
+  }
 }

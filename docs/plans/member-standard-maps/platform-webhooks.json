@@ -85,5 +85,9 @@
     "domain.test.ts",
     "migrations/1_webhooks.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "applied": {
+    "commit": "2869ef111",
+    "on": "2026-11-17"
+  }
 }

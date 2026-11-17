@@ -76,5 +76,9 @@
     "domain.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["domain.ts"]
+  "keptAtRootForTheClient": ["domain.ts"],
+  "applied": {
+    "commit": "e07f1b78a",
+    "on": "2026-11-17"
+  }
 }

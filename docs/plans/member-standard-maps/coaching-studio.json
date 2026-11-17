@@ -219,5 +219,9 @@
     "lineups.ts",
     "plans.ts",
     "session-draft.ts"
-  ]
+  ],
+  "applied": {
+    "commit": "085df1727",
+    "on": "2026-11-17"
+  }
 }

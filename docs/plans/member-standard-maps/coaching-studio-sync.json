@@ -36,5 +36,9 @@
     "hub.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["stream.ts", "agent.test.ts", "studio-sync.test.ts", "hub.ts"]
+  "keptAtRootForTheClient": ["stream.ts", "agent.test.ts", "studio-sync.test.ts", "hub.ts"],
+  "applied": {
+    "commit": "9277f5df1",
+    "on": "2026-11-17"
+  }
 }

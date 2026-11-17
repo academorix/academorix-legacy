@@ -174,5 +174,9 @@
     "hub.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["api.ts", "entities.ts", "realtime-testing.ts", "hub.ts"]
+  "keptAtRootForTheClient": ["api.ts", "entities.ts", "realtime-testing.ts", "hub.ts"],
+  "applied": {
+    "commit": "ffccff05e",
+    "on": "2026-11-17"
+  }
 }

@@ -68,5 +68,9 @@
     "wire.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["entities.ts", "wire.ts"]
+  "keptAtRootForTheClient": ["entities.ts", "wire.ts"],
+  "applied": {
+    "commit": "405840399",
+    "on": "2026-11-17"
+  }
 }

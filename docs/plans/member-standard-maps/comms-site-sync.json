@@ -28,5 +28,9 @@
   ],
   "keep": ["cache.ts", "encore.service.ts", "stream.ts", "site-sync.test.ts", "hub.ts"],
   "stubs": [],
-  "keptAtRootForTheClient": ["stream.ts", "site-sync.test.ts", "hub.ts"]
+  "keptAtRootForTheClient": ["stream.ts", "site-sync.test.ts", "hub.ts"],
+  "applied": {
+    "commit": "9d48e01e5",
+    "on": "2026-11-17"
+  }
 }

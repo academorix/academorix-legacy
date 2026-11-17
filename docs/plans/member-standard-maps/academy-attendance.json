@@ -159,5 +159,9 @@
     "api.ts",
     "credentials.ts"
   ],
-  "keptAtRootForTheClient": ["entities.ts", "history-import.ts", "api.ts", "credentials.ts"]
+  "keptAtRootForTheClient": ["entities.ts", "history-import.ts", "api.ts", "credentials.ts"],
+  "applied": {
+    "commit": "e1559d463",
+    "on": "2026-11-17"
+  }
 }

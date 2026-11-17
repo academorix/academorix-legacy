@@ -72,5 +72,9 @@
     "migrations/1_onboarding.up.sql",
     "migrations/2_last_step.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "applied": {
+    "commit": "c533890ee",
+    "on": "2026-11-17"
+  }
 }

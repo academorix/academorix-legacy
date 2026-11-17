@@ -91,5 +91,9 @@
     "wire.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["entities.ts", "custom-attributes.ts", "wire.ts"]
+  "keptAtRootForTheClient": ["entities.ts", "custom-attributes.ts", "wire.ts"],
+  "applied": {
+    "commit": "a2dcb2ce2",
+    "on": "2026-11-17"
+  }
 }

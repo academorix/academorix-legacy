@@ -256,5 +256,9 @@
     "public.ts",
     "provider-rule.ts",
     "provider-catalogue.ts"
-  ]
+  ],
+  "applied": {
+    "commit": "89c26b515",
+    "on": "2026-11-17"
+  }
 }

@@ -151,5 +151,9 @@
     "visitors.ts",
     "approvals.ts"
   ],
-  "keptAtRootForTheClient": ["entities.ts", "visitors.ts", "approvals.ts"]
+  "keptAtRootForTheClient": ["entities.ts", "visitors.ts", "approvals.ts"],
+  "applied": {
+    "commit": "5042a87c0",
+    "on": "2026-11-17"
+  }
 }

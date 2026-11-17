@@ -57,3 +57,12 @@ test("a stub nobody needs is reported", () => {
   const r = checkMap({ repo, file: write({ ...GOOD, stubs: ["rules.ts"] }) });
   assert.match(r.problems.join(), /stubs listed but no reader needs one/);
 });
+
+test("a map marked applied is history: ready, never refused, even when its files are gone", () => {
+  rmSync(join(repo, "services/care/demo/rules.ts"));
+  const r = checkMap({ repo, file: write({ ...GOOD, applied: { on: "2026-11-17" } }) });
+  assert.equal(r.ready, true);
+  assert.equal(r.applied, true);
+  const stale = checkMap({ repo, file: write(GOOD) });
+  assert.equal(stale.ready, false); // the same map without the mark is refused: its source is gone
+});

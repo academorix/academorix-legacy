@@ -53,5 +53,9 @@
     "readmit.test.ts",
     "presence.test.ts",
     "hub.ts"
-  ]
+  ],
+  "applied": {
+    "commit": "c2808bf0e",
+    "on": "2026-11-17"
+  }
 }

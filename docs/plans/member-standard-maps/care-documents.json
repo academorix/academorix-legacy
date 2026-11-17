@@ -99,5 +99,9 @@
     "entities.ts",
     "wire.ts"
   ],
-  "keptAtRootForTheClient": ["entities.ts", "wire.ts"]
+  "keptAtRootForTheClient": ["entities.ts", "wire.ts"],
+  "applied": {
+    "commit": "498ef82ef",
+    "on": "2026-11-17"
+  }
 }

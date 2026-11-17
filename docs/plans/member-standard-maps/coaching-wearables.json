@@ -111,5 +111,9 @@
     "names.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["names.ts"]
+  "keptAtRootForTheClient": ["names.ts"],
+  "applied": {
+    "commit": "55786e90a",
+    "on": "2026-11-17"
+  }
 }

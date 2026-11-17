@@ -103,5 +103,9 @@
     "submit.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["submit.ts"]
+  "keptAtRootForTheClient": ["submit.ts"],
+  "applied": {
+    "commit": "1a0f99f1f",
+    "on": "2026-11-17"
+  }
 }

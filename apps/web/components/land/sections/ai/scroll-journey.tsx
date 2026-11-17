@@ -13,10 +13,12 @@
  * order (headings h2 → h3 → h4), so a screen reader or a search engine reads the whole story; only
  * the one being shown is visible. Each chapter has an address (`/ai#vision`) and a link in the rail.
  *
- * The pin sits under the stuck product bar (the header is not pinned on this page), so the scroll
+ * The pin sits under the stuck product bar (the header is the site's headroom header: it hides on
+ * scroll down and returns on any scroll up, as on every page), so the scroll
  * position is measured from the pin's own sticky offset. Reduced motion, short screens and high zoom
  * (where the pinned screen cannot hold a step's words) get a plain article instead (`ai.css`); the
- * scroll code stands down there. Without JavaScript only the section's opening words show.
+ * scroll code stands down there. So does a page without script (`scripting: none`): every word,
+ * every id on the same element, nothing moves.
  */
 import type { IllustrationShape } from "@academorix/brand/illustrations";
 import { cn } from "@heroui/styles";

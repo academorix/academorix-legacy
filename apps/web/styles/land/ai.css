@@ -7,8 +7,8 @@
      the product bar over it is the page's ground too, never a grey film. The journey is the page's
      one inverse stage: a Night panel on a light page (24 px of ground around it, 24 px corners,
      from land.css 0d, because it is a `.ld-band.dark` in `#main`), and the Night ground itself in
-     dark. Its pin sits under the stuck product bar (`--lk-pbar-h`); the header is not pinned on a
-     page with a product bar, so nothing steps away.
+     dark. Its pin sits under the stuck product bar (`--lk-pbar-h`); the header is the site's headroom
+     header (hides on scroll down, returns on any scroll up) and this page changes nothing of it.
 
    - The stage is a "component on the stage" (docs/standards/ui.md, Frames): a 16 px panel in the
      illustration's own panel colour with a faint dot grid (drawn by the canvas), never a fake screen.
@@ -1632,14 +1632,16 @@
     }
   }
 
-  /* ── short screens, high zoom and reduced motion: a plain article ───────────────────────── */
+  /* ── short screens, high zoom, reduced motion and no script: a plain article ────────────── */
   /* When the pinned screen cannot hold a step's words (a short phone, landscape, 400% zoom), or the
-     person asked for less motion (the kit's rule: reduced motion reads as a static article), the
+     person asked for less motion (the kit's rule: reduced motion reads as a static article), or no
+     script runs at all (nothing would ever move the pinned story past its opening words), the
      journey lets go: every block in order, no stage, no rail (the scroll code stands down when the
-     pin is not sticky). */
+     pin is not sticky). Every id stays on the same element in both renderings. */
   @media (max-width: 1099px) and (max-height: 600px),
     (max-height: 420px),
-    (prefers-reduced-motion: reduce) {
+    (prefers-reduced-motion: reduce),
+    (scripting: none) {
     .sj {
       height: auto;
     }

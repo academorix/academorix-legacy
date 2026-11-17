@@ -68,7 +68,7 @@ export default function MedicalScreen() {
                   title={t("mobile.safety.medical.locked")}
                   description={
                     opens
-                      ? dayLabel(opens) === "Today"
+                      ? new Date(opens).toDateString() === new Date().toDateString()
                         ? t("mobile.safety.medical.opensAt", { first, time: time(opens) })
                         : t("mobile.safety.medical.opensAtDay", {
                             first,

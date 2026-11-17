@@ -1,13 +1,16 @@
 import { useWalkInLookup } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
+import { CloudOff } from "lucide-react-native";
 import { Skeleton } from "heroui-native";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { DeskWalkInMatch } from "@/components/front-desk/desk-walk-in-match";
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { FormScreen } from "@/components/ui/form-screen";
 import { Rise } from "@/components/ui/rise";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useSharedDesk } from "@/lib/shared-desk";
 import { deskActionAllowed } from "@/lib/shared-desk-policy";
@@ -23,6 +26,7 @@ export default function WalkInScreen() {
   const { t } = useI18n();
   const [q, setQ] = useState("");
   const lookup = useWalkInLookup(q);
+  const online = useIsOnline();
   const policy = useSharedDesk();
   const reception = useCan("reception.checkin");
   const allowed = reception && deskActionAllowed(policy, "checkIn");
@@ -65,9 +69,7 @@ export default function WalkInScreen() {
       {!typed ? (
         <Empty compact pictogram="athlete" title={t("mobile.desk.walkIn.start")} />
       ) : lookup.isError ? (
-        <Text accessibilityRole="alert" className="font-body text-sm text-danger">
-          {t("mobile.desk.walkIn.error")}
-        </Text>
+        <LookupFailed error={lookup.error} online={online} onRetry={() => void lookup.refetch()} />
       ) : lookup.isPending ? (
         <View className="gap-3" testID="desk.walkIn.loading">
           {[0, 1, 2].map((i) => (
@@ -86,5 +88,31 @@ export default function WalkInScreen() {
         </View>
       )}
     </FormScreen>
+  );
+}
+
+/** A failed lookup: what failed, the shared reason for this kind of failure and (when it can help) Try again. */
+function LookupFailed({
+  error,
+  online,
+  onRetry,
+}: {
+  error: unknown;
+  online: boolean;
+  onRetry: () => void;
+}) {
+  const { t } = useI18n();
+  const copy = ERROR_COPY[errorKind(error, online)];
+  const retry = copy.action === "retry";
+  return (
+    <Empty
+      compact
+      icon={CloudOff}
+      testID="desk.walkIn.error"
+      actionTestID="desk.walkIn.retry"
+      title={t("mobile.desk.state.walkInErrorTitle")}
+      description={t(copy.descriptionKey)}
+      {...(retry ? { actionLabel: t("mobile.queryState.retry"), onAction: onRetry } : {})}
+    />
   );
 }

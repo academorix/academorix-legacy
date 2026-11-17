@@ -13,7 +13,7 @@ import { useCan } from "@academorix/tenancy";
 import { Button, Input, Label, TextField } from "heroui-native";
 import { Nfc, QrCode } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
@@ -23,6 +23,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
@@ -124,6 +125,7 @@ function CredentialRow({ c, canMove }: { c: AccessCredential; canMove: boolean }
   const { toast } = useToast();
   const lost = useReportAccessCredentialLost();
   const revoke = useRevokeAccessCredential();
+  const online = useIsOnline();
   const busy = lost.isPending || revoke.isPending;
   const moves = canMove ? accessCredentialMoves(c.status) : [];
 
@@ -181,31 +183,39 @@ function CredentialRow({ c, canMove }: { c: AccessCredential; canMove: boolean }
       trailing={<Pill label={t(STATUS_LABEL[c.status])} tone={STATUS_TONE[c.status]} />}
       footer={
         moves.length ? (
-          <View className="flex-row flex-wrap gap-2">
-            {moves.map((m) => (
-              <Button
-                key={m}
-                size="sm"
-                variant={m === "revoke" ? "danger-soft" : "secondary"}
-                testID={`credentials.${m}.${c.id}`}
-                accessibilityLabel={t(
-                  m === "reportLost"
-                    ? "mobile.credentials.reportLostLabel"
-                    : "mobile.credentials.revokeLabel",
-                  { last4: c.uidLast4 },
-                )}
-                isDisabled={busy}
-                onPress={() => confirm(m)}
-              >
-                <Button.Label className="font-body-semibold">
-                  {t(
+          <View className="gap-2">
+            {!online ? (
+              <Text className="font-body text-sm text-muted" testID={`credentials.offline.${c.id}`}>
+                {t("mobile.offline.needsConnection")}
+              </Text>
+            ) : null}
+            <View className="flex-row flex-wrap gap-2">
+              {moves.map((m) => (
+                <Button
+                  key={m}
+                  size="sm"
+                  className="min-h-11"
+                  variant={m === "revoke" ? "danger-soft" : "secondary"}
+                  testID={`credentials.${m}.${c.id}`}
+                  accessibilityLabel={t(
                     m === "reportLost"
-                      ? "mobile.credentials.reportLost.action"
-                      : "mobile.credentials.revoke.action",
+                      ? "mobile.credentials.reportLostLabel"
+                      : "mobile.credentials.revokeLabel",
+                    { last4: c.uidLast4 },
                   )}
-                </Button.Label>
-              </Button>
-            ))}
+                  isDisabled={busy || !online}
+                  onPress={() => confirm(m)}
+                >
+                  <Button.Label className="font-body-semibold">
+                    {t(
+                      m === "reportLost"
+                        ? "mobile.credentials.reportLost.action"
+                        : "mobile.credentials.revoke.action",
+                    )}
+                  </Button.Label>
+                </Button>
+              ))}
+            </View>
           </View>
         ) : undefined
       }

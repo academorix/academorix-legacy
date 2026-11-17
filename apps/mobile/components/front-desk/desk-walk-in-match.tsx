@@ -94,6 +94,7 @@ export function DeskWalkInMatch({ m }: { m: WalkInMatch }) {
               {canMark && today ? (
                 <Button
                   size="sm"
+                  className="min-h-11"
                   accessibilityLabel={t("mobile.frontDesk.checkInLabel", { name: m.name })}
                   testID={`desk.walkIn.checkIn.${m.id}`}
                   onPress={() => {
@@ -109,6 +110,7 @@ export function DeskWalkInMatch({ m }: { m: WalkInMatch }) {
               {canPay && m.payerUserId ? (
                 <Button
                   size="sm"
+                  className="min-h-11"
                   variant="secondary"
                   accessibilityLabel={t("mobile.desk.walkIn.takePaymentFor", { name: m.name })}
                   testID={`desk.walkIn.pay.${m.id}`}

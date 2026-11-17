@@ -27,6 +27,7 @@ import { StripeRow } from "@/components/ui/stripe-row";
 import { time, weekdayDayMonth } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { toastFailure } from "@/components/commerce/feedback";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useSharedDesk } from "@/lib/shared-desk";
@@ -116,6 +117,7 @@ export default function VisitorsScreen() {
 function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canManage: boolean }) {
   const { t } = useI18n();
   const out = useCheckOutVisitor();
+  const online = useIsOnline();
   const { toast } = useToast();
   const signOut = (v: VisitorView) => {
     Alert.alert(
@@ -142,6 +144,11 @@ function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canMan
   };
   return (
     <View className="gap-3">
+      {canManage && !online && rows.some((v) => !v.outAt) ? (
+        <Text className="px-1 font-body text-sm text-muted" testID="visitors.checkOut.offline">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       {rows.map((v) => {
         const pending = out.isPending && out.variables?.visitorId === v.id;
         const { firstName, lastName } = splitName(v.name);
@@ -192,10 +199,11 @@ function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canMan
                     <View className="flex-row">
                       <Button
                         size="sm"
+                        className="min-h-11"
                         variant="secondary"
                         testID={`visitors.checkOut.${v.id}`}
                         accessibilityLabel={t("mobile.visitors.checkOutLabel", { name: v.name })}
-                        isDisabled={pending}
+                        isDisabled={pending || !online}
                         onPress={() => signOut(v)}
                       >
                         <Icon as={LogOut} mirror size={16} />
@@ -225,6 +233,7 @@ function CheckInForm({
   const { t } = useI18n();
   const { toast } = useToast();
   const checkIn = useCheckInVisitor();
+  const online = useIsOnline();
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [hostName, setHostName] = useState("");
@@ -346,17 +355,27 @@ function CheckInForm({
               {t("mobile.visitors.escort")}
             </Text>
             <Text className="font-body text-xs text-muted">{t("mobile.visitors.escortHint")}</Text>
-            <View className="flex-row flex-wrap gap-2">
-              {escorts.map((e) => (
-                <ChoiceChip
-                  key={e.userId}
-                  testID={`visitors.escort.${e.userId}`}
-                  label={e.name}
-                  selected={escort === e.userId}
-                  onPress={() => setEscort(escort === e.userId ? null : e.userId)}
-                />
-              ))}
-            </View>
+            {escorts.length === 0 ? (
+              <Empty
+                compact
+                pictogram="coach"
+                testID="visitors.escort.empty"
+                title={t("mobile.desk.state.noEscortsTitle")}
+                description={t("mobile.desk.state.noEscortsDescription")}
+              />
+            ) : (
+              <View className="flex-row flex-wrap gap-2">
+                {escorts.map((e) => (
+                  <ChoiceChip
+                    key={e.userId}
+                    testID={`visitors.escort.${e.userId}`}
+                    label={e.name}
+                    selected={escort === e.userId}
+                    onPress={() => setEscort(escort === e.userId ? null : e.userId)}
+                  />
+                ))}
+              </View>
+            )}
             {tried && needsEscort ? (
               <Text className="font-body text-sm text-danger">
                 {t("mobile.visitors.escortRequired")}
@@ -364,11 +383,16 @@ function CheckInForm({
             ) : null}
           </View>
         ) : null}
+        {!online ? (
+          <Text className="font-body text-sm text-muted" testID="visitors.offline">
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
         <Button
           testID="visitors.submit"
           size="lg"
           accessibilityLabel={t("mobile.visitors.checkIn")}
-          isDisabled={checkIn.isPending}
+          isDisabled={checkIn.isPending || !online}
           onPress={submit}
         >
           <Button.Label>

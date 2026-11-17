@@ -3,6 +3,7 @@ import type { Id } from "@academorix/domain";
 import { Text, useWindowDimensions, View } from "react-native";
 
 import { DeskArrivalRow } from "@/components/front-desk/desk-arrival-row";
+import { Empty } from "@/components/ui/empty";
 import { Section } from "@/components/ui/section";
 import { deskColumns } from "@/lib/desk-board";
 import * as Haptics from "@/lib/haptics";
@@ -37,6 +38,15 @@ export function DeskSessionGrid({
           notComing: s.counts.notComing,
         })}
       </Text>
+      {s.arrivals.length === 0 ? (
+        <Empty
+          compact
+          pictogram="athlete"
+          testID="desk.grid.empty"
+          title={t("mobile.desk.state.noArrivalsTitle")}
+          description={t("mobile.desk.state.noArrivalsDescription")}
+        />
+      ) : null}
       <View className="flex-row flex-wrap" style={{ gap }} testID="desk.grid">
         {s.arrivals.map((a) => (
           <DeskArrivalRow

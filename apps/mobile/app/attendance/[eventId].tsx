@@ -27,7 +27,9 @@ import { ATTENDANCE_ICON, RegisterTile } from "@/components/coach/register-tile"
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { ATTENDANCE } from "@/components/status";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
 import { ListScreen, QueryPending, QueryState } from "@/components/ui/screen";
@@ -367,6 +369,28 @@ function Register({
         data={teamQ.isPending && athletes.size === 0 ? undefined : shownRows}
         pending={<QueryPending query={teamQ} rows={5} title={t("mobile.queryState.title.team")} />}
         keyExtractor={(r) => r.id}
+        empty={
+          show !== "all" && rows.length > 0 ? (
+            <Empty
+              compact
+              pictogram="athlete"
+              testID="attendance.empty.filtered"
+              actionTestID="attendance.empty.showAll"
+              title={t("mobile.desk.state.registerFilteredTitle")}
+              description={t("mobile.desk.state.registerFilteredDescription")}
+              actionLabel={t("mobile.desk.state.showAll")}
+              onAction={() => setShow("all")}
+            />
+          ) : (
+            <Empty
+              compact
+              pictogram="athlete"
+              testID="attendance.empty"
+              title={t("mobile.desk.state.registerEmptyTitle")}
+              description={t("mobile.desk.state.registerEmptyDescription")}
+            />
+          )
+        }
         renderItem={({ id, athlete }) => {
           const name = athlete
             ? `${athlete.firstName} ${athlete.lastName}`
@@ -389,6 +413,29 @@ function Register({
           <>
             <ToneGlow programme={event.sportKey} testID="attendance.glow" />
             <OfflineBanner />
+            {teamQ.isError && !teamQ.data ? (
+              <Notice
+                tone="warning"
+                testID="attendance.namesError"
+                title={t("mobile.desk.state.namesTitle")}
+                action={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11 self-start"
+                    testID="attendance.namesError.retry"
+                    accessibilityLabel={t("mobile.queryState.retry")}
+                    onPress={() => void teamQ.refetch()}
+                  >
+                    <Button.Label className="font-body-semibold">
+                      {t("mobile.queryState.retry")}
+                    </Button.Label>
+                  </Button>
+                }
+              >
+                {t("mobile.desk.state.namesBody")}
+              </Notice>
+            ) : null}
             <Rise index={0} className="gap-1 px-1">
               <Title numberOfLines={2} className="text-xl leading-6">
                 {event.title}
@@ -482,6 +529,7 @@ function Register({
                 isDisabled={save.isPending || !dirty}
                 accessibilityLabel={t("mobile.attendance.saveDraftA11y")}
               >
+                {save.isPending && !save.variables?.submit ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("mobile.attendance.saveDraft")}
                 </Button.Label>

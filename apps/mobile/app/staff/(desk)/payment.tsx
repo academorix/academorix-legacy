@@ -174,6 +174,7 @@ export default function DeskPaymentScreen() {
             trailing={
               <Button
                 size="sm"
+                className="min-h-11"
                 variant="secondary"
                 accessibilityLabel={t("mobile.desk.payment.changePayer")}
                 testID="desk.payment.changePayer"
@@ -599,6 +600,7 @@ function ProductOrder({ payerUserId, online }: { payerUserId: Id<"user">; online
                 ) : null}
                 <Button
                   size="sm"
+                  className="min-h-11 min-w-11"
                   variant="secondary"
                   accessibilityLabel={t("mobile.desk.payment.addProduct", { name: p.name })}
                   testID={`desk.payment.add.${p.id}`}

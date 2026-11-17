@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+// Academorix file contract:
+// Purpose: moves one service to the unit-standard layout from its reviewed module map: plans the moves, rewrites every import, adds headers, and proves afterwards that no endpoint, topic, subscription, cron job, database or secret name changed.
+// Boundary: whole-file moves only; refuses a service without a reviewed map, an unclean unit and any reference it may not edit; dry run unless --apply; never commits, pushes or touches a protected path.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md (section 5)
+//
+//   node tools/scripts/move-unit.mjs academy/structure                 dry run from the module map in the service README
+//   node tools/scripts/move-unit.mjs academy/structure --apply         do it (git mv), then verify
+//   node tools/scripts/move-unit.mjs academy/structure --map map.json  a map from a file
+//
+// The map is a ```module-map JSON block in the service README.md: { "reviewed": { "by", "on" }, "moves": [{ "from", "to", "purpose"? }],
+// "keep": [paths that stay], "stubs": [moved files that keep a re-export at the old path for a reader another lane owns] }.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { applyPlan, planMove, verifyResolves } from "./lib/move-engine.mjs";
+import { inspect } from "./unit-inventory.mjs";
+
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+
+/** The module map of a service: from a file, or from the fenced `module-map` block of its README.md. */
+export function loadMap(unitDir, file) {
+  if (file) return JSON.parse(readFileSync(resolve(file), "utf8"));
+  const text = readFileSync(join(unitDir, "README.md"), "utf8");
+  const block = text.match(/```module-map\n([\s\S]*?)\n```/);
+  if (!block)
+    throw new Error(`no \`\`\`module-map block in ${relative(repo, join(unitDir, "README.md"))}`);
+  return JSON.parse(block[1]);
+}
+
+/** What the wire and the runtime see of a service, without file paths: the proof that a move changed nothing they depend on. */
+export function wireFacts(facts) {
+  const sorted = (xs) => xs.slice().sort();
+  return {
+    endpoints: sorted(
+      facts.endpoints.map(
+        (e) => `${e.name} ${e.method} ${e.path} expose=${e.expose} auth=${e.auth}`,
+      ),
+    ),
+    topics: sorted(facts.topics.map((t) => t.name)),
+    subscriptions: sorted(facts.subscriptions.map((s) => `${s.name} <- ${s.topic}`)),
+    crons: sorted(facts.crons.map((c) => c.name)),
+    databases: sorted(facts.databases.map((d) => d.name)),
+    secrets: sorted([...new Set(facts.secrets.map((x) => x.name))]),
+    migrations: facts.migrations,
+  };
+}
+
+/** The differences between two wireFacts() as readable lines; empty means identical. */
+export function diffFacts(before, after) {
+  const lines = [];
+  for (const key of Object.keys(before)) {
+    const a = JSON.stringify(before[key]);
+    const b = JSON.stringify(after[key]);
+    if (a === b) continue;
+    if (!Array.isArray(before[key])) lines.push(`${key}: ${a} -> ${b}`);
+    else {
+      for (const x of before[key]) if (!after[key].includes(x)) lines.push(`${key}: lost ${x}`);
+      for (const x of after[key]) if (!before[key].includes(x)) lines.push(`${key}: new ${x}`);
+    }
+  }
+  return lines;
+}
+
+function main(argv) {
+  const service = argv.find((a) => /^[a-z-]+\/[a-z-]+$/.test(a));
+  if (!service)
+    throw new Error(
+      "usage: move-unit.mjs <domain>/<service> [--map file.json] [--apply] [--no-git]",
+    );
+  const mapFile = argv.includes("--map") ? argv[argv.indexOf("--map") + 1] : undefined;
+  const apply = argv.includes("--apply");
+  const git = !argv.includes("--no-git");
+  const unit = `services/${service}`;
+  const unitDir = join(repo, unit);
+  const map = loadMap(unitDir, mapFile);
+  if (!map.reviewed?.by)
+    throw new Error(
+      `the module map of ${service} has no "reviewed": { "by", "on" }: a second agent reads every map before a file moves`,
+    );
+
+  const plan = planMove({ repo, unit, map });
+  const s = plan.summary;
+  console.log(
+    `${service}: ${s.moved} files move, ${s.filesEdited} files edited, ${s.specifiersRewritten} specifiers rewritten, ${s.headersAdded} headers added, ${s.stubsLeft} stubs left`,
+  );
+  for (const u of plan.unresolved)
+    console.log(`  warning: ${u.file} already imported a missing file: ${u.spec}`);
+  if (plan.blocked.length) {
+    console.error(
+      'refused: these files belong to another lane and name a file that moves; keep the file\'s path, or list it under "stubs":',
+    );
+    for (const b of plan.blocked) console.error(`  ${b.file}: ${b.specs.join(", ")}`);
+    process.exit(1);
+  }
+  if (!apply) {
+    console.log("dry run: nothing written (add --apply)");
+    return;
+  }
+  if (
+    git &&
+    execFileSync("git", ["status", "--porcelain", "--", unit], {
+      cwd: repo,
+      encoding: "utf8",
+    }).trim()
+  ) {
+    throw new Error(
+      `${unit} has uncommitted changes: commit or discard them first, so the move is one clean commit`,
+    );
+  }
+  const before = wireFacts(inspect({ key: service, dir: unitDir }));
+  applyPlan(plan, { repo, git });
+  const finalPath = new Map(plan.moves.map((m) => [m.from, m.to]));
+  const touched = [
+    ...new Set([
+      ...plan.edits.map((e) => finalPath.get(e.file) ?? e.file),
+      ...plan.moves.map((m) => m.to),
+    ]),
+  ].filter((f) => /\.[cm]?[tj]sx?$/.test(f));
+  const broken = verifyResolves(repo, touched);
+  const differences = diffFacts(before, wireFacts(inspect({ key: service, dir: unitDir })));
+  if (broken.length)
+    console.error(`${broken.length} relative imports no longer resolve:\n  ${broken.join("\n  ")}`);
+  if (differences.length) console.error(`the wire facts changed:\n  ${differences.join("\n  ")}`);
+  if (broken.length || differences.length) process.exit(1);
+  console.log(
+    `done: every import resolves; endpoints, topics, subscriptions, cron jobs, databases, secrets and migrations are identical (${before.endpoints.length} endpoints)`,
+  );
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+}

@@ -183,7 +183,7 @@ export function incidentFields(draft: IncidentDraft, now: Date): IncidentFields 
     return { kind: "child_safety_worry", at, statutoryReportMade: draft.statutory === true };
   const note = draft.note.trim();
   return {
-    kind: draft.kind as IncidentKind,
+    kind: draft.kind as Exclude<IncidentKind, "child_safety_worry">,
     at,
     actionTaken: draft.actions,
     involved: draft.involved,

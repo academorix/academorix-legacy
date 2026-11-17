@@ -106,7 +106,14 @@ export interface StampPayload {
 }
 
 /** What an incident says, as `reportIncident` takes it: the visit and the key are the item's own. */
-export type IncidentFields = Omit<ReportIncidentInput, "inspectionId" | "idempotencyKey">;
+/** `Omit` for each arm of a union: a plain `Omit` of a union keeps only what every arm shares. */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** An incident as the sheet writes it: the two arms of `ReportIncidentInput` without the visit and the key. */
+export type IncidentFields = DistributiveOmit<
+  ReportIncidentInput,
+  "inspectionId" | "idempotencyKey"
+>;
 
 /** The events the app writes by itself (never a place, never a person). */
 export type AppEventKind = Extract<VisitEventKind, "app_left" | "app_returned">;

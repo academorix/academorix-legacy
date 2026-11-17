@@ -30208,65 +30208,22 @@
      }
     ],
     "requestBody": {
-     "required": true,
+     "required": false,
      "content": {
       "application/json": {
        "schema": {
         "type": "object",
         "properties": {
-         "kind": {
-          "$ref": "#/components/schemas/IncidentKind"
-         },
-         "actionTaken": {
-          "type": "array",
-          "items": {
-           "$ref": "#/components/schemas/IncidentAction"
-          }
-         },
-         "involved": {
-          "type": "array",
-          "items": {
-           "$ref": "#/components/schemas/InvolvedRole"
-          }
-         },
-         "ageBand": {
-          "type": "string",
-          "enum": [
-           "u8",
-           "8_11",
-           "12_15",
-           "16_17"
-          ]
-         },
-         "groupKey": {
-          "type": "string"
-         },
-         "at": {
-          "type": "string"
-         },
-         "where": {
-          "type": "string",
-          "enum": [
-           "other",
-           "pool",
-           "pitch",
-           "hall",
-           "changing_area",
-           "entrance",
-           "car_park"
-          ]
-         },
-         "note": {
-          "type": "string"
-         },
-         "statutoryReportMade": {
-          "type": "boolean"
-         }
+         "kind": {},
+         "actionTaken": {},
+         "involved": {},
+         "ageBand": {},
+         "groupKey": {},
+         "at": {},
+         "where": {},
+         "note": {},
+         "statutoryReportMade": {}
         },
-        "required": [
-         "kind",
-         "at"
-        ],
         "additionalProperties": false
        }
       }
@@ -56195,6 +56152,18 @@
      "threat_to_inspector"
     ]
    },
+   "IncidentPlace": {
+    "type": "string",
+    "enum": [
+     "other",
+     "pool",
+     "pitch",
+     "hall",
+     "changing_area",
+     "entrance",
+     "car_park"
+    ]
+   },
    "IncidentRecord": {
     "type": "object",
     "properties": {
@@ -71486,6 +71455,51 @@
     ],
     "description": "A cell of a report, as the server sends it. A figure about children is a `count` or a `rate`\n(suppressed on the server); a safety figure is `safety` (banded below an office, counts and times\nonly). `number`, `percent`, `days` and `minutes` are for adults, academies and clocks: never\nfor children. A label is an `office`, `academy`, `sport`, `age` or `word`."
    },
+   "ReportChildSafetyWorryInput": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "const": "child_safety_worry"
+     },
+     "statutoryReportMade": {
+      "type": "boolean",
+      "description": "The report the law asks for was made (the fact only)."
+     },
+     "actionTaken": {
+      "type": "array",
+      "items": {
+       "not": {}
+      }
+     },
+     "involved": {
+      "type": "array",
+      "items": {
+       "not": {}
+      }
+     },
+     "ageBand": {},
+     "groupKey": {},
+     "where": {},
+     "note": {},
+     "inspectionId": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "inspectionId",
+     "at",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false,
+    "description": "A worry about a child's safety asks only whether the report the law asks for was made: the fact and the time are\nkept, nothing else. The type has no other field, so a note, a place or any detail does not compile; the server\nrefuses them too (`detail_not_accepted`, `text_not_accepted`)."
+   },
    "ReportColumn": {
     "type": "object",
     "properties": {
@@ -71858,27 +71872,40 @@
     ]
    },
    "ReportIncidentInput": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/ReportOrdinaryIncidentInput"
+     },
+     {
+      "$ref": "#/components/schemas/ReportChildSafetyWorryInput"
+     }
+    ]
+   },
+   "ReportOrdinaryIncidentInput": {
     "type": "object",
     "properties": {
-     "inspectionId": {
-      "type": "string"
-     },
      "kind": {
-      "$ref": "#/components/schemas/IncidentKind"
+      "type": "string",
+      "enum": [
+       "injury",
+       "fight",
+       "immediate_danger",
+       "threat_to_inspector"
+      ]
      },
      "actionTaken": {
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/IncidentAction"
       },
-      "description": "What was done at once (at least one). Not for `child_safety_worry`: that kind asks only whether the report the law\nasks for was made, and `actionTaken`, `involved`, `ageBand`, `groupKey`, `where` and `note` are left out."
+      "description": "What was done at once (at least one)."
      },
      "involved": {
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/InvolvedRole"
       },
-      "description": "Who was involved, by role (at least one). Not for `child_safety_worry`."
+      "description": "Who was involved, by role (at least one)."
      },
      "ageBand": {
       "type": "string",
@@ -71894,41 +71921,35 @@
       "type": "string",
       "description": "A published group key only: `u` and the age (`u10`), `mixed` or `adult`. Never free text, so\nno field here can carry a child's name; anything else is `invalid_argument`."
      },
-     "at": {
-      "type": "string"
-     },
      "where": {
-      "type": "string",
-      "enum": [
-       "other",
-       "pool",
-       "pitch",
-       "hall",
-       "changing_area",
-       "entrance",
-       "car_park"
-      ],
-      "description": "Where it happened. Not for `child_safety_worry`."
+      "$ref": "#/components/schemas/IncidentPlace"
      },
      "note": {
       "type": "string",
-      "description": "Up to 300 characters, never a person; **not accepted** for `child_safety_worry`."
+      "description": "Up to 300 characters, never a person."
      },
-     "statutoryReportMade": {
-      "type": "boolean",
-      "description": "`child_safety_worry`: the report the law asks for was made (the fact only)."
+     "statutoryReportMade": {},
+     "inspectionId": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string"
      },
      "idempotencyKey": {
       "type": "string"
      }
     },
     "required": [
-     "inspectionId",
      "kind",
+     "actionTaken",
+     "involved",
+     "where",
+     "inspectionId",
      "at",
      "idempotencyKey"
     ],
-    "additionalProperties": false
+    "additionalProperties": false,
+    "description": "Every kind but a worry about a child's safety: structured, with a note that never names a person."
    },
    "ReportRecipient": {
     "anyOf": [

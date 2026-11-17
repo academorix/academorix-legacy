@@ -110,7 +110,7 @@ describe.each(AUTHORITIES)("incidents and the supervisor's timeline (%s)", (auth
           at: t.iso(),
           ...detail,
           idempotencyKey: key(),
-        }),
+        } as never),
       );
       expect(refused.reason).toBe("detail_not_accepted");
     }
@@ -122,7 +122,7 @@ describe.each(AUTHORITIES)("incidents and the supervisor's timeline (%s)", (auth
         involved: ["coach"],
         at: t.iso(),
         idempotencyKey: key(),
-      }),
+      } as never),
     );
     expect(injuryWithoutPlace.code).toBe("invalid_argument");
   });

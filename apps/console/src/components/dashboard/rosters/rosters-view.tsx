@@ -43,7 +43,7 @@ import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { ErrorNote } from "../ui";
 import { useAllOfLevel } from "@academorix/tenancy";
-import { Mark } from "@/components/platform/mark";
+import { FillMeter } from "@/components/platform/fill-meter";
 
 /*
  * /teams/rosters — the roster of every team the caller can see, per season: players with shirt
@@ -407,7 +407,6 @@ function TeamStrip({
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
     >
       {board.teams.map((t) => {
-        const fill = Math.min(100, Math.round((t.players.length / Math.max(1, t.capacity)) * 100));
         const on = selected === t.teamId;
         const head = t.staff.find((s) => s.role === "head_coach")?.name;
         return (
@@ -432,15 +431,16 @@ function TeamStrip({
                   {t.players.length}/{t.capacity}
                 </span>
               </span>
-              <Mark className="block h-1.5 w-full overflow-hidden bg-surface-secondary">
-                <Mark
-                  className={clsx(
-                    "block h-full",
-                    t.players.length > t.capacity ? "bg-danger" : "bg-accent",
-                  )}
-                  style={{ width: `${fill}%` }}
-                />
-              </Mark>
+              <FillMeter
+                label={tr("console.athletes.rosters.fillLabel", { team: t.name })}
+                max={t.capacity}
+                tone={t.players.length > t.capacity ? "danger" : "accent"}
+                value={t.players.length}
+                valueText={tr("console.athletes.rosters.fillValue", {
+                  count: t.players.length,
+                  capacity: t.capacity,
+                })}
+              />
               <span className="type-small flex flex-wrap items-center gap-1.5 text-muted">
                 {head ? (
                   <span>{tr("console.athletes.rosters.headCoachName", { name: head })}</span>

@@ -24341,5 +24341,10 @@
   "setting.option.recordsOpenIn.panel": "A side panel",
   "setting.option.recordsOpenIn.page": "A full page",
   "setting.appearance.settingsPictures": "Pictures in settings",
-  "setting.appearance.settingsPictures.description": "Show a picture of what each settings page changes, at the top of the page."
+  "setting.appearance.settingsPictures.description": "Show a picture of what each settings page changes, at the top of the page.",
+  "console.athletes.rosters.fillLabel": "{team} roster fill",
+  "console.athletes.rosters.fillValue": "{count} of {capacity} places filled",
+  "console.rest.facilities.usedLabel": "{space} used",
+  "console.studio.sets.zoneShare": "Zone {zone} share of the set",
+  "console.studio.sets.zoneShareValue": "{metres} m of {total} m"
 }

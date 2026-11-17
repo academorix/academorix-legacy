@@ -35,7 +35,8 @@ import { minor, percentOf, useIamCan } from "./kit";
 import { useI18n, useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { useAllOfLevel } from "@academorix/tenancy";
-import { MARK_CORNER, Mark } from "@/components/platform/mark";
+import { FillMeter } from "@/components/platform/fill-meter";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * /facilities — Facilities & resources (M11). Three views over the same spaces:
@@ -555,16 +556,13 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
                 header: t("console.rest.facilities.col.used"),
                 cell: (r) => (
                   <div className="flex items-center gap-2">
-                    <div
-                      aria-hidden
-                      className="h-2 w-24 overflow-hidden bg-surface-secondary"
-                      style={MARK_CORNER}
-                    >
-                      <div
-                        className="h-full bg-accent"
-                        style={{ ...MARK_CORNER, width: `${Math.min(100, r.utilisation * 100)}%` }}
-                      />
-                    </div>
+                    <FillMeter
+                      className="w-24"
+                      label={t("console.rest.facilities.usedLabel", { space: r.name })}
+                      max={1}
+                      value={r.utilisation}
+                      valueText={percentOf(r.utilisation)}
+                    />
                     <span className="type-data tabular-nums">{percentOf(r.utilisation)}</span>
                   </div>
                 ),

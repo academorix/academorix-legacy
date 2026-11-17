@@ -24341,5 +24341,10 @@
   "setting.option.recordsOpenIn.panel": "В боковой панели",
   "setting.option.recordsOpenIn.page": "На отдельной странице",
   "setting.appearance.settingsPictures": "Картинки в настройках",
-  "setting.appearance.settingsPictures.description": "Показывать вверху каждой страницы настроек картинку того, что она меняет."
+  "setting.appearance.settingsPictures.description": "Показывать вверху каждой страницы настроек картинку того, что она меняет.",
+  "console.athletes.rosters.fillLabel": "Заполненность состава {team}",
+  "console.athletes.rosters.fillValue": "Занято мест: {count} из {capacity}",
+  "console.rest.facilities.usedLabel": "Загрузка: {space}",
+  "console.studio.sets.zoneShare": "Доля зоны {zone} в серии",
+  "console.studio.sets.zoneShareValue": "{metres} м из {total} м"
 }

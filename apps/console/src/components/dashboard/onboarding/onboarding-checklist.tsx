@@ -20,7 +20,7 @@ import { useI18n } from "@/lib/i18n";
 import { useStepCopy } from "../setup/step-copy";
 
 import { ImportYourData } from "./import-your-data";
-import { MARK_CORNER } from "@/components/platform/mark";
+import { FillMeter } from "@/components/platform/fill-meter";
 
 /*
  * "Get your academy set up" — the first-run checklist on the owner's dashboard. Shown for a
@@ -111,12 +111,12 @@ function Checklist({
           </Button>
         </div>
 
-        <div aria-hidden className="h-1.5 overflow-hidden bg-surface-secondary" style={MARK_CORNER}>
-          <div
-            className="h-full bg-accent transition-[width]"
-            style={{ ...MARK_CORNER, width: `${(doneCount / total) * 100}%` }}
-          />
-        </div>
+        <FillMeter
+          label={t("console.onboarding.title")}
+          max={total}
+          value={doneCount}
+          valueText={t("console.onboarding.progress", { done: doneCount, total })}
+        />
 
         <ul className="divide-y divide-separator">
           {steps.map((step) => {

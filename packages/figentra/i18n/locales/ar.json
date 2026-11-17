@@ -24341,5 +24341,10 @@
   "setting.option.recordsOpenIn.panel": "لوحة جانبية",
   "setting.option.recordsOpenIn.page": "صفحة كاملة",
   "setting.appearance.settingsPictures": "صور في الإعدادات",
-  "setting.appearance.settingsPictures.description": "اعرض في أعلى كل صفحة إعدادات صورة لما تغيّره."
+  "setting.appearance.settingsPictures.description": "اعرض في أعلى كل صفحة إعدادات صورة لما تغيّره.",
+  "console.athletes.rosters.fillLabel": "امتلاء قائمة {team}",
+  "console.athletes.rosters.fillValue": "{count} من {capacity} أماكن مشغولة",
+  "console.rest.facilities.usedLabel": "استخدام {space}",
+  "console.studio.sets.zoneShare": "حصة المنطقة {zone} من المجموعة",
+  "console.studio.sets.zoneShareValue": "{metres} م من {total} م"
 }

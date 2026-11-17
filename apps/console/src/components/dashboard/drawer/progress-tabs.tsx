@@ -2,7 +2,7 @@ import { Check } from "@gravity-ui/icons";
 import { Stepper } from "@heroui-pro/react/stepper";
 import { useT } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
-import { MARK_CORNER } from "@/components/platform/mark";
+import { FillMeter } from "@/components/platform/fill-meter";
 
 /*
  * Progress tabs for stepped creates (≈ Medusa's ProgressTabs), on HeroUI Pro's Stepper.
@@ -58,20 +58,12 @@ export function ProgressTabs({
           </span>
           <span className="truncate text-muted">{steps[current]?.title}</span>
         </p>
-        <div
-          aria-label={t("console.drawer.step.doneOf", { done, total: steps.length })}
-          aria-valuemax={steps.length}
-          aria-valuemin={0}
-          aria-valuenow={Math.max(done, current)}
-          className="h-1.5 overflow-hidden bg-surface-secondary"
-          role="progressbar"
-          style={MARK_CORNER}
-        >
-          <div
-            className="h-full bg-accent transition-[width] duration-300"
-            style={{ ...MARK_CORNER, width: `${((current + 1) / steps.length) * 100}%` }}
-          />
-        </div>
+        <FillMeter
+          label={t("console.drawer.step.doneOf", { done, total: steps.length })}
+          max={steps.length}
+          value={current + 1}
+          valueText={t("console.drawer.step.of", { n: current + 1, total: steps.length })}
+        />
       </div>
     );
   }

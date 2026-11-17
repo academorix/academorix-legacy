@@ -12,7 +12,7 @@ export function AssistantButton() {
   if (!available) return null;
   return (
     <PressableScale
-      testID="header.assistant"
+      testID="header.assistantButton"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.ai.button.label")}
       hitSlop={8}

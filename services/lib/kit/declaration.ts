@@ -8,8 +8,17 @@ import type { ActionMeta } from "./action-meta";
  * gen-service.mjs READS it (it never runs it) and writes the service's boilerplate files.
  *
  * Literals only: a string, a number, a boolean, null, an array or an object. A function, a
- * variable or a call inside the declaration is refused by the generator (G8). The one call it
- * accepts is `defineQuery({...})` / `defineAction({...})` as an element of `endpoints`.
+ * variable or a call inside the declaration is refused by the generator (G8).
+ *
+ * Two formats (docs/plans/encore-declaration-format-2026-11.md), read by the same generator into one model:
+ *   split   `service.declaration.ts` holds `defineService({...})` without `endpoints`, with `order`; every
+ *           endpoint is its own file, `<kebab-name>.action.ts` / `<kebab-name>.query.ts`, holding one
+ *           `export const <name> = defineAction({...})` / `defineQuery({...})` (`ActionFile`, `QueryFile`):
+ *           `key`, `doc`, `endpoint: { method, path }`, `permission`, `idempotency`, `audit`, `prepare`,
+ *           `finish`, `input`, `output`, `typeImports`, `handler`, `meta`, ... File references are relative
+ *           to the file that holds them, like an import ("../custom-attributes" from actions/).
+ *   inline  the old format, until M2 removes it: `endpoints: [defineQuery({ kind-less legacy entry })]`
+ *           (the `Legacy*` types), references relative to the service folder.
  *
  * `doc`, `request` and `response` are text copied character for character from the source they
  * replace: the typed client copies each endpoint's doc, and the catalogue records each request
@@ -102,7 +111,7 @@ export interface PermissionDeclaration {
   or?: readonly AcademorixPermission[];
 }
 
-interface EndpointBase {
+interface LegacyEndpointBase {
   name: string;
   /** The JSDoc text, verbatim (line breaks kept); `null` when the endpoint has none today. */
   doc: string | null;
@@ -130,8 +139,8 @@ interface EndpointBase {
   meta?: ActionMeta;
 }
 
-/** A read: `(ctx, req?) => Promise<Res>`. No idempotency, no audit. */
-export interface QueryDeclaration extends EndpointBase {
+/** The inline format: a read, `(ctx, req?) => Promise<Res>`. No idempotency, no audit. */
+export interface LegacyQueryDeclaration extends LegacyEndpointBase {
   kind: "query";
   /** A permission, or "member" for any member of the tenant. */
   permission: PermissionDeclaration | "member";
@@ -156,10 +165,11 @@ export interface QueryDeclaration extends EndpointBase {
 }
 
 /**
- * A write: permission first, then the request check, then the replay, one transaction, then the
- * audit line; `(ctx, req, prepared) => Promise<ActionResult<Res>>` (lib/kit/action.ts).
+ * The inline format: a write. Permission first, then the request check, then the replay, one
+ * transaction, then the audit line; `(ctx, req, prepared) => Promise<ActionResult<Res>>`
+ * (lib/kit/action.ts).
  */
-export interface ActionDeclaration extends EndpointBase {
+export interface LegacyActionDeclaration extends LegacyEndpointBase {
   kind: "action";
   /** "member": no check before the replay; the rule stays in the handler (it reads the row). */
   permission: PermissionDeclaration | "member";
@@ -195,6 +205,81 @@ export interface ActionDeclaration extends EndpointBase {
    * Only for a write that audits.
    */
   afterCommit?: ExportRef;
+}
+
+// ---- the split format: one file per action or query ----------------------------------------------
+
+/**
+ * `endpoint` of a file: the HTTP shape. `expose` and `auth` are always true and are not written (the
+ * generator adds them); `tags` is written as `tags: [...]` in the `api()` options.
+ */
+export interface EndpointOptions {
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** Starts with "/"; `:id` for a path parameter. */
+  path: string;
+  tags?: readonly EndpointTag[];
+}
+
+/**
+ * What a `<name>.action.ts` / `<name>.query.ts` holds, shared by both kinds. The export identifier is
+ * the endpoint's name (`createCustomAttribute` in `create-custom-attribute.action.ts`); references
+ * (`handler.file`, `typeImports[].from`, ...) are relative to the file, without extension.
+ */
+interface EndpointFileBase {
+  /**
+   * The endpoint's identity: `<resource>.<verb>`, two snake_case words, unique in the service (the
+   * module and the version are added by Stackra's `Action({ key })`, not written). Not in the
+   * declaration hash: renaming it makes no generated file stale.
+   */
+  key: string;
+  /** The JSDoc text, verbatim (line breaks kept); `null` when the endpoint has none today. */
+  doc: string | null;
+  endpoint: EndpointOptions;
+  /**
+   * The text of the request type, or null for none (the old `request`). A write's input includes
+   * `Idem`, or is one imported interface that declares `idempotencyKey: Header<"Idempotency-Key">`.
+   */
+  input: string | null;
+  /** The text of the response type, inside `Promise<...>` (the old `response`). */
+  output: string;
+  /** Where each named type of `input` and `output` comes from. */
+  typeImports: readonly TypeImport[];
+  handler: ExportRef;
+  /**
+   * What the endpoint says about itself beyond the HTTP shape (action-meta.ts); nested, literals only.
+   * `meta.input.file` is relative to this file, like every other reference.
+   */
+  meta?: ActionMeta;
+}
+
+/** A read, in its own `<name>.query.ts`: `(ctx, req?) => Promise<Res>`. */
+export interface QueryFile extends EndpointFileBase {
+  /** A permission, or "member" for any member of the tenant. */
+  permission: PermissionDeclaration | "member";
+  /** Runs after the permission check and before the transaction; its answer is the handler's third argument. */
+  prepare?: PrepareDeclaration;
+  /** Runs after the transaction has closed, outside it (see `LegacyQueryDeclaration.finish`). */
+  finish?: FinishDeclaration;
+  /** `false`: the handler opens no transaction (not with `finish`). */
+  db?: false;
+}
+
+/** A write, in its own `<name>.action.ts`: `(ctx, req, prepared) => Promise<ActionResult<Res>>`. */
+export interface ActionFile extends EndpointFileBase {
+  /** "member": no check before the replay; the rule stays in the handler (it reads the row). */
+  permission: PermissionDeclaration | "member";
+  /** `op` is the cache key of a retry: plain text plus `{a.userID}`, `{a.tenantID}`, `{req.<field>}`. */
+  idempotency: { op: string };
+  /** The audit action recorded after the commit; `null`: a write that records none today. Never defaulted. */
+  audit: { action: string } | null;
+  /** Runs after the permission check and before the replay (see `LegacyActionDeclaration.prepare`). */
+  prepare?: PrepareDeclaration;
+  /** Runs inside the replay, first, before `getOrm` (a call to another service). */
+  before?: ExportRef;
+  /** Runs after the transaction and before the audit line, inside the replay. */
+  afterCommit?: ExportRef;
+  /** Runs after the transaction and the audit step, still inside the replay; its answer is the response. */
+  finish?: FinishDeclaration;
 }
 
 export interface ServiceDeclaration {
@@ -263,7 +348,17 @@ export interface ServiceDeclaration {
       | { name: string; export: string; title: string; schedule: string; endpoint: ExportRef }
     )[];
   };
-  endpoints: readonly (ActionDeclaration | QueryDeclaration)[];
+  /**
+   * The inline format, until M2 removes it: absent in the split format, where each endpoint is its own
+   * file. Both at once is refused (G18); after M2 this is refused (G19).
+   */
+  endpoints?: readonly (LegacyActionDeclaration | LegacyQueryDeclaration)[];
+  /**
+   * The split format: the endpoint names (the export identifiers of the action and query files) in the
+   * order api.ts is written, each once, exactly the files found (G16). Absent: the files' paths, in
+   * code-unit order. It is part of nothing hashed but the order of the endpoints.
+   */
+  order?: readonly string[];
   /** Every other `api(` export of the folder: the generator checks the list is complete (G7). */
   handWritten: { endpoints: readonly { export: string; file: string }[] };
 }
@@ -272,10 +367,16 @@ export function defineService<const D extends ServiceDeclaration>(declaration: D
   return declaration;
 }
 
-export function defineQuery(d: Omit<QueryDeclaration, "kind">): QueryDeclaration {
-  return { kind: "query", ...d };
+/** A read: in a `*.query.ts` the split `QueryFile`; inside `endpoints` the inline (legacy) entry. */
+export function defineQuery<const D extends QueryFile>(d: D): D;
+export function defineQuery(d: Omit<LegacyQueryDeclaration, "kind">): LegacyQueryDeclaration;
+export function defineQuery(d: QueryFile | Omit<LegacyQueryDeclaration, "kind">): unknown {
+  return "key" in d ? d : { kind: "query", ...d };
 }
 
-export function defineAction(d: Omit<ActionDeclaration, "kind">): ActionDeclaration {
-  return { kind: "action", ...d };
+/** A write: in a `*.action.ts` the split `ActionFile`; inside `endpoints` the inline (legacy) entry. */
+export function defineAction<const D extends ActionFile>(d: D): D;
+export function defineAction(d: Omit<LegacyActionDeclaration, "kind">): LegacyActionDeclaration;
+export function defineAction(d: ActionFile | Omit<LegacyActionDeclaration, "kind">): unknown {
+  return "key" in d ? d : { kind: "action", ...d };
 }

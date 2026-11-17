@@ -27,15 +27,34 @@ import {
   generate,
   header,
   headerHash,
+  oxfmt,
   surface,
   writeFiles,
 } from "./gen-service.mjs";
+import { KEY_FIXES, convertService, keyFor } from "./codemods/declaration-to-actions.mjs";
 import { loadTypeScript } from "./lib/handler-facts.mjs";
 import {
   canonicalJson,
   declarationHash,
+  hashModel,
   parseDeclaration,
 } from "./lib/gen-service/declaration.mjs";
+import {
+  camel,
+  fromSpec,
+  kebab,
+  readEndpointFile,
+  readService,
+  readServiceFrom,
+  toSpec,
+} from "./lib/gen-service/read-service.mjs";
+import {
+  layoutDir,
+  lit as printLiteral,
+  printEndpointFile,
+  printServiceFile,
+  proposeKey,
+} from "./lib/gen-service/write-format.mjs";
 import { renderSurface, surfaceOf } from "./lib/gen-service/surface.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -2860,5 +2879,978 @@ describe("command line", () => {
 
   test("no argument is a usage error", () => {
     assert.equal(cli(goodRoot()).status, 2);
+  });
+});
+
+// ---- the split format: one file per action and query (M1, docs/plans/encore-declaration-format-2026-11.md) ----
+
+/** The good fixtures with each service's declaration replaced by its split form (good-split/). */
+function splitRoot() {
+  const r = goodRoot();
+  cpSync(join(fixtures, "good-split/services"), join(r, "services"), { recursive: true });
+  return r;
+}
+const GADGETS = "platform/gadgets";
+const gadgetsRel = (rel) => `services/${GADGETS}/${rel}`;
+const rename = "actions/rename-gadget.action.ts";
+const rules = (g) => g.findings.map((f) => f.rule);
+function assertSplitRefused(rule, mutate, includes, { id = GADGETS, legacy } = {}) {
+  const r = splitRoot();
+  mutate(r, join(r, "services", id));
+  const g = generate({ root: r, id, ts, legacy });
+  assert.deepEqual(g.files, [], "nothing is written when refused");
+  const hit = g.findings.filter((f) => f.rule === rule);
+  assert.ok(
+    hit.length,
+    `expected ${rule}, got ${g.findings.map((f) => `${f.rule}: ${f.message}`).join(" | ")}`,
+  );
+  assert.ok(hit.every((f) => f.severity === "error" && f.blocking));
+  if (includes)
+    assert.ok(
+      hit.some((f) => f.message.includes(includes)),
+      hit.map((f) => f.message).join(" | "),
+    );
+  return hit;
+}
+const edit = (dir, rel, fn) => writeFileSync(join(dir, rel), fn(read(join(dir, rel))));
+
+describe("split format: the fixtures", () => {
+  for (const [id, count] of GOOD) {
+    test(`${id}: the split files generate the files the inline declaration does`, () => {
+      const legacy = generate({ root: goodRoot(), id, ts });
+      const g = generate({ root: splitRoot(), id, ts, legacy: false });
+      assert.deepEqual(g.findings, []);
+      assert.equal(g.files.length, count);
+      assert.equal(g.hash, legacy.hash, "the declaration hash is the same");
+      assert.equal(canonicalJson(g.declaration), canonicalJson(legacy.declaration));
+      assert.deepEqual(g.files, legacy.files, "every generated file is byte-identical");
+      const dir = join(fixtures, "expected", id);
+      for (const f of g.files) assert.equal(f.text, read(join(dir, f.name)), f.name);
+      assert.equal(g.extras.format, "split");
+      assert.deepEqual(
+        g.extras.order,
+        legacy.declaration.endpoints.map((e) => e.name),
+      );
+    });
+
+    test(`${id}: --check is clean after a write`, () => {
+      const r = splitRoot();
+      const g = generate({ root: r, id, ts });
+      writeFiles({ root: r, id, generated: g });
+      assert.deepEqual(checkFolder({ root: r, id, generated: g }), []);
+    });
+  }
+
+  test("readService reads a folder on disk, either format, into the same model", () => {
+    for (const [id] of GOOD) {
+      const a = readService(join(goodRoot(), "services", id), { ts, dir: `services/${id}` });
+      const b = readService(join(splitRoot(), "services", id), { ts, dir: `services/${id}` });
+      assert.deepEqual(a.findings, []);
+      assert.deepEqual(b.findings, []);
+      assert.equal(a.extras.format, "inline");
+      assert.equal(b.extras.format, "split");
+      assert.equal(canonicalJson(a.value), canonicalJson(b.value), id);
+    }
+  });
+
+  test("the keys and files of a split service are in extras, not in the model", () => {
+    const g = generate({ root: splitRoot(), id: GADGETS, ts });
+    assert.deepEqual(
+      [...g.extras.keys],
+      [
+        ["listGadgets", "gadgets.list"],
+        ["renameGadget", "rename_gadget.run"],
+        ["removeGadget", "remove_gadget.run"],
+      ],
+    );
+    assert.equal(g.extras.files.get("renameGadget"), "actions/rename-gadget.action.ts");
+    assert.ok(!canonicalJson(g.declaration).includes("gadgets.list"));
+    assert.ok(!("order" in g.declaration) && !("key" in g.declaration.endpoints[0]));
+  });
+
+  test("the folder layout does not matter: root, actions/ + queries/, src/modules/<m>/", () => {
+    for (const [id] of GOOD) {
+      const hash = generate({ root: goodRoot(), id, ts }).hash;
+      for (const layout of ["root", "folders", "modules"]) {
+        const r = goodRoot();
+        const c = convertService({ root: r, id, ts, layout, write: true });
+        assert.equal(c.status, "converted", `${id} ${layout}: ${c.messages.join(" | ")}`);
+        const g = generate({ root: r, id, ts, legacy: false });
+        assert.deepEqual(g.findings, [], `${id} ${layout}`);
+        assert.equal(g.hash, hash, `${id} ${layout}`);
+        assert.deepEqual(
+          g.extras.order,
+          c.table.map((t) => t.name),
+        );
+      }
+    }
+  });
+
+  test("a nested service folder is not part of its parent", () => {
+    const r = splitRoot();
+    const dir = join(r, "services", GADGETS);
+    put(dir, "inner/service.declaration.ts", "export const nope = 1;\n");
+    put(dir, "inner/actions/nope.action.ts", "export const nope = 1;\n");
+    assert.deepEqual(generate({ root: r, id: GADGETS, ts }).findings, []);
+  });
+
+  test("a hand-written *.action.ts (api(), no define call) is skipped by discovery and listed in handWritten", () => {
+    const r = splitRoot();
+    const dir = join(r, "services", GADGETS);
+    put(
+      dir,
+      "actions/hand-gadget.action.ts",
+      `import { api } from "encore.dev/api";\nexport const handGadget = api({ expose: false, method: "GET", path: "/hand" }, async () => ({}));\n`,
+    );
+    const g = generate({ root: r, id: GADGETS, ts });
+    assert.ok(
+      g.findings.some((f) => f.rule === "G7"),
+      "not listed: G7",
+    );
+    edit(dir, "service.declaration.ts", (t) =>
+      t.replace(
+        "handWritten: { endpoints: [] }",
+        `handWritten: { endpoints: [{ export: "handGadget", file: "./actions/hand-gadget.action" }] }`,
+      ),
+    );
+    assert.deepEqual(generate({ root: r, id: GADGETS, ts }).findings, []);
+  });
+});
+
+describe("split format: the new refusals", () => {
+  test("G13 a define call of the other kind, or in a file with neither suffix", () => {
+    assertSplitRefused(
+      "G13",
+      (_r, d) => edit(d, rename, (t) => t.replaceAll("defineAction", "defineQuery")),
+      "kind_suffix_mismatch",
+    );
+    const hit = assertSplitRefused(
+      "G13",
+      (_r, d) =>
+        edit(d, "queries/list-gadgets.query.ts", (t) =>
+          t.replaceAll("defineQuery", "defineAction"),
+        ),
+      "*.query.ts",
+    );
+    assert.equal(hit[0].path, gadgetsRel("queries/list-gadgets.query.ts"));
+    assertSplitRefused(
+      "G13",
+      (_r, d) =>
+        put(
+          d,
+          "helpers.ts",
+          `import { defineAction } from "../../lib/kit/declaration";\nexport const x = defineAction({});\n`,
+        ),
+      "neither *.action.ts nor *.query.ts",
+    );
+  });
+
+  test("G14 no define call, both define and api(), two define calls, not `export const`, another export", () => {
+    assertSplitRefused(
+      "G14",
+      (_r, d) => put(d, "actions/ghost.action.ts", "export const ghost = 1;\n"),
+      "neither a define call nor api()",
+    );
+    assertSplitRefused(
+      "G14",
+      (_r, d) =>
+        put(
+          d,
+          "actions/both.action.ts",
+          `import { api } from "encore.dev/api";\nimport { defineAction } from "../../../lib/kit/declaration";\nexport const both = defineAction({});\nexport const other = api({ expose: false, method: "GET", path: "/o" }, async () => ({}));\n`,
+        ),
+      "both a define call and api()",
+    );
+    assertSplitRefused(
+      "G14",
+      (_r, d) =>
+        edit(d, rename, (t) => `${t}\nexport const second = defineAction({ key: "a.b" });\n`),
+      "2 define calls",
+    );
+    assertSplitRefused(
+      "G14",
+      (_r, d) =>
+        edit(d, rename, (t) => t.replace("export const renameGadget", "const renameGadget")),
+      "export const <name>",
+    );
+    assertSplitRefused(
+      "G14",
+      (_r, d) => edit(d, rename, (t) => `${t}\nexport const extra = 1;\n`),
+      "another export",
+    );
+    assertSplitRefused(
+      "G14",
+      (_r, d) => edit(d, rename, (t) => `${t}\nexport default renameGadget;\n`),
+      "export default",
+    );
+  });
+
+  test("G15 the export is not camelCase of the file stem", () => {
+    const hit = assertSplitRefused(
+      "G15",
+      (_r, d) => {
+        writeFileSync(join(d, "actions/rename-the-gadget.action.ts"), read(join(d, rename)));
+        rmSync(join(d, rename));
+      },
+      "kind_class_name",
+    );
+    assert.equal(hit[0].path, gadgetsRel("actions/rename-the-gadget.action.ts"));
+    assertSplitRefused(
+      "G15",
+      (_r, d) => {
+        writeFileSync(join(d, "actions/Rename_Gadget.action.ts"), read(join(d, rename)));
+        rmSync(join(d, rename));
+      },
+      "Rename_Gadget",
+    );
+  });
+
+  test("G16 order is not a permutation: missing, unknown, twice; absent order sorts by path", () => {
+    const setOrder = (list) => (_r, d) =>
+      edit(d, "service.declaration.ts", (t) =>
+        t.replace(/order: \[[^\]]*\]/, `order: ${JSON.stringify(list)}`),
+      );
+    assertSplitRefused(
+      "G16",
+      setOrder(["listGadgets", "renameGadget"]),
+      "missing from order: removeGadget",
+    );
+    assertSplitRefused(
+      "G16",
+      setOrder(["listGadgets", "renameGadget", "removeGadget", "ghost"]),
+      "listed with no file: ghost",
+    );
+    assertSplitRefused(
+      "G16",
+      setOrder(["listGadgets", "renameGadget", "renameGadget", "removeGadget"]),
+      "listed twice: renameGadget",
+    );
+    const r = splitRoot();
+    edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+      t.replace(/ {2}order: \[[^\]]*\],\n/, ""),
+    );
+    const g = generate({ root: r, id: GADGETS, ts });
+    assert.deepEqual(g.findings, []);
+    assert.deepEqual(
+      g.declaration.endpoints.map((e) => e.name),
+      ["removeGadget", "renameGadget", "listGadgets"],
+      "code-unit order of the paths: actions/remove, actions/rename, queries/list",
+    );
+  });
+
+  test("G17 a key that is missing, malformed or used twice", () => {
+    assertSplitRefused(
+      "G17",
+      (_r, d) => edit(d, rename, (t) => t.replace(/ {2}key: "[^"]*",\n/, "")),
+      "key must be",
+    );
+    for (const bad of ["Rename.Gadget", "rename", "a.b.c", "rename_.gadget", "1a.b"])
+      assertSplitRefused(
+        "G17",
+        (_r, d) => edit(d, rename, (t) => t.replace(/key: "[^"]*"/, `key: "${bad}"`)),
+        "key must be",
+      );
+    const hit = assertSplitRefused(
+      "G17",
+      (_r, d) => edit(d, rename, (t) => t.replace(/key: "[^"]*"/, 'key: "gadgets.list"')),
+      "key_duplicate",
+    );
+    assert.ok(
+      hit[0].path.startsWith(gadgetsRel("")) && hit[0].path.endsWith(".ts") && hit[0].line > 1,
+    );
+  });
+
+  test("G18 an endpoints property together with a define file or with order", () => {
+    assertSplitRefused(
+      "G18",
+      (_r, d) =>
+        edit(d, "service.declaration.ts", (t) =>
+          t.replace("  order:", "  endpoints: [],\n  order:"),
+        ),
+      "format_mixed",
+    );
+    // the inline fixture plus one split file
+    const r = goodRoot();
+    const d = join(r, "services", GADGETS);
+    put(
+      d,
+      "actions/extra.action.ts",
+      read(join(splitRoot(), "services", GADGETS, rename)).replaceAll("renameGadget", "extra"),
+    );
+    const g = generate({ root: r, id: GADGETS, ts });
+    assert.ok(
+      g.findings.some((f) => f.rule === "G18" && f.message.includes("actions/extra.action.ts")),
+    );
+    // the inline fixture plus an order list
+    const r2 = goodRoot();
+    edit(join(r2, "services", GADGETS), "service.declaration.ts", (t) =>
+      t.replace("  endpoints: [", `  order: ["listGadgets"],\n  endpoints: [`),
+    );
+    assert.ok(
+      generate({ root: r2, id: GADGETS, ts }).findings.some(
+        (f) => f.rule === "G18" && f.message.includes("order"),
+      ),
+    );
+  });
+
+  test("G19 the inline format is refused once legacy is off; on, it generates as before", () => {
+    const r = goodRoot();
+    const off = generate({ root: r, id: GADGETS, ts, legacy: false });
+    assert.deepEqual(off.files, []);
+    assert.deepEqual(rules(off), ["G19"]);
+    assert.match(off.findings[0].message, /endpoints_inline/);
+    assert.match(off.findings[0].fix, /declaration-to-actions\.mjs platform\/gadgets/);
+    assert.deepEqual(generate({ root: r, id: GADGETS, ts }).findings, []);
+  });
+
+  test("an unknown key, an old key, endpoint.expose: shape and G4, with the hint", () => {
+    const hit = assertSplitRefused(
+      "shape",
+      (_r, d) => edit(d, rename, (t) => t.replace("  doc: null,", "  doc: null,\n  http: {},")),
+      "(endpoint: { method, path })",
+    );
+    assert.equal(hit[0].path, gadgetsRel(rename));
+    assertSplitRefused(
+      "shape",
+      (_r, d) => edit(d, rename, (t) => t.replace("  doc: null,", '  doc: null,\n  name: "x",')),
+      "the export identifier is the name",
+    );
+    assertSplitRefused(
+      "shape",
+      (_r, d) =>
+        edit(d, rename, (t) => t.replace("  doc: null,", "  doc: null,\n  request: null,")),
+      "(input)",
+    );
+    assertSplitRefused(
+      "shape",
+      (_r, d) =>
+        edit(d, "queries/list-gadgets.query.ts", (t) =>
+          t.replace("  doc: null,", '  doc: null,\n  idempotency: { op: "x" },'),
+        ),
+      'unknown key "idempotency"',
+    );
+    assertSplitRefused(
+      "G4",
+      (_r, d) =>
+        edit(d, rename, (t) =>
+          t.replace('path: "/gadgets/:id/name"', 'path: "/gadgets/:id/name", expose: true'),
+        ),
+      "endpoint.expose",
+    );
+    assertSplitRefused(
+      "G4",
+      (_r, d) =>
+        edit(d, rename, (t) =>
+          t.replace('path: "/gadgets/:id/name"', 'path: "/gadgets/:id/name", sensitive: true'),
+        ),
+      "endpoint.sensitive",
+    );
+  });
+
+  test("G5 two files export one name", () => {
+    assertSplitRefused(
+      "G5",
+      (_r, d) =>
+        put(
+          d,
+          "queries/rename-gadget.query.ts",
+          read(join(d, "queries/list-gadgets.query.ts"))
+            .replace("listGadgets", "renameGadget")
+            .replace('"gadgets.list"', '"gadgets.rename"'),
+        ),
+      "two endpoints are called renameGadget",
+    );
+  });
+
+  test("G8 a value that is not a literal, a reference that leaves the service folder", () => {
+    const hit = assertSplitRefused(
+      "G8",
+      (_r, d) => edit(d, rename, (t) => t.replace("doc: null", "doc: someVariable")),
+      "only literals",
+    );
+    assert.equal(hit[0].path, gadgetsRel(rename));
+    assert.ok(hit[0].line > 1);
+    assertSplitRefused(
+      "G8",
+      (_r, d) =>
+        edit(d, rename, (t) =>
+          t.replace(
+            'file: "../gadgets", export: "renameGadgetHandler"',
+            'file: "../../../x", export: "renameGadgetHandler"',
+          ),
+        ),
+      "leaves the service folder",
+    );
+    assertSplitRefused(
+      "G8",
+      (_r, d) => edit(d, rename, (t) => t.replace("defineAction({", "defineAction(options, {")),
+      "one object literal",
+    );
+  });
+
+  test("a finding of the validator names the endpoint file and the line of the field (R2)", () => {
+    const text = read(join(splitRoot(), "services", GADGETS, rename));
+    const hit = assertSplitRefused(
+      "G6",
+      (_r, d) =>
+        edit(d, rename, (t) =>
+          t.replace('input: "RenameGadgetRequest"', 'input: "Idem & { tenantId: string }"'),
+        ),
+      "tenantId",
+    );
+    assert.equal(hit[0].path, gadgetsRel(rename));
+    assert.equal(hit[0].line, text.split("\n").findIndex((l) => l.startsWith("  input:")) + 1);
+    // a refusal of the service file still names the service file
+    const h2 = assertSplitRefused(
+      "G3",
+      (_r, d) =>
+        edit(d, "service.declaration.ts", (t) => t.replace('"principalGuard"', '"fooGuard"')),
+      "unknown middleware",
+    );
+    assert.equal(h2[0].path, gadgetsRel("service.declaration.ts"));
+    // a missing handler is reported in the endpoint file too
+    const h3 = assertSplitRefused(
+      "G9",
+      (_r, d) => edit(d, rename, (t) => t.replace("renameGadgetHandler", "noSuchHandler")),
+      "does not export noSuchHandler",
+    );
+    assert.equal(h3[0].path, gadgetsRel(rename));
+  });
+
+  test("a file's refs are relative to the file: the same endpoint printed in another folder reads back the same", () => {
+    const r = splitRoot();
+    const d = join(r, "services", GADGETS);
+    const before = generate({ root: r, id: GADGETS, ts });
+    const e = before.declaration.endpoints.find((x) => x.name === "renameGadget");
+    const moved = printEndpointFile(e, {
+      serviceId: GADGETS,
+      dir: "src/modules/gadgets/actions",
+      key: "rename_gadget.run",
+    });
+    assert.match(
+      moved.text,
+      /file: "\.\.\/\.\.\/\.\.\/\.\.\/gadgets"/,
+      "four folders up to the service root",
+    );
+    rmSync(join(d, rename));
+    put(d, `${moved.path}`, moved.text);
+    const again = generate({ root: r, id: GADGETS, ts });
+    assert.deepEqual(again.findings, []);
+    assert.equal(again.hash, before.hash);
+    assert.equal(again.extras.files.get("renameGadget"), moved.path);
+  });
+});
+
+describe("split format: a key is added to the model only when the file writes it (R1)", () => {
+  const handler = { file: "./foo", export: "fooHandler" };
+  const query = () => ({
+    kind: "query",
+    name: "fooBar",
+    doc: "Reads foo.",
+    http: { method: "GET", path: "/foo", expose: true, auth: true },
+    permission: "member",
+    request: null,
+    response: "{ a: string }",
+    typeImports: [],
+    handler,
+  });
+  const action = () => ({
+    kind: "action",
+    name: "fooBar",
+    doc: null,
+    http: { method: "POST", path: "/foo", expose: true, auth: true },
+    permission: { key: "structure.edit", scope: null },
+    idempotency: { op: "foo:{a.userID}" },
+    audit: { action: "foo.created" },
+    request: "Idem & { id: string }",
+    response: "{ ok: boolean }",
+    typeImports: [],
+    handler,
+  });
+  const OPTIONAL = ["prepare", "before", "afterCommit", "finish", "db", "meta"];
+  const dirs = ["", "actions", "src/modules/foo/actions"];
+
+  /** Print, read back, and require the same canonical JSON and the same keys. */
+  function roundTrip(e, dir) {
+    const p = printEndpointFile(e, { serviceId: "academy/foo", dir });
+    const r = readEndpointFile(ts, p.text, p.path);
+    assert.deepEqual(r.findings, [], p.text);
+    assert.equal(canonicalJson(r.endpoint), canonicalJson(e), `${dir || "root"}: ${p.text}`);
+    assert.deepEqual(Object.keys(r.endpoint).sort(), Object.keys(e).sort());
+    for (const k of OPTIONAL) assert.equal(k in r.endpoint, k in e, `${k} stays as written`);
+    return r;
+  }
+  const withField = (make, patch) => ({ ...make(), ...patch });
+
+  for (const dir of dirs)
+    test(`the base action and query round-trip (${dir || "service root"}), no optional key appears`, () => {
+      for (const e of [query(), action()]) {
+        const r = roundTrip(e, dir);
+        for (const k of OPTIONAL) assert.ok(!(k in r.endpoint), k);
+        assert.equal(r.endpoint.doc === undefined, false);
+      }
+    });
+
+  const cases = [
+    ["doc: null", query, { doc: null }],
+    ["doc: a text", query, { doc: "line one\nline `two` with ${x}" }],
+    [
+      "http.tags",
+      action,
+      {
+        http: {
+          method: "POST",
+          path: "/foo",
+          expose: true,
+          auth: true,
+          tags: ["safety-always", "financial"],
+        },
+      },
+    ],
+    ["prepare", query, { prepare: { file: "./foo", export: "prepareFoo" } }],
+    [
+      "prepare with phase, caller, async",
+      action,
+      {
+        prepare: {
+          file: "./foo",
+          export: "prepareFoo",
+          phase: "beforePermission",
+          caller: true,
+          async: true,
+        },
+      },
+    ],
+    ["before", action, { before: { file: "./foo", export: "beforeFoo" } }],
+    ["afterCommit", action, { afterCommit: { file: "./foo", export: "afterFoo" } }],
+    ["finish", action, { finish: { file: "./foo", export: "finishFoo" } }],
+    [
+      "finish with caller and request",
+      query,
+      {
+        finish: { file: "./foo", export: "finishFoo", caller: true, request: true },
+        request: "{ id: string }",
+      },
+    ],
+    ["db: false", query, { db: false }],
+    [
+      "permission.or",
+      query,
+      { permission: { key: "structure.view", scope: null, or: ["structure.edit"] } },
+    ],
+    [
+      "permission.scope anyGranted",
+      action,
+      { permission: { key: "structure.edit", scope: "anyGranted" } },
+    ],
+    [
+      "permission.scope.from",
+      query,
+      {
+        permission: { key: "structure.view", scope: { from: { file: "./foo", export: "rootOf" } } },
+      },
+    ],
+    ["audit: null", action, { audit: null }],
+    [
+      "typeImports",
+      query,
+      { response: "FooWire", typeImports: [{ from: "./wire", names: ["FooWire"] }] },
+    ],
+    [
+      "typeImports that leave the folder",
+      query,
+      { response: "FooWire", typeImports: [{ from: "../../lib/shared", names: ["FooWire"] }] },
+    ],
+    [
+      "typeImports from a package",
+      query,
+      { response: "FooWire", typeImports: [{ from: "@academorix/domain", names: ["FooWire"] }] },
+    ],
+    ["meta.app", query, { meta: { risk: "low", app: "wallet" } }],
+    ["meta.app: null", query, { meta: { risk: "low", app: null } }],
+    [
+      "meta.input",
+      action,
+      { meta: { risk: "medium", input: { file: "./inputs", export: "fooInput" } } },
+    ],
+    ["meta.live with resource", action, { meta: { risk: "medium", live: true, resource: "foo" } }],
+    [
+      "meta with tool and actors",
+      query,
+      {
+        meta: {
+          risk: "low",
+          actors: ["user", "agent"],
+          sensitive: false,
+          invalidates: ["foo"],
+          tool: { name: "foo_list", default: false },
+        },
+      },
+    ],
+  ];
+  for (const [label, make, patch] of cases)
+    test(`optional field ${label}: present round-trips, absent stays absent, in every layout`, () => {
+      for (const dir of dirs) roundTrip(withField(make, patch), dir);
+      // the same endpoint without the field has no such key (the base round-trips above); and the field
+      // changes the canonical JSON, so a lost field would change the hash
+      assert.notEqual(canonicalJson(withField(make, patch)), canonicalJson(make()));
+    });
+
+  test("a missing doc, input, output, typeImports or handler is not invented: the validator refuses it", () => {
+    for (const drop of ["doc", "request", "response", "typeImports", "handler", "permission"]) {
+      const e = query();
+      delete e[drop];
+      const p = printEndpointFile(e, { serviceId: "academy/foo", dir: "" });
+      const r = readEndpointFile(ts, p.text, p.path);
+      assert.ok(!(drop in r.endpoint), `${drop} is not in the model`);
+    }
+  });
+
+  test("the whole fixture services print and read back to their own hash", () => {
+    for (const [id] of GOOD) {
+      const legacy = generate({ root: goodRoot(), id, ts });
+      const model = legacy.declaration;
+      const files = new Map();
+      for (const e of model.endpoints) {
+        const p = printEndpointFile(e, { serviceId: id, dir: layoutDir(e.kind, "folders") });
+        files.set(p.path, p.text);
+      }
+      files.set("service.declaration.ts", printServiceFile(model, { serviceId: id }));
+      const back = readServiceFrom(ts, {
+        dir: `services/${id}`,
+        read: (rel) => files.get(rel),
+        list: () => [...files.keys()].sort(),
+        legacy: false,
+      });
+      assert.deepEqual(back.findings, []);
+      assert.equal(canonicalJson(back.value), canonicalJson(model), id);
+      assert.equal(declarationHash(hashModel(back.value)), legacy.hash, id);
+    }
+  });
+});
+
+describe("split format: names, keys and references", () => {
+  test("kebab and camel round-trip a name; an acronym does not", () => {
+    for (const n of ["createCustomAttribute", "adminStructure", "v2Foo", "a", "getPdf"])
+      assert.equal(camel(kebab(n)), n);
+    assert.notEqual(camel(kebab("getIDs")), "getIDs");
+    assert.equal(kebab("listCustomAttributes"), "list-custom-attributes");
+  });
+
+  test("toSpec and fromSpec are inverse; a package specifier is left alone; leaving the folder is null", () => {
+    for (const dir of ["", "actions", "src/modules/m/actions"])
+      for (const ref of ["./tree", "./a/b", "./wire"])
+        assert.equal(fromSpec(toSpec(ref, dir), dir), ref);
+    assert.equal(toSpec("./custom-attributes", "actions"), "../custom-attributes");
+    assert.equal(toSpec("./x", ""), "./x");
+    assert.equal(fromSpec("@academorix/domain", "actions"), "@academorix/domain");
+    assert.equal(fromSpec("../../x", "actions"), null);
+    assert.equal(fromSpec("../../x", "actions", { allowLeave: true }), "../x");
+  });
+
+  test("proposeKey follows Appendix A, and the five corrections are applied by the codemod", () => {
+    assert.equal(proposeKey("adminStructure", "query"), "admin_structure.get");
+    assert.equal(proposeKey("createCustomAttribute", "action"), "custom_attribute.create");
+    assert.equal(proposeKey("saveDraft", "action"), "draft.save");
+    assert.equal(proposeKey("revokePass", "action"), "pass.revoke");
+    assert.equal(proposeKey("editField", "action"), "field.edit");
+    assert.equal(proposeKey("registerPerson", "action"), "person.register");
+    assert.equal(proposeKey("sendTest", "action"), "send_test.run");
+    assert.equal(proposeKey("catalog", "query"), "catalog.get");
+    const q = (name) => ({ name, kind: "query" });
+    assert.equal(keyFor("academy/structure", q("listCustomAttributes")), "custom_attribute.list");
+    assert.equal(keyFor("platform/forms", q("listForms")), "form.list");
+    assert.equal(keyFor("platform/wallet", q("listPasses")), "pass.list");
+    assert.equal(keyFor("platform/verification", q("myCases")), "case.list_mine");
+    assert.equal(
+      keyFor("platform/onboarding", { name: "finishOnboardingLater", kind: "action" }),
+      "onboarding_run.finish_later",
+    );
+    assert.equal(keyFor("platform/forms", q("getDraft")), "draft.get");
+    assert.equal(Object.keys(KEY_FIXES).length, 5);
+  });
+
+  test("lit prints what the reader reads: strings with line breaks, backticks, ${ and control characters", () => {
+    for (const s of [
+      "a\nb",
+      "tick ` here\nand ${x}",
+      "back\\slash\nline",
+      "tab\there\nnew",
+      "cr\r\nlf",
+      "plain",
+      "quote \" and '",
+    ]) {
+      const sf = ts.createSourceFile(
+        "x.ts",
+        `export const v = ${printLiteral(s)};`,
+        ts.ScriptTarget.Latest,
+        true,
+      );
+      const init = sf.statements[0].declarationList.declarations[0].initializer;
+      assert.equal(init.text, s);
+    }
+    assert.equal(printLiteral({ a: undefined, b: 1 }), "{ b: 1 }");
+  });
+});
+
+describe("the codemod declaration-to-actions", () => {
+  const widgets = "academy/widgets";
+
+  test("a dry run proves and writes nothing; --write writes; a second run skips", () => {
+    const r = goodRoot();
+    const dry = convertService({ root: r, id: widgets, ts });
+    assert.equal(dry.status, "ready", dry.messages.join("\n"));
+    assert.ok(!existsSync(join(r, "services", widgets, "actions")));
+    assert.match(dry.hash, /^[0-9a-f]{16}$/);
+    const done = convertService({ root: r, id: widgets, ts, write: true });
+    assert.equal(done.status, "converted");
+    assert.deepEqual(
+      done.table.map((t) => t.file),
+      [
+        "queries/list-widgets.query.ts",
+        "queries/widget-summary.query.ts",
+        "actions/create-widget.action.ts",
+        "actions/rename-widget.action.ts",
+      ],
+    );
+    assert.ok(existsSync(join(r, "services", widgets, "actions/create-widget.action.ts")));
+    const text = read(join(r, "services", widgets, "service.declaration.ts"));
+    assert.ok(!/^ {2}endpoints: \[/m.test(text));
+    assert.match(text, /order: \[/);
+    assert.ok(
+      !/defineQuery|defineAction/.test(text.split("export const")[0]),
+      "the unused imports are gone",
+    );
+    assert.equal(convertService({ root: r, id: widgets, ts, write: true }).status, "skipped");
+    // the files it wrote are the fixtures'
+    for (const t of done.table)
+      assert.equal(
+        read(join(r, "services", widgets, t.file)),
+        read(join(fixtures, "good-split/services", widgets, t.file)),
+        t.file,
+      );
+    assert.equal(
+      text,
+      read(join(fixtures, "good-split/services", widgets, "service.declaration.ts")),
+    );
+  });
+
+  test("the files it writes are formatted: oxfmt leaves them as they are", () => {
+    const r = goodRoot();
+    const done = convertService({ root: r, id: "platform/metas", ts, write: true });
+    for (const f of done.files) {
+      const text = read(join(r, "services/platform/metas", f));
+      assert.equal(oxfmt(`services/platform/metas/${f}`, text), text, f);
+    }
+  });
+
+  test("a service with endpoints: [] is converted to order: []", () => {
+    const r = goodRoot();
+    edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+      t.replace(/ {2}endpoints: \[[\s\S]*?\n {2}\],\n/, "  endpoints: [],\n"),
+    );
+    const done = convertService({ root: r, id: GADGETS, ts, write: true });
+    assert.equal(done.status, "converted", done.messages.join("\n"));
+    assert.match(read(join(r, "services", GADGETS, "service.declaration.ts")), /order: \[\]/);
+    assert.deepEqual(generate({ root: r, id: GADGETS, ts, legacy: false }).findings, []);
+  });
+
+  test("comments inside an endpoint go into its file; the header and a comment above endpoints stay", () => {
+    const r = goodRoot();
+    const d = join(r, "services", GADGETS);
+    edit(d, "service.declaration.ts", (t) =>
+      t
+        .replace("  endpoints: [", "  // the endpoints of the gadget service\n  endpoints: [")
+        .replace(
+          '      doc: null,\n      http: { method: "PUT"',
+          '      // above the doc? no: above http\n      doc: null,\n      http: { method: "PUT"',
+        )
+        .replace(
+          '      permission: "member",',
+          '      permission: "member", // the rule is in the handler',
+        ),
+    );
+    const done = convertService({ root: r, id: GADGETS, ts, write: true });
+    assert.equal(done.status, "converted", done.messages.join("\n"));
+    const action = read(join(d, "actions/rename-gadget.action.ts"));
+    assert.match(action, /\/\/ above the doc\? no: above http\n\s+doc: null,/);
+    assert.match(action, /permission: "member", \/\/ the rule is in the handler/);
+    assert.match(
+      read(join(d, "service.declaration.ts")),
+      /\/\/ the endpoints of the gadget service\n\s+order: \[/,
+    );
+    assert.equal(
+      generate({ root: r, id: GADGETS, ts, legacy: false }).hash,
+      generate({ root: goodRoot(), id: GADGETS, ts }).hash,
+    );
+  });
+
+  test("comments above an element, after a property and after the last property are kept", () => {
+    const r = goodRoot();
+    const d = join(r, "services", GADGETS);
+    edit(d, "service.declaration.ts", (t) => {
+      let n = 0;
+      return t
+        .replace(
+          / {4}\{\n {6}kind: "action",\n {6}name: "removeGadget",/,
+          '    // a removed gadget stays in the audit\n    {\n      kind: "action",\n      name: "removeGadget",',
+        )
+        .replace(/(name: "removeGadget",[\s\S]*?handler: \{[^}]*\},)\n/, (m) =>
+          n++ === 0 ? `${m}      // after the last property\n` : m,
+        );
+    });
+    const done = convertService({ root: r, id: GADGETS, ts, write: true });
+    assert.equal(done.status, "converted", done.messages.join("\n"));
+    const text = read(join(d, "actions/remove-gadget.action.ts"));
+    assert.match(text, /\/\/ a removed gadget stays in the audit\nexport const removeGadget/);
+    assert.match(text, /\/\/ after the last property\n\}\);/);
+  });
+
+  test("a comment in a nested value has no place in the file: the service is refused, nothing written", () => {
+    const r = goodRoot();
+    const d = join(r, "services", GADGETS);
+    edit(d, "service.declaration.ts", (t) =>
+      t.replace(
+        'typeImports: [{ from: "./wire", names: ["GadgetWire", "ListGadgetsRequest"] }]',
+        'typeImports: [\n        // why\n        { from: "./wire", names: ["GadgetWire", "ListGadgetsRequest"] },\n      ]',
+      ),
+    );
+    const c = convertService({ root: r, id: GADGETS, ts, write: true });
+    assert.equal(c.status, "refused");
+    assert.match(c.messages[0], /no counterpart/);
+    assert.ok(!existsSync(join(d, "actions")) && !existsSync(join(d, "queries")));
+    assert.ok(/^ {2}endpoints: \[/m.test(read(join(d, "service.declaration.ts"))));
+  });
+
+  test("a `//` inside a string is not a comment", () => {
+    const r = goodRoot();
+    const d = join(r, "services", GADGETS);
+    edit(d, "service.declaration.ts", (t) =>
+      t.replace(
+        'doc: null,\n      http: { method: "PUT"',
+        'doc: "see https://example.test/a // not a comment",\n      http: { method: "PUT"',
+      ),
+    );
+    const c = convertService({ root: r, id: GADGETS, ts });
+    assert.equal(c.status, "ready", c.messages.join("\n"));
+  });
+
+  test("a name that does not round-trip is refused, a wire name cannot change", () => {
+    const r = goodRoot();
+    edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+      t.replace('name: "removeGadget"', 'name: "removeGIDs"'),
+    );
+    const c = convertService({ root: r, id: GADGETS, ts });
+    assert.equal(c.status, "refused");
+    assert.match(c.messages[0], /removeGIDs/);
+  });
+
+  test("an existing file is never overwritten", () => {
+    const r = goodRoot();
+    put(join(r, "services", GADGETS), "actions/rename-gadget.action.ts", "// mine\n");
+    const c = convertService({ root: r, id: GADGETS, ts, write: true });
+    assert.equal(c.status, "refused");
+    assert.match(c.messages[0], /already exists/);
+    assert.equal(
+      read(join(r, "services", GADGETS, "actions/rename-gadget.action.ts")),
+      "// mine\n",
+    );
+  });
+
+  test("a service that does not generate clean is refused", () => {
+    const r = goodRoot();
+    edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+      t.replace('"principalGuard"', '"fooGuard"'),
+    );
+    const c = convertService({ root: r, id: GADGETS, ts, write: true });
+    assert.equal(c.status, "refused");
+    assert.match(c.messages.join("\n"), /generate clean/);
+  });
+
+  test("the proof refuses when the files read back differ: nothing is written", () => {
+    const r = goodRoot();
+    // a formatter that changes a doc text in the endpoint files only
+    const evil = (p, t) =>
+      /\.(action|query)\.ts$/.test(p)
+        ? oxfmt(p, t.replace('key: "', 'doc: "changed",\n  key: "'))
+        : oxfmt(p, t);
+    const c = convertService({ root: r, id: GADGETS, ts, write: true, format: evil });
+    assert.equal(c.status, "refused");
+    assert.match(c.messages.join("\n"), /do not read back clean|proof failed/);
+    assert.ok(!existsSync(join(r, "services", GADGETS, "actions")));
+    const sneaky = (p, t) =>
+      p.endsWith(".query.ts") ? oxfmt(p, t.replace("doc: null", 'doc: "x"')) : oxfmt(p, t);
+    const c2 = convertService({ root: r, id: GADGETS, ts, write: true, format: sneaky });
+    assert.equal(c2.status, "refused");
+    assert.match(c2.messages.join("\n"), /proof failed/);
+    assert.match(c2.messages.join("\n"), /declaration hash/);
+    assert.ok(!existsSync(join(r, "services", GADGETS, "queries")));
+  });
+
+  describe("command line", () => {
+    const codemod = join(here, "codemods/declaration-to-actions.mjs");
+    const cli = (r, ...args) =>
+      spawnSync(process.execPath, [codemod, "--root", r, ...args], { encoding: "utf8" });
+
+    test("--check fails while a service is inline, --dry-run and --check write nothing, --write converts, --check passes", () => {
+      const r = goodRoot();
+      let x = cli(r, "--all", "--check");
+      assert.equal(x.status, 1, x.stdout);
+      assert.match(x.stdout, /still inline/);
+      x = cli(r, "--all", "--dry-run");
+      assert.equal(x.status, 0, x.stdout + x.stderr);
+      assert.match(x.stdout, /widgets\.list/);
+      assert.ok(!existsSync(join(r, "services/academy/widgets/actions")));
+      x = cli(r, "--all", "--write", "--layout", "root");
+      assert.equal(x.status, 0, x.stdout + x.stderr);
+      assert.ok(existsSync(join(r, "services/academy/widgets/create-widget.action.ts")));
+      x = cli(r, "--all", "--check");
+      assert.equal(x.status, 0, x.stdout);
+      assert.match(x.stdout, /skipped/);
+      const gen = spawnSync(
+        process.execPath,
+        [join(here, "gen-service.mjs"), "--root", r, "--all"],
+        { encoding: "utf8" },
+      );
+      assert.equal(gen.status, 0, gen.stdout + gen.stderr);
+    });
+
+    test("a refusal exits 1; a bad option is a usage error", () => {
+      const r = goodRoot();
+      edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+        t.replace('"principalGuard"', '"fooGuard"'),
+      );
+      assert.equal(cli(r, GADGETS, "--dry-run").status, 1);
+      assert.equal(cli(r).status, 2);
+      assert.equal(cli(r, "--all", "--layout", "weird").status, 2);
+      assert.equal(cli(r, "--all", "--write", "--check").status, 2);
+    });
+  });
+});
+
+describe("the generator reads the split format from the command line", () => {
+  test("--all --check on a split tree; a split service with a mistake exits 1 naming the endpoint file", () => {
+    const r = splitRoot();
+    const cli = (...args) =>
+      spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--root", r, ...args], {
+        encoding: "utf8",
+      });
+    let x = cli("--all");
+    assert.equal(x.status, 0, x.stdout + x.stderr);
+    x = cli("--all", "--check");
+    assert.equal(x.status, 0, x.stdout + x.stderr);
+    edit(join(r, "services", GADGETS), rename, (t) =>
+      t.replace('key: "rename_gadget.run"', 'key: "Bad"'),
+    );
+    x = cli(GADGETS);
+    assert.equal(x.status, 1);
+    assert.match(x.stdout, /G17/);
+    assert.match(x.stdout, /actions\/rename-gadget\.action\.ts/);
+  });
+
+  test("--surface of a split folder: the endpoint files add no Encore resource", () => {
+    const a = surface({ root: goodRoot(), id: GADGETS, ts });
+    const b = surface({ root: splitRoot(), id: GADGETS, ts });
+    assert.equal(a, b);
   });
 });

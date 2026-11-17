@@ -5,6 +5,7 @@
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
 import { VIDEO_EVENT_KINDS } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 
@@ -100,7 +101,12 @@ async function checkTrack(em: Em, m: VideoMatch, trackId: unknown): Promise<stri
 
 /** Inside the write's transaction: still in review (an approval may have committed since the check). */
 async function stillInReview(em: Em, m: VideoMatch): Promise<void> {
-  const cur = await em.findOne(VideoMatchRow, { id: m.id as never });
+  // A shared row lock: an approval that wants to change the status waits for this edit to commit.
+  const cur = await em.findOne(
+    VideoMatchRow,
+    { id: m.id as never },
+    { lockMode: LockMode.PESSIMISTIC_READ },
+  );
   if (!cur || cur.status !== "review") throw APIError.failedPrecondition(NOT_REVIEWABLE);
 }
 

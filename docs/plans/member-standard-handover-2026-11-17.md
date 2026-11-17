@@ -47,6 +47,12 @@ strings, stubs, string paths, weights, folder-reader warning, wire-facts proof),
 notifications, settings, tenancy. The six biggest (commerce, tenancy, assistant, identity, notifications, people) need maps split by sub-folder. Only the 3 kit services can move now.
 
 ## 5. Queue, in order (exact next steps)
+0. **Taken from encore-gen 17 Nov (later):** `e015fd163` (generator, taken first) then `0f32c2679` onboarding, `de4abd48b` verification, `3db2c6c93` ocr, `743e49ca3` person-registry: cherry-picked cleanly (tip `7b22ef74f`),
+`gen-service --all --check` exit 0. **Seven services now carry the kit:** structure (moved, wave 1), wallet, forms, onboarding, verification, ocr, person-registry. Their maps for onboarding, verification, ocr and person-registry are STALE
+(the kit rewrote their files: `pnpm units:maps` refuses them); re-run the map workflow for those four, with the kit's rule that generated files, `service.declaration.ts`, `entities.ts`, `wire.ts` and every file declaring a type used in
+an endpoint signature stay at the root and hand-written endpoint files named in the declaration (`handWritten`) move whole. encore-gen's next batch, in progress now: platform/webhooks, coaching/wearables, academy/attendance, care/documents,
+academy/front-desk (folder `frontdesk`); NOT theirs (platform-foundations): academy/facilities, academy/calendar-sync, platform/activity. New generated root files to keep: `subscriptions.ts`, `cron.ts`, `topics.ts`.
+Then run the waves: wallet, forms (maps ready), then the four re-mapped ones.
 1. `node tools/scripts/move-wave.mjs platform/wallet` then `platform/forms` (each ~4 minutes, clean tree
 required, `--dry` first). The tool needs no flags; if it stops, read its message: it resets only its own move. The first run on structure needed 3 rounds. 2. Ask encore-gen for the next wave's commit ids (it said it would tell me);
 cherry-pick all in order; then for each service in that wave: its map exists? (`pnpm units:maps`) else run the map workflow for it (script file in the session dir, args `{"services":[...]}`; proposer + independent reviewer agents,

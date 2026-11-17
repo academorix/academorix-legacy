@@ -112,7 +112,7 @@ function fakePage(search) {
   const secs = ["s1", "s2", "s3"].map((id) => ({
     id,
     ...mark(id),
-    querySelector: () => items.find((it) => it.sec === id && !hidden.has(it.id)) ?? null,
+    querySelector: () => items.find((card) => card.sec === id && !hidden.has(card.id)) ?? null,
   }));
   const slot = { id: "rs-empty-slot" };
   globalThis.window = { location: { search } };

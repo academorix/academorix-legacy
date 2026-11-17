@@ -19,7 +19,8 @@ import { App } from "./app";
 import { loadApi } from "./lib/backend";
 import { mustStop } from "./lib/config-failure";
 import { installGlobalErrorReporting } from "./lib/error-reporting";
-import { config, configProblems } from "./lib/mode";
+import { buildId, config, configProblems, isDemo } from "./lib/mode";
+import { registerWorker } from "./lib/pwa";
 
 // Faults nobody caught reach the one reporter (a no-op until one is wired, `lib/error-reporting.ts`).
 installGlobalErrorReporting(window);
@@ -37,4 +38,12 @@ if (mustStop(configProblems, config.mode)) {
       <App api={api} />
     </StrictMode>,
   );
+
+  // The offline worker (production build only; `lib/pwa.ts`): after the first paint, never in its way.
+  void registerWorker({
+    production: !isDemo && !import.meta.env.DEV,
+    buildId,
+    navigator,
+    secure: window.isSecureContext,
+  });
 }

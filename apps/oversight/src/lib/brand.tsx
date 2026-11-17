@@ -23,6 +23,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { applyThemeColour } from "./pwa";
 import { currentMode, rememberMode, savedMode, type Mode } from "./theme";
 
 /*
@@ -130,6 +131,11 @@ export function BrandProvider({
     }
     first.current = false;
   }, [output, mode, brand]);
+
+  // The browser's bar (and an installed app's) takes the authority's accent once its brand is published.
+  useEffect(() => {
+    applyThemeColour(document, brand?.published ? brand.colour : null);
+  }, [brand]);
 
   const setMode = useCallback((next: Mode) => {
     rememberMode(next);

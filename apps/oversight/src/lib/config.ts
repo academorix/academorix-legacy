@@ -54,7 +54,8 @@ function checkApiBase(value: string, strict: boolean): ConfigProblem["reason"] |
   const local =
     /^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname) || url.hostname.endsWith(".localhost");
   if (url.protocol === "https:" || (url.protocol === "http:" && local && !strict)) return null;
-  return url.protocol === "http:" || url.protocol === "https:" ? "not_https" : "not_a_url";
+  // A parsed address that is not an acceptable https one (http off a local host, ftp, ...) is `not_https`, as in `checkStyle`.
+  return "not_https";
 }
 
 function checkStyle(value: string, strict: boolean): ConfigProblem["reason"] | null {

@@ -155,7 +155,7 @@ standard one with `impersonationGuard(supportRecorder)`, 6 use `humanOnly, suspe
 
 Findings the inventory forced:
 
-- The committed catalogue is **already stale at HEAD**: 1,842 rows against 1,970 endpoints in source (website 64, identity 34, tenancy 19,
+- The committed catalogue is **already stale at this branch's HEAD** (not a defect of the catalogue tool: this branch sits on `launch/merged-2026-11-16`, 439 commits ahead of the base the catalogue was generated on, and the build lane regenerates after landing): 1,842 rows against 1,970 endpoints in source (website 64, identity 34, tenancy 19,
   facilities 8, support 2 are missing or behind); `pnpm api:catalogue:check` fails before any change of this lane. The compatibility check
   compares the committed inventory, so "zero wire differences" can be a false pass unless the inventory is regenerated first.
 - The catalogue reads audit by looking for `recordAudit`; commerce and finance audit through `tx.audit()` (113 calls) and show 0 audited writes.

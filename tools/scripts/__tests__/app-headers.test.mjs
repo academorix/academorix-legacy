@@ -47,3 +47,16 @@ test("the header sits above a use client directive, runtime follows the extensio
     /Purpose: Edge helpers of the help centre Worker\.\n[\s\S]*Runtime: node/,
   );
 });
+
+test("a Python file gets a # header below its shebang", () => {
+  const out = withAppHeader(
+    "#!/usr/bin/env python3\n# Builds the investor site.\nprint(1)\n",
+    "deck/tools/investor-site.py",
+  );
+  assert.ok(
+    out.startsWith(
+      "#!/usr/bin/env python3\n# Academorix file contract:\n# Purpose: Builds the investor site.\n",
+    ),
+  );
+  assert.ok(!out.includes("//"));
+});

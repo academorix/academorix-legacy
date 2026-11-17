@@ -38,7 +38,7 @@ export function filesNeedingHeader(appDir) {
         if (name === "__tests__") continue;
         walk(p);
       } else if (
-        /\.(ts|tsx|mts|mjs)$/.test(name) &&
+        /\.(ts|tsx|mts|mjs|cjs|py)$/.test(name) &&
         !/\.(test|spec|d)\.[cm]?tsx?$|\.test\.mjs$|\.d\.ts$/.test(name)
       ) {
         const head = readFileSync(p, "utf8").slice(0, 600);
@@ -51,10 +51,27 @@ export function filesNeedingHeader(appDir) {
   return out.sort();
 }
 
+/** The first sentence of the `#` comment that opens a Python file (after a shebang), or undefined. */
+export function pythonPurpose(text) {
+  const lines = text.replace(/^#!.*\n/, "").split("\n");
+  const comment = [];
+  for (const l of lines) {
+    if (!l.startsWith("#")) break;
+    comment.push(l.replace(/^#+\s?/, "").trim());
+  }
+  const raw = comment.filter(Boolean).join(" ");
+  if (!raw || /file contract|coding[:=]/i.test(raw)) return undefined;
+  return (raw.match(/^(.{20,200}?[.:])(\s|$)/)?.[1] ?? raw.slice(0, 160)).replace(/:$/, ".");
+}
+
 /** The text with the header added on top (after a shebang when there is one). */
 export function withAppHeader(text, rel) {
   const runtime = rel.endsWith(".tsx") ? "isomorphic" : "node";
-  const header = headerFor(rel, { purpose: leadingPurpose(text), runtime });
+  let header = headerFor(rel, {
+    purpose: rel.endsWith(".py") ? pythonPurpose(text) : leadingPurpose(text),
+    runtime,
+  });
+  if (rel.endsWith(".py")) header = header.replace(/^\/\/ ?/gm, "# ");
   if (text.startsWith("#!")) {
     const nl = text.indexOf("\n") + 1;
     return `${text.slice(0, nl)}${header}\n${text.slice(nl)}`;

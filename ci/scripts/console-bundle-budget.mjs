@@ -45,7 +45,18 @@ export function ratchet(budget, version, date) {
  */
 export function effective(budget, date) {
   const t = budget.temporary;
-  if (!t || date <= t.until) return budget;
+  if (!t) return budget;
+  // Fail closed: a temporary block that cannot say when it ends or what comes back must not keep the raised budget.
+  const real = (d) =>
+    typeof d === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+    !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+  const num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  if (!real(t.until) || !num(t.restore?.initialGzip) || !num(t.restore?.totalGzip))
+    throw new Error(
+      "temporary budget: `until` must be a YYYY-MM-DD date and `restore` must hold numeric initialGzip and totalGzip",
+    );
+  if (date <= t.until) return budget;
   return { ...budget, ...t.restore };
 }
 

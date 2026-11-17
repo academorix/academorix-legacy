@@ -55,10 +55,15 @@ const moduleFor = (path) =>
   modules.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? "—";
 
 const appDir = join(root, "app");
+/** Development-only routes (in no navigation list, redirected away in release builds): not part of the inventory or the tours. */
+const DEV_ONLY_ROUTES = new Set(["kit.tsx"]);
 const rows = walk(appDir)
   .filter(
     (f) =>
-      /\.tsx?$/.test(f) && !/(^|\/)(_layout|\+[^/]*)\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f),
+      /\.tsx?$/.test(f) &&
+      !/(^|\/)(_layout|\+[^/]*)\.tsx?$/.test(f) &&
+      !/\.test\.tsx?$/.test(f) &&
+      !DEV_ONLY_ROUTES.has(relative(appDir, f)),
   )
   .map((f) => {
     const segs = relative(appDir, f)

@@ -550,6 +550,37 @@ beta behaves today, so a reader is not surprised.
   More) is a question for the design lane. The app is installable (`public/manifest.webmanifest`, `public/sw.js`: the app shell
   and its hashed files only, never an API or sign-in answer, a write, another host or a signed link; registered by a
   production build only, `lib/pwa.ts`). (21.4)
+- **The checklist by answer type** (inspection spine, wave 3; `docs/oversight/INSPECTION-WAVE-3.md`). A visit's items are the
+  pack the visit pinned (`useVisitPackView`: the server's `getVisitPack`, or the one the sync kept on the device beside the
+  checklist, `META.visitPack`), not the older four-answer rows; with no pack (not read yet, refused, an official who may not read it)
+  the screens fall back to the older rows, so a visit is never hidden. Each of the 17 answer types has ONE control, found by its
+  family (`lib/checklist-draft.ts` `FAMILY_OF`, `components/checklist/answer-control.tsx`): outcome, choice (yes or no, one,
+  several), measure (number, count, stopwatch), text (text, note), date, files (photo; video and voice wait for the files service),
+  sample (the SERVER draws it: `drawSample`, online only), record (on file, scan: the register decides a scan, so the outcome on
+  the phone is provisional), signature (the academy's own screen, never sent by the inspector). No screen switches over the
+  types. Validation is the pure rules module's `checkItemAnswer` (`@academorix/oversight-api/checklist`, the same the server runs)
+  behind a word per problem (`checkDraft`, `oversight.checklist.problem.*`), free text refuses a person before it is queued, a
+  count is of adults or equipment. A tap on a choice saves itself; the other families have a Save button; an answered item folds
+  into a summary with "Change the answer". An answer is an outbox item of kind `typed` (`submitItemAnswer`, the pack's
+  `packVersionId`, the device's `seq` and time); a picture answer holds no files, its photos are the item's children, uploaded
+  first, and the sender names them with their SHA-256 (`photoRefs`, `withEvidence`); a picture put on an item later is kind
+  `evidence` (`attachEvidence`). A newer answer already on the server (`rejected`, `older_than_stored`) and a picture answer
+  with no picture left fail with their own word and are never lost. **Evidence rules** (`lib/checklist-items.ts`
+  `evidenceStatus`, `components/checklist/evidence-rule.tsx`) say on the item what must be attached (never, always, when not
+  met), the kinds, how many it holds and has, and "Evidence still needed before sign-off". **History**: the contract has no read
+  of an item's changes, so the device keeps its own record (`lib/answer-ledger.ts`, kept in the outbox's store under
+  `META.answers`, forgotten with the pack and at sign-out) and the item's history (who, when, what changed, amendments) is drawn
+  from it (`components/checklist/answer-history.tsx`); changes from another device are on the server's record and the list says
+  so. After the close `amendVisit` (`components/checklist/amend-sheet.tsx`: a new answer and a reason of 10 to 500 characters,
+  step-up, online only, pictures not amended) adds a change; nothing is edited. **Close**: the sign-off sheet opens with the close
+  preview (`components/checklist/close-preview.tsx`: counts, unanswered, evidence missing, reason missing, each a link to its
+  item, the findings, the handshake state; the server's `getVisitClosePreview` stands when nothing waits on the phone, otherwise
+  `localClosePreview` works it out from what the phone holds and says so) and asks the inspector's integrity line (required,
+  `lib/integrity-line.ts`, sent as `closeVisit.integrity`). **Severity** comes from the pack: a finding on a pack item shows the
+  pack's severity and reply time and the inspector can only RAISE it, with a reason of 10 to 120 characters
+  (`components/checklist/severity-pick.tsx`); only a raise is sent, with `packVersionId`, and the reason is written under the
+  finding's own words (`composeWhat`) because the contract has no field for it yet. The ten owner answers are assumed
+  (`INSPECTION_ASSUMPTIONS`): nothing on these screens says they are final.
 - **Beta pages and the academy's side.** The invitation-code page (`/beta`, demo build only), request access
   (`/request-access`, `/request-access/invitation`, both modes; `/beta/request` and `/beta/invitation` redirect to them), the pilot set-up
   (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,

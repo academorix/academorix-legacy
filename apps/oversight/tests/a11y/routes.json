@@ -34,6 +34,26 @@
       "path": "/inspections/ins_today_3/checklist",
       "name": "visit page with its kind and pack version"
     },
+    {
+      "path": "/inspector/visits/ins_today_3",
+      "name": "inspector visit, each item answered by its type",
+      "wait": 2500
+    },
+    {
+      "path": "/inspector/visits/ins_today_3/signoff",
+      "name": "inspector sign-off with the close preview and the integrity line",
+      "wait": 2500
+    },
+    {
+      "path": "/inspector/visits/ins_today_3/finding?item=fire_exits_clear",
+      "name": "inspector finding with the pack's severity and the raise",
+      "wait": 2500
+    },
+    {
+      "path": "/inspector/visits/ins_today_3/photo?item=fire_exits_clear&evidence=1",
+      "name": "inspector picture as evidence on an item",
+      "wait": 2500
+    },
     { "path": "/cases", "name": "cases" },
     { "path": "/requests", "name": "requests" },
     { "path": "/safeguarding", "name": "safeguarding" },

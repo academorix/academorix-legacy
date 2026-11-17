@@ -10,6 +10,7 @@ import { describe, it } from "node:test";
 import {
   allOnOneLine,
   calibrationStatus,
+  fitMarks,
   NOT_ON_ONE_LINE,
   splitLandmarks,
   type PitchLandmark,
@@ -146,5 +147,72 @@ describe("splitLandmarks", () => {
       s.free.map((x) => x.key),
       ["corner_far_right", "corner_near_right", "corner_near_left", "halfway_far", "halfway_near"],
     );
+  });
+});
+
+describe("fitMarks", () => {
+  const pitch = { lengthM: 70, widthM: 45 };
+  // A pitch seen from one side: pitch metres map to shares of the frame by a fixed plane map.
+  const view = (x: number, y: number) => {
+    const w = 1 + 0.004 * x - 0.003 * y;
+    return { u: (0.1 + 0.008 * x + 0.002 * y) / w, v: (0.15 + 0.005 * x + 0.012 * y) / w };
+  };
+  const at = (key: string, jitter = 0) => {
+    const l = L.find((x) => x.key === key)!;
+    const p = view(l.xM, l.yM);
+    return { landmark: key, u: p.u + jitter, v: p.v };
+  };
+  const four = ["corner_far_left", "corner_far_right", "corner_near_right", "corner_near_left"];
+
+  it("needs four marks that can fix the pitch", () => {
+    assert.equal(
+      fitMarks(
+        four.slice(0, 3).map((k) => at(k)),
+        L,
+        pitch,
+      ),
+      null,
+    );
+    // Three on the far touchline and one more on it: all on one line.
+    assert.equal(
+      fitMarks(
+        ["corner_far_left", "halfway_far", "corner_far_right", "corner_far_left"].map((k) => at(k)),
+        L,
+        pitch,
+      ),
+      null,
+    );
+  });
+  it("exact marks fit with no gap and draw the 10 m grid", () => {
+    const fit = fitMarks(
+      [...four, "centre_spot", "halfway_far"].map((k) => at(k)),
+      L,
+      pitch,
+    )!;
+    assert.equal(fit.fits, true);
+    assert.ok(fit.biggestM < 1e-6);
+    // 8 lines across the length (0..70) and 6 along the width (0..40 and the far edge at 45): 14.
+    assert.equal(fit.grid.length, 8 + 6);
+    const first = fit.grid[0]!;
+    const p = view(0, 0);
+    assert.ok(Math.abs(first.from[0] - p.u) < 1e-6 && Math.abs(first.from[1] - p.v) < 1e-6);
+  });
+  it("a mark placed off by a little shows as a gap, and a big miss does not fit", () => {
+    const keys = [...four, "centre_spot", "halfway_far"];
+    const small = fitMarks(
+      keys.map((k) => at(k, k === "centre_spot" ? 0.004 : 0)),
+      L,
+      pitch,
+    )!;
+    assert.ok(small.biggestM > 0 && small.biggestM < 1.5);
+    assert.ok(small.typicalM <= small.biggestM);
+    const big = fitMarks(
+      keys.map((k) => at(k, k === "centre_spot" ? 0.15 : 0)),
+      L,
+      pitch,
+    )!;
+    assert.equal(big.fits, false);
+    assert.ok(big.biggestM > small.biggestM);
+    assert.equal(big.gaps.length, 6);
   });
 });

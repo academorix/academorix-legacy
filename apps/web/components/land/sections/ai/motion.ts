@@ -1,8 +1,19 @@
 /**
- * The few motion numbers JavaScript needs on the AI page, mirroring the `--aj-*` tokens declared at the
- * top of `styles/land/ai.css` (a canvas and a scheduler cannot read a custom property cheaply). Every
- * other duration, delay and easing of the journey lives only in that stylesheet. Change a number here
- * and its token together.
+ * The few motion numbers JavaScript needs on the AI page (a canvas and a scheduler cannot read a custom
+ * property cheaply). None of them has a twin in `styles/land/ai.css`: every one is a JS-only timing, so
+ * nothing here has to stay equal to an `--aj-*` token. Every duration, delay and easing of the CSS
+ * choreography lives only in that stylesheet. `scripts/ai-motion.test.mjs` pins this table: it keeps a
+ * list of constants that mirror a token (empty today) and fails if the list and the table disagree.
+ *
+ * | Constant                                  | CSS twin | Used by                |
+ * | ----------------------------------------- | -------- | ---------------------- |
+ * | SCAN_MS, FORM_MS, SETTLE_MS               | none     | hero canvas            |
+ * | MOVE_MS, MOVE_TAIL_MS, WAVE_MS            | none     | journey canvas         |
+ * | START.journeyIdleMs, journeyFallbackMs,   | none     | canvas scheduling      |
+ * | START.heroIdleMs                          |          | (nothing moves)        |
+ *
+ * If a constant ever has to match a token, move it to the "mirrors" list of the test (constant, token)
+ * and say so in this table; the test then compares the two numbers.
  */
 
 /** Hero canvas: one sweep of the scan across the photo. */

@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Promotions, the pure part (no Encore, no database).
+// Boundary: what promotion-rule declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 /*
  * Promotions, the pure part (no Encore, no database): the state machine, target matching, the
  * one-live-bar rule, placeholders and validation. Unit-tested directly.

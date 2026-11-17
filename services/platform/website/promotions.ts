@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: promotions, part of this unit.
+// Boundary: what promotions declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { newPublicId, withGlobal } from "@academorix/db";
 import { foundingOffer } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";

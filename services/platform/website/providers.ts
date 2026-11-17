@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: providers, part of this unit.
+// Boundary: what providers declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { withGlobal } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 

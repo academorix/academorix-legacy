@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: catalogue rule, part of this unit.
+// Boundary: what catalogue-rule declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import {
   ACADEMY_PLAN_IDS,
   ADD_ON_IDS,

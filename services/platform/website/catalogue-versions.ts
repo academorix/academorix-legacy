@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: catalogue versions, part of this unit.
+// Boundary: what catalogue-versions declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { newPublicId, withGlobal } from "@academorix/db";
 import type { CatalogueBook } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";

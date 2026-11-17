@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: provider rule, part of this unit.
+// Boundary: what provider-rule declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { LOCALES } from "./promotion-rule";
 
 /*

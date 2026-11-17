@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: provider catalogue, part of this unit.
+// Boundary: what provider-catalogue declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { INTEGRATIONS, type IntegrationId } from "@academorix/domain";
 
 /*

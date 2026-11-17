@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: content pages, part of this unit.
+// Boundary: what content-pages declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { error as logError, warn as logWarn } from "encore.dev/log";

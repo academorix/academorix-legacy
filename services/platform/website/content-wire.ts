@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The wire types of the content bridge (Ops > Website > Pages, Structure, Redirects, Activity).
+// Boundary: what content-wire declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 /*
  * The wire types of the content bridge (Ops > Website > Pages, Structure, Redirects, Activity).
  * Encore's parser reads these: explicit interfaces and plain unions only (no `(typeof X)[number]`,

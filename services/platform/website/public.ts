@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: public, part of this unit.
+// Boundary: what public declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { withGlobal } from "@academorix/db";
 import { CATALOGUE_CURRENCIES, type CatalogueCurrency } from "@academorix/domain";
 import { api, type Header, type Query } from "encore.dev/api";

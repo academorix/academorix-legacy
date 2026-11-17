@@ -184,6 +184,30 @@ test("a photo goes first, then its parent; a refused photo is kept and the paren
   assert.equal(countsOf(items).attention, 1);
 });
 
+test("a photo whose bytes are gone fails alone: nothing to retry, and its item goes without it", () => {
+  counter = 0;
+  let items = add([], answer("a"));
+  items = add(items, photo(), { parentId: "i1" });
+  items = markFailed(markSending(items, "i2"), "i2", { reason: "photo_missing" });
+  assert.equal(canRetry(get(items, "i2")), false);
+  assert.equal(pickNext(items, NOW, "o1")!.id, "i1");
+  assert.notEqual(get(items, "i1").blockedBy, "photo_failed");
+});
+
+test("an answer keeps the photos it was made with", () => {
+  counter = 0;
+  const items = add([], {
+    kind: "answer",
+    itemId: "a",
+    answer: "met",
+    keep: { fileIds: ["f1"], names: ["old.jpg"] },
+  });
+  assert.deepEqual((items[0]!.payload as { keep?: unknown }).keep, {
+    fileIds: ["f1"],
+    names: ["old.jpg"],
+  });
+});
+
 test("a photo that failed for another reason holds its parent until it is retried", () => {
   counter = 0;
   let items = add([], answer("a"));

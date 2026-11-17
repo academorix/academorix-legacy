@@ -235,8 +235,12 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
 
   // The day is read when the engine is ready, every ten minutes, soon after a failure, and when the
   // connection comes back.
+  const subscribeOnline = useCallback(
+    (listener: () => void) => (opened ? opened.engine.subscribe(listener) : () => undefined),
+    [opened],
+  );
   const online = useSyncExternalStore(
-    (listener) => (opened ? opened.engine.subscribe(listener) : () => undefined),
+    subscribeOnline,
     () => (opened ? opened.engine.getSnapshot().online : true),
     () => true,
   );
@@ -298,8 +302,12 @@ const EMPTY: EngineSnapshot = {
 /** What the engine says now; `ready` is false until the device's storage was read. */
 export function useOutbox(): EngineSnapshot {
   const host = useInspectorHost();
+  const subscribe = useCallback(
+    (listener: () => void) => (host ? host.engine.subscribe(listener) : () => undefined),
+    [host],
+  );
   return useSyncExternalStore(
-    (listener) => (host ? host.engine.subscribe(listener) : () => undefined),
+    subscribe,
     () => (host ? host.engine.getSnapshot() : EMPTY),
     () => EMPTY,
   );

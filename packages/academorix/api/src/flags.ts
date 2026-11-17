@@ -587,6 +587,13 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Income from the venue (wave 6, docs: WAVE-6-VENUE-INCOME-BRIEF): a space's ending (book and pay now, ask for a
+   * quote, we will contact you), hire extras and quotes (QT-year-number) with their money rules. Money and a
+   * hirer's contact details are involved, so it is off everywhere until the owner launches Hire. Off: every
+   * hire-income endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.hireIncome": offEverywhere("Venue income: hire endings, extras and quotes", true),
+  /**
    * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
    * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
    * so it was held until the owner signed the flow off; on in every environment from launch (owner

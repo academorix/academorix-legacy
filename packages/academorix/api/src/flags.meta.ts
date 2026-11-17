@@ -316,6 +316,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "facilities.hireIncome": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
+    removal: "docs/plans/venue-income-backend-2026-11-17.md",
+  },
   "facilities.hireDeposits": {
     owner: "billing",
     permanent: true,

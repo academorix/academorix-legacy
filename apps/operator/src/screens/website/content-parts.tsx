@@ -27,6 +27,7 @@ import { useI18n } from "@/lib/i18n";
 import { contentPartsStrings, type ContentPartsKey } from "@/lib/website/content-parts-strings";
 import { LANGUAGE_STATE } from "@/lib/website/format";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
+import { safeHref } from "@/lib/website/links";
 import {
   isBetaLanguage,
   languageCode,
@@ -115,9 +116,8 @@ export function useContentWords() {
   return { p, formatLocale, langName, kindName, list, listShort, when };
 }
 
-/** A page's editor, as the server wrote it, when it is a safe address to open. */
-export const safeHref = (url: string | null | undefined): string | null =>
-  url && /^https:\/\/|^http:\/\/localhost[:/]/.test(url) ? url : null;
+/** A page's editor, as the server wrote it, when it is a safe address to open (`lib/website/links.ts`). */
+export { safeHref };
 
 /** Copies a line to the clipboard; false when the browser refuses. */
 export async function copyText(text: string): Promise<boolean> {

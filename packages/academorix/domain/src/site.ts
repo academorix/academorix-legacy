@@ -4,9 +4,54 @@
 // sections, and SEO. No raw HTML, no scripts, no free-form CSS — the site renders these with the
 // academy's theme. Shared by the marketing service (validation on save) and `apps/sites` (render).
 
-/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
-export type SiteLocale = "en" | "ar" | "ru";
-export const SITE_LOCALES = ["en", "ar", "ru"] as const satisfies readonly SiteLocale[];
+/**
+ * The fifteen languages of a schema 2 site (owner, 16 Nov 2026; metadata in `site-locales.ts`).
+ * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+ */
+export type SiteLocale =
+  | "en"
+  | "ar"
+  | "hi"
+  | "ur"
+  | "bn"
+  | "ml"
+  | "fil"
+  | "fa"
+  | "ru"
+  | "zh-Hans"
+  | "fr"
+  | "es"
+  | "pt-BR"
+  | "de"
+  | "tr";
+export const SITE_LOCALES = [
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+] as const satisfies readonly SiteLocale[];
+
+/**
+ * The three languages of a classic (schema 1) site. Classic sites never change: they keep these
+ * three and nothing else (validation, the sites app's classic renderer).
+ */
+export type ClassicSiteLocale = "en" | "ar" | "ru";
+export const CLASSIC_SITE_LOCALES = [
+  "en",
+  "ar",
+  "ru",
+] as const satisfies readonly ClassicSiteLocale[];
 
 /** Text per language; the site's `defaultLocale` is the one every required text must have. */
 export type SiteText = Partial<Record<SiteLocale, string>>;
@@ -31,9 +76,90 @@ export interface SiteTextSection {
   body: SiteText;
 }
 
+/**
+ * A feature item's pictogram: a name of the brand pictogram set (`PICTOGRAMS` in
+ * `@academorix/brand/pictograms`, without `symbol`, the Academorix mark), never an uploaded icon.
+ * Spelled out for Encore's schema parser; apps/sites' tests pin it to the brand set.
+ */
+export type SitePictogram =
+  | "programme-aquatic"
+  | "programme-academic"
+  | "programme-elite"
+  | "programme-team"
+  | "programme-individual"
+  | "programme-combat"
+  | "programme-youth"
+  | "programme-community"
+  | "session"
+  | "attendance"
+  | "athlete"
+  | "coach"
+  | "guardian"
+  | "invoice"
+  | "schedule"
+  | "venue"
+  | "report"
+  | "message"
+  | "payment"
+  | "next"
+  | "sport-football"
+  | "sport-swimming"
+  | "sport-basketball"
+  | "sport-martial-arts"
+  | "sport-tennis"
+  | "sport-gymnastics"
+  | "sport-athletics"
+  | "sport-volleyball"
+  | "sport-handball"
+  | "sport-padel"
+  | "sport-other"
+  | "class"
+  | "exam";
+
+export const SITE_PICTOGRAMS = [
+  "programme-aquatic",
+  "programme-academic",
+  "programme-elite",
+  "programme-team",
+  "programme-individual",
+  "programme-combat",
+  "programme-youth",
+  "programme-community",
+  "session",
+  "attendance",
+  "athlete",
+  "coach",
+  "guardian",
+  "invoice",
+  "schedule",
+  "venue",
+  "report",
+  "message",
+  "payment",
+  "next",
+  "sport-football",
+  "sport-swimming",
+  "sport-basketball",
+  "sport-martial-arts",
+  "sport-tennis",
+  "sport-gymnastics",
+  "sport-athletics",
+  "sport-volleyball",
+  "sport-handball",
+  "sport-padel",
+  "sport-other",
+  "class",
+  "exam",
+] as const satisfies readonly SitePictogram[];
+
+export const isSitePictogram = (v: unknown): v is SitePictogram =>
+  typeof v === "string" && (SITE_PICTOGRAMS as readonly string[]).includes(v);
+
 export interface SiteFeatureItem {
   title: SiteText;
   body: SiteText;
+  /** An optional pictogram drawn above the title (canvas SiteSectionsText "Features, with pictograms"). */
+  icon?: SitePictogram | null;
 }
 
 export interface SiteFeaturesSection {
@@ -147,7 +273,8 @@ export interface SitePage {
 }
 
 export interface SiteDocument {
-  defaultLocale: SiteLocale;
+  /** A classic site is en, ar or ru only (`CLASSIC_SITE_LOCALES`); schema 2 has fifteen. */
+  defaultLocale: ClassicSiteLocale;
   menus: { header: SiteLink[]; footer: SiteLink[] };
   pages: SitePage[];
   seo: SiteSeo;
@@ -168,7 +295,10 @@ export const SITE_LIMITS = {
 } as const;
 
 /** A new academy's site: one home page titled with the academy name. */
-export function emptySite(academyName: string, defaultLocale: SiteLocale = "en"): SiteDocument {
+export function emptySite(
+  academyName: string,
+  defaultLocale: ClassicSiteLocale = "en",
+): SiteDocument {
   const name = { [defaultLocale]: academyName } as SiteText;
   return {
     defaultLocale,
@@ -314,7 +444,7 @@ export function siteSeoFor(doc: SiteDocument, page: SitePage, locale: SiteLocale
 /** Problems with a site document (empty = valid). Messages name where, for the editor. */
 export function validateSite(doc: SiteDocument): string[] {
   const out: string[] = [];
-  if (!(SITE_LOCALES as readonly string[]).includes(doc.defaultLocale))
+  if (!(CLASSIC_SITE_LOCALES as readonly string[]).includes(doc.defaultLocale))
     out.push(`language ${String(doc.defaultLocale)} is not available`);
   const d = doc.defaultLocale;
 
@@ -324,7 +454,7 @@ export function validateSite(doc: SiteDocument): string[] {
       return;
     }
     for (const [lang, v] of Object.entries(t)) {
-      if (!(SITE_LOCALES as readonly string[]).includes(lang))
+      if (!(CLASSIC_SITE_LOCALES as readonly string[]).includes(lang))
         out.push(`${where}: language ${lang} is not available`);
       else if (typeof v !== "string") out.push(`${where}: ${lang} must be text`);
       else if (v.length > max) out.push(`${where}: longer than ${max} characters`);
@@ -454,6 +584,8 @@ export function validateSite(doc: SiteDocument): string[] {
         for (const [k, it] of (Array.isArray(s.items) ? s.items : []).entries()) {
           text(`${where}.items[${k}].title`, it?.title, SITE_LIMITS.title, true);
           text(`${where}.items[${k}].body`, it?.body, SITE_LIMITS.body / 4, false);
+          if (it?.icon !== undefined && it.icon !== null && !isSitePictogram(it.icon))
+            out.push(`${where}.items[${k}].icon: choose a pictogram from the list`);
         }
         return;
       case "cta":

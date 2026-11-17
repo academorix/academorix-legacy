@@ -47,10 +47,19 @@ export interface HireTerms {
 export function validateTerms(t: HireTerms): string | null {
   if (!isHireEnding(t.ending))
     return "The ending must be book and pay now, ask for a quote, or we will contact you";
-  if (!Number.isSafeInteger(t.minMinutes) || t.minMinutes < 15 || t.minMinutes % 15 !== 0)
-    return "The shortest hire is a whole number of quarter hours, at least 15 minutes";
-  if (!Number.isSafeInteger(t.leadMinHours) || t.leadMinHours < 0)
-    return "The earliest booking time is a whole number of hours, at least 0";
+  if (
+    !Number.isSafeInteger(t.minMinutes) ||
+    t.minMinutes < 15 ||
+    t.minMinutes % 15 !== 0 ||
+    t.minMinutes > MAX_MIN_MINUTES
+  )
+    return "The shortest hire is a whole number of quarter hours, from 15 minutes to a day";
+  if (
+    !Number.isSafeInteger(t.leadMinHours) ||
+    t.leadMinHours < 0 ||
+    t.leadMinHours > MAX_LEAD_MIN_HOURS
+  )
+    return "The earliest booking time is a whole number of hours, from 0 to a year";
   if (!Number.isSafeInteger(t.leadMaxDays) || t.leadMaxDays < 1 || t.leadMaxDays > 366)
     return "How far ahead people may book is 1 to 366 days";
   if (t.leadMaxDays * 24 <= t.leadMinHours)
@@ -59,6 +68,13 @@ export function validateTerms(t: HireTerms): string | null {
 }
 
 const HOUR_MS = 3_600_000;
+
+/** The largest values the academy may set (a typo guard that is also the column's range): a day, a year, AED 100,000.00. */
+export const MAX_MIN_MINUTES = 24 * 60;
+export const MAX_LEAD_MIN_HOURS = 366 * 24;
+export const MAX_EXTRA_PRICE_MINOR = 10_000_000;
+/** An extra may be taken this many times in one booking (two goals, four referees). */
+export const MAX_EXTRA_COUNT = 100;
 
 /** Why a requested window is not allowed on these terms, or null (too short, too soon, too far ahead, not ordered). */
 export function windowProblem(terms: HireTerms, now: Iso, start: Iso, end: Iso): string | null {
@@ -101,8 +117,12 @@ export function validateExtra(
     return "An extra is lights, equipment, a person or a room";
   if (!(EXTRA_UNITS as readonly string[]).includes(e.unit))
     return "An extra is priced an hour or a booking";
-  if (!Number.isSafeInteger(e.priceMinor) || e.priceMinor < 0)
-    return "The price must be a whole amount of at least 0";
+  if (
+    !Number.isSafeInteger(e.priceMinor) ||
+    e.priceMinor < 0 ||
+    e.priceMinor > MAX_EXTRA_PRICE_MINOR
+  )
+    return "The price must be a whole amount from 0 to 100,000.00";
   return null;
 }
 
@@ -136,9 +156,10 @@ export function hireQuoteLines(input: {
     amountMinor: l.amountMinor,
   }));
   for (const { extra, count } of input.extras) {
-    const n = Math.max(1, Math.trunc(count ?? 1));
+    const n = Math.min(MAX_EXTRA_COUNT, Math.max(1, Math.trunc(count ?? 1)));
     if (extra.unit === "hour")
-      // hours times the count, so quantity x unit reads as the amount; rounded once on the line, never per hour
+      // hours times the count; the amount is rounded once on the line (never per hour), so quantity x unit is the amount
+      // to within half a minor unit
       lines.push({
         key: `extra:${extra.id}`,
         quantity: (q.minutes / 60) * n,

@@ -21,8 +21,8 @@ CREATE TABLE hire_terms (
   updated_by     uuid NOT NULL,
   updated_at     timestamptz NOT NULL,
   CONSTRAINT hire_terms_ending_check CHECK (ending IN ('book_pay', 'quote', 'contact')),
-  CONSTRAINT hire_terms_min_minutes_check CHECK (min_minutes >= 15 AND min_minutes % 15 = 0),
-  CONSTRAINT hire_terms_lead_min_hours_check CHECK (lead_min_hours >= 0),
+  CONSTRAINT hire_terms_min_minutes_check CHECK (min_minutes >= 15 AND min_minutes % 15 = 0 AND min_minutes <= 1440),
+  CONSTRAINT hire_terms_lead_min_hours_check CHECK (lead_min_hours >= 0 AND lead_min_hours <= 8784),
   CONSTRAINT hire_terms_lead_max_days_check CHECK (lead_max_days BETWEEN 1 AND 366),
   CONSTRAINT hire_terms_version_check CHECK (version >= 1)
 );
@@ -45,7 +45,7 @@ CREATE TABLE hire_extras (
   updated_at  timestamptz NOT NULL,
   CONSTRAINT hire_extras_kind_check CHECK (kind IN ('lights', 'equipment', 'person', 'room')),
   CONSTRAINT hire_extras_unit_check CHECK (unit IN ('hour', 'booking')),
-  CONSTRAINT hire_extras_price_check CHECK (price_minor >= 0),
+  CONSTRAINT hire_extras_price_check CHECK (price_minor >= 0 AND price_minor <= 10000000),
   CONSTRAINT hire_extras_space_ids_check CHECK (jsonb_typeof(space_ids) = 'array'),
   CONSTRAINT hire_extras_version_check CHECK (version >= 1)
 );

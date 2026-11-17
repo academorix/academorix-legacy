@@ -6,6 +6,10 @@ import {
   formatQuoteNumber,
   hireQuoteLines,
   hireRoute,
+  MAX_EXTRA_COUNT,
+  MAX_EXTRA_PRICE_MINOR,
+  MAX_LEAD_MIN_HOURS,
+  MAX_MIN_MINUTES,
   quoteExpired,
   quoteTotals,
   validateExtra,
@@ -116,6 +120,32 @@ describe("extras by unit", () => {
     });
     for (const l of r.lines.filter((x) => x.key.startsWith("extra:")))
       expect(l.quantity * l.unitMinor).toBe(l.amountMinor);
+  });
+
+  it("a fraction of an hour is rounded once on the line: quantity x unit is within half a minor unit", () => {
+    const odd: HireExtra = { ...LIGHTS, id: "odd", priceMinor: 1_001 };
+    const r = hireQuoteLines({
+      pricing: PADEL,
+      start: START,
+      end: at("2026-11-21T14:15:00.000Z"), // 15 minutes
+      timeZone: TZ,
+      extras: [{ extra: odd }, { extra: odd, count: 3 }],
+    });
+    const extras = r.lines.filter((x) => x.key.startsWith("extra:"));
+    expect(extras.map((l) => l.amountMinor)).toEqual([250, 751]); // 250.25 and 750.75, rounded once each
+    for (const l of extras)
+      expect(Math.abs(l.quantity * l.unitMinor - l.amountMinor)).toBeLessThanOrEqual(0.5);
+  });
+
+  it("a count above the limit is held to it", () => {
+    const r = hireQuoteLines({
+      pricing: PADEL,
+      start: START,
+      end: END,
+      timeZone: TZ,
+      extras: [{ extra: GOALS, count: 5_000 }],
+    });
+    expect(r.lines.find((l) => l.key === "extra:goals")!.quantity).toBe(MAX_EXTRA_COUNT);
   });
 
   it("splits a hire across the peak edge into two space lines", () => {
@@ -229,6 +259,12 @@ describe("terms and the booking window", () => {
     expect(validateTerms({ ...terms, minMinutes: 0 })).not.toBeNull();
     expect(validateTerms({ ...terms, leadMaxDays: 0 })).not.toBeNull();
     expect(validateTerms({ ...terms, leadMinHours: 48, leadMaxDays: 1 })).not.toBeNull();
+    expect(validateTerms({ ...terms, minMinutes: MAX_MIN_MINUTES })).toBeNull();
+    expect(validateTerms({ ...terms, minMinutes: MAX_MIN_MINUTES + 15 })).not.toBeNull();
+    expect(validateTerms({ ...terms, minMinutes: 3_000_000_015 })).not.toBeNull(); // would overflow a 32-bit column
+    expect(
+      validateTerms({ ...terms, leadMinHours: MAX_LEAD_MIN_HOURS + 1, leadMaxDays: 366 }),
+    ).not.toBeNull();
   });
 
   it("a window is allowed from 24 hours to 60 days ahead and no shorter than the shortest hire", () => {
@@ -262,6 +298,9 @@ describe("extras", () => {
     expect(validateExtra({ ...LIGHTS, unit: "week" as never })).not.toBeNull();
     expect(validateExtra({ ...LIGHTS, priceMinor: -1 })).not.toBeNull();
     expect(validateExtra({ ...LIGHTS, priceMinor: 1.5 })).not.toBeNull();
+    expect(validateExtra({ ...LIGHTS, priceMinor: MAX_EXTRA_PRICE_MINOR })).toBeNull();
+    expect(validateExtra({ ...LIGHTS, priceMinor: MAX_EXTRA_PRICE_MINOR + 1 })).not.toBeNull();
+    expect(validateExtra({ ...LIGHTS, priceMinor: 3_000_000_000 })).not.toBeNull(); // would overflow a 32-bit column
   });
 });
 

@@ -123,7 +123,9 @@ commerce (`releaseBookingDeposit`, internal) or `keep` with a reason the hirer s
 ## Venue income: terms and extras (wave 6, slice 2; flag `facilities.hireIncome`)
 
 Plan: `docs/plans/venue-income-backend-2026-11-17.md`. The flag is **off everywhere**: every endpoint below answers
-`not_found` (`facilities_hire_not_available`) before any read, write or permission-dependent answer, and nothing is
+`not_found` (`facilities_hire_not_available`) for a caller with an academy, before any read, write or permission-dependent
+answer (a caller with no active academy, such as an operator, or an authority principal is refused by the session check
+first, with its own answer), and nothing is
 stored. The pure rules are `@academorix/domain` `facilities/hire-quotes` (`validateTerms`, `validateExtra`, endings,
 kinds, units): never re-implemented here. Tables (migration 4, new tables only, RLS ENABLE + FORCE): `hire_terms` (one
 row per space for hire; no row = not for hire) and `hire_extras` (the catalogue; `space_ids` = resource ids it is offered

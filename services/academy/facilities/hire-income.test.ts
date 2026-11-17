@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, facilities } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { HireExtraRow, HireTermsRow } from "./entities";
@@ -403,6 +403,66 @@ describe("hire income: terms and extras", () => {
     expect((await facilities.hireTerms(owner())).terms).toEqual(termsBefore);
     expect((await facilities.hireExtras(owner())).extras).toEqual(mineExtras);
     expect(await rowCounts(other)).toEqual({ terms: 0, extras: 0 });
+  });
+
+  it("a manager of another branch of the same academy cannot touch this branch's terms or extras", async () => {
+    const outsider = {
+      authData: authAs({
+        tenantID: w.tenantId,
+        grants: [grant("branch_manager", `${w.rootPath}.elsewhere`)],
+      }),
+    };
+    const refused = { code: expect.stringMatching(/not_found|invalid_argument|permission_denied/) };
+    const before = await rowCounts(w);
+    const made = await addExtra({ spaceIds: [pitch1] });
+    const stored = await rowCounts(w);
+
+    // terms for a space outside their scope
+    await expect(
+      facilities.setHireTerms(
+        { idempotencyKey: idem(), spaceId: pitch1, version: 0, ...terms },
+        outsider,
+      ),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      facilities.setHireTermsOff({ idempotencyKey: idem(), spaceId: pitch1, version: 1 }, outsider),
+    ).rejects.toMatchObject(refused);
+    // an extra that names a space outside their scope, and one that is anchored there
+    await expect(
+      facilities.createHireExtra(
+        { idempotencyKey: idem(), ...extra, spaceIds: [pitch1] },
+        outsider,
+      ),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      facilities.updateHireExtra(
+        {
+          idempotencyKey: idem(),
+          extraId: made.id,
+          version: made.version,
+          ...extra,
+          priceMinor: 1,
+          spaceIds: [pitch1],
+        },
+        outsider,
+      ),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      facilities.setHireExtraActive(
+        { idempotencyKey: idem(), extraId: made.id, version: made.version, active: false },
+        outsider,
+      ),
+    ).rejects.toMatchObject(refused);
+
+    // nothing changed: the extra keeps its price and its version, and no row was added
+    expect(await rowCounts(w)).toEqual(stored);
+    expect(stored.extras).toBe(before.extras + 1);
+    const list = await facilities.hireExtras(owner());
+    expect(list.extras.find((x) => x.id === made.id)).toMatchObject({
+      priceMinor: extra.priceMinor,
+      version: made.version,
+      active: true,
+    });
   });
 
   it("flag off again: the same academy is not_found once more, and what was stored stays untouched", async () => {

@@ -9,11 +9,9 @@ import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { applyCountryGuard } from "./country-guard";
 import { db } from "./db";
 import { fakeStripeBilling } from "./fake-stripe-billing";
-import { offersHeld, withOfferLock } from "./founding-grants";
+import { offersHeld, withOfferLock, overrideOfferClock } from "./founding-grants";
 import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "./founding-offer-ops";
 import { getOrm } from "./orm";
-
-import { overrideOfferClock } from "./founding-grants";
 
 /*
  * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here

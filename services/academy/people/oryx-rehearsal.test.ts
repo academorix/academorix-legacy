@@ -127,7 +127,7 @@ async function until<T>(
   explain?: (v: T) => string,
 ): Promise<T> {
   let v = await read();
-  for (let i = 0; i < 600 && !done(v); i++) {
+  for (let i = 0; i < 400 && !done(v); i++) {
     await sleep(200);
     v = await read();
   }
@@ -187,7 +187,7 @@ beforeAll(async () => {
   B = await academy("orxb", false);
 });
 
-describe("Oryx rehearsal: the four imports end to end", () => {
+describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, () => {
   it("1. staff invites: a dry run reports, the commit invites three coaches, the same key replays", async () => {
     const dry = await iam.importStaffInvites(
       { idempotencyKey: idem(), csv: staffCsv, dryRun: true },

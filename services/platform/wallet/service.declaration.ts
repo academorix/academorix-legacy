@@ -42,33 +42,7 @@ Product-agnostic: it never decides what a pass permits.
 every tenant-owned table — wallet passes are personal data (a holder's device pass).
 \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },
-  endpoints: [
-    {
-      kind: "query",
-      name: "listPasses",
-      doc: null,
-      http: { method: "GET", path: "/wallet/passes", expose: true, auth: true },
-      permission: "member",
-      request: null,
-      response: "{ items: WalletPassWire[] }",
-      typeImports: [{ from: "./wire", names: ["WalletPassWire"] }],
-      handler: { file: "./passes", export: "listPassesHandler" },
-    },
-    {
-      kind: "action",
-      name: "revokePass",
-      doc: null,
-      http: { method: "PUT", path: "/wallet/passes/:id/revoke", expose: true, auth: true },
-      permission: "member",
-      idempotency: { op: "revoke:{req.id}" },
-      audit: { action: "wallet_pass.revoked" },
-      prepare: { file: "./passes", export: "prepareRevokePass" },
-      request: "RevokeRequest",
-      response: "WalletPassWire",
-      typeImports: [{ from: "./wire", names: ["RevokeRequest", "WalletPassWire"] }],
-      handler: { file: "./passes", export: "revokePassHandler" },
-    },
-  ],
+  order: ["listPasses", "revokePass"],
   handWritten: {
     endpoints: [
       { export: "issuePass", file: "./issue" },

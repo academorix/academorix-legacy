@@ -1,0 +1,15 @@
+import { defineAction } from "../../../../../../lib/kit/declaration";
+
+export const revokePass = defineAction({
+  key: "pass.revoke",
+  doc: null,
+  endpoint: { method: "PUT", path: "/wallet/passes/:id/revoke" },
+  permission: "member",
+  idempotency: { op: "revoke:{req.id}" },
+  audit: { action: "wallet_pass.revoked" },
+  prepare: { file: "../../../../passes", export: "prepareRevokePass" },
+  input: "RevokeRequest",
+  output: "WalletPassWire",
+  typeImports: [{ from: "../../../../wire", names: ["RevokeRequest", "WalletPassWire"] }],
+  handler: { file: "../../../../passes", export: "revokePassHandler" },
+});

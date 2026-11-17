@@ -1,5 +1,7 @@
 # Encore generator: one page for the owner (17 Nov 2026)
 
+**Decided 17 Nov (typed in the build-box session): option B, with the freeze exception, waves one commit per service; `defineEntity` stays out; deploy description is `runway.yaml`.** The page below is what the decision was taken on.
+
 Branch `feat/encore-gen-pilot-2026-11-16`, three pilot commits on top of the study. Nothing is pushed, merged, or accepted as an ADR.
 Full study: `docs/plans/encore-generator-study-2026-11.md`.
 

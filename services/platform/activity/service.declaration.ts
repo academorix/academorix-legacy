@@ -43,67 +43,7 @@ records: a record is its type + public id; the owning screen decides who opens i
 every tenant-owned table — the activity feed is personal data (it may name a child).
 \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },
-  endpoints: [
-    {
-      kind: "query",
-      name: "resolveRecordRef",
-      doc: null,
-      http: { method: "GET", path: "/records/refs/:displayId", expose: true, auth: true },
-      permission: { key: "console.access", scope: null },
-      prepare: { file: "./record-handlers", export: "prepareResolveRecordRef" },
-      request: "{ displayId: string }",
-      response: "RecordRefWire",
-      typeImports: [{ from: "./wire", names: ["RecordRefWire"] }],
-      handler: { file: "./record-handlers", export: "resolveRecordRefHandler" },
-      meta: { risk: "L0", app: null, sensitive: false },
-    },
-    {
-      kind: "query",
-      name: "recordQrTokens",
-      doc: null,
-      http: { method: "GET", path: "/records/qr-tokens", expose: true, auth: true },
-      permission: { key: "console.workspace", scope: null },
-      prepare: { file: "./record-handlers", export: "prepareRecordQrTokens" },
-      request: `{ publicId: Query<string, "publicId"> }`,
-      response: "{ tokens: RecordQrWire[] }",
-      typeImports: [{ from: "./wire", names: ["RecordQrWire"] }],
-      handler: { file: "./record-handlers", export: "recordQrTokensHandler" },
-      meta: { risk: "L1", app: null, sensitive: false },
-    },
-    {
-      kind: "action",
-      name: "issueRecordQr",
-      doc: null,
-      http: { method: "POST", path: "/records/qr-tokens", expose: true, auth: true },
-      permission: { key: "console.workspace", scope: null },
-      idempotency: { op: "issueRecordQr" },
-      audit: { action: "record_qr.issued" },
-      prepare: { file: "./record-handlers", export: "prepareIssueRecordQr" },
-      request: `{
-    idempotencyKey: Header<"Idempotency-Key">;
-    publicId: string;
-  }`,
-      response: "RecordQrWire",
-      typeImports: [{ from: "./wire", names: ["RecordQrWire"] }],
-      handler: { file: "./record-handlers", export: "issueRecordQrHandler" },
-      meta: { risk: "L1", app: null, live: false, sensitive: false },
-    },
-    {
-      kind: "action",
-      name: "revokeRecordQr",
-      doc: null,
-      http: { method: "PUT", path: "/records/qr-tokens/:id/revoke", expose: true, auth: true },
-      permission: { key: "console.workspace", scope: null },
-      idempotency: { op: "revokeRecordQr" },
-      audit: { action: "record_qr.revoked" },
-      prepare: { file: "./record-handlers", export: "prepareRevokeRecordQr" },
-      request: `{ id: string; idempotencyKey: Header<"Idempotency-Key"> }`,
-      response: "RecordQrWire",
-      typeImports: [{ from: "./wire", names: ["RecordQrWire"] }],
-      handler: { file: "./record-handlers", export: "revokeRecordQrHandler" },
-      meta: { risk: "L1", app: null, live: false, sensitive: false },
-    },
-  ],
+  order: ["resolveRecordRef", "recordQrTokens", "issueRecordQr", "revokeRecordQr"],
   handWritten: {
     endpoints: [
       // the read right is per record: for a board thread it asks studio (`readerOf`), so a coach without `console.workspace` may read; no single permission key fits, and a declared one would refuse the coach

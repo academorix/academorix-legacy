@@ -10320,7 +10320,9 @@
     "Community stories and live": "Histoires et direct de la communauté",
     "Audit lines are recorded, and a reveal needs a reason and is logged too. Single sign-on is offered to authorities in beta.": "Les lignes d'audit sont consignées, et un affichage en clair exige un motif et est aussi consigné. L'authentification unique est proposée aux autorités en bêta.",
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "L'accueil, les responsables de permanence et le personnel médical disposent des outils de leur rôle dans la même application, avec la même connexion. Les entraîneurs ont la feuille de présence et l'alerte médicale, et le reste de la journée de travail est à portée de main : listes de contrôle, tableau de service et contrôles de stock.",
-    "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "Le dossier de l'application athlète : une récompense, un certificat et un passage de grade de ceinture, avec l'étagère à trophées."
+    "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "Le dossier de l'application athlète : une récompense, un certificat et un passage de grade de ceinture, avec l'étagère à trophées.",
+    "people": "personnes",
+    "net": "net"
   },
   "marks": {}
 }

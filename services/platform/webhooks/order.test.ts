@@ -59,6 +59,9 @@ const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
   }
 };
 
+/** Every handler is attached in the same tick (`failure` never rejects), so no call is left unhandled. */
+const failures = (ps: Promise<unknown>[]) => Promise.all(ps.map(failure));
+
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
 const noKey = "";
 
@@ -203,15 +206,15 @@ describe("order of the webhook endpoints' steps", () => {
     const id = await endpointOf(w);
 
     // A coach with a bad input and no key is told about the permission, on every write.
-    for (const p of [
+    for (const r of await failures([
       webhooks.updateEndpoint(
         { id, idempotencyKey: noKey, url: "http://insecure.example.com/x" },
         { authData: w.coach },
       ),
       webhooks.sendTest({ id: "bad", idempotencyKey: noKey }, { authData: w.coach }),
       webhooks.replayDelivery({ id: "bad", idempotencyKey: noKey }, { authData: w.coach }),
-    ])
-      expect(await failure(p)).toEqual(denied("settings.tenant.edit"));
+    ]))
+      expect(r).toEqual(denied("settings.tenant.edit"));
 
     // The two reads are judged the same way: the view permission first, then the input.
     expect(await failure(webhooks.listEndpoints({ authData: w.coach }))).toEqual(
@@ -222,11 +225,11 @@ describe("order of the webhook endpoints' steps", () => {
     ).toEqual(denied("settings.tenant.view"));
 
     // The owner with no key is told about the key (the update's url is fine, the ids are judged later).
-    for (const p of [
+    for (const r of await failures([
       webhooks.updateEndpoint({ id, idempotencyKey: noKey, enabled: false }, { authData: w.owner }),
       webhooks.sendTest({ id, idempotencyKey: noKey }, { authData: w.owner }),
-    ])
-      expect(await failure(p)).toEqual(missingKey);
+    ]))
+      expect(r).toEqual(missingKey);
 
     // Nothing above ran: no audit line for the update, nothing queued, no delivery made.
     expect(lines(w.tenantId, "webhook_endpoint.updated")).toHaveLength(0);
@@ -251,7 +254,7 @@ describe("order of the webhook endpoints' steps", () => {
       expect(await failure(webhooks.catalog({ authData: who }))).toEqual(view);
       expect(await failure(webhooks.listEndpoints({ authData: who }))).toEqual(view);
       expect(await failure(webhooks.listDeliveries({}, { authData: who }))).toEqual(view);
-      for (const p of [
+      for (const r of await failures([
         webhooks.createEndpoint(
           { idempotencyKey: idem(), url: URL_OK, events: EVENTS },
           { authData: who },
@@ -260,8 +263,8 @@ describe("order of the webhook endpoints' steps", () => {
         webhooks.rotateSecret({ id, idempotencyKey: idem() }, { authData: who }),
         webhooks.sendTest({ id, idempotencyKey: idem() }, { authData: who }),
         webhooks.replayDelivery({ id: delivery, idempotencyKey: idem() }, { authData: who }),
-      ])
-        expect(await failure(p)).toEqual(edit);
+      ]))
+        expect(r).toEqual(edit);
     }
 
     // The root-scope owner passes, and the refused calls changed nothing.

@@ -367,7 +367,7 @@ describe("CI stack (GitHub OIDC)", () => {
                 Condition: {
                   StringEquals: {
                     "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-                    "token.actions.githubusercontent.com:sub": `repo:figentra@314302700/academorix-legacy@1394036842:environment:${stage}:job_workflow_ref:figentra/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`,
+                    "token.actions.githubusercontent.com:sub": `repo:academorix@298895523/academorix-legacy@1394036842:environment:${stage}:job_workflow_ref:academorix/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`,
                   },
                 },
               }),
@@ -377,7 +377,8 @@ describe("CI stack (GitHub OIDC)", () => {
       ).not.toThrow();
     // No wildcard subject, and never the old mutable form (it matches nothing in this repository).
     expect(JSON.stringify(c.toJSON())).not.toContain("StringLike");
-    expect(JSON.stringify(c.toJSON())).not.toContain("repo:figentra/academorix-legacy:");
+    expect(JSON.stringify(c.toJSON())).not.toContain("repo:academorix/academorix-legacy:");
+    expect(JSON.stringify(c.toJSON())).not.toContain("figentra");
   });
 
   it("creates only the stages it is told to: a production-only account never gets a staging role", () => {

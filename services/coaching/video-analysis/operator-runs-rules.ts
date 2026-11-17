@@ -43,8 +43,9 @@ export function academyRow(
     // The fake runner is never metered (allowance.ts `allowanceFor`).
     videosUsed: sum(groups, (g) => g.runner !== "fake" && g.status === "succeeded"),
     videosHeld: sum(groups, (g) => g.runner !== "fake" && isOpen(g)),
+    // The fake runner holds no GPU: its seconds are not costs.
     estimatedCostMicros: estimatedCostMicros(
-      sum(groups, () => true, "gpu_seconds"),
+      sum(groups, (g) => g.runner !== "fake", "gpu_seconds"),
       microsPerHour,
     ),
   };

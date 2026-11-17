@@ -58,7 +58,6 @@ export interface VideoRun {
   finishedAt: Iso | null;
 }
 
-/** The Ops app's view of video runs (platform operators only). */
 /** The current month's estimated GPU spend against the worker's budget, and runs per day. */
 export interface VideoRunsMonth {
   month: string;
@@ -67,6 +66,7 @@ export interface VideoRunsMonth {
   perDay: readonly { day: string; runs: number }[];
 }
 
+/** The Ops app's view of video runs (platform operators only). */
 export interface VideoOperatorRuns {
   days: number;
   month: VideoRunsMonth;

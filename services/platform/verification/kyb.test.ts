@@ -2,7 +2,6 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy, verification } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import type { CaseStatus, IndividualVerificationProvider } from "./domain";
 import { VerificationAttemptRow, VerificationCaseRow } from "./entities";

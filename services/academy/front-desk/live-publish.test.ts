@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { frontdesk, scheduling, people } from "~encore/clients";
+import { frontdesk, people } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../people/testing";

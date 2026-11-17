@@ -1,9 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { facilities } from "~encore/clients";
 
-import { authAs, idem } from "../../lib/testing";
-import { at, dayFromNow, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
-import { announce, recordChange } from "../../lib/realtime/changes";
+import { idem } from "../../lib/testing";
+import { at, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { recordChanged } from "../../platform/live/events";
 
 /*

@@ -12,7 +12,7 @@ import {
   type RsvpStatus,
 } from "@academorix/domain";
 import { newPublicId, withScope, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { safety, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";

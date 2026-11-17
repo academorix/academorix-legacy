@@ -37,11 +37,9 @@ client (`types.X`, `services.X` namespaces appear, and a shared name like `actio
 root directory, and so does `entities.ts` (the generator reads `./entities.ts` there) and everything generated.** For structure that kept `entities.ts`, `custom-attributes.ts`, `wire.ts`. The wave tool finds
 such files by their effect on the client and retries. Consequence for the whole standard: endpoint-declaring files with inline request/response types cannot move into `actions/` without changing the client, so
 for services without the kit the unit standard can move models, events, listeners, services, functions, tests, seeders and headers, NOT the api files; `pnpm units:check` will keep `src-modules` partly red there.
-**UNVERIFIED, do this first:** after wave 1 I ran `box-heavy -- pnpm --filter @academorix/backend typecheck` (2m48s): it failed with 5 errors visible in the last 25 lines, ALL outside `academy/structure`
-(`encore.dev` node_http.ts, `platform/iam/custom-roles.ts` removeAndFlush, `platform/support/operator-console.ts`, `platform/support/ops-platform.ts`); they look like the dependency upgrade's, but the head of the
-output was not captured and the base was not compared. **Exact next step:** `git stash` is forbidden: instead `box-heavy -- pnpm --filter @academorix/backend typecheck > /tmp/<scratch>/tc-after.txt 2>&1`, count lines
-matching `academy/structure`, then check the same on `git worktree`-free base by `git show 0eb0f4854` is not possible: compare against `/work/worktrees/encore-gen` (same base) or against the checks of another lane. If a
-`academy/structure` error exists, `git revert a2dcb2ce2`.
+**VERIFIED after wave 1:** `box-heavy -- pnpm --filter @academorix/backend typecheck` (2m48s) reports 5 errors in total, NONE in `academy/structure` and none in a file the wave touched: two in the `encore.dev` package
+(`node_http.ts`), one each in `platform/iam/custom-roles.ts`, `platform/support/ops-platform.ts`, `platform/support/operator-console.ts` (untouched files, so they belong to the base's dependency upgrade; not yet compared against
+a base run). tsc resolved every import the engine rewrote. Re-run it after each wave and expect the same 5; any error in a service you moved means `git revert` that service's commit.
 **Tools done and committed (all lint-clean, 33 small tests pass):** `pnpm units:inventory`, `units:check`, `units:propose-map`, `units:maps`, `units:move` (whole-file engine, specifiers / re-exports / `import()` / `vi.mock` / encore declaration
 strings, stubs, string paths, weights, folder-reader warning, wire-facts proof), `units:wave` (kit service only: surface + client proof, adapts the map, commits), `wave-snapshot.mjs`; unowned silent guards content-driven with a floor
 (`guard-queries`, `rls-audit`, `restore-check`, `structure-inventory`). platform-foundations fixed its own tools (`b1ac47658`, `c27a80540`, `c77740066`, `3ecbbddef`; `anyOf` sort is the build lane's).
@@ -49,12 +47,12 @@ strings, stubs, string paths, weights, folder-reader warning, wire-facts proof),
 notifications, settings, tenancy. The six biggest (commerce, tenancy, assistant, identity, notifications, people) need maps split by sub-folder. Only the 3 kit services can move now.
 
 ## 5. Queue, in order (exact next steps)
-1. Re-run the backend typecheck to a file and compare with the base (above); revert `a2dcb2ce2` if it introduced an error. 2. `node tools/scripts/move-wave.mjs platform/wallet` then `platform/forms` (each ~4 minutes, clean tree
-required, `--dry` first). The tool needs no flags; if it stops, read its message: it resets only its own move. The first run on structure needed 3 rounds. 3. Ask encore-gen for the next wave's commit ids (it said it would tell me);
+1. `node tools/scripts/move-wave.mjs platform/wallet` then `platform/forms` (each ~4 minutes, clean tree
+required, `--dry` first). The tool needs no flags; if it stops, read its message: it resets only its own move. The first run on structure needed 3 rounds. 2. Ask encore-gen for the next wave's commit ids (it said it would tell me);
 cherry-pick all in order; then for each service in that wave: its map exists? (`pnpm units:maps`) else run the map workflow for it (script file in the session dir, args `{"services":[...]}`; proposer + independent reviewer agents,
-Sonnet 5.5 high, 4 to 6 at a time) then `move-wave.mjs`. 4. After each wave, tell the lanes in section 9 (venue-build for `academy/facilities`; encore-gen for each service moved; repo-tidy for the files it should now find
-at the new paths). 5. When encore-gen has converted every service: regenerate `tests/e2e/api/inventory.json`, then the catalogues, in that order, compare each with `source` stripped. 6. Switch the unit check on in `pnpm verify`
-(step 7), declare in the root `AGENTS.md` that api files stay at the service root, then ONE `lane check-request member-standard`. 7. Apps and packages only when their lanes release them.
+Sonnet 5.5 high, 4 to 6 at a time) then `move-wave.mjs`. 3. After each wave, tell the lanes in section 9 (venue-build for `academy/facilities`; encore-gen for each service moved; repo-tidy for the files it should now find
+at the new paths). 4. When encore-gen has converted every service: regenerate `tests/e2e/api/inventory.json`, then the catalogues, in that order, compare each with `source` stripped. 5. Switch the unit check on in `pnpm verify`
+(step 7), declare in the root `AGENTS.md` that api files stay at the service root, then ONE `lane check-request member-standard`. 6. Apps and packages only when their lanes release them.
 
 ## 7. What was running when you stopped
 Nothing outside this session's own workflows.

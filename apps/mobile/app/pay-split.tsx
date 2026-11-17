@@ -1,6 +1,7 @@
 import { useFlag, usePaymentQuote, usePayWithSplit } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  addMoney,
   describeMethod,
   formatMoney,
   isCardExpired,
@@ -119,6 +120,8 @@ export default function PaySplit() {
     }
   }, [qd, walletMinor, methodId, methods]);
 
+  // The receipt outlives any cache reset: it is local state, shown before the pending checks.
+  if (receipt) return <PaidReceipt receipt={receipt} onDone={() => router.back()} />;
   if (!target)
     return <Text className="p-6 font-body text-muted">{t("mobile.pay.split.nothing")}</Text>;
   if (!qd || walletMinor === null) return <QueryPending query={quote} rows={3} />;
@@ -143,8 +146,6 @@ export default function PaySplit() {
   const cardOff = cardPayments === "not_set_up" && needsCard;
   const blocked =
     !!inputProblem || (needsCard && !method && cardPayments !== "ready") || cardOff || due <= 0;
-
-  if (receipt) return <PaidReceipt receipt={receipt} onDone={() => router.back()} />;
 
   const pick = (minor: number) => {
     setWalletMinor(minor);
@@ -293,16 +294,25 @@ export default function PaySplit() {
         t("mobile.pay.split.paid", { amount: formatMoney(qd.amountDue) }),
         t("mobile.pay.split.paidDetail", { breakdown, balance: formatMoney(r.walletBalance) }),
       );
+      // The receipt is built from the server's answer (its own split, so "Paid" equals its rows) and
+      // before the attempt is settled: nothing here may throw into the failure path after money moved.
+      let paid: Receipt | null = null;
+      try {
+        paid = {
+          total: addMoney(r.fromWallet, r.byCard),
+          fromWallet: r.fromWallet,
+          byCard: r.byCard,
+          walletBalance: r.walletBalance,
+          number: r.invoice?.number ?? "",
+          method: needsCard && method ? describeMethod(method) : null,
+          on: shortDate(today),
+        };
+      } catch {
+        paid = null;
+      }
       settle("paid");
-      setReceipt({
-        total: qd.amountDue,
-        fromWallet: r.fromWallet,
-        byCard: r.byCard,
-        walletBalance: r.walletBalance,
-        number: r.invoice.number,
-        method: needsCard && method ? describeMethod(method) : null,
-        on: shortDate(today),
-      });
+      if (paid) setReceipt(paid);
+      else router.back();
     } catch (e) {
       if (serviceCode(e) === "payment_unconfirmed") {
         // Not a decline: keep the key, refresh the invoice, offer the same request again.

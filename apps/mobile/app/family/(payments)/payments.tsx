@@ -53,7 +53,8 @@ export default function FamilyPayments() {
       {(d) => {
         const nameOf = new Map(d.children.map((c) => [c.athlete.id, c.athlete.firstName]));
         const overdue = d.openInvoices.some((i) => i.status === "overdue");
-        const nextDue = d.openInvoices[0];
+        // The poster opens the overdue invoice first when there is one (its eyebrow says "due now").
+        const nextDue = d.openInvoices.find((i) => i.status === "overdue") ?? d.openInvoices[0];
         const past = (history.data ?? []).filter((i) => !isPayable(i)).slice(0, HISTORY_LIMIT);
         const byChild = d.children
           .map((c) => ({

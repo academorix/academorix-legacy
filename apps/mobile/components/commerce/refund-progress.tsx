@@ -113,7 +113,12 @@ export function RefundProgress({ refund: r }: { refund: RefundView }) {
             {t(REFUND_DESTINATION_KEY[r.destination])}
           </Text>
         </View>
-        <Pill label={t(st.labelKey)} tone={st.tone} />
+        {/* Processed but the academy still pays out by hand: not "Refunded" yet (commerce.ts). */}
+        {r.status === "processed" && r.payout?.status === "pending" ? (
+          <Pill label={t("mobile.refund.step.approved")} tone="warning" />
+        ) : (
+          <Pill label={t(st.labelKey)} tone={st.tone} />
+        )}
       </View>
       <View className="gap-3">
         {refundSteps(r).map((s) => {

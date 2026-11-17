@@ -40,7 +40,7 @@ export function TipLine({ slides, stopped }: { slides: readonly Slide[]; stopped
       {slides.length > 1 && !stopped && !reducedMotion ? (
         <button
           aria-label={t(paused ? "auth.carousel.play" : "auth.carousel.pause")}
-          className="grid size-8 shrink-0 place-items-center rounded-full text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
+          className="grid size-8 shrink-0 place-items-center rounded-control text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
           type="button"
           onClick={() => setPaused((p) => !p)}
         >

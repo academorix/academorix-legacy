@@ -13,6 +13,7 @@ import { RecordPresence } from "../presence/record-presence";
 import { colorOf } from "./agenda-board";
 import { ConflictList } from "./move-dialog";
 import { formatClockRange, formatDay } from "./time";
+import { Mark } from "@/components/platform/mark";
 
 /**
  * The selected session: facts, series, conflicts, the cancel entry point, its display id and
@@ -43,9 +44,8 @@ export function SessionPanel({
       role="region"
     >
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="mt-1 h-10 w-1 shrink-0 rounded-full"
+        <Mark
+          className="mt-1 h-10 w-1 shrink-0"
           style={{ background: colorOf(session.sportKey) }}
         />
         <div className="min-w-0 flex-1">

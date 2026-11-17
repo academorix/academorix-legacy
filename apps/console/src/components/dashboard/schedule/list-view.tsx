@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n";
 
 import { colorOf, SessionMarks } from "./agenda-board";
 import { formatClockRange, formatDay } from "./time";
+import { Mark } from "@/components/platform/mark";
 
 /** The narrow-screen view: sessions grouped by academy-local day. */
 export function ListView({
@@ -59,9 +60,8 @@ export function ListView({
                     type="button"
                     onClick={() => onSelect(s.eventId)}
                   >
-                    <span
-                      aria-hidden
-                      className="mt-1 h-9 w-1 shrink-0 rounded-full"
+                    <Mark
+                      className="mt-1 h-9 w-1 shrink-0"
                       style={{ background: colorOf(s.sportKey) }}
                     />
                     <span className="min-w-0 flex-1">

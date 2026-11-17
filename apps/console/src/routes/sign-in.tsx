@@ -964,7 +964,7 @@ function PasskeyOffer({ onDone }: { onDone: () => void }) {
   }
   return (
     <Card className="space-y-4 p-5" data-testid="passkey-offer">
-      <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent-soft-foreground">
+      <span className="grid size-10 place-items-center rounded-control bg-accent-soft text-accent-soft-foreground">
         <Fingerprint aria-hidden className="size-5" />
       </span>
       <div className="space-y-1">

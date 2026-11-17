@@ -57,7 +57,7 @@ export function SpotlightRing({
       />
       {pressHere ? (
         <span
-          className="absolute rounded-full bg-accent px-2.5 py-1 type-small font-semibold text-accent-foreground shadow-overlay"
+          className="absolute rounded-control bg-accent px-2.5 py-1 type-small font-semibold text-accent-foreground shadow-overlay"
           // rtl-physical: viewport coordinates from getBoundingClientRect (RTL handled in the maths)
           style={{ top: box.top + box.height + pad + 6, left: box.left }}
         >

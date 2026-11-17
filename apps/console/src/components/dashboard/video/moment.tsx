@@ -17,6 +17,7 @@ import { useT } from "@/lib/i18n";
 
 import { useAssistantContext, useOptionalAssistant } from "../assistant";
 import { ErrorNote, Panel } from "../ui";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * AI scope wave 2, video core (slice w2-studio-moment-ask):
@@ -218,7 +219,7 @@ function MomentPreview({ moment: d, time }: { moment: VideoMoment; time: string 
       <ul className="flex flex-wrap gap-2" aria-label={t("console.video.moment.legend")}>
         <li>
           <Chip size="sm" variant="soft">
-            <span aria-hidden className="size-2 rounded-full bg-accent" />
+            <Mark className="size-2 bg-accent" />
             <Chip.Label>{t("console.video.moment.ours", { count: ours.length })}</Chip.Label>
           </Chip>
         </li>

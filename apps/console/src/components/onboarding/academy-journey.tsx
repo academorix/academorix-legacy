@@ -17,6 +17,7 @@ import {
   type UseJourney,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
+import { Mark } from "@/components/platform/mark";
 import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import {
@@ -955,11 +956,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           </ol>
           <div className="type-caption flex flex-wrap items-center gap-2 text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className="size-3 rounded-full"
-                style={{ backgroundColor: palette.secondary }}
-              />
+              <Mark className="size-3" style={{ backgroundColor: palette.secondary }} />
               {t("console.onb.branding.secondary")}
             </span>
             {palette.light.ratio >= 4.5 && palette.dark.ratio >= 4.5 ? (

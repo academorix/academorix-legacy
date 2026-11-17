@@ -38,6 +38,7 @@ import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
+import { MARK_CORNER } from "@/components/platform/mark";
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, SelectInput, TextInput } from "./studio-kit";
@@ -251,10 +252,16 @@ export function SwimSetBuilder({
             {SWIM_ZONES.filter((z) => totals.byZone[z] > 0).map((z) => (
               <li key={z} className="flex items-center gap-2 type-caption">
                 <span className="w-10 font-semibold">{z}</span>
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-secondary">
+                <span
+                  className="h-1.5 flex-1 overflow-hidden bg-surface-secondary"
+                  style={MARK_CORNER}
+                >
                   <span
-                    className="block h-full rounded-full bg-accent"
-                    style={{ width: `${(totals.byZone[z] / Math.max(1, totals.distance)) * 100}%` }}
+                    className="block h-full bg-accent"
+                    style={{
+                      ...MARK_CORNER,
+                      width: `${(totals.byZone[z] / Math.max(1, totals.distance)) * 100}%`,
+                    }}
                   />
                 </span>
                 <span className="w-14 text-end tabular-nums">{totals.byZone[z]} m</span>

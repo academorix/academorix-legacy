@@ -5,6 +5,7 @@ import { useLocation } from "react-router";
 import { guideAttrs } from "@/components/platform/guide-anchor";
 import { useT } from "@/lib/i18n";
 import { GuideBubble } from "@/walkthroughs/guide-player";
+import { Mark } from "@/components/platform/mark";
 
 /** The key actions that carry a first-visit hint (#56). Copy: `tours.coach.<id>`. */
 export type CoachMarkId = "addTeam" | "inviteCoach" | "goLive";
@@ -57,8 +58,8 @@ export function CoachMark({
     <div className="relative inline-flex max-sm:flex-1" {...guideAttrs(guideId)}>
       {action}
       <span aria-hidden className="pointer-events-none absolute -end-1 -top-1 flex size-3">
-        <span className="absolute inline-flex size-full rounded-full bg-accent opacity-75 motion-safe:animate-ping" />
-        <span className="relative inline-flex size-3 rounded-full bg-accent" />
+        <Mark className="absolute inline-flex size-full bg-accent opacity-75 motion-safe:animate-ping" />
+        <Mark className="relative inline-flex size-3 bg-accent" />
       </span>
       <GuideBubble
         inline

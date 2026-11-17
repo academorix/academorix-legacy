@@ -54,6 +54,7 @@ import {
   useSafetyLabels,
 } from "./kit";
 import { ViewSegment } from "../layout";
+import { Mark } from "@/components/platform/mark";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useSafetyLabels>;
@@ -571,10 +572,7 @@ function CaseDetail({ id }: { id: string | null }) {
             >
               {c.notes.map((n, i) => (
                 <li key={`${n.at}-${i}`} className="relative">
-                  <span
-                    aria-hidden
-                    className="absolute -start-[21px] top-1.5 size-2.5 rounded-full border-2 border-background bg-(--mark)"
-                  />
+                  <Mark className="absolute -start-[21px] top-1.5 size-2.5 border-2 border-background bg-(--mark)" />
                   <p className="type-small text-muted">
                     <time dateTime={n.at}>{formatWhen(n.at)}</time> · {n.byName}
                     {n.status ? (

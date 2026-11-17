@@ -42,6 +42,7 @@ import {
   useReportsCan,
 } from "./kit";
 import { EntityCombobox } from "../pickers";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * /attendance/analytics (M5): attendance rate, trend, lateness, no-shows and RSVP vs
@@ -334,11 +335,7 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
         {parts.map((p) => (
           <li key={p.name} className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-muted">
-              <span
-                aria-hidden
-                className="inline-block size-2.5 rounded-sm"
-                style={{ background: p.color }}
-              />
+              <Mark className="inline-block size-2.5" style={{ background: p.color }} />
               {p.name}
             </span>
             <span className="type-data">

@@ -106,6 +106,7 @@ import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Link, useBlocker, useParams, useSearchParams } from "react-router";
 
+import { Mark } from "@/components/platform/mark";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
@@ -2247,7 +2248,7 @@ function BoardEditor({
   const railIcon = (t: RailTool) =>
     toolIcons.get(t as Tool) ??
     (t === "coach" ? (
-      <span aria-hidden className="size-3.5 rounded-full bg-warning ring-1 ring-black/50" />
+      <Mark className="size-3.5 bg-warning ring-1 ring-black/50" />
     ) : (
       <svg aria-hidden className="size-4" viewBox="0 0 16 16">
         <path d="M8 2 13 13H3Z" fill="currentColor" />
@@ -2459,7 +2460,7 @@ function BoardEditor({
         {createPortal(
           <DragOverlay dropAnimation={null}>
             {dragging ? (
-              <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
+              <span className="inline-flex items-center gap-2 rounded-control bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
                 {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
               </span>
             ) : null}
@@ -2600,7 +2601,7 @@ function BoardEditor({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-control bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

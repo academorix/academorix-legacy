@@ -69,7 +69,7 @@ function EvidenceLink({ caseId, fileId, n }: { caseId: string; fileId: string; n
   const t = useT();
   const url = useCaseEvidenceUrl(caseId, fileId);
   const cls =
-    "inline-flex items-center gap-1 rounded-md border border-separator px-2 py-1 type-caption";
+    "inline-flex items-center gap-1 rounded-control border border-separator px-2 py-1 type-caption";
   const label = (
     <>
       <Paperclip aria-hidden className="size-3.5 shrink-0" />

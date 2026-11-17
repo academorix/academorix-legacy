@@ -56,7 +56,7 @@ export function LockScreen({
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-8">
       <div className="w-full max-w-sm space-y-6">
         <header className="space-y-2 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-full bg-accent-soft text-accent-soft-foreground">
+          <span className="mx-auto grid size-12 place-items-center rounded-control bg-accent-soft text-accent-soft-foreground">
             <Lock aria-hidden className="size-6" />
           </span>
           <h1 className="type-h2">

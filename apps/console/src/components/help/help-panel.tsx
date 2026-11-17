@@ -271,7 +271,7 @@ function ActionCard({
     </>
   );
   const cls =
-    "flex min-h-16 w-full items-center gap-4 rounded-xl border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus";
+    "flex min-h-16 w-full items-center gap-4 rounded-control border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus";
   return to ? (
     <Link className={cls} data-testid={testId} to={to} onClick={onPress}>
       {body}

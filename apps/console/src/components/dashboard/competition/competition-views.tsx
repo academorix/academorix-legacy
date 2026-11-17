@@ -738,7 +738,7 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
                   key={i}
                   aria-hidden
                   className={clsx(
-                    "flex size-5 items-center justify-center rounded-sm text-[10px] font-semibold",
+                    "flex size-5 items-center justify-center rounded-control text-[10px] font-semibold",
                     f === "W"
                       ? "bg-success/20 text-success"
                       : f === "L"

@@ -51,7 +51,7 @@ export function InlineHelp({
         isIconOnly
         aria-label={t("platform.help.about", { label })}
         className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
           className,
         )}
         data-testid={testId}
@@ -154,7 +154,7 @@ export function LockedReason({
         isIconOnly
         aria-label={t("platform.help.lockedWhy", { label })}
         className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
           className,
         )}
         data-testid={testId}

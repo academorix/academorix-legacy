@@ -24,6 +24,7 @@ import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { Mark } from "@/components/platform/mark";
 import { useT } from "@/lib/i18n";
 
 import type { Tool } from "./board-canvas";
@@ -256,17 +257,13 @@ export function buildToolGroups(
           t: "player",
           label: tr("console.studio.inspector.ourPlayer"),
           key: "P",
-          icon: (
-            <span aria-hidden className="size-3.5 rounded-full bg-accent ring-1 ring-black/50" />
-          ),
+          icon: <Mark className="size-3.5 bg-accent ring-1 ring-black/50" />,
         },
         {
           t: "opponent",
           label: tr("console.studio.inspector.opponent"),
           key: "O",
-          icon: (
-            <span aria-hidden className="size-3.5 rounded-full bg-danger ring-1 ring-black/50" />
-          ),
+          icon: <Mark className="size-3.5 bg-danger ring-1 ring-black/50" />,
         },
         {
           t: "ball",

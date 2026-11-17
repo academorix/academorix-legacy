@@ -34,15 +34,17 @@ const RAW_TEXT_SIZES = 1;
 // `rounded-inherit`. Every other corner class in `.ts` / `.tsx` under `src` (tests and comments left
 // out, the files of ALLOW_LIST in radius-codemod.mjs skipped) is counted. Measured with
 // `node scripts/radius-codemod.mjs --summary` on 2026-11-16 (R1-02): 475 other classes, 101
-// `rounded-full`. A PR that removes classes lowers the number in the same PR; nobody raises it.
+// `rounded-full`. After the sweep (R1-03, 2026-11-17): 1 other class (the kept `rounded-b-[inherit]`),
+// 54 `rounded-full` (pills, counts, avatars kept by the pill review). A PR that removes classes lowers
+// the number in the same PR; nobody raises it.
 // ARBITRARY_RADII was 0 with a pattern that missed side forms; with them counted it is 1
 // (`rounded-b-[inherit]` in dashboard/settings/kit.tsx).
-const OTHER_CORNERS = 475;
+const OTHER_CORNERS = 1;
 // The allow-list of plan 4.2 only shrinks: today 11 entries covering 18 files. These two numbers
 // only go down; nobody raises them. A file that must be exempt goes through the plan, not here.
 const ALLOW_ENTRIES = 11;
 const ALLOW_FILES = 18;
-const PILLS = 101;
+const PILLS = 54;
 const ARBITRARY_RADII = 1;
 
 test("raw Tailwind font sizes don't grow (use the type-* utilities)", () => {

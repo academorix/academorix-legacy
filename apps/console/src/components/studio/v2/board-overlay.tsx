@@ -3,6 +3,7 @@ import type { ArrowType } from "@academorix/domain";
 import { MagnifierMinus, MagnifierPlus } from "@gravity-ui/icons";
 import { Button, Tooltip } from "@heroui/react";
 
+import { Mark } from "@/components/platform/mark";
 import { useT } from "@/lib/i18n";
 
 import { ARROW_PAINT, TOKEN_PAINT } from "../palette";
@@ -45,9 +46,8 @@ export function BoardOverlay({
       >
         {TOKENS.map(([kind, label]) => (
           <span key={kind} className="inline-flex items-center gap-1">
-            <span
-              aria-hidden
-              className="size-3 rounded-full ring-1 ring-black/40"
+            <Mark
+              className="size-3 ring-1 ring-black/40"
               style={{ backgroundColor: TOKEN_PAINT[kind].fill }}
             />
             {t(label)}

@@ -1,6 +1,7 @@
 import type { SportKey } from "@academorix/domain";
 import { sport } from "@academorix/domain";
 import { clsx } from "clsx";
+import { Mark } from "@/components/platform/mark";
 
 /**
  * Brand programme families (Academorix Brand System v1, "Programme colours").
@@ -82,12 +83,12 @@ export function SportTag({ sportKey, className }: { sportKey: SportKey; classNam
     <span
       data-programme-tag={p}
       className={clsx(
-        "inline-flex h-6 items-center gap-1.5 rounded-sm px-2 type-caption font-semibold whitespace-nowrap",
+        "inline-flex h-6 items-center gap-1.5 rounded-control px-2 type-caption font-semibold whitespace-nowrap",
         TAG[p],
         className,
       )}
     >
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      <Mark className="size-1.5 bg-current" />
       {sport(sportKey).name}
     </span>
   );
@@ -95,12 +96,7 @@ export function SportTag({ sportKey, className }: { sportKey: SportKey; classNam
 
 /** The 4px calendar tab — solid in both themes. Decorative; pair it with text. */
 export function ProgrammeTab({ sportKey, className }: { sportKey: SportKey; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={clsx("w-1 shrink-0 rounded-full", TAB[programmeOf(sportKey)], className)}
-    />
-  );
+  return <Mark className={clsx("w-1 shrink-0", TAB[programmeOf(sportKey)], className)} />;
 }
 
 /**

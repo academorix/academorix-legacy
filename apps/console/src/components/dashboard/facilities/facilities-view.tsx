@@ -35,6 +35,7 @@ import { minor, percentOf, useIamCan } from "./kit";
 import { useI18n, useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { MARK_CORNER, Mark } from "@/components/platform/mark";
 
 /*
  * /facilities — Facilities & resources (M11). Three views over the same spaces:
@@ -363,7 +364,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
         <div className="type-small flex flex-wrap gap-3 text-muted" aria-hidden>
           {(["session", "hold", "hire", "maintenance", "blackout"] as const).map((k) => (
             <span key={k} className="flex items-center gap-1.5">
-              <span className={clsx("inline-block size-3 rounded-sm border", ITEM_TONE[k])} />
+              <Mark className={clsx("inline-block size-3 border", ITEM_TONE[k])} />
               {t(`console.rest.facilities.item.${k}`)}
             </span>
           ))}
@@ -556,11 +557,12 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
                   <div className="flex items-center gap-2">
                     <div
                       aria-hidden
-                      className="h-2 w-24 overflow-hidden rounded-full bg-surface-secondary"
+                      className="h-2 w-24 overflow-hidden bg-surface-secondary"
+                      style={MARK_CORNER}
                     >
                       <div
-                        className="h-full rounded-full bg-accent"
-                        style={{ width: `${Math.min(100, r.utilisation * 100)}%` }}
+                        className="h-full bg-accent"
+                        style={{ ...MARK_CORNER, width: `${Math.min(100, r.utilisation * 100)}%` }}
                       />
                     </div>
                     <span className="type-data tabular-nums">{percentOf(r.utilisation)}</span>

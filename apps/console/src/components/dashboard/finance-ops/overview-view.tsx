@@ -28,6 +28,7 @@ import { exportQueuedMessage } from "../notifications/running-jobs";
 import { recentMonths, useFinanceCan, useMonthLabel } from "./kit";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { FinanceAlertsPanel, useTaxExport } from "./money-alerts";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
@@ -271,10 +272,7 @@ export function FinanceOverviewView() {
                   <ul aria-hidden className="type-small mt-2 flex flex-wrap gap-4 text-muted">
                     {SERIES.map((s) => (
                       <li key={s.key} className="inline-flex items-center gap-1.5">
-                        <span
-                          className="inline-block size-2.5 rounded-sm"
-                          style={{ background: s.color }}
-                        />
+                        <Mark className="inline-block size-2.5" style={{ background: s.color }} />
                         {t(s.label)}
                       </li>
                     ))}

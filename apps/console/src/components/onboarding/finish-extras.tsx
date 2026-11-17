@@ -7,6 +7,7 @@ import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
@@ -219,7 +220,7 @@ export function AcademyLead(): ReactNode {
       <span className="bidi-name max-w-full truncate type-title" dir="auto">
         {academy.name}
       </span>
-      <span aria-hidden className="h-1 w-12 rounded-full bg-accent" />
+      <Mark className="block h-1 w-12 bg-accent" />
       <ByAcademorix />
     </div>
   );

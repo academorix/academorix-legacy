@@ -61,9 +61,13 @@ export function BrandSample({
       >
         <div className="flex items-center gap-2 bg-accent px-3 py-2 text-accent-foreground">
           {logoUrl ? (
-            <img alt="" className="size-5 rounded-sm bg-surface object-contain" src={logoUrl} />
+            <img
+              alt=""
+              className="size-5 rounded-control bg-surface object-contain"
+              src={logoUrl}
+            />
           ) : (
-            <span aria-hidden className="size-5 rounded-full bg-accent-foreground/80" />
+            <span aria-hidden className="size-5 rounded-control bg-accent-foreground/80" />
           )}
           <span className="type-label truncate">
             {academyName || t("console.onb.branding.yourAcademy")}

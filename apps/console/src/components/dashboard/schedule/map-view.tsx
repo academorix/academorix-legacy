@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { LazyVenueMap, type VenuePin } from "../map";
 import { colorOf, SessionMarks } from "./agenda-board";
 import { formatClockRange, formatDay } from "./time";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * Schedule → Map: every venue with a location as a pin (the pin shows its session count
@@ -126,9 +127,8 @@ export function MapView({
                   type="button"
                   onClick={() => onSelect(s.eventId)}
                 >
-                  <span
-                    aria-hidden
-                    className="mt-1 h-8 w-1 shrink-0 rounded-full"
+                  <Mark
+                    className="mt-1 h-8 w-1 shrink-0"
                     style={{ background: colorOf(s.sportKey) }}
                   />
                   <span className="min-w-0 flex-1">

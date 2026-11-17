@@ -46,7 +46,7 @@ export function StaffTab({ branchScopeId }: { branchScopeId: Id<"scope"> }) {
                   {member.teams.map((team) => (
                     <span
                       key={team.id}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary px-2 py-0.5 type-small"
+                      className="inline-flex items-center gap-1.5 rounded-control bg-surface-secondary px-2 py-0.5 type-small"
                     >
                       <ProgrammeTab sportKey={team.sportKey} className="h-3" />
                       <span>{team.name}</span>

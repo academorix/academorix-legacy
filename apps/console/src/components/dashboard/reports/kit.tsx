@@ -25,6 +25,7 @@ import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
 import { exportQueuedMessage } from "../notifications/running-jobs";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * Shared pieces for Reports & exports and Attendance analytics: permissions, formatting,
@@ -350,11 +351,7 @@ export function Legend({ items }: { items: readonly { label: string; color: stri
     <ul className="type-small mt-2 flex flex-wrap gap-4 text-muted">
       {items.map((s) => (
         <li key={s.label} className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="inline-block size-2.5 rounded-sm"
-            style={{ background: s.color }}
-          />
+          <Mark className="inline-block size-2.5" style={{ background: s.color }} />
           {s.label}
         </li>
       ))}

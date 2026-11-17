@@ -23,6 +23,7 @@ import { useI18n } from "@/lib/i18n";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
 import { SettingsCard } from "./kit";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * "Import from your website" on Settings → Branding (plan ai-full-scope §11, phases plan item 12;
@@ -172,9 +173,8 @@ export function BrandImportCard({
                     </Checkbox.Content>
                   </Checkbox>
                   {f === "primary" || f === "accent" ? (
-                    <span
-                      aria-hidden
-                      className="size-4 rounded-sm border border-separator"
+                    <Mark
+                      className="size-4 border border-separator"
                       style={{ background: valueOf(f) }}
                     />
                   ) : null}

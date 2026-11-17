@@ -490,7 +490,7 @@ function Attachment({ id, name }: { id: Id<"file">; name: string }) {
     </>
   );
   const cls =
-    "inline-flex max-w-[16rem] items-center gap-1 rounded-md border border-separator px-2 py-1 type-caption";
+    "inline-flex max-w-[16rem] items-center gap-1 rounded-control border border-separator px-2 py-1 type-caption";
   return url.data ? (
     <a
       aria-label={t("console.activity.openFile", { name })}

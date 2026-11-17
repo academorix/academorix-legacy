@@ -3,6 +3,7 @@ import { readTenantTheme } from "@academorix/theming";
 import { clsx } from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@/components/dashboard/wordmark";
@@ -173,7 +174,7 @@ function BrandPanel({
           ) : (
             <>
               <p className="mb-8 flex items-center gap-2.5 type-small font-semibold text-muted">
-                <span aria-hidden className="block h-4 w-1.5 -skew-x-12 rounded-xs bg-accent" />
+                <Mark className="block h-4 w-1.5 -skew-x-12 bg-accent" />
                 {t("auth.panel.kicker")}
               </p>
               <Carousel context={context} held={held} slides={SLIDES[context]} />
@@ -230,9 +231,8 @@ function AcademyPanel({ academy }: { academy: AuthAcademy }) {
           <AcademyLogo academy={academy} size={96} />
         </span>
         {academy.brandColor ? (
-          <span
-            aria-hidden
-            className="block h-10 w-2.5 -skew-x-12 rounded-xs"
+          <Mark
+            className="block h-10 w-2.5 -skew-x-12"
             style={{ background: academy.brandColor }}
           />
         ) : null}

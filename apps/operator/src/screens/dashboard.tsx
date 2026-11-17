@@ -491,7 +491,7 @@ function HealthHistory() {
               title={label}
             >
               <span
-                className={`flex h-6 w-full items-center justify-center rounded-sm ${
+                className={`flex h-6 w-full items-center justify-center rounded-control ${
                   d.state === "ok"
                     ? "bg-success-soft text-success-soft-foreground"
                     : d.state === "trouble"

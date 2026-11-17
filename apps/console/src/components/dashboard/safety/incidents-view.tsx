@@ -590,7 +590,7 @@ function IncidentPhotoLink({
   const t = useT();
   const url = useIncidentAttachmentUrl(incidentId, fileId);
   const cls =
-    "inline-flex items-center gap-1 rounded-md border border-separator px-2 py-1 type-caption";
+    "inline-flex items-center gap-1 rounded-control border border-separator px-2 py-1 type-caption";
   const label = (
     <>
       <Picture aria-hidden className="size-3.5 shrink-0" />

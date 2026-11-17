@@ -198,7 +198,7 @@ export function ComboField(props: ComboFieldProps) {
       {clearable && hasValue && !isDisabled ? (
         <button
           aria-label={t("console.pickers.clearLabel", { label })}
-          className="grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+          className="grid size-6 shrink-0 place-items-center rounded-control text-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
           type="button"
           onClick={clear}
         >

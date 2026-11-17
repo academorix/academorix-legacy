@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { isTypingTarget } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from "@/lib/kiosk-lock";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * The station's on-screen keypad. It also takes the physical keyboard (unless a field has focus,
@@ -81,12 +82,10 @@ export function PinPad({
         role="img"
       >
         {Array.from({ length: Math.max(value.length, PIN_MIN_LENGTH) }, (_, i) => (
-          <span
+          <Mark
             key={i}
             className={
-              i < value.length
-                ? "size-4 rounded-full bg-foreground"
-                : "size-4 rounded-full border-2 border-separator"
+              i < value.length ? "size-4 bg-foreground" : "size-4 border-2 border-separator"
             }
           />
         ))}

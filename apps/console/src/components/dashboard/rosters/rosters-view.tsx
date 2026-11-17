@@ -43,6 +43,7 @@ import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { ErrorNote } from "../ui";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * /teams/rosters — the roster of every team the caller can see, per season: players with shirt
@@ -431,18 +432,15 @@ function TeamStrip({
                   {t.players.length}/{t.capacity}
                 </span>
               </span>
-              <span
-                aria-hidden
-                className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary"
-              >
-                <span
+              <Mark className="block h-1.5 w-full overflow-hidden bg-surface-secondary">
+                <Mark
                   className={clsx(
-                    "block h-full rounded-full",
+                    "block h-full",
                     t.players.length > t.capacity ? "bg-danger" : "bg-accent",
                   )}
                   style={{ width: `${fill}%` }}
                 />
-              </span>
+              </Mark>
               <span className="type-small flex flex-wrap items-center gap-1.5 text-muted">
                 {head ? (
                   <span>{tr("console.athletes.rosters.headCoachName", { name: head })}</span>

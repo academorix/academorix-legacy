@@ -35,7 +35,7 @@ export function toastError(title: string, e: unknown) {
  * ring — the same look as HeroUI's own fields.
  */
 const fieldBase =
-  "rounded-field bg-field text-field-foreground placeholder:text-field-placeholder outline-none transition-colors hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
+  "rounded-control bg-field text-field-foreground placeholder:text-field-placeholder outline-none transition-colors hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
 
 /** A regular field (forms, the plan builder). */
 export const fieldClass = `w-full px-2.5 py-1.5 type-small ${fieldBase}`;

@@ -26,6 +26,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useActiveScope } from "@academorix/tenancy";
 
+import { Mark } from "@/components/platform/mark";
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { ClockField } from "@/components/platform/clock-field";
 import { LockedReason } from "@/components/platform/inline-help";
@@ -302,10 +303,9 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
             <ChoiceCard
               key={p.id}
               leading={
-                <span
-                  aria-hidden
+                <Mark
                   className={clsx(
-                    "inline-block size-4 shrink-0 rounded-full border border-separator",
+                    "inline-block size-4 shrink-0 border border-separator",
                     p.swatch === null && "bg-accent",
                   )}
                   style={p.swatch ? { backgroundColor: p.swatch } : undefined}

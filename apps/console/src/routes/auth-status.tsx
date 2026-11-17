@@ -37,7 +37,7 @@ export function SessionExpiredPage() {
   return (
     <AuthFrame context="signin" docTitle={t("auth.sessionExpired.docTitle")}>
       <Card className="space-y-4 p-5" data-testid="session-expired">
-        <span className="grid size-10 place-items-center rounded-full bg-warning-soft text-warning-soft-foreground">
+        <span className="grid size-10 place-items-center rounded-control bg-warning-soft text-warning-soft-foreground">
           <Clock aria-hidden className="size-5" />
         </span>
         <div className="space-y-1">
@@ -69,7 +69,7 @@ export function SignedOutPage() {
   return (
     <AuthFrame context="signin" docTitle={t("auth.signedOut.docTitle")}>
       <Card className="space-y-4 p-5" data-testid="signed-out">
-        <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success-soft-foreground">
+        <span className="grid size-10 place-items-center rounded-control bg-success-soft text-success-soft-foreground">
           <CircleCheck aria-hidden className="size-5" />
         </span>
         <div className="space-y-1">

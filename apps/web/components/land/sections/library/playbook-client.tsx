@@ -110,14 +110,12 @@ export function Playbook({
   };
 
   const view = useMemo(() => {
-    let firstOpen = -1;
-    const per = steps.map((s, i) => {
+    const per = steps.map((s) => {
       const done = s.tasks.filter((t) => ticks[t.key]).length;
       const complete = s.tasks.length > 0 && done === s.tasks.length;
-      if (!complete && firstOpen < 0) firstOpen = i;
       return { done, total: s.tasks.length, complete };
     });
-    return { per, firstOpen };
+    return { per, firstOpen: per.findIndex((p) => !p.complete) };
   }, [steps, ticks]);
 
   const totalTasks = steps.reduce((n, s) => n + s.tasks.length, 0);

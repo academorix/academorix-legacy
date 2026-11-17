@@ -42,4 +42,4 @@ Related docs merged in the same window: #750 (AWS hosting runbook) and #752 (hos
 
 - Release notes and release record: [docs/releases/v1.0.0.md](../../releases/v1.0.0.md)
 - Owner checklist after the launch-day sweep: [docs/runbooks/owner-checklist-2026-10-24.md](../../runbooks/owner-checklist-2026-10-24.md)
-- AWS hosting (`staging-aws` trial, then prod cutover): [docs/runbooks/aws-migration.md](../../runbooks/aws-migration.md)
+- AWS hosting (`staging-aws` trial, then prod cutover): the runbook was removed on 2026-11-11 (commit 7a6b1f7e7, #854; recover with `git show 7a6b1f7e7^:docs/runbooks/aws-migration.md`). The decision (UAE `me-central-1`, 2026-10-24) is recorded in `docs/runbooks/owner-decisions-2026-10-18.md` and `REMAINING-TASKS.md` row 6.1

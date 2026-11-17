@@ -76,6 +76,14 @@ catalog:
   "@tanstack/react-query": 5.107.1
   "@tauri-apps/api": 2.12.5
   "@tauri-apps/cli": 2.12.5
+  "@tiptap/core": 3.34.0
+  "@tiptap/extension-link": 3.34.0
+  "@tiptap/extension-underline": 3.34.0
+  "@tiptap/extensions": 3.34.0
+  "@tiptap/pm": 3.34.0
+  "@tiptap/react": 3.34.0
+  "@tiptap/starter-kit": 3.34.0
+  "@tiptap/suggestion": 3.34.0
   "@types/geojson": 7946.0.16
   "@types/jsonwebtoken": 9.0.10
   "@types/mdx": 2.0.14

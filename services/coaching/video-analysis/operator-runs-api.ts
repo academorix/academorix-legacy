@@ -81,7 +81,8 @@ export const videoOperatorRuns = api(
         const { groups, latest, month, days14 } = await inTenant(tenantId, async (em) => ({
           // This UTC month's GPU seconds, and the runs of each of the last 14 days (the month card).
           month: await em.execute<{ gpu_seconds: string }[]>(
-            `SELECT COALESCE(SUM(gpu_seconds), 0)::text AS gpu_seconds FROM video_jobs WHERE created_at >= ?`,
+            `SELECT COALESCE(SUM(gpu_seconds), 0)::text AS gpu_seconds FROM video_jobs
+               WHERE created_at >= ? AND runner <> 'fake'`,
             [monthStart(now)],
           ),
           days14: await em.execute<{ day: string; runs: string }[]>(
@@ -127,7 +128,11 @@ export const videoOperatorRuns = api(
             errorCode: j.status === "failed" ? (j.errorCode ?? null) : null,
             attempts: j.attempts ?? 0,
             gpuSeconds: j.gpuSeconds ?? 0,
-            estimatedCostMicros: estimatedCostMicros(j.gpuSeconds ?? 0, VIDEO_GPU_MICROS_PER_HOUR),
+            // The fake runner holds no GPU: no cost.
+            estimatedCostMicros:
+              j.runner === "fake"
+                ? 0
+                : estimatedCostMicros(j.gpuSeconds ?? 0, VIDEO_GPU_MICROS_PER_HOUR),
             createdAt: j.createdAt.toISOString(),
             finishedAt: j.finishedAt?.toISOString() ?? null,
           });

@@ -109,6 +109,16 @@ describe("cost and the month card", () => {
     expect(academyRow("ten_1", [g({ gpu_seconds: "900" })])!.estimatedCostMicros).toBe(0);
   });
 
+  it("the fake runner's seconds are not a cost", () => {
+    const row = academyRow(
+      "ten_1",
+      [g({ runner: "fake", gpu_seconds: "900" }), g({ runner: "batch", gpu_seconds: "3600" })],
+      1_006_500,
+    )!;
+    expect(row.gpuSeconds).toBe(4500);
+    expect(row.estimatedCostMicros).toBe(1_006_500);
+  });
+
   it("the month is the UTC month, and starts on its first instant", () => {
     const d = new Date("2026-11-17T23:59:59Z");
     expect(monthOf(d)).toBe("2026-11");

@@ -1,13 +1,14 @@
 # Oversight API (contract for `services/oversight`)
 
-Status: contract and demo adapter exist; the backend does not. This file is the backend's brief. It
-grows with each milestone of the Oversight beta demo (`apps/oversight`).
+Status: contract, demo adapter and HTTP adapter exist; the backend does not. This file is the backend's brief
+(the plan, order and effort are `docs/oversight/BACKEND-BRIEF.md`). It grows with the Oversight web app
+(`apps/oversight`).
 
 - Contract: `packages/academorix/oversight-api/src/contracts/*` (`OversightApi`).
 - Demo adapter: `@academorix/oversight-api/fixture` (sample world, behaves like the server).
-- HTTP adapter: `@academorix/oversight-api/http` (a stub: every call answers `unavailable`; the bodies are
-  Wave 2 of `.claude/worktrees/OVERSIGHT-PRODUCTION-GAPS.md`). What it must send and what the service must
-  answer is the **route table** `src/http/routes.ts` (section 7.9), from which the tables of section 4 and
+- HTTP adapter: `@academorix/oversight-api/http` (built from the route table and tested against the mock server;
+  never run against a real server, because `services/oversight` does not exist). What it must send and what the
+  service must answer is the **route table** `src/http/routes.ts` (section 7.9), from which the tables of section 4 and
   `docs/specs/oversight-api.openapi.json` are generated.
 - Mock server: `@academorix/oversight-api/http/mock-server` (`createMockServer`, `createMockFetch`): the fixture
   answering the HTTP form of every call, for the adapter's tests (section 7.9).
@@ -1619,31 +1620,21 @@ What the demo adapter plays and what the backend must add:
   per-address rate limiting (the fixture has one counter), the second factor's enrolment, an
   administrator's lock (`reason: "admin"` exists in the contract and is never produced), custom domains.
 
-## 6. Later milestones
+## 6. What the contract does not specify yet
 
-Open work is tracked only in `REMAINING-TASKS.md` section 21 (Oversight); this section describes what the contract does not specify yet.
+Open work is tracked only in `REMAINING-TASKS.md` section 21 (Oversight); this section describes what the contract does not
+specify. Every domain of section 4 is specified and has a screen.
 
-Domains still to be specified here as their screens are built: PARTICIPATION; and the entity kinds
-that come with them.
-
-Not yet in STANDARDS and EVIDENCE: comparing two pack versions as a page, adding or exporting a
-rule, rule templates, a rule's full text, editing a standard's weight, measure or renewal,
-assigning a reviewer, and the pages of a document beyond the first.
-
-Not yet in SAFEGUARDING, REPORTS, REQUESTS, REGISTER, PORTAL and ASSISTANT: "ask all" academies
-for a lead, messaging the safeguarding lead, the body of any report but the minister's, creating
-or editing a schedule, the file of an export, a request's question to the academy, ending
-access early, withdrawing a share, closing a refused request or recording a legal order,
-filters on the requests list (office, kind, asker), "report a concern" on the register, the
-register's branch addresses and badge, the portal's sign-in, requirements upload, findings
-reply and CSV upload, the import API, the Assistant's "explain this number" beyond the
-overview's figures, drafts other than the brief of a visit, the reminder and the case summary,
-and turning the Assistant on in settings.
-
-Not yet in ACADEMIES, INSPECTIONS and CASES: an academy's documents and facilities detail
-(board "licence and documents"), officials' notes, comparing academies, exports, moving or
-cancelling a visit, routes of the day, corrective actions as rows, the inspector's tablet,
-opening a case, and corrections to a timeline entry.
+- **The inspection spine**: checklist kinds and packs assembled from modules, the answer types beyond the current ones, the
+  presence proof and its sixteen cases, visit mode and time accounting, "+ Add", the handshake, mystery visits, close and
+  review, the pack builder with four-eyes publish (about 40 new calls; the platform asks A1 to A14 are in
+  `docs/oversight/BACKEND-BRIEF.md` section 8).
+- **A visit-pack call.** None exists: the inspector's pack is `getVisitChecklist` per visit. `closeVisit` carries no sign-off
+  assurance, so the sign-off is a button and the presence proof is a mobile-app matter.
+- **Per-figure reads** for the overview and the wall: one call each today, so one failing figure fails the call.
+- **Paging of `listPortalCases`**: it answers all of an academy's cases.
+- **"Ask all"** academies for a safeguarding lead (one academy at a time is in the contract).
+- **A passkey step-up** and the sign-in host's authority invitation page: the sign-in session's (section 11.2).
 
 ## 7. Wire protocol
 
@@ -2602,15 +2593,10 @@ never refreshes the feed itself; the decisions are pure and tested (`changeFeedS
 
 ### 10.9 What the screens still lack
 
-The call desk screen still reads the old `desk.call`: it has no ringing, missed, wrap-up, availability or
-provider-down state, no screen-pop by `callId` and does not poll by the hint (the hook polls every three
-seconds by default). The connections page draws every added connection as "Not connected" and has no Test
-button; the sign-in settings page has no directory form, typed test or provisioning panel; the map rules page
-shows no key state or "Create a key" action and there is no API keys page; the boundaries page still uses the
-older inspect/import pair; "Add an academy" is still the old sheet and there is no applications list, page or
-decision sheet; the portal has no cases list or appeal form and the report form does not read typed field
-errors; the Assistant panel still waits for one answer (no streaming, Stop or refusal state); nothing mounts
-`useChanges` or `useLiveStatus` (the rail's counts, the lists' "new" prompts and the offline strip).
+Every call of sections 8 to 10 has its screen. Not drawn: the map rules page shows no key state and no "Create a key" action
+(the API keys are in Settings); the crest is a path under `/crests`, not a signed file; the reminder and invitation screens show
+no delivery state or retry (the sent reports do); the academy's side (`/academy-side/*`) exists in the demo build only, because
+in the real product those pages are the academy's own console.
 
 ## 11. Open questions to the sign-in session
 

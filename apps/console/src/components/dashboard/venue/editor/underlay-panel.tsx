@@ -2,16 +2,19 @@ import { fitWidthScale, underlayFromDxf, type Vec2 } from "@academorix/venue";
 import { CircleExclamationFill, CloudArrowUpIn, Eye, EyeSlash, TrashBin } from "@gravity-ui/icons";
 import { Button, Label, Slider, Switch } from "@heroui/react";
 import { DropZone } from "@heroui-pro/react/drop-zone";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
 import { MetreField } from "./fields";
 import type { CalibrationPoints, Underlay } from "./types";
+import { MAX_DXF_BYTES, MAX_IMAGE_BYTES } from "./underlay-record";
+import { useUnderlayKeep } from "./use-stored-underlay";
 
 /*
  * The Underlay tab (E3): a site plan or floor plan picture (PNG, JPG, WebP) or a CAD drawing (DXF) to trace over. It
- * is read in this browser and never uploaded and never part of the venue's data. A picture needs its scale:
+ * is read in this browser and never uploaded and never part of the venue's data (a copy stays in this browser's
+ * own storage so a reload finds it again, `use-stored-underlay`; Remove clears it too). A picture needs its scale:
  * mark two points on it and type the real distance. A DXF that names its unit is drawn at that unit; one that
  * does not asks the same way. Then drag it into place. DWG is not read (export DXF or an image from the CAD
  * program); a PDF is saved as an image first.
@@ -19,9 +22,7 @@ import type { CalibrationPoints, Underlay } from "./types";
 
 type Problem = "dwg" | "pdf" | "format" | "empty" | "read" | "imageTooBig" | "dxfTooBig";
 
-/** Size caps, checked before the file is read (a drawing is read into memory in this browser). */
-export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
-export const MAX_DXF_BYTES = 10 * 1024 * 1024;
+// size caps (20 MB picture, 10 MB drawing) are checked before a file is read: see `underlay-record`
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 export function UnderlayPanel(p: {
@@ -39,13 +40,7 @@ export function UnderlayPanel(p: {
   const t = useT();
   const [problem, setProblem] = useState<Problem | null>(null);
   const [distance, setDistance] = useState(10);
-  const urls = useRef<string[]>([]);
-  useEffect(
-    () => () => {
-      for (const u of urls.current) URL.revokeObjectURL(u);
-    },
-    [],
-  );
+  const keep = useUnderlayKeep();
   const u = p.underlay;
 
   async function take(file: File) {
@@ -76,8 +71,8 @@ export function UnderlayPanel(p: {
       }
       if (IMAGE_TYPES.includes(file.type)) {
         if (file.size > MAX_IMAGE_BYTES) return setProblem("imageTooBig");
+        // the object URL is released by `use-stored-underlay` once the picture is not the one shown
         const src = URL.createObjectURL(file);
-        urls.current.push(src);
         const size = await new Promise<[number, number]>((ok, fail) => {
           const img = new Image();
           img.onload = () => ok([img.naturalWidth, img.naturalHeight]);
@@ -88,6 +83,7 @@ export function UnderlayPanel(p: {
           kind: "image",
           name,
           src,
+          blob: file,
           pixels: size,
           segments: null,
           units: null,
@@ -270,7 +266,19 @@ export function UnderlayPanel(p: {
             : t("console.venueEditor.underlay.show")}
         </Button>
       </section>
-      <p className="type-caption text-muted">{t("console.venueEditor.underlay.private")}</p>
+      {keep === "failed" ? (
+        <p
+          className="type-caption text-warning-text"
+          data-testid="underlay-keep-failed"
+          role="status"
+        >
+          {t("console.venueEditor.underlay.keepFailed")}
+        </p>
+      ) : (
+        <p className="type-caption text-muted" data-testid="underlay-kept">
+          {t("console.venueEditor.underlay.kept")}
+        </p>
+      )}
     </div>
   );
 }

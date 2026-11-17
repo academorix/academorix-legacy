@@ -12434,6 +12434,8 @@
   "console.venueEditor.sheet.shrink": "Свернуть панель",
   "console.venueEditor.sheet.title": "Библиотека, пространства и сведения",
   "console.venueEditor.toolbar": "Панель инструментов редактора",
+  "console.venueEditor.underlay.kept": "Хранится только на этом компьютере. Вместе с площадкой не сохраняется.",
+  "console.venueEditor.underlay.keepFailed": "Не удалось сохранить это на компьютере, поэтому оно останется, пока вы не закроете или не перезагрузите страницу.",
   "console.venueBench.edit": "Редактировать площадку",
   "console.venue.spacesCount": "{n, plural, one {# пространство} few {# пространства} many {# пространств} other {# пространства}}",
   "console.venue.group.clash": "Конфликты",

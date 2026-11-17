@@ -1,0 +1,122 @@
+{
+  "service": "platform/settings",
+  "reviewed": null,
+  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/settings/actions/settings.action.ts"
+    },
+    {
+      "from": "chain.ts",
+      "to": "src/modules/settings/services/chain.service.ts"
+    },
+    {
+      "from": "definitions.ts",
+      "to": "src/modules/settings/settings.settings.ts"
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/settings/models/entities.model.ts"
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/settings/events/events.event.ts"
+    },
+    {
+      "from": "history.ts",
+      "to": "src/modules/settings/services/history.service.ts"
+    },
+    {
+      "from": "internal.ts",
+      "to": "src/modules/settings/actions/internal.action.ts"
+    },
+    {
+      "from": "no-store.ts",
+      "to": "src/modules/settings/services/no-store.service.ts"
+    },
+    {
+      "from": "operator.ts",
+      "to": "src/modules/settings/functions/operator.function.ts"
+    },
+    {
+      "from": "read.ts",
+      "to": "src/modules/settings/functions/read.function.ts"
+    },
+    {
+      "from": "registry.ts",
+      "to": "src/modules/settings/services/registry.service.ts"
+    },
+    {
+      "from": "secrets.ts",
+      "to": "src/modules/settings/services/secrets.service.ts"
+    },
+    {
+      "from": "test-fixtures.ts",
+      "to": "src/database/seeders/test-fixtures.seeder.ts"
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts"
+    },
+    {
+      "from": "write.ts",
+      "to": "src/modules/settings/services/write.service.ts"
+    },
+    {
+      "from": "copy-values.test.ts",
+      "to": "src/__tests__/copy-values.test.ts"
+    },
+    {
+      "from": "definitions.test.ts",
+      "to": "src/__tests__/definitions.test.ts"
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts"
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts"
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts"
+    },
+    {
+      "from": "module-gate.test.ts",
+      "to": "src/__tests__/module-gate.test.ts"
+    },
+    {
+      "from": "operator-write.test.ts",
+      "to": "src/__tests__/operator-write.test.ts"
+    },
+    {
+      "from": "resident-pricing.test.ts",
+      "to": "src/__tests__/resident-pricing.test.ts"
+    },
+    {
+      "from": "sales-billing.test.ts",
+      "to": "src/__tests__/sales-billing.test.ts"
+    },
+    {
+      "from": "secrets.test.ts",
+      "to": "src/modules/settings/services/__tests__/secrets.service.test.ts"
+    },
+    {
+      "from": "settings.test.ts",
+      "to": "src/__tests__/settings.test.ts"
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_settings.up.sql",
+    "migrations/2_erasure.up.sql",
+    "migrations/3_platform_history_reason.up.sql",
+    "orm.ts"
+  ]
+}

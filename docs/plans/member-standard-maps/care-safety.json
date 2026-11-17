@@ -1,0 +1,264 @@
+{
+  "service": "care/safety",
+  "reviewed": null,
+  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "moves": [
+    {
+      "from": "ai-access.ts",
+      "to": "src/modules/safety/functions/ai-access.function.ts"
+    },
+    {
+      "from": "case-notices.ts",
+      "to": "src/modules/safety/functions/case-notices.function.ts"
+    },
+    {
+      "from": "coach.ts",
+      "to": "src/modules/safety/actions/coach.action.ts"
+    },
+    {
+      "from": "console.ts",
+      "to": "src/modules/safety/actions/console.action.ts"
+    },
+    {
+      "from": "core.ts",
+      "to": "src/modules/safety/services/core.service.ts"
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/database/seeders/demo-data.seeder.ts"
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/database/seeders/demo-purge.seeder.ts"
+    },
+    {
+      "from": "emergency-cancel.ts",
+      "to": "src/modules/safety/services/emergency-cancel.service.ts"
+    },
+    {
+      "from": "emergency-handoff.ts",
+      "to": "src/modules/safety/listeners/emergency-handoff.listener.ts"
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/safety/models/entities.model.ts"
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/safety/events/events.event.ts"
+    },
+    {
+      "from": "family.ts",
+      "to": "src/modules/safety/actions/family.action.ts"
+    },
+    {
+      "from": "incident-staff.ts",
+      "to": "src/modules/safety/services/incident-staff.service.ts"
+    },
+    {
+      "from": "internal.ts",
+      "to": "src/modules/safety/actions/internal.action.ts"
+    },
+    {
+      "from": "late-pickup.ts",
+      "to": "src/modules/safety/actions/late-pickup.action.ts"
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/safety/listeners/member-erasure.listener.ts"
+    },
+    {
+      "from": "no-lead.ts",
+      "to": "src/modules/safety/actions/no-lead.action.ts"
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/safety/actions/retention.action.ts"
+    },
+    {
+      "from": "rtp-notices.ts",
+      "to": "src/modules/safety/services/rtp-notices.service.ts"
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/safety/safety.settings.ts"
+    },
+    {
+      "from": "settings-read.ts",
+      "to": "src/modules/safety/listeners/settings-read.listener.ts"
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.ts"
+    },
+    {
+      "from": "testing.ts",
+      "to": "src/contracts/testing/testing.ts"
+    },
+    {
+      "from": "views.ts",
+      "to": "src/modules/safety/functions/views.function.ts"
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts"
+    },
+    {
+      "from": "wiring.ts",
+      "to": "src/modules/safety/listeners/wiring.listener.ts"
+    },
+    {
+      "from": "ai-access-rule.test.ts",
+      "to": "src/__tests__/ai-access-rule.test.ts"
+    },
+    {
+      "from": "ai-access.test.ts",
+      "to": "src/modules/safety/functions/__tests__/ai-access.function.test.ts"
+    },
+    {
+      "from": "athlete-name.test.ts",
+      "to": "src/__tests__/athlete-name.test.ts"
+    },
+    {
+      "from": "athlete-updates.test.ts",
+      "to": "src/__tests__/athlete-updates.test.ts"
+    },
+    {
+      "from": "case-notices.test.ts",
+      "to": "src/modules/safety/functions/__tests__/case-notices.function.test.ts"
+    },
+    {
+      "from": "consent-events.test.ts",
+      "to": "src/__tests__/consent-events.test.ts"
+    },
+    {
+      "from": "consent-text.test.ts",
+      "to": "src/__tests__/consent-text.test.ts"
+    },
+    {
+      "from": "emergency-candidates-busy.test.ts",
+      "to": "src/__tests__/emergency-candidates-busy.test.ts"
+    },
+    {
+      "from": "emergency-fanout.test.ts",
+      "to": "src/__tests__/emergency-fanout.test.ts"
+    },
+    {
+      "from": "emergency-list-scope.test.ts",
+      "to": "src/__tests__/emergency-list-scope.test.ts"
+    },
+    {
+      "from": "emergency-manage-scope.test.ts",
+      "to": "src/__tests__/emergency-manage-scope.test.ts"
+    },
+    {
+      "from": "emergency-recipients-busy.test.ts",
+      "to": "src/__tests__/emergency-recipients-busy.test.ts"
+    },
+    {
+      "from": "emergency-send-scope.test.ts",
+      "to": "src/__tests__/emergency-send-scope.test.ts"
+    },
+    {
+      "from": "emergency-unsent.test.ts",
+      "to": "src/__tests__/emergency-unsent.test.ts"
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts"
+    },
+    {
+      "from": "guardian-order.test.ts",
+      "to": "src/__tests__/guardian-order.test.ts"
+    },
+    {
+      "from": "incident-staff.test.ts",
+      "to": "src/modules/safety/services/__tests__/incident-staff.service.test.ts"
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts"
+    },
+    {
+      "from": "late-pickup.test.ts",
+      "to": "src/modules/safety/actions/__tests__/late-pickup.action.test.ts"
+    },
+    {
+      "from": "member-erasure.test.ts",
+      "to": "src/modules/safety/listeners/__tests__/member-erasure.listener.test.ts"
+    },
+    {
+      "from": "migrations-backfill.test.ts",
+      "to": "src/__tests__/migrations-backfill.test.ts"
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts"
+    },
+    {
+      "from": "no-lead.test.ts",
+      "to": "src/modules/safety/actions/__tests__/no-lead.action.test.ts"
+    },
+    {
+      "from": "pickups-batches.test.ts",
+      "to": "src/__tests__/pickups-batches.test.ts"
+    },
+    {
+      "from": "pickups-page.test.ts",
+      "to": "src/__tests__/pickups-page.test.ts"
+    },
+    {
+      "from": "read-only-safety.test.ts",
+      "to": "src/__tests__/read-only-safety.test.ts"
+    },
+    {
+      "from": "safety.test.ts",
+      "to": "src/__tests__/safety.test.ts"
+    },
+    {
+      "from": "session-notice-hold.test.ts",
+      "to": "src/__tests__/session-notice-hold.test.ts"
+    },
+    {
+      "from": "staff-photo-clearance.test.ts",
+      "to": "src/__tests__/staff-photo-clearance.test.ts"
+    },
+    {
+      "from": "today-sessions.test.ts",
+      "to": "src/__tests__/today-sessions.test.ts"
+    },
+    {
+      "from": "today.test.ts",
+      "to": "src/__tests__/today.test.ts"
+    },
+    {
+      "from": "uploads.test.ts",
+      "to": "src/__tests__/uploads.test.ts"
+    },
+    {
+      "from": "video-consent-text.test.ts",
+      "to": "src/__tests__/video-consent-text.test.ts"
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/modules/safety/listeners/__tests__/wiring.listener.test.ts"
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_safety.up.sql",
+    "migrations/2_erasure.up.sql",
+    "migrations/3_attachments.up.sql",
+    "migrations/4_safeguarding_retention.up.sql",
+    "migrations/5_case_without_athlete.up.sql",
+    "migrations/6_consent_text_version.up.sql",
+    "migrations/7_athlete_source_seq.up.sql",
+    "migrations/8_emergency_notified.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ]
+}

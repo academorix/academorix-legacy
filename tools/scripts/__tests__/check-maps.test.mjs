@@ -66,3 +66,10 @@ test("a map marked applied is history: ready, never refused, even when its files
   const stale = checkMap({ repo, file: write(GOOD) });
   assert.equal(stale.ready, false); // the same map without the mark is refused: its source is gone
 });
+
+test("a valid map nobody reviewed is a draft, not an error", () => {
+  put("services/care/demo/rules.ts", "export const r = 1;\n");
+  const r = checkMap({ repo, file: write({ ...GOOD, reviewed: null }) });
+  assert.equal(r.draft, true);
+  assert.equal(r.ready, false);
+});

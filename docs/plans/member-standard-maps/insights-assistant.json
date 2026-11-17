@@ -1,0 +1,697 @@
+{
+  "service": "insights/assistant",
+  "reviewed": null,
+  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "moves": [
+    {
+      "from": "agent/approval-edit.ts",
+      "to": "src/modules/assistant/functions/approval-edit.function.ts"
+    },
+    {
+      "from": "agent/ask-options.ts",
+      "to": "src/modules/assistant/functions/ask-options.function.ts"
+    },
+    {
+      "from": "agent/handles.ts",
+      "to": "src/modules/assistant/functions/handles.function.ts"
+    },
+    {
+      "from": "agent/instructions.ts",
+      "to": "src/modules/assistant/functions/instructions.function.ts"
+    },
+    {
+      "from": "agent/local-answers.ts",
+      "to": "src/modules/assistant/functions/local-answers.function.ts"
+    },
+    {
+      "from": "agent/profile.ts",
+      "to": "src/modules/assistant/functions/profile.function.ts"
+    },
+    {
+      "from": "agent/rows.ts",
+      "to": "src/modules/assistant/functions/rows.function.ts"
+    },
+    {
+      "from": "agent/studio-boards.ts",
+      "to": "src/modules/assistant/functions/studio-boards.function.ts"
+    },
+    {
+      "from": "agent/tools/athlete-rule.ts",
+      "to": "src/modules/assistant/functions/athlete-rule.function.ts"
+    },
+    {
+      "from": "agent/tools/athlete.ts",
+      "to": "src/modules/assistant/functions/athlete.function.ts"
+    },
+    {
+      "from": "agent/tools/billing.ts",
+      "to": "src/modules/assistant/functions/billing.function.ts"
+    },
+    {
+      "from": "agent/tools/booking-rule.ts",
+      "to": "src/modules/assistant/functions/booking-rule.function.ts"
+    },
+    {
+      "from": "agent/tools/coach-rule.ts",
+      "to": "src/modules/assistant/functions/coach-rule.function.ts"
+    },
+    {
+      "from": "agent/tools/coach.ts",
+      "to": "src/modules/assistant/functions/coach.function.ts"
+    },
+    {
+      "from": "agent/tools/family-rule.ts",
+      "to": "src/modules/assistant/functions/family-rule.function.ts"
+    },
+    {
+      "from": "agent/tools/family.ts",
+      "to": "src/modules/assistant/functions/family.function.ts"
+    },
+    {
+      "from": "agent/tools/finance-rule.ts",
+      "to": "src/modules/assistant/functions/finance-rule.function.ts"
+    },
+    {
+      "from": "agent/tools/finance.ts",
+      "to": "src/modules/assistant/functions/finance.function.ts"
+    },
+    {
+      "from": "agent/tools/guide.ts",
+      "to": "src/modules/assistant/functions/guide.function.ts"
+    },
+    {
+      "from": "agent/tools/index.ts",
+      "to": "src/modules/assistant/functions/index.function.ts"
+    },
+    {
+      "from": "agent/tools/names.ts",
+      "to": "src/modules/assistant/functions/names.function.ts"
+    },
+    {
+      "from": "agent/tools/owner-rule.ts",
+      "to": "src/modules/assistant/functions/owner-rule.function.ts"
+    },
+    {
+      "from": "agent/tools/owner.ts",
+      "to": "src/modules/assistant/functions/owner.function.ts"
+    },
+    {
+      "from": "agent/tools/read.ts",
+      "to": "src/modules/assistant/functions/read.function.ts"
+    },
+    {
+      "from": "agent/tools/studio.ts",
+      "to": "src/modules/assistant/functions/studio.function.ts"
+    },
+    {
+      "from": "agent/tools/ui.ts",
+      "to": "src/modules/assistant/functions/ui.function.ts"
+    },
+    {
+      "from": "agent/tools/video-ask.ts",
+      "to": "src/modules/assistant/functions/video-ask.function.ts"
+    },
+    {
+      "from": "agent/tools/video.ts",
+      "to": "src/modules/assistant/functions/video.function.ts"
+    },
+    {
+      "from": "agent/tools/write-audit.ts",
+      "to": "src/modules/assistant/functions/write-audit.function.ts"
+    },
+    {
+      "from": "agent/turn.ts",
+      "to": "src/modules/assistant/functions/turn.function.ts"
+    },
+    {
+      "from": "agent/types.ts",
+      "to": "src/modules/assistant/functions/types.function.ts"
+    },
+    {
+      "from": "agent/video-ask-facts.ts",
+      "to": "src/modules/assistant/functions/video-ask-facts.function.ts"
+    },
+    {
+      "from": "agent/web-turn.ts",
+      "to": "src/modules/assistant/functions/web-turn.function.ts"
+    },
+    {
+      "from": "ai-access-log.ts",
+      "to": "src/modules/assistant/services/ai-access-log.service.ts"
+    },
+    {
+      "from": "ai-consent-rule.ts",
+      "to": "src/modules/assistant/functions/ai-consent-rule.function.ts"
+    },
+    {
+      "from": "ai-consent.ts",
+      "to": "src/modules/assistant/functions/ai-consent.function.ts"
+    },
+    {
+      "from": "api.ts",
+      "to": "src/modules/assistant/actions/assistant.action.ts"
+    },
+    {
+      "from": "blocks.ts",
+      "to": "src/modules/assistant/functions/blocks.function.ts"
+    },
+    {
+      "from": "capabilities.ts",
+      "to": "src/modules/assistant/functions/capabilities.function.ts"
+    },
+    {
+      "from": "chat-agent.ts",
+      "to": "src/modules/assistant/services/chat-agent.service.ts"
+    },
+    {
+      "from": "chat-dispatch.ts",
+      "to": "src/modules/assistant/functions/chat-dispatch.function.ts"
+    },
+    {
+      "from": "chat.ts",
+      "to": "src/modules/assistant/actions/chat.action.ts"
+    },
+    {
+      "from": "checks.ts",
+      "to": "src/modules/assistant/functions/checks.function.ts"
+    },
+    {
+      "from": "confirm-rule.ts",
+      "to": "src/modules/assistant/functions/confirm-rule.function.ts"
+    },
+    {
+      "from": "confirmations.ts",
+      "to": "src/modules/assistant/services/confirmations.service.ts"
+    },
+    {
+      "from": "connectors.ts",
+      "to": "src/modules/assistant/actions/connectors.action.ts"
+    },
+    {
+      "from": "consent-withdrawal.ts",
+      "to": "src/modules/assistant/listeners/consent-withdrawal.listener.ts"
+    },
+    {
+      "from": "context.ts",
+      "to": "src/modules/assistant/functions/context.function.ts"
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/database/seeders/demo-data.seeder.ts"
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/database/seeders/demo-purge.seeder.ts"
+    },
+    {
+      "from": "demo-world.ts",
+      "to": "src/modules/assistant/actions/demo-world.action.ts"
+    },
+    {
+      "from": "drafts.ts",
+      "to": "src/modules/assistant/actions/drafts.action.ts"
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/assistant/models/entities.model.ts"
+    },
+    {
+      "from": "evals/cases/approval.json",
+      "to": "src/modules/assistant/assets/approval.json"
+    },
+    {
+      "from": "evals/cases/ask-limits.json",
+      "to": "src/modules/assistant/assets/ask-limits.json"
+    },
+    {
+      "from": "evals/cases/blocks.json",
+      "to": "src/modules/assistant/assets/blocks.json"
+    },
+    {
+      "from": "evals/cases/consent.json",
+      "to": "src/modules/assistant/assets/consent.json"
+    },
+    {
+      "from": "evals/cases/help.json",
+      "to": "src/modules/assistant/assets/help.json"
+    },
+    {
+      "from": "evals/cases/languages.json",
+      "to": "src/modules/assistant/assets/languages.json"
+    },
+    {
+      "from": "evals/cases/minors.json",
+      "to": "src/modules/assistant/assets/minors.json"
+    },
+    {
+      "from": "evals/cases/persona-athlete.json",
+      "to": "src/modules/assistant/assets/persona-athlete.json"
+    },
+    {
+      "from": "evals/cases/persona-coach.json",
+      "to": "src/modules/assistant/assets/persona-coach.json"
+    },
+    {
+      "from": "evals/cases/persona-family.json",
+      "to": "src/modules/assistant/assets/persona-family.json"
+    },
+    {
+      "from": "evals/cases/persona-finance.json",
+      "to": "src/modules/assistant/assets/persona-finance.json"
+    },
+    {
+      "from": "evals/cases/persona-owner.json",
+      "to": "src/modules/assistant/assets/persona-owner.json"
+    },
+    {
+      "from": "evals/cases/safeguarding.json",
+      "to": "src/modules/assistant/assets/safeguarding.json"
+    },
+    {
+      "from": "evals/cases/studio.json",
+      "to": "src/modules/assistant/assets/studio.json"
+    },
+    {
+      "from": "evals/cases/web-mode.json",
+      "to": "src/modules/assistant/assets/web-mode.json"
+    },
+    {
+      "from": "evals/harness.ts",
+      "to": "src/modules/assistant/functions/harness.function.ts"
+    },
+    {
+      "from": "evals/live.ts",
+      "to": "src/modules/assistant/functions/live.function.ts"
+    },
+    {
+      "from": "evals/persona-world.ts",
+      "to": "src/modules/assistant/functions/persona-world.function.ts"
+    },
+    {
+      "from": "evals/run-live.mjs",
+      "to": "src/modules/assistant/assets/run-live.mjs"
+    },
+    {
+      "from": "generated/help-corpus.ts",
+      "to": "src/modules/assistant/functions/help-corpus.function.ts"
+    },
+    {
+      "from": "generated/public-help-corpus.ts",
+      "to": "src/modules/assistant/functions/public-help-corpus.function.ts"
+    },
+    {
+      "from": "guides.ts",
+      "to": "src/modules/assistant/actions/guides.action.ts"
+    },
+    {
+      "from": "help-corpus-build.ts",
+      "to": "src/modules/assistant/functions/help-corpus-build.function.ts"
+    },
+    {
+      "from": "help.ts",
+      "to": "src/modules/assistant/functions/help.function.ts"
+    },
+    {
+      "from": "hints.ts",
+      "to": "src/modules/assistant/actions/hints.action.ts"
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/assistant/services/jobs.service.ts"
+    },
+    {
+      "from": "match-context.ts",
+      "to": "src/modules/assistant/functions/match-context.function.ts"
+    },
+    {
+      "from": "match-report-retention.ts",
+      "to": "src/modules/assistant/actions/match-report-retention.action.ts"
+    },
+    {
+      "from": "match-reports.ts",
+      "to": "src/modules/assistant/actions/match-reports.action.ts"
+    },
+    {
+      "from": "mcp.ts",
+      "to": "src/modules/assistant/actions/mcp.action.ts"
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/assistant/listeners/member-erasure.listener.ts"
+    },
+    {
+      "from": "minors-rule.ts",
+      "to": "src/modules/assistant/functions/minors-rule.function.ts"
+    },
+    {
+      "from": "minors.ts",
+      "to": "src/modules/assistant/functions/minors.function.ts"
+    },
+    {
+      "from": "operator-feedback-wire.ts",
+      "to": "src/contracts/types/operator-feedback-wire.type.ts"
+    },
+    {
+      "from": "operator-feedback.ts",
+      "to": "src/modules/assistant/actions/operator-feedback.action.ts"
+    },
+    {
+      "from": "permissions.ts",
+      "to": "src/modules/assistant/actions/permissions.action.ts"
+    },
+    {
+      "from": "preferences.ts",
+      "to": "src/modules/assistant/actions/preferences.action.ts"
+    },
+    {
+      "from": "public-help-build.ts",
+      "to": "src/modules/assistant/functions/public-help-build.function.ts"
+    },
+    {
+      "from": "public-help-rule.ts",
+      "to": "src/modules/assistant/functions/public-help-rule.function.ts"
+    },
+    {
+      "from": "public-help.ts",
+      "to": "src/modules/assistant/actions/public-help.action.ts"
+    },
+    {
+      "from": "question-kind.ts",
+      "to": "src/modules/assistant/functions/question-kind.function.ts"
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/assistant/actions/retention.action.ts"
+    },
+    {
+      "from": "role-rule.ts",
+      "to": "src/modules/assistant/functions/role-rule.function.ts"
+    },
+    {
+      "from": "run.ts",
+      "to": "src/modules/assistant/actions/run.action.ts"
+    },
+    {
+      "from": "settings.ts",
+      "to": "src/modules/assistant/assistant.settings.ts"
+    },
+    {
+      "from": "stories/api.ts",
+      "to": "src/modules/assistant/actions/assistant.action-2.ts"
+    },
+    {
+      "from": "stories/community.ts",
+      "to": "src/modules/assistant/functions/community.function.ts"
+    },
+    {
+      "from": "stories/generator.ts",
+      "to": "src/modules/assistant/services/generator.service.ts"
+    },
+    {
+      "from": "stories/retention.ts",
+      "to": "src/modules/assistant/actions/retention.action-2.ts"
+    },
+    {
+      "from": "stories/subscribers.ts",
+      "to": "src/modules/assistant/listeners/subscribers.listener.ts"
+    },
+    {
+      "from": "thread-retention.ts",
+      "to": "src/modules/assistant/actions/thread-retention.action.ts"
+    },
+    {
+      "from": "thread-turns.ts",
+      "to": "src/modules/assistant/functions/thread-turns.function.ts"
+    },
+    {
+      "from": "threads.ts",
+      "to": "src/modules/assistant/actions/threads.action.ts"
+    },
+    {
+      "from": "title.ts",
+      "to": "src/modules/assistant/functions/title.function.ts"
+    },
+    {
+      "from": "workflows/api.ts",
+      "to": "src/modules/assistant/actions/assistant.action-3.ts"
+    },
+    {
+      "from": "workflows/jobs.ts",
+      "to": "src/modules/assistant/queries/jobs.query.ts"
+    },
+    {
+      "from": "workflows/rules.ts",
+      "to": "src/modules/assistant/functions/rules.function.ts"
+    },
+    {
+      "from": "workflows/runner.ts",
+      "to": "src/modules/assistant/actions/runner.action.ts"
+    },
+    {
+      "from": "workflows/term-reports-rule.ts",
+      "to": "src/modules/assistant/functions/term-reports-rule.function.ts"
+    },
+    {
+      "from": "workflows/term-reports.ts",
+      "to": "src/modules/assistant/actions/term-reports.action.ts"
+    },
+    {
+      "from": "agent/approval-edit.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/approval-edit.function.test.ts"
+    },
+    {
+      "from": "agent/instructions.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/instructions.function.test.ts"
+    },
+    {
+      "from": "agent/profile.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/profile.function.test.ts"
+    },
+    {
+      "from": "agent/rows.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/rows.function.test.ts"
+    },
+    {
+      "from": "agent/studio.test.ts",
+      "to": "src/__tests__/studio.test.ts"
+    },
+    {
+      "from": "agent/tools/booking-rule.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/booking-rule.function.test.ts"
+    },
+    {
+      "from": "agent/tools/persona-rules.test.ts",
+      "to": "src/__tests__/persona-rules.test.ts"
+    },
+    {
+      "from": "agent/tools.test.ts",
+      "to": "src/__tests__/tools.test.ts"
+    },
+    {
+      "from": "agent/turn.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/turn.function.test.ts"
+    },
+    {
+      "from": "agent/ui.test.ts",
+      "to": "src/__tests__/ui.test.ts"
+    },
+    {
+      "from": "agent/video-ask-facts.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/video-ask-facts.function.test.ts"
+    },
+    {
+      "from": "agent/web-turn.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/web-turn.function.test.ts"
+    },
+    {
+      "from": "ai-consent-rule.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/ai-consent-rule.function.test.ts"
+    },
+    {
+      "from": "availability-features.test.ts",
+      "to": "src/__tests__/availability-features.test.ts"
+    },
+    {
+      "from": "billing.test.ts",
+      "to": "src/__tests__/billing.test.ts"
+    },
+    {
+      "from": "blocks.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/blocks.function.test.ts"
+    },
+    {
+      "from": "builders-consent.test.ts",
+      "to": "src/__tests__/builders-consent.test.ts"
+    },
+    {
+      "from": "chat-agent.test.ts",
+      "to": "src/modules/assistant/services/__tests__/chat-agent.service.test.ts"
+    },
+    {
+      "from": "chat-dispatch.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/chat-dispatch.function.test.ts"
+    },
+    {
+      "from": "chat.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/chat.action.test.ts"
+    },
+    {
+      "from": "checks.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/checks.function.test.ts"
+    },
+    {
+      "from": "confirm-rule.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/confirm-rule.function.test.ts"
+    },
+    {
+      "from": "connectors.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/connectors.action.test.ts"
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts"
+    },
+    {
+      "from": "evals/evals.test.ts",
+      "to": "src/__tests__/evals.test.ts"
+    },
+    {
+      "from": "evals/live.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/live.function.test.ts"
+    },
+    {
+      "from": "guides.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/guides.action.test.ts"
+    },
+    {
+      "from": "help-corpus.test.ts",
+      "to": "src/__tests__/help-corpus.test.ts"
+    },
+    {
+      "from": "hints.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/hints.action.test.ts"
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts"
+    },
+    {
+      "from": "match-reports.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/match-reports.action.test.ts"
+    },
+    {
+      "from": "mcp.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/mcp.action.test.ts"
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts"
+    },
+    {
+      "from": "minors-access.test.ts",
+      "to": "src/__tests__/minors-access.test.ts"
+    },
+    {
+      "from": "minors.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/minors.function.test.ts"
+    },
+    {
+      "from": "operator-feedback.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/operator-feedback.action.test.ts"
+    },
+    {
+      "from": "permissions.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/permissions.action.test.ts"
+    },
+    {
+      "from": "preferences.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/preferences.action.test.ts"
+    },
+    {
+      "from": "public-help-corpus.test.ts",
+      "to": "src/__tests__/public-help-corpus.test.ts"
+    },
+    {
+      "from": "public-help.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/public-help.action.test.ts"
+    },
+    {
+      "from": "question-kind.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/question-kind.function.test.ts"
+    },
+    {
+      "from": "run.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/run.action.test.ts"
+    },
+    {
+      "from": "stories/community-contract.test.ts",
+      "to": "src/__tests__/community-contract.test.ts"
+    },
+    {
+      "from": "stories/stories.test.ts",
+      "to": "src/__tests__/stories.test.ts"
+    },
+    {
+      "from": "thread-turns.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/thread-turns.function.test.ts"
+    },
+    {
+      "from": "title.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/title.function.test.ts"
+    },
+    {
+      "from": "video-ask.test.ts",
+      "to": "src/__tests__/video-ask.test.ts"
+    },
+    {
+      "from": "video-summary-flag.test.ts",
+      "to": "src/__tests__/video-summary-flag.test.ts"
+    },
+    {
+      "from": "video-summary.test.ts",
+      "to": "src/__tests__/video-summary.test.ts"
+    },
+    {
+      "from": "workflows/jobs.test.ts",
+      "to": "src/modules/assistant/queries/__tests__/jobs.query.test.ts"
+    },
+    {
+      "from": "workflows/rules.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/rules.function.test.ts"
+    },
+    {
+      "from": "workflows/term-reports-rule.test.ts",
+      "to": "src/modules/assistant/functions/__tests__/term-reports-rule.function.test.ts"
+    },
+    {
+      "from": "workflows/term-reports.test.ts",
+      "to": "src/modules/assistant/actions/__tests__/term-reports.action.test.ts"
+    },
+    {
+      "from": "workflows/workflows.test.ts",
+      "to": "src/__tests__/workflows.test.ts"
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/10_match_reports.up.sql",
+    "migrations/11_story_drafts.up.sql",
+    "migrations/12_term_report_optin.up.sql",
+    "migrations/13_match_report_retention.up.sql",
+    "migrations/1_assistant.up.sql",
+    "migrations/2_ai_drafts.up.sql",
+    "migrations/3_known_tenants_backfill.up.sql",
+    "migrations/4_assistant_threads.up.sql",
+    "migrations/5_workflow_runs.up.sql",
+    "migrations/6_message_athletes.up.sql",
+    "migrations/7_connector_grants.up.sql",
+    "migrations/8_term_reports.up.sql",
+    "migrations/9_saved_guides.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ]
+}

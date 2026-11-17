@@ -52,6 +52,9 @@ export function checkMap({ repo, file }) {
   } catch (error) {
     out.problems.push(error.message.split("\n").slice(0, 3).join(" | "));
   }
+  // A valid map nobody has reviewed yet is a draft, not an error.
+  if (out.problems.length === 1 && out.problems[0] === "not reviewed")
+    return { ...out, draft: true, ready: false };
   return { ...out, ready: out.problems.length === 0 };
 }
 
@@ -78,12 +81,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else {
     for (const r of rows) {
       console.log(
-        `${r.applied ? "applied" : r.ready ? "ready  " : "NOT    "} ${r.service.padEnd(28)} ${r.moved ?? "-"} move, ${r.filesEdited ?? "-"} edited, ${r.modules} modules${r.problems.length ? `  <- ${r.problems.join("; ")}` : ""}`,
+        `${r.applied ? "applied" : r.draft ? "draft  " : r.ready ? "ready  " : "NOT    "} ${r.service.padEnd(28)} ${r.moved ?? "-"} move, ${r.filesEdited ?? "-"} edited, ${r.modules} modules${r.problems.length ? `  <- ${r.problems.join("; ")}` : ""}`,
       );
     }
     console.log(
-      `\n${rows.filter((r) => r.applied).length} maps applied (service moved), ${rows.filter((r) => r.ready && !r.applied).length} ready to move, ${rows.filter((r) => !r.ready).length} not ready; ${missing.length} services without a map: ${missing.join(", ") || "none"}`,
+      `\n${rows.filter((r) => r.applied).length} maps applied (service moved), ${rows.filter((r) => r.ready && !r.applied).length} ready to move, ${rows.filter((r) => r.draft).length} drafts to review, ${rows.filter((r) => !r.ready && !r.draft).length} not ready; ${missing.length} services without a map: ${missing.join(", ") || "none"}`,
     );
   }
-  process.exit(rows.every((r) => r.ready) ? 0 : 1);
+  process.exit(rows.every((r) => r.ready || r.draft) ? 0 : 1);
 }

@@ -399,8 +399,8 @@ beta behaves today, so a reader is not surprised.
   `useFilePreview`, which asks `createPreview`: no download is recorded for drawing the mark), the boundary import job (`settings-boundaries.tsx`: `useStartBoundaryImport`, the job polled only while
   `reading`, findings by shape with the shapes as rows, name column and projection, repair, apply on the job's revision, discard
   asks first; the old sample-file button is gone because a job needs a real file), an academy's requirement document, an
-  appeal's documents (up to five), the inspector's visit photos and quick-note photo (`PhotoStep`, camera first, the board's
-  "Photo deleted" panel on `photo_refused`; an item's and a finding's photos are read as `photoList` objects and sent back by id or
+  appeal's documents (up to five), the inspector's visit photos and quick-note photo (`PhotoStep`, camera first, kept on the device
+  and sent by the outbox, see below; an item's and a finding's photos are read as `photoList` objects and sent back by id or
   name with `photoWrite` in `lib/visit-photos.ts`, never by the order of two lists), the academy's finding reply (photos of the place and documents) and the portal's
   CSV (`lib/portal-import.ts`: typed field errors with row and column, a column that could hold a person never echoed back).
   An evidence or academy document opens through its opening's `fileId`: `OpenFileButton` / `useSignedLink`
@@ -485,14 +485,40 @@ beta behaves today, so a reader is not surprised.
   sent: the fixture keeps who sent it and when, and the alert then says "Lead contacted at ..." until Reset demo data. "Ask for a
   location" (an academy with no branch location, in an area's drawer) is recorded (who and when) and the academy's row says so
   until Reset demo data; the academy's portal does not list the ask.
-- **The inspector's tablet and app** (`/inspections/:id/checklist`, `/inspector`) run on the fixture: a photo is taken with the device's
-  camera or chosen as a file and uploaded (`PhotoStep`; the fixture's scan refuses one whose name or tag marks a person; the web
-  does not mark a gallery pick, the mobile app will), no storage on the device (the offline switch in the app's
-  Account tab is kept by the fixture) and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone
-  (`/inspector/note`: an academy picker over the inspector's own visits, a note of up to 500 characters, one photo of a place
-  uploaded and scanned like every photo of a visit) is built; its notes list under the Findings tab, and offline they wait in the Outbox. The
-  tab bar keeps the four tabs of board CcInspectorApp (Visits, Findings, Outbox, Account) in the glass capsule of
-  CcInspectorPhone; that board's own set (Today, Visits, Notes, More) is a question for the design lane. (21.4)
+- **The inspector's tablet and app** (`/inspections/:id/checklist`, `/inspector`) work with no connection, on the app's own
+  outbox (the contract's "the device is the client's", `contracts/field.ts`): the server never knows what waits on a phone.
+  Everything an inspector does in a visit (the arrival, an answer with its note and photos, a finding, the sign-off, a quick
+  note) is written first on the device (IndexedDB, `lib/outbox-idb.ts`; the in-memory store where a browser refuses it, and the
+  app says so) as an outbox item with its own idempotency key, and sent in order by the engine (`lib/outbox-engine.ts`, one
+  item at a time, one lane per visit so "answer, answer, close" never arrives as "close, answer"). A screen never calls a
+  write of the visit: it asks `useVisitWrites()` (`lib/inspector-outbox.tsx`) for drafts (`lib/outbox-draft.ts`) and reads the
+  visit through `useVisitView` / `useInspectorHomeView` / `useQuickNotesView`: the server's answer when there is one, the pack
+  kept on the device when there is not (`lib/visit-pack.ts`: good until the end of the visit's day plus a week, forgotten a
+  week after the visit closed, at its expiry, or when the visit left the caller's list; a pack with unsent items is kept), with
+  the visit's unsent items laid over it (`lib/visit-overlay.ts`: an answer shows at once and says "On this device, not sent
+  yet"; a failed item is not laid over, the visit says someone must look). The day is read again every ten minutes while open
+  and online (`lib/inspector-sync.ts`). States: queued, sending, sent, failed, blocked (`lib/outbox.ts`); a try that got no answer
+  spends no try and the engine asks `getSession` after a growing wait (the browser's `onLine` is only the first word: a
+  phone on a bad network says online); a try that met a resting server retries after 2 s doubling to 5 min with jitter, or the
+  server's own wait, and after 8 tries fails as `gave_up`. An item that was refused or ran out of tries is NEVER dropped: the
+  Outbox tab lists it with its reason (`lib/outbox-words.ts`, "Not sent: the visit was closed" among them), Retry where
+  trying again can help and Discard behind a question; the items behind it are on hold and say so. A photo is chosen through the
+  one upload control in its kept form (`FileUpload deferred`: limits checked, camera first, the file stays on the device) and
+  goes up after the answer's turn (`runUpload`: hash, ticket, bytes, scan), the answer then naming the clean file; a photo the
+  check refuses fails alone and the item goes without it; a later answer to the same item names the photos an earlier one brought.
+  A session that ended or a second factor the authority asks for stops the queue without spending a try (`paused`), with a
+  notice and "Confirm now". Sign-out is held while anything waits (`useGuardedSignOut`; Lock offered: the app is covered until the
+  second factor confirms, the queue keeps sending behind it) and what the device holds is forgotten when nothing waits. Free
+  text is refused at the field with `holdsAPerson` before it is queued (the server still refuses a person at send time). Nothing
+  here is Face ID: the contract has no call that takes a sign-off assurance (`closeVisit` carries none), so the sign-off is a
+  button and the presence proof stays a mobile-app matter (a seam to fill when the call exists: the assertion would travel in
+  the `close` item's payload, `lib/outbox-send.ts` `writeFor`). The quick note of board CcInspectorPhone (`/inspector/note`:
+  a visit picker drawn from the day, a note of up to 500 characters, one photo of a place) is built; its notes list under
+  the Findings tab with the ones still on the phone above them. The tab bar keeps the four tabs of board CcInspectorApp
+  (Visits, Findings, Outbox, Account) in the glass capsule of CcInspectorPhone; that board's own set (Today, Visits, Notes,
+  More) is a question for the design lane. The app is installable (`public/manifest.webmanifest`, `public/sw.js`: the app shell
+  and its hashed files only, never an API or sign-in answer, a write, another host or a signed link; registered by a
+  production build only, `lib/pwa.ts`). (21.4)
 - **Beta pages and the academy's side.** The beta pages (`/beta`, `/beta/request`, `/beta/invitation`), the pilot set-up
   (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,
   sample pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import API guide

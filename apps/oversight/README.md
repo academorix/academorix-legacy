@@ -205,6 +205,22 @@ when asked.
 Deploy each with `wrangler deploy --env <name> --var BUILD_ID:<commit short id>` after building in that mode. Never
 deploy a build made with a `VITE_OVERSIGHT_MOCK*` flag.
 
+### Installing the app and working offline
+
+The inspector's pages work with no connection (AGENTS.md, "The inspector's tablet and app"). Two files make the app
+installable: `public/manifest.webmanifest` (name, the Academorix brand icons, the dark default colours; `start_url` is
+`/inspector`) and `public/sw.js`, a hand-written service worker with no dependency. A production build registers it as
+`/sw.js?v=<build id>` (`lib/pwa.ts`: never the demo build, never the dev server, secure context only); the cache is named for
+the build, a new worker waits until the last page of the old one is closed, and the old caches go when it takes over. It keeps
+the app shell and the hashed files under `/assets` and the fonts, crests and icons; it never keeps an `/api` or `/auth`
+answer, a write, another host (the object store's signed links) or any address that carries a signature. What an official
+reads for offline work (the day, each visit's checklist) and what they did there (the outbox, the photos' bytes) lives in
+IndexedDB under the app's own rules and is forgotten at sign-out once nothing waits. The Worker needs no change: `/sw.js` and
+the manifest are static files, revalidated by the Worker's cache policy, and the security policy already allows
+`worker-src 'self'`. To do: the Worker could answer `/manifest.webmanifest` per host from the sign-in context (name and the
+authority's accent as `theme_color`); today the browser's bar takes the accent from the page (`meta theme-color`) and the
+installed app's manifest is the default.
+
 ## How it is put together
 
 | Part | Where |

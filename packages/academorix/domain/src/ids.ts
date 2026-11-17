@@ -75,6 +75,8 @@ export const ID_PREFIX = {
   hireSeries: "fhs",
   /** Facilities: an extra an academy offers with a hire (floodlights, goods, a referee, a room). Wave 6. */
   hireExtra: "fhx",
+  /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
+  hireQuote: "fhq",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

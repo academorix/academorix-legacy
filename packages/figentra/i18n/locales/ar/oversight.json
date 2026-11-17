@@ -8659,7 +8659,7 @@
   "oversight.presence.note.counter": "{count} من {max} حرفًا",
   "oversight.presence.note.long": "{max} حرفًا على الأكثر.",
   "oversight.presence.refusedForm.why": "إذا مُنعت من الدخول أو أُعيقت الزيارة، فسجّل من رفض بحسب صفته. الرفض ملاحظة بحد ذاته.",
-  "oversight.presence.refusedForm.noNames": "اذكر من رفض بصفته فقط. لا تكتب اسمًا.",
+  "oversight.presence.refusedForm.noNames": "اذكر من رفض بصفته. الاسم اختياري ويكون لشخص بالغ فقط، كما ذكره. لا تكتب اسم طفل أبدًا.",
   "oversight.presence.refusedForm.role": "من رفض؟",
   "oversight.presence.refusedForm.roleNeeded": "اختر صفة.",
   "oversight.presence.refusedForm.send": "سجّل الرفض",
@@ -8969,5 +8969,8 @@
   "oversight.outbox.reason.challenge_expired": "لم يُرسل: انتهت صلاحية الرمز لمرة واحدة الخاص بالإثبات.",
   "oversight.outbox.reason.device_not_bound": "لم يُرسل: هذا الجهاز غير مربوط بحسابك.",
   "oversight.outbox.reason.assertion_invalid": "لم يُرسل: لم يطابق الإثبات الجهاز المربوط.",
-  "oversight.outbox.reason.place_not_confirmed": "لم يُرسل: لم يُؤكَّد المكان، فرُفضت البداية. استخدم إحدى الطرق البديلة."
+  "oversight.outbox.reason.place_not_confirmed": "لم يُرسل: لم يُؤكَّد المكان، فرُفضت البداية. استخدم إحدى الطرق البديلة.",
+  "oversight.presence.refusedForm.name": "الاسم كما ذُكر",
+  "oversight.presence.refusedForm.nameHint": "اسم شخص بالغ، كما ذكره فقط. لا تكتب اسم طفل أبدًا.",
+  "oversight.presence.refusedForm.nameLong": "{max} حرفًا على الأكثر."
 }

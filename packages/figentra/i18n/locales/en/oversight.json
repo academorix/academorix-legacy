@@ -8659,7 +8659,7 @@
   "oversight.presence.note.counter": "{count} of {max} characters",
   "oversight.presence.note.long": "At most {max} characters.",
   "oversight.presence.refusedForm.why": "If you were refused entry, or the visit was obstructed, record who refused, by role. A refusal is a finding in itself.",
-  "oversight.presence.refusedForm.noNames": "Say who refused by role only. Do not write a name.",
+  "oversight.presence.refusedForm.noNames": "Say who refused by role. A name is optional and only an adult's, as they gave it. Never a child's name.",
   "oversight.presence.refusedForm.role": "Who refused?",
   "oversight.presence.refusedForm.roleNeeded": "Choose a role.",
   "oversight.presence.refusedForm.send": "Record the refusal",
@@ -8969,5 +8969,8 @@
   "oversight.outbox.reason.challenge_expired": "Not sent: the one-time code of the proof ran out.",
   "oversight.outbox.reason.device_not_bound": "Not sent: this device is not bound to your account.",
   "oversight.outbox.reason.assertion_invalid": "Not sent: the proof did not match the bound device.",
-  "oversight.outbox.reason.place_not_confirmed": "Not sent: the place was not confirmed, so the start was refused. Use a way through."
+  "oversight.outbox.reason.place_not_confirmed": "Not sent: the place was not confirmed, so the start was refused. Use a way through.",
+  "oversight.presence.refusedForm.name": "Name as given",
+  "oversight.presence.refusedForm.nameHint": "An adult's name, only as they gave it. Never a child's name.",
+  "oversight.presence.refusedForm.nameLong": "At most {max} characters."
 }

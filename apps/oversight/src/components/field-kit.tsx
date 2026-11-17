@@ -37,6 +37,7 @@ import { PersonAvatar, ToneChip } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
+import { SwitchRow } from "@/components/settings/switch-row";
 import { useFmt } from "@/lib/format";
 import {
   emptyIntegrity,
@@ -454,6 +455,7 @@ export function FindingForm({
   checklist,
   typed = null,
   itemId,
+  outside = false,
   onDone,
   onCancel,
   onDirty,
@@ -464,6 +466,12 @@ export function FindingForm({
   typed?: TypedView | null;
   /** The item the finding is on; `null` lets the inspector choose one. */
   itemId: string | null;
+  /**
+   * "+ Add": something seen that is not on the checklist. No item: the inspector says which standard it belongs to
+   * (or "something else", which a supervisor places), the severity is theirs, and two ticks say whether it was
+   * fixed while there and whether the academy was told.
+   */
+  outside?: boolean;
   onDone: () => void;
   onCancel: () => void;
   onDirty?: (dirty: boolean) => void;
@@ -488,6 +496,18 @@ export function FindingForm({
         .filter((i) => !i.findingId)
         .map((i) => ({ id: i.id, label: words.item(i.textKey) }));
   const [chosen, setChosen] = useState<string | null>(itemId);
+  // "+ Add": the standard the finding belongs to, the visit's own or "other" (placed by a supervisor).
+  const [standard, setStandard] = useState<string | null>(null);
+  const [fixedWhileThere, setFixedWhileThere] = useState(false);
+  const [academyTold, setAcademyTold] = useState(false);
+  const standards = outside
+    ? [...new Set((typed ? typed.states.map((s) => s.item.standardKey) : []).filter(Boolean))].map(
+        (key) => ({
+          id: key,
+          label: td(`oversight.standard.${key}`, key),
+        }),
+      )
+    : [];
   const [what, setWhat] = useState("");
   const [severity, setSeverity] = useState<FindingSeverity>("major");
   // The pack's severity is what is written; the inspector can only propose a raise, with a reason.
@@ -495,7 +515,7 @@ export function FindingForm({
   const [raiseProblem, setRaiseProblem] = useState<"short" | "long" | "person" | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [taking, setTaking] = useState(false);
-  const [errors, setErrors] = useState<ReadonlySet<"item" | "what">>(new Set());
+  const [errors, setErrors] = useState<ReadonlySet<"item" | "what" | "standard">>(new Set());
   const [whatPerson, setWhatPerson] = useState(false);
   const typedState = typed && chosen ? typed.byKey.get(chosen) : undefined;
   const packItem = typedState?.item;
@@ -526,12 +546,14 @@ export function FindingForm({
     );
 
   const save = () => {
-    const missing = new Set<"item" | "what">();
-    if (!chosen) missing.add("item");
+    const missing = new Set<"item" | "what" | "standard">();
+    if (outside) {
+      if (!standard) missing.add("standard");
+    } else if (!chosen) missing.add("item");
     if (!what.trim()) missing.add("what");
     setErrors(missing);
     setWhatPerson(false);
-    if (missing.size || !chosen) return;
+    if (missing.size || (!outside && !chosen)) return;
     if (holdsAPerson(what)) {
       setWhatPerson(true);
       return;
@@ -552,6 +574,34 @@ export function FindingForm({
     }
     if (what.trim().length > budget) {
       setErrors(new Set(["what"]));
+      return;
+    }
+    if (outside) {
+      if (!standard || !writes || saving) return;
+      setSaving(true);
+      // Written on this device and sent in order, its photos after it (the outbox), like every finding.
+      void Promise.all(photos.map(pickedPhoto))
+        .then((picked) =>
+          writes.addition(checklist, {
+            standardKey: standard,
+            severity,
+            what: composeWhat(what, null),
+            fixedWhileThere,
+            academyTold,
+            photos: picked,
+            key: intent.key,
+          }),
+        )
+        .then(
+          () => {
+            intent.renew();
+            notify.success(t("oversight.field.finding.queued"));
+            onDirty?.(false);
+            onDone();
+          },
+          () => notify.error(t("oversight.field.finding.failed")),
+        )
+        .finally(() => setSaving(false));
       return;
     }
     // A finding is on an item of the older checklist, or on an item only the pack has (then its words are the pack's).
@@ -588,7 +638,22 @@ export function FindingForm({
 
   const body = (
     <div className="space-y-4">
-      {itemId === null ? (
+      {outside ? (
+        <Picker
+          isRequired
+          errorMessage={
+            errors.has("standard") ? t("oversight.field.add.error.standard") : undefined
+          }
+          isInvalid={errors.has("standard")}
+          label={t("oversight.field.add.standard")}
+          options={[...standards, { id: "other", label: t("oversight.field.add.other") }]}
+          value={standard}
+          onChange={(id) => {
+            setStandard(id);
+            touch();
+          }}
+        />
+      ) : itemId === null ? (
         <Picker
           isRequired
           errorMessage={errors.has("item") ? t("oversight.field.finding.error.item") : undefined}
@@ -633,7 +698,7 @@ export function FindingForm({
         }}
       />
 
-      {packItem ? (
+      {packItem && !outside ? (
         <SeverityFromPack
           item={packItem}
           raise={raise}
@@ -668,6 +733,27 @@ export function FindingForm({
           <p className="text-sm text-muted">{rules.rule(severity)}</p>
         </>
       )}
+
+      {outside ? (
+        <div className="space-y-3">
+          <SwitchRow
+            isSelected={fixedWhileThere}
+            label={t("oversight.field.add.fixed")}
+            onChange={(on) => {
+              setFixedWhileThere(on);
+              touch();
+            }}
+          />
+          <SwitchRow
+            isSelected={academyTold}
+            label={t("oversight.field.add.told")}
+            onChange={(on) => {
+              setAcademyTold(on);
+              touch();
+            }}
+          />
+        </div>
+      ) : null}
 
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted">{t("oversight.field.finding.replyBy")}</dt>

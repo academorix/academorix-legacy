@@ -1,5 +1,5 @@
 import type { VisitChecklist } from "@academorix/oversight-api";
-import { ArrowLeft, CloudSlash, TriangleExclamation } from "@gravity-ui/icons";
+import { ArrowLeft, CloudSlash, Plus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -231,6 +231,14 @@ function DuringVisit({
             <TriangleExclamation aria-hidden className="size-4" />
             {t("oversight.field.finding.record")}
           </Button>
+          <Button
+            fullWidth
+            variant="secondary"
+            onPress={() => void navigate(`/inspector/visits/${id}/finding?outside=1`)}
+          >
+            <Plus aria-hidden className="size-4" />
+            {t("oversight.field.add.button")}
+          </Button>
           <p className="text-center text-sm text-muted" role="status">
             {left > 0
               ? t("oversight.field.left", { count: left })
@@ -372,14 +380,24 @@ export function InspectorFindingScreen() {
       <PhoneBar
         back={back}
         kicker={checklist.data ? text(checklist.data.inspection.academy.name) : undefined}
-        title={t("oversight.field.finding.record")}
+        title={t(
+          params.get("outside") === "1"
+            ? "oversight.field.add.title"
+            : "oversight.field.finding.record",
+        )}
       />
       <QueryState query={checklist} rows={6}>
         {(visit) =>
           pack.isPending ? (
             <Loading rows={4} />
           ) : (
-            <FindingPage done={done} itemId={params.get("item")} pack={pack} visit={visit} />
+            <FindingPage
+              done={done}
+              itemId={params.get("item")}
+              outside={params.get("outside") === "1"}
+              pack={pack}
+              visit={visit}
+            />
           )
         }
       </QueryState>
@@ -391,11 +409,13 @@ function FindingPage({
   visit,
   pack,
   itemId,
+  outside,
   done,
 }: {
   visit: VisitChecklist;
   pack: PackView;
   itemId: string | null;
+  outside: boolean;
   done: () => void;
 }) {
   const typed = useTypedChecklist(visit, pack.data);
@@ -404,6 +424,7 @@ function FindingPage({
       checklist={visit}
       frame={formFrame}
       itemId={itemId}
+      outside={outside}
       typed={typed}
       onCancel={done}
       onDone={done}

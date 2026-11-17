@@ -1,5 +1,5 @@
 import type { OversightSession, VisitChecklist } from "@academorix/oversight-api";
-import { Layers, ListCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
+import { Layers, ListCheck, Lock, Plus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
@@ -290,7 +290,7 @@ function BeforeVisit({ view, checklist }: { view: VisitView; checklist: VisitChe
 }
 
 type Open =
-  | { kind: "finding"; itemId: string | null }
+  | { kind: "finding"; itemId: string | null; outside?: boolean }
   | { kind: "photo"; itemId: string }
   | { kind: "evidence"; itemKey: string }
   | { kind: "close" }
@@ -374,6 +374,16 @@ function DuringVisit({
           >
             <TriangleExclamation aria-hidden className="size-4" />
             {t("oversight.field.finding.record")}
+          </Button>
+        ) : null}
+        {canAnswer ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => setOpen({ kind: "finding", itemId: null, outside: true })}
+          >
+            <Plus aria-hidden className="size-4" />
+            {t("oversight.field.add.button")}
           </Button>
         ) : null}
       </section>
@@ -478,13 +488,16 @@ function DuringVisit({
               dirty={dirty}
               footer={footer}
               kicker={text(visit.academy.name)}
-              title={t("oversight.field.finding.record")}
+              title={t(
+                open.outside ? "oversight.field.add.title" : "oversight.field.finding.record",
+              )}
               onClose={close}
             >
               {body}
             </OverlaySheet>
           )}
           itemId={open.itemId}
+          outside={open.outside ?? false}
           onCancel={close}
           onDirty={setDirty}
           onDone={close}

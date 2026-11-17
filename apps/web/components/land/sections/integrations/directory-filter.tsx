@@ -4,10 +4,10 @@
  * The directory's filter panel and cards (client island): search by name or line, one category,
  * live or coming. The server renders the unfiltered list (every category, every card) and the
  * first paint never changes size: filtering only hides cards and categories after a visitor acts.
- * Categories are buttons that set the filter; the select mirrors them (the phone shows the select,
- * the panel list is for wide screens, as the board draws it).
+ * Categories are buttons that set the filter; the searchable picker mirrors them (the phone shows
+ * the picker, the panel list is for wide screens, as the board draws it).
  */
-import { ChevronDown, Magnifier } from "@gravity-ui/icons";
+import { Magnifier } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { useId, useMemo, useState } from "react";
 
@@ -24,6 +24,7 @@ import {
   type IntegrationCategory,
   type IntegrationStatus,
 } from "./catalogue";
+import { CategoryPicker } from "./category-picker";
 import { ProviderCell, categoryName, entryWords, fill } from "./parts";
 
 type StatusFilter = "all" | IntegrationStatus;
@@ -84,21 +85,16 @@ export function DirectoryFilter({
             value={query}
           />
         </label>
-        <label className="ig-sel">
-          <span className="sr-only">{section.categoryLabel}</span>
-          <select
-            onChange={(ev) => setCategory(ev.target.value as IntegrationCategory | "all")}
-            value={category}
-          >
-            <option value="all">{section.allCategories}</option>
-            {INTEGRATION_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {categoryName(words, c)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden="true" />
-        </label>
+        <CategoryPicker
+          emptyLabel={section.empty.title}
+          label={section.categoryLabel}
+          onChange={(id) => setCategory(id as IntegrationCategory | "all")}
+          options={[
+            { id: "all", label: section.allCategories },
+            ...INTEGRATION_CATEGORIES.map((c) => ({ id: c, label: categoryName(words, c) })),
+          ]}
+          value={category}
+        />
         <div aria-label={section.statusLabel} className="ig-seg" role="group">
           {statusOptions.map((o) => (
             <button

@@ -440,8 +440,7 @@
     margin: 0;
     font: 600 16px/1.3 var(--font-sans);
   }
-  .ig-search,
-  .ig-sel {
+  .ig-search {
     position: relative;
     display: flex;
     align-items: center;
@@ -453,44 +452,35 @@
       border-color 140ms ease-out,
       box-shadow 140ms ease-out;
   }
-  .ig-search svg,
-  .ig-sel svg {
+  .ig-search svg {
     position: absolute;
+    inset-inline-start: 11px;
     width: 14px;
     height: 14px;
     color: var(--muted);
     pointer-events: none;
   }
-  .ig-search svg {
-    inset-inline-start: 11px;
-  }
-  .ig-sel svg {
-    inset-inline-end: 11px;
-  }
-  .ig-search input,
-  .ig-sel select {
+  .ig-search input {
     width: 100%;
     height: 100%;
+    padding-inline: 32px 10px;
     border: 0;
     background: transparent;
     color: var(--foreground);
     font: 400 13.5px/1 var(--font-sans);
     outline: none;
   }
-  .ig-search input {
-    padding-inline: 32px 10px;
-  }
   .ig-search input::placeholder {
     color: var(--muted);
   }
-  .ig-sel select {
-    appearance: none;
-    padding-inline: 12px 32px;
-  }
-  .ig-search:focus-within,
-  .ig-sel:focus-within {
+  .ig-search:focus-within {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+  /* The category picker is a HeroUI ComboBox: it draws its own field, hover and focus ring. */
+  .ig-sel {
+    width: 100%;
+    min-width: 0;
   }
   .ig-seg {
     display: grid;
@@ -1266,8 +1256,7 @@
       background: var(--surface);
       color: var(--foreground);
     }
-    .ig-search:hover,
-    .ig-sel:hover {
+    .ig-search:hover {
       border-color: var(--border);
     }
     .dt-crumb:hover {

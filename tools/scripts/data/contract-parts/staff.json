@@ -1,0 +1,688 @@
+{
+  "domain": "staff",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The staff part spans two services (tenancy and iam); the route table is one file. staffPhotoLinks pages the ids 100 at a time, so its route is the hand file routes-staff-custom.ts.",
+  "part": {
+    "path": "packages/academorix/api/src/staff.ts",
+    "interface": "StaffApi",
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type {",
+      "  AvatarConfigWire,",
+      "  CoachRole,",
+      "  Id,",
+      "  ImportJobFields,",
+      "  SportKey,",
+      "  Staff,",
+      "  StaffPhotoMode,",
+      "  StaffPhotoStatus,",
+      "  StaffTitle,",
+      "  Team,",
+      "  TeamLevel,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";"
+    ],
+    "doc": [
+      "Staff + team setup for the pilot console (BE-2, 2026-09-30):",
+      "",
+      "- `saveTeam` creates (no `teamId`: a new team node under the branch) or edits a team - its",
+      "  season, sport, age group, level, capacity and coaches. `teams.create` on the branch.",
+      "- Staff invites: an owner / admin invites a coach / head coach (on their teams) or a",
+      "  front-desk member by email; the invitee signs in with that address and accepts, which gives",
+      "  the membership, the role and their staff record. Open invites count against the plan's",
+      "  staff logins (Free: the owner only → `failed_precondition` with the plan-limit field).",
+      "  The accept link is `/invite/accept?token=…` on the console."
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-staff.ts",
+    "const": "STAFF_ROUTES",
+    "prelude": [
+      "/** Contract inputs use readonly arrays; the generated params are mutable - same fields. */",
+      "const w = <T>(v: T) => v as Writable<T>;",
+      "type Writable<T> = T extends string | number | boolean | null | undefined",
+      "  ? T",
+      "  : T extends readonly (infer U)[]",
+      "    ? Writable<U>[]",
+      "    : T extends object",
+      "      ? { -readonly [K in keyof T]: Writable<T[K]> }",
+      "      : T;"
+    ]
+  },
+  "declarations": [
+    {
+      "alias": "StaffInviteRole",
+      "type": [
+        "",
+        "  | \"coach\"",
+        "  | \"head_coach\"",
+        "  | \"front_desk\"",
+        "  | \"admin\"",
+        "  | \"branch_manager\"",
+        "  | \"finance\"",
+        "  | \"medical\"",
+        "  /** An academy-defined role (ADR 0032): `custom:<rol_…>`. */",
+        "  | `custom:${string}`"
+      ]
+    },
+    {
+      "union": "StaffInviteStatus",
+      "values": ["pending", "accepted", "revoked", "expired"]
+    },
+    {
+      "interface": "StaffInviteView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"staffInvite\">"
+        },
+        {
+          "name": "email",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "role",
+          "type": "StaffInviteRole"
+        },
+        {
+          "name": "scopeIds",
+          "type": "readonly Id<\"scope\">[]",
+          "doc": "The nodes the role goes on: the teams, or the academy root for front desk."
+        },
+        {
+          "name": "status",
+          "type": "StaffInviteStatus"
+        },
+        {
+          "name": "invitedByName",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "string"
+        },
+        {
+          "name": "expiresAt",
+          "type": "string"
+        },
+        {
+          "name": "acceptedAt",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "StaffInviteList",
+      "fields": [
+        {
+          "name": "invites",
+          "type": "readonly StaffInviteView[]"
+        },
+        {
+          "name": "staffLogins",
+          "type": "{ used: number; pending: number }",
+          "doc": "Staff logins in use and invites still open (both count against the plan)."
+        },
+        {
+          "name": "canInvite",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "TeamDraft",
+      "fields": [
+        {
+          "name": "teamId",
+          "optional": true,
+          "type": "Id<\"team\">",
+          "doc": "Omit to create.",
+          "spread": "truthy"
+        },
+        {
+          "name": "branchScopeId",
+          "type": "Id<\"scope\">"
+        },
+        {
+          "name": "seasonId",
+          "type": "Id<\"season\"> | null"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "ageGroup",
+          "type": "string"
+        },
+        {
+          "name": "level",
+          "type": "TeamLevel"
+        },
+        {
+          "name": "capacity",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "type": "Team[\"status\"]",
+          "spread": "truthy"
+        },
+        {
+          "name": "coaches",
+          "type": "readonly { staffId: Id<\"staff\">; role: CoachRole }[]",
+          "expr": "i.coaches.map((x) => ({ staffId: x.staffId, role: x.role }))"
+        }
+      ]
+    },
+    {
+      "interface": "BranchNotes",
+      "fields": [
+        {
+          "name": "notes",
+          "type": "string"
+        },
+        {
+          "name": "notesEditedBy",
+          "type": "string | null",
+          "doc": "Who saved them last, and when; null until first saved."
+        },
+        {
+          "name": "notesEditedAt",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "BranchStaffView",
+      "extends": "BranchNotes",
+      "fields": [
+        {
+          "name": "staff",
+          "type": [
+            "readonly {",
+            "  staffId: Id<\"staff\">;",
+            "  name: string;",
+            "  role: string;",
+            "  email: string;",
+            "  teams: readonly {",
+            "    id: Id<\"team\">;",
+            "    name: string;",
+            "    sportKey: SportKey;",
+            "    ageGroup: string;",
+            "    level: string;",
+            "  }[];",
+            "}[]"
+          ],
+          "doc": "People granted a role at or under the branch."
+        }
+      ]
+    },
+    {
+      "interface": "TeamImportResult",
+      "extends": "ImportJobFields",
+      "fields": [
+        {
+          "name": "dryRun",
+          "type": "boolean"
+        },
+        {
+          "name": "total",
+          "type": "number"
+        },
+        {
+          "name": "valid",
+          "type": "number"
+        },
+        {
+          "name": "invalid",
+          "type": "number"
+        },
+        {
+          "name": "fileErrors",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "ignoredColumns",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "rows",
+          "type": [
+            "readonly {",
+            "  line: number;",
+            "  raw: Readonly<Record<string, string>>;",
+            "  errors: readonly { field: string; message: string }[];",
+            "}[]"
+          ]
+        },
+        {
+          "name": "created",
+          "type": "readonly string[]",
+          "doc": "Teams created inside the request (empty on a dry run or when the commit was queued)."
+        },
+        {
+          "name": "failed",
+          "type": "readonly { line: number; reason: string }[]",
+          "doc": "Rows not created, each with a reason safe to show."
+        }
+      ]
+    },
+    {
+      "alias": "StaffImportResult",
+      "doc": "The staff CSV report (row 12.28): one invite per valid row; same shape as the team import.",
+      "type": "TeamImportResult"
+    },
+    {
+      "interface": "MyStaffPhoto",
+      "doc": "The caller's own official photo in the active academy (`GET /tenancy/staff/me/photo`).",
+      "fields": [
+        {
+          "name": "eligible",
+          "type": "boolean",
+          "doc": "The caller holds a staff role here (only then may they add a photo)."
+        },
+        {
+          "name": "staffId",
+          "type": "Id<\"staff\"> | null",
+          "doc": "Their staff record; null until their first photo creates it (a founding owner)."
+        },
+        {
+          "name": "status",
+          "type": "StaffPhotoStatus"
+        },
+        {
+          "name": "approved",
+          "type": "{ url: string; expiresAt: string; approvedAt: string } | null",
+          "doc": "The approved photo: a 5-minute link to the 1024 px copy, while they hold a staff role here."
+        },
+        {
+          "name": "pending",
+          "type": [
+            "{",
+            "  url: string | null;",
+            "  state: \"checking\" | \"ready\" | \"failed\";",
+            "  submittedAt: string;",
+            "} | null"
+          ],
+          "doc": "The waiting photo; `url` (1024 px) once it has been checked and its copy made."
+        },
+        {
+          "name": "rejection",
+          "type": "{ reason: string; rejectedAt: string } | null",
+          "doc": "The last rejection (cleared by the next photo)."
+        },
+        {
+          "name": "mode",
+          "type": "StaffPhotoMode",
+          "doc": "`staff.officialPhoto.missing`: `block` means no new team / session assignment without one."
+        }
+      ]
+    },
+    {
+      "interface": "StaffPhotoRow",
+      "doc": "One staff member in the review queue. URLs are 5-minute links to derived copies.",
+      "fields": [
+        {
+          "name": "staffId",
+          "type": "Id<\"staff\">"
+        },
+        {
+          "name": "userId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "doc": "Title key (`head_coach`, `coach`, `assistant_coach`, `front_desk`, `admin`)."
+        },
+        {
+          "name": "avatar",
+          "type": "AvatarConfigWire | null",
+          "doc": "Their drawn character (preset ids), the fallback while there is no photo; null = default."
+        },
+        {
+          "name": "status",
+          "type": "StaffPhotoStatus"
+        },
+        {
+          "name": "hasApproved",
+          "type": "boolean",
+          "doc": "\"Photo needed\" = `!hasApproved`."
+        },
+        {
+          "name": "submittedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "pendingFileId",
+          "type": "Id<\"file\"> | null",
+          "doc": "The waiting file the reviewer sees; send it back with the decision (optimistic check)."
+        },
+        {
+          "name": "pendingUrl",
+          "type": "string | null",
+          "doc": "The waiting photo, 1024 px (null while it is checked)."
+        },
+        {
+          "name": "approvedUrl",
+          "type": "string | null",
+          "doc": "The approved photo, 256 px."
+        },
+        {
+          "name": "rejection",
+          "type": "{ reason: string; rejectedAt: string } | null"
+        },
+        {
+          "name": "onTeams",
+          "type": "number",
+          "doc": "Active teams they coach (who is assigned without a photo)."
+        }
+      ]
+    },
+    {
+      "union": "StaffPhotoQueueFilter",
+      "values": ["needed", "pending", "approved", "all"]
+    },
+    {
+      "interface": "StaffPhotoQueue",
+      "fields": [
+        {
+          "name": "mode",
+          "type": "StaffPhotoMode"
+        },
+        {
+          "name": "counts",
+          "type": "{ staff: number; approved: number; needed: number; pending: number }"
+        },
+        {
+          "name": "rows",
+          "type": "readonly StaffPhotoRow[]"
+        }
+      ]
+    },
+    {
+      "interface": "StaffPhotoLink",
+      "doc": "One approved photo for an avatar: a 5-minute link to the derived copy.",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "staffId",
+          "type": "Id<\"staff\">"
+        },
+        {
+          "name": "url",
+          "type": "string"
+        },
+        {
+          "name": "expiresAt",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "union": "StaffPhotoSize",
+      "values": ["256", "1024"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "branchStaff",
+      "key": "tenancy.branchStaff",
+      "summary": "branch staff + notes (`structure.view`).",
+      "input": [
+        {
+          "name": "branchScopeId",
+          "type": "Id<\"scope\">"
+        }
+      ],
+      "leading": ["i.branchScopeId"],
+      "output": "BranchStaffView"
+    },
+    {
+      "name": "saveBranchNotes",
+      "key": "tenancy.saveBranchNotes",
+      "summary": "replace the notes (`structure.edit`, audited).",
+      "input": [
+        {
+          "name": "branchScopeId",
+          "type": "Id<\"scope\">"
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        }
+      ],
+      "leading": ["i.branchScopeId"],
+      "output": "BranchNotes"
+    },
+    {
+      "name": "saveTeam",
+      "key": "tenancy.upsertTeam",
+      "params": ["input: Idempotent & TeamDraft"],
+      "inputType": "TeamDraft",
+      "output": "Team"
+    },
+    {
+      "name": "importTeams",
+      "key": "tenancy.importTeams",
+      "summary": "team CSV (row 12.28); dry run = the report only.",
+      "input": [
+        {
+          "name": "csv",
+          "type": "string"
+        },
+        {
+          "name": "dryRun",
+          "type": "boolean"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "TeamImportResult"
+    },
+    {
+      "name": "staffInvites",
+      "key": "iam.staffInvites",
+      "output": "StaffInviteList"
+    },
+    {
+      "name": "importStaffInvites",
+      "key": "iam.importStaffInvites",
+      "summary": "staff CSV (row 12.28), one invite per row; dry run = report only.",
+      "input": [
+        {
+          "name": "csv",
+          "type": "string"
+        },
+        {
+          "name": "dryRun",
+          "type": "boolean"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "StaffImportResult"
+    },
+    {
+      "name": "createStaffInvite",
+      "key": "iam.createStaffInvite",
+      "input": [
+        {
+          "name": "email",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string",
+          "doc": "Optional: the invitee sets their own; the server falls back to the address.",
+          "expr": "i.name ?? \"\""
+        },
+        {
+          "name": "role",
+          "type": "StaffInviteRole"
+        },
+        {
+          "name": "teamIds",
+          "optional": true,
+          "type": "readonly Id<\"team\">[]",
+          "doc": "Coaches' teams; none = academy-wide. Ignored for every other role (held academy-wide).",
+          "spread": "truthy",
+          "expr": "[...i.teamIds]"
+        },
+        {
+          "name": "scopeId",
+          "optional": true,
+          "type": "Id<\"scope\">",
+          "doc": "Branch manager: the branch (a node inside the caller's grants) the role is held on; required.",
+          "spread": "truthy"
+        }
+      ],
+      "output": "StaffInviteView"
+    },
+    {
+      "name": "setStaffPhoto",
+      "key": "tenancy.setStaffPhoto",
+      "summary": "`staff.photos.review` (owners / admins): `null` removes the staff member's official photo; a `fileId` (an image the caller uploaded with purpose `staff_official_photo`, already checked) adds one on their behalf and approves it at once (`failed_precondition` `tenancy_staff_photo_still_checking` while it is being checked; one's own photo only for the academy's sole reviewer). `photoFileId` is always null.",
+      "input": [
+        {
+          "name": "staffId",
+          "type": "Id<\"staff\">"
+        },
+        {
+          "name": "fileId",
+          "type": "Id<\"file\"> | null"
+        }
+      ],
+      "output": "{ staffId: Id<\"staff\">; photoFileId: Id<\"file\"> | null }"
+    },
+    {
+      "name": "myStaffPhoto",
+      "key": "tenancy.myStaffPhoto",
+      "summary": "the caller's own official photo here.",
+      "output": "MyStaffPhoto"
+    },
+    {
+      "name": "submitMyStaffPhoto",
+      "key": "tenancy.submitMyStaffPhoto",
+      "summary": "send a photo for approval (`fileId`: uploaded by the caller with purpose `staff_official_photo`), replacing any still waiting; `null` withdraws the waiting photo. Any staff role; the approved photo keeps showing until a new one is approved.",
+      "input": [
+        {
+          "name": "fileId",
+          "type": "Id<\"file\"> | null"
+        }
+      ],
+      "output": "MyStaffPhoto"
+    },
+    {
+      "name": "staffPhotoQueue",
+      "key": "tenancy.staffPhotoQueue",
+      "summary": "the review queue (`staff.photos.review`); default `needed`.",
+      "params": ["input?: { status?: StaffPhotoQueueFilter }"],
+      "arg": "i?.status ? { status: i.status } : {}",
+      "output": "StaffPhotoQueue"
+    },
+    {
+      "name": "reviewStaffPhoto",
+      "key": "tenancy.reviewStaffPhoto",
+      "summary": "approve or reject (a reason, 3–200 characters, one line) the waiting photo `pendingFileId`. A newer photo is `failed_precondition` (`tenancy_staff_photo_changed`); one's own photo only for the sole reviewer.",
+      "input": [
+        {
+          "name": "staffId",
+          "type": "Id<\"staff\">"
+        },
+        {
+          "name": "decision",
+          "type": "\"approve\" | \"reject\""
+        },
+        {
+          "name": "pendingFileId",
+          "type": "Id<\"file\">"
+        },
+        {
+          "name": "reason",
+          "optional": true,
+          "type": "string",
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "StaffPhotoRow"
+    },
+    {
+      "name": "staffPhotoLinks",
+      "key": "tenancy.staffPhotoLinks",
+      "summary": "approved official photos of these users in the active academy (any member). At most 200 ids (sent 100 per request); anyone without one is simply absent. A read: it keeps working while the academy is read-only.",
+      "input": [
+        {
+          "name": "userIds",
+          "type": "readonly Id<\"user\">[]"
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "StaffPhotoSize"
+        }
+      ],
+      "output": "{ links: readonly StaffPhotoLink[] }",
+      "routedIn": "packages/academorix/api/src/http/routes-staff-custom.ts"
+    },
+    {
+      "name": "updateStaff",
+      "key": "tenancy.updateStaff",
+      "summary": "Owner / admin: a staff member's name and title (the sign-in email stays the account's).",
+      "input": [
+        {
+          "name": "staffId",
+          "type": "Id<\"staff\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "StaffTitle"
+        }
+      ],
+      "output": "Staff"
+    },
+    {
+      "name": "revokeStaffInvite",
+      "key": "iam.revokeStaffInvite",
+      "input": [
+        {
+          "name": "inviteId",
+          "type": "Id<\"staffInvite\">"
+        }
+      ],
+      "output": "StaffInviteView"
+    },
+    {
+      "name": "acceptStaffInvite",
+      "key": "iam.acceptStaffInvite",
+      "summary": "The signed-in invitee; their account email must be the invited one (else `not_found`). `active: false`: the account's email isn't verified yet - the invite is spent and the membership turns active when they open the verification link (spec 4.1).",
+      "input": [
+        {
+          "name": "token",
+          "type": "string"
+        }
+      ],
+      "output": "{ tenantId: Id<\"tenant\">; role: StaffInviteRole; active: boolean }"
+    }
+  ]
+}

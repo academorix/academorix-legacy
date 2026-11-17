@@ -1,12 +1,9 @@
-import type { FileDraft } from "@academorix/domain";
-
-import type Client from "../generated/encore-client";
 import type { HttpRoutes } from "./routes";
-import { uploadFile } from "./routes-ops";
 
 /*
- * The engagement lane's slice of the method map (ENGAGE): messaging, dashboard analytics and the
- * front desk. The reports routes are generated: `routes-reports.ts`. Spread into `HTTP_ROUTES`
+ * The engagement lane's slice of the method map (ENGAGE): dashboard analytics and the front desk.
+ * The messaging routes are generated: `routes-messaging.ts` (the four that upload files are the
+ * hand file `routes-messaging-custom.ts`). The reports routes are generated: `routes-reports.ts`. Spread into `HTTP_ROUTES`
  * (routes.ts) — its own file so parallel lanes don't edit the same table. Same rules as routes.ts: one entry per contract
  * method; the wire casts are made honest by `routes-engage.fit.ts` (typecheck) and the
  * contract scenarios.
@@ -16,19 +13,6 @@ import { uploadFile } from "./routes-ops";
  */
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
-/** Upload a message's attachments (files service, purpose `message`) and return their ids. */
-async function attach(
-  enc: Client,
-  key: string,
-  files: readonly FileDraft[] | undefined,
-): Promise<string[] | undefined> {
-  if (!files?.length) return undefined;
-  const ids: string[] = [];
-  // Sequential: each step's idempotency key is the caller's, suffixed per file.
-  for (const [i, f] of files.entries())
-    ids.push(await uploadFile(enc, `${key}.f${i}`, "message", f));
-  return ids;
-}
 
 /** Dashboard view filters → the analytics endpoints' query (omit what isn't set). */
 const viewQuery = (q?: { branchScopeId?: string | null; teamId?: string | null }) => ({
@@ -37,197 +21,6 @@ const viewQuery = (q?: { branchScopeId?: string | null; teamId?: string | null }
 });
 
 export const ENGAGE_ROUTES: HttpRoutes = {
-  // --- messaging (services/comms/messaging) -------------------------------------------------------
-  messageInbox: {
-    service: "messaging",
-    endpoint: "GET /messages",
-    impl: (c) => (q) => wire(c.enc.messaging.messageInbox({ ...q })),
-  },
-  messageThread: {
-    service: "messaging",
-    endpoint: "GET /messages/threads/:threadId",
-    impl: (c) => (id) => wire(c.enc.messaging.messageThread(id)),
-  },
-  messageContacts: {
-    service: "messaging",
-    endpoint: "GET /messages/contacts",
-    impl: (c) => async (q) => wire((await c.enc.messaging.messageContacts({ ...q })).contacts),
-  },
-  previewThread: {
-    service: "messaging",
-    endpoint: "POST /messages/preview",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.messaging.previewThread({
-          userIds: [...i.userIds],
-          ...(i.group ? { group: true } : {}),
-        }),
-      ),
-  },
-  startThread: {
-    service: "messaging",
-    endpoint: "POST /messages/threads",
-    impl: (c) => async (i) => {
-      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
-      return wire(
-        c.enc.messaging.startThread({
-          idempotencyKey: i.idempotencyKey,
-          subject: i.subject,
-          userIds: [...i.userIds],
-          athleteId: i.athleteId ?? null,
-          body: i.body,
-          ...(fileIds ? { fileIds } : {}),
-          ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
-        }),
-      );
-    },
-  },
-  sendBroadcast: {
-    service: "messaging",
-    endpoint: "POST /messages/broadcasts",
-    impl: (c) => async (i) => {
-      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
-      return wire(
-        c.enc.messaging.sendBroadcast({
-          idempotencyKey: i.idempotencyKey,
-          subject: i.subject,
-          teamId: i.teamId,
-          body: i.body,
-          ...(fileIds ? { fileIds } : {}),
-        }),
-      );
-    },
-  },
-  startGroup: {
-    service: "messaging",
-    endpoint: "POST /messages/groups",
-    impl: (c) => async (i) => {
-      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
-      return wire(
-        c.enc.messaging.startGroup({
-          idempotencyKey: i.idempotencyKey,
-          subject: i.subject,
-          ...(i.teamId ? { teamId: i.teamId } : {}),
-          ...(i.userIds?.length ? { userIds: [...i.userIds] } : {}),
-          athleteId: i.athleteId ?? null,
-          body: i.body,
-          ...(fileIds ? { fileIds } : {}),
-          ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
-        }),
-      );
-    },
-  },
-  markDelivered: {
-    service: "messaging",
-    endpoint: "PUT /messages/delivered",
-    impl: (c) => (i) =>
-      wire(c.enc.messaging.markDelivered(i?.threadId ? { threadId: i.threadId } : {})),
-  },
-  sendMessage: {
-    service: "messaging",
-    endpoint: "POST /messages/threads/:threadId/messages",
-    impl: (c) => async (i) => {
-      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
-      return wire(
-        c.enc.messaging.sendMessage(i.threadId, {
-          idempotencyKey: i.idempotencyKey,
-          body: i.body,
-          ...(fileIds ? { fileIds } : {}),
-          ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
-          ...(i.replyToMessageId ? { replyToMessageId: i.replyToMessageId } : {}),
-        }),
-      );
-    },
-  },
-  reactToMessage: {
-    service: "messaging",
-    endpoint: "PUT /messages/:messageId/reactions",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.messaging.reactToMessage(i.messageId, {
-          idempotencyKey: i.idempotencyKey,
-          emoji: i.emoji,
-          on: i.on,
-        }),
-      ),
-  },
-  editMessage: {
-    service: "messaging",
-    endpoint: "PATCH /messages/:messageId",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.messaging.editMessage(i.messageId, {
-          idempotencyKey: i.idempotencyKey,
-          body: i.body,
-        }),
-      ),
-  },
-  pinThread: {
-    service: "messaging",
-    endpoint: "PUT /messages/threads/:threadId/pin",
-    impl: (c) => (i) =>
-      wire(c.enc.messaging.pinThread(i.threadId, { idempotencyKey: i.idempotencyKey, on: i.on })),
-  },
-  archiveThread: {
-    service: "messaging",
-    endpoint: "PUT /messages/threads/:threadId/archive",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.messaging.archiveThread(i.threadId, { idempotencyKey: i.idempotencyKey, on: i.on }),
-      ),
-  },
-  replyPrivately: {
-    service: "messaging",
-    endpoint: "POST /messages/threads/:threadId/reply-privately",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.messaging.replyPrivately(i.threadId, {
-          idempotencyKey: i.idempotencyKey,
-          body: i.body,
-        }),
-      ),
-  },
-  markThreadRead: {
-    service: "messaging",
-    endpoint: "PUT /messages/threads/:threadId/read",
-    impl: (c) => (i) => wire(c.enc.messaging.markThreadRead(i.threadId)),
-  },
-  muteThread: {
-    service: "messaging",
-    endpoint: "PUT /messages/threads/:threadId/mute",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.messaging.muteThread(i.threadId, {
-          idempotencyKey: i.idempotencyKey,
-          until: i.until,
-        }),
-      ),
-  },
-  hideMessage: {
-    service: "messaging",
-    endpoint: "PUT /messages/:messageId/hide",
-    impl: (c) => (i) =>
-      wire(c.enc.messaging.hideMessage(i.messageId, { idempotencyKey: i.idempotencyKey })),
-  },
-  reportMessage: {
-    service: "messaging",
-    endpoint: "POST /messages/:messageId/report",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.messaging.reportMessage(i.messageId, {
-          idempotencyKey: i.idempotencyKey,
-          note: i.note,
-          ...(i.athleteId ? { athleteId: i.athleteId } : {}),
-        }),
-      ),
-  },
-
-  searchMessages: {
-    service: "messaging",
-    endpoint: "GET /messages/search",
-    impl: (c) => (q) => wire(c.enc.messaging.searchMessages({ ...q })),
-  },
-
   // --- dashboard analytics (services/insights/reports; developmentStats via development) ----------------
   analyticsOverview: {
     service: "reports",

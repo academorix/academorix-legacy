@@ -70,6 +70,10 @@
 //   arg on an object-style method       the callback is always `(i)`, even with no fields
 //   a return type on several lines      hugs the signature: only its first line counts for the width
 //
+// What F16f changed (messaging, staff, studio):
+//   an unwrapped answer whose `(await call)` fits but `.name,` does not breaks before `.name`
+//                                       (the line a formatter writes), instead of running past 100 columns
+//
 // The output is deterministic: no date, no duration, the order of the table. Differences between
 // the table and the catalogue (a field the endpoint does not have, a wire name that moved) are
 // reported as findings (check id "contract-part"); they never fail the run. A catalogue row that
@@ -543,13 +547,14 @@ function routeEntry(method, row, table) {
       lines.push(`${head} ${withFlat(flat)},`);
     else if (flat && `      ${withFlat(flat)},`.length <= WIDTH)
       lines.push(head, `      ${withFlat(flat)},`);
-    else if (flat && `        ${flat},`.length <= WIDTH) {
-      lines.push(
-        head,
-        method.unwrap ? `      wire(` : "      wire(",
-        `        ${method.unwrap ? `(await ${flat}).${method.unwrap}` : flat},`,
-        "      ),",
-      );
+    else if (flat && `        ${method.unwrap ? `(await ${flat})` : `${flat},`}`.length <= WIDTH) {
+      // An unwrapped answer breaks before `.name` when `(await call).name,` does not fit.
+      const inner = method.unwrap ? `(await ${flat})` : flat;
+      const tail = method.unwrap ? `.${method.unwrap},` : ",";
+      lines.push(head, "      wire(");
+      if (`        ${inner}${tail}`.length <= WIDTH) lines.push(`        ${inner}${tail}`);
+      else lines.push(`        ${inner}`, `          ${tail}`);
+      lines.push("      ),");
     } else {
       if (method.unwrap) {
         const open = callLines(callee, leading, entries, "          ", "");

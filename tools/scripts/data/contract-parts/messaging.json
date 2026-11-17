@@ -1,0 +1,835 @@
+{
+  "domain": "messaging",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The attachments of the four write methods that carry files are uploaded first (routes-messaging-custom.ts, hand), so those routes stay by hand. Messaging is special-category: the sensitive flags live in services/endpoints.json and are not touched here.",
+  "part": {
+    "path": "packages/academorix/api/src/messaging.ts",
+    "interface": "MessagingApi",
+    "doc": [
+      "Messaging (M10) - the API contract. Threads between staff and guardians / adult",
+      "athletes under the safeguarding rules (`@academorix/domain` messaging):",
+      "",
+      "- staff + a minor ⇒ a guardian is copied automatically; families never message each other;",
+      "- staff can't delete; families may hide a message from their own view;",
+      "- team broadcasts reach guardians of minors and adult athletes; replies go privately;",
+      "- group and team conversations (2.70): staff-led, every member sees every reply;",
+      "- sent / delivered / read per member, attachments are file slots (a voice note is one),",
+      "  link previews fetched by the server, notifications honour quiet hours;",
+      "- \"Report this message\" raises a safeguarding concern routed to the DSL.",
+      "",
+      "Permissions (`@academorix/iam`): `messages.send` (staff), `messages.broadcast`,",
+      "`messages.reply` (guardians / athletes), `messages.oversee` (DSL, restricted - every",
+      "thread in scope, each read logged). Tenant and sender come from the session."
+    ],
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type {",
+      "  BroadcastAudience,",
+      "  DeliveryState,",
+      "  FileDraft,",
+      "  Id,",
+      "  Iso,",
+      "  LinkPreview,",
+      "  MuteChoice,",
+      "  ParticipantKind,",
+      "  ReactionSummary,",
+      "  Receipt,",
+      "  ReplyQuote,",
+      "  StoredFile,",
+      "  ThreadKind,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-messaging.ts",
+    "const": "MESSAGING_ROUTES"
+  },
+  "declarations": [
+    {
+      "interface": "ThreadMemberView",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "ParticipantKind"
+        },
+        {
+          "name": "copied",
+          "type": "boolean",
+          "doc": "Copied automatically because an athlete under 18 is in the thread."
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "doc": "\"Adam's guardian\", \"Head coach · U10 Boys\"."
+        },
+        {
+          "name": "avatar",
+          "optional": true,
+          "type": "import(\"@academorix/domain\").AvatarConfigWire | null",
+          "doc": "The member's character avatar (preset ids); absent / null = their default."
+        }
+      ]
+    },
+    {
+      "interface": "ThreadSummary",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"thread\">"
+        },
+        {
+          "name": "kind",
+          "type": "ThreadKind"
+        },
+        {
+          "name": "subject",
+          "type": "string"
+        },
+        {
+          "name": "audience",
+          "type": "BroadcastAudience | null"
+        },
+        {
+          "name": "members",
+          "type": "readonly ThreadMemberView[]"
+        },
+        {
+          "name": "athletes",
+          "type": "readonly { id: Id<\"athlete\">; name: string }[]"
+        },
+        {
+          "name": "lastMessage",
+          "type": "{ preview: string; senderName: string; sentAt: Iso } | null"
+        },
+        {
+          "name": "unread",
+          "type": "number"
+        },
+        {
+          "name": "involvesMinor",
+          "type": "boolean"
+        },
+        {
+          "name": "postBlocked",
+          "type": "string | null",
+          "doc": "Null when the caller may post; otherwise why not (\"Replies go privately…\")."
+        },
+        {
+          "name": "canReplyPrivately",
+          "type": "boolean",
+          "doc": "Broadcast recipients: \"Reply privately\" opens a direct thread with the sender."
+        },
+        {
+          "name": "replyToThreadId",
+          "type": "Id<\"thread\"> | null"
+        },
+        {
+          "name": "retainUntil",
+          "type": "Iso"
+        },
+        {
+          "name": "oversight",
+          "type": "boolean",
+          "doc": "The caller reads this thread through safeguarding oversight, not membership."
+        },
+        {
+          "name": "muted",
+          "type": "boolean",
+          "doc": "The caller muted push / email / SMS for this thread until `mutedUntil`."
+        },
+        {
+          "name": "mutedUntil",
+          "type": "Iso | null"
+        },
+        {
+          "name": "canMute",
+          "type": "boolean",
+          "doc": "False for the guardian copy on a staff ↔ minor thread: it always notifies."
+        },
+        {
+          "name": "pinned",
+          "type": "boolean",
+          "doc": "Pinned / archived in the caller's own list (archived threads leave the inbox)."
+        },
+        {
+          "name": "archived",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "MessageView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"message\">"
+        },
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        },
+        {
+          "name": "sender",
+          "type": "{ userId: Id<\"user\">; name: string; kind: ParticipantKind }"
+        },
+        {
+          "name": "mine",
+          "type": "boolean"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "attachments",
+          "type": "readonly StoredFile[]"
+        },
+        {
+          "name": "mentions",
+          "type": "readonly Id<\"user\">[]",
+          "doc": "Public user ids mentioned (thread members only, visible to members only)."
+        },
+        {
+          "name": "sentAt",
+          "type": "Iso"
+        },
+        {
+          "name": "replyTo",
+          "type": "ReplyQuote | null",
+          "doc": "The message this one answers; null when none, or the original is gone / hidden."
+        },
+        {
+          "name": "reactions",
+          "type": "readonly ReactionSummary[]"
+        },
+        {
+          "name": "edited",
+          "type": "boolean",
+          "doc": "`body` is the newest revision; the original is always kept for safeguarding."
+        },
+        {
+          "name": "editedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean",
+          "doc": "The sender, inside the academy's edit window (`messaging.editWindowMinutes`)."
+        },
+        {
+          "name": "revisions",
+          "type": "readonly { body: string; at: Iso }[]",
+          "doc": "Oversight only: the original then each revision, oldest first. Empty otherwise."
+        },
+        {
+          "name": "links",
+          "type": "readonly LinkPreview[]",
+          "doc": "Previews of the https links in the body; an image is a file read through `downloadUrl`."
+        },
+        {
+          "name": "receipts",
+          "type": "readonly Receipt[]",
+          "doc": "Only on the caller's own messages."
+        },
+        {
+          "name": "receiptSummary",
+          "type": "string | null"
+        },
+        {
+          "name": "delivery",
+          "type": "DeliveryState | null",
+          "doc": "The caller's own message: `sent`, `delivered` (every device has it) or `read`."
+        },
+        {
+          "name": "canHide",
+          "type": "boolean"
+        },
+        {
+          "name": "canReport",
+          "type": "boolean"
+        },
+        {
+          "name": "reportedByMe",
+          "type": "boolean"
+        },
+        {
+          "name": "reportCount",
+          "type": "number",
+          "doc": "How many times it was reported (oversight view only; 0 otherwise)."
+        }
+      ]
+    },
+    {
+      "interface": "ThreadDetail",
+      "extends": "ThreadSummary",
+      "fields": [
+        {
+          "name": "messages",
+          "type": "readonly MessageView[]"
+        },
+        {
+          "name": "notice",
+          "type": "string | null",
+          "doc": "Who was copied and why - shown above the composer."
+        }
+      ]
+    },
+    {
+      "interface": "MessageContact",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "ParticipantKind"
+        },
+        {
+          "name": "detail",
+          "type": "string"
+        },
+        {
+          "name": "athleteIds",
+          "type": "readonly Id<\"athlete\">[]",
+          "doc": "The athlete(s) this contact relates to - a thread is about one of them."
+        },
+        {
+          "name": "minor",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "BroadcastTarget",
+      "fields": [
+        {
+          "name": "teamId",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "recipients",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "MessageInbox",
+      "fields": [
+        {
+          "name": "threads",
+          "type": "readonly ThreadSummary[]"
+        },
+        {
+          "name": "unread",
+          "type": "number"
+        },
+        {
+          "name": "canCompose",
+          "type": "boolean"
+        },
+        {
+          "name": "canBroadcast",
+          "type": "boolean"
+        },
+        {
+          "name": "broadcastTargets",
+          "type": "readonly BroadcastTarget[]"
+        },
+        {
+          "name": "canGroup",
+          "type": "boolean",
+          "doc": "Staff may start a group conversation; a team conversation uses `broadcastTargets`."
+        },
+        {
+          "name": "canOversee",
+          "type": "boolean",
+          "doc": "DSL oversight is available (restricted); `scope: \"oversight\"` lists every thread."
+        }
+      ]
+    },
+    {
+      "interface": "ThreadPreview",
+      "fields": [
+        {
+          "name": "ok",
+          "type": "boolean"
+        },
+        {
+          "name": "reason",
+          "type": "string | null"
+        },
+        {
+          "name": "notice",
+          "type": "string | null"
+        },
+        {
+          "name": "members",
+          "type": "readonly ThreadMemberView[]"
+        }
+      ]
+    },
+    {
+      "interface": "MessageSearchResult",
+      "fields": [
+        {
+          "name": "messageId",
+          "type": "Id<\"message\">"
+        },
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        },
+        {
+          "name": "subject",
+          "type": "string"
+        },
+        {
+          "name": "senderName",
+          "type": "string"
+        },
+        {
+          "name": "snippet",
+          "type": "string"
+        },
+        {
+          "name": "sentAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "MessageSearchResponse",
+      "fields": [
+        {
+          "name": "items",
+          "type": "readonly MessageSearchResult[]"
+        },
+        {
+          "name": "nextCursor",
+          "type": "string | null"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "messageInbox",
+      "key": "messaging.messageInbox",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "folder",
+          "optional": true,
+          "type": "\"all\" | \"unread\" | \"pinned\" | \"archived\""
+        },
+        {
+          "name": "scope",
+          "optional": true,
+          "type": "\"mine\" | \"oversight\"",
+          "doc": "DSL only: every thread in the academy (reads are logged)."
+        },
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "{ ...q }",
+      "output": "MessageInbox"
+    },
+    {
+      "name": "messageThread",
+      "key": "messaging.messageThread",
+      "summary": "Opening a thread marks it read for the caller.",
+      "style": "positional",
+      "input": [
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        }
+      ],
+      "output": "ThreadDetail",
+      "callback": ["id"],
+      "leading": ["id"]
+    },
+    {
+      "name": "messageContacts",
+      "key": "messaging.messageContacts",
+      "unwrap": "contacts",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "arg": "{ ...q }",
+      "output": "readonly MessageContact[]"
+    },
+    {
+      "name": "previewThread",
+      "key": "messaging.previewThread",
+      "summary": "Composer: who will be in the thread (the guardian copy) before sending.",
+      "input": [
+        {
+          "name": "userIds",
+          "type": "readonly Id<\"user\">[]",
+          "expr": "[...i.userIds]"
+        },
+        {
+          "name": "group",
+          "optional": true,
+          "type": "boolean",
+          "doc": "Plan a group conversation instead of a direct thread.",
+          "spread": "truthy",
+          "expr": "true"
+        }
+      ],
+      "output": "ThreadPreview"
+    },
+    {
+      "name": "startThread",
+      "key": "messaging.startThread",
+      "routedIn": "packages/academorix/api/src/http/routes-messaging-custom.ts",
+      "input": [
+        {
+          "name": "subject",
+          "type": "string"
+        },
+        {
+          "name": "userIds",
+          "type": "readonly Id<\"user\">[]"
+        },
+        {
+          "name": "athleteId",
+          "optional": true,
+          "type": "Id<\"athlete\"> | null",
+          "doc": "The child the thread is about (defaults to the one the contacts share)."
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "attachments",
+          "optional": true,
+          "type": "readonly FileDraft[]"
+        },
+        {
+          "name": "mentions",
+          "optional": true,
+          "type": "readonly Id<\"user\">[]",
+          "doc": "Public user ids to mention (thread members only, max 20)."
+        }
+      ],
+      "output": "ThreadDetail"
+    },
+    {
+      "name": "sendBroadcast",
+      "key": "messaging.sendBroadcast",
+      "routedIn": "packages/academorix/api/src/http/routes-messaging-custom.ts",
+      "input": [
+        {
+          "name": "subject",
+          "type": "string"
+        },
+        {
+          "name": "teamId",
+          "type": "string"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "attachments",
+          "optional": true,
+          "type": "readonly FileDraft[]"
+        }
+      ],
+      "output": "ThreadDetail"
+    },
+    {
+      "name": "startGroup",
+      "key": "messaging.startGroup",
+      "summary": "A conversation where every member sees every reply: a team (`teamId`: its guardians and adult athletes) or chosen people (`userIds`, two or more; staff only). Exactly one of them.",
+      "routedIn": "packages/academorix/api/src/http/routes-messaging-custom.ts",
+      "input": [
+        {
+          "name": "subject",
+          "type": "string"
+        },
+        {
+          "name": "teamId",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "userIds",
+          "optional": true,
+          "type": "readonly Id<\"user\">[]"
+        },
+        {
+          "name": "athleteId",
+          "optional": true,
+          "type": "Id<\"athlete\"> | null"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "attachments",
+          "optional": true,
+          "type": "readonly FileDraft[]"
+        },
+        {
+          "name": "mentions",
+          "optional": true,
+          "type": "readonly Id<\"user\">[]"
+        }
+      ],
+      "output": "ThreadDetail"
+    },
+    {
+      "name": "sendMessage",
+      "key": "messaging.sendMessage",
+      "routedIn": "packages/academorix/api/src/http/routes-messaging-custom.ts",
+      "input": [
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "attachments",
+          "optional": true,
+          "type": "readonly FileDraft[]"
+        },
+        {
+          "name": "mentions",
+          "optional": true,
+          "type": "readonly Id<\"user\">[]",
+          "doc": "Public user ids to mention (thread members only, max 20)."
+        },
+        {
+          "name": "replyToMessageId",
+          "optional": true,
+          "type": "Id<\"message\"> | null",
+          "doc": "The message in this thread being answered."
+        }
+      ],
+      "output": "MessageView"
+    },
+    {
+      "name": "reactToMessage",
+      "key": "messaging.reactToMessage",
+      "summary": "Add (`on: true`) or remove the caller's reaction (one emoji); a repeat is a no-op.",
+      "input": [
+        {
+          "name": "messageId",
+          "type": "Id<\"message\">"
+        },
+        {
+          "name": "emoji",
+          "type": "string"
+        },
+        {
+          "name": "on",
+          "type": "boolean"
+        }
+      ],
+      "output": "{ reactions: readonly ReactionSummary[] }"
+    },
+    {
+      "name": "editMessage",
+      "key": "messaging.editMessage",
+      "summary": "The sender rewrites their message inside the edit window; the original is kept.",
+      "input": [
+        {
+          "name": "messageId",
+          "type": "Id<\"message\">"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        }
+      ],
+      "output": "MessageView"
+    },
+    {
+      "name": "pinThread",
+      "key": "messaging.pinThread",
+      "summary": "Pin / unpin a thread in the caller's own list.",
+      "input": [
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        },
+        {
+          "name": "on",
+          "type": "boolean"
+        }
+      ],
+      "output": "{ on: boolean }"
+    },
+    {
+      "name": "archiveThread",
+      "key": "messaging.archiveThread",
+      "summary": "Archive / unarchive a thread in the caller's own list.",
+      "input": [
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        },
+        {
+          "name": "on",
+          "type": "boolean"
+        }
+      ],
+      "output": "{ on: boolean }"
+    },
+    {
+      "name": "replyPrivately",
+      "key": "messaging.replyPrivately",
+      "summary": "A broadcast recipient answers the sender only (a new direct thread, guardian rules apply).",
+      "input": [
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        }
+      ],
+      "output": "ThreadDetail"
+    },
+    {
+      "name": "markThreadRead",
+      "key": "messaging.markThreadRead",
+      "input": [
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        }
+      ],
+      "output": "{ unread: number }"
+    },
+    {
+      "name": "markDelivered",
+      "key": "messaging.markDelivered",
+      "summary": "This device received new messages (a stream frame or a push) without opening them: one thread, or every thread with something new. Never a read; a repeat is a no-op.",
+      "params": ["input?: { threadId?: Id<\"thread\"> | null }"],
+      "arg": "i?.threadId ? { threadId: i.threadId } : {}",
+      "output": "{ threads: number }"
+    },
+    {
+      "name": "muteThread",
+      "key": "messaging.muteThread",
+      "summary": "Silence push / email / SMS for one thread (8 h / 1 week / forever); `off` unmutes.",
+      "input": [
+        {
+          "name": "threadId",
+          "type": "Id<\"thread\">"
+        },
+        {
+          "name": "until",
+          "type": "MuteChoice"
+        }
+      ],
+      "output": "{ muted: boolean; mutedUntil: Iso | null }"
+    },
+    {
+      "name": "hideMessage",
+      "key": "messaging.hideMessage",
+      "summary": "Guardians / athletes only: removes it from their own view. Staff can't delete.",
+      "input": [
+        {
+          "name": "messageId",
+          "type": "Id<\"message\">"
+        }
+      ],
+      "output": "{ hidden: true }"
+    },
+    {
+      "name": "reportMessage",
+      "key": "messaging.reportMessage",
+      "summary": "Raises a safeguarding concern quoting the message; the reporter gets a receipt only.",
+      "input": [
+        {
+          "name": "messageId",
+          "type": "Id<\"message\">"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "athleteId",
+          "optional": true,
+          "type": "Id<\"athlete\">",
+          "spread": "truthy"
+        }
+      ],
+      "output": "{ concernRef: string; message: string }"
+    },
+    {
+      "name": "searchMessages",
+      "key": "messaging.searchMessages",
+      "summary": "Full-text search across messages in threads the caller belongs to.",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "input": [
+        {
+          "name": "q",
+          "type": "string",
+          "doc": "Search query (2–80 chars)."
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number",
+          "doc": "Max results (default 20, max 50)."
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string",
+          "doc": "Opaque cursor from a previous page."
+        }
+      ],
+      "arg": "{ ...q }",
+      "output": "MessageSearchResponse"
+    }
+  ]
+}

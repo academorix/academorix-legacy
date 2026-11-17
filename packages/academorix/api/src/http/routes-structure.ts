@@ -14,6 +14,9 @@ import type { HttpRoutes, RouteContext } from "./routes";
  *   people    rosters (board, add / edit / end), the team page roster — services/academy/people/rosters.ts
  *   attendance  register review = scheduling's sessions + attendance's register summaries
  *
+ * The staff contract part (team edit, staff invites, official photos, branch notes) is generated:
+ * `routes-staff.ts` (the photo links route is the hand file `routes-staff-custom.ts`).
+ *
  * Next / upcoming sessions are joined from `GET /events` (one call per screen).
  */
 
@@ -309,120 +312,6 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
       return wire(r.teams.map((t) => ({ ...t, nextEvent: next.get(t.team.id)?.[0] ?? null })));
     },
   },
-  saveTeam: {
-    service: "tenancy",
-    endpoint: "POST /tenancy/teams",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.tenancy.upsertTeam({
-          idempotencyKey: i.idempotencyKey,
-          ...(i.teamId ? { teamId: i.teamId } : {}),
-          branchScopeId: i.branchScopeId,
-          seasonId: i.seasonId,
-          name: i.name,
-          sportKey: i.sportKey,
-          ageGroup: i.ageGroup,
-          level: i.level,
-          capacity: i.capacity,
-          ...(i.status ? { status: i.status } : {}),
-          coaches: i.coaches.map((x) => ({ staffId: x.staffId, role: x.role })),
-        }),
-      ),
-  },
-  importTeams: {
-    service: "tenancy",
-    endpoint: "POST /tenancy/teams/import",
-    impl: (c) => (i) => wire(c.enc.tenancy.importTeams(w(i))),
-  },
-  branchStaff: {
-    service: "tenancy",
-    endpoint: "GET /tenancy/branches/:branchId/staff",
-    impl: (c) => (i) => wire(c.enc.tenancy.branchStaff(i.branchScopeId)),
-  },
-  saveBranchNotes: {
-    service: "tenancy",
-    endpoint: "PUT /tenancy/branches/:branchId/notes",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.tenancy.saveBranchNotes(i.branchScopeId, {
-          idempotencyKey: i.idempotencyKey,
-          notes: i.notes,
-        }),
-      ),
-  },
-  setStaffPhoto: {
-    service: "tenancy",
-    endpoint: "PUT /tenancy/staff/:staffId/photo",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.tenancy.setStaffPhoto(i.staffId, {
-          idempotencyKey: i.idempotencyKey,
-          fileId: i.fileId,
-        }),
-      ),
-  },
-  // staff official photos (2026-11-14) — services/platform/tenancy/staff-photos.ts
-  myStaffPhoto: {
-    service: "tenancy",
-    endpoint: "GET /tenancy/staff/me/photo",
-    impl: (c) => () => wire(c.enc.tenancy.myStaffPhoto()),
-  },
-  submitMyStaffPhoto: {
-    service: "tenancy",
-    endpoint: "PUT /tenancy/staff/me/photo",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.tenancy.submitMyStaffPhoto({ idempotencyKey: i.idempotencyKey, fileId: i.fileId }),
-      ),
-  },
-  staffPhotoQueue: {
-    service: "tenancy",
-    endpoint: "GET /tenancy/staff/photos",
-    impl: (c) => (i) => wire(c.enc.tenancy.staffPhotoQueue(i?.status ? { status: i.status } : {})),
-  },
-  reviewStaffPhoto: {
-    service: "tenancy",
-    endpoint: "POST /tenancy/staff/:staffId/photo/review",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.tenancy.reviewStaffPhoto(i.staffId, {
-          idempotencyKey: i.idempotencyKey,
-          decision: i.decision,
-          pendingFileId: i.pendingFileId,
-          ...(i.reason !== undefined ? { reason: i.reason } : {}),
-        }),
-      ),
-  },
-  staffPhotoLinks: {
-    service: "tenancy",
-    endpoint: "GET /tenancy/staff/photos/links",
-    // A GET (it writes nothing, so a read-only academy keeps it): 100 ids per request keeps the
-    // query string short; the answers are joined.
-    impl: (c) => async (i) => {
-      const ids = [...i.userIds];
-      const pages = await Promise.all(
-        Array.from({ length: Math.ceil(ids.length / 100) }, (_, n) =>
-          c.enc.tenancy.staffPhotoLinks({
-            userIds: ids.slice(n * 100, n * 100 + 100),
-            ...(i.size ? { size: i.size } : {}),
-          }),
-        ),
-      );
-      return wire({ links: pages.flatMap((p) => p.links) });
-    },
-  },
-  updateStaff: {
-    service: "tenancy",
-    endpoint: "PUT /tenancy/staff/:staffId",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.tenancy.updateStaff(i.staffId, {
-          idempotencyKey: i.idempotencyKey,
-          name: i.name,
-          title: i.title,
-        }),
-      ),
-  },
   adminStaff: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff",
@@ -451,46 +340,6 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         upcoming: (next.get(id) ?? []).slice(0, 10),
       });
     },
-  },
-
-  // --- staff invites (iam) -----------------------------------------------------------------------
-  staffInvites: {
-    service: "iam",
-    endpoint: "GET /iam/invites",
-    impl: (c) => () => wire(c.enc.iam.staffInvites()),
-  },
-  createStaffInvite: {
-    service: "iam",
-    endpoint: "POST /iam/invites",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.iam.createStaffInvite({
-          idempotencyKey: i.idempotencyKey,
-          email: i.email,
-          // Optional since onboarding invites by email only; the server treats "" as none.
-          name: i.name ?? "",
-          role: i.role,
-          ...(i.teamIds ? { teamIds: [...i.teamIds] } : {}),
-          ...(i.scopeId ? { scopeId: i.scopeId } : {}),
-        }),
-      ),
-  },
-  importStaffInvites: {
-    service: "iam",
-    endpoint: "POST /iam/invites/import",
-    impl: (c) => (i) => wire(c.enc.iam.importStaffInvites(w(i))),
-  },
-  revokeStaffInvite: {
-    service: "iam",
-    endpoint: "PUT /iam/invites/:inviteId/revoke",
-    impl: (c) => (i) =>
-      wire(c.enc.iam.revokeStaffInvite(i.inviteId, { idempotencyKey: i.idempotencyKey })),
-  },
-  acceptStaffInvite: {
-    service: "iam",
-    endpoint: "POST /iam/invites/accept",
-    impl: (c) => (i) =>
-      wire(c.enc.iam.acceptStaffInvite({ idempotencyKey: i.idempotencyKey, token: i.token })),
   },
 
   // --- rosters (people) ----------------------------------------------------------------------------

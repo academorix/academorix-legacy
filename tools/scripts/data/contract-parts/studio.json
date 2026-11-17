@@ -1,0 +1,1563 @@
+{
+  "domain": "studio",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The two archive routes answer a constant and the formation route picks create or update, so those three stay in routes-studio-custom.ts (hand).",
+  "part": {
+    "path": "packages/academorix/api/src/studio.ts",
+    "interface": "StudioApi",
+    "doc": [
+      "Coach Studio API - tactics boards, drills, session plans and match-day lineups.",
+      "Separate from the Agenda: the Agenda owns *when / where / who*; Studio owns *what",
+      "happens inside*. The one link is attaching a plan or lineup to a session.",
+      "",
+      "Reads: coaches (their teams), console staff (every team), athletes (only what's",
+      "shared with them, via `myRoles`). Writes: the team's coaches and console",
+      "owner/admin; `own` drills by their owner. Every write carries an idempotency key and",
+      "boards/plans/lineups use optimistic locking (`version`)."
+    ],
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type {",
+      "  Availability,",
+      "  BatchSummary,",
+      "  InjuryStatus,",
+      "  BoardContent,",
+      "  CurriculumStatus,",
+      "  CurriculumUnit,",
+      "  Drill,",
+      "  DrillCategory,",
+      "  Formation,",
+      "  FormationDraft,",
+      "  DrillDraft,",
+      "  DrillSource,",
+      "  EligibilityStatus,",
+      "  Id,",
+      "  Iso,",
+      "  Lineup,",
+      "  LineupContent,",
+      "  MapEvent,",
+      "  MyRole,",
+      "  PlanContent,",
+      "  RsvpStatus,",
+      "  SessionPlan,",
+      "  SportKey,",
+      "  StudioBoard,",
+      "  StudioAiOp,",
+      "  StudioPropKind,",
+      "  SurfaceId,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { TeamRef } from \"./client\";",
+      "import type { Idempotent } from \"./idempotency\";"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-studio.ts",
+    "const": "STUDIO_ROUTES",
+    "prelude": [
+      "/** Contract inputs use readonly arrays; the generated params are mutable - same fields. */",
+      "const w = <T>(v: T) => v as Writable<T>;",
+      "type Writable<T> = T extends string | number | boolean | null | undefined",
+      "  ? T",
+      "  : T extends readonly (infer U)[]",
+      "    ? Writable<U>[]",
+      "    : T extends object",
+      "      ? { -readonly [K in keyof T]: Writable<T[K]> }",
+      "      : T;",
+      "const teamQuery = (q?: { teamId?: string }) => (q?.teamId ? { teamId: q.teamId } : {});"
+    ]
+  },
+  "declarations": [
+    {
+      "interface": "StudioAiProposal",
+      "doc": "Studio AI's answer: an AI-labelled proposal to preview, then apply or reject.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "summary",
+          "type": "string"
+        },
+        {
+          "name": "ops",
+          "type": "readonly StudioAiOp[]"
+        },
+        {
+          "name": "skipped",
+          "type": "number",
+          "doc": "Proposed ops that didn't fit this board."
+        },
+        {
+          "name": "preview",
+          "type": "BoardContent"
+        },
+        {
+          "name": "aiGenerated",
+          "type": "boolean"
+        },
+        {
+          "name": "model",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "StudioSessionDraftProposal",
+      "doc": "One drill's board proposal in a session draft (source `ai`; Keep replays `ops`).",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "source",
+          "type": "string"
+        },
+        {
+          "name": "ops",
+          "type": "readonly StudioAiOp[]"
+        },
+        {
+          "name": "skipped",
+          "type": "number"
+        },
+        {
+          "name": "preview",
+          "type": "BoardContent"
+        }
+      ]
+    },
+    {
+      "interface": "StudioSessionDraftBlock",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "phase",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "durationMin",
+          "type": "number"
+        },
+        {
+          "name": "intensity",
+          "type": "number"
+        },
+        {
+          "name": "notes",
+          "type": "string | null"
+        },
+        {
+          "name": "proposal",
+          "type": "StudioSessionDraftProposal | null"
+        }
+      ]
+    },
+    {
+      "interface": "StudioSessionDraft",
+      "doc": "Academorix AI's session draft (`ai.studio.sessionDraft`): nothing is saved.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "objectives",
+          "type": "string"
+        },
+        {
+          "name": "minutes",
+          "type": "number"
+        },
+        {
+          "name": "blocks",
+          "type": "readonly StudioSessionDraftBlock[]"
+        },
+        {
+          "name": "consented",
+          "type": "number",
+          "doc": "Athletes whose data could be included (AI consent given) / left out."
+        },
+        {
+          "name": "withheld",
+          "type": "number"
+        },
+        {
+          "name": "aiGenerated",
+          "type": "boolean"
+        },
+        {
+          "name": "model",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "StudioTeam",
+      "extends": "TeamRef",
+      "fields": [
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "StudioBoardSummary",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"board\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "mode",
+          "type": "BoardContent[\"mode\"]"
+        },
+        {
+          "name": "surfaceId",
+          "type": "SurfaceId | null"
+        },
+        {
+          "name": "team",
+          "type": "TeamRef | null"
+        },
+        {
+          "name": "tokens",
+          "type": "number"
+        },
+        {
+          "name": "frames",
+          "type": "number"
+        },
+        {
+          "name": "sharedWithAthletes",
+          "type": "boolean"
+        },
+        {
+          "name": "drillId",
+          "type": "Id<\"drill\"> | null"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "StudioBoardView",
+      "extends": "StudioBoard",
+      "fields": [
+        {
+          "name": "team",
+          "type": "TeamRef | null"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "StudioPlayer",
+      "doc": "A squad member as the board / lineup builder shows them.",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "doc": "Short label for a token (\"Adam K.\")."
+        },
+        {
+          "name": "number",
+          "type": "number | null"
+        },
+        {
+          "name": "position",
+          "type": "string | null"
+        },
+        {
+          "name": "rsvp",
+          "type": "RsvpStatus | null",
+          "doc": "RSVP for the chosen session, when one is given."
+        },
+        {
+          "name": "availability",
+          "type": "Availability"
+        },
+        {
+          "name": "availabilityNote",
+          "type": "string | null",
+          "doc": "Why they're doubtful / unavailable, in words."
+        },
+        {
+          "name": "medicalStatus",
+          "optional": true,
+          "type": "InjuryStatus | null",
+          "doc": "Medical (M11): available / injured / cleared (null when unknown). Never clinical detail."
+        },
+        {
+          "name": "eligibility",
+          "type": "EligibilityStatus | null"
+        },
+        {
+          "name": "avatarFileId",
+          "optional": true,
+          "type": "Id<\"file\"> | null",
+          "doc": [
+            "The stylised avatar's render (row 12.25), an `avatar_render` file to sign through",
+            "`downloadUrl` (`useFileDownloadUrl`). Present only while the athlete's photo consent stands",
+            "and an avatar exists; null otherwise, and the token is drawn as before."
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "StudioProp",
+      "doc": [
+        "A Studio prop (row 12.25): a kit, ball, cones or trophy made by an image→3D provider from a",
+        "reference image of the object (never a person). Placed on a board as equipment with a",
+        "`prop` ref; both files are private and signed per viewer."
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"studioProp\">"
+        },
+        {
+          "name": "kind",
+          "type": "StudioPropKind"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "imageFileId",
+          "type": "Id<\"file\">",
+          "doc": "The reference image (`studio_prop_image`); sign it through `downloadUrl`."
+        },
+        {
+          "name": "modelFileId",
+          "type": "Id<\"file\">",
+          "doc": "The provider's model (GLB, `studio_prop_model`)."
+        },
+        {
+          "name": "createdBy",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean",
+          "doc": "Its creator or an academy editor may archive it."
+        }
+      ]
+    },
+    {
+      "interface": "StudioSquad",
+      "fields": [
+        {
+          "name": "team",
+          "type": "TeamRef"
+        },
+        {
+          "name": "eventId",
+          "type": "Id<\"event\"> | null"
+        },
+        {
+          "name": "players",
+          "type": "readonly StudioPlayer[]"
+        }
+      ]
+    },
+    {
+      "interface": "StudioPlanSummary",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"sessionPlan\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "team",
+          "type": "TeamRef | null"
+        },
+        {
+          "name": "eventId",
+          "type": "Id<\"event\"> | null"
+        },
+        {
+          "name": "blocks",
+          "type": "number"
+        },
+        {
+          "name": "minutes",
+          "type": "number"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "StudioPlanView",
+      "extends": "SessionPlan",
+      "fields": [
+        {
+          "name": "team",
+          "type": "TeamRef | null"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        },
+        {
+          "name": "session",
+          "type": "StudioSessionRef | null",
+          "doc": "The attached session, for its time and length."
+        }
+      ]
+    },
+    {
+      "interface": "StudioSessionRef",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"event\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "endsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "minutes",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "StudioLineupSummary",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"lineup\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "team",
+          "type": "TeamRef"
+        },
+        {
+          "name": "eventId",
+          "type": "Id<\"event\"> | null"
+        },
+        {
+          "name": "formationId",
+          "type": "string | null"
+        },
+        {
+          "name": "starters",
+          "type": "number"
+        },
+        {
+          "name": "bench",
+          "type": "number"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "StudioFormation",
+      "extends": "Formation",
+      "doc": "An academy formation (row 2.67): pass a list of these as `custom` to `formation()`.",
+      "fields": [
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "ownerUserId",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "StudioLineupView",
+      "extends": "Lineup",
+      "fields": [
+        {
+          "name": "team",
+          "type": "TeamRef"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        },
+        {
+          "name": "session",
+          "type": "StudioSessionRef | null"
+        },
+        {
+          "name": "formation",
+          "optional": true,
+          "type": "StudioFormation | null",
+          "doc": "The academy formation at the lineup's pinned version (absent for a built-in)."
+        }
+      ]
+    },
+    {
+      "interface": "StudioDrillView",
+      "extends": "Drill",
+      "fields": [
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "StudioDrillQuery",
+      "fields": [
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "optional": true,
+          "type": "SportKey"
+        },
+        {
+          "name": "category",
+          "optional": true,
+          "type": "DrillCategory"
+        },
+        {
+          "name": "source",
+          "optional": true,
+          "type": "DrillSource"
+        }
+      ]
+    },
+    {
+      "interface": "SessionStudio",
+      "doc": "What a session has attached from Studio.",
+      "fields": [
+        {
+          "name": "eventId",
+          "type": "Id<\"event\">"
+        },
+        {
+          "name": "plan",
+          "type": "StudioPlanSummary | null"
+        },
+        {
+          "name": "lineup",
+          "type": "StudioLineupSummary | null"
+        },
+        {
+          "name": "attachable",
+          "type": "{ plans: readonly StudioPlanSummary[]; lineups: readonly StudioLineupSummary[] }",
+          "doc": "Plans / lineups for the same team that could be attached."
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "MyRoleCard",
+      "doc": "One board or lineup where the signed-in athlete has a part.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "\"board\" | \"lineup\""
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">",
+          "doc": "Whose role (the athlete themself, or a guardian's child)."
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "Id<\"board\"> | Id<\"lineup\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "team",
+          "type": "TeamRef | null"
+        },
+        {
+          "name": "role",
+          "type": "string | null",
+          "doc": "The athlete's position / role code, when they have one."
+        },
+        {
+          "name": "note",
+          "type": "string | null"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "MyRoleView",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "kind",
+          "type": "\"board\" | \"lineup\""
+        },
+        {
+          "name": "id",
+          "type": "Id<\"board\"> | Id<\"lineup\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "team",
+          "type": "TeamRef | null"
+        },
+        {
+          "name": "content",
+          "type": "BoardContent",
+          "doc": "The board to draw (a lineup is drawn as its formation)."
+        },
+        {
+          "name": "role",
+          "type": "MyRole | null"
+        },
+        {
+          "name": "lane",
+          "type": "string | null",
+          "doc": "For set boards: the athlete's lane group."
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "alias": "BoardDraft",
+      "type": [
+        "{",
+        "  id?: Id<\"board\">;",
+        "  title: string;",
+        "  sportKey: SportKey;",
+        "  teamId: Id<\"team\"> | null;",
+        "  content: BoardContent;",
+        "  sharedWithAthletes: boolean;",
+        "  drillId?: Id<\"drill\"> | null;",
+        "  /** Required on update (optimistic lock). */",
+        "  version?: number;",
+        "  /**",
+        "   * The operation batches committed since the last save (`summarizeBatches`): one audit event",
+        "   * each, ids and counts only.",
+        "   */",
+        "  batches?: readonly BatchSummary[];",
+        "}"
+      ]
+    },
+    {
+      "alias": "PlanDraft",
+      "type": [
+        "PlanContent & {",
+        "  id?: Id<\"sessionPlan\">;",
+        "  title: string;",
+        "  sportKey: SportKey;",
+        "  teamId: Id<\"team\"> | null;",
+        "  version?: number;",
+        "}"
+      ]
+    },
+    {
+      "alias": "LineupDraft",
+      "type": [
+        "LineupContent & {",
+        "  id?: Id<\"lineup\">;",
+        "  title: string;",
+        "  teamId: Id<\"team\">;",
+        "  eventId: Id<\"event\"> | null;",
+        "  surfaceId: SurfaceId | null;",
+        "  sharedWithAthletes: boolean;",
+        "  version?: number;",
+        "}"
+      ]
+    },
+    {
+      "union": "StudioItemKind",
+      "values": ["board", "drill", "plan", "lineup"]
+    },
+    {
+      "interface": "CurriculumSummary",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"curriculum\">"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "level",
+          "type": "string",
+          "doc": "\"\" = every level."
+        },
+        {
+          "name": "ageGroup",
+          "type": "string",
+          "doc": "\"\" = every age group."
+        },
+        {
+          "name": "status",
+          "type": "CurriculumStatus"
+        },
+        {
+          "name": "units",
+          "type": "number"
+        },
+        {
+          "name": "drillCount",
+          "type": "number"
+        },
+        {
+          "name": "minutes",
+          "type": "number"
+        },
+        {
+          "name": "updatedByName",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "CurriculumDrillInfoView",
+      "doc": "A drill a unit names, as the library has it now.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"drill\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "DrillCategory"
+        },
+        {
+          "name": "durationMin",
+          "type": "number"
+        },
+        {
+          "name": "intensity",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "CurriculumView",
+      "extends": "CurriculumSummary",
+      "fields": [
+        {
+          "name": "content",
+          "type": "{ summary: string; units: readonly CurriculumUnit[] }"
+        },
+        {
+          "name": "library",
+          "type": "readonly CurriculumDrillInfoView[]",
+          "doc": "Every library drill the units name (one missing here has left the library)."
+        },
+        {
+          "name": "totals",
+          "type": "readonly { unitId: string; drills: number; minutes: number }[]",
+          "doc": "Per unit, in order."
+        },
+        {
+          "name": "archivedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean",
+          "doc": "The caller is an academy editor and it isn't archived."
+        }
+      ]
+    },
+    {
+      "interface": "CurriculumDraftInput",
+      "fields": [
+        {
+          "name": "id",
+          "optional": true,
+          "type": "Id<\"curriculum\">"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "level",
+          "type": "string"
+        },
+        {
+          "name": "ageGroup",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "CurriculumStatus"
+        },
+        {
+          "name": "summary",
+          "type": "string"
+        },
+        {
+          "name": "units",
+          "type": "readonly CurriculumUnit[]"
+        },
+        {
+          "name": "version",
+          "optional": true,
+          "type": "number",
+          "doc": "Required on update (optimistic lock)."
+        }
+      ]
+    },
+    {
+      "alias": "MapEventDraft",
+      "doc": "What two-tap tagging sends: `MapEvent` without the server-minted id, plus the team.",
+      "type": "Omit<MapEvent, \"id\"> & { teamId: Id<\"team\"> }"
+    },
+    {
+      "interface": "MapEventView",
+      "extends": "Omit<MapEvent, \"id\">",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"mapEvent\">"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "voided",
+          "type": "boolean",
+          "doc": "Undone; still listed for staff so redo can restore it."
+        }
+      ]
+    },
+    {
+      "interface": "EventMapTally",
+      "fields": [
+        {
+          "name": "attempts",
+          "type": "number"
+        },
+        {
+          "name": "successes",
+          "type": "number"
+        },
+        {
+          "name": "pct",
+          "type": "number | null",
+          "doc": "null with no attempts."
+        }
+      ]
+    },
+    {
+      "interface": "EventMapView",
+      "doc": "One sport's map: events (incl. voided, for staff) and aggregations over the live ones.",
+      "fields": [
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "events",
+          "type": "readonly MapEventView[]"
+        },
+        {
+          "name": "zones",
+          "type": "readonly (EventMapTally & { zone: string })[]"
+        },
+        {
+          "name": "trend",
+          "type": "readonly (EventMapTally & { sessionId: string })[]"
+        },
+        {
+          "name": "heat",
+          "type": "readonly number[]",
+          "doc": "Attempt counts, row-major, `heatCols` × `heatRows` (row 0 at the target end)."
+        },
+        {
+          "name": "heatCols",
+          "type": "number"
+        },
+        {
+          "name": "heatRows",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "studioCurricula",
+      "key": "studio.studioCurricula",
+      "summary": "Curricula: published for every coach, drafts too for academy editors. `teamId` = fits it.",
+      "unwrap": "curricula",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "sportKey",
+          "optional": true,
+          "type": "SportKey",
+          "spread": "truthy"
+        },
+        {
+          "name": "teamId",
+          "optional": true,
+          "type": "Id<\"team\">",
+          "spread": "truthy"
+        }
+      ],
+      "output": "readonly CurriculumSummary[]"
+    },
+    {
+      "name": "studioCurriculum",
+      "key": "studio.studioCurriculum",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"curriculum\">"
+        }
+      ],
+      "output": "CurriculumView"
+    },
+    {
+      "name": "saveStudioCurriculum",
+      "key": "studio.saveStudioCurriculum",
+      "summary": "Academy editors (`studio.academy.edit`).",
+      "params": ["input: Idempotent & CurriculumDraftInput"],
+      "arg": "w(i)",
+      "output": "CurriculumView"
+    },
+    {
+      "name": "archiveStudioCurriculum",
+      "key": "studio.archiveStudioCurriculum",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"curriculum\">"
+        }
+      ],
+      "output": "CurriculumView"
+    },
+    {
+      "name": "planFromCurriculumUnit",
+      "key": "studio.planFromCurriculumUnit",
+      "summary": "One unit as a session plan (one block per drill) for a team, or a personal plan.",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"curriculum\">"
+        },
+        {
+          "name": "unitId",
+          "type": "string"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\"> | null"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "StudioPlanView"
+    },
+    {
+      "name": "studioTeams",
+      "key": "studio.studioTeams",
+      "summary": "Teams the caller can plan for (coach: their teams; console: every team).",
+      "unwrap": "teams",
+      "output": "readonly StudioTeam[]"
+    },
+    {
+      "name": "studioSquad",
+      "key": "studio.studioSquad",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "eventId",
+          "optional": true,
+          "type": "Id<\"event\"> | null"
+        }
+      ],
+      "output": "StudioSquad",
+      "arg": "i.eventId ? { eventId: i.eventId } : {}"
+    },
+    {
+      "name": "studioBoards",
+      "key": "studio.studioBoards",
+      "unwrap": "boards",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "teamId",
+          "optional": true,
+          "type": "Id<\"team\">"
+        }
+      ],
+      "arg": "teamQuery(q)",
+      "output": "readonly StudioBoardSummary[]"
+    },
+    {
+      "name": "studioBoard",
+      "key": "studio.studioBoard",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"board\">"
+        }
+      ],
+      "output": "StudioBoardView"
+    },
+    {
+      "name": "saveStudioBoard",
+      "key": "studio.saveStudioBoard",
+      "summary": "Creates (no id) or updates (id + version). `aborted` when someone saved first.",
+      "params": ["input: Idempotent & BoardDraft"],
+      "arg": "w(i)",
+      "output": "StudioBoardView"
+    },
+    {
+      "name": "recordStudioBoardBatches",
+      "key": "studio.recordStudioBoardBatches",
+      "summary": "Live Boards: report committed operation batches (no save carries them while the server persists the document). Editors of the board only.",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"board\">"
+        },
+        {
+          "name": "batches",
+          "type": "readonly BatchSummary[]",
+          "expr": "w(i.batches)"
+        }
+      ],
+      "output": "{ recorded: number }"
+    },
+    {
+      "name": "proposeStudioBoardChanges",
+      "key": "studio.proposeStudioBoardChanges",
+      "summary": "Studio AI: proposed edits to the board on screen and a preview - nothing is saved. Apply replays `ops` with `applyAiOps` (undoable), then the normal save; reject discards it.",
+      "input": [
+        {
+          "name": "content",
+          "type": "BoardContent"
+        },
+        {
+          "name": "instruction",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "StudioAiProposal"
+    },
+    {
+      "name": "draftStudioSession",
+      "key": "studio.draftStudioSession",
+      "summary": "Studio session draft (`ai.studio.sessionDraft`; not_found while it is off): warm-up, drills, game, cool-down for the coach's team, with a board proposal per drill. Nothing is saved.",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "string"
+        },
+        {
+          "name": "content",
+          "optional": true,
+          "type": "BoardContent | null"
+        },
+        {
+          "name": "focus",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "minutes",
+          "optional": true,
+          "type": "number | null"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        }
+      ],
+      "arg": "w(i)",
+      "output": "StudioSessionDraft"
+    },
+    {
+      "name": "studioDrills",
+      "key": "studio.studioDrills",
+      "unwrap": "drills",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "paramType": "StudioDrillQuery",
+      "output": "readonly StudioDrillView[]",
+      "input": [
+        {
+          "name": "q",
+          "optional": true,
+          "type": "string",
+          "spread": "truthy"
+        },
+        {
+          "name": "sportKey",
+          "optional": true,
+          "type": "SportKey",
+          "spread": "truthy"
+        },
+        {
+          "name": "category",
+          "optional": true,
+          "type": "DrillCategory",
+          "spread": "truthy"
+        },
+        {
+          "name": "source",
+          "optional": true,
+          "type": "DrillSource",
+          "spread": "truthy"
+        }
+      ]
+    },
+    {
+      "name": "saveStudioDrill",
+      "key": "studio.saveStudioDrill",
+      "params": [
+        "input: Idempotent &\n      DrillDraft & {\n        id?: Id<\"drill\">;\n        sportKey: SportKey;\n        boardId?: Id<\"board\"> | null;\n        version?: number;\n      }"
+      ],
+      "arg": "w(i)",
+      "output": "StudioDrillView"
+    },
+    {
+      "name": "forkStudioDrill",
+      "key": "studio.forkStudioDrill",
+      "summary": "Copies a template / academy drill (and its diagram) into the caller's own drills.",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"drill\">"
+        }
+      ],
+      "output": "StudioDrillView"
+    },
+    {
+      "name": "studioPlans",
+      "key": "studio.studioPlans",
+      "unwrap": "plans",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "teamId",
+          "optional": true,
+          "type": "Id<\"team\">"
+        }
+      ],
+      "arg": "teamQuery(q)",
+      "output": "readonly StudioPlanSummary[]"
+    },
+    {
+      "name": "studioPlan",
+      "key": "studio.studioPlan",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"sessionPlan\">"
+        }
+      ],
+      "output": "StudioPlanView"
+    },
+    {
+      "name": "saveStudioPlan",
+      "key": "studio.saveStudioPlan",
+      "params": ["input: Idempotent & PlanDraft"],
+      "arg": "w(i)",
+      "output": "StudioPlanView"
+    },
+    {
+      "name": "studioLineups",
+      "key": "studio.studioLineups",
+      "unwrap": "lineups",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "teamId",
+          "optional": true,
+          "type": "Id<\"team\">"
+        }
+      ],
+      "arg": "teamQuery(q)",
+      "output": "readonly StudioLineupSummary[]"
+    },
+    {
+      "name": "studioLineup",
+      "key": "studio.studioLineup",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"lineup\">"
+        }
+      ],
+      "output": "StudioLineupView"
+    },
+    {
+      "name": "saveStudioLineup",
+      "key": "studio.saveStudioLineup",
+      "params": ["input: Idempotent & LineupDraft"],
+      "arg": "w(i)",
+      "output": "StudioLineupView"
+    },
+    {
+      "name": "studioFormations",
+      "key": "studio.studioFormations",
+      "summary": "The academy's own formations (row 2.67), for one sport or all. Staff only.",
+      "unwrap": "formations",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "sportKey",
+          "optional": true,
+          "type": "SportKey"
+        }
+      ],
+      "arg": "q?.sportKey ? { sportKey: q.sportKey } : {}",
+      "output": "readonly StudioFormation[]"
+    },
+    {
+      "name": "saveStudioFormation",
+      "key": "studio.createStudioFormation",
+      "summary": "Creates (no id) or edits (id + version - every edit bumps the version; lineups keep the one they were picked against). `invalid_argument` when the slots don't fill the format.",
+      "routedIn": "packages/academorix/api/src/http/routes-studio-custom.ts",
+      "params": ["input: Idempotent & FormationDraft & { id?: string; version?: number }"],
+      "output": "StudioFormation"
+    },
+    {
+      "name": "studioProps",
+      "key": "studio.studioProps",
+      "summary": "The academy's props (row 12.25), by name; archived ones are left out. Studio users.",
+      "unwrap": "props",
+      "output": "readonly StudioProp[]"
+    },
+    {
+      "name": "createStudioProp",
+      "key": "studio.createStudioProp",
+      "summary": "Makes a prop from a clean `studio_prop_image` the caller uploaded (`useFileUpload`): the local fake provider until the owner picks a real one. `invalid_argument` for an unknown kind, an empty or long name, or an image that isn't the caller's prop image; `already_exists` when that image already made a prop.",
+      "input": [
+        {
+          "name": "kind",
+          "type": "StudioPropKind"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "imageFileId",
+          "type": "Id<\"file\">"
+        }
+      ],
+      "output": "StudioProp"
+    },
+    {
+      "name": "archiveStudioProp",
+      "key": "studio.archiveStudioProp",
+      "summary": "Archives a prop (its creator or an academy editor). Boards that placed it keep it.",
+      "routedIn": "packages/academorix/api/src/http/routes-studio-custom.ts",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"studioProp\">"
+        }
+      ],
+      "output": "{ archived: true }"
+    },
+    {
+      "name": "archiveStudioItem",
+      "key": "studio.archiveStudioItem",
+      "summary": "Archives (never hard-deletes) a board, drill, plan or lineup.",
+      "routedIn": "packages/academorix/api/src/http/routes-studio-custom.ts",
+      "input": [
+        {
+          "name": "kind",
+          "type": "StudioItemKind"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "{ archived: true }"
+    },
+    {
+      "name": "attachToSession",
+      "key": "studio.attachToSession",
+      "summary": "Attaches (or with `eventId: null`, detaches) a plan / lineup to a calendar session.",
+      "unwrap": "session",
+      "input": [
+        {
+          "name": "kind",
+          "type": "\"plan\" | \"lineup\""
+        },
+        {
+          "name": "id",
+          "type": "Id<\"sessionPlan\"> | Id<\"lineup\">"
+        },
+        {
+          "name": "eventId",
+          "type": "Id<\"event\"> | null"
+        }
+      ],
+      "output": "SessionStudio | null"
+    },
+    {
+      "name": "sessionStudio",
+      "key": "studio.sessionStudio",
+      "style": "positional",
+      "input": [
+        {
+          "name": "eventId",
+          "type": "Id<\"event\">"
+        }
+      ],
+      "output": "SessionStudio"
+    },
+    {
+      "name": "myRoles",
+      "key": "studio.myRoles",
+      "summary": "Athlete (and guardians, for their children): shared boards and lineups they're on.",
+      "unwrap": "roles",
+      "output": "readonly MyRoleCard[]"
+    },
+    {
+      "name": "myRole",
+      "key": "studio.myRole",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"board\"> | Id<\"lineup\">"
+        },
+        {
+          "name": "athleteId",
+          "optional": true,
+          "type": "Id<\"athlete\">"
+        }
+      ],
+      "output": "MyRoleView",
+      "arg": "i.athleteId ? { athleteId: i.athleteId } : {}"
+    },
+    {
+      "name": "tagMapEvent",
+      "key": "studio.tagMapEvent",
+      "summary": "Shot & event maps (row 12.24). Tag is the second tap of two-tap tagging (the team's coaches, owner / admin); void / restore is the server side of undo / redo - nothing is deleted. A team map is staff only; an athlete's map also answers the athlete and their guardians (who never see voided tags).",
+      "params": ["input: Idempotent & MapEventDraft"],
+      "arg": "w(i)",
+      "output": "MapEventView"
+    },
+    {
+      "name": "voidMapEvent",
+      "key": "studio.voidMapEvent",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"mapEvent\">"
+        },
+        {
+          "name": "voided",
+          "type": "boolean"
+        }
+      ],
+      "output": "MapEventView"
+    },
+    {
+      "name": "teamEventMap",
+      "key": "studio.teamEventMap",
+      "unwrap": "maps",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "sessionId",
+          "optional": true,
+          "type": "Id<\"event\"> | Id<\"fixture\">"
+        }
+      ],
+      "output": "readonly EventMapView[]",
+      "arg": "i.sessionId ? { sessionId: i.sessionId } : {}"
+    },
+    {
+      "name": "athleteEventMap",
+      "key": "studio.athleteEventMap",
+      "unwrap": "maps",
+      "style": "positional",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        }
+      ],
+      "output": "readonly EventMapView[]"
+    }
+  ]
+}

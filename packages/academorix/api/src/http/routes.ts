@@ -21,6 +21,8 @@ import { DOCUMENTS_CUSTOM_ROUTES } from "./routes-documents-custom";
 import { REPORTS_ROUTES } from "./routes-reports";
 import { COMMUNITY_ROUTES } from "./routes-community";
 import { ENGAGE_ROUTES } from "./routes-engage";
+import { MESSAGING_ROUTES } from "./routes-messaging";
+import { MESSAGING_CUSTOM_ROUTES } from "./routes-messaging-custom";
 import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
 import { MATCH_ROUTES } from "./routes-match";
@@ -38,7 +40,10 @@ import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
 import { SETTINGS_ROUTES } from "./routes-settings";
 import { STRUCTURE_ROUTES } from "./routes-structure";
+import { STAFF_ROUTES } from "./routes-staff";
+import { STAFF_CUSTOM_ROUTES } from "./routes-staff-custom";
 import { STUDIO_ROUTES } from "./routes-studio";
+import { STUDIO_CUSTOM_ROUTES } from "./routes-studio-custom";
 import { SUPPORT_ROUTES } from "./routes-support";
 import { WEBSITE_ROUTES } from "./routes-website";
 import { WEBSITE_CONTENT_ROUTES } from "./routes-website-content";
@@ -1569,6 +1574,10 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...POLICIES_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
   ...STRUCTURE_ROUTES,
+  // Staff: team edit, invites, official photos, branch notes (services tenancy and iam): generated,
+  // tools/scripts/gen-contract-part.mjs; the photo links route is the hand file.
+  ...STAFF_ROUTES,
+  ...STAFF_CUSTOM_ROUTES,
 
   // Money (BE-1): invoices, payments, memberships, wallets, orders, refunds, returns, discounts.
   ...MONEY_ROUTES,
@@ -1600,8 +1609,12 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WEBSITE_ROUTES,
   ...WEBSITE_CONTENT_ROUTES,
 
-  // Engagement (ENGAGE): messaging, dashboard analytics, front desk (reports: REPORTS_ROUTES).
+  // Engagement (ENGAGE): dashboard analytics, front desk (reports: REPORTS_ROUTES).
   ...ENGAGE_ROUTES,
+  // Messaging (services/comms/messaging): generated, tools/scripts/gen-contract-part.mjs; the
+  // four routes that upload attachments are the hand file.
+  ...MESSAGING_ROUTES,
+  ...MESSAGING_CUSTOM_ROUTES,
   // Academy community (spec 055): every CommunityApi method is mapped (routes-community.ts).
   ...COMMUNITY_ROUTES,
 
@@ -1619,8 +1632,10 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...DEVELOPMENT_ROUTES,
   ...DEVELOPMENT_EXTRAS_ROUTES,
 
-  // Coach Studio: boards, drills, plans, lineups, sessions, my-role cards (DEVELOP).
+  // Coach Studio: boards, drills, plans, lineups, sessions, my-role cards (DEVELOP): generated,
+  // tools/scripts/gen-contract-part.mjs; the archive and formation routes are the hand file.
   ...STUDIO_ROUTES,
+  ...STUDIO_CUSTOM_ROUTES,
 
   // Wearables (Footbar): connect / confirm / disconnect, sessions, EPTS, the integration overview.
   ...WEARABLES_ROUTES,

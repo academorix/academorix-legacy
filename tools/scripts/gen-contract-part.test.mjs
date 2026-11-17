@@ -1063,3 +1063,120 @@ test("the facilities, notifications and marketing tables are committed and wired
     assert.equal(routes.split(`...${name},`).length - 1, 1, `${name} is spread once`);
   }
 });
+
+// ---- messaging, staff and studio (F16f) ---------------------------------------------------------
+test("an unwrapped answer breaks before its name when the await fits but the name does not", () => {
+  // `        (await c.enc.demo.search(ARG))` is exactly 100 wide; `.items,` would make it 107.
+  const head = "{ ...q, extra: q.";
+  const arg = `${head}${"e".repeat(65 - head.length - 2)} }`;
+  const call = `(await c.enc.demo.search(${arg}))`;
+  assert.equal(`        ${call}`.length, 100);
+  const { files } = only([
+    {
+      name: "searchDemos",
+      key: "demo.search",
+      style: "query",
+      param: "q",
+      paramOptional: false,
+      unwrap: "items",
+      arg,
+      input: [
+        { name: "status", type: "string", optional: true },
+        { name: "teamId", type: "string", optional: true },
+      ],
+      output: "DemoId[]",
+    },
+  ]);
+  assert.ok(
+    files[1].text.includes(
+      ["      wire(", `        ${call}`, "          .items,", "      ),"].join("\n"),
+    ),
+  );
+});
+
+test("an unwrapped answer that fits with its name stays on one line", () => {
+  const { files } = only([
+    {
+      name: "searchDemos",
+      key: "demo.search",
+      style: "query",
+      param: "q",
+      paramOptional: false,
+      unwrap: "items",
+      arg: "{ ...q, extra: q.extraValueForTheDemoSearch }",
+      input: [
+        { name: "status", type: "string", optional: true },
+        { name: "teamId", type: "string", optional: true },
+      ],
+      output: "DemoId[]",
+    },
+  ]);
+  const text = files[1].text;
+  assert.ok(text.includes(".items"));
+  assert.ok(!text.includes("          .items,"));
+});
+
+test("the messaging, staff and studio tables are committed and wired", () => {
+  const real = loadInputs(root);
+  const expected = {
+    messaging: { count: 19, hand: ["sendBroadcast", "sendMessage", "startGroup", "startThread"] },
+    staff: { count: 16, hand: ["staffPhotoLinks"] },
+    studio: { count: 36, hand: ["archiveStudioItem", "archiveStudioProp", "saveStudioFormation"] },
+  };
+  for (const [domain, want] of Object.entries(expected)) {
+    assert.ok(domains(root).includes(domain), `${domain} has a table`);
+    const table = loadTable(root, domain);
+    assert.equal(table.methods.length, want.count, `${domain} lists every method of its part`);
+    const { files, findings } = build(table, real);
+    assert.deepEqual(
+      table.methods
+        .filter((m) => m.routedIn !== undefined)
+        .map((m) => m.name)
+        .sort(),
+      want.hand,
+      `${domain}: the routes written by hand`,
+    );
+    assert.ok(
+      !findings.some((f) => f.rule === "routed-in-missing"),
+      `${domain}: hand routes exist`,
+    );
+    for (const method of table.methods) {
+      const routed = files[1].text.includes(`\n  ${method.name}: {`);
+      assert.equal(
+        routed,
+        method.routedIn === undefined && method.unrouted !== true,
+        `${domain}.${method.name} has a generated route entry exactly when nothing else serves it`,
+      );
+    }
+  }
+  const routes = readFileSync(resolve(root, "packages/academorix/api/src/http/routes.ts"), "utf8");
+  for (const name of [
+    "MESSAGING_ROUTES",
+    "MESSAGING_CUSTOM_ROUTES",
+    "STAFF_ROUTES",
+    "STAFF_CUSTOM_ROUTES",
+    "STUDIO_ROUTES",
+    "STUDIO_CUSTOM_ROUTES",
+  ]) {
+    assert.equal(routes.split(`...${name},`).length - 1, 1, `${name} is spread once`);
+  }
+});
+
+test("the messaging table keeps the attachment uploads in the hand file", () => {
+  const custom = readFileSync(
+    resolve(root, "packages/academorix/api/src/http/routes-messaging-custom.ts"),
+    "utf8",
+  );
+  for (const name of ["startThread", "sendBroadcast", "startGroup", "sendMessage"]) {
+    assert.ok(custom.includes(`\n  ${name}: {`), `${name} is in the hand file`);
+  }
+  assert.equal(custom.split("await attach(").length - 1, 4, "each of the four uploads first");
+  const engage = readFileSync(
+    resolve(root, "packages/academorix/api/src/http/routes-engage.ts"),
+    "utf8",
+  );
+  assert.ok(
+    !engage.includes('service: "messaging"'),
+    "no messaging route is left in routes-engage",
+  );
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { RouteContext } from "./routes";
-import { STRUCTURE_ROUTES } from "./routes-structure";
+import { STAFF_CUSTOM_ROUTES } from "./routes-staff-custom";
 
 /*
  * Staff photo links (GET /tenancy/staff/photos/links): the route sends the user ids 100 per
@@ -28,7 +28,7 @@ function ctx() {
 }
 
 const links = (c: RouteContext, userIds: string[], size?: "256" | "1024") =>
-  STRUCTURE_ROUTES.staffPhotoLinks!.impl(c)({
+  STAFF_CUSTOM_ROUTES.staffPhotoLinks!.impl(c)({
     userIds: userIds as never,
     ...(size ? { size } : {}),
   }) as Promise<{ links: readonly { userId: string }[] }>;

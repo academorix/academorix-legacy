@@ -112,6 +112,39 @@ function sweep(min) {
       })
       .filter((l) => l.alpha > 0.02 && (l.blur > 0 || l.spread > 0 || l.x || l.y));
   };
+  // An inset hairline ring ("inset 0 0 0 1px <colour>") is a box drawing its own edge (a card or a
+  // stage): what it holds stops at that line like inside any card.
+  const insetRing = (value) => {
+    let depth = 0;
+    let cur = "";
+    const parts = [];
+    for (const ch of value) {
+      if (ch === "(") depth++;
+      if (ch === ")") depth--;
+      if (ch === "," && depth === 0) {
+        parts.push(cur);
+        cur = "";
+      } else cur += ch;
+    }
+    parts.push(cur);
+    return parts.some((p) => {
+      if (!/\binset\b/.test(p)) return false;
+      const nums = [
+        ...p
+          .replace(/(?:rgba?|color|oklab|oklch|lab|lch|hsla?)\([^)]*\)/g, "")
+          .matchAll(/-?[\d.]+px/g),
+      ].map((m) => parseFloat(m[0]));
+      const [x = 0, y = 0, blur = 0, spread = 0] = nums;
+      const alpha = /\/\s*([\d.]+)\s*\)/.exec(p)?.[1] ?? /rgba\([^)]*,\s*([\d.]+)\)/.exec(p)?.[1];
+      return (
+        x === 0 &&
+        y === 0 &&
+        blur === 0 &&
+        spread >= 1 &&
+        (alpha === undefined || parseFloat(alpha) > 0.05)
+      );
+    });
+  };
   const clips = (cs) =>
     cs.overflowX !== "visible" ||
     cs.overflowY !== "visible" ||
@@ -188,7 +221,7 @@ function sweep(min) {
     if (edgeMemo.has(p)) return edgeMemo.get(p);
     const cs = getComputedStyle(p);
     let edge = false;
-    if (cs.backgroundImage !== "none") edge = true;
+    if (cs.backgroundImage !== "none" || insetRing(cs.boxShadow)) edge = true;
     for (const side of ["Top", "Right", "Bottom", "Left"]) {
       if (
         parseFloat(cs[`border${side}Width`]) >= 1 &&

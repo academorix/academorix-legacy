@@ -19,6 +19,8 @@ pnpm --filter @academorix/oversight test
 pnpm --filter @academorix/oversight build
 ```
 
+The app's node tests import the built `dist` of `@academorix/oversight-api` and `@academorix/domain`, which a plain `pnpm install` does not make: build both first (`pnpm --filter @academorix/domain --filter @academorix/oversight-api build`, on the shared box through `box-heavy`), or ten test files fail to load with `ERR_MODULE_NOT_FOUND`. CI must build them before this test step.
+
 Data: `VITE_OVERSIGHT_DATA=fixture` (default) is the demo on sample data; `VITE_OVERSIGHT_DATA=http` calls the
 server (`VITE_OVERSIGHT_API_URL`, default `/api`) and the build holds no fixture code. To try the HTTP adapter in a browser
 with no backend (development only), add `VITE_OVERSIGHT_MOCK=1`: the page answers its own calls from the package's mock

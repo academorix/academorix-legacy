@@ -152,7 +152,11 @@ scripts/                  generators, guards and node tests (see Tests)
     base layer), so any deliberate state still wins and a stop never goes without. A card with a clipping edge opts in
     with `data-card-focus` and gets the ring inset on the card. A pressable group (a chip row, tabs) shows hover and a
     pressed step (`scale: var(--press-scale)`, not under reduced motion) on each unselected option. The phone menu
-    marks the link of the page being read with `aria-current="page"` (`shell/mobile-menu.tsx`).
+    marks the link of the page being read with `aria-current="page"` (`shell/mobile-menu.tsx`). The shell has every
+   state: the header's sign in link and the language menu trigger and rows show a pressed step, Tab leaving the open
+   language list closes it, and closing the announcement bar moves focus to the header's first link.
+   `MarkTitle` and `DocCard` take a `look` prop, never `style` (a `style` prop on our own components trips
+   `react/style-prop-object`).
 
 ## The enter runtime, the header and shared kit parts (16 to 17 Nov)
 
@@ -161,7 +165,11 @@ scripts/                  generators, guards and node tests (see Tests)
 view, without hover, so no section asks for it. Rules: never under `prefers-reduced-motion`; every hidden start state
 applies only under `<html data-motion-ready>` and only to an element the script marked, so with no script the
 settled page shows; an entrance plays **once per page load** (`data-ld-in` is never removed; a reload replays);
-only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box changes size.
+only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box changes size. What is inside the first
+window when the runtime starts is marked entered at once (`data-in` before `data-motion-ready` is set, `data-ld-in` in
+the enter runtime) and its finite entrance animations are finished in the same task (`finishEntrances`, so nothing painted
+settled is hidden and replayed, never visible, hidden, visible); only what is below the fold gets the hidden start state.
+The hero's own load-time entrance therefore shows settled at once. Details: `docs/plans/landing-shell-states-2026-11-17.md`.
 
 - **Frames.** `LiveShot` sets `data-ld-frame` on the box that holds a generated screen. About 900 px before it is in
   view the script reads the screen once and marks parts, never editing the generated markup: a KPI number counts up,
@@ -244,7 +252,8 @@ approval is asked in `OWNER-CHECKLIST.md`), then one entry in `provider-marks.ts
 neutral tile, with "Works with" wording, never as a partnership. Intercom is out of the stack (not in the
 integrations catalogue, no mark, never named as a provider or subprocessor); a page does not list it.
 
-**One related row** (`util/related-products.tsx`, `RelatedFor` / `RelatedProducts`; styles `styles/land/related.css`).
+**One related row** (`util/related-products.tsx`: the component `<RelatedFor path locale />`, the async function `relatedFor`
+that a section awaits when it wraps or replaces the row, and `RelatedProducts`; styles `styles/land/related.css`).
 It replaced Previous / Next on every product page (owner, 16 Nov: "feels like e-commerce or a blog"): three plain
 cards from the product bar's sibling group, the pages after this one wrapping round, from the navigation document, with
 the group's "See all" link; no arrows, no direction words. The founding line's tokens are filled from the price book.

@@ -103,6 +103,10 @@ can look at it.
 
 - `lint` also runs `check-states` (hover and focus on every link and button), `check-words` (no typed word in a
   component) and `check-pickers` (no native `<select>`; a HeroUI `Select` only from the reasoned allow list).
+- Kit `Section` carries the section frame (`ld-sec`, head, tone, label, `ownHead`, `bare`, `wrapKind`). The home
+  capabilities and data band, the library related and template how and use sections, the apps hub devices and the
+  coach-studio Kinds use it, markup unchanged; `scripts/land-section.test.mjs` (19 tests) pins its markup for every prop
+  set in use, so a new prop gets a case there. A section that redirects (Careers) or draws a different head stays its own.
 - The `/ai` journey's easings and durations are the `--aj-*` tokens at the top of `styles/land/ai.css`
   (JavaScript-side numbers mirrored in `sections/ai/motion.ts`); a new move there takes a token, not a literal.
 - Tokens only (`bg-surface`, `text-muted`, `bg-accent`, `text-mark`, `border-separator`, …); no hex,
@@ -373,7 +377,9 @@ How it works
   no library, no scroll handler. It never runs under `prefers-reduced-motion`.
 - It sets `data-motion-ready` on `<html>`. Hidden start states exist only under that attribute, so
   with no JavaScript, before it runs, or with reduced motion every primitive shows its settled end
-  state and everything is in the HTML.
+  state and everything is in the HTML. Elements already inside the first window when it starts are marked entered
+  (`data-in`) before that attribute is set and their finite entrance animations are finished at once
+  (`finishEntrances` in `kit/enter-client.ts`), so what paints settled is never hidden and replayed.
 - Only `transform`, `translate / scale / rotate`, `opacity` and `clip-path` move (exceptions: an SVG
   line's dash offset, the rail's registered mask properties, the picture rail's blur).
 - Primitives work as plain attributes on any element, from a server component:
@@ -506,7 +512,8 @@ Rules live in `styles/land/kit-rules.css`; the parts are in `components/land/kit
 Full rules are in `apps/web/AGENTS.md` ("The enter runtime, the header and shared kit parts", "Public pages and the edge
 proof", "Languages tooling"); what a kit author needs to know is here.
 
-- **Related row.** A product page ends with `<RelatedFor path locale />` (`util/related-products.tsx`), never Previous
+- **Related row.** A product page ends with `<RelatedFor path locale />` (`util/related-products.tsx`; a section that
+  wraps or replaces the row awaits the plain function `relatedFor` instead), never Previous
   and Next: three plain cards (name and one line) from the product bar's sibling group, the pages after this one
   wrapping round, then the group's "See all" link, then the page's own closing band. It reads the navigation document,
   so every page of a group agrees and every language reads its own words. A page outside a group draws nothing. Styles:

@@ -15,7 +15,9 @@ import { APP_ENV, APP_VERSION } from "./config";
  * the first paint. Errors thrown before then are held in a small queue and sent once it loads.
  */
 
-const DSN = (import.meta.env.VITE_SENTRY_DSN as string | undefined) ?? "";
+// Vite gives the build its env object; under node:test there is none (no DSN, not DEV).
+const env: Record<string, unknown> = (import.meta as { env?: Record<string, unknown> }).env ?? {};
+const DSN = (env.VITE_SENTRY_DSN as string | undefined) ?? "";
 
 /** Whether this build reports to Sentry. */
 export const errorReportingConfigured = DSN.length > 0;
@@ -109,7 +111,7 @@ export function initErrorReporting(): void {
 export function reportError(error: unknown, context: Record<string, string> = {}): void {
   if (sentry) return capture(sentry, { error, context });
   if (early) return queue({ error, context });
-  if (import.meta.env.DEV) console.warn("[error]", error, context);
+  if (env.DEV) console.warn("[error]", error, context);
 }
 
 /**

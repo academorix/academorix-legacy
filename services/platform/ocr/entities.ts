@@ -44,6 +44,5 @@ export const OcrFieldRow = defineEntity({
   },
 });
 
-export const ENTITIES = [OcrJobRow, OcrFieldRow];
 export type OcrJobEntity = InferEntity<typeof OcrJobRow>;
 export type OcrFieldEntity = InferEntity<typeof OcrFieldRow>;

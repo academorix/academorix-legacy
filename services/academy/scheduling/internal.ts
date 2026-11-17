@@ -718,10 +718,11 @@ export const sessionsBetween = api(
             {
               // Ordered on the start to the millisecond (what a JS Date carries), then id: the
               // cursor compares the same pair, so sub-millisecond starts can't repeat or skip.
-              orderBy: {
-                [raw((al) => `date_trunc('milliseconds', ${al}.starts_at)`)]: "asc",
-                id: "asc",
-              },
+              // An array: MikroORM 7 refuses a raw SQL key and a field key in one object.
+              orderBy: [
+                { [raw((al) => `date_trunc('milliseconds', ${al}.starts_at)`)]: "asc" },
+                { id: "asc" },
+              ],
               limit: pageSize,
               // The caller's own grants only (never the active scope view filter, never input).
               ...(req.mine ? { filters: { scope: { paths: [...a.grantedPaths] } } } : {}),

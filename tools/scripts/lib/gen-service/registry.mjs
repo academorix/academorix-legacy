@@ -79,11 +79,20 @@ export const HTTP_KEYS = ["method", "path", "expose", "auth", "tags", "sensitive
 
 /**
  * The only values of `http.tags`: the owner-reviewed words of lib/read-only.ts (`SAFETY_ALWAYS`,
- * `SAFETY_READ`) and lib/support-access.ts (`FINANCIAL_TAG`). A tag decides who may call the endpoint
- * while an academy is read-only or suspended, or inside a support session, so a misspelt or a new
- * one is refused instead of written; another known tag is added here when a service needs it.
+ * `SAFETY_READ`), lib/read-only-auth-rule.ts (`WRITES_AS_CALLER`: an internal endpoint that writes as its
+ * caller, which `readOnlyAuthInternal` matches by tag) and lib/support-access.ts (`FINANCIAL_TAG`,
+ * `OPERATOR_SYSTEM_TAG`: an endpoint that also serves an operator's system view). A tag decides who may
+ * call the endpoint while an academy is read-only or suspended, or inside a support session, so a
+ * misspelt or a new one is refused instead of written; another known tag is added here when a service
+ * needs it.
  */
-export const HTTP_TAGS = ["safety-always", "safety-read", "financial"];
+export const HTTP_TAGS = [
+  "safety-always",
+  "safety-read",
+  "financial",
+  "writes-as-caller",
+  "operator-system",
+];
 
 /** The only keys of an endpoint's `permission`, `idempotency` and `audit` objects. */
 export const PERMISSION_KEYS = ["key", "scope", "or"];
@@ -216,8 +225,13 @@ export const ACTION_FILE_KEYS = [
   "handler",
   "meta",
 ];
-/** The only keys of a file's `endpoint`; `expose` and `auth` are always true and are injected, never written. */
-export const ENDPOINT_OPTION_KEYS = ["method", "path", "tags", "sensitive"];
+/**
+ * The only keys of a file's `endpoint`. An exposed endpoint (the default) has `expose: true, auth: true`:
+ * both are injected and never written. An internal endpoint or a cron target writes `expose: false` (the
+ * literal false, nothing else) and, only with it, `auth: true | false` (absent = the key is not written in
+ * `api()` either, Encore's default).
+ */
+export const ENDPOINT_OPTION_KEYS = ["method", "path", "expose", "auth", "tags", "sensitive"];
 /** File key -> model key, where the two differ. */
 export const FILE_TO_MODEL_KEY = { endpoint: "http", input: "request", output: "response" };
 /** An action key: `<resource>.<verb>`, two snake_case segments (Stackra's `Action({ key })` without the module). */
@@ -273,6 +287,24 @@ export const AFTER_COMMIT_KEYS = ["file", "export"];
 
 /** The keys of an endpoint's `finish`: the function, and the extra arguments it takes after `out`. */
 export const FINISH_KEYS = ["file", "export", "caller", "request"];
+
+/**
+ * The keys of a generated topic. `file`: where the topic is written, relative to the service folder and
+ * without extension (`"./events"` writes `events.ts`); absent = `topics.ts`. Topics that name the same file
+ * share it. A named file is a generated file (header) and replaces nothing hand-written (G21).
+ */
+export const GENERATED_TOPIC_KEYS = [
+  "name",
+  "export",
+  "payload",
+  "typeImports",
+  "delivery",
+  "file",
+];
+/** `generated.topics[].file`: `./<stem>`, one segment of the service folder, no extension. */
+export const TOPIC_FILE = /^\.\/[A-Za-z][A-Za-z0-9-]*$/;
+/** The default generated topics file (`FILES.topics`) without extension. */
+export const DEFAULT_TOPIC_FILE = "./topics";
 
 /** The keys of the `erasure` object; `name` is the word reported to tenancy when it is not the service name. */
 export const ERASURE_KEYS = ["mode", "summary", "name"];

@@ -14,7 +14,8 @@
 // The model of a split service is built so that its canonical JSON is the one the inline format gives:
 //   * a key is added to an endpoint ONLY when the file writes it (a key holding `undefined` prints as
 //     `null` in the canonical JSON and changes the hash: the prototype's first bug);
-//   * `endpoint { method, path, tags? }` becomes `http { method, path, expose: true, auth: true, tags? }`;
+//   * `endpoint { method, path, tags? }` becomes `http { method, path, expose: true, auth: true, tags? }`; an
+//     `endpoint` that writes `expose: false` (and maybe `auth`) is `http` with exactly those keys;
 //     `input` / `output` become `request` / `response`; `kind` and `name` come from the wrapper and the
 //     export identifier;
 //   * every file reference is relative to the file that holds it and is re-rooted to `./x` (relative to
@@ -201,12 +202,35 @@ function endpointOf(ts, c, rel, repoFile) {
         no(
           "G4",
           `endpoint.${k}`,
-          `${label}: endpoint.${k} is refused until a service needs it (then it is added with a test; expose and auth are always true and are not written)`,
+          `${label}: endpoint.${k} is refused until a service needs it (then it is added with a test; expose and auth are true for an exposed endpoint and are not written)`,
         );
-      else http[k] = v.endpoint[k];
+      else if (k !== "expose" && k !== "auth") http[k] = v.endpoint[k];
     }
-    http.expose = true;
-    http.auth = true;
+    // An exposed endpoint (the default): `expose: true, auth: true`, injected, never written. An internal
+    // endpoint or a cron target writes `expose: false` and, only with it, `auth`; a key is added to the model
+    // only when the file writes it (`auth` absent stays absent: `api()` then has no `auth` either).
+    const w = v.endpoint;
+    if ("expose" in w) {
+      if (w.expose !== false)
+        no(
+          "G4",
+          "endpoint.expose",
+          `${label}: endpoint.expose is written only as false (an exposed endpoint is the default: expose: true and auth: true are not written)`,
+        );
+      else {
+        http.expose = false;
+        if ("auth" in w) http.auth = w.auth;
+      }
+    } else {
+      if ("auth" in w)
+        no(
+          "G4",
+          "endpoint.auth",
+          `${label}: endpoint.auth is written only with expose: false (an exposed endpoint is always auth: true)`,
+        );
+      http.expose = true;
+      http.auth = true;
+    }
   }
 
   // the model entry: a key only when the file writes it

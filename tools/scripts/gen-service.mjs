@@ -234,7 +234,13 @@ export function checkFolder({ root = toolsRoot, id, folder, generated }) {
         `${f.name} was edited by hand (same declaration hash, different text); if the generator's templates changed instead, bump ${GENERATOR_VERSION}`,
       );
   }
-  for (const name of Object.values(FILES)) {
+  // every generated file the declaration no longer produces: the fixed names, and a topics file a topic named
+  // with `file` (any top-level .ts of the folder that carries the header)
+  const candidates = new Set(Object.values(FILES));
+  if (existsSync(dir))
+    for (const e of readdirSync(dir, { withFileTypes: true }))
+      if (e.isFile() && e.name.endsWith(".ts")) candidates.add(e.name);
+  for (const name of [...candidates].sort()) {
     const p = join(dir, name);
     if (expected.has(name) || !existsSync(p)) continue;
     if (isGenerated(readFileSync(p, "utf8")))

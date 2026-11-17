@@ -15,7 +15,9 @@ import {
   DURATION,
   ERASURE_KEYS,
   FINISH_KEYS,
+  FILES,
   FORBIDDEN_REQUEST_FIELDS,
+  GENERATED_TOPIC_KEYS,
   GENERATOR_VERSION,
   GLOBAL_TYPES,
   HTTP_KEYS,
@@ -36,6 +38,8 @@ import {
   RECORDERS,
   RETRY_POLICY_KEYS,
   SCOPE_ANY_GRANTED,
+  TOPIC_FILE,
+  DEFAULT_TOPIC_FILE,
   TOP_KEYS,
   WRAPPER_LOCALS,
   WRITE_METHODS,
@@ -619,13 +623,36 @@ export function validateDeclaration(d, ctx) {
       no("shape", "generated", "generated may hold topics, subscriptions and crons");
     else {
       (g.topics ?? []).forEach((t, i) => {
-        checkRef(
-          `generated.topics.${i}`,
-          t,
-          ["name", "export", "payload", "typeImports", "delivery"],
-          ["name", "export", "payload"],
-        );
+        checkRef(`generated.topics.${i}`, t, GENERATED_TOPIC_KEYS, ["name", "export", "payload"]);
         checkTypeImports(`generated.topics.${i}.typeImports`, t.typeImports ?? []);
+        // `file`: the generated file this topic is written to (`./events` -> events.ts), default topics.ts.
+        // One segment of the service folder, no extension, and never the name of another generated file or of
+        // the declaration; a hand-written file of that name is refused by validateFolder (G21).
+        if (isObj(t) && t.file !== undefined) {
+          const tp = `generated.topics.${i}.file`;
+          if (!isStr(t.file) || !TOPIC_FILE.test(t.file))
+            no(
+              "shape",
+              tp,
+              `file is "./<name>": a file of the service folder, written without an extension (found ${JSON.stringify(t.file)})`,
+            );
+          else if (
+            Object.entries(FILES).some(
+              ([k, f]) => k !== "topics" && `./${f.slice(0, -3)}` === t.file,
+            )
+          )
+            no(
+              "G21",
+              tp,
+              `${t.file} is the name of another generated file (${t.file.slice(2)}.ts): a topic file is a file of its own`,
+            );
+          else if ((d.resources?.topics ?? []).some((r) => isObj(r) && r.file === t.file))
+            no(
+              "G21",
+              tp,
+              `${t.file} holds a hand-written topic (resources.topics): a generated file would replace it`,
+            );
+        }
         if (t.delivery !== undefined && !["at-least-once", "exactly-once"].includes(t.delivery))
           no(
             "shape",
@@ -758,6 +785,7 @@ export function validateDeclaration(d, ctx) {
   const names = new Map();
   const routes = new Map();
   let hasAction = false;
+  let hasKeyed = false;
   let hasAudited = false;
   (Array.isArray(d.endpoints) ? d.endpoints : []).forEach((e, i) => {
     const p = `endpoints.${i}`;
@@ -808,8 +836,18 @@ export function validateDeclaration(d, ctx) {
       // `sensitive`: Encore keeps the request and response out of traces; written as `sensitive: true`
       if (h.sensitive !== undefined && h.sensitive !== true)
         no("G4", `${p}.http.sensitive`, `${label}: http.sensitive is true or absent`);
-      if (h.expose !== true || h.auth !== true)
-        no("G4", `${p}.http`, `${label}: only expose: true, auth: true is generated`);
+      // An exposed endpoint is `expose: true, auth: true`. An internal endpoint or a cron target is
+      // `expose: false`, with `auth` true, false or absent (absent is not written in `api()` either); the
+      // values are the literals true and false, nothing else.
+      if (h.expose === false) {
+        if (h.auth !== undefined && typeof h.auth !== "boolean")
+          no("G4", `${p}.http.auth`, `${label}: http.auth is true, false or absent`);
+      } else if (h.expose !== true || h.auth !== true)
+        no(
+          "G4",
+          `${p}.http`,
+          `${label}: an exposed endpoint is expose: true, auth: true; an internal one is expose: false (auth true, false or absent)`,
+        );
       if (!HTTP_METHODS.includes(h.method))
         no(
           "shape",
@@ -901,6 +939,10 @@ export function validateDeclaration(d, ctx) {
     }
     if (e.kind === "action") {
       hasAction = true;
+      // `idempotency: null` (with `audit: null`): a write with no key and no audit line, in one tenant
+      // transaction. Never defaulted: a write that has no key says so. A write that records needs the key.
+      const noKey = e.idempotency === null;
+      if (!noKey) hasKeyed = true;
       // "member": no check before the replay; the rule stays in the handler (it reads the row).
       if (!keyOk && perm !== "member")
         no(
@@ -908,8 +950,31 @@ export function validateDeclaration(d, ctx) {
           `${p}.permission`,
           `${label}: a write must have permission.key (a permission) or "member" (the rule is in the handler)`,
         );
-      if (!isObj(e.idempotency) || !isStr(e.idempotency.op))
-        no("G1", `${p}.idempotency`, `${label}: a write must be idempotent (idempotency.op)`);
+      if (noKey) {
+        if (e.audit !== null)
+          no(
+            "G1",
+            `${p}.idempotency`,
+            `${label}: a write that records an audit line needs idempotency (the key is what makes a retry safe); idempotency: null goes with audit: null`,
+          );
+        if (e.db === false)
+          no(
+            "shape",
+            `${p}.db`,
+            `${label}: db: false is not supported with idempotency: null (a write with no key and no transaction has nothing to wrap)`,
+          );
+        if (e.before !== undefined)
+          no(
+            "shape",
+            `${p}.before`,
+            `${label}: before runs inside the replay, and idempotency: null has none; use prepare ({ caller: true, async: true }) for a step ahead of the transaction`,
+          );
+      } else if (!isObj(e.idempotency) || !isStr(e.idempotency.op))
+        no(
+          "G1",
+          `${p}.idempotency`,
+          `${label}: a write must be idempotent (idempotency.op), or idempotency: null together with audit: null`,
+        );
       else {
         for (const k of Object.keys(e.idempotency))
           if (!IDEMPOTENCY_KEYS.includes(k))
@@ -961,7 +1026,15 @@ export function validateDeclaration(d, ctx) {
       const inlineKeyed =
         typeof e.request === "string" &&
         inlineKeyOk(ts, e.request, bodyKey ? BODY_KEY_TYPE : HEADER_KEY_TYPE);
-      if (bodyKey) {
+      if (noKey) {
+        // no key, so the request carries none (as for a read); it may be null
+        if (typeof e.request === "string" && /\bIdem\b|idempotencyKey/.test(e.request))
+          no(
+            "G1",
+            `${p}.request`,
+            `${label}: a write with idempotency: null carries no idempotency key: drop Idem / idempotencyKey from the request`,
+          );
+      } else if (bodyKey) {
         if (
           typeof e.request !== "string" ||
           /\bIdem\b/.test(e.request) ||
@@ -1244,7 +1317,8 @@ export function validateDeclaration(d, ctx) {
     if (d.database === undefined && Array.isArray(d.endpoints) && d.endpoints.length)
       no("shape", "database", "generated endpoints need database (getOrm)");
     if (hasAction) {
-      if (d.idempotency === undefined) no("shape", "idempotency", "a write needs idempotency");
+      if (hasKeyed && d.idempotency === undefined)
+        no("shape", "idempotency", "a write needs idempotency");
       if (hasAudited && (!isObj(d.audit) || !(d.audit.recorders ?? []).includes("recordAudit")))
         no("shape", "audit", 'a write that audits needs audit.recorders to include "recordAudit"');
     }
@@ -1340,13 +1414,35 @@ export function validateFolder(d, ctx) {
   (d.resources?.topics ?? []).forEach((t, i) =>
     needExport(`resources.topics.${i}`, t, `topic ${t.name}`),
   );
+  // a topic the generator itself writes (`generated.topics`, in `topics.ts` or its named `file`) need not exist
+  // yet: the first run writes it, and a subscription of the same service may name it
+  const generatedTopic = (ref) =>
+    isObj(ref) &&
+    (d.generated?.topics ?? []).some(
+      (t) => isObj(t) && t.export === ref.export && (t.file ?? DEFAULT_TOPIC_FILE) === ref.file,
+    );
   (d.generated?.subscriptions ?? []).forEach((s, i) => {
-    needExport(`generated.subscriptions.${i}.topic`, s.topic, `subscription ${s.name} topic`);
+    if (!generatedTopic(s.topic))
+      needExport(`generated.subscriptions.${i}.topic`, s.topic, `subscription ${s.name} topic`);
     needExport(`generated.subscriptions.${i}.handler`, s.handler, `subscription ${s.name} handler`);
   });
   (d.generated?.crons ?? []).forEach((c, i) =>
     needExport(`generated.crons.${i}.endpoint`, c.endpoint, `cron ${c.name} endpoint`),
   );
+  // G21: a named topics file is generated: it replaces nothing a person wrote. (The default topics.ts is
+  // the generator's too, and is guarded at write time like every generated file, by --adopt.)
+  (d.generated?.topics ?? []).forEach((t, i) => {
+    if (!isObj(t) || !isStr(t.file) || !TOPIC_FILE.test(t.file)) return;
+    const f = posix.join(serviceDir, `${t.file.slice(2)}.ts`);
+    const text = ctx.read(f);
+    if (text !== undefined && !ctx.generatedHeader(text))
+      no(
+        "G21",
+        `generated.topics.${i}.file`,
+        `${f} exists and is hand-written (no GENERATED header): the generator would replace it; a generated topics file must be a file of its own`,
+        `move what ${f} holds that is not the topic to another file and delete it, or name another file`,
+      );
+  });
 
   // ---- request types: a named interface is read, an op's {req.x} is checked ------------------------
   const sourceCache = new Map();
@@ -1420,7 +1516,8 @@ export function validateFolder(d, ctx) {
         const found = findInterface(e.request, named.from);
         if (!found) {
           // a query's type that is not an interface (an alias) was never read; a write's must be
-          if (e.kind === "action")
+          // (a write with no key has nothing to read from it)
+          if (e.kind === "action" && e.idempotency !== null)
             no(
               "G1",
               `${path}.request`,
@@ -1446,7 +1543,14 @@ export function validateFolder(d, ctx) {
                 `${label}: ${e.request} has a field named ${f}; tenant and scope come from the session, never from the request`,
               );
           }
-          if (e.kind === "action") {
+          if (e.kind === "action" && e.idempotency === null) {
+            if (key)
+              no(
+                "G1",
+                `${path}.request`,
+                `${label}: ${e.request} declares idempotencyKey, and the write has idempotency: null (no key is read)`,
+              );
+          } else if (e.kind === "action") {
             const type = key?.type?.getText(sf).replace(/\s+/g, "");
             // `idempotency.key: "body"`: a plain string field; otherwise the header. Optional or not:
             // the typed client and the catalogue name it as written

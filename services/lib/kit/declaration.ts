@@ -66,12 +66,19 @@ export interface PrepareDeclaration extends ExportRef {
 }
 
 /**
- * The tags a generated endpoint may carry: the owner-reviewed words of lib/read-only.ts and
- * lib/support-access.ts that decide who may call it while an academy is read-only or suspended and
- * inside a support session. Another known tag is added here, and to the generator, when a service
- * needs it.
+ * The tags a generated endpoint may carry: the owner-reviewed words of lib/read-only.ts,
+ * lib/read-only-auth-rule.ts and lib/support-access.ts that decide who may call it while an academy is
+ * read-only or suspended and inside a support session. `"writes-as-caller"` (`WRITES_AS_CALLER`): an
+ * internal endpoint (`expose: false`) that writes as its caller, which a read-only AuthData is refused at.
+ * `"operator-system"` (`OPERATOR_SYSTEM_TAG`): an endpoint that also serves a platform operator's system view.
+ * Another known tag is added here, and to the generator, when a service needs it.
  */
-export type EndpointTag = "safety-always" | "safety-read" | "financial";
+export type EndpointTag =
+  | "safety-always"
+  | "safety-read"
+  | "financial"
+  | "writes-as-caller"
+  | "operator-system";
 
 /** `finish(out)`, then the session's AuthData and the request, each only when declared. */
 export interface FinishDeclaration extends ExportRef {
@@ -81,12 +88,10 @@ export interface FinishDeclaration extends ExportRef {
   request?: true;
 }
 
-export interface HttpDeclaration {
+interface HttpBase {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** Starts with "/"; `:id` for a path parameter. */
   path: string;
-  expose: true;
-  auth: true;
   /** Written as `tags: [...]` in the `api()` options, in this order, each at most once. */
   tags?: readonly EndpointTag[];
   /**
@@ -95,6 +100,14 @@ export interface HttpDeclaration {
    */
   sensitive?: true;
 }
+
+/**
+ * An exposed endpoint is `expose: true, auth: true`. An internal endpoint or a cron target is
+ * `expose: false`, with `auth` true, false or absent; the options are written into `api()` exactly as given
+ * (an absent `auth` is not written). The values are the literals true and false.
+ */
+export type HttpDeclaration = HttpBase &
+  ({ expose: true; auth: true } | { expose: false; auth?: boolean });
 
 export interface PermissionDeclaration {
   key: AcademorixPermission;
@@ -176,28 +189,49 @@ export interface LegacyQueryDeclaration extends LegacyEndpointBase {
 }
 
 /**
+ * How a write is replayed and recorded: either keyed (`idempotency: { op }`, with an audit action or
+ * `audit: null`), or not keyed at all (`idempotency: null`), which goes only with `audit: null`: a write
+ * that records an audit line needs the key (the generator refuses `idempotency: null` with an audit).
+ */
+export type ActionRecording =
+  | {
+      /**
+       * `op` is the cache key of a retry. Plain text plus `{a.userID}`, `{a.tenantID}` and
+       * `{req.<field>}`, written as a template literal: `revoke:{req.id}` -> `revoke:${req.id}`.
+       * `key: "body"`: the request carries the key as a plain `idempotencyKey: string` field of its body, not
+       * as the `Idempotency-Key` header (the default, `Idem`); the wrapper reads `req.idempotencyKey` either way.
+       */
+      idempotency: { op: string; key?: "body" };
+      /**
+       * The audit action the wrapper records after the commit when the handler's `ActionResult`
+       * carries an audit. `null`: a write that records no audit line today; the handler then answers
+       * the response itself (not an `ActionResult`) and the wrapper records nothing. Never defaulted:
+       * a write that audits nothing says so.
+       */
+      audit: { action: string } | null;
+    }
+  | {
+      /**
+       * `null`: a write with no key and no audit line. The wrapper is the guard, the session, the permission,
+       * `prepare` (as declared), then ONE tenant transaction around the handler: no replay (`idempotent`), no
+       * `recordAudit`. The request carries no `Idem` and no `idempotencyKey` (and may be `null`); the handler
+       * answers the response itself. Not with `db: false`, `before`, `afterCommit` or `meta.live`.
+       */
+      idempotency: null;
+      audit: null;
+    };
+
+/**
  * The inline format: a write. Permission first, then the request check, then the replay, one
  * transaction, then the audit line; `(ctx, req, prepared) => Promise<ActionResult<Res>>`
  * (lib/kit/action.ts).
  */
-export interface LegacyActionDeclaration extends LegacyEndpointBase {
+export type LegacyActionDeclaration = LegacyActionBase & ActionRecording;
+
+interface LegacyActionBase extends LegacyEndpointBase {
   kind: "action";
   /** "member": no check before the replay; the rule stays in the handler (it reads the row). */
   permission: PermissionDeclaration | "member";
-  /**
-   * `op` is the cache key of a retry. Plain text plus `{a.userID}`, `{a.tenantID}` and
-   * `{req.<field>}`, written as a template literal: `revoke:{req.id}` -> `revoke:${req.id}`.
-   * `key: "body"`: the request carries the key as a plain `idempotencyKey: string` field of its body, not
-   * as the `Idempotency-Key` header (the default, `Idem`); the wrapper reads `req.idempotencyKey` either way.
-   */
-  idempotency: { op: string; key?: "body" };
-  /**
-   * The audit action the wrapper records after the commit when the handler's `ActionResult`
-   * carries an audit. `null`: a write that records no audit line today; the handler then answers
-   * the response itself (not an `ActionResult`) and the wrapper records nothing. Never defaulted:
-   * a write that audits nothing says so.
-   */
-  audit: { action: string } | null;
   /**
    * `false`: the write opens no transaction (it queues a job through another service and touches
    * no row of its own); the wrapper writes no `getOrm()` and no `withTenant`, and the handler is
@@ -229,17 +263,19 @@ export interface LegacyActionDeclaration extends LegacyEndpointBase {
 // ---- the split format: one file per action or query ----------------------------------------------
 
 /**
- * `endpoint` of a file: the HTTP shape. `expose` and `auth` are always true and are not written (the
- * generator adds them); `tags` is written as `tags: [...]` in the `api()` options.
+ * `endpoint` of a file: the HTTP shape. `expose` and `auth` are true for an exposed endpoint and are not
+ * written (the generator adds them); an internal endpoint or a cron target writes `expose: false` (and
+ * `auth`); `tags` is written as `tags: [...]` in the `api()` options.
  */
-export interface EndpointOptions {
-  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  /** Starts with "/"; `:id` for a path parameter. */
-  path: string;
-  tags?: readonly EndpointTag[];
-  /** `sensitive: true` in the `api()` options (see `HttpDeclaration.sensitive`). `expose` and `auth` are still injected. */
-  sensitive?: true;
-}
+export type EndpointOptions = HttpBase &
+  (
+    | { expose?: undefined; auth?: undefined }
+    /**
+     * An internal endpoint or a cron target: `expose: false` is the only value ever written (an exposed
+     * endpoint is the default and writes neither key), and `auth` goes only with it.
+     */
+    | { expose: false; auth?: boolean }
+  );
 
 /**
  * What a `<name>.action.ts` / `<name>.query.ts` holds, shared by both kinds. The export identifier is
@@ -287,17 +323,17 @@ export interface QueryFile extends EndpointFileBase {
   postReason?: string;
 }
 
-/** A write, in its own `<name>.action.ts`: `(ctx, req, prepared) => Promise<ActionResult<Res>>`. */
-export interface ActionFile extends EndpointFileBase {
+/**
+ * A write, in its own `<name>.action.ts`: `(ctx, req, prepared) => Promise<ActionResult<Res>>`. `idempotency`
+ * and `audit` are an `ActionRecording`: `idempotency: { op, key? }` with `audit: { action } | null` (op is
+ * the cache key of a retry; `key: "body"` makes the key a plain `idempotencyKey: string` field of the input),
+ * or `idempotency: null` with `audit: null` (no key, no audit line, one tenant transaction).
+ */
+export type ActionFile = ActionFileBase & ActionRecording;
+
+interface ActionFileBase extends EndpointFileBase {
   /** "member": no check before the replay; the rule stays in the handler (it reads the row). */
   permission: PermissionDeclaration | "member";
-  /**
-   * `op` is the cache key of a retry: plain text plus `{a.userID}`, `{a.tenantID}`, `{req.<field>}`;
-   * `key: "body"`: the key is a plain `idempotencyKey: string` field of the input, not the header.
-   */
-  idempotency: { op: string; key?: "body" };
-  /** The audit action recorded after the commit; `null`: a write that records none today. Never defaulted. */
-  audit: { action: string } | null;
   /** Runs after the permission check and before the replay (see `LegacyActionDeclaration.prepare`). */
   prepare?: PrepareDeclaration;
   /** Runs inside the replay, first, before `getOrm` (a call to another service). */
@@ -306,7 +342,7 @@ export interface ActionFile extends EndpointFileBase {
   afterCommit?: ExportRef;
   /** Runs after the transaction and the audit step, still inside the replay; its answer is the response. */
   finish?: FinishDeclaration;
-  /** `false`: no transaction (a job queued through another service); only with `audit: null`, no `afterCommit`. */
+  /** `false`: no transaction (a job queued through another service); only with `audit: null`, no `afterCommit`, and a key. */
   db?: false;
 }
 
@@ -357,6 +393,13 @@ export interface ServiceDeclaration {
       payload: string;
       typeImports?: readonly TypeImport[];
       delivery?: "at-least-once" | "exactly-once";
+      /**
+       * The generated file this topic is written to: `./<name>` (no extension, one segment of the service
+       * folder) writes `<name>.ts`; absent = `topics.ts`. Topics that name the same file share it. For a
+       * service whose events other services already import (`./events`): the file is generated (header) and
+       * may not be another generated file's name or a hand-written file (G21).
+       */
+      file?: `./${string}`;
     }[];
     subscriptions?: readonly {
       name: string;
@@ -395,6 +438,9 @@ export function defineService<const D extends ServiceDeclaration>(declaration: D
   return declaration;
 }
 
+/** `Omit<T, "kind">` over each member of a union (a plain `Omit` would merge the members of `ActionRecording`). */
+type WithoutKind<T> = T extends unknown ? Omit<T, "kind"> : never;
+
 /** A read: in a `*.query.ts` the split `QueryFile`; inside `endpoints` the inline (legacy) entry. */
 export function defineQuery<const D extends QueryFile>(d: D): D;
 export function defineQuery(d: Omit<LegacyQueryDeclaration, "kind">): LegacyQueryDeclaration;
@@ -404,7 +450,7 @@ export function defineQuery(d: QueryFile | Omit<LegacyQueryDeclaration, "kind">)
 
 /** A write: in a `*.action.ts` the split `ActionFile`; inside `endpoints` the inline (legacy) entry. */
 export function defineAction<const D extends ActionFile>(d: D): D;
-export function defineAction(d: Omit<LegacyActionDeclaration, "kind">): LegacyActionDeclaration;
-export function defineAction(d: ActionFile | Omit<LegacyActionDeclaration, "kind">): unknown {
+export function defineAction(d: WithoutKind<LegacyActionDeclaration>): LegacyActionDeclaration;
+export function defineAction(d: ActionFile | WithoutKind<LegacyActionDeclaration>): unknown {
   return "key" in d ? d : { kind: "action", ...d };
 }

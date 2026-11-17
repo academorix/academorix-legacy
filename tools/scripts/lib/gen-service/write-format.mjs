@@ -127,6 +127,9 @@ export function printEndpointFile(model, { serviceId, dir, key, comments, format
     endpoint: e.http && {
       method: e.http.method,
       path: e.http.path,
+      // an internal endpoint or a cron target: `expose: false`, and `auth` only when the model has it
+      ...(e.http.expose === false ? { expose: false } : {}),
+      ...(e.http.expose === false && e.http.auth !== undefined ? { auth: e.http.auth } : {}),
       ...(e.http.tags !== undefined ? { tags: e.http.tags } : {}),
       ...(e.http.sensitive !== undefined ? { sensitive: e.http.sensitive } : {}),
     },

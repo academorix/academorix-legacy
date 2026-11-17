@@ -362,7 +362,7 @@ describe("refusals", () => {
     );
   });
 
-  test("G4 an http key other than method, path, expose, auth", () => {
+  test("G4 an http key other than method, path, expose, auth, tags, sensitive; an exposed endpoint needs auth: true", () => {
     assertRefused(
       "G4",
       (t) =>
@@ -380,7 +380,7 @@ describe("refusals", () => {
         swap(
           t,
           `path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.view"`,
-          `path: "/neg/things", expose: false, auth: true },\n      permission: { key: "structure.view"`,
+          `path: "/neg/things", expose: true, auth: false },\n      permission: { key: "structure.view"`,
         ),
       {},
       "expose: true",
@@ -4671,5 +4671,937 @@ describe("check-3 finding 3: the fields of generated topics, subscriptions and c
   test("an export or a resource name used twice is refused", () => {
     refused(edit(`export: "_sweep"`, `export: "widgetArchived"`), "already used");
     refused(edit(`export: "_onWidgetChange"`, `export: "_sweep"`), "already used");
+  });
+});
+
+// ---- task G: what the generator needs for NEW services ---------------------------------------------
+// (a) a write with no key and no audit, (b) internal endpoints and cron targets (`expose: false`), (c) the
+// tags `writes-as-caller` and `operator-system`, (d) generated topics written to a named file. Every field
+// is optional and written into the model only when a declaration writes it, so a declaration without them
+// hashes and generates exactly as before (the twelve converted services stay byte-identical: see the
+// `--all --check` proof in the lane's hand-over, and the fixtures above).
+
+describe("task G: new-service needs (keyless writes, internal endpoints, tags, topic files)", () => {
+  const LIST_HTTP = `      http: { method: "GET", path: "/neg/things", expose: true, auth: true },`;
+  const CREATE_KEYED = `      idempotency: { op: "createThing" },\n      audit: { action: "thing.created" },\n      request: "Idem & ThingDraftWire",`;
+  const PUT_TOUCH = `{ method: "PUT", path: "/neg/things/touch", expose: true, auth: true }`;
+
+  const gen = (mutate, opts) => {
+    const g = refuse(mutate, opts);
+    assert.deepEqual(
+      g.findings.map((f) => `${f.rule}: ${f.message}`),
+      [],
+    );
+    return g;
+  };
+  const file = (g, name) => g.files.find((f) => f.name === name)?.text;
+  const apiOf = (mutate, opts) => file(gen(mutate, opts), "api.ts");
+  const slice = (api, name) => {
+    const from = api.indexOf(`export const ${name} =`);
+    assert.ok(from >= 0, `${name} not in api.ts`);
+    const next = api.indexOf("\nexport const ", from + 1);
+    return api.slice(from, next < 0 ? undefined : next);
+  };
+  const flat = (text) =>
+    text.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/, \)/g, ")").replace(/, \}/g, " }");
+  /** The words appear in this order in the text. */
+  const inOrder = (text, words) => {
+    const at = words.map((w) => text.indexOf(w));
+    assert.ok(
+      at.every((i) => i >= 0) && at.every((i, k) => k === 0 || i > at[k - 1]),
+      `${words.join(" < ")} in ${text}`,
+    );
+  };
+  const rejects = (mutate, includes, rule, opts = {}) =>
+    assertRefused(rule, mutate, opts, includes);
+
+  /** The base's write with no key and no audit (`extra` goes before the request). */
+  const KEYLESS =
+    (extra = "") =>
+    (t) =>
+      swap(
+        t,
+        CREATE_KEYED,
+        `      idempotency: null,\n      audit: null,\n${extra}      request: "ThingDraftWire",`,
+      );
+  /** A second write added to the base, so the keyed `createThing` stays beside it. */
+  const addTouch =
+    (fields, http = PUT_TOUCH, perm = `{ key: "structure.edit", scope: null }`) =>
+    (t) =>
+      swap(
+        t,
+        `  ],\n  handWritten:`,
+        `    {\n      kind: "action",\n      name: "touchThing",\n      doc: null,\n      http: ${http},\n      permission: ${perm},\n${fields}\n      response: "ThingWire",\n      typeImports: [{ from: "./wire", names: ["ThingWire"] }],\n      handler: { file: "./things", export: "createThingHandler" },\n    },\n  ],\n  handWritten:`,
+      );
+  const NO_KEY_NO_REQUEST = `      idempotency: null,\n      audit: null,\n      request: null,`;
+  const PLAIN = gen((t) => t);
+
+  /** Print every endpoint as a file, read the folder back: the same canonical JSON and hash. */
+  function roundTrip(variant) {
+    const g = gen(variant);
+    const model = g.declaration;
+    const id = "academy/neg";
+    const files = new Map();
+    for (const e of model.endpoints) {
+      const p = printEndpointFile(e, { serviceId: id, dir: layoutDir(e.kind, "folders") });
+      files.set(p.path, p.text);
+    }
+    files.set("service.declaration.ts", printServiceFile(model, { serviceId: id }));
+    const back = readServiceFrom(ts, {
+      dir: `services/${id}`,
+      read: (rel) => files.get(rel),
+      list: () => [...files.keys()].sort(),
+      legacy: false,
+    });
+    assert.deepEqual(back.findings, []);
+    assert.equal(canonicalJson(back.value), canonicalJson(model));
+    assert.equal(declarationHash(hashModel(back.value)), g.hash);
+    return { g, files, text: [...files.values()].join("\n"), back };
+  }
+  const endpointFile = (kind, body) =>
+    `import { define${kind === "query" ? "Query" : "Action"} } from "../../../lib/kit/declaration";\nexport const x = define${kind === "query" ? "Query" : "Action"}({\n  key: "x.${kind === "query" ? "get" : "run"}",\n  doc: null,\n${body}  handler: { file: "../x", export: "xHandler" },\n});\n`;
+  const readFile = (kind, body) =>
+    readEndpointFile(ts, endpointFile(kind, body), `${kind}s/x.${kind}.ts`);
+
+  // ---- (a) idempotency: null with audit: null -------------------------------------------------
+
+  test("(a) a keyless write: guard, caller, permission, one tenant transaction; no replay, no audit", () => {
+    const api = apiOf(KEYLESS());
+    const create = flat(slice(api, "createThing"));
+    inOrder(create, [
+      "guard(async () =>",
+      "const a = tenantCaller();",
+      `requirePermission(a, "structure.edit", null);`,
+      "const orm = await getOrm();",
+      "return withTenant(orm, a, (em) => createThingHandler({ a, em }, req));",
+    ]);
+    assert.ok(!/idempot|recordAudit/.test(api), "no replay and no recorder anywhere in api.ts");
+    // the request is the plain type, and nothing of the keyed form is left in the wrapper
+    assert.match(create, /async \(req: ThingDraftWire\): Promise<ThingWire> =>/);
+    assert.ok(!create.includes("Idem") && !create.includes("done"));
+  });
+
+  test("(a) beside a keyed write: that wrapper is unchanged, the keyless one has no replay", () => {
+    const api = apiOf(addTouch(NO_KEY_NO_REQUEST));
+    assert.equal(
+      slice(api, "createThing"),
+      slice(PLAIN.files.find((f) => f.name === "api.ts").text, "createThing"),
+    );
+    for (const w of ["idempotent", "idempotencyActor", "idempotencyStore", "recordAudit"])
+      assert.match(
+        api,
+        new RegExp(`import[^;]*\\b${w}\\b`),
+        `${w} is still imported by the keyed write`,
+      );
+    const touch = flat(slice(api, "touchThing"));
+    // request: null: no parameter and no `req` argument
+    assert.match(touch, /async \(\): Promise<ThingWire> =>/);
+    inOrder(touch, [
+      "const a = tenantCaller();",
+      `requirePermission(a, "structure.edit", null);`,
+      "const orm = await getOrm();",
+      "return withTenant(orm, a, (em) => createThingHandler({ a, em }));",
+    ]);
+    assert.ok(!/idempotent\(|recordAudit\(|done/.test(touch));
+  });
+
+  test("(a) permission as declared (a member, a scope hook, anyGranted), prepare as declared, finish after the transaction", () => {
+    const member = flat(
+      slice(apiOf(addTouch(NO_KEY_NO_REQUEST, PUT_TOUCH, `"member"`)), "touchThing"),
+    );
+    assert.ok(!member.includes("requirePermission(a"), "a member's write has no permission line");
+    const any = flat(
+      slice(
+        apiOf(
+          addTouch(NO_KEY_NO_REQUEST, PUT_TOUCH, `{ key: "structure.edit", scope: "anyGranted" }`),
+        ),
+        "touchThing",
+      ),
+    );
+    assert.match(any, /a\.grantedPaths\.some\(\(p\) => can\(a, "structure\.edit", p\)\)/);
+    const scoped = flat(
+      slice(
+        apiOf(
+          addTouch(
+            NO_KEY_NO_REQUEST,
+            PUT_TOUCH,
+            `{ key: "structure.edit", scope: { from: { file: "./things", export: "thingRoot" } } }`,
+          ),
+        ),
+        "touchThing",
+      ),
+    );
+    inOrder(scoped, [
+      "const scope = thingRoot(a);",
+      `requirePermission(a, "structure.edit", scope);`,
+    ]);
+    // prepare (after the permission, before the connection) reaches the handler as `prepared`
+    const prepared = flat(
+      slice(
+        apiOf(KEYLESS(`      prepare: { file: "./things", export: "prepareThingDraft" },\n`)),
+        "createThing",
+      ),
+    );
+    inOrder(prepared, [
+      `requirePermission(a, "structure.edit", null);`,
+      "const prepared = prepareThingDraft(req);",
+      "const orm = await getOrm();",
+      "createThingHandler({ a, em }, req, prepared)",
+    ]);
+    // prepare with phase beforePermission, as declared
+    const early = flat(
+      slice(
+        apiOf(
+          KEYLESS(
+            `      prepare: { file: "./things", export: "prepareThingDraft", phase: "beforePermission" },\n`,
+          ),
+        ),
+        "createThing",
+      ),
+    );
+    inOrder(early, [
+      "const prepared = prepareThingDraft(req);",
+      `requirePermission(a, "structure.edit", null);`,
+    ]);
+    // finish runs after the transaction has closed
+    const fin = flat(
+      slice(
+        apiOf(KEYLESS(`      finish: { file: "./things", export: "finishThing" },\n`)),
+        "createThing",
+      ),
+    );
+    inOrder(fin, [
+      "const orm = await getOrm();",
+      "const out = await withTenant(orm, a, (em) => createThingHandler({ a, em }, req));",
+      "return finishThing(out);",
+    ]);
+  });
+
+  test("(a) a null idempotency with an audit stays refused; one without audit is allowed only for an action", () => {
+    rejects(
+      (t) => swap(t, `      idempotency: { op: "createThing" },`, `      idempotency: null,`),
+      "a write that records an audit line needs idempotency",
+      "G1",
+    );
+    // the error names the way out
+    const g = refuse((t) =>
+      swap(t, `      idempotency: { op: "createThing" },`, `      idempotency: null,`),
+    );
+    assert.ok(g.findings.some((f) => /idempotency: null goes with audit: null/.test(f.message)));
+    // absent is still refused (never defaulted), and now says what is allowed
+    rejects(
+      (t) => swap(t, `      idempotency: { op: "createThing" },\n`, ""),
+      "idempotency: null together with audit: null",
+      "G1",
+    );
+    // a query has no idempotency key at all, null included
+    rejects(
+      (t) =>
+        swap(
+          t,
+          `      permission: { key: "structure.view", scope: null },`,
+          `      permission: { key: "structure.view", scope: null },\n      idempotency: null,`,
+        ),
+      'unknown key "idempotency"',
+      "shape",
+    );
+  });
+
+  test("(a) a keyless write carries no key in its request, and has no db: false, before, afterCommit or live notice", () => {
+    for (const bad of [
+      `"Idem & ThingDraftWire"`,
+      `"{ name: string; idempotencyKey: string }"`,
+      `"{ name: string; idempotencyKey?: Header<\\"Idempotency-Key\\"> }"`,
+    ])
+      rejects(
+        (t) => swap(KEYLESS()(t), `request: "ThingDraftWire"`, `request: ${bad}`),
+        "carries no idempotency key",
+        "G1",
+      );
+    // a named interface that declares the key: read from the folder
+    rejects(
+      (t) =>
+        swap(
+          swap(KEYLESS()(t), `request: "ThingDraftWire"`, `request: "ThingKeyedWire"`),
+          `names: ["ThingDraftWire", "ThingWire"]`,
+          `names: ["ThingKeyedWire", "ThingWire"]`,
+        ),
+      "declares idempotencyKey, and the write has idempotency: null",
+      "G1",
+    );
+    // a named interface without a key is fine
+    assert.deepEqual(refuse(KEYLESS()).findings, []);
+    rejects(
+      KEYLESS(`      db: false,\n`),
+      "db: false is not supported with idempotency: null",
+      "shape",
+    );
+    rejects(
+      KEYLESS(`      before: { file: "./things", export: "beforeThing" },\n`),
+      "before runs inside the replay, and idempotency: null has none",
+      "shape",
+    );
+    rejects(
+      KEYLESS(`      afterCommit: { file: "./things", export: "afterThingCommit" },\n`),
+      "a write with audit: null has none",
+      "shape",
+    );
+    rejects(
+      KEYLESS(`      meta: { risk: "L2", live: true, resource: "things" },\n`),
+      "answers the response itself",
+      "shape",
+    );
+    // a keyless write with a request of null needs its prepare to take the caller
+    rejects(
+      addTouch(
+        `      idempotency: null,\n      audit: null,\n      prepare: { file: "./things", export: "prepareThingDraft" },\n      request: null,`,
+      ),
+      "prepare reads the request, but request is null",
+      "shape",
+    );
+    assert.deepEqual(
+      refuse(
+        addTouch(
+          `      idempotency: null,\n      audit: null,\n      prepare: { file: "./things", export: "prepareThingForCaller", caller: true, async: true },\n      request: null,`,
+        ),
+      ).findings,
+      [],
+    );
+  });
+
+  test("(a) the service needs its idempotency keyspace only while some write has a key", () => {
+    const noKeyspace = (t) =>
+      swap(KEYLESS()(t), `  idempotency: { keyspace: "idempotencyStore", hours: 24 },\n`, "");
+    const g = gen(noKeyspace);
+    assert.ok(!g.files.some((f) => f.name === "cache.ts"), "no keyspace is written");
+    assert.ok(!/cache/.test(file(g, "api.ts")), "and api.ts imports none");
+    rejects(
+      (t) => swap(t, `  idempotency: { keyspace: "idempotencyStore", hours: 24 },\n`, ""),
+      "a write needs idempotency",
+      "shape",
+    );
+    // a keyed write added back needs it again
+    rejects(
+      (t) =>
+        addTouch(`      idempotency: { op: "touch" },\n      audit: null,\n      request: "Idem",`)(
+          noKeyspace(t),
+        ),
+      "a write needs idempotency",
+      "shape",
+    );
+  });
+
+  test("(a) the hash changes with the field, and a declaration without it hashes as before", () => {
+    const keyless = gen(KEYLESS());
+    assert.notEqual(keyless.hash, PLAIN.hash);
+    assert.equal(gen(KEYLESS()).hash, keyless.hash);
+    // the model of a keyed write has no `null` where the field was never written
+    assert.ok(PLAIN.declaration.endpoints.every((e) => e.idempotency !== null));
+    assert.equal(canonicalJson(PLAIN.declaration).includes('"idempotency":null'), false);
+    assert.equal(canonicalJson(keyless.declaration).includes('"idempotency":null'), true);
+  });
+
+  test("(a) split layout: idempotency: null and audit: null are written in the file and read back", () => {
+    const rt = roundTrip(addTouch(NO_KEY_NO_REQUEST));
+    assert.match(
+      rt.files.get("actions/touch-thing.action.ts"),
+      /idempotency: null,\s+audit: null,/,
+    );
+    const touch = rt.back.value.endpoints.find((e) => e.name === "touchThing");
+    assert.equal(touch.idempotency, null);
+    assert.equal(touch.audit, null);
+    assert.equal(touch.request, null);
+    // the other write keeps its key
+    assert.deepEqual(rt.back.value.endpoints.find((e) => e.name === "createThing").idempotency, {
+      op: "createThing",
+    });
+    // the printed file is what oxfmt leaves
+    const e = rt.g.declaration.endpoints.find((x) => x.name === "touchThing");
+    const p = printEndpointFile(e, { serviceId: "academy/neg", dir: "actions", format: oxfmt });
+    assert.equal(oxfmt("services/academy/neg/actions/touch-thing.action.ts", p.text), p.text);
+  });
+
+  test("(a) split layout: a key is added to the model only when the file writes it", () => {
+    const action = (fields) =>
+      readFile(
+        "action",
+        `  endpoint: { method: "POST", path: "/x" },\n  permission: "member",\n${fields}  input: null,\n  output: "{ ok: boolean }",\n  typeImports: [],\n`,
+      );
+    const keyless = action(`  idempotency: null,\n  audit: null,\n`);
+    assert.deepEqual(keyless.findings, []);
+    assert.equal(keyless.endpoint.idempotency, null);
+    assert.ok("idempotency" in keyless.endpoint && "audit" in keyless.endpoint);
+    const keyed = action(`  idempotency: { op: "x" },\n  audit: null,\n`);
+    assert.deepEqual(keyed.endpoint.idempotency, { op: "x" });
+    const absent = action(`  audit: null,\n`);
+    assert.ok(!("idempotency" in absent.endpoint), "an absent key stays absent, never null");
+    assert.ok(!canonicalJson(absent.endpoint).includes('"idempotency"'));
+  });
+
+  // ---- (b) expose: false, with auth true, false or absent --------------------------------------
+
+  const HTTP = (http) => (t) => swap(t, LIST_HTTP, `      http: ${http},`);
+  const optionsOf = (api, name) => flat(slice(api, name)).match(/= api\(\{ ([^}]*) \}/)?.[1];
+
+  test("(b) expose: false is written exactly as declared, with auth true, false or absent", () => {
+    for (const [http, written] of [
+      [
+        `{ method: "GET", path: "/neg/things", expose: false, auth: true }`,
+        `expose: false, auth: true, method: "GET", path: "/neg/things"`,
+      ],
+      [
+        `{ method: "GET", path: "/neg/things", expose: false, auth: false }`,
+        `expose: false, auth: false, method: "GET", path: "/neg/things"`,
+      ],
+      [
+        `{ method: "GET", path: "/neg/things", expose: false }`,
+        `expose: false, method: "GET", path: "/neg/things"`,
+      ],
+    ]) {
+      const api = apiOf(HTTP(http));
+      assert.equal(optionsOf(api, "listThings"), written, http);
+      // the other endpoint is untouched
+      assert.equal(
+        optionsOf(api, "createThing"),
+        `expose: true, auth: true, method: "POST", path: "/neg/things"`,
+      );
+    }
+  });
+
+  test("(b) an internal write, with tags and sensitive, after the path as before", () => {
+    const api = apiOf(
+      addTouch(
+        NO_KEY_NO_REQUEST,
+        `{ method: "PUT", path: "/neg/things/touch", expose: false, auth: true, tags: ["writes-as-caller"], sensitive: true }`,
+      ),
+    );
+    assert.equal(
+      optionsOf(api, "touchThing"),
+      `expose: false, auth: true, method: "PUT", path: "/neg/things/touch", tags: ["writes-as-caller"], sensitive: true`,
+    );
+    // an internal keyed write with an audit is still a keyed write
+    const keyed = apiOf((t) =>
+      swap(
+        t,
+        `path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.edit"`,
+        `path: "/neg/things", expose: false, auth: true },\n      permission: { key: "structure.edit"`,
+      ),
+    );
+    assert.equal(
+      optionsOf(keyed, "createThing"),
+      `expose: false, auth: true, method: "POST", path: "/neg/things"`,
+    );
+    assert.match(flat(slice(keyed, "createThing")), /idempotent\(/);
+  });
+
+  test("(b) only literal booleans; expose: true still needs auth: true", () => {
+    const refusedHttp = (http, includes = "an exposed endpoint is expose: true, auth: true") =>
+      rejects(HTTP(http), includes, "G4");
+    // exposed: auth must be true, expose must be a boolean
+    refusedHttp(`{ method: "GET", path: "/neg/things", expose: true, auth: false }`);
+    refusedHttp(`{ method: "GET", path: "/neg/things", expose: true }`);
+    refusedHttp(`{ method: "GET", path: "/neg/things", auth: true }`);
+    refusedHttp(`{ method: "GET", path: "/neg/things" }`);
+    for (const bad of [`"false"`, `0`, `null`, `1`, `"no"`])
+      refusedHttp(`{ method: "GET", path: "/neg/things", expose: ${bad}, auth: true }`);
+    // internal: auth is true, false or absent
+    for (const bad of [`"false"`, `0`, `null`, `1`, `"yes"`])
+      refusedHttp(
+        `{ method: "GET", path: "/neg/things", expose: false, auth: ${bad} }`,
+        "http.auth is true, false or absent",
+      );
+    // not a literal at all
+    const g = refuse(HTTP(`{ method: "GET", path: "/neg/things", expose: !true, auth: true }`));
+    assert.deepEqual(g.files, []);
+    assert.ok(g.findings.some((f) => f.rule === "G8"));
+  });
+
+  test("(b) the surface lists each internal endpoint's options as written", () => {
+    for (const [http, expected] of [
+      [
+        `{ method: "GET", path: "/neg/things", expose: false, auth: true }`,
+        { expose: false, auth: true, method: "GET", path: "/neg/things" },
+      ],
+      [
+        `{ method: "GET", path: "/neg/things", expose: false, auth: false }`,
+        { expose: false, auth: false, method: "GET", path: "/neg/things" },
+      ],
+      [
+        `{ method: "GET", path: "/neg/things", expose: false }`,
+        { expose: false, method: "GET", path: "/neg/things" },
+      ],
+    ]) {
+      const s = surfaceOf(ts, [{ name: "api.ts", text: apiOf(HTTP(http)) }]);
+      const e = s.endpoints.find((x) => x.export === "listThings");
+      assert.deepEqual(e.options, expected, http);
+      assert.ok(!s.endpoints.some((x) => x.export === "listThings" && x.options.expose === true));
+    }
+    // a change of exposure is a change of surface
+    const exposed = renderSurface(surfaceOf(ts, [{ name: "api.ts", text: file(PLAIN, "api.ts") }]));
+    const internal = renderSurface(
+      surfaceOf(ts, [
+        {
+          name: "api.ts",
+          text: apiOf(HTTP(`{ method: "GET", path: "/neg/things", expose: false }`)),
+        },
+      ]),
+    );
+    assert.notEqual(exposed, internal);
+  });
+
+  test("(b) the hash changes with the exposure; the files outside api.ts do not", () => {
+    const internal = gen(HTTP(`{ method: "GET", path: "/neg/things", expose: false }`));
+    const withAuth = gen(
+      HTTP(`{ method: "GET", path: "/neg/things", expose: false, auth: false }`),
+    );
+    assert.notEqual(internal.hash, PLAIN.hash);
+    assert.notEqual(internal.hash, withAuth.hash);
+    const body = (g, n) => file(g, n).split("\n").slice(2).join("\n");
+    for (const n of ["db.ts", "orm.ts", "cache.ts", "audit-publish.ts", "erasure.ts"])
+      assert.equal(body(internal, n), body(PLAIN, n), n);
+  });
+
+  test("(b) split layout: expose: false (and auth) is written in the file and read back; auth is added only when written", () => {
+    const rt = roundTrip(
+      addTouch(
+        NO_KEY_NO_REQUEST,
+        `{ method: "PUT", path: "/neg/things/touch", expose: false, auth: false }`,
+      ),
+    );
+    assert.match(
+      rt.files.get("actions/touch-thing.action.ts"),
+      /endpoint: \{[^}]*expose: false, auth: false/,
+    );
+    const touch = rt.back.value.endpoints.find((e) => e.name === "touchThing");
+    assert.deepEqual(touch.http, {
+      method: "PUT",
+      path: "/neg/things/touch",
+      expose: false,
+      auth: false,
+    });
+    const noAuth = roundTrip(
+      addTouch(NO_KEY_NO_REQUEST, `{ method: "PUT", path: "/neg/things/touch", expose: false }`),
+    );
+    assert.deepEqual(noAuth.back.value.endpoints.find((e) => e.name === "touchThing").http, {
+      method: "PUT",
+      path: "/neg/things/touch",
+      expose: false,
+    });
+    assert.ok(
+      !/auth/.test(noAuth.files.get("actions/touch-thing.action.ts")),
+      "no auth is invented",
+    );
+    // an exposed endpoint's file writes neither, and the model still gets expose: true, auth: true
+    const list = noAuth.files.get("queries/list-things.query.ts");
+    assert.ok(!/expose|auth/.test(list));
+    assert.deepEqual(noAuth.back.value.endpoints.find((e) => e.name === "listThings").http, {
+      method: "GET",
+      path: "/neg/things",
+      expose: true,
+      auth: true,
+    });
+    // both kinds
+    const q = roundTrip(HTTP(`{ method: "GET", path: "/neg/things", expose: false, auth: true }`));
+    assert.deepEqual(q.back.value.endpoints.find((e) => e.name === "listThings").http, {
+      method: "GET",
+      path: "/neg/things",
+      expose: false,
+      auth: true,
+    });
+  });
+
+  test("(b) split layout: what a file may write under endpoint", () => {
+    const q = (endpoint) =>
+      readFile(
+        "query",
+        `  endpoint: ${endpoint},\n  permission: "member",\n  input: null,\n  output: "{ ok: boolean }",\n  typeImports: [],\n`,
+      );
+    const msgs = (r) => r.findings.map((f) => `${f.rule}: ${f.message}`);
+    assert.deepEqual(q(`{ method: "GET", path: "/x", expose: false }`).endpoint.http, {
+      method: "GET",
+      path: "/x",
+      expose: false,
+    });
+    assert.deepEqual(q(`{ method: "GET", path: "/x", expose: false, auth: true }`).endpoint.http, {
+      method: "GET",
+      path: "/x",
+      expose: false,
+      auth: true,
+    });
+    // `expose: true` is never written (it is the default), nor any other value
+    for (const bad of [`true`, `"false"`, `0`, `null`])
+      assert.ok(
+        msgs(q(`{ method: "GET", path: "/x", expose: ${bad} }`)).some(
+          (m) => m.startsWith("G4") && m.includes("endpoint.expose is written only as false"),
+        ),
+        bad,
+      );
+    // `auth` goes only with `expose: false`
+    assert.ok(
+      msgs(q(`{ method: "GET", path: "/x", auth: true }`)).some(
+        (m) => m.startsWith("G4") && m.includes("endpoint.auth is written only with expose: false"),
+      ),
+    );
+    // a non-boolean auth passes the file reader and is refused by the declaration check, as inline
+    const r = q(`{ method: "GET", path: "/x", expose: false, auth: "yes" }`);
+    assert.deepEqual(r.findings, []);
+    assert.equal(r.endpoint.http.auth, "yes");
+  });
+
+  // ---- (c) the tags writes-as-caller and operator-system ----------------------------------------
+
+  const TAGS = (tags) => (t) =>
+    swap(
+      t,
+      `path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.view"`,
+      `path: "/neg/things", expose: true, auth: true, tags: ${tags} },\n      permission: { key: "structure.view"`,
+    );
+
+  test("(c) writes-as-caller and operator-system are accepted, written in the declared order", () => {
+    for (const tags of [
+      `["writes-as-caller"]`,
+      `["operator-system"]`,
+      `["operator-system", "writes-as-caller"]`,
+      `["financial", "writes-as-caller", "safety-read"]`,
+    ]) {
+      const api = apiOf(TAGS(tags));
+      assert.match(
+        flat(slice(api, "listThings")),
+        new RegExp(`tags: ${tags.replace(/[[\]]/g, "\\$&")}`),
+        tags,
+      );
+      assert.ok(!slice(api, "createThing").includes("tags"), "the other endpoint carries none");
+    }
+    // on an internal write, the case the middleware exists for
+    assert.match(
+      flat(
+        slice(
+          apiOf(
+            addTouch(
+              NO_KEY_NO_REQUEST,
+              `{ method: "PUT", path: "/neg/things/touch", expose: false, auth: true, tags: ["writes-as-caller"] }`,
+            ),
+          ),
+          "touchThing",
+        ),
+      ),
+      /expose: false, auth: true, method: "PUT", path: "\/neg\/things\/touch", tags: \["writes-as-caller"\]/,
+    );
+  });
+
+  test("(c) a misspelt, repeated or other tag is still refused", () => {
+    for (const bad of [
+      `["writes_as_caller"]`,
+      `["Writes-As-Caller"]`,
+      `["operator_system"]`,
+      `["operator"]`,
+      `["writes-as-caller", "writes-as-caller"]`,
+      `["operator-system", "operator-system"]`,
+      `[]`,
+      `"operator-system"`,
+    ])
+      rejects(TAGS(bad), "http.tags", "G4");
+  });
+
+  test("(c) the generator's tag words are the words the middlewares read", () => {
+    const lib = (f) => read(join(root, "services/lib", f));
+    const words = (text) =>
+      new Map(
+        [...text.matchAll(/export const ([A-Z_]+) = "([a-z-]+)";/g)].map((m) => [m[1], m[2]]),
+      );
+    const exported = new Map([
+      ...words(lib("read-only.ts")),
+      ...words(lib("read-only-auth-rule.ts")),
+      ...words(lib("support-access.ts")),
+    ]);
+    for (const name of [
+      "SAFETY_ALWAYS",
+      "SAFETY_READ",
+      "FINANCIAL_TAG",
+      "WRITES_AS_CALLER",
+      "OPERATOR_SYSTEM_TAG",
+    ])
+      assert.ok(exported.has(name), `${name} is exported by services/lib`);
+    const tags = [
+      ...new Set(
+        [
+          "SAFETY_ALWAYS",
+          "SAFETY_READ",
+          "FINANCIAL_TAG",
+          "WRITES_AS_CALLER",
+          "OPERATOR_SYSTEM_TAG",
+        ].map((n) => exported.get(n)),
+      ),
+    ];
+    for (const w of tags) {
+      // accepted by the generator ...
+      assert.deepEqual(refuse(TAGS(`["${w}"]`)).findings, [], w);
+    }
+    // ... and the internal-write middleware matches the same literal (Encore reads tags statically)
+    assert.match(lib("read-only.ts"), /target: \{ tags: \["writes-as-caller"\] \}/);
+  });
+
+  // ---- (d) generated.topics[].file --------------------------------------------------------------
+
+  const topic = (name, exp, fileName) =>
+    `      { name: "${name}", export: "${exp}", payload: "ThingWire", typeImports: [{ from: "./wire", names: ["ThingWire"] }]${fileName === undefined ? "" : `, file: ${JSON.stringify(fileName)}`} },`;
+  const TOPICS =
+    (...list) =>
+    (t) =>
+      swap(
+        t,
+        `  handWritten:`,
+        `  generated: {\n    topics: [\n${list.join("\n")}\n    ],\n  },\n  handWritten:`,
+      );
+  const names = (g) => g.files.map((f) => f.name);
+
+  test("(d) a topic with no file is written to topics.ts, byte for byte as before", () => {
+    const g = gen(TOPICS(topic("thing-changed", "thingChanged")));
+    assert.ok(names(g).includes("topics.ts") && !names(g).includes("events.ts"));
+    assert.match(
+      file(g, "topics.ts"),
+      /export const thingChanged = new Topic<ThingWire>\("thing-changed", \{\n {2}deliveryGuarantee: "at-least-once",\n\}\);/,
+    );
+    // `./topics` named explicitly is the same file
+    const same = gen(TOPICS(topic("thing-changed", "thingChanged", "./topics")));
+    assert.deepEqual(names(same), names(g));
+    const body = (x) => file(x, "topics.ts").split("\n").slice(2).join("\n");
+    assert.equal(body(same), body(g));
+  });
+
+  test("(d) a named file holds the topic, is generated (header), and is the only topics file", () => {
+    const g = gen(TOPICS(topic("thing-changed", "thingChanged", "./events")));
+    assert.ok(names(g).includes("events.ts") && !names(g).includes("topics.ts"));
+    const events = file(g, "events.ts");
+    assert.ok(events.startsWith(header(g.hash)));
+    assert.equal(headerHash(events), g.hash);
+    assert.match(events, /import type \{ ThingWire \} from "\.\/wire";/);
+    assert.match(events, /export const thingChanged = new Topic<ThingWire>\("thing-changed"/);
+    assert.notEqual(g.hash, gen(TOPICS(topic("thing-changed", "thingChanged"))).hash);
+    // the other generated files are in their usual order, the topics file where topics.ts was
+    assert.deepEqual(names(g), [
+      "encore.service.ts",
+      "db.ts",
+      "orm.ts",
+      "cache.ts",
+      "audit-publish.ts",
+      "support-recorder.ts",
+      "erasure.ts",
+      "api.ts",
+      "events.ts",
+    ]);
+  });
+
+  test("(d) topics that name one file share it; one with none stays in topics.ts", () => {
+    const g = gen(
+      TOPICS(
+        topic("thing-changed", "thingChanged", "./events"),
+        topic("thing-archived", "thingArchived"),
+        topic("thing-moved", "thingMoved", "./events"),
+        topic("thing-sold", "thingSold", "./sales-events"),
+      ),
+    );
+    assert.deepEqual(names(g).slice(-3), ["topics.ts", "events.ts", "sales-events.ts"]);
+    const events = file(g, "events.ts");
+    assert.ok(
+      events.includes("thingChanged") &&
+        events.includes("thingMoved") &&
+        !events.includes("thingArchived"),
+    );
+    assert.ok(
+      file(g, "topics.ts").includes("thingArchived") &&
+        !file(g, "topics.ts").includes("thingChanged"),
+    );
+    assert.ok(file(g, "sales-events.ts").includes("thingSold"));
+    // a second run is byte-identical
+    assert.deepEqual(
+      gen(
+        TOPICS(
+          topic("thing-changed", "thingChanged", "./events"),
+          topic("thing-archived", "thingArchived"),
+          topic("thing-moved", "thingMoved", "./events"),
+          topic("thing-sold", "thingSold", "./sales-events"),
+        ),
+      ).files,
+      g.files,
+    );
+  });
+
+  test("(d) a file that is not `./<name>` is refused", () => {
+    for (const bad of [
+      `events`,
+      `./events.ts`,
+      `../events`,
+      `./sub/events`,
+      `/events`,
+      `./`,
+      `""`,
+      `./1x`,
+      `./a.b`,
+      `./Ev ents`,
+      `"./events\\n"`,
+    ])
+      rejects(
+        TOPICS(topic("thing-changed", "thingChanged", bad.replace(/^"|"$/g, ""))),
+        "file is",
+        "shape",
+      );
+    for (const bad of [3, null, true])
+      rejects(
+        (t) =>
+          TOPICS(
+            `      { name: "thing-changed", export: "thingChanged", payload: "ThingWire", typeImports: [{ from: "./wire", names: ["ThingWire"] }], file: ${bad} },`,
+          )(t),
+        "file is",
+        "shape",
+      );
+  });
+
+  test("(d) another generated file's name, a hand-written topic's file and a hand-written file are refused (G21)", () => {
+    for (const other of [
+      "api",
+      "db",
+      "orm",
+      "cache",
+      "audit-publish",
+      "support-recorder",
+      "erasure",
+      "subscriptions",
+      "cron",
+      "encore",
+    ])
+      if (other !== "encore")
+        rejects(
+          TOPICS(topic("thing-changed", "thingChanged", `./${other}`)),
+          "name of another generated file",
+          "G21",
+        );
+    // `encore.service` has a dot, so it is refused as a shape
+    rejects(TOPICS(topic("thing-changed", "thingChanged", "./encore.service")), "file is", "shape");
+    // a hand-written file by that name, even one that holds only topics, is not overwritten
+    const handWritten = `import { Topic } from "encore.dev/pubsub";\nexport const old = new Topic<{ id: string }>("old", { deliveryGuarantee: "at-least-once" });\n`;
+    const g = rejects(
+      TOPICS(topic("thing-changed", "thingChanged", "./events")),
+      "exists and is hand-written",
+      "G21",
+      { extra: { "events.ts": handWritten } },
+    );
+    assert.match(g.findings.find((f) => f.rule === "G21").fix, /delete it/);
+    // the declaration's own resources.topics file is hand-written by definition
+    rejects(
+      (t) =>
+        TOPICS(topic("thing-changed", "thingChanged", "./events"))(
+          swap(
+            t,
+            `  handWritten:`,
+            `  resources: { topics: [{ name: "old", export: "old", file: "./events" }] },\n  handWritten:`,
+          ),
+        ),
+      "holds a hand-written topic",
+      "G21",
+      { extra: { "events.ts": handWritten } },
+    );
+  });
+
+  test("(d) a generated file may be rewritten; --check finds the stale and orphan ones", () => {
+    const mutate = TOPICS(topic("thing-changed", "thingChanged", "./events"));
+    const r = tempRoot();
+    const dir = "services/academy/neg";
+    for (const f of readdirSync(join(fixtures, "negative/support")))
+      put(r, `${dir}/${f}`, read(join(fixtures, "negative/support", f)));
+    put(r, `${dir}/service.declaration.ts`, mutate(base));
+    const g = generate({ root: r, id: "academy/neg", ts });
+    assert.deepEqual(g.findings, []);
+    writeFiles({ root: r, id: "academy/neg", generated: g, adopt: true });
+    // the generated events.ts is not hand-written: a second generate has no G21, and --check is clean
+    const g2 = generate({ root: r, id: "academy/neg", ts });
+    assert.deepEqual(g2.findings, []);
+    assert.deepEqual(checkFolder({ root: r, id: "academy/neg", generated: g2 }), []);
+    // the topic goes back to topics.ts: events.ts is an orphan, topics.ts is missing
+    put(r, `${dir}/service.declaration.ts`, TOPICS(topic("thing-changed", "thingChanged"))(base));
+    const g3 = generate({ root: r, id: "academy/neg", ts });
+    const found = checkFolder({ root: r, id: "academy/neg", generated: g3 }).map(
+      (f) => `${f.rule} ${f.path.split("/").pop()}`,
+    );
+    assert.ok(found.includes("orphan events.ts"), found.join(" | "));
+    assert.ok(found.includes("missing topics.ts"), found.join(" | "));
+    // a hand-written file is not an orphan: only a file with the header is
+    put(r, `${dir}/other.ts`, "export const x = 1;\n");
+    assert.ok(
+      !checkFolder({ root: r, id: "academy/neg", generated: g3 }).some((f) =>
+        f.path.endsWith("other.ts"),
+      ),
+    );
+  });
+
+  test("(d) a subscription of the same service may name a generated topic that is not written yet", () => {
+    const sub = (topicFile) => (t) =>
+      swap(
+        TOPICS(topic("thing-changed", "thingChanged", "./events"))(t),
+        `    topics: [`,
+        `    subscriptions: [\n      { name: "thing-sub", export: "_onThing", topic: { file: "${topicFile}", export: "thingChanged" }, handler: { file: "./things", export: "createThingHandler" } },\n    ],\n    topics: [`,
+      );
+    const g = gen(sub("./events"));
+    assert.match(file(g, "subscriptions.ts"), /import \{ thingChanged \} from "\.\/events";/);
+    // a topic the declaration does not generate is still looked up in the folder
+    rejects(sub("./topics"), "does not exist", "G9");
+    rejects(
+      (t) =>
+        swap(sub("./events")(t), `export: "thingChanged" }, handler`, `export: "nope" }, handler`),
+      "does not exist",
+      "G9",
+    );
+  });
+
+  test("(d) the field is written in the service file and read back: same model, same hash", () => {
+    const g = gen(
+      TOPICS(
+        topic("thing-changed", "thingChanged", "./events"),
+        topic("thing-archived", "thingArchived"),
+      ),
+    );
+    const id = "academy/neg";
+    const files = new Map([
+      ["service.declaration.ts", printServiceFile(g.declaration, { serviceId: id })],
+    ]);
+    for (const e of g.declaration.endpoints) {
+      const p = printEndpointFile(e, { serviceId: id, dir: layoutDir(e.kind, "folders") });
+      files.set(p.path, p.text);
+    }
+    assert.match(files.get("service.declaration.ts"), /file: "\.\/events"/);
+    const back = readServiceFrom(ts, {
+      dir: `services/${id}`,
+      read: (rel) => files.get(rel),
+      list: () => [...files.keys()].sort(),
+      legacy: false,
+    });
+    assert.deepEqual(back.findings, []);
+    assert.equal(canonicalJson(back.value), canonicalJson(g.declaration));
+    assert.equal(declarationHash(hashModel(back.value)), g.hash);
+    // a topic that writes no file has no `file` key in the model
+    assert.ok(!("file" in back.value.generated.topics[1]));
+  });
+
+  // ---- the codemod carries the new fields through the per-action layout -----------------------------
+
+  test("the codemod proves a service that uses keyless writes and internal endpoints", () => {
+    const r = goodRoot();
+    const widgets = join(r, "services/academy/widgets/service.declaration.ts");
+    writeFileSync(
+      widgets,
+      read(widgets).replace(
+        `  ],\n  handWritten: {`,
+        `    defineAction({\n      name: "touchWidget",\n      doc: null,\n      http: { method: "PUT", path: "/widgets/touch", expose: false, auth: true, tags: ["writes-as-caller"] },\n      permission: "member",\n      idempotency: null,\n      audit: null,\n      request: null,\n      response: "WidgetWire",\n      typeImports: [{ from: "./wire", names: ["WidgetWire"] }],\n      handler: { file: "./widgets", export: "createWidgetHandler" },\n    }),\n    defineQuery({\n      name: "widgetPing",\n      doc: null,\n      http: { method: "GET", path: "/widgets/ping", expose: false },\n      permission: "member",\n      request: null,\n      response: "WidgetWire",\n      typeImports: [{ from: "./wire", names: ["WidgetWire"] }],\n      handler: { file: "./widgets", export: "widgetSummaryHandler" },\n    }),\n  ],\n  handWritten: {`,
+      ),
+    );
+    const done = convertService({ root: r, id: "academy/widgets", ts, write: true });
+    assert.equal(done.status, "converted", done.messages.join("\n"));
+    const touch = read(join(r, "services/academy/widgets/actions/touch-widget.action.ts"));
+    assert.match(touch, /idempotency: null/);
+    assert.match(touch, /expose: false,\s+auth: true/);
+    assert.ok(!/auth/.test(read(join(r, "services/academy/widgets/queries/widget-ping.query.ts"))));
+    // read back as split, generated, and checked: the same files
+    const back = generate({ root: r, id: "academy/widgets", ts, legacy: false });
+    assert.deepEqual(back.findings, []);
   });
 });

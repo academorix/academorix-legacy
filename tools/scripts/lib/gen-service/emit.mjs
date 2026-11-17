@@ -3,6 +3,7 @@
 // pre-commit hook would leave. Nothing here reads the clock or a random value.
 import { emittedMeta } from "./declaration.mjs";
 import {
+  DEFAULT_TOPIC_FILE,
   FILES,
   IMPERSONATION_TOKEN,
   MIDDLEWARES,
@@ -210,21 +211,21 @@ export function api(d, id) {
     im.add(`${lib}errors`, "coded");
   }
   const texts = d.endpoints.flatMap((e) => [e.request ?? "", e.response]);
-  const hasAction = d.endpoints.some((e) => e.kind === "action");
   const idemAlias = texts.some((t) => /\bIdem\b/.test(t));
   if (idemAlias || texts.some((t) => /\bHeader\b/.test(t)))
     im.add("encore.dev/api", "Header", { type: true });
   if (texts.some((t) => /\bQuery\b/.test(t))) im.add("encore.dev/api", "Query", { type: true });
   if (d.endpoints.some((e) => e.permission !== "member" && !anyGranted(e) && !orKeys(e).length))
     im.add(`${lib}authz`, "requirePermission");
-  if (hasAction) {
+  // a write with no key (`idempotency: null`) needs no replay, no keyspace
+  if (d.endpoints.some((e) => e.kind === "action" && e.idempotency !== null)) {
     im.add(`${lib}idempotency`, "idempotent");
     im.add(`${lib}idempotency`, "idempotencyActor");
     im.add("./cache", "idempotencyStore");
-    // a write that records no audit line (`audit: null`) needs no recorder
-    if (d.endpoints.some((e) => e.kind === "action" && e.audit !== null))
-      im.add("./audit-publish", "recordAudit");
   }
+  // a write that records no audit line (`audit: null`) needs no recorder
+  if (d.endpoints.some((e) => e.kind === "action" && e.audit !== null))
+    im.add("./audit-publish", "recordAudit");
   for (const e of d.endpoints) {
     im.add(e.handler.file, e.handler.export);
     if (e.prepare) im.add(e.prepare.file, e.prepare.export);
@@ -281,7 +282,12 @@ function endpoint(e, d) {
   // `http.sensitive` (Encore keeps the request and response out of traces)
   const tags = e.http.tags === undefined ? "" : `, tags: [${e.http.tags.map(q).join(", ")}]`;
   const sensitive = e.http.sensitive === true ? ", sensitive: true" : "";
-  const options = `{ expose: true, auth: true, method: ${q(e.http.method)}, path: ${q(e.http.path)}${tags}${sensitive} }`;
+  // an internal endpoint or a cron target (`expose: false`) writes `auth` only when the declaration does
+  const exposure =
+    e.http.expose === false
+      ? `expose: false${e.http.auth === undefined ? "" : `, auth: ${e.http.auth === true}`}`
+      : "expose: true, auth: true";
+  const options = `{ ${exposure}, method: ${q(e.http.method)}, path: ${q(e.http.path)}${tags}${sensitive} }`;
   const param = e.request === null ? "" : `req: ${e.request}`;
   const reqArg = e.request === null ? "" : ", req";
   const lines = [];
@@ -338,6 +344,13 @@ function endpoint(e, d) {
         `const orm = await getOrm();`,
         `return ${tx(`${e.handler.export}({ a, em }${reqArg}${extra})`)};`,
       );
+  } else if (e.idempotency === null) {
+    // a write with no key and no audit line: no replay, one tenant transaction around the handler, which
+    // answers the response itself (`finish`, when declared, runs after the transaction closed)
+    const call = `${e.handler.export}({ a, em }${reqArg}${extra})`;
+    lines.push(`const orm = await getOrm();`);
+    if (e.finish) lines.push(`const out = await ${tx(call)};`, `return ${fin("out")};`);
+    else lines.push(`return ${tx(call)};`);
   } else {
     const noDb = e.db === false;
     // `db: false` (a write that opens no transaction): `handler({ a }, req, ...)`, no `getOrm()`, no
@@ -397,10 +410,23 @@ ${body}
 
 // ---- topics, extra subscriptions, cron jobs (not used by structure; tested on a fixture) -----
 
-export function topics(d) {
+/** The file (`topics.ts` or its `file`) each generated topic is written to, as `Map(file name -> topics)`. */
+export function topicFiles(d) {
+  const out = new Map();
+  for (const t of d.generated?.topics ?? []) {
+    const name = `${(t.file ?? DEFAULT_TOPIC_FILE).slice(2)}.ts`;
+    if (!out.has(name)) out.set(name, []);
+    out.get(name).push(t);
+  }
+  // topics.ts first (as before), the named files in the order they first appear
+  const first = out.has(FILES.topics) ? [[FILES.topics, out.get(FILES.topics)]] : [];
+  return new Map([...first, ...[...out].filter(([name]) => name !== FILES.topics)]);
+}
+
+export function topics(d, list = d.generated.topics) {
   const im = imports();
   im.add("encore.dev/pubsub", "Topic");
-  const decls = d.generated.topics.map((t) => {
+  const decls = list.map((t) => {
     for (const ti of t.typeImports ?? [])
       for (const n of ti.names) im.add(ti.from, n, { type: true });
     return `export const ${t.export} = new Topic<${t.payload}>(${q(t.name)}, {\n  deliveryGuarantee: ${q(t.delivery ?? "at-least-once")},\n});`;
@@ -453,7 +479,7 @@ export function emitAll(d, id) {
     out.push([FILES.supportRecorder, supportRecorder()]);
   if (d.erasure?.mode === "standard") out.push([FILES.erasure, erasure(d, id)]);
   if (d.endpoints.length) out.push([FILES.api, api(d, id)]);
-  if (d.generated?.topics?.length) out.push([FILES.topics, topics(d)]);
+  for (const [name, list] of topicFiles(d)) out.push([name, topics(d, list)]);
   if (d.generated?.subscriptions?.length) out.push([FILES.subscriptions, subscriptions(d)]);
   if (d.generated?.crons?.length) out.push([FILES.cron, cron(d)]);
   return out;

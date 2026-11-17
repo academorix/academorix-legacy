@@ -16,7 +16,7 @@
 | `/ai/usage` | AcademyAiCredits, AcademyBilling, AiAllowances, MyAiCredits, SidekickSettings | — | — |
 | `/announcements` | Announcements | announcements | ReportAnnouncementsSeen |
 | `/app-icon-offer` | EffectiveSettings | — | — |
-| `/assess` | Athlete, AttributeSuggestions, DecidePbSuggestion, DecideSuggestion, PbSuggestions, StaffPhoto, TenantContext | — | UpdateAttributes |
+| `/assess` | Athlete, AttributeSuggestions, DecidePbSuggestion, DecideSuggestion, PbSuggestions, StaffPhoto, Team, TenantContext | — | UpdateAttributes |
 | `/athlete/goal/[id]` | DecideGoal, Goal | — | ConfirmMilestone |
 | `/athlete/goals` | AthleteGoals, GoalOptions | goals | CreateGoal |
 | `/athlete/me` | Athlete, Family, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |

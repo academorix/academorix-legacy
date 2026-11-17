@@ -22,14 +22,28 @@ const noComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
 const lists = [...noComments.matchAll(/([^{}]+)\{/g)]
   .map((m) => m[1])
   .filter((prelude) => prelude.includes("[data-shot="))
-  .map((prelude) => [...prelude.matchAll(/\[data-shot="([^"]*)"\]/g)].map((m) => m[1]));
+  .map((prelude) => [...prelude.matchAll(/\[data-shot=(["'])([^"']*)\1\]/g)].map((m) => m[2]));
 
 describe("enter.css shadow clip lists", () => {
   it("the live-shot index is readable and the three sections are in the file", () => {
     assert.ok(shots.size > 100, `read ${shots.size} generated shots`);
-    assert.ok(css.includes("Shadow fixes, group A"));
-    assert.ok(css.includes("Shadow fixes, group B"));
-    assert.ok(css.includes("A screen that stands bare on the page"));
+    // every entry of the generated index is a lazy `() => import(...)`: the key regex missed none
+    const loaders = [...index.matchAll(/\(\)\s*=>\s*import\(/g)].length;
+    assert.equal(shots.size, loaders, "the index key pattern and the loader count disagree");
+    for (const heading of [
+      "Shadow fixes, group A",
+      "Shadow fixes, group B",
+      "A screen that stands bare on the page",
+    ]) {
+      assert.ok(css.includes(heading), `enter.css lost the section "${heading}"`);
+    }
+  });
+
+  it("every data-shot selector outside a comment was read (no other quoting or spelling)", () => {
+    const mentioned = [...noComments.matchAll(/\[data-shot\b/g)].length;
+    const read = lists.flat().length;
+    assert.ok(read > 0, "no data-shot name was read");
+    assert.equal(read, mentioned, `${mentioned} data-shot selectors, ${read} names read`);
   });
 
   it("finds the open-clip lists (the bare-screens list is the longest)", () => {

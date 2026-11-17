@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { KIND_CHANNELS, TEXT_POLICY } from "./notification-policy";
 import {
   STAFF_PUSH_COPY,
+  deepLinkFor,
   isLockedCell,
   isMandatory,
   isUrgent,
+  notificationPersona,
   staffIntents,
   type StaffNotificationKind,
 } from "./notifications";
@@ -26,6 +29,8 @@ describe("staff notifications", () => {
       "incident_reported_staff",
       "message_reported",
       "registration_submitted",
+      "video_analysis_failed",
+      "video_analysis_ready",
     ]);
   });
 
@@ -35,6 +40,11 @@ describe("staff notifications", () => {
       expect(isMandatory({ category: "staff", kind })).toBe(kind === "incident_reported_staff");
     expect(isUrgent({ category: "staff", kind: "incident_reported_staff" })).toBe(true);
     expect(isUrgent({ category: "staff", kind: "approval_requested" })).toBe(false);
+  });
+
+  it("keeps the staff persona for the other staff kinds", () => {
+    expect(notificationPersona("staff", "clearance_due")).toBe("staff");
+    expect(notificationPersona("staff")).toBe("staff");
   });
 
   it("builds one intent per recipient whose copy carries no payload value (10.3)", () => {
@@ -50,6 +60,28 @@ describe("staff notifications", () => {
     for (const i of intents) {
       expect(i).toMatchObject({ category: "staff", kind: "clearance_due" });
       expect(`${i.title} ${i.body}`).not.toMatch(/Layla|ath_|clr_/);
+    }
+  });
+
+  it("the video analysis kinds are in-app + push only, never text, with copy free of payload values", () => {
+    for (const kind of ["video_analysis_ready", "video_analysis_failed"] as const) {
+      const key = `staff.${kind}` as const;
+      expect(KIND_CHANNELS[key]).toEqual(["in_app", "push"]);
+      expect(TEXT_POLICY[key]).toEqual({ sms: "never", whatsapp: "never" });
+      const intent = staffIntents({
+        kind,
+        recordId: "vm_Layla",
+        data: { matchId: "vm_Layla", fixtureId: "fix_Tigers" },
+        recipientUserIds: ["usr_a"],
+        at: "2026-10-17T08:00:00Z",
+      })[0]!;
+      expect(`${intent.title} ${intent.body}`).not.toMatch(/Layla|Tigers|vm_|fix_|error/i);
+      // A coach with no staff persona must still be able to open the link.
+      expect(notificationPersona("staff", kind)).toBeNull();
+      expect(deepLinkFor(intent)).toEqual({
+        mobile: "/match/fix_Tigers/video-results",
+        console: "/competition/video/fix_Tigers",
+      });
     }
   });
 });

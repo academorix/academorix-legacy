@@ -57,6 +57,8 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "staff.expense_paid": IP,
   "staff.card_suggestion_proposed": I,
   "staff.message_reported": IP,
+  "staff.video_analysis_ready": IP,
+  "staff.video_analysis_failed": IP,
   "account.trial_ended": IE,
   "account.subscription_payment_failed": IE,
   "account.operator_action": IE,
@@ -241,6 +243,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.expense_paid": NONE,
   "staff.card_suggestion_proposed": NONE,
   "staff.message_reported": NONE,
+  "staff.video_analysis_ready": NONE, // capped to in-app + push
+  "staff.video_analysis_failed": NONE, // capped to in-app + push
   "staff.incident_reported_staff": SAFETY, // incident to the welfare lead
   "safeguarding.pickup_notice": SAFETY, // pickup release
   "safeguarding.pickup_blocked": SAFETY,

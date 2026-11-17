@@ -1,4 +1,9 @@
-import { VIDEO_CALIBRATION_MIN_POINTS, VIDEO_UPLOAD_MIMES, type Id } from "@academorix/domain";
+import {
+  checkVideoCalibration,
+  VIDEO_CALIBRATION_MIN_POINTS,
+  VIDEO_UPLOAD_MIMES,
+  type Id,
+} from "@academorix/domain";
 import { isApiError, type VideoCalibrationPoint, type VideoMatchView } from "@academorix/api";
 import { useFlag, useMatchCalibration, useSetMatchCalibration } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation, Xmark } from "@gravity-ui/icons";
@@ -41,10 +46,10 @@ type LandmarkKey =
 export function CalibrationPanel({ match: m }: { match: VideoMatchView }) {
   const on = useFlag("video.analysis.calibration") === true;
   if (!on) return null;
-  return <Calibration matchId={m.id} />;
+  return <Calibration matchId={m.id} sportKey={m.sportKey} />;
 }
 
-function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
+function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKey: string }) {
   const t = useT();
   const q = useMatchCalibration(matchId);
   const save = useSetMatchCalibration();
@@ -67,7 +72,15 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
   if (q.isPending) return null;
   const d = q.data;
   const label = (key: string) => t(`console.video.calibration.landmark.${key as LandmarkKey}`);
-  const status = calibrationStatus(points, d.landmarks, VIDEO_CALIBRATION_MIN_POINTS);
+  // The server's own rule, so the screen never says "enough" for marks the server will refuse.
+  const status = calibrationStatus(
+    points,
+    d.landmarks,
+    VIDEO_CALIBRATION_MIN_POINTS,
+    points.length >= VIDEO_CALIBRATION_MIN_POINTS
+      ? checkVideoCalibration(sportKey, points, d.pitch)
+      : null,
+  );
   const { marked, free } = splitLandmarks(d.landmarks, points);
   const atWords = (l: { xM: number; yM: number }) =>
     t("console.video.calibration.at", {

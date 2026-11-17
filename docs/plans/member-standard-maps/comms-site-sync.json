@@ -1,6 +1,9 @@
 {
   "service": "comms/site-sync",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "site_sync",
@@ -21,23 +24,9 @@
       "from": "fanout.ts",
       "to": "src/modules/site_sync/listeners/site-fanout.listener.ts",
       "purpose": "Builds this instance's relay and site hub (wired to marketing's internal endpoints and the live marks) and subscribes to site-sync-fanout to write each message into the relay log."
-    },
-    {
-      "from": "hub.ts",
-      "to": "src/modules/site_sync/services/site-hub.service.ts",
-      "purpose": "Holds the per-instance live copy of each academy's draft: admission, Yjs sync, awareness, rate limits, periodic persist and re-admission, and fan-out delivery to connected members."
-    },
-    {
-      "from": "stream.ts",
-      "to": "src/modules/site_sync/actions/website-sync.action.ts",
-      "purpose": "Declares the /website/sync streamInOut endpoint that opens a hub connection for the caller's own academy and feeds it the client's frames."
-    },
-    {
-      "from": "site-sync.test.ts",
-      "to": "src/modules/site_sync/services/__tests__/site-hub.service.test.ts",
-      "purpose": "Tests the hub with two instances over the real cache and a fake marketing that admits per member and flag and merges snapshots."
     }
   ],
-  "keep": ["cache.ts", "encore.service.ts"],
-  "stubs": []
+  "keep": ["cache.ts", "encore.service.ts", "stream.ts", "site-sync.test.ts", "hub.ts"],
+  "stubs": [],
+  "keptAtRootForTheClient": ["stream.ts", "site-sync.test.ts", "hub.ts"]
 }

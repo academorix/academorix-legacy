@@ -1,10 +1,15 @@
+// Academorix file contract:
+// Purpose: Builds this instance's relay and site hub (wired to marketing's internal endpoints and the live marks) and subscribes to site-sync-fanout to write each message into the relay log.
+// Boundary: what site-fanout.listener declares and nothing the rest of the site_sync module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { Subscription } from "encore.dev/pubsub";
 import { marketing } from "~encore/clients";
 
-import { RoomRelay } from "../../lib/realtime/relay";
-import { liveMarks, relayLog, relaySeq } from "./cache";
-import { siteFanout } from "./events";
-import { SiteHub, type SiteEvent } from "./hub";
+import { RoomRelay } from "../../../../../../lib/realtime/relay";
+import { liveMarks, relayLog, relaySeq } from "../../../../cache";
+import { siteFanout } from "../events/site-fanout.event";
+import { SiteHub, type SiteEvent } from "../../../../hub";
 
 /*
  * This instance's site hub and relay. Loading, persisting and re-admission go through marketing's

@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Declares the internal site-sync-fanout topic and its message shape, the cross-instance hop for Yjs updates, awareness and snapshot results.
+// Boundary: what site-fanout.event declares and nothing the rest of the site_sync module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 /*

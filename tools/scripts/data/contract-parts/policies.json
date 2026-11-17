@@ -1,0 +1,132 @@
+{
+  "domain": "policies",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue.",
+  "part": {
+    "path": "packages/academorix/api/src/policies.ts",
+    "interface": "PoliciesApi",
+    "doc": [
+      "The academy's policy texts (row E10): terms, refund and privacy, each with a working Draft and",
+      "published Versions (who, when). Served by services/platform/tenancy/policies.ts; owners and admins",
+      "only (`settings.tenant.view` / `settings.tenant.edit`)."
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-policies.ts",
+    "const": "POLICIES_ROUTES"
+  },
+  "declarations": [
+    {
+      "union": "PolicyKind",
+      "values": ["terms", "refund", "privacy"],
+      "list": "POLICY_KINDS",
+      "valuesFrom": {
+        "file": "services/platform/tenancy/policy-templates.ts",
+        "const": "POLICY_KINDS"
+      }
+    },
+    {
+      "union": "PolicyOrigin",
+      "doc": "`blank`: typed by the academy. `starter`: began from the platform's starter text.",
+      "values": ["blank", "starter"]
+    },
+    {
+      "interface": "PolicyDraft",
+      "fields": [
+        { "name": "body", "type": "string" },
+        { "name": "origin", "type": "PolicyOrigin" },
+        { "name": "updatedAt", "type": "string" },
+        { "name": "updatedByName", "type": "string" }
+      ]
+    },
+    {
+      "interface": "PolicyVersion",
+      "fields": [
+        { "name": "version", "type": "number" },
+        { "name": "body", "type": "string" },
+        { "name": "origin", "type": "PolicyOrigin" },
+        { "name": "publishedAt", "type": "string" },
+        { "name": "publishedByName", "type": "string" }
+      ]
+    },
+    {
+      "interface": "PolicyDocument",
+      "fields": [
+        { "name": "kind", "type": "PolicyKind" },
+        {
+          "name": "draft",
+          "type": "PolicyDraft | null",
+          "doc": "Unpublished working text; null = no changes waiting."
+        },
+        {
+          "name": "published",
+          "type": "PolicyVersion | null",
+          "doc": "The latest published version; null = never published."
+        }
+      ]
+    },
+    {
+      "interface": "Policies",
+      "fields": [
+        {
+          "name": "starterAvailable",
+          "type": "boolean",
+          "doc": "The platform allows starter texts (counsel has approved them)."
+        },
+        { "name": "policies", "type": "PolicyDocument[]" }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "policies",
+      "key": "tenancy.policies",
+      "summary": "every kind's draft and latest published version.",
+      "output": "Policies",
+      "wireOutput": "PoliciesWire"
+    },
+    {
+      "name": "policyVersions",
+      "key": "tenancy.policyVersions",
+      "summary": "published versions, newest first.",
+      "style": "positional",
+      "input": [{ "name": "kind", "type": "PolicyKind" }],
+      "output": "PolicyVersion[]",
+      "unwrap": "versions"
+    },
+    {
+      "name": "savePolicyDraft",
+      "key": "tenancy.savePolicyDraft",
+      "summary": "save the working text.",
+      "input": [
+        { "name": "kind", "type": "PolicyKind" },
+        { "name": "body", "type": "string" }
+      ],
+      "output": "PolicyDraft",
+      "wireOutput": "PolicyDraftWire"
+    },
+    {
+      "name": "discardPolicyDraft",
+      "key": "tenancy.discardPolicyDraft",
+      "summary": "drop the working text; the published one stays.",
+      "contractKey": true,
+      "input": [{ "name": "kind", "type": "PolicyKind" }],
+      "output": "void"
+    },
+    {
+      "name": "startPolicyFromStarter",
+      "key": "tenancy.startPolicyFromStarter",
+      "summary": "replace the draft with the starter text (platform flag on).",
+      "input": [{ "name": "kind", "type": "PolicyKind" }],
+      "output": "PolicyDraft",
+      "wireOutput": "PolicyDraftWire"
+    },
+    {
+      "name": "publishPolicy",
+      "key": "tenancy.publishPolicy",
+      "summary": "publish the draft as the next version.",
+      "input": [{ "name": "kind", "type": "PolicyKind" }],
+      "output": "PolicyVersion",
+      "wireOutput": "PolicyVersionWire"
+    }
+  ]
+}

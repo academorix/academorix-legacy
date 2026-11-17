@@ -28,6 +28,7 @@ import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
+import { POLICIES_ROUTES } from "./routes-policies";
 import { HELD_INVITES_ROUTES } from "./routes-held-invites";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
@@ -602,44 +603,6 @@ export const HTTP_ROUTES: HttpRoutes = {
           })
         ).values,
       ),
-  },
-  // --- policy texts (services/platform/tenancy/policies.ts) --------------------------------------
-  policies: {
-    service: "tenancy",
-    endpoint: "GET /policies",
-    impl: (c) => () => wire(c.enc.tenancy.policies()),
-  },
-  policyVersions: {
-    service: "tenancy",
-    endpoint: "GET /policies/:kind/versions",
-    impl: (c) => async (kind) => wire((await c.enc.tenancy.policyVersions(kind)).versions),
-  },
-  savePolicyDraft: {
-    service: "tenancy",
-    endpoint: "PUT /policies/:kind/draft",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.tenancy.savePolicyDraft(i.kind, { idempotencyKey: i.idempotencyKey, body: i.body }),
-      ),
-  },
-  discardPolicyDraft: {
-    service: "tenancy",
-    endpoint: "DELETE /policies/:kind/draft",
-    impl: (c) => async (i) => {
-      await c.enc.tenancy.discardPolicyDraft(i.kind);
-    },
-  },
-  startPolicyFromStarter: {
-    service: "tenancy",
-    endpoint: "POST /policies/:kind/starter",
-    impl: (c) => (i) =>
-      wire(c.enc.tenancy.startPolicyFromStarter(i.kind, { idempotencyKey: i.idempotencyKey })),
-  },
-  publishPolicy: {
-    service: "tenancy",
-    endpoint: "POST /policies/:kind/publish",
-    impl: (c) => (i) =>
-      wire(c.enc.tenancy.publishPolicy(i.kind, { idempotencyKey: i.idempotencyKey })),
   },
   accountAcademies: {
     service: "tenancy",
@@ -1732,6 +1695,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
   ...SEARCH_ROUTES,
+  // Policy texts (services/platform/tenancy/policies.ts): generated, tools/scripts/gen-contract-part.mjs.
+  ...POLICIES_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
   ...STRUCTURE_ROUTES,
 

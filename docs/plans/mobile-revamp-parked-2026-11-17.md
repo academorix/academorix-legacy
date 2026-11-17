@@ -1,7 +1,7 @@
 QUEUE: 0 ready steps (the lead refills; meanwhile own tests, docs, type and lint work)
 ## QUEUE (17 Nov, 90% of the window; a check's findings go to the top)
-Check state: `8b49788`, `1ca80ce`, `8fb16e2`, `e9068ca` all PASSED (notes handled: the expense sheet notes 1 and 3 stay as they are, note 2 fixed at `184a1a249`). FIFTH CHECK REQUESTED for `184a1a249` (idempotency key stores forgotten at sign-out: lib/request-keys.ts). Its findings come first.
-EXACT NEXT STEP: read the fifth check's answer when it arrives (BLOCK first); then nothing is ready: the lead refills; meanwhile own tests, docs, type and lint work.
+Check state: `8b49788`, `1ca80ce`, `8fb16e2`, `e9068ca` all PASSED (notes handled: the expense sheet notes 1 and 3 stay as they are, note 2 fixed at `184a1a249`). FIFTH CHECK PASSED at `f8b782c4c` (idempotency key stores forgotten at sign-out; 3 notes, none needing action: a future store must register its reset the same way). No check open.
+EXACT NEXT STEP: nothing is ready; the lead refills the queue. Meanwhile (rule 4): own tests, docs, type and lint work only; the docs are written (kit guide, ui.md proposal, board checklist, data calls, server gaps).
 Docs written today: docs/plans/mobile-kit-guide, mobile-look-for-ui-md, mobile-board-comparison-checklist, mobile-data-calls, mobile-server-gaps (all 2026-11-17).
 Rules: never push or merge; two builder agents at a time; commit by explicit path.
 

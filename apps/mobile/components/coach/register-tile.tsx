@@ -53,8 +53,10 @@ export function RegisterTile({
   const word = t(ATTENDANCE[value].labelKey);
   const here = isHere(value);
   const set = (next: AttendanceStatus) => {
+    // A read-only register ignores the press: no change, so no haptic either.
+    if (!onChange) return;
     void Haptics.selectionAsync();
-    onChange?.(next);
+    onChange(next);
   };
   const toggleOf = (target: "late" | "excused") => () => set(afterToggle(value, target));
   const face = (

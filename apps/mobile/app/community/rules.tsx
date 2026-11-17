@@ -59,7 +59,8 @@ export default function RulesSheet() {
                 </Rise>
               ))}
             </View>
-            {h.minor ? (
+            {/* Only where the server really holds a minor's posts (postsHeld): never a promise it does not keep. */}
+            {h.minor && h.postsHeld ? (
               <View
                 testID="community.rules.minor"
                 accessible

@@ -131,6 +131,9 @@ export function SharedEmbed({ shared }: { shared: CommunitySharedPost }) {
 }
 
 /** The card view of the feed: author, words, photos, reactions, comments and the `•••` menu. */
+/** The small footer buttons are under 44 pt: the touch area grows without growing the look. */
+const HIT = { top: 8, bottom: 8, left: 4, right: 4 } as const;
+
 export function PostCard({
   post,
   onMenu,
@@ -207,6 +210,7 @@ export function PostCard({
                 count: post.commentCount,
               })}
               onPress={open}
+              hitSlop={HIT}
             >
               <Icon as={MessageCircle} size={18} color="muted" />
               <Button.Label className="font-body text-sm">{post.commentCount}</Button.Label>
@@ -217,6 +221,7 @@ export function PostCard({
                 size="sm"
                 testID={`${id}.share`}
                 accessibilityLabel={t("mobile.community.menu.share")}
+                hitSlop={HIT}
                 onPress={() =>
                   router.push({ pathname: "/community/share", params: { postId: post.id } })
                 }
@@ -230,6 +235,7 @@ export function PostCard({
               size="sm"
               testID={`${id}.menu`}
               accessibilityLabel={t("mobile.community.menu.open")}
+              hitSlop={HIT}
               onPress={() => onMenu(post)}
             >
               <Icon as={EllipsisVertical} size={20} color="muted" />

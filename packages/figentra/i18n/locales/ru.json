@@ -25868,5 +25868,14 @@
   "console.apps.r172.consent.done": "Готово",
   "console.apps.r172.scope.billing.read": "Читать балансы и счета",
   "console.apps.r172.scope.bookings.with_confirmation": "Записывать на занятия и отменять их, каждый раз с вашего подтверждения",
-  "console.apps.r172.scope.unknown": "Доступ «{scope}»"
+  "console.apps.r172.scope.unknown": "Доступ «{scope}»",
+  "settings.fw.info.levelBranch": "Филиал",
+  "settings.fw.info.inForce": "Действует от:",
+  "settings.fw.info.levels": "Можно задать для:",
+  "settings.fw.info.change": "Изменение:",
+  "settings.fw.info.youCan": "Вы можете изменить это здесь.",
+  "settings.fw.info.locked": "Заблокировано на уровне «{source}»: обратитесь к тому, кто им управляет.",
+  "settings.fw.info.operatorOnly": "Изменить может только поддержка Academorix.",
+  "settings.fw.info.planGate": "Ваш тариф пока это не включает.",
+  "settings.fw.info.noAccess": "Ваша роль не может это изменить; это может владелец или администратор."
 }

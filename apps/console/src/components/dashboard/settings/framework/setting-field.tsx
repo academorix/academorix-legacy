@@ -234,6 +234,11 @@ export function SettingField({
             defaultText={
               meta.sensitivity === "secret" ? undefined : display(meta, meta.default, tr)
             }
+            explain={{
+              source: sourceLabel(entry.source, entry.sourceRef),
+              editable: entry.editable,
+              lockedBy: entry.locked ? sourceLabel(entry.locked.scope, entry.locked.ref) : null,
+            }}
             meta={meta}
           />
         }

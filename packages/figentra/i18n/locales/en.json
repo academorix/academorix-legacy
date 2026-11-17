@@ -25868,5 +25868,14 @@
   "console.apps.r172.consent.done": "Done",
   "console.apps.r172.scope.billing.read": "Read balances and invoices",
   "console.apps.r172.scope.bookings.with_confirmation": "Book and cancel sessions, with your confirmation each time",
-  "console.apps.r172.scope.unknown": "Access called {scope}"
+  "console.apps.r172.scope.unknown": "Access called {scope}",
+  "settings.fw.info.levelBranch": "Branch",
+  "settings.fw.info.inForce": "In force from:",
+  "settings.fw.info.levels": "Can be set for:",
+  "settings.fw.info.change": "Changing it:",
+  "settings.fw.info.youCan": "You can change it here.",
+  "settings.fw.info.locked": "Locked by {source}: ask whoever manages that level.",
+  "settings.fw.info.operatorOnly": "Only Academorix support can change it.",
+  "settings.fw.info.planGate": "Your plan does not include it yet.",
+  "settings.fw.info.noAccess": "Your role cannot change it; an owner or admin can."
 }

@@ -25868,5 +25868,14 @@
   "console.apps.r172.consent.done": "تم",
   "console.apps.r172.scope.billing.read": "قراءة الأرصدة والفواتير",
   "console.apps.r172.scope.bookings.with_confirmation": "حجز الجلسات وإلغاؤها، بتأكيدك في كل مرة",
-  "console.apps.r172.scope.unknown": "صلاحية باسم {scope}"
+  "console.apps.r172.scope.unknown": "صلاحية باسم {scope}",
+  "settings.fw.info.levelBranch": "الفرع",
+  "settings.fw.info.inForce": "القيمة المطبقة من:",
+  "settings.fw.info.levels": "يمكن ضبطه على مستوى:",
+  "settings.fw.info.change": "تغييره:",
+  "settings.fw.info.youCan": "يمكنك تغييره هنا.",
+  "settings.fw.info.locked": "مقفل من {source}: اطلب ذلك ممن يدير ذلك المستوى.",
+  "settings.fw.info.operatorOnly": "لا يغيّره إلا دعم Academorix.",
+  "settings.fw.info.planGate": "خطتك لا تتضمنه بعد.",
+  "settings.fw.info.noAccess": "دورك لا يسمح بتغييره؛ يستطيع المالك أو المسؤول ذلك."
 }

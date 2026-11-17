@@ -7,6 +7,7 @@ import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
+import { STEP_UP_AUTHENTICATOR_REQUIRED } from "../../lib/step-up";
 import { getAuth } from "./better-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupAttempts, stepUpCodes } from "./cache";
@@ -43,9 +44,15 @@ import { recordSecurityEvent } from "./security-events-store";
  * the mail was delivered (a delivery problem is logged by the mailer, never thrown). A member without
  * two-step verification, and no passkey, can confirm this way: a member who HAS an authenticator app or a
  * passkey is refused the emailed code at both ends (send and confirm), because a stolen session plus the
- * mailbox must never beat the enrolled factor (security review, 16 Nov). It stamps `secondFactor = email_code` only when the
- * session has no factor yet (a factor the sign-in used stays), which no operator surface accepts: an
- * operator never confirms with an emailed code. Audited (ids only) in the active academy's log.
+ * mailbox must never beat the enrolled factor (security review, 16 Nov). It always stamps
+ * `secondFactor = email_code` (never keeping an older label: a passkey or authenticator label from
+ * the sign-in must not lend its strength to a mailbox-only proof, check 17 Nov), which no operator
+ * surface and no realm accepts: an operator never confirms with an emailed code, and a realm that
+ * requires a second factor (judgeRealmSession, realm-policy.ts) counts `email_code` as none. So the
+ * emailed code is also refused (send and confirm, `step_up_authenticator_required`) while a realm's
+ * second factor is due (`AuthData.realmFactorDue`) and to an authority principal (an Oversight
+ * official): their requirement is met only by an authenticator app, a backup code, a passkey or the
+ * provider's own MFA. Audited (ids only) in the active academy's log.
  *
  * shortcut: the mobile app's JWT carries no secondFactorAt (auth.ts), so a step-up only helps
  * cookie / bearer sessions; add a claim when a mobile flow needs it.
@@ -165,14 +172,23 @@ export const stepUp = api(
           // that opens an operator surface, and never for a member who has an authenticator app or
           // a passkey (the emailed code is not allowed to replace the enrolled factor).
           const enrolled = row.totp === true || row.passkeys > 0;
+          // Nor while a realm's second factor is due, nor for an authority principal: the mailbox
+          // alone never meets a realm's requirement. A member with no authenticator is told to
+          // turn one on (the personal endpoints stay open for that).
+          const emailBarred = emailCodeBarred(a);
+          if (emailBarred && !row.totp)
+            throw coded.permissionDenied(
+              "step_up_authenticator_required",
+              STEP_UP_AUTHENTICATOR_REQUIRED,
+            );
           const pending =
-            TOTP.test(code) && !a.operator && !enrolled
+            TOTP.test(code) && !a.operator && !enrolled && !emailBarred
               ? await stepUpCodes.get({ user: a.userID })
               : null;
           if (pending) {
             if (sameHash(pending.codeHash, codeHash(a.userID, code))) {
               await stepUpCodes.delete({ user: a.userID });
-              const at = await stamp(a.sessionID!, uid, "email_code", true);
+              const at = await stamp(a.sessionID!, uid, "email_code");
               await audit(a, "step_up.confirmed", "email_code", `${a.userID}:${at}`);
               await recordSecurityEvent({
                 action: "step_up.succeeded",
@@ -210,7 +226,7 @@ export const stepUp = api(
             });
             throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
-          const confirmedAt = await stamp(a.sessionID!, uid, factor, false);
+          const confirmedAt = await stamp(a.sessionID!, uid, factor);
           await recordSecurityEvent({
             action: "step_up.succeeded",
             actorId: a.userID,
@@ -223,22 +239,28 @@ export const stepUp = api(
     }),
 );
 
-/** Stamp the session as having proved a factor now; `keep` leaves a factor the sign-in used. */
+/**
+ * Whether the emailed code may not be sent or accepted for this caller: a realm's second factor is
+ * due on this request, or the principal is an Oversight official (authority). Pure.
+ */
+export function emailCodeBarred(a: { realmFactorDue?: boolean; principal?: string }): boolean {
+  return a.realmFactorDue === true || a.principal === "authority";
+}
+
+/**
+ * Stamp the session as having proved a factor now, and which one. The label is always replaced:
+ * an emailed code must not keep (and so borrow the strength of) the passkey or authenticator label
+ * the sign-in left on the row.
+ */
 async function stamp(
   sessionId: string,
   uid: string,
   factor: "totp" | "backup_code" | "email_code",
-  keep: boolean,
 ): Promise<string> {
-  const stamped = keep
-    ? await db.queryRow<{ at: Date }>`
-        UPDATE session SET "secondFactorAt" = now(), "secondFactor" = COALESCE("secondFactor", ${factor})
-        WHERE id = ${sessionId} AND "userId" = ${uid}
-        RETURNING "secondFactorAt" AS at`
-    : await db.queryRow<{ at: Date }>`
-        UPDATE session SET "secondFactorAt" = now(), "secondFactor" = ${factor}
-        WHERE id = ${sessionId} AND "userId" = ${uid}
-        RETURNING "secondFactorAt" AS at`;
+  const stamped = await db.queryRow<{ at: Date }>`
+    UPDATE session SET "secondFactorAt" = now(), "secondFactor" = ${factor}
+    WHERE id = ${sessionId} AND "userId" = ${uid}
+    RETURNING "secondFactorAt" AS at`;
   if (!stamped)
     throw coded.unauthenticated(
       "identity_session_has_ended_sign_in_again",
@@ -263,7 +285,9 @@ export interface SendStepUpCodeResponse {
 /**
  * `POST /identity/me/step-up/code` — email a 6-digit code to the member's own address, for
  * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules. An operator is
- * refused (permission_denied: an operator confirms with the authenticator or a passkey).
+ * refused (permission_denied: an operator confirms with the authenticator or a passkey), and so is
+ * a caller whose realm's second factor is due or who is an authority principal
+ * (`step_up_authenticator_required`).
  */
 export const sendStepUpCode = api(
   {
@@ -285,6 +309,12 @@ export const sendStepUpCode = api(
         throw coded.permissionDenied(
           "identity_step_up_code_not_for_operators",
           "an operator confirms with the authenticator app or a passkey",
+        );
+      // A realm that requires a second factor is never met by the mailbox (see the header).
+      if (emailCodeBarred(a))
+        throw coded.permissionDenied(
+          "step_up_authenticator_required",
+          STEP_UP_AUTHENTICATOR_REQUIRED,
         );
       if (!a.sessionID)
         throw coded.failedPrecondition(

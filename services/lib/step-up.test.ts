@@ -39,7 +39,7 @@ describe("hasFreshSecondFactor", () => {
   });
 });
 
-describe("the strong step-up (closing the academy, ownership transfer)", () => {
+describe("the strong step-up (closing the academy; an ownership transfer must use it when built)", () => {
   const now = Date.parse("2026-10-22T10:00:00Z");
   const ago = (ms: number) => new Date(now - ms).toISOString();
   const never = async () => {

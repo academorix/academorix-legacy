@@ -405,7 +405,8 @@ export async function authorizeDesktopFrom(
     SELECT "twoFactorEnabled" AS totp FROM "user" WHERE id = ${uid}`;
   if (user?.totp === true) {
     const provedAt = self.secondFactorAt ? new Date(self.secondFactorAt).getTime() : 0;
-    if (!asSecondFactor(self.secondFactor) || !(now - provedAt <= fresh))
+    const factor = asSecondFactor(self.secondFactor);
+    if (!factor || factor === "email_code" || !(now - provedAt <= fresh))
       throw coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
   }
   const code = randomBytes(32).toString("base64url");

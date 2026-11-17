@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
+import { defaultSignInPolicy } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import {
   hasFreshSecondFactor,
+  hasFreshStrongSecondFactor,
   requireEnrolledSecondFactor,
   requireFreshStrongSecondFactor,
   SECOND_FACTOR_ENROLMENT_REQUIRED,
@@ -16,7 +18,8 @@ import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { stepUpCodes } from "./cache";
 import { db } from "./db";
-import { STEP_UP_NO_FACTOR, devStepUpCode, maskEmail } from "./step-up";
+import { judgeRealmSession } from "./realm-policy";
+import { STEP_UP_NO_FACTOR, devStepUpCode, emailCodeBarred, maskEmail } from "./step-up";
 
 /*
  * Step-up (row 7.10): a signed-in member proves a second factor again and the session's
@@ -230,6 +233,89 @@ describe("the code emailed for a step-up", () => {
     expect(hasFreshSecondFactor(await resolveAuth({ authorization: `Bearer ${tok}` }))).toBe(false);
   });
 
+  // A member with no authenticator and no passkey, signed in on a session of their own.
+  const lone = async (tag: string) => {
+    const mail = `${testSlug(tag)}@example.test`;
+    const u = await identity.createUser({
+      email: mail,
+      name: "Realm Test",
+      password,
+      givenName: "Realm",
+      familyName: "Test",
+    });
+    const tok = (await getAuth().api.signInEmail({ body: { email: mail, password } })).token;
+    return { u, tok, a: await resolveAuth({ authorization: `Bearer ${tok}` }) };
+  };
+
+  it("is never sent while a realm's second factor is due, or to an authority principal", async () => {
+    const { u, tok, a } = await lone("sr");
+    for (const extra of [{ realmFactorDue: true }, { principal: "authority" as const }]) {
+      await expect(
+        identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: { ...a, ...extra } }),
+      ).rejects.toMatchObject({
+        code: "permission_denied",
+        details: { fields: [{ field: "code", message: "step_up_authenticator_required" }] },
+      });
+    }
+    // Nothing was issued or stamped.
+    expect(await stepUpCodes.get({ user: u.userId })).toBeUndefined();
+    expect(hasFreshSecondFactor(await resolveAuth({ authorization: `Bearer ${tok}` }))).toBe(false);
+    expect(emailCodeBarred({})).toBe(false);
+    expect(emailCodeBarred({ realmFactorDue: true })).toBe(true);
+    expect(emailCodeBarred({ principal: "authority" })).toBe(true);
+    expect(emailCodeBarred({ principal: "member", realmFactorDue: false })).toBe(false);
+  });
+
+  it("a code issued earlier is not accepted while the realm's factor is due, and the realm's requirement stays due after a normal confirm", async () => {
+    const { u, tok, a } = await lone("sd");
+    await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    const real = devStepUpCode(u.userId)!;
+    for (const extra of [{ realmFactorDue: true }, { principal: "authority" as const }]) {
+      await expect(
+        identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: { ...a, ...extra } }),
+      ).rejects.toMatchObject({
+        code: "permission_denied",
+        details: { fields: [{ field: "code", message: "step_up_authenticator_required" }] },
+      });
+    }
+    expect(hasFreshSecondFactor(await resolveAuth({ authorization: `Bearer ${tok}` }))).toBe(false);
+    // Outside a due realm the same code still confirms (the site editor's steps), but the row it
+    // leaves is `email_code`, which a realm that requires a factor counts as none.
+    await identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: a });
+    const after = await resolveAuth({ authorization: `Bearer ${tok}` });
+    expect(after.secondFactor).toBe("email_code");
+    const authority = defaultSignInPolicy("authority");
+    expect(
+      judgeRealmSession(authority, {
+        createdAt: new Date().toISOString(),
+        lastActiveAt: new Date().toISOString(),
+        signInMethod: "passkey",
+        secondFactor: after.secondFactor ?? null,
+        secondFactorAt: after.secondFactorAt ?? null,
+        providerMfa: false,
+      }),
+    ).toMatchObject({ ok: true, factorDue: true });
+  });
+
+  it("the emailed code replaces an older factor label instead of keeping it", async () => {
+    // A session signed in with a passkey whose owner then deleted the last passkey: it counts as
+    // not enrolled, is offered the emailed code, and must not pass the strong check on it alone.
+    const { u, tok, a } = await lone("sk");
+    const uid = fromPublicId("user", u.userId);
+    await db.exec`UPDATE session SET "secondFactor" = 'passkey' WHERE token = ${tok}`;
+    await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    await identity.stepUp(
+      { idempotencyKey: idem(), code: devStepUpCode(u.userId)! },
+      { authData: a },
+    );
+    const row = await db.queryRow<{ f: string | null }>`
+      SELECT "secondFactor" AS f FROM session WHERE token = ${tok} AND "userId" = ${uid}`;
+    expect(row?.f).toBe("email_code");
+    const after = await resolveAuth({ authorization: `Bearer ${tok}` });
+    expect(hasFreshSecondFactor(after)).toBe(true);
+    expect(hasFreshStrongSecondFactor(after)).toBe(false);
+  });
+
   it("is refused for an operator and inside a support session", async () => {
     const a = await auth();
     expect(
@@ -286,7 +372,7 @@ describe("an emailed code is not an enrolled second factor", () => {
     ).toBe(true);
   });
 
-  it("but it does not confirm closing the academy or an ownership transfer", async () => {
+  it("but it does not confirm closing the academy (nor will an ownership transfer: it must call the strong check)", async () => {
     const stamp = { secondFactor: "email_code", secondFactorAt: new Date().toISOString() } as const;
     // A member with no authenticator and no passkey is told to turn one on.
     await expect(

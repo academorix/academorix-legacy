@@ -34,13 +34,14 @@ export function requireFreshSecondFactor(a: Pick<AuthData, "secondFactorAt" | "a
 }
 
 /*
- * The two most destructive account actions — closing the academy (tenancy/erasure.ts) and
- * transferring ownership — are not confirmed with a code mailed to the member's own address (the
- * emailed step-up, identity/step-up.ts: a stolen session plus the mailbox would be enough). They
- * need a factor proved by an authenticator app, a backup code or a passkey: the session's
- * `secondFactor` records which one confirmed the step-up. The site editor's step-up actions (take
- * the site offline, back to the classic site, revoke a widget key) keep accepting the emailed
- * code through `requireFreshSecondFactor`, unchanged.
+ * Closing the academy (tenancy/erasure.ts) is not confirmed with a code mailed to the member's own
+ * address (the emailed step-up, identity/step-up.ts: a stolen session plus the mailbox would be
+ * enough). It needs a factor proved by an authenticator app, a backup code or a passkey: the
+ * session's `secondFactor` records which one confirmed the step-up (the emailed code always
+ * records `email_code`, never an older label). No ownership-transfer endpoint exists yet: when one
+ * is built it must call `requireFreshStrongSecondFactor` too. The site editor's step-up actions
+ * (take the site offline, back to the classic site, revoke a widget key) keep accepting the
+ * emailed code through `requireFreshSecondFactor`, unchanged.
  */
 
 /** The factors that are not the mailbox: what `requireFreshStrongSecondFactor` accepts. */

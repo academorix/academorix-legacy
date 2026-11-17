@@ -44,8 +44,10 @@ import { getOrm } from "./orm";
  * subscription below records a receipt per service (tenant_erasure_receipts) and, once every
  * service in ERASURE_SERVICES has one, flips `erasing` → `erased` (audited, idempotent).
  *
- * The owner path also needs a fresh second factor (lib/step-up.ts): one proved at sign-in or with
- * POST /identity/me/step-up in the last ten minutes. The operator path is checked by support.
+ * The owner path also needs a fresh STRONG second factor (`requireFreshStrongSecondFactor`,
+ * lib/step-up.ts): an authenticator app, a backup code or a passkey proved at sign-in or with
+ * POST /identity/me/step-up in the last ten minutes; a code emailed to the member does not count.
+ * The operator path is checked by support.
  */
 
 export const GRACE_DAYS = 30;

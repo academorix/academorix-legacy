@@ -16,7 +16,9 @@ import { db } from "./db";
  *              ends on its hosts (an unrecorded method too: the person signs in again);
  *   factor     `everyone` (authorities by default; `staff` counts the same on these hosts): a
  *              session with no second factor, and no provider-proved one, keeps only its personal
- *              endpoints until the person steps up (lib/principal-guard.ts);
+ *              endpoints until the person steps up (lib/principal-guard.ts). A code emailed for a
+ *              step-up is not a second factor here (`realmFactorProved`), and it is refused while
+ *              this factor is due (step-up.ts);
  *   step-up    the realm's window replaces the default ten minutes (lib/step-up.ts).
  *
  * The policy is read from tenancy, cached here 30 seconds per realm; when tenancy can't answer,
@@ -60,6 +62,21 @@ export type RealmVerdict =
   | { ok: false; reason: "absolute" | "idle" | "method" }
   | { ok: true; factorDue: boolean; stepUpMinutes: number };
 
+/**
+ * Pure: whether the session carries a second factor a realm accepts: a sign-in or step-up with an
+ * authenticator app, a backup code or a passkey, or the provider's own MFA. A code emailed for a
+ * step-up (`secondFactor = email_code`, step-up.ts) is a mailbox-only proof and is NOT a second
+ * factor here (as `requireEnrolledSecondFactor`, lib/step-up.ts, already says). A stamp with no
+ * label (`secondFactorAt` alone, an older session) still counts.
+ */
+export function realmFactorProved(
+  s: Pick<RealmSessionFacts, "secondFactor" | "secondFactorAt" | "providerMfa">,
+): boolean {
+  if (s.providerMfa) return true;
+  if (s.secondFactor) return s.secondFactor !== "email_code";
+  return !!s.secondFactorAt;
+}
+
 /** Pure: the realm policy's verdict on a session at `now`. */
 export function judgeRealmSession(
   policy: SignInPolicy,
@@ -78,8 +95,7 @@ export function judgeRealmSession(
   if (!method || !policy.methods.allowed.includes(method)) return { ok: false, reason: "method" };
   if (policy.methods.required && !policy.methods.required.includes(method))
     return { ok: false, reason: "method" };
-  const factorDue =
-    policy.secondFactor !== "off" && !s.secondFactor && !s.secondFactorAt && !s.providerMfa;
+  const factorDue = policy.secondFactor !== "off" && !realmFactorProved(s);
   return { ok: true, factorDue, stepUpMinutes: policy.stepUp.minutes };
 }
 

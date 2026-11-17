@@ -19,6 +19,7 @@ export const ACADEMY_PAGE_IDS = [
   "apps",
   "data",
   "plan",
+  "requirements",
 ] as const;
 export type AcademyPageId = (typeof ACADEMY_PAGE_IDS)[number];
 
@@ -87,6 +88,7 @@ export const ACADEMY_PAGES: readonly AcademyPage[] = [
   { id: "apps", items: ["integrations", "calendar"], links: [] },
   { id: "data", items: ["privacy", "audit", "documents", "safeguarding"], links: [] },
   { id: "plan", items: ["plan"], links: [] },
+  { id: "requirements", items: ["requirements"], links: [] },
 ];
 
 export const YOU_ADDRESS_PREFIX = "/settings/you";

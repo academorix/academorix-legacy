@@ -11,6 +11,7 @@ import {
   ShieldKeyhole,
   Sliders,
   Smartphone,
+  ListCheck,
   Star,
   Wallet,
   Envelope,
@@ -49,6 +50,7 @@ const ACADEMY_ICON: Record<AcademyPageId, Icon> = {
   apps: Code,
   data: Lock,
   plan: Star,
+  requirements: ListCheck,
 };
 
 const YOU_ICON: Record<YouPageId, Icon> = {

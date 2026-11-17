@@ -24,6 +24,7 @@ import {
   isHomeKind,
   type HomeKind,
 } from "./studio/role-home-model";
+import { HomeSetupCard } from "./setup/home-setup-card";
 import { PageHeader } from "./ui";
 
 /*
@@ -93,6 +94,7 @@ export function OverviewView() {
   const Shown = HOMES[kind];
   return (
     <RoleHomeProvider value={value}>
+      <HomeSetupCard />
       {denied ? (
         <div className="space-y-6">
           <PageHeader

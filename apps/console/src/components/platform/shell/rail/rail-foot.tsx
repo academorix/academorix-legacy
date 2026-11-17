@@ -13,6 +13,7 @@ import { useT } from "@/lib/i18n";
 
 import { useAccountEvents } from "../../settings-window/account-events";
 import { PhoneSheet } from "../phone-sheet";
+import { SetupGuideButton } from "../setup-guide";
 
 /*
  * The rail foot: the account button with the person's avatar, and "Powered by Academorix" (shown under
@@ -128,6 +129,7 @@ export function RailFoot({ folded }: { folded: boolean; currentSettings?: boolea
 
   return (
     <div className="flex flex-col gap-1">
+      <SetupGuideButton folded={folded} />
       {account}
       {folded ? null : <PoweredBy className="px-2" />}
     </div>

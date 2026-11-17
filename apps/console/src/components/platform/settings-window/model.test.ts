@@ -23,8 +23,8 @@ const registryIds = [
 ].map((m) => m[1]!);
 
 describe("the window map (plan 6.3)", () => {
-  it("reads all 35 registry items", () => {
-    assert.equal(registryIds.length, 35);
+  it("reads all 36 registry items", () => {
+    assert.equal(registryIds.length, 36);
   });
 
   it("places every registry item on exactly one Academy page", () => {

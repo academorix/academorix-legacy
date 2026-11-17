@@ -26,6 +26,8 @@ export const NOTICE_HOMES = {
   // The whole app is in a test mode, holds sample data, is in set-up mode, or a support grant is on.
   SandboxBanner: { home: "app-strip", file: "shell/strip-host.tsx", mount: "SandboxBanner" },
   SampleBanner: { home: "app-strip", file: "shell/strip-host.tsx", mount: "SampleBanner" },
+  // The set-up strip (R1-45): "Set-up mode · nothing reaches families yet · Go live". The guide is a
+  // floating card from the rail foot, not a banner, so it is not in this table.
   SetupBanner: { home: "app-strip", file: "shell/strip-host.tsx", mount: "SetupBanner" },
   AcademyNotice: { home: "app-strip", file: "shell/strip-host.tsx", mount: "AcademyNotice" },
   // A bar about the desktop app; its handoff page must be able to cover the screen.

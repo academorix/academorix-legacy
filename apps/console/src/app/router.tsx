@@ -278,6 +278,10 @@ const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
 const PaySettings = named(() => import("@/components/dashboard/settings/pay-page"), "PayPage");
 const GoLive = named(() => import("@/components/dashboard/setup/go-live-page"), "GoLivePage");
+const RequirementsSettings = named(
+  () => import("@/components/dashboard/setup/requirements-page"),
+  "RequirementsPage",
+);
 const AiSettings = named(settings, "AiSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
@@ -807,6 +811,7 @@ export const routes: RouteObject[] = [
                 children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
               },
               { path: "plan", element: <PlanSettings /> },
+              { path: "requirements", element: <RequirementsSettings /> },
               { path: "billing", element: <Navigate replace to="/settings/plan" /> },
               { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },

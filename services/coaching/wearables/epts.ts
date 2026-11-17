@@ -10,15 +10,13 @@ import {
 } from "@academorix/footbar";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
+import type { ActionContext, ActionResult } from "../../lib/kit/action";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
-import { recordAudit, recordSystemAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { recordSystemAudit } from "./audit-publish";
 import { footbarConfig } from "./config";
 import { ConnectionRow, EptsRow, SessionRow, type EptsSummary } from "./entities";
 import { eptsView, eptsWire, type EptsTimelineWire } from "./epts-view";
@@ -102,91 +100,81 @@ export const quoteEpts = api(
     }),
 );
 
-interface FetchEptsRequest {
+export interface FetchEptsRequest {
   idempotencyKey?: Header<"Idempotency-Key">;
   wearableSessionId: string;
   confirmationToken: string;
 }
 
-/** Confirm a quote (the cost was shown) and queue the paid fetch. Returns `preparing`. */
-export const fetchEpts = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/epts/fetch" },
-  async (req: FetchEptsRequest): Promise<EptsTimelineWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("wearableSession", req.wearableSessionId);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "fetchEpts",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const { view, scopePath, athleteId, id } = await withTenant(orm, a, async (em) => {
-            const s = await em.findOne(SessionRow, { id: req.wearableSessionId as never });
-            if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
-            const acc = await athleteAccess(em, s.athleteId);
-            await requireForAthlete(a, "wearables.epts.fetch", acc);
-            const quotes = await em.find(EptsRow, {
-              wearableSessionId: s.id as never,
-              status: "quoted",
-              requestedBy: a.userID as never,
-            });
-            const hash = sha256Hex(req.confirmationToken ?? "");
-            const q = quotes.find((x) => safeEqual(x.tokenHash, hash));
-            if (!q || q.quoteExpiresAt.getTime() <= Date.now())
-              throw coded.failedPrecondition(
-                "wearables_price_confirmation_expired_ask",
-                "the price confirmation expired — ask for a new quote",
-              );
-            Object.assign(q, { status: "queued", updatedAt: new Date() });
-            await em.flush();
-            return {
-              view: eptsWire(q),
-              scopePath: acc.scopePath ?? "root",
-              athleteId: s.athleteId,
-              id: q.id,
-            };
-          });
-          await eptsJobRequested.publish({ tenantId: a.tenantID, eptsRequestId: id });
-          await recordAudit(a, a.tenantID, {
-            action: "epts_request.confirmed",
-            scopePath,
-            target: { type: "epts_request", id, athleteId, label: "EPTS timeline" },
-            changes: [{ field: "cost", after: view.cost, class: "internal" }],
-            idempotencyKey: req.idempotencyKey ?? null,
-          });
-          return view;
-        },
-      );
-    }),
-);
+/** `fromPublicId` of the session id, before the replay lookup. */
+export function prepareFetchRequest(req: FetchEptsRequest): string {
+  fromPublicId("wearableSession", req.wearableSessionId);
+  return req.wearableSessionId;
+}
+
+/** Confirm a quote (the cost was shown) and queue the paid fetch: the transaction's part. */
+export async function fetchEptsHandler(
+  { a, em }: ActionContext,
+  req: FetchEptsRequest,
+  _sessionId: string,
+): Promise<ActionResult<EptsTimelineWire>> {
+  const s = await em.findOne(SessionRow, { id: req.wearableSessionId as never });
+  if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
+  const acc = await athleteAccess(em, s.athleteId);
+  await requireForAthlete(a, "wearables.epts.fetch", acc);
+  const quotes = await em.find(EptsRow, {
+    wearableSessionId: s.id as never,
+    status: "quoted",
+    requestedBy: a.userID as never,
+  });
+  const hash = sha256Hex(req.confirmationToken ?? "");
+  const q = quotes.find((x) => safeEqual(x.tokenHash, hash));
+  if (!q || q.quoteExpiresAt.getTime() <= Date.now())
+    throw coded.failedPrecondition(
+      "wearables_price_confirmation_expired_ask",
+      "the price confirmation expired — ask for a new quote",
+    );
+  Object.assign(q, { status: "queued", updatedAt: new Date() });
+  await em.flush();
+  const view = eptsWire(q);
+  return {
+    out: view,
+    audit: {
+      scopePath: acc.scopePath ?? "root",
+      target: { type: "epts_request", id: q.id, athleteId: s.athleteId, label: "EPTS timeline" },
+      changes: [{ field: "cost", after: view.cost, class: "internal" }],
+    },
+  };
+}
+
+/** After the commit and before the audit line: queue the job (`out.requestId` is the request's id). */
+export async function publishEptsJob(
+  a: { tenantID: string },
+  _req: FetchEptsRequest,
+  out: EptsTimelineWire,
+): Promise<void> {
+  await eptsJobRequested.publish({ tenantId: a.tenantID, eptsRequestId: out.requestId });
+}
+
+/** `fromPublicId` of the session id, before a connection is used. */
+export function prepareTimelineRequest(req: { wearableSessionId: string }): string {
+  fromPublicId("wearableSession", req.wearableSessionId);
+  return req.wearableSessionId;
+}
 
 /** The latest timeline for a session (null before any confirmed fetch). */
-export const eptsTimeline = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/epts/timeline/:wearableSessionId" },
-  async ({
-    wearableSessionId,
-  }: {
-    wearableSessionId: string;
-  }): Promise<{ timeline: EptsTimelineWire | null }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("wearableSession", wearableSessionId);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const s = await em.findOne(SessionRow, { id: wearableSessionId as never });
-        if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
-        const acc = await athleteAccess(em, s.athleteId);
-        if (!(await allowedForAthlete(a, "wearables.view", acc)))
-          throw coded.notFound("wearables_session_not_found", "session not found");
-        return { timeline: await eptsView(em, s.id) };
-      });
-    }),
-);
+export async function eptsTimelineHandler(
+  { a, em }: ActionContext,
+  _req: { wearableSessionId: string },
+  wearableSessionId: string,
+): Promise<{ timeline: EptsTimelineWire | null }> {
+  const s = await em.findOne(SessionRow, { id: wearableSessionId as never });
+  if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
+  const acc = await athleteAccess(em, s.athleteId);
+  if (!(await allowedForAthlete(a, "wearables.view", acc)))
+    throw coded.notFound("wearables_session_not_found", "session not found");
+  return { timeline: await eptsView(em, s.id) };
+}
 
 // --- the job -----------------------------------------------------------------------------------------
 
@@ -354,10 +342,7 @@ async function recordCost(tenantId: string, eptsRequestId: string): Promise<void
   });
 }
 
-export const _eptsJobs = new Subscription(eptsJobRequested, "wearables-epts-job", {
-  handler: async (job) => {
-    await runEptsJob(job);
-  },
-  // 503 + Retry-After / 429 → the handler throws and the queue redelivers with backoff.
-  retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 20 },
-});
+/** The `wearables-epts-job` handler: 503 + Retry-After / 429 throw and the queue redelivers with backoff. */
+export async function handleEptsJob(job: EptsJob): Promise<void> {
+  await runEptsJob(job);
+}

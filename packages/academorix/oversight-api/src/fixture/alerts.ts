@@ -119,7 +119,7 @@ function seedFor(caller: Caller, id: string, state: FixtureState): AlertSeed {
   return seed;
 }
 
-const compare = (state: FixtureState) => (x: AlertSeed, y: AlertSeed) => {
+const compare = (_state: FixtureState) => (x: AlertSeed, y: AlertSeed) => {
   if (Boolean(x.pinned) !== Boolean(y.pinned)) return x.pinned ? -1 : 1;
   if (x.level !== y.level) return RANK[x.level] - RANK[y.level];
   return y.since.localeCompare(x.since) || x.id.localeCompare(y.id);

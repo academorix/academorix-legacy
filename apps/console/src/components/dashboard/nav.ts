@@ -1337,10 +1337,11 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pictogram: "schedule",
     pages: [
       { id: "calendar" },
+      { id: "venue" },
       { id: "training" },
       { id: "matches" },
       { id: "private-sessions" },
-      { id: "bookings", tabs: ["facility-hires", "facilities"] },
+      { id: "bookings", tabs: ["facility-hires", "facilities", "venue-bench"] },
     ],
   },
   {

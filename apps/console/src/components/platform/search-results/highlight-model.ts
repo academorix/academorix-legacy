@@ -46,9 +46,6 @@ export function splitMarks(text: string, term: string): MarkedPart[] {
 }
 
 function fold(ch: string): string {
-  const base = ch
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+  const base = ch.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   return base || ch.toLowerCase();
 }

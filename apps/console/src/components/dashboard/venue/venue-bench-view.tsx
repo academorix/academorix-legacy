@@ -62,6 +62,7 @@ import { useT } from "@/lib/i18n";
 
 import { LazyVenue3D } from "./venue-3d";
 import { VenuePlan } from "./venue-plan";
+import "./venue-plan.css";
 
 /*
  * The Venue bench (Venue in 3D, step 1; VENUE-3D-REQUIREMENTS 9.3): a developer tool that opens any venue of

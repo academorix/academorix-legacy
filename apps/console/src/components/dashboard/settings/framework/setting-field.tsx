@@ -8,7 +8,7 @@ import {
 } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
 import { useResetSetting, useSaveSetting } from "@academorix/api/react";
-import { Lock } from "@gravity-ui/icons";
+import { CircleCheck, Eye, Lock, Pencil, Star } from "@gravity-ui/icons";
 import { Button, Checkbox, Chip, Label, Switch } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { lazy, Suspense, useState } from "react";
@@ -22,8 +22,9 @@ import { Field } from "../../crud/resource-form";
 import { LabelAdornment } from "../../help/field-help";
 import type { FieldValue, FormField } from "../../crud/types";
 import { biggerUnit, FieldInfo, rangeText } from "./field-info";
-import { badgesOf, canReset, kindOf, lowerScopes } from "./model";
+import { canReset, kindOf, lowerScopes } from "./model";
 import { overrideMode } from "./override";
+import { rowStates, type RowStateIcon } from "./row-states";
 
 // The Arrange screen (R1-24) is the custom page of `appearance.layout`; its own chunk (drag and drop).
 const ArrangeScreen = lazy(() =>
@@ -93,6 +94,14 @@ function formField(meta: SettingFormMeta, tr: Translate): FormField | null {
   }
 }
 
+const STATE_ICON: Record<RowStateIcon, typeof Lock> = {
+  lock: Lock,
+  pencil: Pencil,
+  eye: Eye,
+  star: Star,
+  circleCheck: CircleCheck,
+};
+
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function SettingField({
@@ -123,7 +132,6 @@ export function SettingField({
   const [overriding, setOverriding] = useState(override === "on");
   const held = override !== "none" && !overriding;
 
-  const badges = badgesOf(entry, kind);
   const dirty = !same(draft, entry.value) || enforce !== entry.enforced;
   const busy = save.isPending || reset.isPending;
   const lockable = meta.lockable && kind !== "user" && entry.editable;
@@ -186,52 +194,33 @@ export function SettingField({
         .join(", ")
     : tr("settings.fw.enforce.everyLower");
 
+  // R1-25: four phrases for where a value comes from, each with an icon and a word.
+  const states = rowStates({
+    entry,
+    meta,
+    kind,
+    branchCount: lower.filter((o) => o.kind === "node").length,
+    sourceName: sourceLabel(entry.source, entry.sourceRef),
+  });
+
   return (
     <div className="space-y-2 py-3" id={`setting-${meta.key}`} tabIndex={-1}>
-      {badges.locked ||
-      badges.overridden ||
-      badges.inherited ||
-      badges.clamped ||
-      entry.enforced ? (
+      {states.length ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          {badges.locked && entry.locked ? (
-            <Chip color="warning" size="sm" variant="soft">
-              <Lock aria-hidden className="size-3" />
-              <Chip.Label>
-                {t("settings.fw.badge.locked", {
-                  source: sourceLabel(entry.locked.scope, entry.locked.ref),
-                })}
-              </Chip.Label>
-            </Chip>
-          ) : null}
-          {badges.overridden ? (
-            <Chip color="accent" size="sm" variant="soft">
-              <Chip.Label>{t("settings.fw.badge.overridden")}</Chip.Label>
-            </Chip>
-          ) : null}
-          {badges.inherited && !badges.locked ? (
-            <Chip size="sm" variant="soft">
-              <Chip.Label>
-                {t("settings.fw.badge.inherited", {
-                  source: sourceLabel(entry.source, entry.sourceRef),
-                })}
-              </Chip.Label>
-            </Chip>
-          ) : null}
-          {badges.clamped ? (
-            <Chip color="warning" size="sm" variant="soft">
-              <Chip.Label>
-                {t("settings.fw.badge.clamped", {
-                  source: sourceLabel(entry.source, entry.sourceRef),
-                })}
-              </Chip.Label>
-            </Chip>
-          ) : null}
-          {entry.enforced ? (
-            <Chip size="sm" variant="soft">
-              <Chip.Label>{t("settings.fw.badge.enforced")}</Chip.Label>
-            </Chip>
-          ) : null}
+          {states.map((st) => {
+            const Icon = STATE_ICON[st.icon];
+            return (
+              <Chip
+                color={st.tone === "default" ? "default" : st.tone}
+                key={st.id}
+                size="sm"
+                variant="soft"
+              >
+                <Icon aria-hidden className="size-3" />
+                <Chip.Label>{t.dynamic(st.key, st.key, st.values)}</Chip.Label>
+              </Chip>
+            );
+          })}
         </div>
       ) : null}
 
@@ -325,13 +314,6 @@ export function SettingField({
           </div>
         )}
       </LabelAdornment>
-
-      {entry.planBlocked && entry.planGate ? (
-        <p className="type-small text-warning">{t("settings.fw.plan", { plan: entry.planGate })}</p>
-      ) : null}
-      {meta.operatorOnly && !entry.editable ? (
-        <p className="type-small text-muted">{t("settings.fw.operatorOnly")}</p>
-      ) : null}
 
       {entry.editable && meta.sensitivity !== "secret" && !meta.customPage ? (
         <div className="flex flex-wrap items-center gap-3">

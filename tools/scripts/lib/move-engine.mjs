@@ -62,7 +62,7 @@ export function unitFiles(unitDir) {
         continue;
       }
       if (info.isDirectory()) walk(p);
-      else out.push(posix(relative(unitDir, p)));
+      else if (!p.endsWith(".tsbuildinfo")) out.push(posix(relative(unitDir, p))); // a build artefact is not a unit file
     }
   };
   walk(unitDir);

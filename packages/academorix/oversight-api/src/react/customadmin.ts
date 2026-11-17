@@ -20,4 +20,7 @@ export const useAddConnection = () => useOversightWrite("addConnection", ["setti
 /** Asks the other system to renew an expired connection; it is `asked` again until it answers. */
 export const useReconnectConnection = () =>
   useOversightWrite("reconnectConnection", ["settings", "audit"]);
+/** Disconnects and forgets an added connection (it frees a place under the limit). */
+export const useDisconnectConnection = () =>
+  useOversightWrite("disconnectConnection", ["settings", "audit"]);
 export const useTestConnection = () => useOversightWrite("testConnection", ["settings", "audit"]);

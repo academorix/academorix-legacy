@@ -979,6 +979,17 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       return { id: added.id, idempotencyKey: key };
     },
   },
+  disconnectConnection: {
+    input: async (w, key) => {
+      const added = await w.api.addConnection({
+        name: "Retired pools registry",
+        purpose: "Checks that a pool is inspected each year",
+        mode: "check",
+        idempotencyKey: `${key}-add`,
+      });
+      return { id: added.id, idempotencyKey: key };
+    },
+  },
   reconnectConnection: {
     input: async (w, key) => {
       const added = await w.api.addConnection({

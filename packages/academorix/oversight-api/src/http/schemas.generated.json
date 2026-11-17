@@ -4287,6 +4287,29 @@
     "$ref": "#/$defs/CustomConnection"
    }
   },
+  "disconnectConnection": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "id": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/DisconnectConnectionInput"
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   }
+  },
   "listApiKeys": {
    "deprecated": false,
    "inputOptional": false,
@@ -23259,6 +23282,22 @@
    },
    "required": [
     "importId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "DisconnectConnectionInput": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
     "idempotencyKey"
    ],
    "additionalProperties": false

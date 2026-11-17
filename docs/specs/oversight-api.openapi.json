@@ -18299,6 +18299,99 @@
     }
    }
   },
+  "/oversight/settings/connections/added/{id}": {
+   "delete": {
+    "operationId": "disconnectConnection",
+    "tags": [
+     "settings"
+    ],
+    "summary": "Disconnects and forgets an added connection, whatever its state: nothing is called on the other system and what it sent before stays in t...",
+    "description": "disconnects and forgets an added connection in any state (nothing is called on the other system; what it sent stays in the audit log); frees a place under the limit. `not_found` for an id that is not an added connection. Audited (`disconnected_connection`)\n\nContract: Disconnects and forgets an added connection, whatever its state: nothing is called on the other system and what it sent before stays in the audit log. It frees a place under `options.maxConnections`. Needs `can.manageSettings`. `not_found` for an id that is not an added connection. A line of the audit log. Answers the id.\n\nWho: `can.manageSettings`. Levels: B.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.manageSettings`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
   "/oversight/settings/api-keys": {
    "get": {
     "operationId": "listApiKeys",
@@ -43199,6 +43292,22 @@
     },
     "required": [
      "importId",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "DisconnectConnectionInput": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
      "idempotencyKey"
     ],
     "additionalProperties": false

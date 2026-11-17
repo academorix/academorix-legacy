@@ -46,7 +46,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | SETUP | 2 | 1 |
 | ACCESS (the approvals engine, section 9, is in this domain) | 14 | 8 |
 | AUDIT | 7 | 4 |
-| SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 35 | 24 |
+| SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 36 | 25 |
 | STANDARDS | 13 | 5 |
 | EVIDENCE | 6 | 3 |
 | ALERTS (the rules and their editing are in this domain) | 7 | 4 |
@@ -57,7 +57,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 5 | 4 |
 | EXPORTS (section 8.2) | 4 | 3 |
-| **All** | **287** | **143** |
+| **All** | **288** | **144** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -1023,6 +1023,7 @@ fingerprint. Every write is a line of the audit log.
 | `addConnection({ name, purpose, mode })` | `POST /oversight/settings/connections/added` | B | `can.manageSettings` | yes | 201; session official; body `name`, `purpose`, `mode`; `X-Oversight-Request`, `Idempotency-Key` | adds a connection and asks the other system to connect; a line of the audit log (`added_connection`). `invalid_argument` (fields `name`, `purpose`, `mode`); `failed_precondition` `already_added` for a name already used, `too_many` past six |
 | `testConnection({ id })` | `POST /oversight/settings/connections/added/:id/tests` | B | `can.manageSettings` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | checks an added connection now: `testing`, then its result by the server's clock (section 10.4). `failed_precondition` `not_answered`, `already_testing`, `not_connected`. Audited (`tested_connection`) |
 | `reconnectConnection({ id })` | `POST /oversight/settings/connections/added/:id/reconnections` | B | `can.manageSettings` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | asks the other system to renew an `expired` connection: `asked` again until it answers by the server's clock (section 10.4). `failed_precondition` `not_expired` for any other state. Audited (`reconnected_connection`) |
+| `disconnectConnection({ id })` | `DELETE /oversight/settings/connections/added/:id` | B | `can.manageSettings` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | disconnects and forgets an added connection in any state (nothing is called on the other system; what it sent stays in the audit log); frees a place under the limit. `not_found` for an id that is not an added connection. Audited (`disconnected_connection`) |
 | `listApiKeys()` | `GET /oversight/settings/api-keys` | B | `can.manageSettings` | no | 200; session official | the authority's keys, newest first: name, scopes, `state` (`active`, `revoked`, `expired`), `prefix`, created, expires, **last used**, revoked; never a secret or a hash (section 10.2) |
 | `createApiKey({ name, scopes, expiresAt? })` | `POST /oversight/settings/api-keys` | B | `can.manageSettings` | yes | 201; session official; body `name`, `scopes`, `expiresAt`; `X-Oversight-Request`, `Idempotency-Key` | scopes `import_reports`, `map_exchange`. **The secret is in this answer once**, never in a read. `invalid_argument` (`name`, `scopes`, `expiresAt`; `person_in_text`); `failed_precondition` `too_many_keys`. Audited (`created_api_key`) |
 | `revokeApiKey({ id })` | `DELETE /oversight/settings/api-keys/:id` | B | `can.manageSettings` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | ends a key now, for good; a request with it meets `key_revoked`. Audited (`revoked_api_key`) |

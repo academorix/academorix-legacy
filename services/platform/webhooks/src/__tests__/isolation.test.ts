@@ -2,13 +2,16 @@ import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy, webhooks } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { attempt, post } from "./dispatch";
-import { sign, verify } from "./domain";
-import { WebhookDeliveryRow, WebhookEndpointRow } from "./entities";
-import { getOrm } from "./orm";
-import { purgeDeliveries, RETENTION_DAYS } from "./retention";
+import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { attempt, post } from "../../dispatch";
+import { sign, verify } from "../../domain";
+import { WebhookDeliveryRow, WebhookEndpointRow } from "../../entities";
+import { getOrm } from "../../orm";
+import {
+  purgeDeliveries,
+  RETENTION_DAYS,
+} from "../modules/webhooks/actions/purge-deliveries.action";
 
 /*
  * Tenant isolation (service checklist): academy B gets not_found / zero rows for academy A's

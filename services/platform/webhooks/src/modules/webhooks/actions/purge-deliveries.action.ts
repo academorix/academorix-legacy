@@ -1,7 +1,12 @@
+// Academorix file contract:
+// Purpose: Deletes delivery-log rows older than 30 days in batches through the migration bypass clause, and exposes it as the internal cron endpoint.
+// Boundary: what purge-deliveries.action declares and nothing the rest of the webhooks module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { getOrm } from "./orm";
+import { getOrm } from "../../../../orm";
 
 /*
  * Delivery-log retention (BL 20.29): rows older than 30 days are deleted. The one cross-academy

@@ -54,7 +54,13 @@ every tenant-owned table — endpoint configs and delivery records are operation
 \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },
   resources: {
-    topics: [{ name: "webhook-delivery-requested", export: "deliveryRequested", file: "./events" }],
+    topics: [
+      {
+        name: "webhook-delivery-requested",
+        export: "deliveryRequested",
+        file: "./src/modules/webhooks/events/delivery-requested.event",
+      },
+    ],
   },
   endpoints: [
     {
@@ -64,13 +70,21 @@ every tenant-owned table — endpoint configs and delivery records are operation
       http: { method: "GET", path: "/webhooks/catalog", expose: true, auth: true },
       permission: {
         key: "settings.tenant.view",
-        scope: { from: { file: "./handlers", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/webhooks/services/webhook-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       db: false,
       request: null,
       response: "CatalogResponse",
       typeImports: [{ from: "./wire", names: ["CatalogResponse"] }],
-      handler: { file: "./handlers", export: "catalogHandler" },
+      handler: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "catalogHandler",
+      },
     },
     {
       kind: "query",
@@ -79,12 +93,20 @@ every tenant-owned table — endpoint configs and delivery records are operation
       http: { method: "GET", path: "/webhooks/endpoints", expose: true, auth: true },
       permission: {
         key: "settings.tenant.view",
-        scope: { from: { file: "./handlers", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/webhooks/services/webhook-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       request: null,
       response: "{ items: WebhookEndpointWire[] }",
       typeImports: [{ from: "./wire", names: ["WebhookEndpointWire"] }],
-      handler: { file: "./handlers", export: "listEndpointsHandler" },
+      handler: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "listEndpointsHandler",
+      },
     },
     {
       kind: "action",
@@ -93,15 +115,26 @@ every tenant-owned table — endpoint configs and delivery records are operation
       http: { method: "PATCH", path: "/webhooks/endpoints/:id", expose: true, auth: true },
       permission: {
         key: "settings.tenant.edit",
-        scope: { from: { file: "./handlers", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/webhooks/services/webhook-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       idempotency: { op: "updateEndpoint:{req.id}" },
       audit: { action: "webhook_endpoint.updated" },
-      prepare: { file: "./handlers", export: "prepareUpdateEndpoint" },
+      prepare: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "prepareUpdateEndpoint",
+      },
       request: "UpdateEndpointRequest",
       response: "WebhookEndpointWire",
       typeImports: [{ from: "./wire", names: ["UpdateEndpointRequest", "WebhookEndpointWire"] }],
-      handler: { file: "./handlers", export: "updateEndpointHandler" },
+      handler: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "updateEndpointHandler",
+      },
     },
     {
       kind: "action",
@@ -110,15 +143,26 @@ every tenant-owned table — endpoint configs and delivery records are operation
       http: { method: "POST", path: "/webhooks/endpoints/:id/test", expose: true, auth: true },
       permission: {
         key: "settings.tenant.edit",
-        scope: { from: { file: "./handlers", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/webhooks/services/webhook-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       idempotency: { op: "sendTest:{req.id}" },
       audit: null,
-      finish: { file: "./handlers", export: "finishSendTest" },
+      finish: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "finishSendTest",
+      },
       request: '{ id: string; idempotencyKey: Header<"Idempotency-Key"> }',
       response: "{ deliveryId: string | null }",
       typeImports: [],
-      handler: { file: "./handlers", export: "sendTestHandler" },
+      handler: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "sendTestHandler",
+      },
     },
     {
       kind: "query",
@@ -127,13 +171,24 @@ every tenant-owned table — endpoint configs and delivery records are operation
       http: { method: "GET", path: "/webhooks/deliveries", expose: true, auth: true },
       permission: {
         key: "settings.tenant.view",
-        scope: { from: { file: "./handlers", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/webhooks/services/webhook-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
-      prepare: { file: "./handlers", export: "prepareListDeliveries" },
+      prepare: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "prepareListDeliveries",
+      },
       request: "ListDeliveriesRequest",
       response: "{ items: WebhookDeliveryWire[]; nextCursor: string | null }",
       typeImports: [{ from: "./wire", names: ["ListDeliveriesRequest", "WebhookDeliveryWire"] }],
-      handler: { file: "./handlers", export: "listDeliveriesHandler" },
+      handler: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "listDeliveriesHandler",
+      },
     },
     {
       kind: "action",
@@ -142,23 +197,40 @@ every tenant-owned table — endpoint configs and delivery records are operation
       http: { method: "POST", path: "/webhooks/deliveries/:id/replay", expose: true, auth: true },
       permission: {
         key: "settings.tenant.edit",
-        scope: { from: { file: "./handlers", export: "academyRoot" } },
+        scope: {
+          from: {
+            file: "./src/modules/webhooks/services/webhook-handlers.service",
+            export: "academyRoot",
+          },
+        },
       },
       idempotency: { op: "replay:{req.id}" },
       audit: null,
-      prepare: { file: "./handlers", export: "prepareReplayDelivery" },
-      finish: { file: "./handlers", export: "finishReplayDelivery" },
+      prepare: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "prepareReplayDelivery",
+      },
+      finish: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "finishReplayDelivery",
+      },
       request: '{ id: string; idempotencyKey: Header<"Idempotency-Key"> }',
       response: "WebhookDeliveryWire",
       typeImports: [{ from: "./wire", names: ["WebhookDeliveryWire"] }],
-      handler: { file: "./handlers", export: "replayDeliveryHandler" },
+      handler: {
+        file: "./src/modules/webhooks/services/webhook-handlers.service",
+        export: "replayDeliveryHandler",
+      },
     },
   ],
   handWritten: {
     endpoints: [
-      { export: "createEndpoint", file: "./signing" },
-      { export: "rotateSecret", file: "./signing" },
-      { export: "purgeDeliveriesDaily", file: "./retention" },
+      { export: "createEndpoint", file: "./src/modules/webhooks/actions/endpoint-secrets.action" },
+      { export: "rotateSecret", file: "./src/modules/webhooks/actions/endpoint-secrets.action" },
+      {
+        export: "purgeDeliveriesDaily",
+        file: "./src/modules/webhooks/actions/purge-deliveries.action",
+      },
     ],
   },
 });

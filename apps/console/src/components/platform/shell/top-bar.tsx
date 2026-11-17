@@ -11,6 +11,7 @@ import { HelpButton } from "@/components/help/help-panel";
 import { useLabel, useT } from "@/lib/i18n";
 import type { SupportChatNotice } from "@/lib/support-chat";
 
+import { ActivityBadge, useActivityBadge } from "../activity";
 import { AiMark } from "../ai-mark";
 import { ShortcutKbd } from "../command-center/shortcut-kbd";
 import type { CommandShortcut } from "../command-center/registry";
@@ -205,6 +206,32 @@ function Trail() {
   );
 }
 
+/** Activity's button carries the "needs you" count (R1-08): filled, with words in its name. */
+function ActivityButton({
+  isOpen,
+  tip,
+  onPress,
+}: {
+  isOpen: boolean;
+  tip: string;
+  onPress: () => void;
+}) {
+  const badge = useActivityBadge();
+  return (
+    <TipButton
+      aria-expanded={isOpen}
+      aria-label={badge.count > 0 ? badge.label : tip}
+      className="relative size-11 shrink-0 sm:size-9"
+      data-testid="activity-button"
+      tip={tip}
+      onPress={onPress}
+    >
+      <Pulse aria-hidden className="size-4" />
+      <ActivityBadge className="absolute -end-0.5 -top-0.5" />
+    </TipButton>
+  );
+}
+
 /** The panel buttons: Activity (once something renders it), Assistant, Help. */
 function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
   const t = useT();
@@ -227,14 +254,13 @@ function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
   );
   return (
     <>
-      {activity
-        ? panelButton(
-            "activity",
-            t("console.shell.panelActivity"),
-            <Pulse aria-hidden className="size-4" />,
-            "activity-button",
-          )
-        : null}
+      {activity ? (
+        <ActivityButton
+          isOpen={slot.openId === "activity"}
+          tip={t("console.shell.panelActivity")}
+          onPress={() => slot.toggle("activity")}
+        />
+      ) : null}
       {assistantInSlot ? (
         panelButton(
           "assistant",

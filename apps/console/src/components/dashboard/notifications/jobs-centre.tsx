@@ -126,7 +126,7 @@ function JobSection({
   );
 }
 
-function JobRow({
+export function JobRow({
   job,
   focused,
   onClose,

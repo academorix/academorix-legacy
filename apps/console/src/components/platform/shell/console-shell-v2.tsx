@@ -31,6 +31,7 @@ import { StoryProvider } from "../story-host";
 import { SHORTCUTS } from "../command-center/shortcuts";
 import { useShortcuts } from "../command-center/use-shortcuts";
 
+import { ActivityRegistrar } from "../activity";
 import { PanelSlot, PanelSlotProvider, usePanelSlot } from "./panel-slot";
 import { ShellRail } from "./rail";
 import { StripHost } from "./strip-host";
@@ -115,6 +116,7 @@ function Frame({ children }: { children: ReactNode }) {
       <AvatarDefs>
         <StoryProvider>
           <ShellLayoutProvider value={layout}>
+            <ActivityRegistrar />
             <AppLayout
               // The panel slot is 400 px (AppLayout's aside defaults to 320).
               aside={<PanelSlot />}

@@ -339,3 +339,37 @@ describe("the banner's source", () => {
     assert.ok(!/--button-bg:\s*transparent/.test(flows.slice(flows.indexOf("consent banner"))));
   });
 });
+
+describe("the notify dialog's source (the same newsletter post, a library Modal)", () => {
+  const src = readFileSync(`${WEB}/components/land/sections/addons/shared/notify.tsx`, "utf8");
+  const squash = (s) => s.replace(/\s+/g, " ");
+
+  it("posts the same request: one URL, the trimmed address, the list and the honeypot", () => {
+    assert.ok(
+      squash(src).includes(
+        'await postForm("/api/forms/newsletter", { email: email.trim(), list: words.list, [HONEYPOT]: trap, });',
+      ),
+    );
+  });
+
+  it("keeps the submit guards: no second send, an invalid address never posts", () => {
+    const at = src.indexOf("async function submit");
+    const submit = squash(src.slice(at, src.indexOf("return (", at)));
+    assert.match(submit, /if \(state === "sending"\) return;/);
+    assert.match(submit, /if \(!EMAIL\.test\(email\.trim\(\)\)\) \{ setError\(words\.invalid\);/);
+    assert.ok(
+      submit.indexOf("EMAIL.test") < submit.indexOf("postForm("),
+      "the address is checked before the post",
+    );
+    assert.match(src, /<form\s+noValidate/);
+  });
+
+  it("opens through state and the ao:notify event, in a Modal with a TextField email field", () => {
+    assert.match(src, /window\.addEventListener\(OPEN_EVENT, open\)/);
+    assert.match(src, /<Modal\.Backdrop isOpen=\{isOpen\} onOpenChange=\{setOpen\}>/);
+    assert.ok(!/<dialog|showModal/.test(src), "no native dialog");
+    assert.match(src, /<TextField[^>]*name="email"[^>]*type="email"/s);
+    assert.ok(!/<input/.test(src), "no raw input");
+    assert.ok(!/<button/.test(src), "no raw button");
+  });
+});

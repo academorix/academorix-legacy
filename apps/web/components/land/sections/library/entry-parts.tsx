@@ -40,9 +40,11 @@ export function Crumb({
 }) {
   return (
     <nav aria-label={kit.words.breadcrumb} className="rs-crumb">
+      {/* states: .rs-crumb a, library.css */}
       <a href={localePath("/resources", locale)}>{kit.words.resources}</a>
       {/* rtl-mirrored: .rs-crumb svg in library.css */}
       <ArrowRight aria-hidden="true" />
+      {/* states: .rs-crumb a, library.css */}
       <a href={`${localePath("/resources", locale)}?type=${kind.type}`}>{kind.label}</a>
       {/* rtl-mirrored: .rs-crumb svg in library.css */}
       <ArrowRight aria-hidden="true" />

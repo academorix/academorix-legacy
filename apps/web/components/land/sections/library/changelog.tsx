@@ -43,6 +43,7 @@ export async function LibraryChangelogTop({
         <div className="flex flex-col items-start gap-5">
           {kit ? (
             <nav aria-label={kit.words.breadcrumb} className="rs-crumb">
+              {/* states: .rs-crumb a, library.css */}
               <a href={localePath("/resources", locale)}>{kit.words.resources}</a>
               {/* rtl-mirrored: .rs-crumb svg in library.css */}
               <ArrowRight aria-hidden="true" />
@@ -147,6 +148,7 @@ export function Releases({
                     {extra?.area ? <span className="rs-pill n">{extra.area}</span> : null}
                   </span>
                   <h3 id={`${d.slug}-title`}>
+                    {/* states: .rs-ent-t h3 a, library.css */}
                     <a href={`#${d.slug}`}>{d.title}</a>
                   </h3>
                   <p>{d.summary}</p>

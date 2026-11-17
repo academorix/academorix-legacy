@@ -228,6 +228,7 @@ export function Playbook({
             </div>
             <nav aria-label={words.stepsLabel} className="rs-plist">
               {steps.map((s, i) => (
+                // states: .rs-plist a, library.css
                 <a
                   key={s.id}
                   aria-current={i === view.firstOpen ? "step" : undefined}

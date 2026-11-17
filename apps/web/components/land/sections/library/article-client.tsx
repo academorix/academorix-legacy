@@ -154,6 +154,7 @@ export function Contents({
       <ol className="fs-toc-list" id={listId}>
         {items.map((i, n) => (
           <li key={i.id}>
+            {/* states: .rs-toc .fs-toc-list a, states-forms.css */}
             <a
               aria-current={current === i.id ? "true" : undefined}
               href={`#${i.id}`}

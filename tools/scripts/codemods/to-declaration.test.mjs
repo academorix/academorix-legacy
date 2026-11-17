@@ -1,0 +1,518 @@
+// node --test tools/scripts/codemods/to-declaration.test.mjs
+//
+// The to-declaration codemod on a fixture service (fixtures/to-declaration/base: platform/trinkets, a
+// hand-written service with every shape the codemod knows and some it refuses). Everything runs on a
+// temporary copy; nothing here touches the repository's services. The proof a conversion has to give:
+// the plan names declared and hand per endpoint with a reason, a dry run writes nothing, an --apply result
+// passes `gen-service --check`, the Encore-visible surface (what the typed client is made from) is equal
+// before and after, importers are re-pointed, a second run changes nothing and the output is deterministic.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import { after, before, describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { checkFolder, generate, surface } from "../gen-service.mjs";
+import { readService } from "../lib/gen-service/read-service.mjs";
+import { loadTypeScript } from "../lib/handler-facts.mjs";
+import {
+  REASONS,
+  convertService,
+  createImportIndex,
+  listServices,
+  markdown,
+  planText,
+} from "./to-declaration.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = join(here, "../../..");
+const base = join(here, "fixtures/to-declaration/base");
+const script = join(here, "to-declaration.mjs");
+const ts = loadTypeScript(repo);
+const ID = "platform/trinkets";
+const temps = [];
+after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+function copy() {
+  const d = mkdtempSync(join(tmpdir(), "to-declaration-"));
+  temps.push(d);
+  cpSync(base, d, { recursive: true });
+  return d;
+}
+const read = (p) => readFileSync(p, "utf8");
+const svc = (root) => join(root, "services", ID);
+/** Every file of a tree as `{ relative path: text }`. */
+function snapshot(dir) {
+  const out = {};
+  (function walk(d) {
+    for (const n of readdirSync(d).sort()) {
+      const p = join(d, n);
+      if (statSync(p).isDirectory()) walk(p);
+      else out[relative(dir, p)] = read(p);
+    }
+  })(dir);
+  return out;
+}
+const byName = (r) => Object.fromEntries(r.endpoints.map((e) => [e.name, e]));
+
+describe("the plan (dry run)", () => {
+  test("every endpoint is declared or hand, with one reason per hand endpoint", () => {
+    const root = copy();
+    const r = convertService({ root, id: ID, ts });
+    assert.equal(r.status, "ready");
+    assert.deepEqual(r.counts, { declared: 8, hand: 6 });
+    const e = byName(r);
+    for (const n of [
+      "listTrinkets",
+      "getTrinket",
+      "createTrinket",
+      "renameTrinket",
+      "archiveTrinket",
+      "trinketSummary",
+      "shipTrinket",
+      "lookupTrinket",
+    ])
+      assert.equal(e[n].status, "declared", n);
+    const why = (n) => e[n].reason.id;
+    assert.equal(why("trinketInternal"), "internal");
+    assert.equal(why("trinketFeed"), "raw");
+    assert.equal(why("moveTrinket"), "multi-tx");
+    assert.equal(why("myTrinkets"), "session-caller");
+    assert.equal(why("bumpTrinket"), "write-not-action");
+    assert.equal(why("tokenTrinket"), "idem-key-body");
+    for (const n of Object.keys(e))
+      if (e[n].status === "hand") assert.ok(e[n].reason.text.length > 20, `${n} has a sentence`);
+  });
+
+  test("the permission moves before the replay only where it is checked inside it today", () => {
+    const e = byName(convertService({ root: copy(), id: ID, ts }));
+    assert.equal(e.renameTrinket.movesBeforeReplay, true);
+    for (const n of ["createTrinket", "archiveTrinket", "shipTrinket"])
+      assert.equal(e[n].movesBeforeReplay, false, n);
+    assert.equal(e.lookupTrinket.permission, "member");
+    assert.equal(e.createTrinket.permission, "structure.edit");
+  });
+
+  test("the steps outside the transaction are named: prepare, before, afterCommit, finish", () => {
+    const e = byName(convertService({ root: copy(), id: ID, ts }));
+    assert.deepEqual(e.getTrinket.zones, ["prepare"]);
+    assert.deepEqual(e.createTrinket.zones, ["prepare"]);
+    assert.deepEqual(e.shipTrinket.zones, ["before", "afterCommit", "finish"]);
+    assert.deepEqual(e.trinketSummary.zones, ["finish"]);
+    assert.deepEqual(e.listTrinkets.zones, []);
+  });
+
+  test("keys are unique and follow the format's rule", () => {
+    const r = convertService({ root: copy(), id: ID, ts });
+    const keys = r.endpoints.filter((e) => e.status === "declared").map((e) => e.key);
+    assert.equal(new Set(keys).size, keys.length);
+    for (const k of keys)
+      assert.match(k, /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/);
+    assert.equal(r.endpoints.find((e) => e.name === "createTrinket").key, "trinket.create");
+  });
+
+  test("a dry run writes nothing", () => {
+    const root = copy();
+    const untouched = snapshot(root);
+    const r = convertService({ root, id: ID, ts });
+    assert.equal(r.status, "ready");
+    assert.deepEqual(snapshot(root), untouched);
+  });
+
+  test("the plan text names declared, hand, the reason and the permission move", () => {
+    const text = planText(convertService({ root: copy(), id: ID, ts }));
+    assert.match(text, /renameTrinket +declared .*MOVES \(checked inside the replay today\)/);
+    assert.match(text, /createTrinket +declared .*permission before the replay: already/);
+    assert.match(text, /moveTrinket +hand +more than one transaction/);
+    assert.match(text, /proof: surface equal/);
+  });
+
+  test("every reason the analyser can give has a sentence", () => {
+    const src = readFileSync(join(here, "to-declaration/analyse.mjs"), "utf8");
+    const ids = new Set([...src.matchAll(/\b(?:hand|why)\("([a-z-]+)"/g)].map((m) => m[1]));
+    assert.ok(ids.size > 20);
+    for (const id of ids) assert.ok(id in REASONS, `reason ${id} is in REASONS`);
+  });
+});
+
+describe("--apply on a copy", () => {
+  let root;
+  let dir;
+  let tree; // every file before the conversion
+  let surfaceBefore;
+  let r;
+  before(() => {
+    root = copy();
+    dir = svc(root);
+    tree = snapshot(root);
+    surfaceBefore = surface({ root, id: ID, ts });
+    r = convertService({ root, id: ID, ts, write: true });
+  });
+
+  test("it is applied and the folder passes gen-service --check", () => {
+    assert.equal(r.status, "applied", r.blockers.join("\n"));
+    const g = generate({ root, id: ID, ts, legacy: false });
+    assert.deepEqual(g.findings, []);
+    assert.deepEqual(checkFolder({ root, id: ID, generated: g }), []);
+    assert.equal(g.extras.format, "split");
+    assert.equal(g.declaration.endpoints.length, 8);
+  });
+
+  test("the Encore-visible surface (the typed client's source) is equal before and after", () => {
+    assert.equal(r.surface, "equal");
+    assert.equal(surface({ root, id: ID, ts }), surfaceBefore);
+  });
+
+  test("one action or query file per declared endpoint, in actions/ and queries/", () => {
+    const files = readdirSync(join(dir, "actions"))
+      .concat(readdirSync(join(dir, "queries")))
+      .sort();
+    assert.deepEqual(files, [
+      "archive-trinket.action.ts",
+      "create-trinket.action.ts",
+      "get-trinket.query.ts",
+      "list-trinkets.query.ts",
+      "lookup-trinket.query.ts",
+      "rename-trinket.action.ts",
+      "ship-trinket.action.ts",
+      "trinket-summary.query.ts",
+    ]);
+    assert.equal(
+      read(join(dir, "queries/get-trinket.query.ts")),
+      `import { defineQuery } from "../../../lib/kit/declaration";
+
+export const getTrinket = defineQuery({
+  key: "trinket.get",
+  doc: \`One trinket by id.
+A bad id is refused before the database is used.\`,
+  endpoint: { method: "GET", path: "/trinkets/:id", tags: ["safety-read"] },
+  permission: { key: "structure.view", scope: null },
+  prepare: { file: "../endpoints", export: "prepareGetTrinket" },
+  input: "{ id: string }",
+  output: "TrinketWire",
+  typeImports: [{ from: "../wire", names: ["TrinketWire"] }],
+  handler: { file: "../endpoints", export: "getTrinketHandler" },
+  meta: { risk: "L0", app: null, sensitive: false },
+});
+`,
+    );
+  });
+
+  test("the service file declares the service level and lists every hand endpoint with its reason", () => {
+    const text = read(join(dir, "service.declaration.ts"));
+    assert.match(text, /name: "trinkets"/);
+    assert.match(
+      text,
+      /database: \{ name: "trinkets", migrations: "\.\/migrations", entities: \["TrinketRow", "DrawerRow"\] \}/,
+    );
+    assert.match(text, /idempotency: \{ keyspace: "idempotencyStore", hours: 24 \}/);
+    assert.match(text, /audit: \{ recorders: \["recordAudit"\] \}/);
+    assert.match(text, /erasure: \{\s+mode: "standard"/);
+    assert.match(text, /topics: \[\{ name: "trinket-changed"/);
+    assert.match(
+      text,
+      /\/\/ internal \(expose: false\)[^\n]*\n\s+\{ export: "trinketInternal", file: "\.\/endpoints" \}/,
+    );
+    assert.match(
+      text,
+      /\/\/ the idempotency key is a body field[^\n]*\n\s+\{ export: "tokenTrinket", file: "\.\/extras" \}/,
+    );
+    const s = readService(dir, { ts, dir: `services/${ID}`, legacy: false });
+    assert.deepEqual(s.findings, []);
+    assert.deepEqual(s.value.handWritten.endpoints.map((h) => h.export).sort(), [
+      "bumpTrinket",
+      "moveTrinket",
+      "myTrinkets",
+      "tokenTrinket",
+      "trinketFeed",
+      "trinketInternal",
+    ]);
+  });
+
+  test("api.ts is generated and the old content lives on in endpoints.ts", () => {
+    assert.match(read(join(dir, "api.ts")), /^\/\/ GENERATED by tools\/scripts\/gen-service\.mjs/);
+    const e = read(join(dir, "endpoints.ts"));
+    assert.match(e, /export const moveTrinket = api\(/);
+    assert.match(e, /export async function createTrinketHandler\(/);
+    assert.doesNotMatch(e, /export const createTrinket = api\(/);
+    assert.doesNotMatch(e, /export const listTrinkets = api\(/);
+  });
+
+  test("handlers are plain functions: no guard, no transaction, no audit call", () => {
+    const e = read(join(dir, "endpoints.ts"));
+    const create = e.slice(
+      e.indexOf("export async function createTrinketHandler"),
+      e.indexOf("export async function renameTrinketHandler"),
+    );
+    assert.doesNotMatch(
+      create,
+      /guard\(|withTenant\(|idempotent\(|recordAudit\(|requirePermission\(/,
+    );
+    assert.match(create, /return \{\s*out,\s*audit: \{/);
+    assert.match(create, /\{ name \}: ReturnType<typeof prepareCreateTrinket>/);
+    // two returns inside the body: the closure form keeps both
+    const rename = e.slice(
+      e.indexOf("export async function renameTrinketHandler"),
+      e.indexOf("export async function archiveTrinketHandler"),
+    );
+    assert.match(rename, /const out = await \(async \(\) => \{/);
+    // the audit-null write answers the response itself
+    assert.match(e, /archiveTrinketHandler\([\s\S]*?\): Promise<\{ archived: boolean \}> \{/);
+  });
+
+  test("the steps outside the transaction became prepare, before, afterCommit and finish functions", () => {
+    const x = read(join(dir, "extras.ts"));
+    assert.match(
+      x,
+      /export async function beforeShipTrinket\(a: ActionContext\["a"\], req: ShipRequest\)/,
+    );
+    assert.match(x, /export async function afterCommitShipTrinket\(/);
+    assert.match(x, /export async function finishShipTrinket\(/);
+    assert.match(x, /export async function finishTrinketSummary\(/);
+    // the types the declaration names are exported
+    assert.match(x, /export interface ShipRequest/);
+    assert.match(read(join(dir, "endpoints.ts")), /export interface CreateTrinketRequest/);
+    // a request pattern becomes a `const { id } = req;` line
+    assert.match(
+      read(join(dir, "endpoints.ts")),
+      /export function prepareGetTrinket\(req: \{ id: string \}\) \{\s+const \{ id \} = req;/,
+    );
+  });
+
+  test("the imports only the wrapper code used are gone, the others stay", () => {
+    const e = read(join(dir, "endpoints.ts"));
+    // no hand endpoint of the folder records an audit line any more: the import is gone from both files
+    assert.doesNotMatch(e, /recordAudit/);
+    assert.doesNotMatch(read(join(dir, "extras.ts")), /recordAudit/);
+    // guard, idempotent and tenantCaller are still used by hand endpoints (moveTrinket), so they stay
+    assert.match(e, /import \{ coded, guard \} from "\.\.\/\.\.\/lib\/errors";/);
+    assert.match(
+      e,
+      /import \{ idempotencyActor, idempotent \} from "\.\.\/\.\.\/lib\/idempotency";/,
+    );
+    assert.match(e, /import \{ caller, requirePermission, tenantCaller \} from/);
+    const x = read(join(dir, "extras.ts"));
+    assert.match(x, /import \{ api, type Header \} from "encore\.dev\/api"/); // tokenTrinket is still an api()
+    assert.match(x, /import \{ can, requirePermission, tenantCaller \} from/);
+  });
+
+  test("importers of a moved name are re-pointed, in the folder and outside it", () => {
+    assert.match(
+      read(join(dir, "usage.ts")),
+      /import \{ createTrinket, trinketSummary \} from "\.\/api";\nimport \{ moveTrinket \} from "\.\/endpoints";/,
+    );
+    assert.equal(
+      read(join(root, "services/platform/other/uses.ts")),
+      'import { trinketSummary } from "../trinkets/api";\n\nexport const summaryOf = trinketSummary;\n',
+    );
+    assert.ok(r.importersChanged.includes("services/platform/other/uses.ts"));
+  });
+
+  test("every file the codemod wrote parses", () => {
+    const now = snapshot(root);
+    for (const [f, text] of Object.entries(now)) {
+      if (!f.endsWith(".ts") || tree[f] === text) continue;
+      const sf = ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true);
+      assert.deepEqual(sf.parseDiagnostics ?? [], [], f);
+    }
+  });
+
+  test("a second run changes nothing: the service is already declared", () => {
+    const now = snapshot(root);
+    const again = convertService({ root, id: ID, ts, write: true });
+    assert.equal(again.status, "declared");
+    assert.deepEqual(snapshot(root), now);
+  });
+});
+
+describe("deterministic", () => {
+  test("two copies give byte-identical files", () => {
+    const a = copy();
+    const b = copy();
+    convertService({ root: a, id: ID, ts, write: true });
+    convertService({ root: b, id: ID, ts, write: true });
+    assert.deepEqual(snapshot(a), snapshot(b));
+  });
+
+  test("the plan is the same on every run", () => {
+    const a = planText(convertService({ root: copy(), id: ID, ts }));
+    const b = planText(convertService({ root: copy(), id: ID, ts }));
+    assert.equal(a, b);
+  });
+});
+
+describe("what keeps an endpoint, or the whole service, by hand", () => {
+  test("a cache.ts that is not the standard keyspace takes the writes back: service-cache", () => {
+    const root = copy();
+    const f = join(svc(root), "cache.ts");
+    writeFileSync(f, `${read(f)}\nexport const other = 1;\n`);
+    const r = convertService({ root, id: ID, ts });
+    const e = byName(r);
+    assert.equal(e.createTrinket.status, "hand");
+    assert.equal(e.createTrinket.reason.id, "service-cache");
+    assert.equal(e.listTrinkets.status, "declared");
+    assert.equal(r.status, "ready");
+  });
+
+  test("an audit-publish.ts with another export takes the audited writes back, not the audit-null write", () => {
+    const root = copy();
+    const f = join(svc(root), "audit-publish.ts");
+    writeFileSync(f, `${read(f)}\nexport const SYSTEM = 1;\n`);
+    const e = byName(convertService({ root, id: ID, ts }));
+    assert.equal(e.createTrinket.reason.id, "service-audit");
+    assert.equal(e.archiveTrinket.status, "declared");
+  });
+
+  test("a db.ts that is not the standard file takes every endpoint back", () => {
+    const root = copy();
+    const f = join(svc(root), "db.ts");
+    writeFileSync(f, `${read(f)}\nexport const other = SQLDatabase.named("tenancy");\n`);
+    const r = convertService({ root, id: ID, ts });
+    assert.equal(r.status, "nothing");
+    assert.ok(
+      r.endpoints
+        .filter((e) => e.status === "hand")
+        .every((e) =>
+          [
+            "service-db",
+            "internal",
+            "raw",
+            "multi-tx",
+            "session-caller",
+            "write-not-action",
+            "idem-key-body",
+          ].includes(e.reason.id),
+        ),
+    );
+    assert.equal(byName(r).listTrinkets.reason.id, "service-db");
+  });
+
+  test("a middleware the generator does not know blocks the service", () => {
+    const root = copy();
+    const f = join(svc(root), "encore.service.ts");
+    writeFileSync(f, read(f).replace("principalGuard,", "principalGuard,\n    mysteryGuard,"));
+    const r = convertService({ root, id: ID, ts });
+    assert.equal(r.status, "blocked");
+    assert.match(r.blockers.join("\n"), /mysteryGuard/);
+  });
+
+  test("the generator's refusal drops one endpoint back to hand with its message", () => {
+    const root = copy();
+    const f = join(svc(root), "extras.ts");
+    // a request interface that extends another type: G1 refuses a named request it cannot read in full
+    writeFileSync(
+      f,
+      read(f)
+        .replace(
+          "interface ShipRequest {",
+          "interface ShipBase {\n  id: string;\n}\n\ninterface ShipRequest extends ShipBase {",
+        )
+        .replace("  id: string;\n}\n\ninterface TokenRequest", "}\n\ninterface TokenRequest"),
+    );
+    const r = convertService({ root, id: ID, ts });
+    const e = byName(r);
+    assert.equal(e.shipTrinket.status, "hand");
+    assert.match(e.shipTrinket.reason.id, /^generator-/);
+    assert.match(e.shipTrinket.reason.text, /extends another type/);
+    assert.equal(e.listTrinkets.status, "declared");
+  });
+
+  test("a service that already has a declaration is left alone", () => {
+    const root = copy();
+    convertService({ root, id: ID, ts, write: true });
+    assert.equal(convertService({ root, id: ID, ts }).status, "declared");
+  });
+
+  test("a folder with no encore.service.ts is not a service", () => {
+    const root = copy();
+    assert.equal(convertService({ root, id: "platform/other", ts }).status, "not-a-service");
+  });
+
+  test("an api.ts that is imported as a namespace blocks the move", () => {
+    const root = copy();
+    writeFileSync(
+      join(root, "services/platform/other/uses.ts"),
+      'import * as t from "../trinkets/api";\n\nexport const x = t;\n',
+    );
+    const r = convertService({ root, id: ID, ts });
+    assert.equal(r.status, "blocked");
+    assert.match(r.blockers.join("\n"), /namespace import/);
+  });
+
+  test("endpoints.ts already there stops the move of api.ts", () => {
+    const root = copy();
+    writeFileSync(join(svc(root), "endpoints.ts"), "export const x = 1;\n");
+    const r = convertService({ root, id: ID, ts });
+    assert.equal(r.status, "blocked");
+    assert.match(r.blockers.join("\n"), /endpoints\.ts already exists/);
+  });
+});
+
+describe("the command line", () => {
+  const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+
+  test("the default is a dry run that prints the plan and writes nothing", () => {
+    const root = copy();
+    const untouched = snapshot(root);
+    const p = run([ID, "--root", root]);
+    assert.equal(p.status, 0, p.stderr);
+    assert.match(p.stdout, /to-declaration: platform\/trinkets: ready, 8 declared, 6 hand/);
+    assert.deepEqual(snapshot(root), untouched);
+  });
+
+  test("--apply writes, then the service reports as declared", () => {
+    const root = copy();
+    const p = run([ID, "--root", root, "--apply"]);
+    assert.equal(p.status, 0, p.stderr);
+    assert.match(p.stdout, /platform\/trinkets: applied/);
+    assert.match(run([ID, "--root", root]).stdout, /platform\/trinkets: declared/);
+  });
+
+  test("--apply with --all, or with --dry-run, is refused", () => {
+    assert.equal(run(["--all", "--apply", "--root", copy()]).status, 2);
+    assert.equal(run([ID, "--apply", "--dry-run", "--root", copy()]).status, 2);
+    assert.equal(run(["--root", copy()]).status, 2);
+  });
+
+  test("--check exits 1 while a service can still be converted", () => {
+    const root = copy();
+    assert.equal(run([ID, "--root", root, "--check"]).status, 1);
+    run([ID, "--root", root, "--apply"]);
+    assert.equal(run([ID, "--root", root, "--check"]).status, 0);
+  });
+
+  test("--markdown prints one table row per service", () => {
+    const root = copy();
+    const r = convertService({ root, id: ID, ts });
+    const md = markdown([r]);
+    assert.match(md, /\| platform\/trinkets \| ready \| 8 \| 6 \|/);
+    assert.match(md, /\| 1 \/ 0 \|\n$/);
+  });
+});
+
+describe("services of the repository", () => {
+  test("the list knows which services are declared", () => {
+    const list = listServices(repo);
+    const structure = list.find((s) => s.id === "academy/structure");
+    assert.ok(structure?.declared);
+    assert.ok(list.length > 20);
+  });
+
+  test("the import index finds the importers of a module", () => {
+    const idx = createImportIndex(base);
+    const abs = join(base, "services/platform/trinkets/extras");
+    assert.deepEqual(idx.importers(abs), [
+      "services/platform/other/uses.ts",
+      "services/platform/trinkets/usage.ts",
+    ]);
+  });
+});

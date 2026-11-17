@@ -66,6 +66,8 @@
     "agents:sync:test": "node --test tools/scripts/agents-sync.test.mjs",
     "domain:split": "node tools/scripts/codemods/move-domain.mjs",
     "domain:split:test": "node --test tools/scripts/codemods/move-domain.test.mjs",
+    "codemod:to-declaration": "node tools/scripts/codemods/to-declaration.mjs",
+    "codemod:to-declaration:test": "node --test tools/scripts/codemods/to-declaration.test.mjs",
     "ids:types": "node tools/scripts/id-types.mjs",
     "ids:types:check": "node tools/scripts/id-types.mjs --check",
     "ids:types:test": "node --test tools/scripts/id-types.test.mjs",

@@ -1,0 +1,2186 @@
+{
+  "domain": "assistant",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The runtime half (the answer constants, aiFailure, assistantLocale, the context sanitiser and registry, and the re-exports of the chat catalogue from the domain package) is the hand file assistant-runtime.ts, which the generated part re-exports. assistantInterest and saveGuide copy nested objects, so their routes are the hand file routes-assistant-custom.ts, which also holds the entries that serve other parts (AI credits and the operator AI views). Assistant threads, drafts and permissions are sensitive: the flags live in services/endpoints.json and are not touched here.",
+  "part": {
+    "path": "packages/academorix/api/src/assistant.ts",
+    "interface": "AssistantApi",
+    "doc": [
+      "The Academorix Assistant (the contract) - services/insights/assistant (capabilities) over services/platform/ai",
+      "(the engine; docs/adr/0007-ai-engine.md).",
+      "",
+      "  assistantRun        one capability for the record on screen -> an AI-labelled DRAFT the",
+      "                      person edits before using it (nothing is written to a record)",
+      "  aiSettings          whether AI is on for this academy (+ provider / secrets / usage for staff)",
+      "  updateAiSettings    the academy's switch, provider and monthly cap (settings.tenant.edit)",
+      "  assistantInterest / assistantRequests   the caller's own saved prompts",
+      "",
+      "The console chat streams over `/assistant/chat` (http/assistant-chat.ts, via `Realtime`).",
+      "The context is route + record kind + record id only. Safeguarding and medical kinds are",
+      "refused (`invalid_argument`): the assistant never receives those records, not even",
+      "their ids - the clients' context registries drop them first; the server is the backstop."
+    ],
+    "imports": [
+      "import type {",
+      "  AiAcademyFeatures,",
+      "  AiConnectorScope,",
+      "  AiHintKind,",
+      "  AiHintState,",
+      "  AiNeverAction,",
+      "  AiPermissionGroupId,",
+      "  AiPermissionId,",
+      "  AiPermissionKind,",
+      "  AiPermissionPreset,",
+      "  GuidePlan,",
+      "  Id,",
+      "  Iso,",
+      "  Money,",
+      "  StructureDraft,",
+      "  UiActionName,",
+      "  UiApp,",
+      "  UiResult,",
+      "  UiTier,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { AiCreditsApi, AiTurnCredits } from \"./ai-credits\";",
+      "",
+      "export * from \"./assistant-runtime\";"
+    ],
+    "extends": "AiCreditsApi"
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-assistant.ts",
+    "const": "ASSISTANT_ROUTES"
+  },
+  "declarations": [
+    {
+      "union": "AssistantKind",
+      "doc": "The four assistants the console's \"What I can do\" grid shows.",
+      "values": ["coach", "academy", "athlete", "parent"]
+    },
+    {
+      "interface": "AssistantContextRef",
+      "fields": [
+        {
+          "name": "route",
+          "type": "string",
+          "doc": "The console route the assistant was opened from (\"/people/athletes/ath_adam\")."
+        },
+        {
+          "name": "kind",
+          "optional": true,
+          "type": "string | null",
+          "doc": "What the page is showing (\"athlete\", \"team\", \"register\", \"thread\", \"dashboard\")."
+        },
+        {
+          "name": "recordId",
+          "optional": true,
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "AssistantInterestInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "context",
+          "type": "AssistantContextRef"
+        },
+        {
+          "name": "prompt",
+          "optional": true,
+          "type": "string",
+          "doc": "The prompt as typed or picked; empty for a plain \"notify me\"."
+        },
+        {
+          "name": "assistant",
+          "optional": true,
+          "type": "AssistantKind | null"
+        },
+        {
+          "name": "notify",
+          "type": "boolean",
+          "doc": "Put the caller on the launch notification list."
+        }
+      ]
+    },
+    {
+      "interface": "AssistantInterest",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "savedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "notifying",
+          "type": "boolean",
+          "doc": "Whether the caller is on the launch list (now or from an earlier request)."
+        }
+      ]
+    },
+    {
+      "interface": "AssistantSavedRequest",
+      "doc": "One of the caller's own saved requests (the panel's \"Recent requests\").",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "savedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "prompt",
+          "type": "string"
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "alias": "AssistantCapability",
+      "doc": "The AI capabilities behind the apps' entry points (wire ids).",
+      "type": [
+        "",
+        "  | \"coach.brief\"",
+        "  | \"coach.player-summary\"",
+        "  | \"coach.session-notes\"",
+        "  | \"coach.assessment-wording\"",
+        "  | \"athlete.progress\"",
+        "  | \"athlete.drill\"",
+        "  | \"family.week\"",
+        "  | \"family.thread-summary\"",
+        "  | \"family.translate\"",
+        "  /** Spec 058 E.42: the payer's balances and charges explained (read-only; `text` optional). */",
+        "  | \"family.billing\"",
+        "  /** Onboarding \"Describe it\": `text` is the description → `structure`. */",
+        "  | \"onboarding.structure\"",
+        "  /**",
+        "   * The academy journey's guide (row 20.20): `subjectId` is the step, `text` what the founder",
+        "   * said; `suggestions` are proposed answers (lists JSON-encoded, `decodeGuideValue`).",
+        "   */",
+        "  | \"onboarding.guide\"",
+        "  /**",
+        "   * Phase 5a (ADR 0041): a short summary of a fixture's approved video numbers for the reader's",
+        "   * persona (`subjectId` is the fixture); only with `ai.video.summaries` on.",
+        "   */",
+        "  | \"video.match-summary\"",
+        "  /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */",
+        "  | \"assistant.ask\"",
+        "  /** Match Day: the coach's half-time talk points; `subjectId` is the fixture (`ai.match.halfTime`). */",
+        "  | \"match.halftime-points\""
+      ]
+    },
+    {
+      "union": "AssistantLocale",
+      "values": ["en", "ar", "ru"]
+    },
+    {
+      "interface": "AssistantRunInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "capability",
+          "type": "AssistantCapability"
+        },
+        {
+          "name": "subjectId",
+          "optional": true,
+          "type": "string | null",
+          "doc": "The athlete / event / thread the capability is about, when it needs one."
+        },
+        {
+          "name": "locale",
+          "type": "AssistantLocale"
+        },
+        {
+          "name": "text",
+          "optional": true,
+          "type": "string | null",
+          "doc": "What the person typed (observation, rough notes); at most 2000 characters."
+        },
+        {
+          "name": "targetLocale",
+          "optional": true,
+          "type": "AssistantLocale | null",
+          "doc": "family.translate: the language to translate into."
+        },
+        {
+          "name": "enrollmentId",
+          "optional": true,
+          "type": "string | null",
+          "doc": "coach.assessment-wording: which placement."
+        },
+        {
+          "name": "subjectKind",
+          "optional": true,
+          "type": "string | null",
+          "doc": "assistant.ask: what `subjectId` is (\"athlete\" | \"event\" | \"thread\" | …)."
+        }
+      ]
+    },
+    {
+      "interface": "AttributeSuggestion",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "number | string | boolean"
+        }
+      ]
+    },
+    {
+      "interface": "AssistantRunResult",
+      "extends": "AiTurnCredits",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "doc": "The metered engine call (`aic_...`)."
+        },
+        {
+          "name": "capability",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "doc": "A draft: show it labelled AI-generated and editable."
+        },
+        {
+          "name": "aiGenerated",
+          "type": "boolean"
+        },
+        {
+          "name": "model",
+          "type": "string"
+        },
+        {
+          "name": "suggestions",
+          "type": "readonly AttributeSuggestion[]",
+          "doc": "coach.assessment-wording only: validated attribute values to pre-fill."
+        },
+        {
+          "name": "structure",
+          "optional": true,
+          "type": "StructureDraft | null",
+          "doc": "onboarding.structure only: the validated structure draft; null when nothing usable came back."
+        },
+        {
+          "name": "actions",
+          "optional": true,
+          "type": "readonly AssistantAction[]",
+          "doc": [
+            "family.billing only (spec 058 E.42): next steps built from the payer's records, never from the",
+            "model. The app opens its own screen for each, where the person confirms; nothing is written here."
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "AssistantAction",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "\"pay_invoice\""
+        },
+        {
+          "name": "invoiceId",
+          "type": "string"
+        },
+        {
+          "name": "number",
+          "type": "string"
+        },
+        {
+          "name": "amountDue",
+          "type": "Money"
+        }
+      ]
+    },
+    {
+      "interface": "AiSettings",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "noticeOutdated",
+          "type": "boolean",
+          "doc": "The switch is on but an older AI notice was accepted: paused until the new one is accepted."
+        },
+        {
+          "name": "canManage",
+          "type": "boolean"
+        },
+        {
+          "name": "provider",
+          "type": "string | null",
+          "doc": [
+            "The provider calls run on now (the Claude API while Bedrock is not allowed). This and the",
+            "rest: staff with settings.tenant.view only (null / [] / false for everyone else)."
+          ]
+        },
+        {
+          "name": "providerChoice",
+          "type": "string | null",
+          "doc": "What the academy saved: \"default\" (follow the platform), \"anthropic\" or \"bedrock\"."
+        },
+        {
+          "name": "capabilityProviders",
+          "type": "readonly { capability: string; provider: string }[]",
+          "doc": "Capabilities an operator runs on another provider than `provider` (shown as exceptions)."
+        },
+        {
+          "name": "defaultProvider",
+          "type": "string | null",
+          "doc": "The platform default provider."
+        },
+        {
+          "name": "canChooseProvider",
+          "type": "boolean",
+          "doc": "Owners / admins may choose, only while the operator allows Bedrock."
+        },
+        {
+          "name": "choices",
+          "type": "readonly string[]",
+          "doc": "The choices a save may send right now ([] while the choice is hidden)."
+        },
+        {
+          "name": "monthlyCap",
+          "type": "number | null"
+        },
+        {
+          "name": "providers",
+          "type": [
+            "readonly {",
+            "  id: string;",
+            "  configured: boolean;",
+            "  secretName: string;",
+            "  /** The model id calls use (operator flag, else the default); shown read-only. */",
+            "  model: string;",
+            "  /** Bedrock: the Region calls run in (eu-north-1); null for the Claude API. */",
+            "  region: string | null;",
+            "  /** The capability matrix: what this provider can do (shown as notes). */",
+            "  features: {",
+            "    webSearch: boolean;",
+            "    vision: boolean;",
+            "    promptCaching: boolean;",
+            "    inferenceGeo: boolean;",
+            "  };",
+            "  /** From the last real call or the operator's check; \"not_callable\" = the account can't use it. */",
+            "  modelStatus: \"callable\" | \"not_callable\" | \"key_rejected\" | \"no_credit\" | \"unknown\";",
+            "}[]"
+          ]
+        },
+        {
+          "name": "usage",
+          "type": [
+            "{",
+            "  since: Iso;",
+            "  calls: number;",
+            "  inputTokens: number;",
+            "  outputTokens: number;",
+            "  /** This month's answered calls per capability, most used first. */",
+            "  byCapability: readonly { capability: string; calls: number }[];",
+            "} | null"
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "ActivityJob",
+      "doc": [
+        "One item of the Activity panel's \"Jobs\" tab: the caller's own AI work (an assistant run, a video",
+        "analysis, a highlight reel build, a skills attempt). `link` opens it; null when nothing does."
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "startedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "link",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "AiProviderCheck",
+      "doc": "\"Check now\" in Settings → AI: the model check for the academy's provider in effect.",
+      "fields": [
+        {
+          "name": "result",
+          "type": [
+            "{",
+            "  provider: string;",
+            "  model: string;",
+            "  /** callable · key_rejected · no_credit · not_callable · not_configured · failed (try again). */",
+            "  status:",
+            "    | \"callable\"",
+            "    | \"key_rejected\"",
+            "    | \"no_credit\"",
+            "    | \"not_callable\"",
+            "    | \"not_configured\"",
+            "    | \"failed\";",
+            "}"
+          ]
+        },
+        {
+          "name": "settings",
+          "type": "AiSettings",
+          "doc": "Settings → AI after the check."
+        }
+      ]
+    },
+    {
+      "interface": "UpdateAiSettingsInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "provider",
+          "optional": true,
+          "type": "\"default\" | \"anthropic\" | \"bedrock\"",
+          "doc": "Omit to keep the stored choice (the choice is hidden while Bedrock is not allowed)."
+        },
+        {
+          "name": "monthlyCap",
+          "type": "number | null"
+        },
+        {
+          "name": "acceptedNotice",
+          "optional": true,
+          "type": "string",
+          "doc": "Turning AI on: the AI notice version the admin accepted (`AI_NOTICE_VERSION`)."
+        }
+      ]
+    },
+    {
+      "alias": "AiFailure",
+      "doc": "Why the engine didn't answer - one id per message the apps show (and the fix they offer).",
+      "type": [
+        "",
+        "  | \"off\"",
+        "  | \"notConfigured\"",
+        "  | \"cap\"",
+        "  | \"rate\"",
+        "  | \"denied\"",
+        "  | \"notFound\"",
+        "  /** The model can't be called right now, or the platform switch is off: \"try again later\". */",
+        "  | \"unavailable\"",
+        "  /** C9: no AI consent for the athlete this is about. */",
+        "  | \"noConsent\"",
+        "  /** The model declined this request: \"I can't help with that\". */",
+        "  | \"refused\"",
+        "  | \"generic\""
+      ]
+    },
+    {
+      "interface": "AssistantAvailability",
+      "doc": "Whether Academorix AI is available to the caller (DPIA C10), and why not.",
+      "fields": [
+        {
+          "name": "available",
+          "type": "boolean"
+        },
+        {
+          "name": "reason",
+          "type": "\"minor_athlete\" | \"role_excluded\" | \"platform_off\" | \"academy_off\" | null",
+          "doc": [
+            "Why not. `minor_athlete` (an athlete under 18) and `role_excluded` (medical or safeguarding",
+            "staff only) are the roles AI is never for: show \"Academorix AI is not available for this",
+            "role\" (`ai.notForRole`, `aiNotForRole`) where an entry point would be, never a client role check."
+          ]
+        },
+        {
+          "name": "features",
+          "optional": true,
+          "type": "AssistantFeatures",
+          "doc": [
+            "The optional assistant features on for the caller, read from the capability flags on the",
+            "server (each off by default). Present whenever `available` is true. Show an entry point only",
+            "for a feature that is true here (the server still checks on every use)."
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "AssistantFeatures",
+      "fields": [
+        {
+          "name": "agent",
+          "type": "boolean",
+          "doc": "The tool-calling agent (chat protocol v2)."
+        },
+        {
+          "name": "threads",
+          "type": "boolean",
+          "doc": "Saved conversations."
+        },
+        {
+          "name": "webSearch",
+          "type": "boolean",
+          "doc": "\"Search the web\": a question in the no-record web mode (`mode: \"web\"` on a v2 ask)."
+        },
+        {
+          "name": "studio",
+          "type": "boolean",
+          "doc": [
+            "Coach Studio proposals (item 13, staff only): answers may carry a `studio_proposal` action",
+            "that opens a board in Coach Studio with the instruction in the Studio AI box."
+          ]
+        },
+        {
+          "name": "credits",
+          "type": "boolean",
+          "doc": "Credits priced from tokens (ADR 0038)."
+        },
+        {
+          "name": "settings",
+          "type": "boolean",
+          "doc": "The Sidekick settings drawer behind the panel's gear."
+        },
+        {
+          "name": "preferences",
+          "type": "boolean",
+          "doc": "Answer preferences (tone, length, language)."
+        },
+        {
+          "name": "hints",
+          "type": "boolean",
+          "doc": "\"Let AI draft this\" hints."
+        },
+        {
+          "name": "dictation",
+          "type": "boolean",
+          "doc": "Dictation in the mobile composer (on device)."
+        },
+        {
+          "name": "permissions",
+          "type": "boolean",
+          "doc": "What Academorix AI may do for me (AI permissions)."
+        },
+        {
+          "name": "connectors",
+          "type": "boolean",
+          "doc": "Outside assistant consent and Connected apps."
+        },
+        {
+          "name": "uiTools",
+          "type": "boolean",
+          "doc": "AI drives the interface through the UI registry (ADR 0037)."
+        },
+        {
+          "name": "guides",
+          "type": "boolean",
+          "doc": "AI guides from guide anchors."
+        },
+        {
+          "name": "liveBoard",
+          "type": "boolean",
+          "doc": "Academorix AI on Live Boards (staff only, ADR 0039)."
+        },
+        {
+          "name": "studioV2",
+          "type": "boolean",
+          "doc": "The Coach Studio redesign (staff only)."
+        },
+        {
+          "name": "matchDay",
+          "type": "boolean",
+          "doc": "Match Day (the match event log)."
+        },
+        {
+          "name": "stories",
+          "type": "boolean",
+          "doc": "Auto story drafts."
+        },
+        {
+          "name": "video",
+          "type": "boolean",
+          "doc": "Video match analysis."
+        },
+        {
+          "name": "videoAsk",
+          "type": "boolean",
+          "doc": [
+            "\"Ask about this match\" (staff only, US-region academies): the chat agent can answer from a",
+            "match's event list and stats with the matching clips' time ranges."
+          ]
+        }
+      ]
+    },
+    {
+      "alias": "AssistantGuide",
+      "doc": "An AI guide the guide player runs (manifest anchors and route ids only; `@academorix/domain`).",
+      "type": "GuidePlan"
+    },
+    {
+      "interface": "SavedGuide",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "app",
+          "type": "UiApp"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "guide",
+          "type": "AssistantGuide"
+        },
+        {
+          "name": "stale",
+          "type": "boolean"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "SaveGuideInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "app",
+          "type": "UiApp"
+        },
+        {
+          "name": "guide",
+          "type": "AssistantGuide"
+        }
+      ]
+    },
+    {
+      "interface": "AiPermissionRow",
+      "doc": "One row of the Permissions tab (the server's answer).",
+      "fields": [
+        {
+          "name": "id",
+          "type": "AiPermissionId"
+        },
+        {
+          "name": "kind",
+          "type": "AiPermissionKind"
+        },
+        {
+          "name": "chosen",
+          "type": "boolean",
+          "doc": "The person's own choice."
+        },
+        {
+          "name": "allowed",
+          "type": "boolean",
+          "doc": "What the AI may do: academy ceiling ∩ role ∩ choice."
+        },
+        {
+          "name": "locked",
+          "type": "string | null",
+          "doc": "\"academy\" when the academy switched the area off (the row can't be turned on)."
+        }
+      ]
+    },
+    {
+      "interface": "AiPermissionGroup",
+      "fields": [
+        {
+          "name": "id",
+          "type": "AiPermissionGroupId"
+        },
+        {
+          "name": "allowed",
+          "type": "number"
+        },
+        {
+          "name": "total",
+          "type": "number"
+        },
+        {
+          "name": "permissions",
+          "type": "readonly AiPermissionRow[]"
+        }
+      ]
+    },
+    {
+      "interface": "AiPermissionsView",
+      "fields": [
+        {
+          "name": "preset",
+          "type": "AiPermissionPreset"
+        },
+        {
+          "name": "groups",
+          "type": "readonly AiPermissionGroup[]"
+        },
+        {
+          "name": "allowed",
+          "type": "number"
+        },
+        {
+          "name": "total",
+          "type": "number"
+        },
+        {
+          "name": "lockedByAcademy",
+          "type": "number"
+        },
+        {
+          "name": "never",
+          "type": "readonly AiNeverAction[]",
+          "doc": "Never on any setting."
+        }
+      ]
+    },
+    {
+      "interface": "SetAiPermissionsInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "preset",
+          "type": "AiPermissionPreset"
+        },
+        {
+          "name": "custom",
+          "optional": true,
+          "type": "Partial<Record<AiPermissionId, boolean>>",
+          "doc": "Custom switches, merged over the stored ones."
+        }
+      ]
+    },
+    {
+      "interface": "SetAcademyAiFeaturesInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "features",
+          "type": "Partial<AiAcademyFeatures>"
+        }
+      ]
+    },
+    {
+      "interface": "ConnectorConsent",
+      "fields": [
+        {
+          "name": "clientId",
+          "type": "string"
+        },
+        {
+          "name": "clientName",
+          "type": "string"
+        },
+        {
+          "name": "scopes",
+          "type": "readonly AiConnectorScope[]"
+        },
+        {
+          "name": "expiresInDays",
+          "type": "number"
+        },
+        {
+          "name": "connected",
+          "type": "boolean",
+          "doc": "A live grant for this app exists (Allow replaces it)."
+        }
+      ]
+    },
+    {
+      "interface": "ConnectorGrant",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "clientId",
+          "type": "string"
+        },
+        {
+          "name": "clientName",
+          "type": "string"
+        },
+        {
+          "name": "scopes",
+          "type": "readonly AiConnectorScope[]"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        },
+        {
+          "name": "lastUsedAt",
+          "type": "Iso | null"
+        }
+      ]
+    },
+    {
+      "interface": "CreateConnectorGrantInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "clientId",
+          "type": "string"
+        },
+        {
+          "name": "clientName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "scopes",
+          "type": "readonly AiConnectorScope[]"
+        }
+      ]
+    },
+    {
+      "interface": "ConnectorGrantCreated",
+      "fields": [
+        {
+          "name": "grant",
+          "type": "ConnectorGrant"
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "doc": "Shown once: hand it to the outside assistant. Only its hash is kept."
+        }
+      ]
+    },
+    {
+      "union": "SidekickTab",
+      "doc": "The Sidekick settings tabs (plan ai-full-scope §4), in the order the server lists them.",
+      "values": ["me", "permissions", "academy", "usage", "history"]
+    },
+    {
+      "union": "AiTone",
+      "values": ["friendly", "formal"]
+    },
+    {
+      "union": "AiLength",
+      "values": ["short", "detailed"]
+    },
+    {
+      "union": "AiReplyLanguage",
+      "values": ["auto", "en", "ar", "ru"]
+    },
+    {
+      "interface": "AiPreferences",
+      "doc": "The person's own answer preferences (never inferred; read by the server on every turn).",
+      "fields": [
+        {
+          "name": "tone",
+          "type": "AiTone"
+        },
+        {
+          "name": "length",
+          "type": "AiLength"
+        },
+        {
+          "name": "language",
+          "type": "AiReplyLanguage",
+          "doc": "`auto` = the app's language."
+        }
+      ]
+    },
+    {
+      "interface": "SidekickSettings",
+      "fields": [
+        {
+          "name": "tabs",
+          "type": "readonly SidekickTab[]"
+        },
+        {
+          "name": "preferences",
+          "type": "AiPreferences | null",
+          "doc": "null while `ai.preferences` is off."
+        },
+        {
+          "name": "dictation",
+          "type": "boolean | null",
+          "doc": "The mobile composer mic; null while `ai.dictation` is off."
+        },
+        {
+          "name": "suggestHints",
+          "type": "boolean | null",
+          "doc": "\"Suggest AI on tasks\"; null while `ai.hints` is off."
+        },
+        {
+          "name": "guardian",
+          "type": "boolean",
+          "doc": "A guardian: the Me tab shows their children's AI consent summary."
+        }
+      ]
+    },
+    {
+      "interface": "SetAiPreferencesInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "AiTone"
+        },
+        {
+          "name": "length",
+          "optional": true,
+          "type": "AiLength"
+        },
+        {
+          "name": "language",
+          "optional": true,
+          "type": "AiReplyLanguage"
+        },
+        {
+          "name": "dictation",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "suggestHints",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "AiHints",
+      "fields": [
+        {
+          "name": "suggest",
+          "type": "boolean",
+          "doc": "\"Suggest AI on tasks\"."
+        },
+        {
+          "name": "state",
+          "type": "AiHintState"
+        },
+        {
+          "name": "day",
+          "type": "string",
+          "doc": "Today (UTC), the day the per-day cap counts."
+        }
+      ]
+    },
+    {
+      "interface": "AiHintPressInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "AiHintKind"
+        }
+      ]
+    },
+    {
+      "interface": "AssistantApprovalEdit",
+      "doc": "The approval card's Edit: where the person finishes the change by hand (server-built).",
+      "fields": [
+        {
+          "name": "mobile",
+          "type": "string",
+          "doc": "expo-router path."
+        },
+        {
+          "name": "console",
+          "type": "string | null",
+          "doc": "Console path; null = no console flow (the card shows no Edit there)."
+        }
+      ]
+    },
+    {
+      "union": "AssistantWorkflowKind",
+      "values": ["coach_brief", "family_weekly", "term_report"]
+    },
+    {
+      "interface": "AssistantWorkflow",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "AssistantWorkflowKind | (string & {})"
+        },
+        {
+          "name": "available",
+          "type": "boolean",
+          "doc": "The server says the caller may receive it here (flag on, eligible); never decided client-side."
+        },
+        {
+          "name": "optedIn",
+          "type": "boolean"
+        },
+        {
+          "name": "locale",
+          "type": "string | null",
+          "doc": "en | ar | ru - the language it is written in (null when not opted in)."
+        }
+      ]
+    },
+    {
+      "interface": "SetAssistantWorkflowInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "AssistantWorkflowKind"
+        },
+        {
+          "name": "optedIn",
+          "type": "boolean"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "\"en\" | \"ar\" | \"ru\""
+        }
+      ]
+    },
+    {
+      "union": "AssistantFeedbackVerdict",
+      "doc": "Thumbs up = `useful`, thumbs down = `wrong` (optionally `not_needed` / `tone`).",
+      "values": ["useful", "wrong", "not_needed", "tone"]
+    },
+    {
+      "interface": "AssistantDraftFeedbackInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "doc": "The draft (`aid_…`)."
+        },
+        {
+          "name": "verdict",
+          "type": "AssistantFeedbackVerdict"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string | null",
+          "doc": "Optional, at most 500 characters; never health or safeguarding details."
+        }
+      ]
+    },
+    {
+      "interface": "AssistantThreadSummary",
+      "doc": "One saved conversation in the caller's list.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"aiThread\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "lastMessageAt",
+          "type": "Iso"
+        },
+        {
+          "name": "messageCount",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "AssistantThreadPage",
+      "fields": [
+        {
+          "name": "threads",
+          "type": "readonly AssistantThreadSummary[]"
+        },
+        {
+          "name": "nextCursor",
+          "type": "string | null",
+          "doc": "Pass as `before` for the next page; null on the last page."
+        }
+      ]
+    },
+    {
+      "interface": "AssistantThread",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"aiThread\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "titleSource",
+          "type": "\"question\" | \"model\" | \"user\"",
+          "doc": "The first question's words, a model title (later), or the owner's own name."
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "AssistantThreadMessage",
+      "doc": [
+        "One message of a saved conversation. Only a `done` message has text: a refused question (it",
+        "held health or safeguarding words) and a held / failed / cancelled answer are empty; the apps",
+        "show their own line for those."
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"aiMessage\">"
+        },
+        {
+          "name": "role",
+          "type": "\"user\" | \"assistant\""
+        },
+        {
+          "name": "kind",
+          "type": "\"message\" | \"ask\" | \"answer\"",
+          "doc": "message, or the question picker's question (ask) and the person's answer (answer)."
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "blocks",
+          "type": "readonly AssistantBlock[] | null"
+        },
+        {
+          "name": "status",
+          "type": "\"done\" | \"held\" | \"refused\" | \"failed\" | \"cancelled\""
+        },
+        {
+          "name": "toolNames",
+          "type": "readonly string[]",
+          "doc": "Tool names only (for the \"Worked for\" line and sources), never arguments or results."
+        },
+        {
+          "name": "draftId",
+          "type": "string | null",
+          "doc": "The answer's AI draft: thumbs up / down go to the drafts feedback endpoint."
+        },
+        {
+          "name": "feedback",
+          "type": "string | null",
+          "doc": "The caller's own verdict on that draft."
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "AssistantThreadDetail",
+      "fields": [
+        {
+          "name": "thread",
+          "type": "AssistantThread"
+        },
+        {
+          "name": "messages",
+          "type": "readonly AssistantThreadMessage[]"
+        }
+      ]
+    },
+    {
+      "interface": "RenameAssistantThreadInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "DeleteAssistantThreadInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "AssistantBlockItem",
+      "doc": "One record in an answer block; clients build the link from `{ kind, id }` through their routes.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string",
+          "doc": [
+            "team | athlete | session | invoice | booking | board | event | tool (source blocks: a tool's",
+            "name) | web (web sources)"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "sub",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "at",
+          "optional": true,
+          "type": "Iso | null"
+        }
+      ]
+    },
+    {
+      "alias": "AssistantBlockAction",
+      "doc": "A next step an answer block offers; the app runs it through its own hook and screen.",
+      "type": [
+        "",
+        "  | { kind: \"pay_invoice\"; invoiceId: string; number: string; amountDue: Money }",
+        "  | { kind: \"open_record\"; record: AssistantBlockItem }",
+        "  /**",
+        "   * Open the board (`record.kind` \"board\") in Coach Studio with `instruction` (≤ 500 characters)",
+        "   * in the Studio AI box. The editor runs the proposal on the board on screen; the coach previews",
+        "   * and applies or rejects it there. Never send it automatically.",
+        "   */",
+        "  | { kind: \"studio_proposal\"; record: AssistantBlockItem; instruction: string }"
+      ]
+    },
+    {
+      "interface": "AssistantBlock",
+      "doc": [
+        "A resolved answer block. Every number was read on the server from a tool result (never typed",
+        "by the model); `money` is integer minor units (show it with `formatMoney`); a trend chip",
+        "carries an arrow and a sign, never colour alone."
+      ],
+      "fields": [
+        {
+          "name": "kind",
+          "type": "\"kpi\" | \"trend\" | \"record_list\" | \"timeline\" | \"action\" | \"source\" | \"guide\""
+        },
+        {
+          "name": "label",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "money",
+          "optional": true,
+          "type": "Money"
+        },
+        {
+          "name": "unit",
+          "optional": true,
+          "type": "\"count\" | \"percent\" | \"minutes\" | \"money\""
+        },
+        {
+          "name": "delta",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "chart",
+          "optional": true,
+          "type": "\"line\" | \"area\" | \"bar\""
+        },
+        {
+          "name": "series",
+          "optional": true,
+          "type": "readonly { x: string; y: number }[]"
+        },
+        {
+          "name": "items",
+          "optional": true,
+          "type": "readonly AssistantBlockItem[]"
+        },
+        {
+          "name": "action",
+          "optional": true,
+          "type": "AssistantBlockAction"
+        },
+        {
+          "name": "guide",
+          "optional": true,
+          "type": "AssistantGuide",
+          "doc": "guide: an AI guide for the app's guide player (`ai.guides`; already filtered for the person)."
+        }
+      ]
+    },
+    {
+      "interface": "AssistantUiArgs",
+      "doc": "The checked arguments of a `ui` frame; `record` is the resolved record (never a handle).",
+      "fields": [
+        {
+          "name": "route",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "drawer",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "record",
+          "optional": true,
+          "type": "{ kind: string; id: string; label: string }"
+        },
+        {
+          "name": "list",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "filter",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "anchor",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "labelKey",
+          "optional": true,
+          "type": "string",
+          "doc": "spotlight: the control's name (i18n key from the guide manifest)."
+        },
+        {
+          "name": "flow",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "mode",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "density",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "AssistantApprovalPreview",
+      "doc": "The server-built approval card for a write (book, cancel); never written by the model.",
+      "fields": [
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "lines",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "amount",
+          "optional": true,
+          "type": "Money | null"
+        }
+      ]
+    },
+    {
+      "alias": "AssistantChatFrame",
+      "doc": "Server → client frames of a v2 chat turn (`/assistant/chat`, `ask` with `v: 2`).",
+      "type": [
+        "",
+        "  /** `ai.threads` on: the saved conversation this question belongs to (sent first). */",
+        "  | { t: \"thread\"; turnId: string; threadId: string; title: string }",
+        "  | {",
+        "      t: \"step\";",
+        "      turnId: string;",
+        "      step: number;",
+        "      phase: \"start\" | \"end\";",
+        "      tools: readonly string[];",
+        "      ms?: number;",
+        "    }",
+        "  | {",
+        "      t: \"ask\";",
+        "      turnId: string;",
+        "      askId: string;",
+        "      question: string;",
+        "      mode: \"single\" | \"multiple\" | \"yes_no\" | \"text\";",
+        "      /** Record options: `id` is a per-question handle the server re-checks on answer. */",
+        "      options: readonly { id: string; label: string }[];",
+        "      defaultValues?: readonly string[];",
+        "      maxLength?: number;",
+        "    }",
+        "  | {",
+        "      t: \"approval\";",
+        "      turnId: string;",
+        "      /** Send back only from the person's press on the card (`approve` / `deny`). */",
+        "      token: string;",
+        "      tool: string;",
+        "      preview: AssistantApprovalPreview;",
+        "      expiresAt: Iso;",
+        "      /** The card's Edit (denies the token, then opens this flow); absent = no Edit. */",
+        "      edit?: AssistantApprovalEdit | null;",
+        "    }",
+        "  /**",
+        "   * ADR 0037 (`ai.uiTools`): run one catalogued UI action with the person's own session. Check the",
+        "   * tier against the domain catalogue (`checkUiFrame`) and refuse a mismatch; answer `uiResult`",
+        "   * with a status word. Ask-first actions arrive only after the person's yes.",
+        "   */",
+        "  | {",
+        "      t: \"ui\";",
+        "      turnId: string;",
+        "      uiId: string;",
+        "      action: UiActionName;",
+        "      tier: UiTier;",
+        "      args: AssistantUiArgs;",
+        "    }",
+        "  | { t: \"delta\"; turnId?: string; text: string }",
+        "  | { t: \"blocks\"; turnId: string; blocks: readonly AssistantBlock[] }",
+        "  | ({",
+        "      t: \"done\";",
+        "      turnId?: string;",
+        "      id: string;",
+        "      model: string;",
+        "      draftId?: string;",
+        "      /** `ai.threads` on: the conversation and this answer's message. */",
+        "      threadId?: string;",
+        "      messageId?: string;",
+        "      /**",
+        "       * `ai.credits.tokenPriced` on (ADR 0038): the question's credits, what the person has left",
+        "       * this month and what that is \"of\", from the ledger. Absent while it is off.",
+        "       */",
+        "    } & AiTurnCredits)",
+        "  /** `cancelled` after Stop; `invalid_argument` leaves an ask / approval open. */",
+        "  | { t: \"error\"; turnId?: string; code: string; message: string }"
+      ]
+    },
+    {
+      "alias": "AssistantChatRequest",
+      "doc": "Client → server frames of a v2 turn.",
+      "type": [
+        "",
+        "  | {",
+        "      t: \"ask\" | \"regenerate\";",
+        "      v: 2;",
+        "      question: string;",
+        "      history: readonly { role: \"user\" | \"assistant\"; text: string }[];",
+        "      context: AssistantChatContext;",
+        "      locale: AssistantLocale;",
+        "      /**",
+        "       * `ai.threads` on: the conversation to continue (null or absent starts a new one). A",
+        "       * `regenerate` with it re-runs that conversation's last question (question / history are",
+        "       * then ignored).",
+        "       */",
+        "      threadId?: string | null;",
+        "      /**",
+        "       * \"web\" (an `ask` only, `features.webSearch` true): the question alone goes to the model in",
+        "       * the no-record web mode (no page record, no history, no tools); the answer carries a",
+        "       * `source` block of web links (items of kind \"web\", the id is the URL) and is not saved in",
+        "       * a conversation. Don't send a web answer back as `history`: the server drops it anyway.",
+        "       */",
+        "      mode?: \"web\";",
+        "    }",
+        "  | {",
+        "      t: \"answer\";",
+        "      turnId: string;",
+        "      askId: string;",
+        "      values?: readonly string[];",
+        "      text?: string;",
+        "      skip?: boolean;",
+        "    }",
+        "  | { t: \"approve\" | \"deny\"; turnId: string; token: string }",
+        "  /** What the app did with a `ui` frame: a status word only (never a permission). */",
+        "  | {",
+        "      t: \"uiResult\";",
+        "      turnId: string;",
+        "      uiId: string;",
+        "      status: UiResult;",
+        "      /** The UI actions the screen registers now (after a navigate). */",
+        "      uiActions?: readonly string[];",
+        "    }",
+        "  | { t: \"cancel\"; turnId: string }"
+      ]
+    },
+    {
+      "interface": "AssistantChatContext",
+      "doc": "What the chat is told about the screen (sanitized record + what it can run, ADR 0037).",
+      "fields": [
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string | null"
+        },
+        {
+          "name": "recordId",
+          "type": "string | null"
+        },
+        {
+          "name": "uiActions",
+          "optional": true,
+          "type": "readonly string[]",
+          "doc": "The UI actions this screen can run now (catalogue names); absent = none (no UI tools)."
+        },
+        {
+          "name": "app",
+          "optional": true,
+          "type": "UiApp",
+          "doc": "Which app's routes and guide anchors apply."
+        }
+      ]
+    },
+    {
+      "interface": "AssistantContext",
+      "doc": "What a page tells the assistant it is showing.",
+      "fields": [
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string | null"
+        },
+        {
+          "name": "recordId",
+          "type": "string | null"
+        },
+        {
+          "name": "label",
+          "type": "string | null",
+          "doc": "A human label for the record (\"Omar Haddad\", \"U10 Boys\"), for prompts only."
+        }
+      ]
+    },
+    {
+      "alias": "AssistantContextInput",
+      "type": "Partial<Omit<AssistantContext, \"route\">> & { route?: string }"
+    }
+  ],
+  "methods": [
+    {
+      "name": "assistantAvailability",
+      "key": "assistant.assistantAvailability",
+      "summary": "Whether AI is available to the caller: never for an athlete under 18; else the switches.",
+      "output": "AssistantAvailability"
+    },
+    {
+      "name": "assistantRun",
+      "key": "assistant.assistantRun",
+      "summary": "Runs one AI capability; the answer is a draft the person reviews (never saved here).",
+      "params": ["input: AssistantRunInput"],
+      "output": "AssistantRunResult",
+      "input": [
+        {
+          "name": "capability",
+          "type": "AssistantCapability"
+        },
+        {
+          "name": "locale",
+          "type": "AssistantLocale"
+        },
+        {
+          "name": "subjectId",
+          "optional": true,
+          "type": "string | null",
+          "doc": "The athlete / event / thread the capability is about, when it needs one.",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "text",
+          "optional": true,
+          "type": "string | null",
+          "doc": "What the person typed (observation, rough notes); at most 2000 characters.",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "targetLocale",
+          "optional": true,
+          "type": "AssistantLocale | null",
+          "doc": "family.translate: the language to translate into.",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "enrollmentId",
+          "optional": true,
+          "type": "string | null",
+          "doc": "coach.assessment-wording: which placement.",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "subjectKind",
+          "optional": true,
+          "type": "string | null",
+          "doc": "assistant.ask: what `subjectId` is (\"athlete\" | \"event\" | \"thread\" | …).",
+          "spread": "notUndefined"
+        }
+      ]
+    },
+    {
+      "name": "aiSettings",
+      "key": "ai.aiSettings",
+      "summary": "Whether AI is on for this academy, and (staff) provider, secrets and usage.",
+      "output": "AiSettings"
+    },
+    {
+      "name": "updateAiSettings",
+      "key": "ai.updateAiSettings",
+      "summary": "Turn AI on / off, pick the provider, set the monthly cap (owner / admin).",
+      "output": "AiSettings",
+      "params": ["input: UpdateAiSettingsInput"],
+      "arg": "i"
+    },
+    {
+      "name": "checkAiProvider",
+      "key": "ai.checkAiProvider",
+      "summary": "Owners / admins: check the academy's provider in effect now (one call with a fixed word, no academy data, no credit). Refused while the platform switch is off; once a minute per academy.",
+      "params": ["input: { idempotencyKey: string }"],
+      "arg": "i",
+      "output": "AiProviderCheck"
+    },
+    {
+      "name": "myAssistantJobs",
+      "key": "assistant.myAssistantJobs",
+      "summary": "The caller's own scheduled AI runs (coach brief, family weekly, term reports), newest first, at most 50; empty while every workflow flag is off.",
+      "output": "{ jobs: readonly ActivityJob[] }"
+    },
+    {
+      "name": "assistantInterest",
+      "key": "assistant.assistantInterest",
+      "summary": "Saves a prompt to the caller's history (`notify` also joins the old launch list).",
+      "output": "AssistantInterest",
+      "params": ["input: AssistantInterestInput"],
+      "input": [
+        {
+          "name": "context",
+          "type": "AssistantContextRef"
+        },
+        {
+          "name": "prompt",
+          "optional": true,
+          "type": "string",
+          "doc": "The prompt as typed or picked; empty for a plain \"notify me\"."
+        },
+        {
+          "name": "assistant",
+          "optional": true,
+          "type": "AssistantKind | null"
+        },
+        {
+          "name": "notify",
+          "type": "boolean",
+          "doc": "Put the caller on the launch notification list."
+        }
+      ],
+      "routedIn": "packages/academorix/api/src/http/routes-assistant-custom.ts"
+    },
+    {
+      "name": "assistantWaitlist",
+      "key": "assistant.assistantWaitlist",
+      "summary": "Whether the caller already asked to be told at launch.",
+      "output": "{ notifying: boolean }"
+    },
+    {
+      "name": "assistantRequests",
+      "key": "assistant.assistantRequests",
+      "summary": "The caller's own saved prompts, newest first (at most `limit`, default 10). Never anyone else's, and never a \"notify me\" with no prompt.",
+      "unwrap": "requests",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number"
+        }
+      ],
+      "arg": "q?.limit !== undefined ? { limit: q.limit } : {}",
+      "output": "readonly AssistantSavedRequest[]"
+    },
+    {
+      "name": "assistantThreads",
+      "key": "assistant.assistantThreads",
+      "summary": "The caller's own saved conversations, most recent first (`ai.threads`; empty while it is off). `before` is the previous page's `nextCursor`.",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "before",
+          "optional": true,
+          "type": "string",
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "AssistantThreadPage"
+    },
+    {
+      "name": "assistantThread",
+      "key": "assistant.assistantThread",
+      "summary": "One of the caller's conversations with its messages, oldest first (anyone else's: not_found).",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "AssistantThreadDetail"
+    },
+    {
+      "name": "renameAssistantThread",
+      "key": "assistant.renameAssistantThread",
+      "summary": "Rename the caller's conversation (1–80 characters, no health or safeguarding details).",
+      "params": ["input: RenameAssistantThreadInput"],
+      "output": "AssistantThread",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "deleteAssistantThread",
+      "key": "assistant.deleteAssistantThread",
+      "summary": "Delete the caller's conversation and its messages (works whatever `ai.threads` says).",
+      "params": ["input: DeleteAssistantThreadInput"],
+      "output": "{ deleted: boolean }",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "assistantDraftFeedback",
+      "key": "assistant.assistantDraftFeedback",
+      "summary": "The asker's verdict on one of their AI drafts (a chat answer's `draftId`, a card's draft); a second verdict replaces the first. Anyone else's draft: not_found.",
+      "params": ["input: AssistantDraftFeedbackInput"],
+      "output": "{ id: string; verdict: string }",
+      "input": [
+        {
+          "name": "id",
+          "type": "string",
+          "doc": "The draft (`aid_…`)."
+        },
+        {
+          "name": "verdict",
+          "type": "AssistantFeedbackVerdict"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string | null",
+          "doc": "Optional, at most 500 characters; never health or safeguarding details.",
+          "spread": "notUndefined"
+        }
+      ]
+    },
+    {
+      "name": "assistantWorkflows",
+      "key": "assistant.assistantWorkflows",
+      "summary": "The scheduled AI workflows (coach morning brief, family weekly summary): whether each is available to the caller here (the academy's flag and their own eligibility, decided by the server) and whether they opted in. Off by default: every workflow `available: false`.",
+      "output": "{ workflows: readonly AssistantWorkflow[] }"
+    },
+    {
+      "name": "setAssistantWorkflow",
+      "key": "assistant.setAssistantWorkflow",
+      "summary": "Opt in (only while available) or out (always) of one workflow: the caller's own choice.",
+      "params": ["input: SetAssistantWorkflowInput"],
+      "output": "AssistantWorkflow",
+      "input": [
+        {
+          "name": "kind",
+          "type": "AssistantWorkflowKind"
+        },
+        {
+          "name": "optedIn",
+          "type": "boolean"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "\"en\" | \"ar\" | \"ru\"",
+          "spread": "notUndefined"
+        }
+      ]
+    },
+    {
+      "name": "sidekickSettings",
+      "key": "assistant.sidekickSettings",
+      "summary": "The Sidekick settings drawer (`ai.sidekick.settings`; not_found while off): the tabs this person gets (the server's answer, never a client role check) and their own preferences.",
+      "output": "SidekickSettings"
+    },
+    {
+      "name": "setAiPreferences",
+      "key": "assistant.setAiPreferences",
+      "summary": "Set the caller's own tone / length / reply language / dictation / hint suggestions.",
+      "params": ["input: SetAiPreferencesInput"],
+      "output": "SidekickSettings",
+      "input": [
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "AiTone",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "length",
+          "optional": true,
+          "type": "AiLength",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "language",
+          "optional": true,
+          "type": "AiReplyLanguage",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "dictation",
+          "optional": true,
+          "type": "boolean",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "suggestHints",
+          "optional": true,
+          "type": "boolean",
+          "spread": "notUndefined"
+        }
+      ]
+    },
+    {
+      "name": "aiHints",
+      "key": "assistant.aiHints",
+      "summary": "\"Let AI draft this\": the caller's own hint counters (`ai.hints`; not_found while off).",
+      "output": "AiHints"
+    },
+    {
+      "name": "aiHintShown",
+      "key": "assistant.aiHintShown",
+      "summary": "About to show a hint: the server answers `show` from the frequency rules and counts it.",
+      "params": ["input: AiHintPressInput"],
+      "output": "AiHints & { show: boolean }",
+      "input": [
+        {
+          "name": "kind",
+          "type": "AiHintKind"
+        }
+      ]
+    },
+    {
+      "name": "aiHintUsed",
+      "key": "assistant.aiHintUsed",
+      "summary": "The person opened the Sidekick from a hint.",
+      "params": ["input: AiHintPressInput"],
+      "output": "AiHints",
+      "input": [
+        {
+          "name": "kind",
+          "type": "AiHintKind"
+        }
+      ]
+    },
+    {
+      "name": "aiHintDismissed",
+      "key": "assistant.aiHintDismissed",
+      "summary": "\"Don't suggest this\".",
+      "params": ["input: AiHintPressInput"],
+      "output": "AiHints",
+      "input": [
+        {
+          "name": "kind",
+          "type": "AiHintKind"
+        }
+      ]
+    },
+    {
+      "name": "resetAiHints",
+      "key": "assistant.resetAiHints",
+      "summary": "Settings → Me → Reset: every hint counter back to zero.",
+      "params": ["input: { idempotencyKey: string }"],
+      "output": "AiHints"
+    },
+    {
+      "name": "aiPermissions",
+      "key": "assistant.aiPermissions",
+      "summary": "What Academorix AI may do for me (`ai.permissions`; not_found while off): the effective view - groups by role, counts, rows the academy locked, the never-list. All from the server.",
+      "output": "AiPermissionsView"
+    },
+    {
+      "name": "setAiPermissions",
+      "key": "assistant.setAiPermissions",
+      "summary": "The caller's own preset (+ Custom switches); audited with ids and counts.",
+      "params": ["input: SetAiPermissionsInput"],
+      "output": "AiPermissionsView",
+      "input": [
+        {
+          "name": "preset",
+          "type": "AiPermissionPreset"
+        },
+        {
+          "name": "custom",
+          "optional": true,
+          "type": "Partial<Record<AiPermissionId, boolean>>",
+          "doc": "Custom switches, merged over the stored ones.",
+          "spread": "notUndefined",
+          "expr": "i.custom as Record<string, boolean>"
+        }
+      ]
+    },
+    {
+      "name": "academyAiFeatures",
+      "key": "assistant.academyAiFeatures",
+      "summary": "The academy's AI ceiling (owners / admins; permission_denied otherwise).",
+      "output": "{ features: AiAcademyFeatures }"
+    },
+    {
+      "name": "setAcademyAiFeatures",
+      "key": "assistant.setAcademyAiFeatures",
+      "summary": "Switch areas of Academorix AI on or off for the whole academy (owners / admins; audited).",
+      "params": ["input: SetAcademyAiFeaturesInput"],
+      "output": "{ features: AiAcademyFeatures }",
+      "input": [
+        {
+          "name": "features",
+          "type": "Partial<AiAcademyFeatures>"
+        }
+      ]
+    },
+    {
+      "name": "connectorConsent",
+      "key": "assistant.connectorConsent",
+      "summary": "Outside assistant consent screen (`ai.connectors.consent`; not_found while off).",
+      "input": [
+        {
+          "name": "client",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string",
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "ConnectorConsent"
+    },
+    {
+      "name": "createConnectorGrant",
+      "key": "assistant.createConnectorGrant",
+      "summary": "Allow: a scoped grant for 90 days; the connector token is returned once.",
+      "params": ["input: CreateConnectorGrantInput"],
+      "output": "ConnectorGrantCreated",
+      "input": [
+        {
+          "name": "clientId",
+          "type": "string"
+        },
+        {
+          "name": "clientName",
+          "optional": true,
+          "type": "string",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "scopes",
+          "type": "readonly AiConnectorScope[]",
+          "expr": "[...i.scopes]"
+        }
+      ]
+    },
+    {
+      "name": "connectorGrants",
+      "key": "assistant.connectorGrants",
+      "summary": "Connected apps: the caller's live grants.",
+      "output": "{ grants: readonly ConnectorGrant[] }"
+    },
+    {
+      "name": "revokeConnectorGrant",
+      "key": "assistant.revokeConnectorGrant",
+      "summary": "Revoke one of the caller's grants (another's is not_found).",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "{ grant: ConnectorGrant }"
+    },
+    {
+      "name": "savedGuides",
+      "key": "assistant.savedGuides",
+      "summary": "The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to the caller by the server (steps they may not take are dropped; `stale` = anchors gone).",
+      "input": [
+        {
+          "name": "app",
+          "type": "UiApp"
+        }
+      ],
+      "output": "{ guides: readonly SavedGuide[] }"
+    },
+    {
+      "name": "saveGuide",
+      "key": "assistant.saveGuide",
+      "summary": "Save a reviewed AI guide as a curated walkthrough (owners / admins; anchors checked).",
+      "output": "{ guide: SavedGuide }",
+      "params": ["input: SaveGuideInput"],
+      "input": [
+        {
+          "name": "app",
+          "type": "UiApp"
+        },
+        {
+          "name": "guide",
+          "type": "AssistantGuide"
+        }
+      ],
+      "routedIn": "packages/academorix/api/src/http/routes-assistant-custom.ts"
+    }
+  ]
+}

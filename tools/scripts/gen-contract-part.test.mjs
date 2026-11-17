@@ -1265,3 +1265,138 @@ test("Intercom stays in a hand file the support part extends", () => {
   const table = loadTable(root, "support");
   assert.ok(!table.methods.some((m) => m.name === "intercomIdentity"));
 });
+
+// ---- assistant, identity, trials and verification (F16h) ----------------------------------------
+test("a table whose routes are all by hand writes only the part file", () => {
+  const table = () => {
+    const t = WIDE();
+    t.methods = [
+      { name: "demos", key: "demo.list", output: "Demo[]", routedIn: "src/routes-demo.ts" },
+      { name: "demo", key: "demo.one", routedIn: "src/routes-demo.ts", output: "Demo" },
+    ];
+    t.routes = { hand: "src/routes-demo.ts" };
+    return t;
+  };
+  const handFile = "export const R = {\n  demos: {\n  },\n  demo: {\n  },\n};\n";
+  const found = wide(table(), {
+    readSource: (path) => (path === "src/routes-demo.ts" ? handFile : null),
+  });
+  assert.equal(found.files.length, 1, "no route table is generated");
+  assert.equal(found.files[0].path, "out/demo.ts");
+  assert.ok(found.files[0].text.includes("  demos(): Promise<Demo[]>;"));
+  assert.equal(found.findings.filter((f) => f.rule === "routed-in-missing").length, 0);
+  // A hand file that is not there is still reported, one finding per method.
+  const missing = wide(table(), { readSource: () => null });
+  assert.equal(missing.findings.filter((f) => f.rule === "routed-in-missing").length, 2);
+});
+
+test("the assistant, identity, trials and verification tables are committed and wired", () => {
+  const real = loadInputs(root);
+  const expected = {
+    assistant: { count: 33, hand: ["assistantInterest", "saveGuide"], generated: true },
+    identity: { count: 3, hand: [], generated: true },
+    trials: { count: 7, hand: ["inviteTrialCandidate"], generated: true },
+    verification: { count: 13, hand: null, generated: false },
+  };
+  for (const [domain, want] of Object.entries(expected)) {
+    assert.ok(domains(root).includes(domain), `${domain} has a table`);
+    const table = loadTable(root, domain);
+    assert.equal(table.methods.length, want.count, `${domain} lists every method of its part`);
+    const { files, findings } = build(table, real);
+    assert.ok(
+      !findings.some((f) => f.rule === "routed-in-missing"),
+      `${domain}: hand routes exist`,
+    );
+    assert.equal(files.length, want.generated ? 2 : 1, `${domain}: generated files`);
+    if (want.hand !== null) {
+      assert.deepEqual(
+        table.methods
+          .filter((m) => m.routedIn !== undefined)
+          .map((m) => m.name)
+          .sort(),
+        want.hand,
+        `${domain}: the routes written by hand`,
+      );
+    }
+    if (!want.generated) {
+      assert.ok(
+        table.methods.every((m) => m.routedIn !== undefined),
+        `${domain}: every route is by hand`,
+      );
+      continue;
+    }
+    for (const method of table.methods) {
+      assert.equal(
+        files[1].text.includes(`\n  ${method.name}: {`),
+        method.routedIn === undefined && method.unrouted !== true,
+        `${domain}.${method.name} has a generated route entry exactly when nothing else serves it`,
+      );
+    }
+  }
+  const routes = readFileSync(resolve(root, "packages/academorix/api/src/http/routes.ts"), "utf8");
+  for (const name of [
+    "ASSISTANT_ROUTES",
+    "ASSISTANT_CUSTOM_ROUTES",
+    "IDENTITY_ROUTES",
+    "TRIALS_ROUTES",
+    "TRIALS_CUSTOM_ROUTES",
+  ]) {
+    assert.equal(routes.split(`...${name},`).length - 1, 1, `${name} is spread once`);
+  }
+  // The three sign-in history entries left routes.ts for the generated table.
+  for (const name of ["mySecurity", "mySignInHistory", "academySignIns"]) {
+    assert.ok(!routes.includes(`\n  ${name}: {`), `${name} is no longer in routes.ts`);
+  }
+  // The sign-in path stays by hand.
+  for (const name of ["me", "switchTenant", "registerAccount", "requestPasswordReset"]) {
+    assert.ok(routes.includes(`\n  ${name}: {`), `${name} stays in routes.ts`);
+  }
+});
+
+test("the assistant keeps its runtime and the entries of other parts in hand files", () => {
+  const api = resolve(root, "packages/academorix/api/src");
+  const part = readFileSync(resolve(api, "assistant.ts"), "utf8");
+  assert.ok(part.includes("export interface AssistantApi extends AiCreditsApi {"));
+  assert.ok(part.includes('export * from "./assistant-runtime";'));
+  const runtime = readFileSync(resolve(api, "assistant-runtime.ts"), "utf8");
+  assert.ok(runtime.includes("export function sanitizeAssistantContext("));
+  assert.ok(runtime.includes("export const AI_OFF_MESSAGE"));
+  const custom = readFileSync(resolve(api, "http/routes-assistant-custom.ts"), "utf8");
+  for (const name of [
+    "assistantInterest",
+    "saveGuide",
+    "myAiCredits",
+    "academyAiCredits",
+    "aiAllowances",
+    "setMemberAiCap",
+    "aiOperatorSpend",
+    "assistantOperatorFeedback",
+    "operatorTicketAiTriage",
+    "operatorAcademyAiHealth",
+  ]) {
+    assert.ok(custom.includes(`\n  ${name}: {`), `${name} is in the hand file`);
+  }
+  // The generated table holds none of the other parts' entries.
+  const generated = readFileSync(resolve(api, "http/routes-assistant.ts"), "utf8");
+  assert.ok(!generated.includes('service: "support"'));
+  assert.ok(!generated.includes("myAiCredits"));
+});
+
+test("verification and trials keep their hand code in hand files", () => {
+  const api = resolve(root, "packages/academorix/api/src");
+  const verification = readFileSync(resolve(api, "verification.ts"), "utf8");
+  assert.ok(verification.includes('export * from "./verification-runtime";'));
+  assert.ok(!verification.includes("REVIEW_REASONS"), "the review rules are in the runtime file");
+  const handRoutes = readFileSync(resolve(api, "http/routes-verification.ts"), "utf8");
+  for (const name of ["requestVerification", "startVerificationCheck", "decideVerificationCase"]) {
+    assert.ok(handRoutes.includes(`\n  ${name}: {`), `${name} stays in the hand route file`);
+  }
+  assert.ok(
+    readFileSync(resolve(api, "http/routes.ts"), "utf8").includes("\n  verificationBadges: {"),
+    "verificationBadges stays in routes.ts",
+  );
+  const trials = readFileSync(resolve(api, "trials.ts"), "utf8");
+  assert.ok(trials.includes('export * from "./trials-runtime";'));
+  const custom = readFileSync(resolve(api, "http/routes-trials-custom.ts"), "utf8");
+  assert.ok(custom.includes("\n  inviteTrialCandidate: {"));
+});

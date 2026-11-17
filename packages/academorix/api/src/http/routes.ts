@@ -10,6 +10,8 @@ import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 import { ACTIVITY_ROUTES } from "./routes-activity";
 import { ASSISTANT_ROUTES } from "./routes-assistant";
+import { ASSISTANT_CUSTOM_ROUTES } from "./routes-assistant-custom";
+import { IDENTITY_ROUTES } from "./routes-identity";
 import { ONBOARDING_ROUTES } from "./routes-onboarding";
 import { CALENDAR_ROUTES } from "./routes-calendar";
 import { CARE_ROUTES } from "./routes-care";
@@ -55,6 +57,7 @@ import { FACILITIES_ROUTES } from "./routes-facilities";
 import { NOTIFICATIONS_ROUTES } from "./routes-notifications";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
+import { TRIALS_CUSTOM_ROUTES } from "./routes-trials-custom";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 import { WEARABLES_CUSTOM_ROUTES } from "./routes-wearables-custom";
 import { VIDEO_ROUTES } from "./routes-video";
@@ -521,26 +524,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "DELETE /iam/custom-roles/:id",
     impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
   },
-  mySecurity: {
-    service: "identity",
-    endpoint: "GET /identity/me/security",
-    impl: (c) => () => wire(c.enc.identity.mySecurity()),
-  },
   // --- verified badges (services/platform/verification, 16.6 / 17.6) -----------------------------
   verificationBadges: {
     service: "verification",
     endpoint: "GET /verification/badges",
     impl: (c) => (userIds) => wire(c.enc.verification.badges({ userIds: userIds.join(",") })),
-  },
-  mySignInHistory: {
-    service: "identity",
-    endpoint: "GET /identity/me/security/history",
-    impl: (c) => (q) => wire(c.enc.identity.mySignInHistory({ ...q })),
-  },
-  academySignIns: {
-    service: "identity",
-    endpoint: "GET /identity/security/sign-ins",
-    impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
   },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
@@ -1555,7 +1543,9 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Assistant: AI feature interest, waitlist.
   ...ASSISTANT_ROUTES,
+  ...ASSISTANT_CUSTOM_ROUTES,
   ...ONBOARDING_ROUTES,
+  ...IDENTITY_ROUTES,
 
   // Support access + help (spec 046): grants, sessions, operator console, tickets: generated,
   // tools/scripts/gen-contract-part.mjs; the Intercom identity route is the hand file.
@@ -1578,6 +1568,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
+  ...TRIALS_CUSTOM_ROUTES,
   ...INVITES_ROUTES,
   // History import for a migrating academy: sessions, attendance, held invites, bulk season.
   ...HISTORY_IMPORT_ROUTES,

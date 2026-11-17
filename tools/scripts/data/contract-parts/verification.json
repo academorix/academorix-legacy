@@ -1,0 +1,613 @@
+{
+  "domain": "verification",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. Every route of this part maps or casts its answer (summary(), business(), as ReviewCase), so the routes stay by hand in routes-verification.ts (and verificationBadges in routes.ts) and no route table is generated. startVerificationCheck records the consent and then starts the session: two calls, its catalogue key is the second. The runtime half (BUSINESS_PARTY_ROLES, REVIEW_REASONS, REVIEW_ACTIONS, REVIEWABLE_STATUSES) is the hand file verification-runtime.ts, which the generated part re-exports. Verification reads are sensitive: the flags live in services/endpoints.json and are not touched here.",
+  "part": {
+    "path": "packages/academorix/api/src/verification.ts",
+    "interface": "VerificationApi",
+    "doc": [
+      "Verified badges (backlog 16.6 / 17.6, `GET /verification/badges`, services/platform/verification):",
+      "yes / no per member of the caller's academy - an identity check passed, or a UAE PASS SOP2/3",
+      "login. Display only: a badge never grants access, and never carries the Emirates ID number.",
+      "The academy's business check (KYB) gates the first Academorix Pay onboarding when the",
+      "`pay.requireBusinessVerification` flag is on (17.6); it never grants a role either."
+    ],
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type { Idempotent } from \"./idempotency\";",
+      "import type { BusinessPartyRole } from \"./verification-runtime\";",
+      "",
+      "export * from \"./verification-runtime\";"
+    ]
+  },
+  "routes": {
+    "hand": "packages/academorix/api/src/http/routes-verification.ts"
+  },
+  "declarations": [
+    {
+      "union": "RequestablePurpose",
+      "values": ["staff_onboarding", "guardian_step_up"],
+      "doc": "Purposes an admin may request for someone else (verification `REQUESTABLE_PURPOSES`)."
+    },
+    {
+      "union": "VerificationStatus",
+      "values": [
+        "not_started",
+        "session_created",
+        "in_progress",
+        "submitted",
+        "needs_review",
+        "verified",
+        "rejected",
+        "expired",
+        "cancelled",
+        "provider_error"
+      ]
+    },
+    {
+      "interface": "VerificationBadge",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "verified",
+          "type": "boolean"
+        },
+        {
+          "name": "verifiedAt",
+          "type": "string | null",
+          "doc": "When a check passed (ISO); null for UAE PASS and for unverified members."
+        }
+      ]
+    },
+    {
+      "interface": "VerificationRequestResult",
+      "doc": "The case a request opened (or the open one it reused). No provider detail.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "purpose",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "VerificationStatus"
+        },
+        {
+          "name": "consented",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "VerificationCaseSummary",
+      "doc": "A case as its subject (or, for the business case, an owner / admin) sees it.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "purpose",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "VerificationStatus"
+        },
+        {
+          "name": "reason",
+          "type": "string | null",
+          "doc": "A safe reason code, never provider detail."
+        },
+        {
+          "name": "attemptsLeft",
+          "type": "number"
+        },
+        {
+          "name": "consented",
+          "type": "boolean"
+        },
+        {
+          "name": "verifiedAt",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "BusinessVerificationParty",
+      "doc": "A person the academy's business check needs (director, UBO, representative …).",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "role",
+          "type": "string"
+        },
+        {
+          "name": "userId",
+          "type": "string | null",
+          "doc": "The academy member; null for a person the provider named that no member matched yet."
+        },
+        {
+          "name": "source",
+          "type": "\"declared\" | \"registry\" | \"document\"",
+          "doc": "declared (an owner / admin) | registry | document (the provider's KYB result)."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "doc": "The KYB policy needs this person's own identity check."
+        },
+        {
+          "name": "caseId",
+          "type": "string | null",
+          "doc": "Their own identity case (required people only)."
+        },
+        {
+          "name": "status",
+          "type": "VerificationStatus | null"
+        }
+      ]
+    },
+    {
+      "interface": "BusinessVerification",
+      "doc": "The academy's business check (KYB, 17.4 / 17.6); null case before anyone started one.",
+      "fields": [
+        {
+          "name": "businessCase",
+          "type": "VerificationCaseSummary | null"
+        },
+        {
+          "name": "parties",
+          "type": "BusinessVerificationParty[]"
+        },
+        {
+          "name": "missingRoles",
+          "type": "BusinessPartyRole[]",
+          "doc": "Required roles no academy member holds yet: invite and link someone (or link a named person)."
+        }
+      ]
+    },
+    {
+      "union": "VerificationReason",
+      "doc": "Safe reason codes a case carries (verification `Reason`).",
+      "values": [
+        "document_expired",
+        "unsupported_document",
+        "document_unreadable",
+        "face_match_failed",
+        "liveness_failed",
+        "possible_duplicate",
+        "data_mismatch",
+        "provider_unavailable",
+        "manual_review_required",
+        "abandoned",
+        "linked_persons_pending"
+      ]
+    },
+    {
+      "union": "ReviewAction",
+      "values": ["approve", "reject", "request_resubmission", "escalate", "provider_issue"]
+    },
+    {
+      "union": "ReviewReason",
+      "values": [
+        "documents_consistent",
+        "appeal_upheld",
+        "appeal_denied",
+        "document_expired",
+        "document_unreadable",
+        "unsupported_document",
+        "data_mismatch",
+        "face_match_failed",
+        "liveness_failed",
+        "possible_duplicate",
+        "suspected_fraud",
+        "needs_senior_review",
+        "provider_unavailable"
+      ]
+    },
+    {
+      "interface": "ReviewQueueItem",
+      "doc": "One case awaiting review. Ids, statuses and codes only: never a name, document or image.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "purpose",
+          "type": "string"
+        },
+        {
+          "name": "country",
+          "type": "string | null"
+        },
+        {
+          "name": "status",
+          "type": "VerificationStatus"
+        },
+        {
+          "name": "reason",
+          "type": "VerificationReason | null"
+        },
+        {
+          "name": "policyVersion",
+          "type": "string"
+        },
+        {
+          "name": "attempts",
+          "type": "number"
+        },
+        {
+          "name": "escalated",
+          "type": "boolean"
+        },
+        {
+          "name": "createdAt",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "ReviewQueueFilter",
+      "fields": [
+        {
+          "name": "purpose",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "country",
+          "optional": true,
+          "type": "string",
+          "doc": "ISO 3166-1 alpha-2."
+        },
+        {
+          "name": "escalated",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "cursor",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "optional": true,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "ReviewAttempt",
+      "fields": [
+        {
+          "name": "attemptNo",
+          "type": "number"
+        },
+        {
+          "name": "provider",
+          "type": "string"
+        },
+        {
+          "name": "result",
+          "type": "VerificationStatus | null"
+        },
+        {
+          "name": "reason",
+          "type": "VerificationReason | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "string"
+        },
+        {
+          "name": "completedAt",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "ReviewDecision",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "actorUserId",
+          "type": "string"
+        },
+        {
+          "name": "actorKind",
+          "type": "\"reviewer\" | \"subject\""
+        },
+        {
+          "name": "action",
+          "type": "ReviewAction | \"appeal\""
+        },
+        {
+          "name": "reasonCode",
+          "type": "string | null"
+        },
+        {
+          "name": "notes",
+          "type": "string | null",
+          "doc": "Reviewer-only context; never shown to the subject or written to the audit log."
+        },
+        {
+          "name": "statusBefore",
+          "type": "VerificationStatus"
+        },
+        {
+          "name": "statusAfter",
+          "type": "VerificationStatus"
+        },
+        {
+          "name": "policyVersion",
+          "type": "string"
+        },
+        {
+          "name": "decidedAt",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "ReviewCase",
+      "extends": "ReviewQueueItem",
+      "fields": [
+        {
+          "name": "attemptAllowance",
+          "type": "number"
+        },
+        {
+          "name": "verifiedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "attemptList",
+          "type": "ReviewAttempt[]"
+        },
+        {
+          "name": "decisions",
+          "type": "ReviewDecision[]"
+        }
+      ]
+    },
+    {
+      "interface": "VerificationUsageRow",
+      "doc": "Provider sessions started in a month (17.7 cost view): counts only, no academy or person.",
+      "fields": [
+        {
+          "name": "month",
+          "type": "string",
+          "doc": "YYYY-MM (UTC)."
+        },
+        {
+          "name": "provider",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "\"individual\" | \"organization\"",
+          "doc": "individual = KYC, organization = KYB."
+        },
+        {
+          "name": "sessions",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "myVerificationChecks",
+      "key": "verification.myCases",
+      "summary": "the caller's own checks in the active academy, newest first.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "output": "{ items: VerificationCaseSummary[] }"
+    },
+    {
+      "name": "businessVerification",
+      "key": "verification.getBusinessCase",
+      "summary": "owner / admin only.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "output": "BusinessVerification"
+    },
+    {
+      "name": "openBusinessVerification",
+      "key": "verification.openBusinessCase",
+      "summary": "open (or reuse) the academy's business check.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "input": [],
+      "output": "BusinessVerification"
+    },
+    {
+      "name": "addBusinessVerificationParty",
+      "key": "verification.addBusinessParty",
+      "summary": "owner / admin links a member (usr_…) to the open business check in a role. Someone outside the academy is invited as a member first.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "input": [
+        {
+          "name": "subjectUserId",
+          "type": "string"
+        },
+        {
+          "name": "role",
+          "type": "BusinessPartyRole"
+        }
+      ],
+      "output": "BusinessVerification"
+    },
+    {
+      "name": "linkBusinessVerificationParty",
+      "key": "verification.linkBusinessParty",
+      "summary": "owner / admin links a person the provider's registry / document result named (no member matched) to an academy member.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "input": [
+        {
+          "name": "partyId",
+          "type": "string"
+        },
+        {
+          "name": "subjectUserId",
+          "type": "string"
+        }
+      ],
+      "output": "BusinessVerification"
+    },
+    {
+      "name": "startVerificationCheck",
+      "key": "verification.createSession",
+      "summary": "Record the caller's consent to the notice they saw, then start a provider session for a case they act for (their own, or the business case as owner / admin). Open `launchUrl`.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "input": [
+        {
+          "name": "caseId",
+          "type": "string"
+        },
+        {
+          "name": "noticeVersion",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        },
+        {
+          "name": "returnUrl",
+          "optional": true,
+          "type": "string",
+          "doc": [
+            "Where the provider sends the person back: https (loopback http outside production).",
+            "Left out (mobile), the provider ends on its own \"done\" page and the app refetches."
+          ]
+        }
+      ],
+      "output": "{ launchUrl: string }"
+    },
+    {
+      "name": "appealVerificationCase",
+      "key": "verification.appealCase",
+      "summary": "the person asks a reviewer to look again at a rejection (once per case, within 30 days; the server refuses otherwise). No free text.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "input": [
+        {
+          "name": "caseId",
+          "type": "string"
+        }
+      ],
+      "output": "VerificationCaseSummary"
+    },
+    {
+      "name": "verificationBadges",
+      "key": "verification.badges",
+      "summary": "at most 100 user ids (usr_…).",
+      "routedIn": "packages/academorix/api/src/http/routes.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "userIds",
+          "type": "readonly string[]"
+        }
+      ],
+      "output": "{ items: VerificationBadge[] }"
+    },
+    {
+      "name": "requestVerification",
+      "key": "verification.requestCheck",
+      "summary": "owner / admin only; the server checks the member's grants.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "input": [
+        {
+          "name": "subjectUserId",
+          "type": "string"
+        },
+        {
+          "name": "purpose",
+          "type": "RequestablePurpose"
+        }
+      ],
+      "output": "VerificationRequestResult"
+    },
+    {
+      "name": "verificationReviewQueue",
+      "key": "verification.reviewQueue",
+      "summary": "reviewer only (else `not_found`); oldest first.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "filter",
+          "type": "ReviewQueueFilter"
+        }
+      ],
+      "output": "{ items: ReviewQueueItem[]; nextCursor: string | null }"
+    },
+    {
+      "name": "verificationUsage",
+      "key": "verification.reviewUsage",
+      "summary": "reviewer only; the last 6 months, newest first.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "output": "{ items: VerificationUsageRow[] }"
+    },
+    {
+      "name": "verificationReviewCase",
+      "key": "verification.reviewCase",
+      "summary": "reviewer only; every read is audited.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "ReviewCase"
+    },
+    {
+      "name": "decideVerificationCase",
+      "key": "verification.decideCase",
+      "summary": "reviewer only; audited, append-only.",
+      "routedIn": "packages/academorix/api/src/http/routes-verification.ts",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "action",
+          "type": "ReviewAction"
+        },
+        {
+          "name": "reasonCode",
+          "type": "ReviewReason"
+        },
+        {
+          "name": "notes",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "output": "ReviewCase"
+    }
+  ]
+}

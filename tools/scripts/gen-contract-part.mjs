@@ -81,6 +81,12 @@
 //   methods: inputType, routedIn        unchanged; a contract method with no catalogue row (Intercom is
 //                                       left out of the catalogue) stays in a hand file the part extends
 //
+// What F16h changed (assistant, identity, trials, verification):
+//   routes without a path               a part whose route entries are all written by hand (verification:
+//                                       a mapping helper or a cast on every answer) has
+//                                       `routes: { hand: "<path>" }` and no generated route table;
+//                                       only the part file is written
+//
 // The output is deterministic: no date, no duration, the order of the table. Differences between
 // the table and the catalogue (a field the endpoint does not have, a wire name that moved) are
 // reported as findings (check id "contract-part"); they never fail the run. A catalogue row that
@@ -755,7 +761,8 @@ export function build(table, inputs) {
   return {
     files: [
       { path: table.part.path, text: renderPart(table, rows) },
-      { path: table.routes.path, text: renderRoutes(table, rows) },
+      // A part whose routes are all hand-written has no generated table: `routes.path` is left out.
+      ...(table.routes.path ? [{ path: table.routes.path, text: renderRoutes(table, rows) }] : []),
     ],
     findings,
   };

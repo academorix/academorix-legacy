@@ -1,0 +1,382 @@
+{
+  "domain": "trials",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The runtime half (trialStage, TRIAL_STAGE_LABEL) is the hand file trials-runtime.ts, which the generated part re-exports. inviteTrialCandidate copies the nested child and guardian objects, so its route is the hand file routes-trials-custom.ts.",
+  "part": {
+    "path": "packages/academorix/api/src/trials.ts",
+    "interface": "TrialsApi",
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type { Gender, Id, Iso, IsoDate, RegistrationId, SportKey } from \"@academorix/domain\";",
+      "",
+      "import type { TrialBookingView } from \"./enrollment\";",
+      "import type { Idempotent } from \"./idempotency\";",
+      "",
+      "export * from \"./trials-runtime\";"
+    ],
+    "doc": [
+      "Trials (Teams › Trials) - trial sessions per team and the candidates invited to them:",
+      "invite → attend (or no-show) → outcome (offer / waitlist / decline) → convert.",
+      "",
+      "Converting never creates an athlete directly: it files a registration request through the",
+      "existing enrollment flow (`submitPublicRegistration`-shaped, preferred team = the trial's",
+      "team), and the registrations queue accepts it - which creates the athlete, guardians, first",
+      "membership and first invoice there.",
+      "",
+      "Who (decision recorded in `@academorix/iam` console-areas): owners, admins, branch managers",
+      "and front desk run the board (`leads.manage`). A coach opens it for his own teams only: he",
+      "sees his teams' sessions and candidates *without guardian contact details*, marks",
+      "attendance and records the outcome (his verdict); inviting and converting stay with the",
+      "workspace."
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-trials.ts",
+    "const": "TRIALS_ROUTES"
+  },
+  "declarations": [
+    {
+      "alias": "TrialSlotId",
+      "type": "`tsl_${string}`"
+    },
+    {
+      "alias": "TrialCandidateId",
+      "type": "`tcd_${string}`"
+    },
+    {
+      "union": "TrialCandidateStatus",
+      "values": ["invited", "attended", "no_show", "cancelled"]
+    },
+    {
+      "union": "TrialDecision",
+      "values": ["offer", "waitlist", "decline"]
+    },
+    {
+      "interface": "TrialSlotView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "TrialSlotId"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "teamName",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "branchName",
+          "type": "string"
+        },
+        {
+          "name": "venue",
+          "type": "string"
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "endsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "capacity",
+          "type": "number"
+        },
+        {
+          "name": "invited",
+          "type": "number"
+        },
+        {
+          "name": "attended",
+          "type": "number"
+        },
+        {
+          "name": "past",
+          "type": "boolean",
+          "doc": "In the past (attendance can be recorded)."
+        }
+      ]
+    },
+    {
+      "interface": "TrialCandidateView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "TrialCandidateId"
+        },
+        {
+          "name": "slotId",
+          "type": "TrialSlotId"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "teamName",
+          "type": "string"
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "child",
+          "type": "{ firstName: string; lastName: string; dateOfBirth: IsoDate; gender: Gender; age: number }"
+        },
+        {
+          "name": "guardian",
+          "type": "{ name: string; email: string; phone: string | null } | null",
+          "doc": "Null for a coach - contact details stay with the front desk."
+        },
+        {
+          "name": "source",
+          "type": "string | null"
+        },
+        {
+          "name": "status",
+          "type": "TrialCandidateStatus"
+        },
+        {
+          "name": "decision",
+          "type": "TrialDecision | null"
+        },
+        {
+          "name": "note",
+          "type": "string | null"
+        },
+        {
+          "name": "registrationId",
+          "type": "RegistrationId | null",
+          "doc": "Set once converted: the registration request in Enrollment › Registrations."
+        },
+        {
+          "name": "invitedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "can",
+          "type": "{ attend: boolean; decide: boolean; convert: boolean }"
+        },
+        {
+          "name": "videoConsent",
+          "optional": true,
+          "type": "TrialVideoConsent | null",
+          "doc": [
+            "Trial-day video (video.trialDay): the video consent recorded on the trial registration (null:",
+            "never asked, which counts as no). `valid`: granted by the right person for the trialist's age",
+            "today (the guardian for a child, the trialist from 18), against the current text."
+          ]
+        },
+        {
+          "name": "canRecordVideoConsent",
+          "optional": true,
+          "type": "boolean",
+          "doc": "The server's answer: may the caller record the video consent (front desk / reviewer)."
+        }
+      ]
+    },
+    {
+      "interface": "TrialVideoConsent",
+      "fields": [
+        {
+          "name": "granted",
+          "type": "boolean"
+        },
+        {
+          "name": "givenBy",
+          "type": "\"guardian\" | \"trialist\""
+        },
+        {
+          "name": "recordedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "valid",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "union": "TrialStage",
+      "doc": "Board column a candidate sits in.",
+      "values": ["invited", "attended", "offer", "waitlist", "decline"]
+    },
+    {
+      "interface": "TrialBoard",
+      "fields": [
+        {
+          "name": "slots",
+          "type": "readonly TrialSlotView[]"
+        },
+        {
+          "name": "candidates",
+          "type": "readonly TrialCandidateView[]"
+        },
+        {
+          "name": "leadBookings",
+          "type": "readonly TrialBookingView[]",
+          "doc": [
+            "Enrollment's lead-linked bookings on trial sessions in reach (the same rows Leads › trial",
+            "shows), so Leads and Trials never disagree. Read-only here; they are run from the lead."
+          ]
+        },
+        {
+          "name": "teams",
+          "type": "readonly { id: Id<\"team\">; name: string; sportKey: SportKey; branchName: string }[]",
+          "doc": "Teams the caller may run trials for (a coach: his own)."
+        },
+        {
+          "name": "can",
+          "type": "{ invite: boolean; schedule: boolean }"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "trialBoard",
+      "key": "people.trialBoard",
+      "summary": "upcoming and recent trial sessions with their candidates.",
+      "output": "TrialBoard"
+    },
+    {
+      "name": "createTrialSlot",
+      "key": "people.createTrialSlot",
+      "summary": "A trial session for a team (workspace only).",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "durationMinutes",
+          "type": "number"
+        },
+        {
+          "name": "venue",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "name": "capacity",
+          "type": "number"
+        }
+      ],
+      "output": "TrialSlotView",
+      "arg": "{ ...i }"
+    },
+    {
+      "name": "inviteTrialCandidate",
+      "key": "people.inviteTrialCandidate",
+      "summary": "Invites a child to a session; the guardian gets the invitation (workspace only).",
+      "input": [
+        {
+          "name": "slotId",
+          "type": "TrialSlotId"
+        },
+        {
+          "name": "child",
+          "type": "{ firstName: string; lastName: string; dateOfBirth: IsoDate; gender: Gender }"
+        },
+        {
+          "name": "guardian",
+          "type": "{ firstName: string; lastName: string; email: string; phone: string | null }"
+        },
+        {
+          "name": "source",
+          "optional": true,
+          "type": "string | null"
+        }
+      ],
+      "output": "TrialCandidateView",
+      "routedIn": "packages/academorix/api/src/http/routes-trials-custom.ts"
+    },
+    {
+      "name": "recordTrialAttendance",
+      "key": "people.recordTrialAttendance",
+      "summary": "Attended / no-show, once the session has started (coach of the team or workspace).",
+      "input": [
+        {
+          "name": "candidateId",
+          "type": "TrialCandidateId"
+        },
+        {
+          "name": "attended",
+          "type": "boolean"
+        }
+      ],
+      "output": "TrialCandidateView"
+    },
+    {
+      "name": "decideTrialCandidate",
+      "key": "people.decideTrialCandidate",
+      "summary": "Offer / waitlist / decline, after attendance (coach of the team or workspace).",
+      "input": [
+        {
+          "name": "candidateId",
+          "type": "TrialCandidateId"
+        },
+        {
+          "name": "decision",
+          "type": "TrialDecision"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string | null",
+          "expr": "i.note ?? null"
+        }
+      ],
+      "output": "TrialCandidateView"
+    },
+    {
+      "name": "convertTrialCandidate",
+      "key": "people.convertTrialCandidate",
+      "summary": "An offered candidate → a registration request in the existing enrollment flow (workspace only; once - a second call returns the same registration).",
+      "input": [
+        {
+          "name": "candidateId",
+          "type": "TrialCandidateId"
+        }
+      ],
+      "output": "TrialCandidateView"
+    },
+    {
+      "name": "recordTrialVideoConsent",
+      "key": "people.recordTrialVideoConsent",
+      "summary": "Trial-day video (video.trialDay; not_found while off): the guardian's (or adult trialist's) video consent on the trial registration, granted or refused. A refusal deletes the trialist's clips and stats. A grant names the consent text version the staff showed (`TRIAL_VIDEO_CONSENT_TEXT_VERSION`); any other answers `failed_precondition` (reload and show the current text). A refusal never needs it.",
+      "input": [
+        {
+          "name": "candidateId",
+          "type": "TrialCandidateId"
+        },
+        {
+          "name": "granted",
+          "type": "boolean"
+        },
+        {
+          "name": "givenBy",
+          "type": "\"guardian\" | \"trialist\""
+        },
+        {
+          "name": "textVersion",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "output": "TrialCandidateView"
+    }
+  ]
+}

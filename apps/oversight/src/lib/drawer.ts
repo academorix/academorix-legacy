@@ -126,7 +126,10 @@ export const ROUTE_SHEETS = [
   "change-standard",
   "record-appeal",
   "open-case",
-  "add-academy",
+  "start-registration",
+  // Over an application (`?sheet=decide-application&ref=<applicationId>`).
+  "decide-application",
+  "request-information",
   "alert-rules",
   "standard-versions",
   "report-schedule",

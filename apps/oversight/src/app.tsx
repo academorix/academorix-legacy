@@ -58,6 +58,12 @@ const WallScreen = lazy(async () => ({
 const AcademiesScreen = lazy(async () => ({
   default: (await import("./screens/academies")).AcademiesScreen,
 }));
+const ApplicationsScreen = lazy(async () => ({
+  default: (await import("./screens/applications")).ApplicationsScreen,
+}));
+const ApplicationScreen = lazy(async () => ({
+  default: (await import("./screens/application")).ApplicationScreen,
+}));
 const AcademyScreen = lazy(async () => ({
   default: (await import("./screens/academy")).AcademyScreen,
 }));
@@ -600,6 +606,18 @@ const router = createBrowserRouter([
                 path: "/academies/compare",
                 element: (
                   <Section section="academies">{(s) => <CompareScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/academies/applications",
+                element: (
+                  <Section section="academies">{(s) => <ApplicationsScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/academies/applications/:applicationId",
+                element: (
+                  <Section section="academies">{(s) => <ApplicationScreen session={s} />}</Section>
                 ),
               },
               {

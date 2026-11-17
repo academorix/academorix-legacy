@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Declares the internal studio-sync-fanout topic that carries Live Board frames between instances.
+// Boundary: what board-fanout.event declares and nothing the rest of the studio_sync module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 /*

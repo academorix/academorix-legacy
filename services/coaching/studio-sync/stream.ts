@@ -9,7 +9,7 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { safeSend } from "../../lib/realtime/relay";
-import { hub } from "./fanout";
+import { hub } from "./src/modules/studio_sync/listeners/board-fanout.listener";
 import type { DocOutFrame } from "./hub";
 
 interface SyncHandshake {

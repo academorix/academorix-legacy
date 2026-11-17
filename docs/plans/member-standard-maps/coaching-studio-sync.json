@@ -1,6 +1,9 @@
 {
   "service": "coaching/studio-sync",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "studio_sync",
@@ -22,28 +25,16 @@
       "from": "fanout.ts",
       "to": "src/modules/studio_sync/listeners/board-fanout.listener.ts",
       "purpose": "Builds this instance's board hub and relay, wires them to studio's load and save endpoints, and subscribes to the fan-out topic to write each message into the shared-cache log."
-    },
-    {
-      "from": "hub.ts",
-      "to": "src/modules/studio_sync/services/board-hub.service.ts",
-      "purpose": "Holds the open Yjs documents and connections on one instance and applies the handshake, limits, awareness and persistence rules."
-    },
-    {
-      "from": "stream.ts",
-      "to": "src/modules/studio_sync/actions/studio-sync.action.ts",
-      "purpose": "Declares the studioSync streaming endpoint at /studio/sync/:boardId and feeds each connection's frames to the hub."
-    },
-    {
-      "from": "studio-sync.test.ts",
-      "to": "src/modules/studio_sync/services/__tests__/board-hub.test.ts",
-      "purpose": "Tests two hubs on one board over the real cache: convergence across instances, persistence on the last leave, read-only viewers, size and rate limits, and cursors."
-    },
-    {
-      "from": "agent.test.ts",
-      "to": "src/modules/studio_sync/services/__tests__/board-hub-agent.test.ts",
-      "purpose": "Tests the AI participant on a Live Board: update frames carry the sender's key, and aware frames with an AI part are relayed for editors, dropped for viewers or while the flag is off, and never persisted."
     }
   ],
-  "keep": ["cache.ts", "encore.service.ts"],
-  "stubs": []
+  "keep": [
+    "cache.ts",
+    "encore.service.ts",
+    "stream.ts",
+    "agent.test.ts",
+    "studio-sync.test.ts",
+    "hub.ts"
+  ],
+  "stubs": [],
+  "keptAtRootForTheClient": ["stream.ts", "agent.test.ts", "studio-sync.test.ts", "hub.ts"]
 }

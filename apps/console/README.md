@@ -304,7 +304,6 @@ macOS (Developer ID + notarisation) and Windows signing: `src-tauri/README.md` â
 
 ## Resources
 
-- [Production Readiness Checklist](./PRODUCTION_READINESS.md)
 - [Tauri Configuration](./src-tauri/tauri.conf.json)
 - [Wrangler Configuration](./wrangler.jsonc)
 - [Vite Configuration](./vite.config.ts)

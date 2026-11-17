@@ -38,6 +38,8 @@ interface JoinLabels {
   title: string;
   body: string;
   open: string;
+  /** The link has no usable token (cut off in a mail client): said instead of a dead page. */
+  missing: string;
 }
 
 export type OpenInAppKind = "join" | "pay" | "sign";
@@ -63,18 +65,21 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Open this invitation in the Academorix app",
       body: "You've been invited to join an academy on Academorix. Install the app, then open this link again on your phone.",
       open: "Open in the Academorix app",
+      missing: "This link is incomplete. Ask the academy for a new invitation.",
     },
     ar: {
       eyebrow: "دعوة",
       title: "افتح هذه الدعوة في تطبيق Academorix",
       body: "تمت دعوتك للانضمام إلى أكاديمية على Academorix. ثبّت التطبيق، ثم افتح هذا الرابط مرة أخرى على هاتفك.",
       open: "افتح في تطبيق Academorix",
+      missing: "هذا الرابط غير مكتمل. اطلب من الأكاديمية دعوة جديدة.",
     },
     ru: {
       eyebrow: "Приглашение",
       title: "Откройте это приглашение в приложении Academorix",
       body: "Вас пригласили в академию на Academorix. Установите приложение и снова откройте эту ссылку на телефоне.",
       open: "Открыть в приложении Academorix",
+      missing: "Ссылка неполная. Попросите академию прислать новое приглашение.",
     },
   },
   pay: {
@@ -83,18 +88,21 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Open this invoice in the Academorix app",
       body: "An academy has sent you an invoice on Academorix. Install the app, then open this link again on your phone to see and pay it.",
       open: "Open in the Academorix app",
+      missing: "This link is incomplete. Ask the academy to send the invoice again.",
     },
     ar: {
       eyebrow: "الدفع",
       title: "افتح هذه الفاتورة في تطبيق Academorix",
       body: "أرسلت إليك أكاديمية فاتورة على Academorix. ثبّت التطبيق، ثم افتح هذا الرابط مرة أخرى على هاتفك لعرضها ودفعها.",
       open: "افتح في تطبيق Academorix",
+      missing: "هذا الرابط غير مكتمل. اطلب من الأكاديمية إرسال الفاتورة مرة أخرى.",
     },
     ru: {
       eyebrow: "Оплата",
       title: "Откройте этот счёт в приложении Academorix",
       body: "Академия отправила вам счёт в Academorix. Установите приложение и снова откройте эту ссылку на телефоне, чтобы посмотреть и оплатить его.",
       open: "Открыть в приложении Academorix",
+      missing: "Ссылка неполная. Попросите академию отправить счёт ещё раз.",
     },
   },
   sign: {
@@ -103,18 +111,21 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Open this document in the Academorix app",
       body: "An academy has asked you to sign a document on Academorix. Install the app, then open this link again on your phone to read and sign it.",
       open: "Open in the Academorix app",
+      missing: "This link is incomplete. Ask the academy to send the document again.",
     },
     ar: {
       eyebrow: "توقيع",
       title: "افتح هذا المستند في تطبيق Academorix",
       body: "طلبت منك أكاديمية توقيع مستند على Academorix. ثبّت التطبيق، ثم افتح هذا الرابط مرة أخرى على هاتفك لقراءته وتوقيعه.",
       open: "افتح في تطبيق Academorix",
+      missing: "هذا الرابط غير مكتمل. اطلب من الأكاديمية إرسال المستند مرة أخرى.",
     },
     ru: {
       eyebrow: "Подпись",
       title: "Откройте этот документ в приложении Academorix",
       body: "Академия просит вас подписать документ в Academorix. Установите приложение и снова откройте эту ссылку на телефоне, чтобы прочитать и подписать его.",
       open: "Открыть в приложении Academorix",
+      missing: "Ссылка неполная. Попросите академию отправить документ ещё раз.",
     },
   },
 };
@@ -175,7 +186,7 @@ export function joinRoute(kind: OpenInAppKind = "join") {
         <FlowHero
           eyebrow={labels.eyebrow}
           illustration={ART[kind]}
-          lede={labels.body}
+          lede={token ? labels.body : labels.missing}
           title={labels.title}
           titleId="join-title"
         >

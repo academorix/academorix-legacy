@@ -15,10 +15,12 @@ import { Text, View } from "react-native";
 import { useAssistant } from "@/components/ai/assistant";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { AiAction } from "@/components/ui/ai-action";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
@@ -53,6 +55,7 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
   const [tMs, setTMs] = useState(0);
   const q = useMatchMoment(matchId, tMs);
   const open = useOpenMomentInStudio();
+  const online = useIsOnline();
   const end = durationS * 1000;
   const go = (ms: number) => setTMs(Math.min(end, Math.max(0, Math.round(ms))));
   const time = videoClock(tMs);
@@ -164,13 +167,23 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
         <Button
           testID="video.moment.open"
           accessibilityLabel={t("mobile.video.moment.openA11y", { time })}
-          isDisabled={!d || !d.surfaceId || open.isPending}
+          isDisabled={!d || !d.surfaceId || open.isPending || !online}
           variant="secondary"
           className="min-h-11"
           onPress={() => void submit()}
         >
+          {open.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.video.moment.open")}</Button.Label>
         </Button>
+        {!online ? (
+          <Text
+            testID="video.moment.offline"
+            accessibilityLiveRegion="polite"
+            className="font-body text-xs text-muted"
+          >
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
       </Card>
     </Section>
   );

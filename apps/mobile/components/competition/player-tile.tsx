@@ -17,6 +17,7 @@ import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
 import { Face } from "@/components/ui/staff-avatar";
 import * as Haptics from "@/lib/haptics";
+import { memberText } from "@/lib/member-text";
 
 /** First word and the last word of a full name, for the face's initials. */
 export function nameParts(full: string): { firstName: string; lastName: string } {
@@ -78,7 +79,7 @@ export function PlayerTile({
           maxFontSizeMultiplier={1.4}
           className="font-body-medium text-sm text-foreground"
         >
-          {name}
+          {memberText(name)}
         </Text>
         {jersey != null ? (
           <Text

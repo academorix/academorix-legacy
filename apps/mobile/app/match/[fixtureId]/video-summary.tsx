@@ -40,7 +40,7 @@ export default function VideoSummaryScreen() {
       />
     );
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.videoSummary")}>
       {(s) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.video.title") }} />

@@ -5,6 +5,7 @@ import { Table } from "heroui-native-pro";
 import { Text } from "react-native";
 
 import { programmeTone } from "@/components/brand/programme-tone";
+import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -14,6 +15,7 @@ import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
 import { deciderLabel, pointsRuleLabel, roundLabel, tieBreakerLabel } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 /** Numbers sit at the end edge (right in LTR, left in RTL). */
@@ -29,7 +31,7 @@ export default function CompetitionTable() {
   const { competitionId } = useLocalSearchParams<{ competitionId: Id<"competition"> }>();
   const q = useCompetition(competitionId);
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.table")}>
       {(d) => {
         const cfg = sport(d.competition.sportKey).competition;
         const gala = d.competition.format === "gala";
@@ -43,7 +45,7 @@ export default function CompetitionTable() {
               index={0}
               testID="competition.table.poster"
               programme={d.competition.sportKey}
-              eyebrow={d.competition.name}
+              eyebrow={memberText(d.competition.name)}
               title={
                 d.standings
                   ? t("mobile.competition.table.poster.table")
@@ -84,7 +86,17 @@ export default function CompetitionTable() {
                   : ""}
               </Text>
             </Rise>
-            {d.standings ? (
+            {d.standings && d.standings.length === 0 ? (
+              <Rise index={3}>
+                <Empty
+                  compact
+                  pictogram="report"
+                  testID="competition.table.empty"
+                  title={t("mobile.development.state.tableEmptyTitle")}
+                  description={t("mobile.development.state.tableEmptyBody")}
+                />
+              </Rise>
+            ) : d.standings ? (
               <Rise index={3}>
                 <Table variant="secondary" animation="disable-all">
                   <Table.ScrollContainer>
@@ -131,7 +143,7 @@ export default function CompetitionTable() {
                                 className={`text-sm text-foreground ${r.ours ? "font-body-semibold" : "font-body"}`}
                                 numberOfLines={1}
                               >
-                                {r.name}
+                                {memberText(r.name)}
                               </Text>
                             </Table.Cell>
                             <Table.Cell>
@@ -156,6 +168,16 @@ export default function CompetitionTable() {
                   </Table.ScrollContainer>
                 </Table>
               </Rise>
+            ) : d.rounds.length === 0 ? (
+              <Rise index={3}>
+                <Empty
+                  compact
+                  pictogram="report"
+                  testID="competition.rounds.empty"
+                  title={t("mobile.development.state.roundsEmptyTitle")}
+                  description={t("mobile.development.state.roundsEmptyBody")}
+                />
+              </Rise>
             ) : (
               d.rounds.map((round, i) => (
                 <Rise key={round.round} index={i + 3}>
@@ -165,10 +187,12 @@ export default function CompetitionTable() {
                         key={f.id}
                         testID={`competition.table.fixture.${f.id}`}
                         programme={programme}
-                        title={t("mobile.competition.versus", {
-                          home: f.home.name,
-                          away: f.away?.name ?? t("mobile.competition.table.bye"),
-                        })}
+                        title={memberText(
+                          t("mobile.competition.versus", {
+                            home: f.home.name,
+                            away: f.away?.name ?? t("mobile.competition.table.bye"),
+                          }),
+                        )}
                         trailing={<DataNum className="text-base">{f.scoreLabel ?? "—"}</DataNum>}
                       />
                     ))}

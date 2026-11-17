@@ -15,6 +15,7 @@ import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { programmeOf } from "@/lib/programme";
 
@@ -34,7 +35,7 @@ export default function GradingsScreen() {
   const { t } = useI18n();
   const q = useGradings();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.gradings")}>
       {(rows) => {
         const planned = rows.filter((s) => s.status === "planned");
         const past = rows.filter((s) => s.status !== "planned");
@@ -79,11 +80,13 @@ function List({ rows }: { rows: readonly GradingSessionRow[] }) {
           key={s.id}
           testID={`gradings.row.${s.id}`}
           programme={programmeOf(s.sportKey)}
-          title={s.title}
-          subtitle={`${s.teamName} · ${longDate(s.heldOn)}\n${t("mobile.gradings.tally", {
-            passed: s.tally.passed,
-            students: s.tally.candidates,
-          })}`}
+          title={memberText(s.title)}
+          subtitle={memberText(
+            `${s.teamName} · ${longDate(s.heldOn)}\n${t("mobile.gradings.tally", {
+              passed: s.tally.passed,
+              students: s.tally.candidates,
+            })}`,
+          )}
           subtitleLines={2}
           accessibilityLabel={t("mobile.gradings.rowA11y", {
             title: s.title,

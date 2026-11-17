@@ -9,14 +9,17 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Alert, Text, View } from "react-native";
 
+import { Empty } from "@/components/ui/empty";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { toastFailure } from "@/components/commerce/feedback";
+import { useIsOnline } from "@/lib/connectivity";
 import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useToast } from "@/lib/toast";
 
@@ -36,8 +39,9 @@ export default function LadderScreen() {
   const { t } = useI18n();
   const { ladderId } = useLocalSearchParams<{ ladderId: string }>();
   const q = useLadder(ladderId as Id<"ladder">);
+  const online = useIsOnline();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.ladder")}>
       {(d) => {
         const open = d.challenges.filter((c) => c.status === "open");
         const decided = d.challenges.filter((c) => c.status !== "open").slice(0, 15);
@@ -50,12 +54,33 @@ export default function LadderScreen() {
                 days: d.ladder.rules.responseDays,
               })}
             </Text>
+            {!online &&
+            (d.players.some((p) => p.mine && p.canChallenge.length) ||
+              open.some((c) => c.canWithdraw)) ? (
+              <Text
+                testID="ladder.offline"
+                accessibilityLiveRegion="polite"
+                className="font-body text-xs text-muted"
+              >
+                {t("mobile.offline.needsConnection")}
+              </Text>
+            ) : null}
             <Section title={t("mobile.ladders.order")} pictogram="report">
-              <View className="overflow-hidden rounded-md border border-border bg-surface">
-                {d.players.map((p, i) => (
-                  <PlayerRow key={p.id} d={d} p={p} first={i === 0} />
-                ))}
-              </View>
+              {d.players.length === 0 ? (
+                <Empty
+                  compact
+                  pictogram="athlete"
+                  testID="ladder.players.empty"
+                  title={t("mobile.development.state.ladderPlayersEmptyTitle")}
+                  description={t("mobile.development.state.ladderPlayersEmptyBody")}
+                />
+              ) : (
+                <View className="overflow-hidden rounded-md border border-border bg-surface">
+                  {d.players.map((p, i) => (
+                    <PlayerRow key={p.id} d={d} p={p} first={i === 0} />
+                  ))}
+                </View>
+              )}
             </Section>
             {open.length ? (
               <Section title={t("mobile.ladders.open")} pictogram="schedule">
@@ -73,10 +98,12 @@ export default function LadderScreen() {
                     <Card key={c.id} className="flex-row items-center gap-3">
                       <View className="flex-1 gap-0.5">
                         <Text className="font-body-semibold text-sm text-foreground">
-                          {t("mobile.ladders.versus", {
-                            challenger: c.challengerName,
-                            defender: c.defenderName,
-                          })}
+                          {memberText(
+                            t("mobile.ladders.versus", {
+                              challenger: c.challengerName,
+                              defender: c.defenderName,
+                            }),
+                          )}
                         </Text>
                         <Text className="font-body text-xs text-muted">
                           {c.decidedAt ? longDate(c.decidedAt) : ""}
@@ -100,6 +127,7 @@ function PlayerRow({ d, p, first }: { d: LadderDetail; p: LadderPlayerView; firs
   const { t } = useI18n();
   const { toast } = useToast();
   const challenge = useChallengeLadderPlayer();
+  const online = useIsOnline();
   const nameOf = (id: string) => d.players.find((x) => x.id === id)?.athleteName ?? "";
   const send = (defenderId: Id<"ladderPlayer">) =>
     Alert.alert(
@@ -134,7 +162,9 @@ function PlayerRow({ d, p, first }: { d: LadderDetail; p: LadderPlayerView; firs
       <View className="flex-row items-center gap-3">
         <DataNum className="w-8 text-base">{p.position}</DataNum>
         <View className="flex-1 gap-0.5">
-          <Text className="font-body-semibold text-base text-foreground">{p.athleteName}</Text>
+          <Text className="font-body-semibold text-base text-foreground">
+            {memberText(p.athleteName)}
+          </Text>
           <Text className="font-body text-xs text-muted">
             {t("mobile.ladders.record", { won: p.won, played: p.played })}
           </Text>
@@ -148,11 +178,14 @@ function PlayerRow({ d, p, first }: { d: LadderDetail; p: LadderPlayerView; firs
               key={id}
               size="sm"
               variant="secondary"
-              isDisabled={challenge.isPending}
+              className="min-h-11"
+              isDisabled={challenge.isPending || !online}
               accessibilityLabel={t("mobile.ladders.challengeA11y", { name: nameOf(id) })}
               onPress={() => send(id)}
             >
-              <Button.Label>{t("mobile.ladders.challengeWho", { name: nameOf(id) })}</Button.Label>
+              <Button.Label>
+                {memberText(t("mobile.ladders.challengeWho", { name: nameOf(id) }))}
+              </Button.Label>
             </Button>
           ))}
         </View>
@@ -165,10 +198,13 @@ function OpenChallenge({ c }: { c: LadderChallengeView }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const withdraw = useWithdrawLadderChallenge();
+  const online = useIsOnline();
   return (
     <Card className="gap-2">
       <Text className="font-body-semibold text-base text-foreground">
-        {t("mobile.ladders.versus", { challenger: c.challengerName, defender: c.defenderName })}
+        {memberText(
+          t("mobile.ladders.versus", { challenger: c.challengerName, defender: c.defenderName }),
+        )}
       </Text>
       <Text className="font-body text-sm text-muted">
         {t("mobile.ladders.playBy", { date: longDate(c.playBy) })}
@@ -178,7 +214,8 @@ function OpenChallenge({ c }: { c: LadderChallengeView }) {
         <Button
           size="sm"
           variant="danger-soft"
-          isDisabled={withdraw.isPending}
+          className="min-h-11"
+          isDisabled={withdraw.isPending || !online}
           onPress={() =>
             Alert.alert(t("mobile.ladders.withdrawTitle"), t("mobile.ladders.withdrawBody"), [
               { text: t("mobile.ladders.keep"), style: "cancel" },

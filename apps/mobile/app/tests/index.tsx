@@ -28,7 +28,7 @@ export default function TestsHome() {
         testID="tests.teams"
         onRefresh={q.refetch}
         data={q.data}
-        pending={<QueryPending query={q} rows={3} />}
+        pending={<QueryPending query={q} rows={3} title={t("mobile.queryState.title.tests")} />}
         header={
           <View className="gap-4">
             {/* The tone pool behind the top of the body. */}

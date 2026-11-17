@@ -5,6 +5,7 @@ import { Text } from "react-native";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { Face } from "@/components/ui/staff-avatar";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 type Test = TestBatteryView["tests"][number];
@@ -39,7 +40,7 @@ export function TestAthleteRow({
     <StripeRow
       testID={`tests.row.${athlete.id}`}
       programme={programmeOf(sportKey)}
-      title={name}
+      title={memberText(name)}
       leading={
         <Face
           kind="athlete"

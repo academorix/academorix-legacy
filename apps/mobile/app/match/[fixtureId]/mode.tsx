@@ -42,22 +42,28 @@ import { Alert, Text, TextInput, View } from "react-native";
 
 import { AiResult } from "@/components/ai/ai-result";
 import { MatchScoreboard } from "@/components/competition/scoreboard";
+import { ReadNotice } from "@/components/development/read-notice";
+import { logGate } from "@/components/development/state-model";
 import { nameParts, PadTile, PlayerTile } from "@/components/competition/player-tile";
 import { useAiRun } from "@/components/ai/use-ai-run";
 import { AiAction } from "@/components/ui/ai-action";
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { QueryPending, QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { matchQueueKey } from "@/lib/match-queue-store";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
 
@@ -118,7 +124,9 @@ export default function MatchModeScreen() {
       />
     );
   return (
-    <QueryState query={fixture}>{(f) => <MatchMode f={f} fixtureId={fixtureId} />}</QueryState>
+    <QueryState query={fixture} title={t("mobile.queryState.title.match")}>
+      {(f) => <MatchMode f={f} fixtureId={fixtureId} />}
+    </QueryState>
   );
 }
 
@@ -132,6 +140,7 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
   const fairOn = useFlag("match.fairMinutes") === true;
   const halfOn = useFlag("ai.match.halfTime") === true;
   const ai = useAiRun();
+  const online = useIsOnline();
   const [queue, setQueue] = useState<MatchQueue>(emptyMatchQueue());
   const [loaded, setLoaded] = useState(false);
   const [pick, setPick] = useState<Pick | null>(null);
@@ -337,6 +346,12 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
       ],
     );
 
+  // The server's log is what tells "not started" from a match already under way: until it is here
+  // (and nothing is queued on this phone) the pad would read "Not started 0-0". Queued taps stay.
+  const gate = logGate(log.data !== undefined, queue.items.length);
+  if (gate === "gate")
+    return <QueryPending query={log} title={t("mobile.queryState.title.match")} />;
+
   const canRecord = log.data?.canRecord ?? f.canEnterResult;
   const pending = queue.items.length;
   const onPitch = [...mins.onPitch];
@@ -401,7 +416,7 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
         index={0}
         testID="match.mode.scoreboard"
         sportKey={f.sportKey}
-        eyebrow={eyebrow}
+        eyebrow={memberText(eyebrow)}
         ours={state.ours}
         theirs={state.theirs}
         clock={state.phase === "not_started" ? null : clock}
@@ -411,6 +426,16 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
         scoreA11y={t("mobile.match.scoreA11y", { ours: state.ours, theirs: state.theirs })}
         note={pending ? t("mobile.match.queued", { count: pending }) : null}
       />
+
+      {gate === "partial" ? (
+        <ReadNotice
+          testID="match.mode.logUnknown"
+          title={t("mobile.queryState.title.match")}
+          note={t("mobile.development.state.logUnknownBody")}
+          error={log.error}
+          onRetry={() => void log.refetch()}
+        />
+      ) : null}
 
       {!canRecord ? (
         <Rise index={1}>
@@ -451,7 +476,11 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
               ) : null}
               <Button
                 testID="match.mode.kickoff"
-                isDisabled={!canRecord || (state.phase === "not_started" && !starters.length)}
+                isDisabled={
+                  !canRecord ||
+                  gate !== "ready" ||
+                  (state.phase === "not_started" && !starters.length)
+                }
                 accessibilityLabel={t("mobile.match.pad.kickoff")}
                 onPress={() =>
                   tap({ kind: "kickoff", onPitch: state.phase === "not_started" ? starters : [] })
@@ -649,7 +678,7 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
                   key={r.athleteId}
                   testID={`match.mode.fair.${r.athleteId}`}
                   programme={programmeOf(f.sportKey)}
-                  title={nameOf(r.athleteId)}
+                  title={memberText(nameOf(r.athleteId))}
                   leading={
                     <Face
                       kind="athlete"
@@ -671,10 +700,12 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
             })}
             {fair.suggestion ? (
               <Text className="px-1 font-body-medium text-sm text-foreground">
-                {t("mobile.match.fair.suggest", {
-                  in: nameOf(fair.suggestion.inAthleteId),
-                  out: nameOf(fair.suggestion.outAthleteId),
-                })}
+                {memberText(
+                  t("mobile.match.fair.suggest", {
+                    in: nameOf(fair.suggestion.inAthleteId),
+                    out: nameOf(fair.suggestion.outAthleteId),
+                  }),
+                )}
               </Text>
             ) : null}
           </Section>
@@ -702,17 +733,29 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
 
       {state.phase === "full_time" && log.data?.canConfirm && !log.data.confirmed ? (
         <Rise index={5}>
-          <Button
-            testID="match.mode.confirm"
-            isDisabled={pending > 0 || confirm.isPending}
-            accessibilityLabel={t("mobile.match.fullTime.confirm")}
-            onPress={confirmFullTime}
-            className="min-h-12"
-          >
-            <Button.Label className="font-body-semibold">
-              {t("mobile.match.fullTime.confirm")}
-            </Button.Label>
-          </Button>
+          <View className="gap-2">
+            <Button
+              testID="match.mode.confirm"
+              isDisabled={pending > 0 || confirm.isPending || !online}
+              accessibilityLabel={t("mobile.match.fullTime.confirm")}
+              onPress={confirmFullTime}
+              className="min-h-12"
+            >
+              {confirm.isPending ? <ButtonSpinner /> : null}
+              <Button.Label className="font-body-semibold">
+                {t("mobile.match.fullTime.confirm")}
+              </Button.Label>
+            </Button>
+            {!online ? (
+              <Text
+                testID="match.mode.confirm.offline"
+                accessibilityLiveRegion="polite"
+                className="px-1 font-body text-xs text-muted"
+              >
+                {t("mobile.offline.needsConnection")}
+              </Text>
+            ) : null}
+          </View>
         </Rise>
       ) : null}
       {log.data?.confirmed ? (
@@ -736,7 +779,13 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
       <Rise index={6}>
         <Section title={t("mobile.match.log.title")} pictogram="report">
           {merged.filter((e) => !e.voidedAt).length === 0 ? (
-            <Text className="px-1 font-body text-sm text-muted">{t("mobile.match.log.empty")}</Text>
+            <Empty
+              compact
+              pictogram="report"
+              testID="match.mode.log.empty"
+              title={t("mobile.match.log.empty")}
+              description={t("mobile.development.state.logEmptyBody")}
+            />
           ) : null}
           {merged
             .filter((e) => !e.voidedAt)
@@ -747,7 +796,7 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
                 key={e.clientEventId}
                 testID={`match.mode.log.${e.clientEventId}`}
                 programme={programmeOf(f.sportKey)}
-                title={describe(t, e, nameOf)}
+                title={memberText(describe(t, e, nameOf))}
                 subtitleLines={1}
                 leading={
                   <Text

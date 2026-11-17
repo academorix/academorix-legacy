@@ -20,6 +20,7 @@ import {
 } from "@/components/skills/labels";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { AiMark } from "@/components/ui/ai-mark";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
@@ -29,8 +30,10 @@ import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
 
@@ -49,6 +52,7 @@ export default function SkillChallengeScreen() {
   const q = useSkillChallenge(challengeId as Id<"skillChallenge">, on);
   const close = useCloseSkillChallenge();
   const { toast } = useToast();
+  const online = useIsOnline();
   if (!on)
     return (
       <MessageScreen
@@ -59,7 +63,7 @@ export default function SkillChallengeScreen() {
       />
     );
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.challenge")}>
       {(d) => {
         const c = d.challenge;
         // The one accent action goes to the first child who may record (consent), not to row 0.
@@ -93,7 +97,7 @@ export default function SkillChallengeScreen() {
               index={0}
               testID="skills.challenge.poster"
               programme={c.sportKey}
-              eyebrow={d.team.name}
+              eyebrow={memberText(d.team.name)}
               title={label}
             />
             <Rise index={1} className="gap-2">
@@ -104,9 +108,19 @@ export default function SkillChallengeScreen() {
                 />
               </View>
               {c.note ? (
-                <Text className="font-body text-base text-foreground">{c.note}</Text>
+                <Text className="font-body text-base text-foreground">{memberText(c.note)}</Text>
               ) : null}
             </Rise>
+
+            {!online && (d.coach || d.attempts.some((x) => x.canDelete)) ? (
+              <Text
+                testID="skills.challenge.offline"
+                accessibilityLiveRegion="polite"
+                className="px-1 font-body text-xs text-muted"
+              >
+                {t("mobile.offline.needsConnection")}
+              </Text>
+            ) : null}
 
             {c.status === "open" && d.recorders.length ? (
               <Rise index={2}>
@@ -119,6 +133,7 @@ export default function SkillChallengeScreen() {
                           r.athleteId === firstConsented?.athleteId ? "primary" : "secondary"
                         }
                         testID={`skills.record.${r.athleteId}`}
+                        className="min-h-11"
                         accessibilityLabel={t("mobile.skills.recordA11y", { name: r.firstName })}
                         onPress={() =>
                           router.push({
@@ -136,13 +151,14 @@ export default function SkillChallengeScreen() {
                         key={r.athleteId}
                         testID={`skills.consent.${r.athleteId}`}
                         programme={programmeOf(c.sportKey)}
-                        title={r.firstName}
+                        title={memberText(r.firstName)}
                         subtitle={t("mobile.skills.needsConsent", { name: r.firstName })}
                         subtitleLines={3}
                       >
                         <Button
                           variant="secondary"
                           testID={`skills.consent.open.${r.athleteId}`}
+                          className="min-h-11"
                           accessibilityLabel={t("mobile.skills.openConsent")}
                           onPress={() => router.push("/consent")}
                         >
@@ -210,9 +226,11 @@ export default function SkillChallengeScreen() {
                 variant="danger-soft"
                 className="min-h-11"
                 testID="skills.close"
+                isDisabled={close.isPending || !online}
                 onPress={askClose}
                 accessibilityLabel={t("mobile.skills.close")}
               >
+                {close.isPending ? <ButtonSpinner /> : null}
                 <Button.Label>{t("mobile.skills.close")}</Button.Label>
               </Button>
             ) : null}
@@ -244,7 +262,7 @@ function BoardRow({ r, unit }: { r: SkillBoardRow; unit: "count" | "s" }) {
       <Text
         className={`flex-1 font-body text-sm ${r.own ? "font-body-semibold text-foreground" : "text-foreground"}`}
       >
-        {name}
+        {memberText(name)}
       </Text>
       {r.own ? <Pill label={t("mobile.skills.yours")} tone="neutral" icon={null} /> : null}
       <DataNum className="text-base">{value}</DataNum>
@@ -264,6 +282,7 @@ function AttemptCard({
   const { t } = useI18n();
   const del = useDeleteSkillAttempt();
   const { toast } = useToast();
+  const online = useIsOnline();
   const askDelete = () =>
     Alert.alert(t("mobile.skills.deleteTitle"), t("mobile.skills.deleteBody"), [
       { text: t("mobile.skills.cancel"), style: "cancel" },
@@ -284,7 +303,7 @@ function AttemptCard({
     <StripeRow
       testID={`skills.attempt.${x.id}`}
       programme={programmeOf(programme)}
-      title={x.athleteName}
+      title={memberText(x.athleteName)}
       trailing={<DataNum className="text-lg">{skillValueText(t, unit, x.value)}</DataNum>}
     >
       <View className="flex-row flex-wrap items-center gap-2">
@@ -297,10 +316,13 @@ function AttemptCard({
         <Button
           size="sm"
           variant="ghost"
+          className="min-h-11"
           testID={`skills.attempt.delete.${x.id}`}
+          isDisabled={del.isPending || !online}
           onPress={askDelete}
           accessibilityLabel={t("mobile.skills.deleteA11y", { name: x.athleteName })}
         >
+          {del.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.skills.delete")}</Button.Label>
         </Button>
       ) : null}
@@ -320,6 +342,7 @@ function ReviewCard({
   const { t } = useI18n();
   const review = useReviewSkillAttempt();
   const { toast } = useToast();
+  const online = useIsOnline();
   const decide = (decision: "accept" | "reject") =>
     review.mutate(
       { id: x.id, decision },
@@ -336,7 +359,7 @@ function ReviewCard({
     <StripeRow
       testID={`skills.review.${x.id}`}
       programme={programmeOf(programme)}
-      title={x.athleteName}
+      title={memberText(x.athleteName)}
       subtitle={
         x.flags.length
           ? x.flags.map((f) => skillFlagLabel(t, f)).join(" · ")
@@ -351,7 +374,7 @@ function ReviewCard({
             className="min-h-11 flex-1"
             variant="secondary"
             testID={`skills.review.accept.${x.id}`}
-            isDisabled={review.isPending}
+            isDisabled={review.isPending || !online}
             onPress={() => decide("accept")}
             accessibilityLabel={t("mobile.skills.acceptA11y", { name: x.athleteName })}
           >
@@ -362,7 +385,7 @@ function ReviewCard({
           className="min-h-11 flex-1"
           variant="danger-soft"
           testID={`skills.review.reject.${x.id}`}
-          isDisabled={review.isPending}
+          isDisabled={review.isPending || !online}
           onPress={() => decide("reject")}
           accessibilityLabel={t("mobile.skills.rejectA11y", { name: x.athleteName })}
         >

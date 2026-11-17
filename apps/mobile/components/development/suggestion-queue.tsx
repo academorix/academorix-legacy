@@ -20,11 +20,14 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
 
+import { ReadNotice } from "./read-notice";
 import { SuggestionRow } from "./suggestion-row";
+import { readFailure } from "./state-model";
 
 /*
  * Card suggestions (C-coach-dev, frame 16): tracker readings and test results that would move a
@@ -44,6 +47,9 @@ import { SuggestionRow } from "./suggestion-row";
  * Nothing reaches the card or the family until the coach approves. Errors stay inline: the
  * assessment is a native sheet, and a toast would sit underneath it.
  */
+
+/** A suggestions read that did not finish (never "nothing waiting"): what to say and how to retry. */
+type ReadFailed = { error: unknown; retry: () => void } | null;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -116,12 +122,12 @@ function TrackerFeed({
 }: {
   on: boolean;
   athleteId: Id<"athlete">;
-  children: (rows: readonly SuggestionView[]) => ReactNode;
+  children: (rows: readonly SuggestionView[], failed: ReadFailed) => ReactNode;
 }) {
   return on ? (
     <TrackerQuery athleteId={athleteId}>{children}</TrackerQuery>
   ) : (
-    <>{children(EMPTY_TRACKER)}</>
+    <>{children(EMPTY_TRACKER, null)}</>
   );
 }
 
@@ -130,10 +136,18 @@ function TrackerQuery({
   children,
 }: {
   athleteId: Id<"athlete">;
-  children: (rows: readonly SuggestionView[]) => ReactNode;
+  children: (rows: readonly SuggestionView[], failed: ReadFailed) => ReactNode;
 }) {
   const q = useAttributeSuggestions({ athleteId });
-  return <>{children(q.data ?? EMPTY_TRACKER)}</>;
+  const online = useIsOnline();
+  return (
+    <>
+      {children(
+        q.data ?? EMPTY_TRACKER,
+        readFailure(q, online) ? { error: q.error, retry: () => void q.refetch() } : null,
+      )}
+    </>
+  );
 }
 
 /**
@@ -153,8 +167,10 @@ function TestFeed({
   children: (
     pending: readonly PbSuggestionView[],
     approved: readonly PbSuggestionView[],
+    failed: ReadFailed,
   ) => ReactNode;
 }) {
+  const online = useIsOnline();
   const who = athleteId ? { athleteId } : {};
   const pendingStatus: SuggestionStatus = "pending";
   const approvedStatus: SuggestionStatus = "approved";
@@ -164,7 +180,16 @@ function TestFeed({
     teamId ? rows.filter((s) => s.team.id === teamId) : rows;
   const pending = on ? inTeam(pendingQ.data ?? EMPTY_TESTS) : EMPTY_TESTS;
   const approved = on ? inTeam(approvedQ.data ?? EMPTY_TESTS) : EMPTY_TESTS;
-  return <>{children(pending, approved)}</>;
+  const failedQ = on ? [pendingQ, approvedQ].find((q) => readFailure(q, online)) : undefined;
+  return (
+    <>
+      {children(
+        pending,
+        approved,
+        failedQ ? { error: failedQ.error, retry: () => void failedQ.refetch() } : null,
+      )}
+    </>
+  );
 }
 
 /** The card's saved value of one attribute: a number, or null when it has none. undefined = unknown. */
@@ -208,6 +233,7 @@ function QueueBody({
   onApply,
   showWho,
   bare,
+  failed = null,
 }: {
   tracker: readonly SuggestionView[];
   /** Pending test-result suggestions. */
@@ -223,8 +249,11 @@ function QueueBody({
   showWho: boolean;
   /** No heading frame: the caller already has one. */
   bare?: boolean;
+  /** A read of the queue did not finish: said instead of leaving the queue looking empty. */
+  failed?: ReadFailed;
 }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const decideTracker = useDecideSuggestion();
   const decideTest = useDecidePbSuggestion();
   const [problem, setProblem] = useState<string | null>(null);
@@ -240,9 +269,16 @@ function QueueBody({
     (s) => s.status === "approved" && usable[s.attribute] === s.to,
   );
   const approvedTestRows = currentApproved(approvedTests, cardValue);
-  if (!pending.length && !approved.length && !tests.length && !approvedTestRows.length) return null;
+  if (
+    !pending.length &&
+    !approved.length &&
+    !tests.length &&
+    !approvedTestRows.length &&
+    failed === null
+  )
+    return null;
 
-  const failed = (e: unknown) => {
+  const onFailed = (e: unknown) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     setProblem(errorText(e));
   };
@@ -252,7 +288,7 @@ function QueueBody({
       { suggestionId: s.id, decision, ...(note ? { note } : {}) },
       {
         onSuccess: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-        onError: failed,
+        onError: onFailed,
       },
     );
   };
@@ -266,7 +302,7 @@ function QueueBody({
           // The coach's own approval: the open assessment takes the rating (still unsaved).
           if (decision === "approve") onApply?.(s.attribute, s.to);
         },
-        onError: failed,
+        onError: onFailed,
       },
     );
   };
@@ -352,6 +388,23 @@ function QueueBody({
         />
       ))}
       {problem !== null ? <Problem text={problem} /> : null}
+      {!online && (pending.length > 0 || tests.length > 0) ? (
+        <Text
+          testID="suggestions.offline"
+          accessibilityLiveRegion="polite"
+          className="px-1 font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
+      {failed ? (
+        <ReadNotice
+          testID="suggestions.error"
+          title={t("mobile.development.state.suggestionsFailed")}
+          error={failed.error}
+          onRetry={failed.retry}
+        />
+      ) : null}
     </>
   );
   if (bare) return <View className="gap-2.5">{rows}</View>;
@@ -383,10 +436,11 @@ export function SuggestionQueue({
   if (!trackers && !tests) return null;
   return (
     <TrackerFeed on={trackers} athleteId={athleteId}>
-      {(tracker) => (
+      {(tracker, trackerFailed) => (
         <TestFeed on={tests} athleteId={athleteId}>
-          {(testRows, approvedRows) => (
+          {(testRows, approvedRows, testFailed) => (
             <QueueBody
+              failed={trackerFailed ?? testFailed}
               tracker={tracker}
               tests={testRows}
               approvedTests={approvedRows}
@@ -433,8 +487,9 @@ function TeamQueue({ teamId, sportKey }: { teamId: Id<"team">; sportKey: string 
   };
   return (
     <TestFeed on teamId={teamId}>
-      {(pending, approved) => (
+      {(pending, approved, failed) => (
         <QueueBody
+          failed={failed}
           tracker={EMPTY_TRACKER}
           tests={pending}
           approvedTests={approved}

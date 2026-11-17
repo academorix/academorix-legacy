@@ -12,6 +12,7 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { AiAction } from "@/components/ui/ai-action";
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
 import { AiThinking } from "@/components/ui/ai-thinking";
@@ -25,8 +26,10 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -43,6 +46,7 @@ export default function MatchSummaryScreen() {
   const q = useMatchReports(fixtureId, on);
   const generate = useGenerateMatchReports();
   const { toast } = useToast();
+  const online = useIsOnline();
   if (!on)
     return (
       <MessageScreen
@@ -55,7 +59,7 @@ export default function MatchSummaryScreen() {
     );
   const lang = locale.slice(0, 2);
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.matchReport")}>
       {(r) => {
         const mine = r.canApprove
           ? r.reports
@@ -88,6 +92,7 @@ export default function MatchSummaryScreen() {
                     action={t("mobile.match.summary.draft")}
                     testID="match.summary.draft"
                     working={generate.isPending}
+                    isDisabled={!online}
                     used={r.reports.length > 0 && r.remaining === 0}
                     onPress={() =>
                       generate.mutate(
@@ -106,6 +111,15 @@ export default function MatchSummaryScreen() {
                       )
                     }
                   />
+                  {!online ? (
+                    <Text
+                      testID="match.summary.draft.offline"
+                      accessibilityLiveRegion="polite"
+                      className="font-body text-xs text-muted"
+                    >
+                      {t("mobile.offline.needsConnection")}
+                    </Text>
+                  ) : null}
                   {generate.isPending ? <AiThinking label={t("mobile.ai.writing")} /> : null}
                   {r.remaining ? (
                     <Text className="font-body text-xs text-muted">
@@ -157,8 +171,11 @@ function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: b
   const { toast } = useToast();
   const approve = useApproveMatchReport();
   const discard = useDiscardMatchReport();
+  const online = useIsOnline();
   const [body, setBody] = useState(report.body);
   const editable = canApprove && report.status === "draft";
+  // The report is written in its own language: it reads in that direction, not the app's.
+  const direction = { writingDirection: report.locale === "ar" ? "rtl" : "ltr" } as const;
   const done = (label: string) => ({
     onSuccess: () => {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -191,9 +208,12 @@ function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: b
           maxLength={4000}
           accessibilityLabel={t("mobile.match.report.edit")}
           className="min-h-32 rounded-md border border-border bg-surface p-3 font-body text-base text-foreground"
+          style={direction}
         />
       ) : (
-        <Text className="font-body text-base text-foreground">{report.body}</Text>
+        <Text className="font-body text-base text-foreground" style={direction}>
+          {memberText(report.body)}
+        </Text>
       )}
       <AiDraftLabel />
       {editable ? (
@@ -201,7 +221,7 @@ function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: b
           <Button
             className="min-h-11 flex-1"
             testID={`match.report.approve.${report.id}`}
-            isDisabled={approve.isPending || !body.trim()}
+            isDisabled={approve.isPending || !body.trim() || !online}
             accessibilityLabel={t("mobile.match.report.approve")}
             onPress={() =>
               approve.mutate(
@@ -210,6 +230,7 @@ function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: b
               )
             }
           >
+            {approve.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.match.report.approve")}
             </Button.Label>
@@ -218,7 +239,7 @@ function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: b
             variant="secondary"
             className="min-h-11"
             testID={`match.report.discard.${report.id}`}
-            isDisabled={discard.isPending}
+            isDisabled={discard.isPending || !online}
             accessibilityLabel={t("mobile.match.report.discard")}
             onPress={() =>
               discard.mutate({ id: report.id }, done(t("mobile.match.report.discarded")))
@@ -229,6 +250,15 @@ function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: b
             </Button.Label>
           </Button>
         </View>
+      ) : null}
+      {editable && !online ? (
+        <Text
+          testID={`match.report.offline.${report.id}`}
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
       ) : null}
     </StripeRow>
   );

@@ -1,10 +1,11 @@
-import type { SkillChallengeView, SkillTeamView } from "@academorix/api";
+import { isNotAvailable, type SkillChallengeView, type SkillTeamView } from "@academorix/api";
 import { useFlag, useSkillTeams, useTeamSkillChallenges } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
 import { Button } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { ReadSection } from "@/components/development/read-section";
 import { skillKindLabel } from "@/components/skills/labels";
 import { AiMark } from "@/components/ui/ai-mark";
 import { Empty } from "@/components/ui/empty";
@@ -18,6 +19,7 @@ import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 /**
@@ -40,7 +42,7 @@ export default function SkillsHome() {
       />
     );
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.skills")}>
       {(teams) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.skills.title") }} />
@@ -82,9 +84,9 @@ export default function SkillsHome() {
 function TeamSection({ team }: { team: SkillTeamView }) {
   const { t } = useI18n();
   const q = useTeamSkillChallenges(team.id);
-  const own = team.own.map((o) => o.firstName).join(", ");
+  const own = team.own.map((o) => memberText(o.firstName)).join(", ");
   return (
-    <Section title={team.name} pictogram="report">
+    <Section title={memberText(team.name)} pictogram="report">
       {own ? (
         <Text className="font-body text-sm text-muted">
           {t("mobile.skills.forChildren", { names: own })}
@@ -98,11 +100,20 @@ function TeamSection({ team }: { team: SkillTeamView }) {
         </View>
       ) : q.data ? (
         <Text className="font-body text-sm text-muted">{t("mobile.skills.noChallenges")}</Text>
-      ) : null}
+      ) : isNotAvailable(q.error) ? null : (
+        // Loading, failed or paused: never "No challenges yet" before the read answers.
+        <ReadSection
+          query={q}
+          title={t("mobile.development.state.challengesFailed")}
+          testID={`skills.team.${team.id}.challenges`}
+          rows={1}
+        />
+      )}
       {team.coach ? (
         <Button
           variant="secondary"
           testID={`skills.new.${team.id}`}
+          className="min-h-11"
           accessibilityLabel={t("mobile.skills.newA11y", { team: team.name })}
           onPress={() =>
             router.push({ pathname: "/development/skills/new", params: { teamId: team.id } })

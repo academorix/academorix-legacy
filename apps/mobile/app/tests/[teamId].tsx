@@ -1,4 +1,4 @@
-import type { RosterEntry, TestBatteryView } from "@academorix/api";
+import { isNotAvailable, type RosterEntry, type TestBatteryView } from "@academorix/api";
 import { useTeam, useTestBattery, useTestSession, useTestSessions } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -8,9 +8,12 @@ import { Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
 import { programmeTone } from "@/components/brand/programme-tone";
+import { ReadNotice } from "@/components/development/read-notice";
+import { recordAccess } from "@/components/development/state-model";
 import { TeamSuggestions } from "@/components/development/suggestion-queue";
 import { TestAthleteRow } from "@/components/development/test-athlete-row";
 import { TestChoice } from "@/components/development/test-choice";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { OfflineBanner } from "@/components/ui/offline-banner";
@@ -24,6 +27,7 @@ import { localizedSport } from "@/lib/domain-labels";
 import * as Haptics from "@/lib/haptics";
 import { toastFailure } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useQueue, useQueueStatus } from "@/lib/queue-runtime";
 import { useToast } from "@/lib/toast";
 
@@ -59,10 +63,11 @@ export default function TeamTestEntry() {
   const teamQ = useTeam(id);
   const batteryQ = useTestBattery(id);
   const sessionsQ = useTestSessions(id);
+  const { t } = useI18n();
   return (
-    <QueryState query={teamQ}>
+    <QueryState query={teamQ} title={t("mobile.queryState.title.tests")}>
       {(team) => (
-        <QueryState query={batteryQ}>
+        <QueryState query={batteryQ} title={t("mobile.queryState.title.tests")}>
           {(battery) => (
             <Entry
               teamId={id}
@@ -71,6 +76,13 @@ export default function TeamTestEntry() {
               roster={team.roster}
               tests={battery.tests}
               sessions={sessionsQ.data ?? []}
+              sessionsFailed={
+                sessionsQ.data === undefined &&
+                sessionsQ.isError &&
+                !isNotAvailable(sessionsQ.error)
+              }
+              sessionsError={sessionsQ.error}
+              onRetrySessions={() => void sessionsQ.refetch()}
               refetch={() =>
                 Promise.all([teamQ.refetch(), batteryQ.refetch(), sessionsQ.refetch()])
               }
@@ -89,6 +101,9 @@ function Entry({
   roster,
   tests,
   sessions,
+  sessionsFailed,
+  sessionsError,
+  onRetrySessions,
   refetch,
 }: {
   teamId: Id<"team">;
@@ -97,6 +112,10 @@ function Entry({
   roster: readonly RosterEntry[];
   tests: readonly Test[];
   sessions: NonNullable<ReturnType<typeof useTestSessions>["data"]>;
+  /** The earlier sessions did not load: the chips would otherwise offer only "New session". */
+  sessionsFailed: boolean;
+  sessionsError: unknown;
+  onRetrySessions: () => void;
   refetch: () => Promise<unknown>;
 }) {
   const { t } = useI18n();
@@ -114,7 +133,12 @@ function Entry({
 
   const sessionQ = useTestSession(sessionId);
   // The server's flag decides; a new session is the team's coach's own call.
-  const canRecord = sessionId ? sessionQ.data?.canRecord !== false : true;
+  const access = recordAccess({
+    sessionId,
+    canRecord: sessionQ.data?.canRecord,
+    fetching: sessionQ.fetchStatus === "fetching",
+  });
+  const canRecord = access === "yes";
   const test = tests.find((x) => x.key === testKey) ?? null;
   const cells = values[testKey] ?? {};
 
@@ -177,7 +201,7 @@ function Entry({
         index={0}
         testID="tests.poster"
         programme={sportKey}
-        eyebrow={teamName}
+        eyebrow={memberText(teamName)}
         title={t("mobile.tests.entryTitle")}
       />
       {queued.pending > 0 ? (
@@ -200,7 +224,7 @@ function Entry({
               <TestChoice
                 key={s.id}
                 testID={`tests.session.${s.id}`}
-                label={`${s.title} · ${shortDate(s.testedOn)}`}
+                label={memberText(`${s.title} · ${shortDate(s.testedOn)}`)}
                 accessibilityLabel={t("mobile.tests.sessionA11y", {
                   title: s.title,
                   date: shortDate(s.testedOn),
@@ -210,6 +234,14 @@ function Entry({
               />
             ))}
           </View>
+          {sessionsFailed ? (
+            <ReadNotice
+              testID="tests.sessions.error"
+              title={t("mobile.development.state.sessionsFailed")}
+              error={sessionsError}
+              onRetry={onRetrySessions}
+            />
+          ) : null}
         </View>
       </Rise>
       <Rise index={2}>
@@ -241,7 +273,10 @@ function Entry({
           ) : null}
         </View>
       </Rise>
-      {!canRecord ? <Pill label={t("mobile.tests.cannotRecord")} tone="warning" /> : null}
+      {access === "no" ? <Pill label={t("mobile.tests.cannotRecord")} tone="warning" /> : null}
+      {access === "checking" ? (
+        <Pill label={t("mobile.development.state.checkingAccess")} tone="neutral" icon={null} />
+      ) : null}
       {rows.length > 0 ? (
         <Rise index={3}>
           <View className="gap-1.5 px-1">
@@ -306,7 +341,9 @@ function Entry({
             isDisabled={entered.length === 0 || hasInvalid || saving || !canRecord}
             onPress={() => void save()}
             accessibilityLabel={t("mobile.tests.saveA11y", { count: entered.length })}
+            className="min-h-12"
           >
+            {saving ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.tests.save", { count: entered.length })}
             </Button.Label>

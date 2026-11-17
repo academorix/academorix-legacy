@@ -5,12 +5,15 @@ import {
   useAthletePerformance,
   useAwards,
 } from "@academorix/api/react";
+import { isNotAvailable } from "@academorix/api";
 import { publicShareName, type Id } from "@academorix/domain";
 import { isolate } from "@academorix/i18n";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Trophy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { ReadSection } from "@/components/development/read-section";
+import { readFailure } from "@/components/development/state-model";
 import { BAND_LABEL, BAND_TONE, TREND_LABEL, TREND_TONE } from "@/components/development/labels";
 import { SharePicture } from "@/components/share/share-picture";
 import { SkillsLink } from "@/components/skills/skills-link";
@@ -29,6 +32,7 @@ import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { useToneColour } from "@/components/ui/use-tone-colour";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { programmeOf, type Programme } from "@/lib/programme";
@@ -48,8 +52,11 @@ export default function DevelopmentScreen() {
   const perf = useAthletePerformance(athleteId);
   const awards = useAwards({ athleteId });
   const gradings = useAthleteGradings(athleteId);
+  const online = useIsOnline();
+  // The awards read decides the count and the section: unknown is not "none" (a switched-off module is a fact).
+  const awardsKnown = awards.data !== undefined || isNotAvailable(awards.error);
   return (
-    <QueryState query={perf}>
+    <QueryState query={perf} title={t("mobile.queryState.title.progress")}>
       {(p) => {
         const sportKey = p.sports[0] ?? null;
         const programme = sportKey ? programmeOf(sportKey) : undefined;
@@ -103,7 +110,12 @@ export default function DevelopmentScreen() {
                 className="min-w-0 gap-1 rounded-lg px-3 py-3"
                 valueClassName="text-3xl leading-8"
                 label={t("mobile.development.awards")}
-                value={awards.data?.length ?? 0}
+                value={awardsKnown ? (awards.data?.length ?? 0) : null}
+                {...(awardsKnown
+                  ? {}
+                  : {
+                      a11yLabel: `${t("mobile.development.awards")}: ${t("mobile.development.state.statsUnknown")}`,
+                    })}
               />
             </Rise>
 
@@ -251,11 +263,26 @@ export default function DevelopmentScreen() {
                   </View>
                 </Section>
               </Rise>
+            ) : readFailure(gradings, online) ? (
+              <Rise index={5}>
+                <ReadSection
+                  query={gradings}
+                  title={t("mobile.queryState.title.gradings")}
+                  testID="development.gradings"
+                />
+              </Rise>
             ) : null}
 
             <Rise index={6}>
               <Section title={t("mobile.development.awards")} pictogram="report">
-                {awards.data && awards.data.length > 0 ? (
+                {!awardsKnown ? (
+                  <ReadSection
+                    query={awards}
+                    title={t("mobile.development.state.awardsFailed")}
+                    testID="development.awards"
+                    rows={1}
+                  />
+                ) : awards.data && awards.data.length > 0 ? (
                   <View className="gap-3">
                     {awards.data.map((a) => (
                       <AwardRow key={a.id} a={a} programme={programme} />

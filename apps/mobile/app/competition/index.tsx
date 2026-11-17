@@ -4,6 +4,8 @@ import { router, Stack } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { View } from "react-native";
 
+import { ReadNotice } from "@/components/development/read-notice";
+import { readFailure } from "@/components/development/state-model";
 import { Empty } from "@/components/ui/empty";
 import { CountUp } from "@/components/ui/count-up";
 import { HeroPoster } from "@/components/ui/hero-poster";
@@ -15,9 +17,11 @@ import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum, Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { dayLabel, time } from "@/lib/format";
 import { COMPETITION_FORMAT_KEY } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 /**
@@ -33,8 +37,9 @@ export default function CompetitionHome() {
   const results = useFixtures({ when: "results" });
   const comps = useCompetitions();
   const ladders = useLadders({ status: "active" });
+  const online = useIsOnline();
   return (
-    <QueryState query={upcoming}>
+    <QueryState query={upcoming} title={t("mobile.queryState.title.fixtures")}>
       {(next) => {
         const first = next[0];
         return (
@@ -55,7 +60,7 @@ export default function CompetitionHome() {
                 index={0}
                 programme={first.sportKey}
                 eyebrow={`${dayLabel(first.startsAt)} · ${time(first.startsAt)}`}
-                title={fixtureTitle(first, t)}
+                title={memberText(fixtureTitle(first, t))}
                 action={{
                   label: t("mobile.competition.poster.open"),
                   accessibilityLabel: t("mobile.competition.poster.a11y", {
@@ -99,6 +104,15 @@ export default function CompetitionHome() {
                   </View>
                 </Section>
               </Rise>
+            ) : readFailure(results, online) ? (
+              <Rise index={2}>
+                <ReadNotice
+                  testID="competition.results.error"
+                  title={t("mobile.development.state.resultsFailed")}
+                  error={results.error}
+                  onRetry={() => void results.refetch()}
+                />
+              </Rise>
             ) : null}
             {ladders.data && ladders.data.length > 0 ? (
               <Rise index={3}>
@@ -106,7 +120,7 @@ export default function CompetitionHome() {
                   <StripeRow
                     testID="competition.ladders"
                     title={t("mobile.ladders.link", { count: ladders.data.length })}
-                    subtitle={ladders.data.map((l) => l.name).join(" · ")}
+                    subtitle={memberText(ladders.data.map((l) => l.name).join(" · "))}
                     accessibilityLabel={t("mobile.ladders.linkA11y", {
                       count: ladders.data.length,
                     })}
@@ -114,6 +128,15 @@ export default function CompetitionHome() {
                     onPress={() => router.push("/competition/ladders")}
                   />
                 </Section>
+              </Rise>
+            ) : readFailure(ladders, online) ? (
+              <Rise index={3}>
+                <ReadNotice
+                  testID="competition.ladders.error"
+                  title={t("mobile.queryState.title.ladders")}
+                  error={ladders.error}
+                  onRetry={() => void ladders.refetch()}
+                />
               </Rise>
             ) : null}
             {comps.data && comps.data.length > 0 ? (
@@ -125,7 +148,7 @@ export default function CompetitionHome() {
                         key={c.id}
                         testID={`competition.${c.id}`}
                         programme={programmeOf(c.sportKey)}
-                        title={c.name}
+                        title={memberText(c.name)}
                         subtitle={t("mobile.competition.compSub", {
                           format: t(COMPETITION_FORMAT_KEY[c.format]),
                           played: c.played,
@@ -165,6 +188,15 @@ export default function CompetitionHome() {
                   </View>
                 </Section>
               </Rise>
+            ) : readFailure(comps, online) ? (
+              <Rise index={4}>
+                <ReadNotice
+                  testID="competition.competitions.error"
+                  title={t("mobile.development.state.competitionsFailed")}
+                  error={comps.error}
+                  onRetry={() => void comps.refetch()}
+                />
+              </Rise>
             ) : null}
           </Screen>
         );
@@ -191,8 +223,10 @@ function FixtureRow({ f }: { f: FixtureView }) {
     <StripeRow
       testID={`fixture.${f.id}`}
       programme={programmeOf(f.sportKey)}
-      title={title}
-      subtitle={`${dayLabel(f.startsAt)} · ${time(f.startsAt)} · ${f.away ? f.competitionName : f.venue}`}
+      title={memberText(title)}
+      subtitle={memberText(
+        `${dayLabel(f.startsAt)} · ${time(f.startsAt)} · ${f.away ? f.competitionName : f.venue}`,
+      )}
       accessibilityLabel={
         f.scoreLabel
           ? t("mobile.competition.fixtureA11yScore", { title, when, score: f.scoreLabel })

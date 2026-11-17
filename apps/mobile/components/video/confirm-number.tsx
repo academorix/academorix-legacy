@@ -20,6 +20,7 @@ import { Text, View } from "react-native";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { SearchableSelect, type SearchableOption } from "@/components/ui/searchable-select";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
@@ -33,6 +34,7 @@ export function ConfirmNumber({
   const { t } = useI18n();
   const { toast } = useToast();
   const set = useSetTrackIdentity();
+  const online = useIsOnline();
   const options = useMemo<SearchableOption[]>(
     () =>
       data.roster
@@ -89,11 +91,20 @@ export function ConfirmNumber({
         </Text>
       ) : null}
       <Text className="font-body text-xs text-muted">{t("mobile.video.confirm.byNumber")}</Text>
+      {!online ? (
+        <Text
+          testID={`video.confirm.offline.${x.trackId}`}
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <View className="flex-row">
         <Button
           variant="secondary"
           testID={`video.confirm.save.${x.trackId}`}
-          isDisabled={!pick || set.isPending}
+          isDisabled={!pick || set.isPending || !online}
           accessibilityLabel={label}
           onPress={() => void save()}
           className="min-h-11"

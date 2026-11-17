@@ -6,7 +6,9 @@ import { Text, View } from "react-native";
 
 import { MatchScoreboard } from "@/components/competition/scoreboard";
 import { nameParts } from "@/components/competition/player-tile";
+import { staleSince } from "@/components/development/state-model";
 import { MessageScreen } from "@/components/ui/message-screen";
+import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -15,8 +17,11 @@ import { Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
+import { time } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -32,6 +37,15 @@ export default function MatchLiveScreen() {
   const on = useFlag("match.live") === true;
   const pushOn = useFlag("match.goalPush") === true;
   const q = useMatchLive(fixtureId, on);
+  const online = useIsOnline();
+  // A failed or paused refresh keeps the last score on screen: say how old it is.
+  const staleAt = staleSince({
+    data: q.data,
+    isRefetchError: q.isRefetchError,
+    fetchStatus: q.fetchStatus,
+    dataUpdatedAt: q.dataUpdatedAt,
+    online,
+  });
   if (!on)
     return (
       <MessageScreen
@@ -43,19 +57,32 @@ export default function MatchLiveScreen() {
       />
     );
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.matchLive")}>
       {(m) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.match.live.title") }} />
           <ToneGlow testID="match.live.glow" />
+          {staleAt !== null ? (
+            <Notice
+              tone="warning"
+              compact
+              testID="match.live.stale"
+              role="status"
+              liveRegion="polite"
+            >
+              {t("mobile.safety.state.updatedRetrying", {
+                time: time(new Date(staleAt).toISOString()),
+              })}
+            </Notice>
+          ) : null}
           <MatchScoreboard
             index={0}
             testID="match.live.scoreboard"
-            eyebrow={
+            eyebrow={memberText(
               m.opponent
                 ? t("mobile.match.live.versus", { team: m.teamName, opponent: m.opponent })
-                : m.teamName
-            }
+                : m.teamName,
+            )}
             ours={m.state.ours}
             theirs={m.state.theirs}
             clock={m.state.phase === "live" ? `${m.state.minute}′` : null}
@@ -77,7 +104,7 @@ export default function MatchLiveScreen() {
                     <StripeRow
                       key={c.athleteId}
                       testID={`match.live.child.${c.athleteId}`}
-                      title={c.name ?? "—"}
+                      title={memberText(c.name ?? "—")}
                       subtitle={t("mobile.match.live.childLine", {
                         minutes: c.minutes,
                         goals: c.goals,
@@ -111,11 +138,13 @@ export default function MatchLiveScreen() {
                     <View key={`${g.minute}-${i}`} className="flex-row items-center gap-3">
                       <DataNum className="w-10 text-sm">{g.minute}′</DataNum>
                       <Text className="flex-1 font-body text-sm text-foreground">
-                        {g.side === "ours"
-                          ? g.name
-                            ? t("mobile.match.event.goal", { name: g.name })
-                            : t("mobile.match.live.weScored")
-                          : t("mobile.match.event.conceded")}
+                        {memberText(
+                          g.side === "ours"
+                            ? g.name
+                              ? t("mobile.match.event.goal", { name: g.name })
+                              : t("mobile.match.live.weScored")
+                            : t("mobile.match.event.conceded"),
+                        )}
                       </Text>
                     </View>
                   ))}
@@ -135,7 +164,7 @@ export default function MatchLiveScreen() {
                     >
                       <DataNum className="w-10 text-sm">{x.minute}′</DataNum>
                       <Text className="flex-1 font-body text-sm text-foreground">
-                        {t("mobile.match.event.injury", { name: x.name ?? "—" })}
+                        {memberText(t("mobile.match.event.injury", { name: x.name ?? "—" }))}
                       </Text>
                     </View>
                   ))}
@@ -161,42 +190,55 @@ function AlertsOptIn() {
   const { toast } = useToast();
   const settings = useEffectiveSettings("user");
   const save = useSaveSetting();
+  const online = useIsOnline();
   const entry = settings.data?.entries.find((e) => e.key === "notifications.match.liveAlerts");
   if (!entry?.editable) return null;
   const value = entry.value === true;
   return (
-    <Card className="flex-row items-center justify-between gap-3">
-      <View className="flex-1 gap-1">
-        <Text className="font-body-semibold text-base text-foreground">
-          {t("setting.notifications.match.liveAlerts")}
-        </Text>
-        <Text className="font-body text-sm text-muted">
-          {t("setting.notifications.match.liveAlerts.description")}
-        </Text>
+    <Card className="gap-2">
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="flex-1 gap-1">
+          <Text className="font-body-semibold text-base text-foreground">
+            {t("setting.notifications.match.liveAlerts")}
+          </Text>
+          <Text className="font-body text-sm text-muted">
+            {t("setting.notifications.match.liveAlerts.description")}
+          </Text>
+        </View>
+        <Switch
+          testID="match.live.alerts"
+          isSelected={value}
+          isDisabled={!online}
+          accessibilityLabel={t("setting.notifications.match.liveAlerts")}
+          onSelectedChange={(next) =>
+            save.mutate(
+              {
+                scope: "user",
+                key: "notifications.match.liveAlerts",
+                value: next,
+                expectedVersion: entry.rowVersion,
+              },
+              {
+                onSuccess: () => void Haptics.selectionAsync(),
+                onError: (e) =>
+                  toast.show({
+                    variant: "danger",
+                    label: isApiError(e) ? e.message : t("mobile.match.error"),
+                  }),
+              },
+            )
+          }
+        />
       </View>
-      <Switch
-        testID="match.live.alerts"
-        isSelected={value}
-        accessibilityLabel={t("setting.notifications.match.liveAlerts")}
-        onSelectedChange={(next) =>
-          save.mutate(
-            {
-              scope: "user",
-              key: "notifications.match.liveAlerts",
-              value: next,
-              expectedVersion: entry.rowVersion,
-            },
-            {
-              onSuccess: () => void Haptics.selectionAsync(),
-              onError: (e) =>
-                toast.show({
-                  variant: "danger",
-                  label: isApiError(e) ? e.message : t("mobile.match.error"),
-                }),
-            },
-          )
-        }
-      />
+      {!online ? (
+        <Text
+          testID="match.live.alerts.offline"
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
     </Card>
   );
 }

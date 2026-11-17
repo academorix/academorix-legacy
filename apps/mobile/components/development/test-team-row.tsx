@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf, sportPictogram } from "@/lib/programme";
 
 /**
@@ -26,7 +27,7 @@ export function TestTeamRow({ s }: { s: TeamSummary }) {
     <StripeRow
       testID={`tests.team.${team.id}`}
       programme={programmeOf(team.sportKey)}
-      title={team.name}
+      title={memberText(team.name)}
       subtitle={t("mobile.tests.teamSub", {
         squad: cfg.terminology.squad,
         count: s.athleteCount,

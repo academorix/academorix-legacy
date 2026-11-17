@@ -16,6 +16,7 @@ import { GlassTag } from "@/components/ui/media-stage";
 import { PhotoCard } from "@/components/ui/photo-card";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { useIsOnline } from "@/lib/connectivity";
 import { formatNumber, longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
@@ -45,7 +46,7 @@ export default function HighlightsScreen() {
       />
     );
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.highlights")}>
       {(reels) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.video.highlights.title") }} />
@@ -84,8 +85,10 @@ function ReelCard({ reel: r }: { reel: HighlightReelView }) {
   const { t } = useI18n();
   const play = usePlayHighlight();
   const chalk = useChalk();
+  const online = useIsOnline();
   const watch = async () => {
-    if (play.isPending) return;
+    // Watching asks for a fresh signed link: it needs a connection (the line below says so).
+    if (play.isPending || !online) return;
     void Haptics.selectionAsync();
     try {
       const link = await play.mutateAsync(r.id);
@@ -122,6 +125,15 @@ function ReelCard({ reel: r }: { reel: HighlightReelView }) {
       <Text className="px-1 font-body text-xs text-muted">
         {t("mobile.video.highlights.blurredNote")}
       </Text>
+      {!online ? (
+        <Text
+          testID={`video.highlights.watch.offline.${r.id}`}
+          accessibilityLiveRegion="polite"
+          className="px-1 font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
     </View>
   );
 }

@@ -33,7 +33,9 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { formatNumber } from "@/lib/format";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
 
@@ -56,6 +58,7 @@ export default function RecordSkillAttempt() {
   const q = useSkillChallenge(challengeId as Id<"skillChallenge">, on);
   const record = useRecordSkillAttempt();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<SkillAttemptView | null>(null);
   const [primer, setPrimer] = useState(false);
@@ -112,7 +115,7 @@ export default function RecordSkillAttempt() {
     );
 
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.challenge")}>
       {(d) => {
         const c = d.challenge;
         const who = d.recorders.find((r) => r.athleteId === athleteId);
@@ -136,7 +139,7 @@ export default function RecordSkillAttempt() {
               </Text>
               {who ? (
                 <Text className="font-body text-sm text-muted">
-                  {t("mobile.skills.recordingFor", { name: who.firstName })}
+                  {t("mobile.skills.recordingFor", { name: memberText(who.firstName) })}
                 </Text>
               ) : null}
             </Rise>
@@ -181,7 +184,7 @@ export default function RecordSkillAttempt() {
                 <Button
                   size="lg"
                   testID="skills.camera"
-                  isDisabled={record.isPending || !who?.consented}
+                  isDisabled={record.isPending || !who?.consented || !online}
                   onPress={film}
                   accessibilityLabel={t("mobile.skills.film")}
                 >
@@ -193,12 +196,22 @@ export default function RecordSkillAttempt() {
                 <Button
                   variant="secondary"
                   testID="skills.library"
-                  isDisabled={record.isPending || !who?.consented}
+                  className="min-h-11"
+                  isDisabled={record.isPending || !who?.consented || !online}
                   onPress={() => void pick("library")}
                   accessibilityLabel={t("mobile.skills.pickClip")}
                 >
                   <Button.Label>{t("mobile.skills.pickClip")}</Button.Label>
                 </Button>
+                {!online ? (
+                  <Text
+                    testID="skills.record.offline"
+                    accessibilityLiveRegion="polite"
+                    className="text-center font-body text-xs text-muted"
+                  >
+                    {t("mobile.offline.needsConnection")}
+                  </Text>
+                ) : null}
               </>
             )}
 
@@ -212,6 +225,7 @@ export default function RecordSkillAttempt() {
               <Button
                 variant="secondary"
                 testID="skills.done"
+                className="min-h-11"
                 onPress={() => router.back()}
                 accessibilityLabel={t("mobile.skills.done")}
               >

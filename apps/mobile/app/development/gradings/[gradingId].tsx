@@ -26,7 +26,9 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import * as Haptics from "@/lib/haptics";
 import { toastFailure } from "@/components/commerce/feedback";
 import { longDate } from "@/lib/format";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
@@ -57,7 +59,7 @@ export default function GradingScreen() {
   const { gradingId } = useLocalSearchParams<{ gradingId: string }>();
   const q = useGrading(gradingId as Id<"gradingSession">);
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.grading")}>
       {(d) => (
         <Screen onRefresh={() => q.refetch()}>
           <Stack.Screen options={{ title: d.session.title }} />
@@ -66,15 +68,17 @@ export default function GradingScreen() {
             <StripeRow
               testID="grading.session"
               programme={programmeOf(d.session.sportKey)}
-              title={d.session.teamName}
-              subtitle={`${longDate(d.session.heldOn)}${
-                d.session.examinerName ? ` · ${d.session.examinerName}` : ""
-              }\n${t("mobile.gradings.tallyLong", {
-                passed: d.session.tally.passed,
-                failed: d.session.tally.failed,
-                absent: d.session.tally.absent,
-                pending: d.session.tally.pending,
-              })}`}
+              title={memberText(d.session.teamName)}
+              subtitle={memberText(
+                `${longDate(d.session.heldOn)}${
+                  d.session.examinerName ? ` · ${d.session.examinerName}` : ""
+                }\n${t("mobile.gradings.tallyLong", {
+                  passed: d.session.tally.passed,
+                  failed: d.session.tally.failed,
+                  absent: d.session.tally.absent,
+                  pending: d.session.tally.pending,
+                })}`,
+              )}
               subtitleLines={3}
             />
           </Rise>
@@ -105,6 +109,7 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
   const { t } = useI18n();
   const { toast } = useToast();
   const record = useRecordGradingResult();
+  const online = useIsOnline();
   const save = (outcome: Exclude<GradingOutcome, "pending">) =>
     record.mutate(
       { id: d.session.id, candidateId: c.id, outcome },
@@ -142,7 +147,7 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
     <StripeRow
       testID={`grading.candidate.${c.id}`}
       programme={programmeOf(d.session.sportKey)}
-      title={c.athleteName}
+      title={memberText(c.athleteName)}
       leading={
         <Face
           kind="athlete"
@@ -168,7 +173,7 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
               testID={`grading.record.${c.id}.${o}`}
               variant="secondary"
               className="min-h-11 flex-1"
-              isDisabled={record.isPending || c.outcome === o}
+              isDisabled={record.isPending || c.outcome === o || !online}
               accessibilityLabel={t("mobile.gradings.recordA11y", {
                 result: t(RESULT_LABEL[o]),
                 name: c.athleteName,
@@ -181,6 +186,15 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
           ))}
         </View>
       ) : null}
+      {editable && !online ? (
+        <Text
+          testID={`grading.record.offline.${c.id}`}
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
     </StripeRow>
   );
 }
@@ -190,6 +204,7 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
   const { toast } = useToast();
   const q = useGradingReadiness(d.session.teamId);
   const update = useUpdateGrading();
+  const online = useIsOnline();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const entered = new Set(d.candidates.map((c) => c.enrollmentId as string));
   const ready = (q.data?.students ?? []).filter(
@@ -206,7 +221,7 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
               key={s.enrollmentId}
               testID={`grading.pick.${s.enrollmentId}`}
               programme={programmeOf(d.session.sportKey)}
-              title={s.athleteName}
+              title={memberText(s.athleteName)}
               subtitle={`${s.grade} → ${s.next ?? "—"}`}
               accessibilityLabel={t("mobile.gradings.pickA11y", {
                 name: s.athleteName,
@@ -248,7 +263,7 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
           testID="grading.enter"
           variant="secondary"
           className="min-h-11"
-          isDisabled={picked.size === 0 || update.isPending}
+          isDisabled={picked.size === 0 || update.isPending || !online}
           onPress={() =>
             update.mutate(
               {
@@ -279,6 +294,15 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
             {t("mobile.gradings.enter", { count: picked.size })}
           </Button.Label>
         </Button>
+        {!online ? (
+          <Text
+            testID="grading.enter.offline"
+            accessibilityLiveRegion="polite"
+            className="font-body text-xs text-muted"
+          >
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
       </View>
     </Section>
   );
@@ -288,13 +312,15 @@ function Complete({ d }: { d: GradingSessionDetail }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const complete = useCompleteGrading();
+  const online = useIsOnline();
   const blocked = d.session.tally.pending > 0 || d.candidates.length === 0;
   return (
     <View className="gap-2">
       <Button
         testID="grading.complete"
         size="lg"
-        isDisabled={complete.isPending || blocked}
+        className="min-h-12"
+        isDisabled={complete.isPending || blocked || !online}
         onPress={() =>
           complete.mutate(
             { id: d.session.id, version: d.session.version },
@@ -315,6 +341,15 @@ function Complete({ d }: { d: GradingSessionDetail }) {
         {complete.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t("mobile.gradings.complete")}</Button.Label>
       </Button>
+      {!online ? (
+        <Text
+          testID="grading.complete.offline"
+          accessibilityLiveRegion="polite"
+          className="px-1 text-center font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       {blocked ? (
         <Text className="px-1 text-center font-body text-xs text-muted">
           {t("mobile.coachDev.gradings.completeHint")}

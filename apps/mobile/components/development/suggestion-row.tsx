@@ -10,7 +10,9 @@ import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/press";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import { FormField } from "@/components/ui/form-field";
 
@@ -79,6 +81,7 @@ export function SuggestionRow({
   footnote,
 }: SuggestionRowProps) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const delta = from === null ? 0 : to - from;
@@ -98,7 +101,7 @@ export function SuggestionRow({
       testID={`suggestion.${id}`}
       programme={sportKey ? programmeOf(sportKey) : undefined}
       title={attributeLabel}
-      subtitle={[who, sourceLabel].filter(Boolean).join(" · ")}
+      subtitle={memberText([who, sourceLabel].filter(Boolean).join(" · "))}
       subtitleLines={2}
       trailing={
         <View
@@ -152,7 +155,7 @@ export function SuggestionRow({
               attribute: attributeLabel,
               name,
             })}
-            disabled={busy}
+            disabled={busy || !online}
             onPress={onApprove}
             className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-border bg-surface-secondary px-3"
           >
@@ -169,7 +172,7 @@ export function SuggestionRow({
                 attribute: attributeLabel,
                 name,
               })}
-              disabled={busy}
+              disabled={busy || !online}
               onPress={() => setRejecting(true)}
               className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3"
             >
@@ -201,7 +204,7 @@ export function SuggestionRow({
               testID={`suggestion.${id}.rejectConfirm`}
               variant="secondary"
               className="min-h-11 flex-1"
-              isDisabled={busy || reason.trim().length === 0}
+              isDisabled={busy || !online || reason.trim().length === 0}
               onPress={() => onReject(reason.trim())}
             >
               <Button.Label className="font-body-semibold">

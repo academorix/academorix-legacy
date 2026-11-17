@@ -64,7 +64,7 @@ export default function VideoResultsScreen() {
       />
     );
   return (
-    <QueryState query={matches}>
+    <QueryState query={matches} title={t("mobile.queryState.title.videoStats")}>
       {(list) => {
         const m = list[0];
         if (!m || (m.status !== "review" && m.status !== "approved"))
@@ -110,7 +110,7 @@ function Results({
   const statsFlag = useFlag("video.analysis.playerStats") === true;
   const momentOnly = momentFlag && !statsFlag;
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.videoStats")}>
       {(d) => {
         const ours = d.identities.filter((x) => x.ours && x.role !== "referee");
         return (

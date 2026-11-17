@@ -8,6 +8,7 @@ import { finding } from "../findings.mjs";
 import {
   ACTION_KEYS,
   AFTER_COMMIT_KEYS,
+  APP_KEY,
   AUDIT_KEYS,
   BEFORE_KEYS,
   DATABASE_ACCESS,
@@ -22,6 +23,9 @@ import {
   HTTP_TAGS,
   IDEMPOTENCY_KEYS,
   IMPERSONATION_TOKEN,
+  META_IMPORT_NAMES,
+  META_INPUT_KEYS,
+  META_KEYS,
   MIDDLEWARES,
   OP_PLACEHOLDER,
   PERMISSION_KEYS,
@@ -74,6 +78,40 @@ export function declarationHash(value) {
     .update(canonicalJson(value) + GENERATOR_VERSION)
     .digest("hex")
     .slice(0, 16);
+}
+
+/**
+ * The part of an endpoint's `meta` that changes the generated wrapper, or null: `app` (a string, not
+ * null), `input` (the ExportRef) and, on a write, `live` with its `resource`. The other meta fields
+ * (risk, actors, invalidates, sensitive, tool, ...) feed the catalogue and write nothing here.
+ */
+export function emittedMeta(e) {
+  const m = e?.meta;
+  if (!m || typeof m !== "object" || Array.isArray(m)) return null;
+  const out = {};
+  if (typeof m.app === "string") out.app = m.app;
+  if (m.input && typeof m.input === "object")
+    out.input = { file: m.input.file, export: m.input.export };
+  if (e.kind === "action" && m.live === true) out.live = { resource: m.resource };
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * What the hash is computed from: the declaration, with each endpoint's `meta` replaced by its
+ * emitted part, and only when there is one. A declaration without meta (or whose meta writes
+ * nothing) hashes exactly as before meta existed; meta that changes the generated text changes the hash.
+ */
+export function hashModel(d) {
+  if (!d || !Array.isArray(d.endpoints)) return d;
+  return {
+    ...d,
+    endpoints: d.endpoints.map((e) => {
+      if (!e || typeof e !== "object" || !("meta" in e)) return e;
+      const { meta: _meta, ...rest } = e;
+      const emitted = emittedMeta(e);
+      return emitted ? { ...rest, meta: emitted } : rest;
+    }),
+  };
 }
 
 // ---- reading the literal -------------------------------------------------------------------
@@ -940,6 +978,81 @@ export function validateDeclaration(d, ctx) {
           `${label}: afterCommit sits between the commit and the audit line; a write with audit: null has none, keep the step in the handler or finish`,
         );
     }
+    // `meta` (both kinds): literals only. Written into the wrapper: `app` (assertApp), `input`
+    // (validateInput) and, on a write, `live` + `resource` (one record-changed notice per
+    // `ActionResult.live` entry). The other keys feed the catalogue and are not read here.
+    if (e.meta !== undefined) {
+      const m = e.meta;
+      const mp = `${p}.meta`;
+      if (!isObj(m)) no("shape", mp, `${label}: meta is an object`);
+      else {
+        for (const k of Object.keys(m))
+          if (!META_KEYS.includes(k))
+            no(
+              "shape",
+              `${mp}.${k}`,
+              `${label}: unknown key "${k}" in meta (the keys are ${META_KEYS.join(", ")})`,
+            );
+        // `app`: an add-on id (`AddOnId`); null = the core. The type of the call checks the id itself.
+        if (m.app !== undefined && m.app !== null && !(isStr(m.app) && APP_KEY.test(m.app)))
+          no(
+            "shape",
+            `${mp}.app`,
+            `${label}: meta.app is an add-on id (lower snake case string) or null`,
+          );
+        if (isStr(m.app) && d.name === "tenancy")
+          no(
+            "shape",
+            `${mp}.app`,
+            `${label}: meta.app asks tenancy for the plan, and tenancy cannot call its own client; check the app in the handler`,
+          );
+        // `input`: the request's zod schema, an ExportRef of the service folder
+        if (m.input !== undefined) {
+          checkRef(`${mp}.input`, m.input, META_INPUT_KEYS, META_INPUT_KEYS);
+          if (isObj(m.input) && isStr(m.input.export)) {
+            if (META_IMPORT_NAMES.has(m.input.export) || WRAPPER_LOCALS.has(m.input.export))
+              no(
+                "shape",
+                `${mp}.input.export`,
+                `${label}: meta.input.export cannot be called ${m.input.export} (a name the generated wrapper uses)`,
+              );
+          }
+          if (e.request === null)
+            no(
+              "shape",
+              `${mp}.input`,
+              `${label}: meta.input checks the request, but request is null`,
+            );
+        }
+        if (m.resource !== undefined && !isStr(m.resource))
+          no("shape", `${mp}.resource`, `${label}: meta.resource is a non-empty string`);
+        // `live`: a write announces each `ActionResult.live` entry once the transaction has committed
+        if (m.live !== undefined) {
+          if (e.kind !== "action")
+            no(
+              "shape",
+              `${mp}.live`,
+              `${label}: meta.live is for a write; a read announces nothing`,
+            );
+          else if (typeof m.live !== "boolean")
+            no("shape", `${mp}.live`, `${label}: meta.live is true or false`);
+          else if (m.live === true) {
+            if (!isStr(m.resource))
+              no(
+                "shape",
+                `${mp}.live`,
+                `${label}: meta.live needs meta.resource (the key the notice names)`,
+              );
+            if (e.audit === null)
+              no(
+                "shape",
+                `${mp}.live`,
+                `${label}: meta.live reads ActionResult.live, and a write with audit: null answers the response itself`,
+              );
+          }
+        }
+      }
+    }
     checkRef(`${p}.handler`, e.handler, ["file", "export"], ["file", "export"]);
     // request and response text (G6, G10)
     if (e.request !== null && !isStr(e.request))
@@ -1059,6 +1172,18 @@ export function validateFolder(d, ctx) {
       if (helper)
         needExport(`endpoints.${i}.permission.scope.from`, helper, `${e.kind} ${e.name} scope`);
     });
+  // `meta.input` is not a handler either: its schema file must exist and export it, whatever `unsplit` says
+  endpoints.forEach((e, i) => {
+    const input = isObj(e.meta) ? e.meta.input : null;
+    if (
+      isObj(input) &&
+      isStr(input.file) &&
+      input.file.startsWith(".") &&
+      isStr(input.export) &&
+      IDENT.test(input.export)
+    )
+      needExport(`endpoints.${i}.meta.input`, input, `${e.kind} ${e.name} meta.input`);
+  });
   // the gate is not a handler: it stays where it is, so it is checked on an unsplit folder too
   if (d.gate && endpoints.length) needExport("gate", d.gate, "gate");
   (d.handWritten?.endpoints ?? []).forEach((h, i) => {

@@ -40,6 +40,7 @@ import {
   CHECK,
   declarationHash,
   exportsOf,
+  hashModel,
   parseDeclaration,
   refusal,
   validateDeclaration,
@@ -150,7 +151,7 @@ export function generate({ root = toolsRoot, id, ts, unsplit = false, format = o
   ];
   if (findings.length) return { findings, files: [] };
 
-  const hash = declarationHash(parsed.value);
+  const hash = declarationHash(hashModel(parsed.value));
   const files = emitAll(parsed.value, id).map(([name, body]) => ({
     name,
     text: format(`${serviceDir}/${name}`, `${header(hash)}\n${body}`),

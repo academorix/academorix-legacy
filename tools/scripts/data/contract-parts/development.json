@@ -1,0 +1,2015 @@
+{
+  "domain": "development",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. Methods with routedIn keep their route entry in a hand file. The runtime half (certificatesPdfBytes) is the hand file development-runtime.ts, which the generated part re-exports.",
+  "part": {
+    "path": "packages/academorix/api/src/development.ts",
+    "interface": "DevelopmentApi",
+    "doc": [
+      "Development - performance tests, pathways & scouting, awards & certificates. Read models",
+      "carry the server's decisions (`canRecord`, `canDecide`, `share`) so no screen",
+      "recomputes a permission.",
+      "",
+      "The PDF helper `certificatesPdfBytes` is the hand file development-runtime.ts, re-exported",
+      "from here."
+    ],
+    "idempotentType": "Idempotent",
+    "imports": [
+      "import type {",
+      "  AttributeValues,",
+      "  Award,",
+      "  AwardAutoRule,",
+      "  AwardTemplate,",
+      "  CertificateView,",
+      "  Gender,",
+      "  GradingOutcome,",
+      "  GradingSessionStatus,",
+      "  Id,",
+      "  Iso,",
+      "  IsoDate,",
+      "  NormBand,",
+      "  NormRow,",
+      "  Pathway,",
+      "  PathwayStage,",
+      "  PerformanceTestDef,",
+      "  PromotionEvaluation,",
+      "  Prospect,",
+      "  ScoutingSubject,",
+      "  ScoutingVisibility,",
+      "  SkillCategorySummary,",
+      "  SportKey,",
+      "  SuggestionStatus,",
+      "  Trend,",
+      "  TrendDirection,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { TeamRef } from \"./client\";",
+      "import type { Idempotent } from \"./idempotency\";",
+      "",
+      "export * from \"./development-runtime\";"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-development.ts",
+    "const": "DEVELOPMENT_ROUTES",
+    "prelude": [
+      "/** Contract inputs use readonly arrays; the generated params are mutable - same fields. */",
+      "const w = <T>(v: T) => v as Writable<T>;",
+      "type Writable<T> = T extends string | number | boolean | null | undefined",
+      "  ? T",
+      "  : T extends readonly (infer U)[]",
+      "    ? Writable<U>[]",
+      "    : T extends object",
+      "      ? { -readonly [K in keyof T]: Writable<T[K]> }",
+      "      : T;"
+    ]
+  },
+  "declarations": [
+    {
+      "interface": "TestBatteryView",
+      "fields": [
+        {
+          "name": "team",
+          "type": "TeamRef"
+        },
+        {
+          "name": "age",
+          "type": "number | null",
+          "doc": "Age used to pick the battery (from the team's age group)."
+        },
+        {
+          "name": "tests",
+          "type": "readonly PerformanceTestDef[]"
+        }
+      ]
+    },
+    {
+      "interface": "TestSessionRow",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"testSession\">"
+        },
+        {
+          "name": "team",
+          "type": "TeamRef"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "testedOn",
+          "type": "IsoDate"
+        },
+        {
+          "name": "testKeys",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "athletes",
+          "type": "number"
+        },
+        {
+          "name": "resultCount",
+          "type": "number"
+        },
+        {
+          "name": "personalBests",
+          "type": "number"
+        },
+        {
+          "name": "recordedByName",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "TestResultView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"testResult\">"
+        },
+        {
+          "name": "sessionId",
+          "type": "Id<\"testSession\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "testKey",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "formatted",
+          "type": "string",
+          "doc": "\"3.42 s\", \"1:04.10\"."
+        },
+        {
+          "name": "recordedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "percentile",
+          "type": "number | null"
+        },
+        {
+          "name": "band",
+          "type": "NormBand | null"
+        },
+        {
+          "name": "pb",
+          "type": "boolean",
+          "doc": "A personal best when recorded."
+        },
+        {
+          "name": "baseline",
+          "type": "boolean",
+          "doc": "The athlete's first result for this test."
+        },
+        {
+          "name": "improvement",
+          "type": "number | null"
+        }
+      ]
+    },
+    {
+      "interface": "TestRosterRow",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "gender",
+          "type": "Gender"
+        },
+        {
+          "name": "age",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "TestSessionDetail",
+      "extends": "TestSessionRow",
+      "fields": [
+        {
+          "name": "tests",
+          "type": "readonly PerformanceTestDef[]"
+        },
+        {
+          "name": "roster",
+          "type": "readonly TestRosterRow[]"
+        },
+        {
+          "name": "results",
+          "type": "readonly TestResultView[]"
+        },
+        {
+          "name": "canRecord",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "RecordTestResultsInput",
+      "extends": "Idempotent",
+      "fields": [
+        {
+          "name": "sessionId",
+          "type": "Id<\"testSession\">",
+          "optional": true,
+          "doc": "Append to an existing session; omit to start one."
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "testedOn",
+          "type": "IsoDate"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "results",
+          "type": "readonly { athleteId: Id<\"athlete\">; testKey: string; value: number }[]"
+        }
+      ]
+    },
+    {
+      "interface": "RecordedPersonalBest",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "testKey",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "formatted",
+          "type": "string"
+        },
+        {
+          "name": "previous",
+          "type": "number | null"
+        },
+        {
+          "name": "improvement",
+          "type": "number | null"
+        }
+      ]
+    },
+    {
+      "interface": "RecordTestResultsOutcome",
+      "fields": [
+        {
+          "name": "session",
+          "type": "TestSessionDetail"
+        },
+        {
+          "name": "personalBests",
+          "type": "readonly RecordedPersonalBest[]"
+        },
+        {
+          "name": "suggestions",
+          "type": "number",
+          "doc": "Card suggestions queued for coach approval."
+        }
+      ]
+    },
+    {
+      "interface": "TeamTestCell",
+      "fields": [
+        {
+          "name": "latest",
+          "type": "number | null"
+        },
+        {
+          "name": "formatted",
+          "type": "string"
+        },
+        {
+          "name": "percentile",
+          "type": "number | null"
+        },
+        {
+          "name": "band",
+          "type": "NormBand | null"
+        },
+        {
+          "name": "trend",
+          "type": "TrendDirection"
+        }
+      ]
+    },
+    {
+      "interface": "TeamTestBoard",
+      "fields": [
+        {
+          "name": "team",
+          "type": "TeamRef"
+        },
+        {
+          "name": "tests",
+          "type": "readonly PerformanceTestDef[]"
+        },
+        {
+          "name": "rows",
+          "type": "readonly (TestRosterRow & { cells: Readonly<Record<string, TeamTestCell>> })[]"
+        }
+      ]
+    },
+    {
+      "interface": "AthleteTestSummary",
+      "fields": [
+        {
+          "name": "test",
+          "type": "PerformanceTestDef"
+        },
+        {
+          "name": "latest",
+          "type": "TestResultView | null"
+        },
+        {
+          "name": "best",
+          "type": "number | null"
+        },
+        {
+          "name": "bestFormatted",
+          "type": "string"
+        },
+        {
+          "name": "history",
+          "type": "readonly { value: number; recordedAt: Iso; pb: boolean }[]"
+        },
+        {
+          "name": "trend",
+          "type": "Trend"
+        },
+        {
+          "name": "median",
+          "type": "string | null",
+          "doc": "P50 for the athlete's age and gender, formatted."
+        }
+      ]
+    },
+    {
+      "interface": "AthletePerformance",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "age",
+          "type": "number"
+        },
+        {
+          "name": "gender",
+          "type": "Gender"
+        },
+        {
+          "name": "sports",
+          "type": "readonly SportKey[]"
+        },
+        {
+          "name": "tests",
+          "type": "readonly AthleteTestSummary[]"
+        },
+        {
+          "name": "personalBests",
+          "type": "readonly TestResultView[]",
+          "doc": "Recent personal bests, newest first."
+        }
+      ]
+    },
+    {
+      "interface": "PbSuggestionView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"suggestion\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "team",
+          "type": "TeamRef"
+        },
+        {
+          "name": "enrollmentId",
+          "type": "Id<\"enrollment\">"
+        },
+        {
+          "name": "testKey",
+          "type": "string"
+        },
+        {
+          "name": "testLabel",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "formattedValue",
+          "type": "string"
+        },
+        {
+          "name": "attribute",
+          "type": "string"
+        },
+        {
+          "name": "attributeLabel",
+          "type": "string"
+        },
+        {
+          "name": "from",
+          "type": "number | null"
+        },
+        {
+          "name": "to",
+          "type": "number"
+        },
+        {
+          "name": "basis",
+          "type": "string"
+        },
+        {
+          "name": "source",
+          "type": "\"test\" | \"gala\""
+        },
+        {
+          "name": "status",
+          "type": "SuggestionStatus"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "decidedByName",
+          "type": "string | null"
+        },
+        {
+          "name": "decidedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "note",
+          "type": "string | null"
+        },
+        {
+          "name": "canDecide",
+          "type": "boolean",
+          "doc": "The viewer coaches the athlete (or is an academy admin) and it's pending."
+        }
+      ]
+    },
+    {
+      "interface": "NormTableView",
+      "fields": [
+        {
+          "name": "test",
+          "type": "PerformanceTestDef"
+        },
+        {
+          "name": "source",
+          "type": "string"
+        },
+        {
+          "name": "rows",
+          "type": "readonly NormRow[]"
+        },
+        {
+          "name": "custom",
+          "type": "boolean",
+          "doc": "The academy replaced some rows of the coded norms for this test."
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean",
+          "doc": "Owners / admins may edit or reset the table."
+        }
+      ]
+    },
+    {
+      "interface": "PathwayStageView",
+      "extends": "PathwayStage",
+      "fields": [
+        {
+          "name": "teams",
+          "type": "readonly TeamRef[]"
+        },
+        {
+          "name": "athleteCount",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "PathwayView",
+      "extends": "Omit<Pathway, \"stages\">",
+      "fields": [
+        {
+          "name": "stages",
+          "type": "readonly PathwayStageView[]"
+        },
+        {
+          "name": "canManage",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "PromotionCandidate",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "age",
+          "type": "number"
+        },
+        {
+          "name": "team",
+          "type": "TeamRef"
+        },
+        {
+          "name": "enrollmentId",
+          "type": "Id<\"enrollment\">"
+        },
+        {
+          "name": "fromStage",
+          "type": "{ key: string; label: string }"
+        },
+        {
+          "name": "toStage",
+          "type": "{ key: string; label: string; teams: readonly TeamRef[] }"
+        },
+        {
+          "name": "evaluation",
+          "type": "PromotionEvaluation"
+        },
+        {
+          "name": "recommended",
+          "type": "boolean"
+        },
+        {
+          "name": "pendingTransfer",
+          "type": "boolean",
+          "doc": "An open transfer already moves this athlete."
+        }
+      ]
+    },
+    {
+      "interface": "PathwayBoard",
+      "fields": [
+        {
+          "name": "pathway",
+          "type": "PathwayView"
+        },
+        {
+          "name": "candidates",
+          "type": "readonly PromotionCandidate[]"
+        },
+        {
+          "name": "canPromote",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "alias": "PathwayDraft",
+      "type": [
+        "{",
+        "  id?: Id<\"pathway\">;",
+        "  name: string;",
+        "  sportKey: SportKey;",
+        "  stages: readonly PathwayStage[];",
+        "}"
+      ]
+    },
+    {
+      "interface": "ScoutingSubjectView",
+      "fields": [
+        {
+          "name": "subject",
+          "type": "ScoutingSubject"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "doc": "\"U10 Boys · Football\" or \"Al Wasl Juniors · b. 2016\"."
+        }
+      ]
+    },
+    {
+      "interface": "ScoutingNoteView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"scoutingNote\">"
+        },
+        {
+          "name": "subject",
+          "type": "ScoutingSubjectView"
+        },
+        {
+          "name": "authorName",
+          "type": "string"
+        },
+        {
+          "name": "isMine",
+          "type": "boolean"
+        },
+        {
+          "name": "visibility",
+          "type": "ScoutingVisibility"
+        },
+        {
+          "name": "rating",
+          "type": "number"
+        },
+        {
+          "name": "tags",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "context",
+          "type": "string | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "TrialInviteView",
+      "fields": [
+        {
+          "name": "invitedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "trialOn",
+          "type": "IsoDate | null"
+        },
+        {
+          "name": "leadId",
+          "type": "string | null",
+          "doc": "The CRM lead created for the invite (console route), when CRM is available."
+        },
+        {
+          "name": "leadHref",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "ProspectView",
+      "extends": "Prospect",
+      "fields": [
+        {
+          "name": "age",
+          "type": "number | null"
+        },
+        {
+          "name": "notes",
+          "type": "number"
+        },
+        {
+          "name": "avgRating",
+          "type": "number | null"
+        },
+        {
+          "name": "watchLists",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "invite",
+          "type": "TrialInviteView | null"
+        }
+      ]
+    },
+    {
+      "interface": "WatchListView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"watchList\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey | null"
+        },
+        {
+          "name": "visibility",
+          "type": "\"private\" | \"coaches\""
+        },
+        {
+          "name": "ownerName",
+          "type": "string"
+        },
+        {
+          "name": "isMine",
+          "type": "boolean"
+        },
+        {
+          "name": "entries",
+          "type": [
+            "readonly {",
+            "  subject: ScoutingSubjectView;",
+            "  addedAt: Iso;",
+            "  addedByName: string;",
+            "  note: string | null;",
+            "  avgRating: number | null;",
+            "}[]"
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "ScoutingOverview",
+      "fields": [
+        {
+          "name": "prospects",
+          "type": "readonly ProspectView[]"
+        },
+        {
+          "name": "watchLists",
+          "type": "readonly WatchListView[]"
+        },
+        {
+          "name": "recentNotes",
+          "type": "readonly ScoutingNoteView[]"
+        },
+        {
+          "name": "can",
+          "type": "{ write: boolean; panel: boolean; invite: boolean }"
+        },
+        {
+          "name": "crm",
+          "type": "boolean",
+          "doc": "CRM is available: trial invites create a lead."
+        }
+      ]
+    },
+    {
+      "alias": "ProspectDraft",
+      "type": [
+        "Pick<",
+        "  Prospect,",
+        "  | \"firstName\"",
+        "  | \"lastName\"",
+        "  | \"birthYear\"",
+        "  | \"sportKey\"",
+        "  | \"currentClub\"",
+        "  | \"position\"",
+        "  | \"contactName\"",
+        "  | \"contactEmail\"",
+        "> & { id?: Id<\"prospect\"> }"
+      ]
+    },
+    {
+      "interface": "AwardTemplateView",
+      "extends": "AwardTemplate",
+      "fields": [
+        {
+          "name": "issuedCount",
+          "type": "number"
+        },
+        {
+          "name": "autoRule",
+          "type": "AwardAutoRule | null",
+          "doc": "When set, the award issues by itself (row 2.34); null = issued by hand."
+        }
+      ]
+    },
+    {
+      "alias": "AwardTemplateDraft",
+      "type": [
+        "Pick<",
+        "  AwardTemplate,",
+        "  \"kind\" | \"name\" | \"description\" | \"sportKey\" | \"levels\" | \"oncePerPeriod\" | \"certificate\"",
+        "> & {",
+        "  id?: Id<\"awardTemplate\">;",
+        "  active?: boolean;",
+        "  /** null clears the rule; omitted keeps the template's current one. */",
+        "  autoRule?: AwardAutoRule | null;",
+        "}"
+      ]
+    },
+    {
+      "interface": "CertificatesPdf",
+      "doc": "Certificates as one printable PDF (row 2.34).",
+      "fields": [
+        {
+          "name": "filename",
+          "type": "string"
+        },
+        {
+          "name": "contentType",
+          "type": "\"application/pdf\""
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "doc": "Base64."
+        },
+        {
+          "name": "count",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "GradeLadderView",
+      "fields": [
+        {
+          "name": "attribute",
+          "type": "string",
+          "doc": "The card attribute that holds the grade (\"belt\")."
+        },
+        {
+          "name": "stripesAttribute",
+          "type": "string",
+          "doc": "\"\" when the sport has no stripes."
+        },
+        {
+          "name": "maxStripes",
+          "type": "number"
+        },
+        {
+          "name": "order",
+          "type": "readonly string[]",
+          "doc": "Lowest first."
+        }
+      ]
+    },
+    {
+      "interface": "GradingSessionRow",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"gradingSession\">"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "teamName",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "heldOn",
+          "type": "IsoDate"
+        },
+        {
+          "name": "examinerName",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "GradingSessionStatus"
+        },
+        {
+          "name": "createdByName",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "completedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "tally",
+          "type": "{ candidates: number; passed: number; failed: number; absent: number; pending: number }"
+        },
+        {
+          "name": "canManage",
+          "type": "boolean",
+          "doc": "Planned, and the caller runs gradings for this team."
+        }
+      ]
+    },
+    {
+      "interface": "GradingCandidateView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"gradingCandidate\">"
+        },
+        {
+          "name": "enrollmentId",
+          "type": "Id<\"enrollment\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "fromGrade",
+          "type": "string"
+        },
+        {
+          "name": "fromStripes",
+          "type": "number"
+        },
+        {
+          "name": "outcome",
+          "type": "GradingOutcome"
+        },
+        {
+          "name": "toGrade",
+          "type": "string | null"
+        },
+        {
+          "name": "note",
+          "type": "string | null"
+        },
+        {
+          "name": "awardId",
+          "type": "Id<\"award\"> | null",
+          "doc": "The grading certificate a pass issued."
+        },
+        {
+          "name": "decidedByName",
+          "type": "string | null"
+        },
+        {
+          "name": "decidedAt",
+          "type": "Iso | null"
+        }
+      ]
+    },
+    {
+      "interface": "GradingSessionDetail",
+      "fields": [
+        {
+          "name": "session",
+          "type": "GradingSessionRow"
+        },
+        {
+          "name": "ladder",
+          "type": "GradeLadderView"
+        },
+        {
+          "name": "candidates",
+          "type": "readonly GradingCandidateView[]"
+        }
+      ]
+    },
+    {
+      "interface": "GradingReadiness",
+      "fields": [
+        {
+          "name": "enrollmentId",
+          "type": "Id<\"enrollment\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "grade",
+          "type": "string | null"
+        },
+        {
+          "name": "stripes",
+          "type": "number"
+        },
+        {
+          "name": "maxStripes",
+          "type": "number"
+        },
+        {
+          "name": "next",
+          "type": "string | null"
+        },
+        {
+          "name": "readyToGrade",
+          "type": "boolean"
+        },
+        {
+          "name": "blocker",
+          "type": "string | null",
+          "doc": "Why they can't be entered yet; null when they can."
+        },
+        {
+          "name": "inSessionId",
+          "type": "Id<\"gradingSession\"> | null",
+          "doc": "Already entered in a planned grading."
+        }
+      ]
+    },
+    {
+      "interface": "GradingReadinessList",
+      "fields": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "ladder",
+          "type": "GradeLadderView | null",
+          "doc": "null when the team's sport has no grades."
+        },
+        {
+          "name": "students",
+          "type": "readonly GradingReadiness[]",
+          "doc": "Ready to grade first."
+        }
+      ]
+    },
+    {
+      "interface": "GradingHistoryEntry",
+      "fields": [
+        {
+          "name": "candidateId",
+          "type": "Id<\"gradingCandidate\">"
+        },
+        {
+          "name": "sessionId",
+          "type": "Id<\"gradingSession\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "heldOn",
+          "type": "IsoDate"
+        },
+        {
+          "name": "teamName",
+          "type": "string"
+        },
+        {
+          "name": "fromGrade",
+          "type": "string"
+        },
+        {
+          "name": "toGrade",
+          "type": "string | null"
+        },
+        {
+          "name": "outcome",
+          "type": "Exclude<GradingOutcome, \"pending\">"
+        },
+        {
+          "name": "note",
+          "type": "string | null",
+          "doc": "Staff only."
+        },
+        {
+          "name": "awardId",
+          "type": "Id<\"award\"> | null"
+        }
+      ]
+    },
+    {
+      "interface": "AwardView",
+      "extends": "Award",
+      "fields": [
+        {
+          "name": "templateName",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "AwardTemplate[\"kind\"]"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "teamName",
+          "type": "string | null"
+        },
+        {
+          "name": "issuedByName",
+          "type": "string"
+        },
+        {
+          "name": "certificate",
+          "type": "CertificateView"
+        },
+        {
+          "name": "share",
+          "type": "{ allowed: boolean; minor: boolean; reason: string | null }"
+        },
+        {
+          "name": "can",
+          "type": "{ revoke: boolean }"
+        }
+      ]
+    },
+    {
+      "interface": "AwardShare",
+      "fields": [
+        {
+          "name": "certificate",
+          "type": "CertificateView"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "doc": "The text handed to the share sheet (first name only for a minor)."
+        }
+      ]
+    },
+    {
+      "interface": "AthleteAssessment",
+      "doc": "One saved player-card assessment (`GET /development/athletes/:athleteId/assessments`).",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "enrollmentId",
+          "type": "Id<\"enrollment\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey"
+        },
+        {
+          "name": "seasonId",
+          "type": "Id<\"season\"> | null"
+        },
+        {
+          "name": "seasonName",
+          "type": "string | null"
+        },
+        {
+          "name": "values",
+          "type": "AttributeValues"
+        },
+        {
+          "name": "changed",
+          "type": "readonly string[]",
+          "doc": "Attribute keys this assessment changed."
+        },
+        {
+          "name": "note",
+          "type": "string | null",
+          "doc": "Staff only (null for families)."
+        },
+        {
+          "name": "assessedByName",
+          "type": "string"
+        },
+        {
+          "name": "assessedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "DevelopmentOverview",
+      "doc": "Development › Overview (`GET /development/overview`, staff only).",
+      "fields": [
+        {
+          "name": "athletes",
+          "type": "number",
+          "doc": "Active athletes on a team the caller covers."
+        },
+        {
+          "name": "assessedRecently",
+          "type": "number",
+          "doc": "Of those, athletes assessed in the last 90 days."
+        },
+        {
+          "name": "assessmentsLast30Days",
+          "type": "number"
+        },
+        {
+          "name": "categories",
+          "type": "readonly SkillCategorySummary[]",
+          "doc": "All four categories, always (`skillSummary`)."
+        },
+        {
+          "name": "recent",
+          "type": [
+            "readonly {",
+            "  id: string;",
+            "  athleteId: Id<\"athlete\">;",
+            "  athleteName: string;",
+            "  sportKey: SportKey;",
+            "  assessedByName: string;",
+            "  assessedAt: Iso;",
+            "}[]"
+          ],
+          "doc": "The latest assessments, newest first (no notes)."
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "testBattery",
+      "key": "development.testBattery",
+      "style": "positional",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        }
+      ],
+      "output": "TestBatteryView"
+    },
+    {
+      "name": "testSessions",
+      "key": "development.testSessions",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "arg": "q?.teamId ? { teamId: q.teamId } : {}",
+      "unwrap": "sessions",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">",
+          "optional": true
+        }
+      ],
+      "output": "readonly TestSessionRow[]"
+    },
+    {
+      "name": "testSession",
+      "key": "development.testSession",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"testSession\">"
+        }
+      ],
+      "output": "TestSessionDetail"
+    },
+    {
+      "name": "recordTestResults",
+      "key": "development.recordTestResults",
+      "summary": "Bulk entry: one call per session grid. Coaches of the team, or academy staff with `development.tests.record`.",
+      "inputType": "RecordTestResultsInput",
+      "arg": "w(i)",
+      "output": "RecordTestResultsOutcome"
+    },
+    {
+      "name": "teamTestBoard",
+      "key": "development.teamTestBoard",
+      "style": "positional",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        }
+      ],
+      "output": "TeamTestBoard"
+    },
+    {
+      "name": "athletePerformance",
+      "key": "development.athletePerformance",
+      "style": "positional",
+      "summary": "Coach / staff, the athlete themself, or a guardian.",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        }
+      ],
+      "output": "AthletePerformance"
+    },
+    {
+      "name": "athleteAssessments",
+      "key": "development.athleteAssessments",
+      "style": "positional",
+      "summary": "Every saved assessment of an athlete, newest first (same readers as the athlete).",
+      "unwrap": "assessments",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        }
+      ],
+      "output": "readonly AthleteAssessment[]"
+    },
+    {
+      "name": "developmentOverview",
+      "key": "development.developmentOverview",
+      "summary": "Staff: skills by category across the teams they cover, assessment coverage, latest ones.",
+      "output": "DevelopmentOverview"
+    },
+    {
+      "name": "normTable",
+      "key": "development.normTable",
+      "style": "positional",
+      "input": [
+        {
+          "name": "testKey",
+          "type": "string"
+        }
+      ],
+      "output": "NormTableView"
+    },
+    {
+      "name": "saveNormTable",
+      "key": "development.saveNormTable",
+      "summary": "Owners / admins: the academy's own rows for a test; empty rows reset it to the coded norms.",
+      "input": [
+        {
+          "name": "testKey",
+          "type": "string"
+        },
+        {
+          "name": "rows",
+          "type": "readonly NormRow[]",
+          "expr": "i.rows.map((r) => ({ ...r }))"
+        }
+      ],
+      "output": "NormTableView"
+    },
+    {
+      "name": "pbSuggestions",
+      "key": "development.pbSuggestions",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "unwrap": "suggestions",
+      "input": [
+        {
+          "name": "status",
+          "type": "SuggestionStatus",
+          "optional": true,
+          "spread": "truthy"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">",
+          "optional": true,
+          "spread": "truthy"
+        }
+      ],
+      "output": "readonly PbSuggestionView[]"
+    },
+    {
+      "name": "decidePbSuggestion",
+      "key": "development.decidePbSuggestion",
+      "summary": "Approve writes the card attribute (the coach's decision); a changed card aborts.",
+      "arg": "w(rest)",
+      "destructure": true,
+      "input": [
+        {
+          "name": "suggestionId",
+          "type": "Id<\"suggestion\">"
+        },
+        {
+          "name": "decision",
+          "type": "\"approve\" | \"reject\""
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "output": "PbSuggestionView"
+    },
+    {
+      "name": "pathways",
+      "key": "development.pathways",
+      "unwrap": "pathways",
+      "output": "readonly PathwayView[]"
+    },
+    {
+      "name": "pathwayBoard",
+      "key": "development.pathwayBoard",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"pathway\">"
+        }
+      ],
+      "output": "PathwayBoard"
+    },
+    {
+      "name": "savePathway",
+      "key": "development.savePathway",
+      "params": ["input: Idempotent & PathwayDraft"],
+      "arg": "w(i)",
+      "output": "PathwayView"
+    },
+    {
+      "name": "recommendForPromotion",
+      "key": "development.recommendForPromotion",
+      "arg": "rest",
+      "destructure": true,
+      "input": [
+        {
+          "name": "pathwayId",
+          "type": "Id<\"pathway\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "recommended",
+          "type": "boolean"
+        }
+      ],
+      "output": "PathwayBoard"
+    },
+    {
+      "name": "promoteAthlete",
+      "key": "development.promoteAthlete",
+      "summary": "Opens a team transfer into the next stage (approved in Athletes → Transfers).",
+      "arg": "rest",
+      "destructure": true,
+      "input": [
+        {
+          "name": "pathwayId",
+          "type": "Id<\"pathway\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "toTeamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "effectiveOn",
+          "type": "IsoDate"
+        },
+        {
+          "name": "overrideReason",
+          "type": "string",
+          "optional": true,
+          "doc": "Required when a criterion isn't met."
+        }
+      ],
+      "output": "PathwayBoard"
+    },
+    {
+      "name": "scoutingOverview",
+      "key": "development.scoutingOverview",
+      "output": "ScoutingOverview"
+    },
+    {
+      "name": "scoutingNotes",
+      "key": "development.scoutingNotes",
+      "routedIn": "packages/academorix/api/src/http/routes-development-extras.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "subject",
+          "type": "ScoutingSubject"
+        }
+      ],
+      "output": "readonly ScoutingNoteView[]"
+    },
+    {
+      "name": "addScoutingNote",
+      "key": "development.addScoutingNote",
+      "arg": "w(i)",
+      "input": [
+        {
+          "name": "subject",
+          "type": "ScoutingSubject"
+        },
+        {
+          "name": "visibility",
+          "type": "ScoutingVisibility"
+        },
+        {
+          "name": "rating",
+          "type": "number"
+        },
+        {
+          "name": "tags",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "context",
+          "type": "string | null",
+          "optional": true
+        }
+      ],
+      "output": "ScoutingNoteView"
+    },
+    {
+      "name": "saveProspect",
+      "key": "development.saveProspect",
+      "params": ["input: Idempotent & ProspectDraft"],
+      "arg": "w(i)",
+      "output": "ProspectView"
+    },
+    {
+      "name": "saveWatchList",
+      "key": "development.saveWatchList",
+      "arg": "w(i)",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"watchList\">",
+          "optional": true
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "SportKey | null"
+        },
+        {
+          "name": "visibility",
+          "type": "\"private\" | \"coaches\""
+        }
+      ],
+      "output": "WatchListView"
+    },
+    {
+      "name": "setWatchListEntry",
+      "key": "development.setWatchListEntry",
+      "arg": "w(rest)",
+      "destructure": true,
+      "input": [
+        {
+          "name": "watchListId",
+          "type": "Id<\"watchList\">"
+        },
+        {
+          "name": "subject",
+          "type": "ScoutingSubject"
+        },
+        {
+          "name": "on",
+          "type": "boolean"
+        },
+        {
+          "name": "note",
+          "type": "string | null",
+          "optional": true
+        }
+      ],
+      "output": "WatchListView"
+    },
+    {
+      "name": "inviteProspectToTrial",
+      "key": "development.inviteProspectToTrial",
+      "summary": "Records the invite and, when CRM is available, creates a lead for the trial.",
+      "input": [
+        {
+          "name": "prospectId",
+          "type": "Id<\"prospect\">"
+        },
+        {
+          "name": "trialOn",
+          "type": "IsoDate | null"
+        }
+      ],
+      "output": "ProspectView"
+    },
+    {
+      "name": "awardTemplates",
+      "key": "development.awardTemplates",
+      "unwrap": "templates",
+      "output": "readonly AwardTemplateView[]"
+    },
+    {
+      "name": "saveAwardTemplate",
+      "key": "development.saveAwardTemplate",
+      "params": ["input: Idempotent & AwardTemplateDraft"],
+      "arg": "w(i)",
+      "output": "AwardTemplateView"
+    },
+    {
+      "name": "awards",
+      "key": "development.awards",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "unwrap": "awards",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">",
+          "optional": true,
+          "spread": "truthy"
+        },
+        {
+          "name": "templateId",
+          "type": "Id<\"awardTemplate\">",
+          "optional": true,
+          "spread": "truthy"
+        }
+      ],
+      "output": "readonly AwardView[]"
+    },
+    {
+      "name": "issueAward",
+      "key": "development.issueAward",
+      "arg": "w(i)",
+      "input": [
+        {
+          "name": "templateId",
+          "type": "Id<\"awardTemplate\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\"> | null",
+          "optional": true
+        },
+        {
+          "name": "level",
+          "type": "string | null",
+          "optional": true
+        },
+        {
+          "name": "period",
+          "type": "string | null",
+          "optional": true
+        },
+        {
+          "name": "reason",
+          "type": "string | null",
+          "optional": true
+        }
+      ],
+      "output": "AwardView"
+    },
+    {
+      "name": "revokeAward",
+      "key": "development.revokeAward",
+      "input": [
+        {
+          "name": "awardId",
+          "type": "Id<\"award\">"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "AwardView"
+    },
+    {
+      "name": "shareAward",
+      "key": "development.shareAward",
+      "style": "positional",
+      "summary": "The shareable certificate - refused (`failed_precondition`) without a minor's consent.",
+      "input": [
+        {
+          "name": "awardId",
+          "type": "Id<\"award\">"
+        }
+      ],
+      "output": "AwardShare"
+    },
+    {
+      "name": "exportCertificatesPdf",
+      "key": "development.exportCertificatesPdf",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "summary": "Live certificates as one printable PDF (staff; at most 200).",
+      "input": [
+        {
+          "name": "awardIds",
+          "type": "readonly Id<\"award\">[]",
+          "optional": true,
+          "spread": "truthy",
+          "expr": "[...q.awardIds]"
+        },
+        {
+          "name": "templateId",
+          "type": "Id<\"awardTemplate\">",
+          "optional": true,
+          "spread": "truthy"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">",
+          "optional": true,
+          "spread": "truthy"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">",
+          "optional": true,
+          "spread": "truthy"
+        }
+      ],
+      "output": "CertificatesPdf"
+    },
+    {
+      "name": "gradings",
+      "key": "development.gradings",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramOptional": true,
+      "unwrap": "sessions",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">",
+          "optional": true,
+          "spread": "truthy"
+        },
+        {
+          "name": "status",
+          "type": "GradingSessionStatus",
+          "optional": true,
+          "spread": "truthy"
+        }
+      ],
+      "output": "readonly GradingSessionRow[]"
+    },
+    {
+      "name": "grading",
+      "key": "development.grading",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"gradingSession\">"
+        }
+      ],
+      "output": "GradingSessionDetail"
+    },
+    {
+      "name": "gradingReadiness",
+      "key": "development.gradingReadiness",
+      "style": "positional",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        }
+      ],
+      "output": "GradingReadinessList"
+    },
+    {
+      "name": "athleteGradings",
+      "key": "development.athleteGradings",
+      "style": "positional",
+      "unwrap": "entries",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        }
+      ],
+      "output": "readonly GradingHistoryEntry[]"
+    },
+    {
+      "name": "createGrading",
+      "key": "development.createGrading",
+      "summary": "The team's coaches / staff with `playercard.assess`; students must be ready to grade.",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "heldOn",
+          "type": "IsoDate"
+        },
+        {
+          "name": "examinerName",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "enrollmentIds",
+          "type": "readonly Id<\"enrollment\">[]",
+          "optional": true,
+          "spread": "truthy",
+          "expr": "[...i.enrollmentIds]"
+        }
+      ],
+      "output": "GradingSessionDetail"
+    },
+    {
+      "name": "updateGrading",
+      "key": "development.updateGrading",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"gradingSession\">"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "heldOn",
+          "type": "IsoDate",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "examinerName",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "add",
+          "type": "readonly Id<\"enrollment\">[]",
+          "optional": true,
+          "spread": "truthy",
+          "expr": "[...i.add]"
+        },
+        {
+          "name": "remove",
+          "type": "readonly Id<\"gradingCandidate\">[]",
+          "optional": true,
+          "spread": "truthy",
+          "expr": "[...i.remove]"
+        }
+      ],
+      "output": "GradingSessionDetail"
+    },
+    {
+      "name": "recordGradingResult",
+      "key": "development.recordGradingResult",
+      "summary": "A pass moves the card to the next grade and issues the certificate; it is final.",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"gradingSession\">"
+        },
+        {
+          "name": "candidateId",
+          "type": "Id<\"gradingCandidate\">"
+        },
+        {
+          "name": "outcome",
+          "type": "Exclude<GradingOutcome, \"pending\">"
+        },
+        {
+          "name": "note",
+          "type": "string | null",
+          "optional": true,
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "GradingSessionDetail"
+    },
+    {
+      "name": "completeGrading",
+      "key": "development.completeGrading",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"gradingSession\">"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        }
+      ],
+      "output": "GradingSessionDetail"
+    },
+    {
+      "name": "cancelGrading",
+      "key": "development.cancelGrading",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"gradingSession\">"
+        },
+        {
+          "name": "version",
+          "type": "number"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "GradingSessionDetail"
+    }
+  ]
+}

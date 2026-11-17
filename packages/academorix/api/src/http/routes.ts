@@ -15,6 +15,10 @@ import { CALENDAR_ROUTES } from "./routes-calendar";
 import { CARE_ROUTES } from "./routes-care";
 import { CONFIG_ROUTES } from "./routes-config";
 import { DEVELOPMENT_ROUTES } from "./routes-development";
+import { DEVELOPMENT_EXTRAS_ROUTES } from "./routes-development-extras";
+import { DOCUMENTS_ROUTES } from "./routes-documents";
+import { DOCUMENTS_CUSTOM_ROUTES } from "./routes-documents-custom";
+import { REPORTS_ROUTES } from "./routes-reports";
 import { COMMUNITY_ROUTES } from "./routes-community";
 import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
@@ -1690,8 +1694,14 @@ export const HTTP_ROUTES: HttpRoutes = {
         .snapshot,
   },
 
-  // Operations (BE-2): notifications, safety, medical status, documents + files.
+  // Operations (BE-2): notifications, safety, medical status.
   ...OPS_ROUTES,
+  // Documents (services/care/documents): generated, tools/scripts/gen-contract-part.mjs; the
+  // upload-then-attach route is the hand file.
+  ...DOCUMENTS_ROUTES,
+  ...DOCUMENTS_CUSTOM_ROUTES,
+  // Reports (services/insights/reports): generated, tools/scripts/gen-contract-part.mjs.
+  ...REPORTS_ROUTES,
   // Held family invites (V6): the count and "Send invites now".
   ...HELD_INVITES_ROUTES,
   ...FAMILY_INVITE_ROUTES,
@@ -1732,7 +1742,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WEBSITE_ROUTES,
   ...WEBSITE_CONTENT_ROUTES,
 
-  // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
+  // Engagement (ENGAGE): messaging, dashboard analytics, front desk (reports: REPORTS_ROUTES).
   ...ENGAGE_ROUTES,
   // Academy community (spec 055): every CommunityApi method is mapped (routes-community.ts).
   ...COMMUNITY_ROUTES,
@@ -1746,6 +1756,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
   ...DEVELOPMENT_ROUTES,
+  ...DEVELOPMENT_EXTRAS_ROUTES,
 
   // Coach Studio: boards, drills, plans, lineups, sessions, my-role cards (DEVELOP).
   ...STUDIO_ROUTES,

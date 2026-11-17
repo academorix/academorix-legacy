@@ -5,9 +5,9 @@ import type { HttpRoutes } from "./routes";
 import { uploadFile } from "./routes-ops";
 
 /*
- * The engagement lane's slice of the method map (ENGAGE): messaging, reports + dashboard
- * analytics, and the front desk. Spread into `HTTP_ROUTES` (routes.ts) — its own file so
- * parallel lanes don't edit the same table. Same rules as routes.ts: one entry per contract
+ * The engagement lane's slice of the method map (ENGAGE): messaging, dashboard analytics and the
+ * front desk. The reports routes are generated: `routes-reports.ts`. Spread into `HTTP_ROUTES`
+ * (routes.ts) — its own file so parallel lanes don't edit the same table. Same rules as routes.ts: one entry per contract
  * method; the wire casts are made honest by `routes-engage.fit.ts` (typecheck) and the
  * contract scenarios.
  *
@@ -16,16 +16,6 @@ import { uploadFile } from "./routes-ops";
  */
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
-/** Contract inputs use readonly arrays; the generated params are mutable — same fields. */
-const w = <T>(v: T) => v as Writable<T>;
-type Writable<T> = T extends string | number | boolean | null | undefined
-  ? T
-  : T extends readonly (infer U)[]
-    ? Writable<U>[]
-    : T extends object
-      ? { -readonly [K in keyof T]: Writable<T[K]> }
-      : T;
-
 /** Upload a message's attachments (files service, purpose `message`) and return their ids. */
 async function attach(
   enc: Client,
@@ -293,149 +283,6 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     service: "frontdesk",
     endpoint: "GET /front-desk/today",
     impl: (c) => () => wire(c.enc.frontdesk.frontDeskToday()),
-  },
-
-  // --- reports (services/insights/reports) -----------------------------------------------------------
-  reportCatalog: {
-    service: "reports",
-    endpoint: "GET /reports/catalog",
-    impl: (c) => () => wire(c.enc.reports.reportCatalog()),
-  },
-  attendanceAnalytics: {
-    service: "reports",
-    endpoint: "GET /reports/attendance",
-    impl: (c) => (q) =>
-      wire(
-        c.enc.reports.attendanceAnalytics({
-          period: q.period,
-          from: q.from,
-          to: q.to,
-          branchScopeId: q.branchScopeId ?? undefined,
-          sportKey: q.sportKey ?? undefined,
-          teamId: q.teamId ?? undefined,
-          groupBy: q.groupBy,
-          coachStaffId: q.coachStaffId ?? undefined,
-        }),
-      ),
-  },
-  runReport: {
-    service: "reports",
-    endpoint: "POST /reports/run",
-    impl: (c) => (i) =>
-      wire(c.enc.reports.runReport({ key: i.key, filters: w(i.filters), groupBy: i.groupBy })),
-  },
-  exportReport: {
-    service: "reports",
-    endpoint: "POST /reports/export",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.reports.exportReport({
-          idempotencyKey: i.idempotencyKey,
-          key: i.key,
-          filters: w(i.filters),
-          groupBy: i.groupBy,
-        }),
-      ),
-  },
-  termReviewAthletes: {
-    service: "reports",
-    endpoint: "GET /reports/term-review/athletes",
-    impl: (c) => async () => wire((await c.enc.reports.termReviewAthletes()).athletes),
-  },
-  termReview: {
-    service: "reports",
-    endpoint: "GET /reports/athletes/:athleteId/term-review",
-    impl: (c) => (athleteId, q) =>
-      wire(
-        c.enc.reports.termReview(athleteId, {
-          period: q.period,
-          ...(q.from ? { from: q.from } : {}),
-          ...(q.to ? { to: q.to } : {}),
-          ...(q.audience ? { audience: q.audience } : {}),
-        }),
-      ),
-  },
-  exportTermReview: {
-    service: "reports",
-    endpoint: "POST /reports/athletes/:athleteId/term-review/export",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.reports.exportTermReview(i.athleteId, {
-          idempotencyKey: i.idempotencyKey,
-          period: i.period,
-          ...(i.from ? { from: i.from } : {}),
-          ...(i.to ? { to: i.to } : {}),
-          ...(i.audience ? { audience: i.audience } : {}),
-          format: i.format,
-        }),
-      ),
-  },
-  savedReports: {
-    service: "reports",
-    endpoint: "GET /reports/saved",
-    impl: (c) => async () => wire((await c.enc.reports.savedReports()).reports),
-  },
-  saveReport: {
-    service: "reports",
-    endpoint: "POST /reports/saved",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.reports.saveReport({
-          idempotencyKey: i.idempotencyKey,
-          id: i.id,
-          name: i.name,
-          key: i.key,
-          filters: w(i.filters),
-          groupBy: i.groupBy,
-          shared: i.shared,
-        }),
-      ),
-  },
-  removeSavedReport: {
-    service: "reports",
-    endpoint: "DELETE /reports/saved/:id",
-    impl: (c) => (i) =>
-      wire(c.enc.reports.removeSavedReport(i.id, { idempotencyKey: i.idempotencyKey })),
-  },
-  reportRecipients: {
-    service: "reports",
-    endpoint: "GET /reports/recipients",
-    impl: (c) => async () => wire((await c.enc.reports.reportRecipients()).recipients),
-  },
-  reportSchedules: {
-    service: "reports",
-    endpoint: "GET /reports/schedules",
-    impl: (c) => async () => wire((await c.enc.reports.reportSchedules()).schedules),
-  },
-  saveReportSchedule: {
-    service: "reports",
-    endpoint: "POST /reports/schedules",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.reports.saveReportSchedule({
-          idempotencyKey: i.idempotencyKey,
-          id: i.id,
-          savedReportId: i.savedReportId,
-          cadence: i.cadence,
-          weekday: i.weekday,
-          dayOfMonth: i.dayOfMonth,
-          hour: i.hour,
-          recipientUserIds: [...i.recipientUserIds],
-          attachCsv: i.attachCsv,
-          active: i.active,
-        }),
-      ),
-  },
-  previewReportDigest: {
-    service: "reports",
-    endpoint: "GET /reports/schedules/:scheduleId/digest",
-    impl: (c) => (q) =>
-      wire(
-        c.enc.reports.previewReportDigest(
-          q.scheduleId,
-          q.recipientUserId ? { recipientUserId: q.recipientUserId } : {},
-        ),
-      ),
   },
 
   // --- front desk (services/academy/front-desk) -----------------------------------------------------

@@ -665,3 +665,217 @@ test("inputFieldNames ignores doc comments", () => {
 test("a wide table builds the same bytes twice", () => {
   assert.deepEqual(wide().files, wide().files);
 });
+
+// ---- the shapes of reports, development and documents (F16d) -------------------------------------
+test("a part interface that extends another, and an alias that starts on its own line", () => {
+  const table = WIDE();
+  table.part.extends = "BaseApi";
+  table.declarations.push({
+    alias: "DemoKind",
+    type: ["", '  | { kind: "a"; value: string }', '  | { kind: "b" }'],
+  });
+  const part = wide(table).files[0].text;
+  assert.ok(part.includes("export interface DemoApi extends BaseApi {"));
+  // No space after the equals sign when the type starts on the next line.
+  assert.ok(
+    part.includes('export type DemoKind =\n  | { kind: "a"; value: string }\n  | { kind: "b" };'),
+  );
+});
+
+test("params writes the signature as given, over several lines when a member is a list of lines", () => {
+  const table = WIDE();
+  table.methods[0].params = [
+    [
+      "input: Idempotent &",
+      '      DraftTemplate & { teamId?: string; status?: "active" | "archived" }',
+    ].join("\n"),
+  ];
+  const part = wide(table).files[0].text;
+  assert.ok(
+    part.includes(
+      [
+        "  createDemo(",
+        "    input: Idempotent &",
+        '      DraftTemplate & { teamId?: string; status?: "active" | "archived" },',
+        "  ): Promise<DemoId>;",
+      ].join("\n"),
+    ),
+  );
+  // The route still sends the table's own fields.
+  assert.ok(wide(table).files[1].text.includes("teamId: i.teamId,"));
+});
+
+test("arg sends the whole input as written, and destructure takes the path parameters out", () => {
+  const table = WIDE();
+  Object.assign(table.methods[0], { arg: "w(i)" });
+  Object.assign(table.methods[1], { arg: "w(rest)", destructure: true });
+  const routes = wide(table).files[1].text;
+  assert.ok(routes.includes("    impl: (c) => (i) => wire(c.enc.demo.create(w(i))),"));
+  assert.ok(
+    routes.includes(
+      [
+        "    impl: (c) => (i) => {",
+        "      const { id, ...rest } = i;",
+        "      return wire(c.enc.demo.close(id, w(rest)));",
+        "    },",
+      ].join("\n"),
+    ),
+  );
+});
+
+test("destructure needs an arg and cannot unwrap", () => {
+  const noArg = WIDE();
+  noArg.methods[1].destructure = true;
+  assert.throws(() => wide(noArg), GenError);
+  const unwrapped = WIDE();
+  Object.assign(unwrapped.methods[1], { arg: "rest", destructure: true, unwrap: "items" });
+  assert.throws(() => wide(unwrapped), GenError);
+});
+
+test("an argument written as is is not compared field by field", () => {
+  const table = WIDE();
+  Object.assign(table.methods[0], { arg: "w(i)", input: [] });
+  const rules = wide(table).findings.filter((f) => /createDemo/.test(f.message));
+  assert.deepEqual(rules, []);
+});
+
+test("a positional trailing argument with members is sent as its own object", () => {
+  const table = WIDE();
+  table.methods = [
+    {
+      name: "oneDemo",
+      key: "demo.one",
+      style: "positional",
+      input: [
+        { name: "id", type: 'Id<"athlete">' },
+        {
+          name: "q",
+          type: "DemoQuery",
+          optional: true,
+          members: [{ name: "status" }, { name: "teamId", spread: "truthy" }],
+        },
+      ],
+      output: "DemoId",
+    },
+  ];
+  const { files } = wide(table);
+  assert.ok(
+    files[0].text.includes('  oneDemo(id: Id<"athlete">, q?: DemoQuery): Promise<DemoId>;'),
+  );
+  assert.ok(
+    files[1].text.includes(
+      "      wire(c.enc.demo.one(id, { status: q.status, ...(q?.teamId ? { teamId: q.teamId } : {}) })),",
+    ),
+  );
+});
+
+test("a query method can lead with a path value and send a raw argument", () => {
+  const table = WIDE();
+  table.methods = [
+    {
+      name: "oneDemo",
+      key: "demo.one",
+      style: "query",
+      param: "q",
+      leading: ["q.id"],
+      arg: "q.teamId ? { teamId: q.teamId } : {}",
+      input: [
+        { name: "id", type: 'Id<"athlete">' },
+        { name: "teamId", type: "string", optional: true },
+      ],
+      output: "DemoId",
+    },
+  ];
+  const { files } = wide(table);
+  assert.ok(
+    files[1].text.includes(
+      "    impl: (c) => (q) => wire(c.enc.demo.one(q.id, q.teamId ? { teamId: q.teamId } : {})),",
+    ),
+  );
+});
+
+test("a raw argument too wide for one line is written one argument to a line", () => {
+  const table = WIDE();
+  table.methods = [
+    {
+      name: "oneDemo",
+      key: "demo.one",
+      style: "query",
+      param: "q",
+      leading: ["q.scheduleIdentifier"],
+      arg: "q.recipientIdentifier ? { recipientIdentifier: q.recipientIdentifier } : {}",
+      input: [{ name: "id", type: "string" }],
+      output: "DemoId",
+    },
+  ];
+  const routes = wide(table).files[1].text;
+  assert.ok(
+    routes.includes(
+      [
+        "      wire(",
+        "        c.enc.demo.one(",
+        "          q.scheduleIdentifier,",
+        "          q.recipientIdentifier ? { recipientIdentifier: q.recipientIdentifier } : {},",
+        "        ),",
+        "      ),",
+      ].join("\n"),
+    ),
+  );
+});
+
+test("a spread can test for undefined, a query object keeps its field docs, a prelude is written", () => {
+  const table = WIDE();
+  table.routes.prelude = ["const w = <T>(v: T) => v;"];
+  table.methods = [
+    {
+      name: "searchDemos",
+      key: "demo.search",
+      style: "query",
+      param: "q",
+      paramOptional: true,
+      input: [
+        {
+          name: "status",
+          type: "string",
+          optional: true,
+          spread: "notUndefined",
+          doc: "Open or all.",
+        },
+        { name: "teamId", type: "string", optional: true, spread: "truthy" },
+      ],
+      output: "DemoId[]",
+    },
+  ];
+  const { files } = wide(table);
+  assert.ok(
+    files[0].text.includes(
+      [
+        "  searchDemos(q?: {",
+        "    /** Open or all. */",
+        "    status?: string;",
+        "    teamId?: string;",
+        "  }): Promise<DemoId[]>;",
+      ].join("\n"),
+    ),
+  );
+  assert.ok(
+    files[1].text.includes("          ...(q?.status !== undefined ? { status: q.status } : {}),"),
+  );
+  assert.ok(
+    files[1].text.includes(
+      "const wire = async <T>(p: unknown): Promise<T> => (await p) as T;\n\nconst w = <T>(v: T) => v;\n\nexport const DEMO_ROUTES",
+    ),
+  );
+});
+
+test("the reports, development and documents tables are committed and generate their files", () => {
+  for (const domain of ["reports", "development", "documents"]) {
+    assert.ok(domains(root).includes(domain), `${domain} has a table`);
+    const table = loadTable(root, domain);
+    assert.ok(table.methods.length > 0);
+    for (const method of table.methods) {
+      // Every contract method either has a generated route entry or says where it is written.
+      assert.ok(method.routedIn === undefined || method.routedIn.endsWith(".ts"), method.name);
+    }
+  }
+});

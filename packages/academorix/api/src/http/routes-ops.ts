@@ -4,9 +4,10 @@ import type Client from "../generated/encore-client";
 import type { HttpRoutes } from "./routes";
 
 /*
- * The operations lane's slice of the method map (BE-2): notifications, safety, medical status,
- * documents + files. Spread into `HTTP_ROUTES` (routes.ts) — kept in its own file so parallel
- * lanes don't edit the same table. Same rules as routes.ts: one entry per contract method, the
+ * The operations lane's slice of the method map (BE-2): notifications, safety, medical status
+ * and the signed-URL upload helper. Documents moved to `routes-documents.ts` (generated) and
+ * `routes-documents-custom.ts`. Spread into `HTTP_ROUTES` (routes.ts) — kept in its own file so
+ * parallel lanes don't edit the same table. Same rules as routes.ts: one entry per contract method, the
  * wire cast is made honest by `routes-ops.fit.ts` (typecheck) and the contract scenarios.
  *
  * Safeguarding case management, staff credentials and the medical card / profile / clinical
@@ -493,133 +494,6 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "medical",
     endpoint: "GET /medical/teams/:teamId/status",
     impl: (c) => async (teamId) => wire((await c.enc.medical.teamMedicalStatus(teamId)).athletes),
-  },
-
-  // --- documents (services/care/documents) + files (services/platform/files, private bucket) ------------------
-  documentQueue: {
-    service: "documents",
-    endpoint: "GET /documents/queue",
-    impl: (c) => (q) => wire(c.enc.documents.documentQueue({ ...q })),
-  },
-  // Made in people, mirrored by documents, and the family is told (replaces people's route).
-  rejectDocument: {
-    service: "documents",
-    endpoint: "PUT /documents/:documentId/reject",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.documents.rejectDocument(i.documentId, {
-          idempotencyKey: i.idempotencyKey,
-          reason: i.reason,
-        }),
-      ),
-  },
-  attachDocumentFile: {
-    service: "documents",
-    endpoint:
-      "POST /files/uploads → PUT signed URL → PUT /files/:id/complete → PUT /documents/:documentId/file",
-    impl: (c) => async (i) => {
-      const fileId = await uploadFile(c.enc, i.idempotencyKey, "document", i.file);
-      return wire(
-        c.enc.documents.attachDocumentFile(i.documentId, {
-          idempotencyKey: i.idempotencyKey,
-          fileId,
-        }),
-      );
-    },
-  },
-  myDocuments: {
-    service: "documents",
-    endpoint: "GET /documents/mine",
-    impl: (c) => () => wire(c.enc.documents.myDocuments()),
-  },
-  runExpiryReminders: {
-    service: "documents",
-    endpoint: "POST /documents/reminders/run",
-    impl: (c) => (i) =>
-      wire(c.enc.documents.runExpiryReminders({ idempotencyKey: i.idempotencyKey })),
-  },
-  documentTemplates: {
-    service: "documents",
-    endpoint: "GET /documents/templates",
-    impl: (c) => async (q) => wire((await c.enc.documents.documentTemplates({ ...q })).templates),
-  },
-  documentTemplateVersions: {
-    service: "documents",
-    endpoint: "GET /documents/templates/:id/versions",
-    impl: (c) => async (id) => wire((await c.enc.documents.documentTemplateVersions(id)).versions),
-  },
-  saveDocumentTemplate: {
-    service: "documents",
-    endpoint: "POST /documents/templates",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.documents.saveDocumentTemplate({
-          idempotencyKey: i.idempotencyKey,
-          ...(i.templateId ? { templateId: i.templateId } : {}),
-          kind: i.kind,
-          title: i.title,
-          body: i.body,
-          validForMonths: i.validForMonths,
-          requiredForRegistration: i.requiredForRegistration,
-          ...(i.status ? { status: i.status } : {}),
-        }),
-      ),
-  },
-  sendForSignature: {
-    service: "documents",
-    endpoint: "POST /documents/signature-requests",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.documents.sendForSignature({
-          idempotencyKey: i.idempotencyKey,
-          templateId: i.templateId,
-          athleteIds: [...i.athleteIds],
-          dueOn: i.dueOn ?? null,
-        }),
-      ),
-  },
-  signatureRequests: {
-    service: "documents",
-    endpoint: "GET /documents/signature-requests",
-    impl: (c) => async (q) => wire((await c.enc.documents.signatureRequests({ ...q })).requests),
-  },
-  signatureRequest: {
-    service: "documents",
-    endpoint: "GET /documents/signature-requests/:id",
-    impl: (c) => (id) => wire(c.enc.documents.signatureRequest(id)),
-  },
-  signDocument: {
-    service: "documents",
-    endpoint: "PUT /documents/signature-requests/:requestId/sign",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.documents.signDocument(i.requestId, {
-          idempotencyKey: i.idempotencyKey,
-          typedName: i.typedName,
-          drawnSvgPath: i.drawnSvgPath,
-          agreed: i.agreed,
-          deviceHint: i.deviceHint ?? null,
-        }),
-      ),
-  },
-  declineSignature: {
-    service: "documents",
-    endpoint: "PUT /documents/signature-requests/:requestId/decline",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.documents.declineSignature(i.requestId, {
-          idempotencyKey: i.idempotencyKey,
-          reason: i.reason,
-        }),
-      ),
-  },
-  cancelSignatureRequest: {
-    service: "documents",
-    endpoint: "PUT /documents/signature-requests/:requestId/cancel",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.documents.cancelSignatureRequest(i.requestId, { idempotencyKey: i.idempotencyKey }),
-      ),
   },
 };
 

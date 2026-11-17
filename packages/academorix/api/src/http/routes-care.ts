@@ -223,21 +223,4 @@ export const CARE_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/cases/:id",
     impl: (c) => (id) => wire(c.enc.commerce.resolutionCase(id)),
   },
-
-  // --- an athlete's attendance report (services/insights/reports, under the caller's grants) -------------
-  athleteAttendance: {
-    service: "reports",
-    endpoint: "GET /reports/athletes/:athleteId/attendance",
-    impl: (c) => (athleteId, q) =>
-      wire(
-        c.enc.reports.athleteAttendance(athleteId, {
-          period: q.period,
-          ...(q.from ? { from: q.from } : {}),
-          ...(q.to ? { to: q.to } : {}),
-          ...(q.branchScopeId ? { branchScopeId: q.branchScopeId } : {}),
-          ...(q.sportKey ? { sportKey: q.sportKey } : {}),
-          ...(q.teamId ? { teamId: q.teamId } : {}),
-        }),
-      ),
-  },
 };

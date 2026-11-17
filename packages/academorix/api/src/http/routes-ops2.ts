@@ -16,7 +16,6 @@ import type { HttpRoutes, RouteContext } from "./routes";
  *   zatcaSubmissions         GET  /commerce/admin/zatca/submissions (clearance / reporting queue)
  *   zatcaSandboxCheck        POST /commerce/admin/zatca/sandbox/:entityId (non-prod only)
  *   approvals / decide       GET  /front-desk/approvals · POST /front-desk/approvals/decide
- *   ownerSnapshot            GET  /reports/snapshot
  *   updateAttributes         POST /development/cards/:enrollmentId/assessments (development is
  *                            the one writer of attributes) + the placement from people's roster
  *   attributeSuggestions     GET  /development/wearable-suggestions
@@ -149,11 +148,6 @@ export const OPS2_ROUTES: HttpRoutes = {
     service: "frontdesk",
     endpoint: "POST /front-desk/approvals/decide",
     impl: (c) => (i) => wire(c.enc.frontdesk.decideApprovals(w(i))),
-  },
-  ownerSnapshot: {
-    service: "reports",
-    endpoint: "GET /reports/snapshot",
-    impl: (c) => () => wire(c.enc.reports.ownerSnapshot()),
   },
 
   // --- player card: assessments + measured-data suggestions ----------------------------------

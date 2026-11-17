@@ -11,9 +11,11 @@
 - `AcademorixClient` is generated. Declare a method in its domain's `*Api` interface (or `CoreApi`),
   add its route, then run `pnpm --filter @academorix/api gen:contract`. Never list the parts by hand.
 - A part with a table in `tools/scripts/data/contract-parts/<domain>.json` (policies, held invites,
-  skills, stories, trial video, video, files, wearables) is generated with its `src/http/routes-<domain>.ts`
-  by `node tools/scripts/gen-contract-part.mjs <domain>`: edit the JSON, never those two files. The hand
-  code beside them is `src/files-runtime.ts`, `src/wearables-extra.ts` and `src/http/routes-wearables-custom.ts`.
+  skills, stories, trial video, video, files, wearables, reports, development, documents) is generated
+  with its `src/http/routes-<domain>.ts` by `node tools/scripts/gen-contract-part.mjs <domain>`: edit the
+  JSON, never those two files. The hand code beside them is `src/files-runtime.ts`,
+  `src/wearables-extra.ts`, `src/reports-runtime.ts`, `src/development-runtime.ts` and the route files
+  `src/http/routes-wearables-custom.ts`, `routes-documents-custom.ts` and `routes-development-extras.ts`.
 - `@academorix/api/fixture-client` (`createFixtureClient`) is for tests and stories only, with fake data.
 - Recorded responses in `src/http/__recorded__/` are fake data. Never replace them with real ones.
 - The package holds no product literal beyond the Academorix operation contract. Shared

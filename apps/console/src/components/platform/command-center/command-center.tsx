@@ -1,26 +1,21 @@
-import type { SearchHit } from "@academorix/api";
 import { useEntitySearch, useResolveRecord, MIN_SEARCH_LENGTH } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { parseDisplayId } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
 import {
   ArrowUpFromLine,
-  Calendar,
   Compass,
   Cube,
   FileText,
   Gear,
   Hashtag,
   MapPin,
-  Person,
-  PersonPlus,
   Persons,
   Magnifier,
   Plus,
   Receipt,
   ClockArrowRotateLeft,
   CircleQuestion,
-  Star,
   Layers,
   Sliders,
 } from "@gravity-ui/icons";
@@ -31,14 +26,18 @@ import { useNavigate } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
 import { useDebounced } from "@/components/dashboard/filters";
-import { formatDateTime } from "@/components/dashboard/format";
-import { useStaffLabels } from "@/components/dashboard/staff/staff-labels";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
+import { OPEN_HELP_EVENT } from "../events";
 import { notify } from "../notify";
+import { usePageHelp } from "../page-info/use-page-help";
 import { recordHref } from "../records/record-links";
+import { Highlight } from "../search-results/highlight";
+import { hitHref, searchHref } from "../search-results/hit-model";
+import { kindIcon } from "../search-results/kind-icon";
+import { useHitSubtitle } from "../search-results/use-hit-rows";
 
 import {
   assistantPrompt,
@@ -48,18 +47,20 @@ import {
 } from "./grouping";
 import { parseQuery, type EntityKind, KIND_PREFIX } from "./query";
 import { ALWAYS_MATCH, matchesInput } from "./quick-links";
-import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./recents";
+import { readRecentItems, rememberFrequent, rememberRecentRecord, stillOpenable } from "./recents";
 import { usePageCommandGroups, type Command, type CommandShortcut } from "./registry";
+import { SHORTCUTS } from "./shortcuts";
 import { ShortcutKbd } from "./shortcut-kbd";
 import { useBuiltInCommands, type BuiltInHandlers } from "./use-commands";
 import { AiMark } from "../ai-mark";
 
 /*
- * The command center (spec 051 D7, spec 056 §3, X.5): ⌘K / Ctrl+K from anywhere. Raycast-like:
- * contextual commands of the open page first, then Recent and Frequent (empty input), live
- * entity search (athletes, guardians, teams, documents from the server; branches from the
- * caller's scope tree), Create, the nav sections, Settings, Actions and Help. Everything is a
- * typed `Command` (./registry), so the same list can be offered to the assistant.
+ * The command center (spec 051 D7, ui.md 5g.3, R1-13): ⌘K / Ctrl+K from anywhere, the one command
+ * menu. Typed text puts "Ask the Assistant" first and "See all results" under it, then the
+ * records found (grouped by kind, matched words underlined), Navigation, Create, Commands and Help.
+ * With nothing typed: the open page's commands, then Recent (the last eight pages and records the
+ * person may still open). Everything is a typed `Command` (./registry), so the same list can be
+ * offered to the assistant.
  */
 
 export interface CommandCenterProps extends BuiltInHandlers {
@@ -70,48 +71,11 @@ export interface CommandCenterProps extends BuiltInHandlers {
 /** Entity rows come from the server already matched: the list's own filter must not drop them. */
 const ALWAYS = ALWAYS_MATCH;
 
+/** A found record (not the Assistant, See all or open-by-id rows): its matched words are underlined. */
+const FOUND = /^entity\.(?!assistant\.|search\.|record\.)/;
+
 function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
   return <ShortcutKbd className="ms-auto" shortcut={shortcut} />;
-}
-
-const ENTITY_ICON: Partial<Record<string, ReactNode>> = {
-  athlete: <Person aria-hidden className="size-4 shrink-0 text-muted" />,
-  guardian: <Persons aria-hidden className="size-4 shrink-0 text-muted" />,
-  team: <Cube aria-hidden className="size-4 shrink-0 text-muted" />,
-  document: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
-  staff: <Person aria-hidden className="size-4 shrink-0 text-muted" />,
-  invoice: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
-  order: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
-  session: <Calendar aria-hidden className="size-4 shrink-0 text-muted" />,
-  lead: <PersonPlus aria-hidden className="size-4 shrink-0 text-muted" />,
-  branch: <MapPin aria-hidden className="size-4 shrink-0 text-muted" />,
-};
-
-const DEFAULT_ENTITY_ICON = <Hashtag aria-hidden className="size-4 shrink-0 text-muted" />;
-
-function hitHref(h: SearchHit): string | null {
-  switch (h.kind) {
-    case "athlete":
-      return `/people/athletes/${h.id}`;
-    case "guardian":
-      return `/people/athletes/${h.athleteId}?tab=guardians`;
-    case "document":
-      return `/people/athletes/${h.athleteId}?tab=documents`;
-    case "team":
-      return `/teams/rosters?team=${h.id}`;
-    case "staff":
-      return `/people/staff/${h.id}`;
-    case "invoice":
-      return `/finance/invoices?q=${encodeURIComponent(h.title)}`;
-    case "order":
-      return `/commerce/orders/${h.id}`;
-    case "session":
-      return recordHref("session", h.id);
-    case "lead":
-      return `/enrollment/leads/${encodeURIComponent(h.id)}`;
-    default:
-      return null;
-  }
 }
 
 export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCenterProps) {
@@ -120,7 +84,8 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const t = useT();
   const canOpen = useCanOpen();
   const scopeLabel = useScopeLabel();
-  const staffLabels = useStaffLabels();
+  const hitSubtitle = useHitSubtitle();
+  const pageHelp = usePageHelp();
   const { me } = useConsoleSession();
   const { options: scopeOptions, setScope } = useActiveScope();
   const pageGroups = usePageCommandGroups();
@@ -164,29 +129,36 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       ].some(canOpen),
   );
 
-  // Recent and Frequent are read when the palette opens (they change on every run).
+  // Recent is read when the palette opens (it changes on every run): the last eight pages and
+  // records, dropping any the person may no longer open.
   const [stamp, setStamp] = useState(0);
   const byId = useMemo(() => new Map(commands.map((c) => [c.id, c])), [commands]);
-  const recents = useMemo(
-    () =>
-      isOpen
-        ? readRecents(userId)
-            .map((id) => byId.get(`nav.${id}`))
-            .filter((c): c is Command => !!c)
-            .slice(0, 5)
-        : [],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `stamp` re-reads after a run
-    [isOpen, userId, byId, stamp],
-  );
-  const frequent = useMemo(() => {
+  const recents = useMemo<Command[]>(() => {
     if (!isOpen) return [];
-    const recentIds = new Set(recents.map((c) => c.id));
-    return topFrequent(readFrequent(userId), 8)
-      .map((id) => byId.get(id))
-      .filter((c): c is Command => !!c && !recentIds.has(c.id))
-      .slice(0, 4);
+    return stillOpenable(readRecentItems(userId), canOpen, (id) => byId.has(`nav.${id}`)).flatMap(
+      (item): Command[] => {
+        if ("page" in item) {
+          const c = byId.get(`nav.${item.page}`);
+          return c ? [{ ...c, id: `recent.${c.id}`, shortcut: undefined }] : [];
+        }
+        const { href, label, kind } = item.record;
+        return [
+          {
+            id: `recent.record.${href}`,
+            title: label,
+            group: "navigate",
+            hint: t.dynamic(`console.palette.entity.${kind}`, ""),
+            icon: kindIcon(kind),
+            run: () => {
+              rememberRecentRecord(userId, item.record);
+              void navigate(href);
+            },
+          },
+        ];
+      },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `stamp` re-reads after a run
-  }, [isOpen, userId, byId, recents, stamp]);
+  }, [isOpen, userId, byId, canOpen, navigate, t, stamp]);
 
   // Entities: server hits plus the branches the caller is granted (a view-scope switch).
   const hits = useMemo<Command[]>(() => {
@@ -205,26 +177,19 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         run: () => setScope(o.id),
       }));
     const server = (term === parsed.term ? (entities.data ?? []) : []).map<Command>((h) => {
-      const sub =
-        h.kind === "athlete" && h.subtitle
-          ? t.dynamic(`console.athletes.status.${h.subtitle}`, h.subtitle)
-          : h.kind === "staff" && h.subtitle
-            ? staffLabels.title(h.subtitle)
-            : h.kind === "session" && h.subtitle
-              ? formatDateTime(h.subtitle)
-              : h.kind === "lead" && h.subtitle
-                ? t.dynamic(`console.enrollment.domain.leadStage.${h.subtitle}`, h.subtitle)
-                : (h.subtitle ?? undefined);
+      const sub = hitSubtitle(h);
       return {
         id: `entity.${h.kind}.${h.id}`,
         title: h.title,
         description: sub,
         group: "navigate",
         hint: sub,
-        icon: ENTITY_ICON[h.kind] ?? DEFAULT_ENTITY_ICON,
+        icon: kindIcon(h.kind),
         run: () => {
           const href = hitHref(h);
-          if (href) void navigate(href);
+          if (!href) return;
+          rememberRecentRecord(userId, { href, label: h.title, kind: h.kind });
+          void navigate(href);
         },
       };
     });
@@ -238,7 +203,8 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     setScope,
     navigate,
     t,
-    staffLabels,
+    hitSubtitle,
+    userId,
   ]);
 
   const entityHeadings: [EntityKind, string][] = [
@@ -273,7 +239,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const run = (key: string, source: Map<string, Command>) => {
     const c = source.get(key);
     if (!c) return;
-    const entity = c.id.startsWith("entity.");
+    const entity = c.id.startsWith("entity.") || c.id.startsWith("recent.");
     track("click", {
       target: entity ? `palette.${c.id.split(".")[1]}` : `palette.${c.id}`,
       area: "palette",
@@ -304,7 +270,9 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         textValue={`${prefix}${c.title} ${[...(c.keywords ?? []), c.description ?? ""].join(" ")}`}
       >
         {c.icon}
-        <span className="flex-1 truncate">{c.title}</span>
+        <span className="flex-1 truncate">
+          {FOUND.test(c.id) ? <Highlight text={c.title} term={parsed.term} /> : c.title}
+        </span>
         {hint ? <span className="type-small truncate text-muted">{hint}</span> : null}
         {c.shortcut ? <Shortcut shortcut={c.shortcut} /> : null}
       </CommandUi.Item>
@@ -327,10 +295,6 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     recent: {
       title: t("console.palette.recent"),
       icon: <ClockArrowRotateLeft aria-hidden className={catIcon} />,
-    },
-    frequent: {
-      title: t("console.palette.frequent"),
-      icon: <Star aria-hidden className={catIcon} />,
     },
     people: {
       title: t("console.palette.cat.people"),
@@ -388,22 +352,55 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   // Rows the live search found (narrowed by the kind chip) plus every built-in command, folded
   // into categories. Typed text turns the assistant command into the "Ask …" row below.
   const typed = assistantPrompt(input);
+  // Help: the open page's own help record (the one the info card and Help panel read), and the
+  // Help panel itself. Always offered, found by what the page says about itself.
+  const helpCommands: Command[] =
+    pageHelp.helpId || pageHelp.guide || pageHelp.summary
+      ? [
+          {
+            id: "help.page",
+            title: t("console.palette.help.page"),
+            description: pageHelp.summary ?? undefined,
+            group: "help",
+            keywords: pageHelp.summary ? [pageHelp.summary] : [],
+            icon: <CircleQuestion aria-hidden className="size-4 shrink-0 text-muted" />,
+            run: () =>
+              pageHelp.guide
+                ? void navigate(pageHelp.guide)
+                : window.dispatchEvent(new Event(OPEN_HELP_EVENT)),
+          },
+        ]
+      : [];
   const pool: Command[] = [
     ...hits.filter((h) => !parsed.kind || h.id.startsWith(`entity.${parsed.kind}.`)),
-    ...commands.filter((c) => !(typed && c.id === "action.assistant")),
+    // The Assistant has its own first row, so its plain command is not listed twice.
+    ...commands.filter((c) => c.id !== "action.assistant"),
+    ...helpCommands,
   ];
   const sections = groupByCategory(pool, commandCategory);
-  const assistantRow: Command | null = typed
+  // The Assistant is always the first row: typed text goes to its draft (not sent), nothing typed opens it.
+  const assistantRow: Command = {
+    id: "entity.assistant.ask",
+    title: typed
+      ? t("console.palette.askAbout", { text: typed })
+      : t("console.palette.askAssistant"),
+    description: t("console.palette.askAboutHint"),
+    group: "action",
+    icon: <AiMark size={16} />,
+    shortcut: typed ? undefined : SHORTCUTS.assistant,
+    run: () => assistant.open(typed ? { prompt: typed, send: false } : undefined),
+  };
+  const seeAllRow: Command | null = searching
     ? {
-        id: "entity.assistant.ask",
-        title: t("console.palette.askAbout", { text: typed }),
-        description: t("console.palette.askAboutHint"),
-        group: "action",
-        icon: <AiMark size={16} />,
-        shortcut: undefined,
-        run: () => assistant.open({ prompt: typed, send: true }),
+        id: "entity.search.all",
+        title: t("console.palette.seeAll", { text: parsed.term }),
+        description: t("console.palette.seeAllHint"),
+        group: "navigate",
+        icon: <Magnifier aria-hidden className="size-4 shrink-0 text-muted" />,
+        run: () => void navigate(searchHref(parsed.term, parsed.kind)),
       }
     : null;
+  const noRecords = searching && !entities.isFetching && !entities.isError && hits.length === 0;
 
   return (
     <CommandUi>
@@ -458,36 +455,27 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
               aria-label={t("console.palette.sections")}
               className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto"
               renderEmptyState={() =>
-                entities.isFetching && searching
-                  ? t("console.palette.searching")
-                  : t("console.palette.empty")
+                entities.isFetching && searching ? (
+                  t("console.palette.searching")
+                ) : (
+                  <span className="flex flex-col gap-1">
+                    <span>{t("console.palette.empty")}</span>
+                    <span className="type-small text-muted">{t("console.palette.emptyHint")}</span>
+                  </span>
+                )
               }
               onAction={(key) => run(String(key), lookup)}
             >
+              {group(catHeading("assistant"), "assistant", [assistantRow], ALWAYS)}
+              {seeAllRow ? group(null, "seeall", [seeAllRow], ALWAYS) : null}
               {group(catHeading("record"), "record", recordCommands, input)}
               {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
-              {!input ? (
-                <>
-                  {group(
-                    catHeading("recent"),
-                    "recent",
-                    recents,
-                    `${t("console.palette.recent")} `,
-                  )}
-                  {group(
-                    catHeading("frequent"),
-                    "frequent",
-                    frequent,
-                    `${t("console.palette.frequent")} `,
-                  )}
-                </>
-              ) : null}
+              {!input
+                ? group(catHeading("recent"), "recent", recents, `${t("console.palette.recent")} `)
+                : null}
               {sections.map((sec) =>
                 group(catHeading(sec.category), `cat-${sec.category}`, sec.items, ""),
               )}
-              {assistantRow
-                ? group(catHeading("assistant"), "assistant", [assistantRow], ALWAYS)
-                : null}
             </CommandUi.List>
             <CommandUi.Footer className="flex items-center gap-4 max-sm:pb-[env(safe-area-inset-bottom)]">
               <span aria-live="polite" className="type-small me-auto text-muted" role="status">
@@ -495,7 +483,9 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                   ? t("console.palette.searching")
                   : searching && entities.isError
                     ? t("console.palette.searchError")
-                    : null}
+                    : noRecords
+                      ? t("console.palette.noRecords", { text: parsed.term })
+                      : null}
               </span>
               <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
                 <Kbd>

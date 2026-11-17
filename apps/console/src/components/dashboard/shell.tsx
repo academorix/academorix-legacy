@@ -438,7 +438,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // Rebuilt each render on purpose: useShortcuts reads the latest list through a ref.
   const own: [keyof typeof SHORTCUTS, () => void][] = [
     ["palette", () => setPaletteOpen((o) => !o)],
-    ["search", () => setPaletteOpen(true)],
     ["quickSearch", () => setPaletteOpen(true)],
     ["assistant", toggleAssistant],
     ["assistantAlt", toggleAssistant],

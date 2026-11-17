@@ -24555,5 +24555,22 @@
   "ops.detail.kind.created": "تم إنشاء الأكاديمية",
   "ops.detail.kind.live": "بدأت العمل",
   "console.prefs.savedToast": "تم الحفظ",
-  "console.prefs.undo": "تراجع"
+  "console.prefs.undo": "تراجع",
+  "console.search.title": "نتائج البحث",
+  "console.search.description": "كل ما يطابق بحثك ويمكنك فتحه، مجمّعًا حسب النوع.",
+  "console.search.field": "ابحث في الأكاديمية",
+  "console.search.start.title": "اكتب للبحث",
+  "console.search.start.why": "ابحث في اللاعبين وأولياء الأمور والموظفين والفرق والعملاء المحتملين والمستندات والفواتير والطلبات والحصص. اكتب حرفين على الأقل.",
+  "console.search.none.title": "لا توجد نتائج لـ «{text}»",
+  "console.search.none.why": "جرّب كلمات أقل أو مختلفة. لا تظهر هنا السجلات التي لا يمكنك فتحها.",
+  "console.search.openRecord": "فتح {name}",
+  "console.search.open": "فتح",
+  "console.search.askAboutRecord": "اسأل المساعد عن {name}",
+  "console.search.ask": "اسأل المساعد",
+  "console.search.askPrompt": "أخبرني عن {name}",
+  "console.palette.help.page": "المساعدة لهذه الصفحة",
+  "console.palette.seeAll": "عرض كل النتائج لـ «{text}»",
+  "console.palette.seeAllHint": "يفتح صفحة النتائج مجمّعة حسب النوع",
+  "console.palette.emptyHint": "جرّب كلمات أخرى أو اسأل المساعد.",
+  "console.palette.noRecords": "لا توجد سجلات تطابق «{text}». جرّب كلمات أخرى أو اسأل المساعد."
 }

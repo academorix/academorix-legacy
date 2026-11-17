@@ -1,22 +1,82 @@
 /*
- * ⌘K "Recent" (spec 051 D7): the last areas a person opened, as nav item ids, newest first.
- * Kept per user in localStorage. Ids only: no record names, so nothing personal is stored.
+ * ⌘K "Recent" (ui.md 5g.3): the last eight pages and records a person opened, newest first. Kept per
+ * user in localStorage and cleared at sign-out (`clearRecents`). A page is a nav item id; a record
+ * carries its address and the words it showed, which is why it is cleared and never synced.
  * "Frequent" (spec 056 §3) is the same idea: command ids and how often each was run.
  */
 
 const MAX = 8;
-const keyFor = (userId: string) => `academorix.console.recent.${userId}`;
+const PREFIX = "academorix.console.recent.";
+const keyFor = (userId: string) => `${PREFIX}${userId}`;
 
-export function readRecents(userId: string | null): string[] {
+/** A record the person opened from search: where it opens and the words it showed. */
+export interface RecentRecord {
+  href: string;
+  label: string;
+  /** The search kind (`athlete`, `invoice` …), for the icon. */
+  kind: string;
+}
+
+/** One Recent entry: a page (a nav item id) or a record. Newest first, eight at most. */
+export type RecentItem = { page: string } | { record: RecentRecord };
+
+const isRecord = (x: unknown): x is RecentRecord =>
+  !!x &&
+  typeof x === "object" &&
+  typeof (x as RecentRecord).href === "string" &&
+  (x as RecentRecord).href.startsWith("/") &&
+  !(x as RecentRecord).href.startsWith("//") &&
+  typeof (x as RecentRecord).label === "string" &&
+  typeof (x as RecentRecord).kind === "string";
+
+const sameItem = (a: RecentItem, b: RecentItem): boolean =>
+  "page" in a ? "page" in b && a.page === b.page : "record" in b && a.record.href === b.record.href;
+
+/** Parse stored JSON: strings are pages (the older format), objects are pages or records. */
+export function parseRecents(raw: unknown): RecentItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: RecentItem[] = [];
+  for (const x of raw) {
+    if (typeof x === "string") out.push({ page: x });
+    else if (x && typeof x === "object" && typeof (x as { page?: unknown }).page === "string")
+      out.push({ page: (x as { page: string }).page });
+    else if (x && typeof x === "object" && isRecord((x as { record?: unknown }).record))
+      out.push({ record: (x as { record: RecentRecord }).record });
+  }
+  return out.slice(0, MAX);
+}
+
+/** Move `item` to the front (deduplicated, capped). Returns the new list. */
+export function pushRecentItem(list: readonly RecentItem[], item: RecentItem): RecentItem[] {
+  return [item, ...list.filter((x) => !sameItem(x, item))].slice(0, MAX);
+}
+
+/**
+ * Keep only what the person may still open (a role or module change, a removed page):
+ * `hasPage` answers for a nav id, `canOpen` for a record's address.
+ */
+export function stillOpenable(
+  list: readonly RecentItem[],
+  canOpen: (href: string) => boolean,
+  hasPage: (navId: string) => boolean,
+): RecentItem[] {
+  return list.filter((x) =>
+    "page" in x ? hasPage(x.page) : canOpen(x.record.href.split(/[?#]/)[0] ?? x.record.href),
+  );
+}
+
+export function readRecentItems(userId: string | null): RecentItem[] {
   if (!userId) return [];
   try {
-    const raw = JSON.parse(window.localStorage.getItem(keyFor(userId)) ?? "[]");
-    return Array.isArray(raw)
-      ? raw.filter((x): x is string => typeof x === "string").slice(0, MAX)
-      : [];
+    return parseRecents(JSON.parse(window.localStorage.getItem(keyFor(userId)) ?? "[]"));
   } catch {
     return [];
   }
+}
+
+/** The page ids only (the shell's older reader). */
+export function readRecents(userId: string | null): string[] {
+  return readRecentItems(userId).flatMap((x) => ("page" in x ? [x.page] : []));
 }
 
 /** Move `navId` to the front (deduplicated, capped). Returns the new list. */
@@ -24,13 +84,33 @@ export function pushRecent(list: readonly string[], navId: string): string[] {
   return [navId, ...list.filter((x) => x !== navId)].slice(0, MAX);
 }
 
-export function rememberRecent(userId: string | null, navId: string): void {
+function remember(userId: string | null, item: RecentItem): void {
   if (!userId) return;
   try {
     window.localStorage.setItem(
       keyFor(userId),
-      JSON.stringify(pushRecent(readRecents(userId), navId)),
+      JSON.stringify(pushRecentItem(readRecentItems(userId), item)),
     );
+  } catch {
+    /* storage blocked */
+  }
+}
+
+export const rememberRecent = (userId: string | null, navId: string): void =>
+  remember(userId, { page: navId });
+
+export const rememberRecentRecord = (userId: string | null, record: RecentRecord): void =>
+  remember(userId, { record });
+
+/** Sign-out: nobody after this person sees what they opened. Frequent counts hold ids only and stay. */
+export function clearRecents(): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k?.startsWith(PREFIX)) keys.push(k);
+    }
+    keys.forEach((k) => window.localStorage.removeItem(k));
   } catch {
     /* storage blocked */
   }

@@ -329,6 +329,7 @@ const InviteAccept = named(authStatus, "InviteAcceptPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
+const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
 const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
@@ -1391,6 +1392,7 @@ export const routes: RouteObject[] = [
             element: <ByShell old={page("auth.security.title", <MySecurity />)} />,
           },
           { path: "apps", element: page("console.appsPage.title", <AppsPage />) },
+          { path: "search", element: page("console.search.title", <SearchResults />) },
           {
             path: "me/notifications",
             element: <ByShell old={page("console.me.notifications.title", <MyNotifications />)} />,

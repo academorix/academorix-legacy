@@ -24555,5 +24555,22 @@
   "ops.detail.kind.created": "Academy created",
   "ops.detail.kind.live": "Went live",
   "console.prefs.savedToast": "Saved",
-  "console.prefs.undo": "Undo"
+  "console.prefs.undo": "Undo",
+  "console.search.title": "Search results",
+  "console.search.description": "Everything you may open that matches, grouped by type.",
+  "console.search.field": "Search the academy",
+  "console.search.start.title": "Type to search",
+  "console.search.start.why": "Search athletes, guardians, staff, teams, leads, documents, invoices, orders and sessions. Use at least two letters.",
+  "console.search.none.title": "Nothing found for “{text}”",
+  "console.search.none.why": "Try fewer or different words. Records you may not open never appear here.",
+  "console.search.openRecord": "Open {name}",
+  "console.search.open": "Open",
+  "console.search.askAboutRecord": "Ask the Assistant about {name}",
+  "console.search.ask": "Ask the Assistant",
+  "console.search.askPrompt": "Tell me about {name}",
+  "console.palette.help.page": "Help for this page",
+  "console.palette.seeAll": "See all results for “{text}”",
+  "console.palette.seeAllHint": "Opens the results page, grouped by type",
+  "console.palette.emptyHint": "Try other words, or ask the Assistant.",
+  "console.palette.noRecords": "No records match “{text}”. Try other words or ask the Assistant."
 }

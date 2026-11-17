@@ -24555,5 +24555,22 @@
   "ops.detail.kind.created": "Академия создана",
   "ops.detail.kind.live": "Запущена",
   "console.prefs.savedToast": "Сохранено",
-  "console.prefs.undo": "Отменить"
+  "console.prefs.undo": "Отменить",
+  "console.search.title": "Результаты поиска",
+  "console.search.description": "Всё подходящее, что вам доступно, по типам.",
+  "console.search.field": "Поиск по академии",
+  "console.search.start.title": "Введите запрос",
+  "console.search.start.why": "Ищите спортсменов, опекунов, сотрудников, команды, лиды, документы, счета, заказы и занятия. Введите не меньше двух букв.",
+  "console.search.none.title": "По запросу «{text}» ничего не найдено",
+  "console.search.none.why": "Попробуйте меньше слов или другие слова. Записи, которые вам недоступны, здесь не показываются.",
+  "console.search.openRecord": "Открыть: {name}",
+  "console.search.open": "Открыть",
+  "console.search.askAboutRecord": "Спросить Ассистента о: {name}",
+  "console.search.ask": "Спросить Ассистента",
+  "console.search.askPrompt": "Расскажи о: {name}",
+  "console.palette.help.page": "Справка по этой странице",
+  "console.palette.seeAll": "Все результаты по запросу «{text}»",
+  "console.palette.seeAllHint": "Открывает страницу результатов по типам",
+  "console.palette.emptyHint": "Попробуйте другие слова или спросите Ассистента.",
+  "console.palette.noRecords": "Нет записей по запросу «{text}». Попробуйте другие слова или спросите Ассистента."
 }

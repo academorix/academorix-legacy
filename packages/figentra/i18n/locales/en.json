@@ -24857,5 +24857,19 @@
   "console.kiosk.dash.exitDescription": "Enter the staff PIN to leave the kiosk.",
   "console.kiosk.dash.close": "Close",
   "console.kiosk.dash.noStorage.title": "This browser cannot hold a PIN",
-  "console.kiosk.dash.noStorage.body": "Kiosk mode needs a PIN kept on this device. Allow site storage, or open the console in another browser."
+  "console.kiosk.dash.noStorage.body": "Kiosk mode needs a PIN kept on this device. Allow site storage, or open the console in another browser.",
+  "console.registers.session.views": "Register views",
+  "console.registers.session.viewRegister": "Register",
+  "console.registers.session.viewRecord": "Session record",
+  "console.registers.session.figures": "Attendance so far",
+  "console.registers.session.notMarked": "Not marked",
+  "console.registers.session.turnout": "Turnout",
+  "console.registers.session.keysIntro": "With an athlete selected:",
+  "console.registers.session.restMarked": "Marked the rest present ({count})",
+  "console.registers.session.undoRest": "Undo marking the rest present",
+  "console.registers.session.addNote": "Add note",
+  "console.registers.session.addNoteFor": "Add a note for {name}",
+  "console.registers.session.noteFor": "Note for {name}",
+  "console.registers.kpi.turnout": "Turnout",
+  "console.registers.kpi.turnoutDetail": "Of {marked} marked"
 }

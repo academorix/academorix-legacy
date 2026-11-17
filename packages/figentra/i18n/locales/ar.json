@@ -24857,5 +24857,19 @@
   "console.kiosk.dash.exitDescription": "أدخل رمز PIN الخاص بالموظفين لمغادرة وضع الشاشة العامة.",
   "console.kiosk.dash.close": "إغلاق",
   "console.kiosk.dash.noStorage.title": "لا يستطيع هذا المتصفح حفظ رمز PIN",
-  "console.kiosk.dash.noStorage.body": "يحتاج وضع الشاشة العامة إلى رمز PIN محفوظ على هذا الجهاز. اسمح بتخزين الموقع أو افتح وحدة التحكم في متصفح آخر."
+  "console.kiosk.dash.noStorage.body": "يحتاج وضع الشاشة العامة إلى رمز PIN محفوظ على هذا الجهاز. اسمح بتخزين الموقع أو افتح وحدة التحكم في متصفح آخر.",
+  "console.registers.session.views": "طرق عرض السجل",
+  "console.registers.session.viewRegister": "السجل",
+  "console.registers.session.viewRecord": "سجل الحصة",
+  "console.registers.session.figures": "الحضور حتى الآن",
+  "console.registers.session.notMarked": "لم يُسجَّل",
+  "console.registers.session.turnout": "نسبة الحضور",
+  "console.registers.session.keysIntro": "مع تحديد لاعب:",
+  "console.registers.session.restMarked": "تم تسجيل الباقين حاضرين ({count})",
+  "console.registers.session.undoRest": "تراجع عن تسجيل الباقين حاضرين",
+  "console.registers.session.addNote": "إضافة ملاحظة",
+  "console.registers.session.addNoteFor": "إضافة ملاحظة عن {name}",
+  "console.registers.session.noteFor": "ملاحظة عن {name}",
+  "console.registers.kpi.turnout": "نسبة الحضور",
+  "console.registers.kpi.turnoutDetail": "من أصل {marked} مسجَّلين"
 }

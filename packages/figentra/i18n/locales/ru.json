@@ -24857,5 +24857,19 @@
   "console.kiosk.dash.exitDescription": "Введите PIN сотрудника, чтобы выйти из режима киоска.",
   "console.kiosk.dash.close": "Закрыть",
   "console.kiosk.dash.noStorage.title": "Этот браузер не может хранить PIN",
-  "console.kiosk.dash.noStorage.body": "Для режима киоска нужен PIN, хранящийся на этом устройстве. Разрешите хранение данных сайта или откройте консоль в другом браузере."
+  "console.kiosk.dash.noStorage.body": "Для режима киоска нужен PIN, хранящийся на этом устройстве. Разрешите хранение данных сайта или откройте консоль в другом браузере.",
+  "console.registers.session.views": "Режимы просмотра журнала",
+  "console.registers.session.viewRegister": "Журнал",
+  "console.registers.session.viewRecord": "Карточка занятия",
+  "console.registers.session.figures": "Посещаемость на данный момент",
+  "console.registers.session.notMarked": "Не отмечены",
+  "console.registers.session.turnout": "Явка",
+  "console.registers.session.keysIntro": "Выбрав спортсмена:",
+  "console.registers.session.restMarked": "Остальные отмечены как присутствующие ({count})",
+  "console.registers.session.undoRest": "Отменить отметку остальных как присутствующих",
+  "console.registers.session.addNote": "Добавить заметку",
+  "console.registers.session.addNoteFor": "Добавить заметку о {name}",
+  "console.registers.session.noteFor": "Заметка о {name}",
+  "console.registers.kpi.turnout": "Явка",
+  "console.registers.kpi.turnoutDetail": "Из {marked} отмеченных"
 }

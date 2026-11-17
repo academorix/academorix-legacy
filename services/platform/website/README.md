@@ -142,13 +142,13 @@ counting POSTs described under the content bridge. The PII table (including the 
    operator approves, schedule. Nothing reads the record until step 4.
 4. The flag `billing.catalogue.fromRecord` stays OFF until "Before the flag" is done. Turning it on today
    only changes the public site and the promotions' placeholders, not what billing charges.
-5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; Intercom is locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend
+5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; the self-hosted support tools are locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend
    has no processing location yet. Owner answers of 2026-11-16 (migration 5): Stripe and Cloudflare are
    subprocessors (yes) but where they process is NOT known, so their locations stay empty and they stay in the
    Ops "owner gaps" report until the owner fills them (never guess one). Resend is our own email provider
    (Live, a subprocessor); "connect your own Resend" is the separate `resend_byo` entry (Coming). WhatsApp is
-   Coming, Google Calendar is Live, Intercom is a Coming support desk (never a provider or subprocessor of
-   ours). Fill the locations from Ops.
+   Coming, Google Calendar is Live. Intercom is out of the stack (owner, 15 and 16 Nov): no provider entry, and
+   migration 6 deletes the seeded row. Fill the locations from Ops.
 6. Add-ons that say Live (migration 5): every add-on is day one (owner, 2026-11-16), so chips
    `/pricing/add-ons/<slug>` for all sixteen pages (Workforce is the old Operations: `/pricing/add-ons/workforce`)
    are seeded Live, as are the topic chips that stand for an add-on (`/white-label#white-label`,

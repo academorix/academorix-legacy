@@ -360,7 +360,7 @@ export interface WebsiteProvider {
   wording: Partial<Record<WebsiteLocale, string>>;
   /** The effective flag: locked where `subprocessorLock` is set. */
   subprocessor: boolean;
-  /** `never` (Intercom and the self-hosted tools) or `from_code` (a managed account the code proves: Unifonic, Twilio). */
+  /** `never` (the self-hosted tools) or `from_code` (a managed account the code proves: Unifonic, Twilio). */
   subprocessorLock: "never" | "from_code" | null;
   subprocessorEvidence: string | null;
   processingLocation: string | null;

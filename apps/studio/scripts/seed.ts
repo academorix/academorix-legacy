@@ -153,7 +153,7 @@ const REPLACE_EN = new Set([
   "page-about",
   // 2026-10-11 (landing launch): hosting stated truthfully as EU (Encore Cloud, Ireland) in the
   // Trust center, page-safety, page-ai and the legal drafts (above); sub-processor rows for
-  // Neon, Twilio / Unifonic and Intercom; Careers points to the contact page; siteSettings-en
+  // Neon and Twilio / Unifonic (an Intercom row was seeded then; Intercom left the stack on 2026-11-17); Careers points to the contact page; siteSettings-en
   // gained `forms.beta` and the store buttons' beta labels. page-download is new (imported by
   // `--missing`).
   "page-careers",

@@ -53,8 +53,7 @@ export const PROVIDERS: readonly ProviderDef[] = [
   { key: "xero", name: "Xero", group: "accounting", integration: "accounting" },
   { key: "odoo", name: "Odoo", group: "accounting", status: "coming" },
   { key: "zoho", name: "Zoho", group: "accounting", status: "coming" },
-  // support.chat.provider (none | intercom | chatwoot): Intercom exists in code but is not offered as a desk integration.
-  { key: "intercom", name: "Intercom", group: "support_desks", status: "coming" },
+  // Support desks an academy may connect later. Intercom is out of the stack (owner, 15 and 16 Nov).
   { key: "zendesk", name: "Zendesk", group: "support_desks", status: "coming" },
   { key: "freshdesk", name: "Freshdesk", group: "support_desks", status: "coming" },
   { key: "tawk_to", name: "Tawk.to", group: "support_desks", status: "coming" },
@@ -94,8 +93,8 @@ export function productStatus(def: ProviderDef): ProductStatus {
 /**
  * The owner's rules the code is checked against; a mismatch is reported, never overridden. Set on
  * 2026-11-15 and updated on 2026-11-16: WhatsApp is Coming, Resend is ours (Live) while connecting
- * your own Resend is Coming, Google Calendar is Live, Intercom is Coming (a support desk an academy
- * may connect later: out of our own stack, never a provider or subprocessor of ours).
+ * your own Resend is Coming, Google Calendar is Live. Intercom is out of the stack: it has no row and no
+ * entry here (migration 6 removes the seeded row).
  */
 export const OWNER_STATUS: Readonly<Record<string, ProductStatus | "never_shown">> = {
   stripe: "live",
@@ -114,7 +113,6 @@ export const OWNER_STATUS: Readonly<Record<string, ProductStatus | "never_shown"
   google_calendar: "live",
   meta: "coming",
   tiktok: "coming",
-  intercom: "coming",
   zendesk: "coming",
   freshdesk: "coming",
   tawk_to: "coming",
@@ -136,7 +134,7 @@ export function ownerDisagreements(): { key: string; code: ProductStatus; owner:
 /*
  * Subprocessor facts that come from the code, not from the Ops board. `value` is what the product
  * proves; `lock` says an operator cannot change it:
- *   never       the owner's rule: never a subprocessor of ours (Intercom is not; support chat is the
+ *   never       the owner's rule: never a subprocessor of ours (support chat is the
  *               self-hosted Chatwoot, CRM Twenty, errors GlitchTip: self-hosted tools are not outside
  *               processors).
  *   from_code   Academorix sends through its OWN (managed) account, proven by an Encore `secret()` the
@@ -153,11 +151,6 @@ export interface SubprocessorFact {
 }
 
 export const SUBPROCESSOR_FROM_CODE: Readonly<Record<string, SubprocessorFact>> = {
-  intercom: {
-    value: false,
-    lock: "never",
-    evidence: "Owner rule: Intercom is not a subprocessor of ours",
-  },
   chatwoot: { value: false, lock: "never", evidence: "Self-hosted (support.academorix.com, UAE)" },
   twenty: { value: false, lock: "never", evidence: "Self-hosted (crm.academorix.com, UAE)" },
   glitchtip: { value: false, lock: "never", evidence: "Self-hosted (errors.academorix.com, UAE)" },

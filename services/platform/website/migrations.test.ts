@@ -69,7 +69,7 @@ describe("website migrations", () => {
     });
   });
 
-  it("seeds: Stripe and Cloudflare are subprocessors with no location (an owner gap), Resend is ours, Intercom is not one", async () => {
+  it("seeds: Stripe and Cloudflare are subprocessors with no location (an owner gap), Resend is ours, and there is no intercom provider", async () => {
     await withGlobal(await getOrm(), async (em) => {
       const rows = await em
         .getConnection()
@@ -79,7 +79,7 @@ describe("website migrations", () => {
       const by = Object.fromEntries(rows.map((r) => [r.key, r]));
       for (const k of ["stripe", "cloudflare", "resend"])
         expect(by[k], k).toMatchObject({ subprocessor: true, processing_location: null });
-      expect(by.intercom).toMatchObject({ subprocessor: false });
+      expect(by.intercom).toBeUndefined();
       expect(by.resend_byo).toMatchObject({ subprocessor: false });
     });
   });

@@ -208,8 +208,8 @@ after 62 budget-days); IAM is free. **0.00**.
 | Budgets, Bedrock user, CI roles | 0.00 | 0.00 |
 | **Total** | **328.49** | **128.52** |
 
-Not in the totals: AWS Free Tier credits (for example 100 GB a month of free data out across regions, which
-would cover the CI cache's data-out row); GuardDuty extra protection plans if AWS switches them on for a new
+Not in the totals: any AWS Free Tier allowance or credits on the account (none is assumed; the CI cache's
+data-out row is the one most likely to be covered); GuardDuty extra protection plans if AWS switches them on for a new
 detector (RDS login monitoring would add about 1.03 per database vCPU a month after its free trial);
 Bedrock model usage (its own budget, US$200); the staging ops tools (`OPS_APPS_STAGING=true`, about
 US$200 more, ADR 0044).
@@ -255,8 +255,9 @@ hour) instead. (A)
 | CloudFront for the public `brand-assets` bucket (a small logo bucket): data out 0.11 per GB (first 10 TB, Middle East edge), HTTPS requests 0.012 per 10,000 | | 5 GB and 500,000 requests (A) | 1.15 | 1.15 |
 | **`prod-aws`, per month** | | | **1,053.86** | **261.74** |
 
-`prod-aws` never pauses, so this is its cost in both summary lines (i) and (ii). CloudFront's always-free tier
-(1 TB out and 10 million requests a month) would cover the CloudFront row at this size.
+`prod-aws` never pauses, so this is its cost in both summary lines (i) and (ii). CloudFront's free tier (the Price
+List's rows "First 1 TB of data transfer free each month" and "First 10 Million HTTP/S requests free each
+month") would cover the CloudFront row at this size; the row is counted anyway.
 
 ### The earlier estimates, checked
 

@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  MONEY_SECTIONS,
+  moneyTabHref,
+  moneyTabOf,
+  sandboxWords,
+  zatcaStateIndex,
+  zatcaStateOf,
+  zatcaStateView,
+} from "./money-model.ts";
+
+describe("money tabs", () => {
+  it("maps addresses to a tab", () => {
+    assert.equal(moneyTabOf("/settings/payments"), "payments");
+    assert.equal(moneyTabOf("/settings/pay"), "payments");
+    assert.equal(moneyTabOf("/settings/invoicing/entities/new"), "invoicing");
+    assert.equal(moneyTabOf("/settings/sales-billing"), "invoicing");
+    assert.equal(moneyTabOf("/settings/general"), null);
+    assert.equal(moneyTabHref("invoicing"), "/settings/invoicing");
+  });
+  it("draws every page the old Sales & invoicing page drew", () => {
+    const pages = new Set(Object.values(MONEY_SECTIONS).flatMap((s) => s.map((x) => x.page)));
+    for (const p of [
+      "invoices",
+      "tax",
+      "currency",
+      "payments",
+      "refunds",
+      "documents",
+      "financeEmails",
+    ])
+      assert.ok(pages.has(p), p);
+  });
+});
+
+describe("zatca states", () => {
+  it("never leaves a state to colour alone", () => {
+    for (const s of ["cleared", "reported", "pending", "rejected", "failed", "weird"]) {
+      const v = zatcaStateView(s);
+      assert.ok(v.icon);
+      assert.ok(v.state);
+    }
+    assert.equal(zatcaStateView("Cleared").tone, "success");
+    assert.equal(zatcaStateView("rejected").tone, "danger");
+    assert.equal(zatcaStateView("weird").state, "unknown");
+  });
+  it("finds an invoice by id or number, and says nothing when the server has no row", () => {
+    const idx = zatcaStateIndex([
+      { documentId: "inv_1", number: "INV-1", status: "pending" },
+      { documentId: "inv_1", number: "INV-1", status: "cleared" },
+    ]);
+    assert.equal(zatcaStateOf(idx, { id: "inv_1", number: "x" })?.state, "cleared");
+    assert.equal(zatcaStateOf(idx, { id: "other", number: "INV-1" })?.state, "cleared");
+    assert.equal(zatcaStateOf(idx, { id: "inv_2", number: "INV-2" }), null);
+    assert.equal(zatcaStateOf(zatcaStateIndex(undefined), { id: "a", number: "b" }), null);
+  });
+});
+
+describe("sandbox words", () => {
+  it("separates pass, warning and error", () => {
+    assert.equal(sandboxWords({ status: "PASS", httpStatus: 200, messages: [] }).outcome, "ok");
+    assert.equal(
+      sandboxWords({ status: "WARNING", httpStatus: 202, messages: [" a ", ""] }).messages[0],
+      "a",
+    );
+    assert.equal(sandboxWords({ status: "PASS", httpStatus: 400, messages: [] }).outcome, "error");
+    assert.equal(sandboxWords({ status: "ERROR", httpStatus: 200, messages: [] }).outcome, "error");
+  });
+});

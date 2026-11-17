@@ -1,11 +1,14 @@
 import { invoicePdfBytes, invoicePdfLang, type AdminInvoiceRow } from "@academorix/api";
-import { useInvoicePdf } from "@academorix/api/react";
+import { useInvoicePdf, useZatcaSubmissions } from "@academorix/api/react";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Bell,
+  CircleCheck,
+  CircleExclamation,
   CircleXmark,
+  Clock,
   CreditCard,
   Eye,
   Xmark,
@@ -15,6 +18,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { Fragment, useMemo, useState } from "react";
 
 import { SummaryTable } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
 import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
@@ -46,6 +50,7 @@ import {
 import { CreditBalanceDialog, InvoicePaymentsSection } from "./commerce/invoice-money";
 import { InvoiceFamilySection, InvoicePlanSection } from "./commerce/invoice-plan";
 import { dueWords, invoiceActionsByCost } from "./finance-ops/finance-model";
+import { zatcaStateIndex, zatcaStateOf, type ZatcaStateView } from "./settings/money-model";
 
 const STATUSES: readonly InvoiceStatus[] = [
   "overdue",
@@ -89,6 +94,20 @@ function DueCell({ row }: { row: AdminInvoiceRow }) {
         </span>
       ) : null}
     </span>
+  );
+}
+
+const ZATCA_ICON = { check: CircleCheck, clock: Clock, alert: CircleExclamation } as const;
+
+/** The ZATCA state of an invoice as an icon and a word (R1-68): cleared, reported, pending, rejected, failed. */
+function ZatcaChip({ view }: { view: ZatcaStateView }) {
+  const { t } = useI18n();
+  return (
+    <StatusChip
+      icon={ZATCA_ICON[view.icon]}
+      label={t(`console.money.r119.zatca.state.${view.state}`)}
+      tone={view.tone}
+    />
   );
 }
 
@@ -429,7 +448,34 @@ function invoiceActions(
 
 export function FinanceView() {
   const { t } = useI18n();
-  const INVOICE_COLUMNS = useMemo(() => invoiceColumns(t), [t]);
+  // R1-68: the ZATCA state, only where the server returns a clearance / reporting row (a KSA issuer).
+  // A role that may not read the queue, or an academy without one, simply gets no column.
+  const zatca = useZatcaSubmissions();
+  const zatcaIndex = useMemo(() => zatcaStateIndex(zatca.data), [zatca.data]);
+  const INVOICE_COLUMNS = useMemo(
+    (): readonly ResourceColumn<AdminInvoiceRow>[] => [
+      ...invoiceColumns(t),
+      ...(zatcaIndex.size
+        ? [
+            {
+              id: "zatca",
+              header: t("console.money.r119.zatca.col"),
+              sortable: true,
+              card: "field" as const,
+              value: (r: AdminInvoiceRow) => {
+                const v = zatcaStateOf(zatcaIndex, r);
+                return v ? t(`console.money.r119.zatca.state.${v.state}`) : "";
+              },
+              cell: (r: AdminInvoiceRow) => {
+                const v = zatcaStateOf(zatcaIndex, r);
+                return v ? <ZatcaChip view={v} /> : <span className="text-muted">—</span>;
+              },
+            },
+          ]
+        : []),
+    ],
+    [t, zatcaIndex],
+  );
   const everyInvoice = useConsoleList<InvoiceRecord>("invoices");
   // `/finance/invoices?payer=<userId>` — "All invoices" from a guardian opens the list for that payer.
   const [params, setParams] = useSearchParams();

@@ -288,6 +288,11 @@ const UsersSettings = named(settings, "UsersSettingsPage");
 const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
 const PaySettings = named(() => import("@/components/dashboard/settings/pay-page"), "PayPage");
+// R1-19: `/settings/payments` is the Payments tab of Money under `console.shell.v2`.
+const PaymentsTabGate = named(
+  () => import("@/components/dashboard/settings/pay-page"),
+  "PaymentsTabGate",
+);
 const GoLive = named(() => import("@/components/dashboard/setup/go-live-page"), "GoLivePage");
 const RequirementsSettings = named(
   () => import("@/components/dashboard/setup/requirements-page"),
@@ -867,7 +872,11 @@ export const routes: RouteObject[] = [
               { path: "member-defaults", element: <MemberDefaults /> },
               {
                 path: ":page",
-                element: <SpecSettings />,
+                element: (
+                  <PaymentsTabGate>
+                    <SpecSettings />
+                  </PaymentsTabGate>
+                ),
                 children: [{ path: ":row", element: <SpecRow /> }],
               },
             ],

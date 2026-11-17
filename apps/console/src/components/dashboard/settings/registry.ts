@@ -62,7 +62,7 @@ export interface SettingsItem {
   description: string;
   keywords?: readonly string[];
   /** Hidden while this plan capability (spec 042) is off. */
-  flag?: "academyBranding";
+  flag?: "academyBranding" | "moneyFolded";
   /** Where the section lives when it moved to its domain (spec 051 D1); default `/settings/<id>`. */
   href?: string;
 }
@@ -178,6 +178,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "sales-billing",
     group: "money",
+    flag: "moneyFolded",
     label: "Sales & invoicing", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Receipt,
@@ -411,7 +412,9 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
 /** The plan capabilities (spec 042) behind settings items: `(item) => shown`. */
 export function useSettingsFlags(): (item: SettingsItem) => boolean {
   const academyBranding = useFlag("academyBranding");
-  return (item) => !item.flag || { academyBranding }[item.flag];
+  // R1-19: under the new shell Sales & invoicing is the Invoicing tab of Money, not its own item.
+  const moneyFolded = !useFlag("console.shell.v2");
+  return (item) => !item.flag || { academyBranding, moneyFolded }[item.flag];
 }
 
 export const settingsItem = (id: string | undefined) => SETTINGS_ITEMS.find((i) => i.id === id);

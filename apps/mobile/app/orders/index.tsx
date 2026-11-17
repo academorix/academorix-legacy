@@ -9,7 +9,9 @@ import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
 import { ORDER_STATUS } from "@/components/commerce/labels";
 import { OrderRow } from "@/components/commerce/order-row";
 import { Empty } from "@/components/ui/empty";
+import { Rise } from "@/components/ui/rise";
 import { ListScreen, QueryState } from "@/components/ui/screen";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
 
 const FILTERS: readonly (OrderStatus | "all")[] = [
@@ -23,7 +25,11 @@ const FILTERS: readonly (OrderStatus | "all")[] = [
   "cancelled",
 ];
 
-/** Everything the household bought — memberships, packs, camps, events, kit — newest first. */
+/**
+ * Everything the household bought — memberships, packs, camps, events, kit — newest first. A tone
+ * pool opens the list; each order is a row with its product picture, a stripe when it is for a
+ * child, the total and its status chip (the total is the server's integer minor units, plain text).
+ */
 export default function Orders() {
   const { t } = useI18n();
   const [status, setStatus] = useState<OrderStatus | "all">("all");
@@ -43,18 +49,20 @@ export default function Orders() {
         onChange: setStatus,
       })}
       <ListScreen
+        testID="orders.list"
         data={q.data}
-        grouped
         keyExtractor={(o) => o.id}
-        renderItem={(o, i) => (
-          <>
-            {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
-            <OrderRow order={o} />
-          </>
-        )}
+        renderItem={(o) => <OrderRow order={o} />}
         onRefresh={() => q.refetch()}
         pending={<QueryState query={q}>{() => null}</QueryState>}
-        header={<FilterSegment options={options} value={status} onChange={setStatus} />}
+        header={
+          <View>
+            <ToneGlow testID="orders.glow" height={220} />
+            <Rise index={0}>
+              <FilterSegment options={options} value={status} onChange={setStatus} />
+            </Rise>
+          </View>
+        }
         empty={
           <Empty
             icon={ShoppingBag}

@@ -529,7 +529,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2026-12-31",
     reason:
       "off everywhere until billing's readers use the approved catalogue version and a staging run passes; goes on before the Oryx import, staging first",
-    removal: 'services/platform/website/README.md, section "Before the flag"',
+    removal: "services/platform/website/README.md, section Before the flag",
   },
   "ai.uiTools": {
     owner: "owner",

@@ -1,0 +1,90 @@
+{
+  "service": "platform/ocr",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "ocr",
+      "summary": "Document scans: a person submits a clean uploaded file, an engine reads its fields, the person reviews and confirms or discards, and the extracted values are purged after retention.",
+      "pii": [
+        "Document image",
+        "Extracted identity fields",
+        "Invoice / receipt / certificate fields",
+        "Job (kind, file id, submitter, status, failure reason)"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/ocr/actions/ocr-jobs.action.ts",
+      "purpose": "Declares the document-scan endpoints (submit, get, edit field, confirm, discard, retry, and the internal confirmed-fields read) with their wire types."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/ocr/actions/ocr-retention.action.ts",
+      "purpose": "Runs the daily sweep that expires stale reviews and deletes extracted values past retention, behind the internal sweep endpoint."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/ocr/models/ocr-entities.model.ts",
+      "purpose": "Defines the ocr_jobs and ocr_fields entities and their inferred types."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/ocr/events/ocr-events.event.ts",
+      "purpose": "Declares the ocr-job-queued and ocr-extraction-confirmed topics and their payload types."
+    },
+    {
+      "from": "extract.ts",
+      "to": "src/modules/ocr/listeners/ocr-extract.listener.ts",
+      "purpose": "Reads a queued job's file through the engine, stores the checked fields for review, and subscribes to the work queue topic."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/ocr/listeners/ocr-sweep.listener.ts",
+      "purpose": "Declares the daily ocr-sweep cron job that calls the internal sweep endpoint."
+    },
+    {
+      "from": "providers.ts",
+      "to": "src/modules/ocr/services/ocr-providers.service.ts",
+      "purpose": "Applies the residency flag and secrets to decide whether an extraction engine may be built and returns it."
+    },
+    {
+      "from": "textract.ts",
+      "to": "src/modules/ocr/drivers/textract.driver.ts",
+      "purpose": "Adapts AWS Textract responses to contract field keys and signs the calls to the engine."
+    },
+    {
+      "from": "textract.test.ts",
+      "to": "src/modules/ocr/drivers/__tests__/textract.driver.test.ts",
+      "purpose": "Checks that Textract-shaped responses map to contract keys and that dates and amounts parse."
+    },
+    {
+      "from": "ocr.test.ts",
+      "to": "src/__tests__/ocr.test.ts",
+      "purpose": "Tests the whole scan journey: submit, extraction, review, confirm, discard, retry, sweep and the residency gate."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that the tenant-erasure handler deletes only the erased academy's rows and is idempotent."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks that every table is tenant-owned with RLS enabled and forced and that the schema has no drift."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "orm.ts",
+    "migrations/1_ocr.up.sql"
+  ]
+}

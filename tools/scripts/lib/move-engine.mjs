@@ -62,14 +62,8 @@ export function unitFiles(unitDir) {
   return out;
 }
 
-/** Paths another lane owns: a reference found there is reported and never edited. */
-export const PROTECTED = [
-  "apps/console/",
-  "apps/web/",
-  "apps/mobile/",
-  "apps/sites/",
-  "apps/oversight/",
-];
+/** Paths outside services/: the lanes that own apps, packages, infra, CI, tests and tools are never edited; a reference found there is reported and needs a stub or a kept path. */
+export const PROTECTED = ["apps/", "packages/", "infra/", "ci/", "tests/", "tools/", ".github/"];
 
 const posix = (p) => p.split(sep).join("/");
 
@@ -247,6 +241,8 @@ export function planMove({
         if (moves.has(file)) unresolved.push({ file: posix(relative(repo, file)), spec: s.spec });
         continue;
       }
+      // Only a specifier whose importer or target moves can change; never normalise one that stays valid as it is.
+      if (!moves.has(file) && !moves.has(dest)) continue;
       const next = specifierFor(target, newPath(dest), s.spec, dest);
       if (next !== s.spec) changes.push({ ...s, next });
     }

@@ -4,11 +4,11 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md (section 5, rule 4)
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { diffFacts, loadMap, wireFacts } from "../move-unit.mjs";
+import { applyWeightRenames, diffFacts, loadMap, weightRenames, wireFacts } from "../move-unit.mjs";
 
 const facts = (file) => ({
   endpoints: [
@@ -61,6 +61,41 @@ test("a service without a module-map block is refused", () => {
       '# a service\n\n```module-map\n{"reviewed":{"by":"x"},"moves":[],"keep":[]}\n```\n',
     );
     assert.deepEqual(loadMap(dir).keep, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the weight keys of a moved test are renamed and the rest of the file is kept", () => {
+  const dir = mkdtempSync(join(tmpdir(), "move-weights-"));
+  try {
+    mkdirSync(join(dir, "scripts"));
+    const file = join(dir, "scripts/test-weights.json");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        source: "x",
+        unit: "ms",
+        files: { "care/demo/a.test.ts": 100, "care/demo/b.test.ts": 200 },
+      }),
+    );
+    const plan = {
+      moves: [
+        {
+          from: join(dir, "care/demo/a.test.ts"),
+          to: join(dir, "care/demo/src/__tests__/a.test.ts"),
+        },
+      ],
+    };
+    const found = weightRenames(plan, dir);
+    assert.deepEqual(found.renames, [["care/demo/a.test.ts", "care/demo/src/__tests__/a.test.ts"]]);
+    applyWeightRenames(found);
+    const doc = JSON.parse(readFileSync(file, "utf8"));
+    assert.deepEqual(doc.files, {
+      "care/demo/src/__tests__/a.test.ts": 100,
+      "care/demo/b.test.ts": 200,
+    });
+    assert.equal(doc.source, "x");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

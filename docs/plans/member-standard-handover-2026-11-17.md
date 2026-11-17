@@ -18,6 +18,13 @@ that counts. Brief: `.claude/worktrees/MEMBER-STANDARD.md` (original) and `docs/
   event-catalogue needs a sibling `domain.ts`, the CI test selection pairs `x.test.ts` with `x.ts`). I verified those claims in the source; the other verdicts are the
   agents' reading.
 
+- **Tools (17 Nov, after the owner's "keep implementing" instruction), commits `a435e482d`, `f9967bf0b`, `c344d5cac`:** the unowned silent guards are content-driven with
+  a pinned floor (`guard-queries`: covers `*.action.ts`/`*.query.ts`, floor 63 files, `--report-uncovered` shows it covers only 63 of 483 endpoint-declaring files and 23
+  unmarked `orm.em` uses sit in the rest; `rls-audit`, `restore-check`, `structure-inventory`: databases by `new SQLDatabase("name"`, floor 41); the move script
+  (`pnpm units:move <domain>/<service>`, whole-file engine, import / re-export / `import()` / `vi.mock` rewriting, headers, stubs, proof that no wire name changed; 18 tests);
+  the map proposer (`pnpm units:propose-map`; drafts for all 45 services validate). `platform-foundations` fixed its own tools (commits `b1ac47658`, `c27a80540`, `c77740066`,
+  `3ecbbddef`; `anyOf` sorting is left to the build lane).
+
 ## 4. In progress
 Steps 1 to 3 are committed. The check request filed 17 Nov 05:45 (`lane check-request member-standard`, commit `d43e83a33`) was never answered: the owner has since said
 the check lane starts at the very end, so the next request is filed when the whole plan is implemented. Lint and format only until then.
@@ -25,10 +32,10 @@ Working now (17 Nov, owner: "keep implementing, 4 to 6 agents at a time, no wait
 maps for the service waves, the unit standard for the packages, and the apps that no other lane is working in.
 
 ## 5. Queue, in order
-1. Fix the unowned silent guards (`guard-queries`, `rls-audit`, `restore-check`, `structure-inventory`), content-driven with a pinned baseline. 2. Move script (whole-file
-engine, import and string-path rewriting, test relocation to `__tests__`, headers) proved on a fixture repository. 3. Module maps, proposed by one agent and read by a
-second, for every service, leaf first. 4. Unit standard for packages (root files, role tsconfig, turbo tags). 5. Apps no other lane is in (step 6). 6. Service waves the moment
-the generator decision of `encore-gen` lands (step 5). 7. Switch the check on in `pnpm verify` (step 7), then ONE `lane check-request member-standard`.
+1. DONE: the unowned silent guards, the move script, the map proposer. 2. Module maps, proposed by one agent and read by a second, for every service, leaf first (batch 1 of
+6 running; next batches by import graph, skipping `academy/structure`, `platform/wallet`, `platform/forms`). 3. Teach the move script to embed a reviewed map into the service
+README at landing time and to leave `string path` readers (38 files, 31 tests) to a report, then dry-run every reviewed map. 4. Service waves the moment the generator decision of
+`encore-gen` lands (step 5). 5. Apps and packages once their lanes release them (step 6). 6. Switch the check on in `pnpm verify` (step 7), then ONE `lane check-request member-standard`.
 
 ## 7. What was running when you stopped
 Nothing outside this session's own workflows.

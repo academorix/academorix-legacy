@@ -102,9 +102,10 @@ test("applying keeps every import of the moved files and of their importers work
     read("services/care/other/subs.ts"),
     /from "\.\.\/demo\/src\/modules\/demo\/events\/demo\.event"/,
   ); // another service
-  assert.match(
+  // outside services/ a reader is reported and never edited
+  assert.equal(
     read("apps/operator/pay.ts"),
-    /services\/care\/demo\/src\/modules\/demo\/events\/demo\.event"/,
+    'import { topic } from "../../services/care/demo/events";\nexport const p = topic;\n',
   );
   const moved = read(`${D}/src/modules/demo/actions/__tests__/demo.action.test.ts`);
   assert.match(moved, /from "\.\.\/demo\.action"/);
@@ -122,8 +123,10 @@ test("a reference in a protected path is reported and left alone", () => {
   const plan = planMove({ repo, unit: D, map: MAP, scan: ["services", "apps"] });
   applyPlan(plan, { repo, git: false });
   assert.equal(read("apps/console/kiosk.ts"), before);
-  assert.equal(plan.blocked.length, 1);
-  assert.equal(plan.blocked[0].file, "apps/console/kiosk.ts");
+  assert.deepEqual(plan.blocked.map((b) => b.file).sort(), [
+    "apps/console/kiosk.ts",
+    "apps/operator/pay.ts",
+  ]);
 });
 
 test("headers are added to moved source files that lack one, never to tests, and the map's purpose is used", () => {
@@ -215,4 +218,16 @@ test("a stub for a file that does not move is refused", () => {
     () => planMove({ repo, unit: D, map: { ...MAP, stubs: ["db.ts"] }, scan: ["services"] }),
     /stub for a file that does not move: db\.ts/,
   );
+});
+
+test("a specifier that neither moves nor points at a moved file is left exactly as written", () => {
+  put(
+    "services/care/other/erasure.ts",
+    'import { a } from "../../care/demo/../other/subs";\nimport { fx } from "../../lib/./fx";\nexport const e = [a, fx];\n',
+  );
+  const before = read("services/care/other/erasure.ts");
+  const plan = planMove({ repo, unit: D, map: MAP, scan: ["services"] });
+  applyPlan(plan, { repo, git: false });
+  assert.equal(read("services/care/other/erasure.ts"), before);
+  assert.ok(!plan.edits.some((e) => e.file.endsWith("other/erasure.ts")));
 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Academorix file contract:
 // Purpose: drafts a complete module map for one service from what its files contain, so a reviewing agent corrects a draft that already covers every file and passes the engine's validation.
-// Boundary: heuristic and read-only; it never moves a file, never marks a map reviewed and puts the whole service in one module named after it (the reviewer splits modules). Encore resource files and migrations stay where they are (docs/plans/member-standard-2026-11.md, section 8).
+// Boundary: heuristic and read-only; it never moves a file, never marks a map reviewed and puts the whole service in one module named after it, in snake_case as ADR 0231 says of module keys (the reviewer splits modules). Encore resource files and migrations stay where they are (docs/plans/member-standard-2026-11.md, section 8).
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md (sections 3 and 5)
 //
@@ -63,7 +63,7 @@ export function classify(rel, text) {
  * @param service - `<domain>/<service>`; the module is named after the second part.
  */
 export function proposeMap(unitDir, service) {
-  const module = kebab(service.split("/")[1]);
+  const module = service.split("/")[1].replace(/-/g, "_");
   const base = `src/modules/${module}`;
   const files = unitFiles(unitDir).filter((f) => !DOCS.test(f));
   const keep = files.filter((f) => STAY.test(f));
@@ -91,7 +91,7 @@ export function proposeMap(unitDir, service) {
         .replace(/\.[cm]?tsx?$/, "")
         .replace(/^api(-|$)/, ""),
     );
-    if (!stem) stem = module;
+    if (!stem) stem = kebab(module);
     if (c.kind === "settings") place(rel, `${base}/${module}.settings.ts`);
     else place(rel, `${base}/${c.folder}/${stem}.${c.kind}.ts`.replace(`${base}/../`, "src/"));
   }

@@ -417,3 +417,355 @@ test("CLI: markdown output starts with a heading and holds one table", () => {
   assert.match(r.out, /^## Deploy plan\n/);
   assert.equal((r.out.match(/^\| Unit /gm) ?? []).length, 1);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Version 2 units (derived triggers, driver, stages, account rule)
+
+const project = {
+  version: 2,
+  project: "x",
+  accounts: {
+    ks: { provider: "aws", id: "111111111111" },
+    figentra: { provider: "aws" },
+    cloudflare: { provider: "cloudflare" },
+    "encore-cloud": { provider: "encore" },
+  },
+  environments: {
+    dev: { aws: ["figentra"] },
+    preview: { aws: ["figentra"] },
+    staging: { aws: ["ks"] },
+    production: { aws: ["ks"] },
+  },
+  drivers: {
+    "cloudflare-worker": "wrangler",
+    "encore-service-group": "encore",
+    external: "none",
+  },
+  stages: {
+    lint: "lint",
+    typecheck: "typecheck",
+    test: "test",
+    format: "format:check",
+    build: "build",
+  },
+};
+
+const env2 = (target, over = {}) => ({
+  trigger: `push to main: ${target}`,
+  target,
+  region: "edge",
+  data: "none",
+  approval: "none",
+  ...over,
+});
+
+/** A version 2 unit: no paths.triggers, no top-level build/checks/deploy (they sit in `legacy`). */
+const unit2 = (key, over = {}) => ({
+  version: 2,
+  unit: key,
+  kind: "cloudflare-worker",
+  runtime: "vite",
+  owner: { lane: `${key}-lane` },
+  paths: { own: [`apps/${key}`], extra: ["pnpm-lock.yaml"] },
+  ci: { stages: ["typecheck", "lint", "build", "e2e"] },
+  environments: {
+    dev: env2(`${key}-dev`, { account: "cloudflare" }),
+    staging: env2(`${key}-staging`, { account: "cloudflare" }),
+    production: env2(key, {
+      approval: "approve-production",
+      trigger: "workflow_dispatch env=prod",
+    }),
+  },
+  legacy: {
+    build: { command: `legacy build ${key}` },
+    checks: [`legacy check ${key}`],
+    deploy: {
+      by: "workflow",
+      workflows: ["frontends.yml"],
+      script: "tools/deploy.sh",
+      target: key,
+      fanOut: true,
+    },
+    triggers: [`apps/${key}/**`],
+  },
+  ...over,
+});
+
+/** What tools/runway/src/derive.mjs would say for a unit whose closure is one shared package. */
+const derive = (doc) => {
+  const key = doc.unit;
+  return {
+    globs: [`apps/${key}/**`, "packages/shared/**", ...(doc.paths.extra ?? [])],
+    packages: [`@x/${key}`, "@x/shared"],
+    extra: doc.paths.extra ?? [],
+    own: [`@x/${key}`],
+  };
+};
+
+const plan2 = (docs, over = {}) =>
+  planDeploys({ units: docs, project, derive, ref: "main", event: "push", ...over });
+
+test("version 2: a change in a derived dependency reaches the unit and the note names it", () => {
+  const plan = plan2([unit2("web")], { changed: ["packages/shared/src/a.ts", "README.md"] });
+  assert.deepEqual(keys(plan), ["web"]);
+  assert.deepEqual(plan.units[0].matched.files, ["packages/shared/src/a.ts"]);
+  assert.ok(
+    plan.units[0].notes.includes("reached through workspace dependencies: packages/shared/**"),
+  );
+  // the version 1 triggers (legacy.triggers) are not what plans it
+  const own = plan2([unit2("web")], { changed: ["apps/web/a.ts"] });
+  assert.deepEqual(own.units[0].notes, []);
+  assert.deepEqual(plan2([unit2("web")], { changed: ["apps/other/a.ts"] }).units, []);
+});
+
+test("version 2: paths.extra files plan the unit too", () => {
+  const plan = plan2([unit2("web")], { changed: ["pnpm-lock.yaml"] });
+  assert.deepEqual(keys(plan), ["web"]);
+});
+
+test("version 2: driver, stage lines, account, region and data are in the entry", () => {
+  const [u] = plan2([unit2("web")], { changed: ["apps/web/a.ts"] }).units;
+  assert.equal(u.version, 2);
+  assert.equal(u.runtime, "vite");
+  assert.equal(u.driver, "wrangler");
+  assert.deepEqual(u.stages, [
+    { stage: "typecheck", command: "pnpm --filter @x/web typecheck" },
+    { stage: "lint", command: "pnpm --filter @x/web lint" },
+    { stage: "build", command: "pnpm --filter @x/web build" },
+    { stage: "e2e", command: null },
+  ]);
+  assert.deepEqual(u.checks, ["pnpm --filter @x/web typecheck", "pnpm --filter @x/web lint"]);
+  assert.equal(u.build, "pnpm --filter @x/web build");
+  assert.deepEqual(u.packages, ["@x/web", "@x/shared"]);
+  assert.equal(u.deploy.environment, "staging");
+  assert.equal(u.deploy.account, "cloudflare");
+  assert.equal(u.deploy.region, "edge");
+  assert.equal(u.deploy.data, "none");
+  assert.equal(u.deploy.refused, null);
+});
+
+test("version 2: the build falls back to legacy.build when the unit has no build stage", () => {
+  const doc = unit2("web", { ci: { stages: ["typecheck"] } });
+  const [u] = plan2([doc], { changed: ["apps/web/a.ts"] }).units;
+  assert.equal(u.build, "legacy build web");
+});
+
+test("version 2: legacy.deploy gives today, via and the fan-out (mixed with version 1 units)", () => {
+  const plan = plan2([unit2("web"), unit("console"), manual], { changed: ["apps/web/a.ts"] });
+  const [u] = plan.units;
+  assert.equal(u.deploy.via, "frontends.yml");
+  assert.deepEqual(u.deploy.today, ["frontends.yml"]);
+  assert.deepEqual(plan.fanOut, { today: ["console", "web"], plan: ["web"] });
+
+  const byHand = unit2("pitch", {
+    legacy: { deploy: { by: "manual", manual: "pnpm deploy", workflows: ["ci.yml"] } },
+    environments: { staging: env2("pitch-staging") },
+  });
+  const [m] = plan2([byHand], { changed: ["apps/pitch/a.ts"] }).units;
+  assert.equal(m.deploy.via, "manual: pnpm deploy");
+  assert.deepEqual(m.deploy.today, []);
+});
+
+test("version 2: a unit without a workspace package has no stage commands and says so", () => {
+  const noPackage = (doc) => ({ ...derive(doc), packages: [], own: [] });
+  const [u] = planDeploys({
+    units: [unit2("worker")],
+    project,
+    derive: noPackage,
+    changed: ["apps/worker/a.py"],
+    ref: "main",
+  }).units;
+  assert.deepEqual(u.checks, []);
+  assert.ok(u.stages.every((s) => s.command === null));
+  assert.ok(u.notes.some((n) => /no workspace package in paths\.own/.test(n)));
+});
+
+test("version 2 without a derive function reacts to its own folders and paths.extra only", () => {
+  const plan = planDeploys({
+    units: [unit2("web")],
+    project,
+    changed: ["packages/shared/a.ts"],
+    ref: "main",
+  });
+  assert.deepEqual(plan.units, []);
+  const own = planDeploys({ units: [unit2("web")], changed: ["apps/web/a.ts"], ref: "main" });
+  assert.match(own.units[0].notes.join("\n"), /workspace dependency closure was not derived/);
+  assert.equal(own.units[0].driver, null, "no root file, no driver");
+});
+
+test("version 2: an AWS account the root does not allow for the environment is refused", () => {
+  const doc = unit2("backend", {
+    kind: "encore-service-group",
+    runtime: undefined,
+    environments: {
+      dev: env2("backend-dev", {
+        trigger: "push to integrate/launch",
+        account: "ks",
+        region: "me-central-1",
+      }),
+      staging: env2("backend-staging", { account: "ks", region: "me-central-1" }),
+    },
+  });
+  const dev = plan2([doc], { changed: ["apps/backend/a.ts"], ref: "integrate/launch" });
+  assert.equal(dev.units[0].deploy.skip, "refused: account ks is not allowed for dev");
+  assert.deepEqual(dev.units[0].deploy.refused, { account: "ks", environment: "dev" });
+  assert.equal(dev.units[0].deploy.via, null);
+  assert.match(renderText(dev), /refused: account ks is not allowed for dev/);
+  assert.match(renderMarkdown(dev), /refused: account ks is not allowed for dev/);
+
+  const staging = plan2([doc], { changed: ["apps/backend/a.ts"] });
+  assert.equal(staging.units[0].deploy.environment, "staging");
+  assert.equal(staging.units[0].deploy.skip, null);
+  assert.equal(staging.units[0].deploy.refused, null);
+});
+
+test("version 2: figentra is refused for production and an Encore Cloud account is not an AWS account", () => {
+  const doc = unit2("backend", {
+    kind: "encore-service-group",
+    environments: {
+      production: env2("backend-prod", {
+        account: "figentra",
+        region: "me-central-1",
+        approval: "approve-production",
+      }),
+      staging: env2("backend-staging", { account: "encore-cloud", state: "legacy" }),
+    },
+  });
+  const prod = plan2([doc], {
+    changed: ["apps/backend/a.ts"],
+    event: "workflow_dispatch",
+    env: "production",
+  });
+  assert.equal(
+    prod.units[0].deploy.skip,
+    "refused: account figentra is not allowed for production",
+  );
+  const staging = plan2([doc], { changed: ["apps/backend/a.ts"] });
+  assert.equal(staging.units[0].deploy.skip, null);
+  assert.equal(staging.units[0].deploy.state, "legacy");
+  assert.ok(staging.units[0].notes.some((n) => n.startsWith("staging is a legacy path")));
+});
+
+test("version 2: the -aws variants are named in a note, the planned environment stays staging or production", () => {
+  const doc = unit2("backend", {
+    kind: "encore-service-group",
+    environments: {
+      staging: env2("encore-staging", { account: "encore-cloud", state: "legacy" }),
+      "staging-aws": env2("backend-staging-aws", { account: "ks", region: "me-central-1" }),
+      production: env2("encore-prod", {
+        account: "encore-cloud",
+        state: "legacy",
+        approval: "approve-production",
+      }),
+      "production-aws": env2("backend-prod-aws", {
+        account: "ks",
+        region: "me-central-1",
+        approval: "approve-production",
+      }),
+    },
+  });
+  const staging = plan2([doc], { changed: ["apps/backend/a.ts"] }).units[0];
+  assert.equal(staging.deploy.environment, "staging");
+  assert.ok(
+    staging.notes.includes(
+      "staging-aws (backend-staging-aws) replaces staging when STAGING_ENCORE_ENV is staging-aws",
+    ),
+  );
+  const prod = plan2([doc], {
+    changed: ["apps/backend/a.ts"],
+    event: "workflow_dispatch",
+    env: "production",
+  }).units[0];
+  assert.equal(prod.deploy.environment, "production");
+  assert.ok(
+    prod.notes.includes(
+      "production-aws (backend-prod-aws) replaces production when PROD_ENCORE_ENV is prod-aws",
+    ),
+  );
+  // the variant itself can be asked for: ks is allowed there, so it is not refused
+  const variant = plan2([doc], {
+    changed: ["apps/backend/a.ts"],
+    event: "workflow_dispatch",
+    env: "production-aws",
+  }).units[0];
+  assert.equal(variant.deploy.environment, "production-aws");
+  assert.equal(variant.deploy.skip, null);
+});
+
+test("version 1 units keep exactly their old keys, whatever the root file says", () => {
+  const plan = planDeploys({ units, project, derive, changed: ["apps/console/a.ts"], ref: "main" });
+  assert.ok(!("driver" in plan.units[0]));
+  assert.ok(!("stages" in plan.units[0]));
+  assert.ok(!("account" in plan.units[0].deploy));
+  assert.equal(plan.units[0].checks[0], "pnpm --filter @x/console typecheck");
+});
+
+test("json shape of a version 2 entry only adds keys", () => {
+  const [u] = plan2([unit2("web")], { changed: ["apps/web/a.ts"] }).units;
+  const v1Keys = [
+    "build",
+    "checks",
+    "deploy",
+    "kind",
+    "matched",
+    "notes",
+    "owner",
+    "reason",
+    "unit",
+  ];
+  for (const k of v1Keys) assert.ok(k in u, k);
+  for (const k of ["version", "runtime", "driver", "stages", "packages"]) assert.ok(k in u, k);
+  for (const k of ["approval", "environment", "hosts", "skip", "target", "today", "trigger", "via"])
+    assert.ok(k in u.deploy, k);
+  for (const k of ["account", "region", "data", "state", "refused"]) assert.ok(k in u.deploy, k);
+  assert.doesNotThrow(() => JSON.parse(JSON.stringify(u)));
+});
+
+test("text output of a version 2 unit shows driver and where", () => {
+  const out = renderText(plan2([unit2("web")], { changed: ["apps/web/a.ts"] }));
+  assert.match(out, /driver: wrangler, runtime vite/);
+  assert.match(out, /where:  account cloudflare, region edge, data none/);
+});
+
+test("CLI: a version 2 unit is reached through a workspace dependency, using the root file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "deploy-plan-v2-"));
+  const put = (p, body) => {
+    mkdirSync(dirname(join(dir, p)), { recursive: true });
+    writeFileSync(join(dir, p), body);
+  };
+  put("pnpm-workspace.yaml", 'packages:\n  - "apps/*"\n  - "packages/*"\n');
+  put(
+    "apps/a/package.json",
+    JSON.stringify({ name: "@t/a", dependencies: { "@t/lib": "workspace:*" } }),
+  );
+  put("apps/b/package.json", JSON.stringify({ name: "@t/b" }));
+  put("packages/lib/package.json", JSON.stringify({ name: "@t/lib" }));
+  put("packages/lib/x.txt", "1");
+  put("runway.yaml", `${JSON.stringify(project)}\n`);
+  for (const key of ["a", "b"])
+    put(
+      `apps/${key}/runway.yaml`,
+      `${JSON.stringify(unit2(key, { paths: { own: [`apps/${key}`] } }))}\n`,
+    );
+  git(dir, "init", "-q", "-b", "main");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", "one");
+  put("packages/lib/x.txt", "2");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", "two");
+
+  const r = run(dir, "--base", "HEAD~1", "--head", "HEAD", "--ref", "main", "--format", "json");
+  assert.equal(r.code, 0, r.err);
+  const plan = JSON.parse(r.out);
+  assert.deepEqual(
+    plan.units.map((u) => u.unit),
+    ["a"],
+  );
+  assert.deepEqual(plan.unchanged, ["b"]);
+  assert.equal(plan.units[0].driver, "wrangler");
+  assert.deepEqual(plan.units[0].packages, ["@t/a", "@t/lib"]);
+  assert.equal(plan.units[0].build, "pnpm --filter @t/a build");
+  assert.ok(
+    plan.units[0].notes.includes("reached through workspace dependencies: packages/lib/**"),
+  );
+});

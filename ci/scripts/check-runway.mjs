@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 // Consistency check for every `runway.yaml` (plan docs/plans/deploy-units-2026-11-16.md, section 3).
 //
-//   node ci/scripts/check-runway.mjs [--root <dir>] [--json]
+//   node ci/scripts/check-runway.mjs [--root <dir>] [--json] [--rules <ids>]
+//
+//   --rules R1,R2,R3   report only the findings whose id is listed (`runway validate`); the exit code follows
+//                      what is reported. Without it every rule is reported.
 //
 // Rules (E = error, W = warning; warnings never fail):
-//   R1  E  every runway.yaml parses and validates against ci/schemas/runway.schema.json
+//   R1  E  every runway.yaml parses and validates against the schema of its `version` (1: runway.schema.json,
+//          2: runway.v2.schema.json); W for a version 1 file once the tree has a root runway.yaml (migrate)
 //   R2  E  `unit` keys are unique
 //   R3  E  every deployable folder is in exactly one unit's paths.own; every own folder exists
 //   R4  E  `pnpm --filter <pkg> <script>` in build / checks names a real package script
@@ -17,6 +21,11 @@
 //   R11 W  a sibling figentra.yaml disagrees (secret names, hosts, health path, kind)
 //   R12 W  paths.triggers lacks an own folder, or a glob matches no file
 //
+// R4 to R9 and R12 read a version 1 view of every file (`normalizeUnit`: a version 2 file's `legacy` block and
+// `paths.triggers` from `legacy.triggers`), so both versions are checked the same way. R0, A1 to A6, D1 to D4,
+// M1, T1 (root file, accounts, regions and data class, needs, image pins, managed services, derived triggers)
+// are in tools/runway/src/rules.mjs and run after these.
+//
 // Exit 1 when there is an error. Nothing is changed or deployed: this only reads files.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -28,15 +37,32 @@ import { parse } from "yaml";
 import {
   isDirectory,
   listFiles,
+  loadRoot,
   loadSchema,
   loadUnits,
   matchesAny,
   validate,
 } from "./runway-lib.mjs";
+import { runRules, withoutImageDigests } from "../../tools/runway/src/rules.mjs";
 
 const WORKFLOWS = ".github/workflows";
 const GATE = "approve-production.yml";
-const CLOUDFLARE = /^cloudflare-worker-/;
+const CLOUDFLARE = /^cloudflare-worker-/; // the version 1 kind words (normalizeUnit maps version 2 onto them)
+// Every rule id a --rules list may name.
+export const RULE_IDS = Array.from({ length: 13 }, (_, i) => `R${i}`).concat([
+  "A1",
+  "A2",
+  "A3",
+  "A4",
+  "A5",
+  "A6",
+  "D1",
+  "D2",
+  "D3",
+  "D4",
+  "M1",
+  "T1",
+]);
 // Not read when looking for a secret name elsewhere in the repo.
 const BINARY =
   /\.(png|jpe?g|gif|webp|avif|ico|icns|pdf|zip|gz|woff2?|ttf|otf|mp4|mov|webm|mp3|wav|glb|wasm|keystore|jar|bin)$/i;
@@ -132,7 +158,8 @@ function longBase64(line) {
 /** Lines (1-based) of `text` that look like a secret value, with what they look like; never the value. */
 export function secretLooking(text) {
   const hits = [];
-  text.split(/\r?\n/).forEach((line, i) => {
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = withoutImageDigests(raw); // S0: a `sha256:` image digest is a pin, not a secret
     for (const [what, re] of SECRET_PATTERNS)
       if (re.test(line)) {
         hits.push({ line: i + 1, what });
@@ -157,9 +184,63 @@ const FIGENTRA_KINDS = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// Version 2 files, seen as version 1
+
+/** Version 1 kind words for a version 2 unit (R7 and R11 compare with them). */
+function version1Kind(doc) {
+  switch (doc.kind) {
+    case "cloudflare-worker":
+      return `cloudflare-worker-${doc.runtime ?? "vite"}`;
+    case "encore-service-group":
+      return "encore-app";
+    case "cdk-app":
+      return "cdk-infra";
+    case "container":
+      return "docker-batch-worker";
+    case "external":
+      return doc.runtime === "sanity"
+        ? "sanity-studio"
+        : doc.runtime === "tauri"
+          ? "tauri-desktop"
+          : "external";
+    default:
+      return doc.kind;
+  }
+}
+
+/**
+ * The version 1 shaped view of a version 2 file, so R4 to R9, R11 and R12 run unchanged on both:
+ * build, checks and deploy come from `legacy`, `paths.triggers` from `legacy.triggers` (undefined when the
+ * file has none: R12 then has nothing to compare), kind is mapped back to the version 1 word.
+ * A unit with no `legacy.deploy` has been switched: nothing here says which workflow does its work.
+ */
+export function normalizeUnit(doc) {
+  const legacy = doc.legacy ?? {};
+  return {
+    version: 1,
+    unit: doc.unit,
+    kind: version1Kind(doc),
+    owner: doc.owner,
+    paths: { own: doc.paths.own, triggers: legacy.triggers },
+    build: legacy.build ?? { command: "" },
+    checks: legacy.checks ?? [],
+    deploy: legacy.deploy ?? { by: "manual" },
+    environments: doc.environments,
+    secrets: doc.secrets,
+    variables: doc.variables,
+    health: doc.health,
+    notes: doc.notes,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
 // The check
 
-export function runCheck({ root = process.cwd() } = {}) {
+/**
+ * `rules`: an array (or comma list) of rule ids; only findings with those ids are returned.
+ * `today`: a Date for the rules that turn a warning into an error on a date (A5).
+ */
+export function runCheck({ root = process.cwd(), rules, today = new Date() } = {}) {
   const abs = resolve(root);
   const errors = [];
   const warnings = [];
@@ -170,7 +251,10 @@ export function runCheck({ root = process.cwd() } = {}) {
   const fileSet = new Set(files);
   const runwayFiles = files.filter((f) => f.split("/").pop() === "runway.yaml");
   const loaded = loadUnits(abs, runwayFiles);
-  const schema = loadSchema(abs);
+  const rootFile = loadRoot(abs);
+  // Schema by the file's `version`; a file with no version is read as version 1 (its errors say so).
+  const schemas = { 1: loadSchema(abs), 2: loadSchema(abs, "unit-v2") };
+  const schemaFile = { 1: "runway.schema.json", 2: "runway.v2.schema.json" };
 
   // Workflows, parsed once.
   const workflowCache = new Map();
@@ -208,9 +292,28 @@ export function runCheck({ root = process.cwd() } = {}) {
       error("R1", u.file, `does not parse as YAML (${u.error}); fix the syntax`);
       continue;
     }
-    const problems = validate(u.doc, schema);
-    for (const p of problems) error("R1", u.file, `${p} (see ci/schemas/runway.schema.json)`);
-    if (!problems.length) good.push(u);
+    const version = u.doc?.version;
+    if (version !== undefined && ![1, 2].includes(version)) {
+      error("R1", u.file, `version: must be 1 or 2, got ${JSON.stringify(version)}`);
+      continue;
+    }
+    const v = version === 2 ? 2 : 1;
+    const problems = validate(u.doc, schemas[v]);
+    for (const p of problems) error("R1", u.file, `${p} (see ci/schemas/${schemaFile[v]})`);
+    if (problems.length) continue;
+    if (v === 1 && rootFile)
+      warn(
+        "R1",
+        u.file,
+        "version 1 file: migrate to version 2 (docs/plans/runway-standard-implementation-2026-11-17.md, section 3)",
+      );
+    // `doc` is the version 1 view every rule below reads; `raw` is the file as written.
+    good.push({
+      ...u,
+      raw: u.doc,
+      doc: v === 2 ? normalizeUnit(u.doc) : u.doc,
+      switched: v === 2 && !u.doc.legacy?.deploy,
+    });
   }
 
   // R2: unique unit keys (over every file that has a string key, valid or not).
@@ -352,7 +455,7 @@ export function runCheck({ root = process.cwd() } = {}) {
   for (const u of good) {
     const d = u.doc.deploy;
     const ci = u.doc.secrets?.ci ?? [];
-    if (ci.length) {
+    if (ci.length && !u.switched) {
       const texts = [
         ...(d.workflows ?? []).map((n) => workflow(n).text),
         d.script ? read(abs, d.script) : null,
@@ -466,7 +569,7 @@ export function runCheck({ root = process.cwd() } = {}) {
   }
 
   // R10: nothing that looks like a secret value, in any runway file (valid or not).
-  for (const u of loaded) {
+  for (const u of rootFile ? [...loaded, { file: rootFile.file }] : loaded) {
     const text = read(abs, u.file) ?? "";
     for (const h of secretLooking(text))
       error(
@@ -516,6 +619,7 @@ export function runCheck({ root = process.cwd() } = {}) {
 
   // R12: triggers cover the own folders and name real files.
   for (const u of good) {
+    if (!Array.isArray(u.doc.paths.triggers)) continue; // a version 2 file with no legacy.triggers
     const triggers = u.doc.paths.triggers.filter((t) => !t.startsWith("!"));
     for (const own of u.doc.paths.own)
       if (!matchesAny(`${own}/file`, triggers))
@@ -525,11 +629,35 @@ export function runCheck({ root = process.cwd() } = {}) {
         warn("R12", u.file, `paths.triggers "${t}" matches no file; fix or remove it`);
   }
 
+  // R0, A1 to A6, D1 to D4, M1, T1 (tools/runway/src/rules.mjs).
+  const more = runRules({ root: abs, units: loaded, rootFile, today });
+  errors.push(...more.errors);
+  warnings.push(...more.warnings);
+
   const order = (a, b) =>
     a.file.localeCompare(b.file) || a.id.localeCompare(b.id, "en", { numeric: true });
   errors.sort(order);
   warnings.sort(order);
+
+  const only = parseRuleIds(rules);
+  if (only) {
+    const keep = (f) => only.has(f.id);
+    return {
+      errors: errors.filter(keep),
+      warnings: warnings.filter(keep),
+      runwayFiles: runwayFiles.length,
+    };
+  }
   return { errors, warnings, runwayFiles: runwayFiles.length };
+}
+
+/** A Set of upper-case rule ids from an array or a comma list; null (every rule) when none is given. */
+export function parseRuleIds(rules) {
+  if (rules === undefined || rules === null) return null;
+  const list = (Array.isArray(rules) ? rules : String(rules).split(","))
+    .map((r) => String(r).trim().toUpperCase())
+    .filter(Boolean);
+  return list.length ? new Set(list) : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -557,7 +685,7 @@ export function formatReport({ errors, warnings, runwayFiles }) {
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const { values } = parseArgs({
-    options: { root: { type: "string" }, json: { type: "boolean" } },
+    options: { root: { type: "string" }, json: { type: "boolean" }, rules: { type: "string" } },
     strict: false,
   });
   const root = resolve(
@@ -569,7 +697,15 @@ if (isMain) {
     console.error(`check-runway: no such directory ${root}`);
     process.exit(2);
   }
-  const result = runCheck({ root });
+  const wanted = parseRuleIds(values.rules);
+  const unknown = wanted ? [...wanted].filter((id) => !RULE_IDS.includes(id)) : [];
+  if (unknown.length || values.rules === "") {
+    console.error(
+      `check-runway: unknown rule ${unknown.join(", ") || "(empty --rules)"}; known: ${RULE_IDS.join(", ")}`,
+    );
+    process.exit(2);
+  }
+  const result = runCheck({ root, rules: values.rules });
   if (values.json)
     console.log(JSON.stringify({ errors: result.errors, warnings: result.warnings }, null, 2));
   else console.log(formatReport(result));

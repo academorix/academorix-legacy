@@ -122,16 +122,23 @@ test("a minimal tree passes with no finding", () => {
   assert.equal(r.runwayFiles, 1);
 });
 
-test("R1: a schema violation and a YAML syntax error", () => {
+test("R1: a schema violation, an unknown version and a YAML syntax error", () => {
+  // Version 2 files are checked against the version 2 schema (ci/scripts/runway-rules.test.mjs); any other number is refused.
   let r = runCheck({
     root: base({
       "apps/app/runway.yaml": doc((d) => {
-        d.version = 2;
+        d.version = 3;
+      }),
+    }),
+  });
+  assert.ok(has(r.errors, "R1", /version: must be 1 or 2, got 3/));
+  r = runCheck({
+    root: base({
+      "apps/app/runway.yaml": doc((d) => {
         delete d.build;
       }),
     }),
   });
-  assert.ok(has(r.errors, "R1", /version: must be 1/));
   assert.ok(has(r.errors, "R1", /build: required/));
   r = runCheck({ root: base({ "apps/app/runway.yaml": "unit: [oops\n" }) });
   assert.ok(has(r.errors, "R1", /does not parse/));
@@ -376,7 +383,7 @@ const fakeB64 = "Zm9vQmFy".repeat(6);
 test("R10: a token, a private key header, a long hex run, credentials in a URL; the value is never printed", () => {
   const cases = [
     [`notes:\n  - "key ${fakeToken}"\n`, /provider key prefix/],
-    [`notes:\n  - "${"-----BEGIN " + "RSA PRIVATE KEY-----"}"\n`, /private key header/],
+    [`notes:\n  - "${["-----BEGIN ", "RSA PRIVATE KEY-----"].join("")}"\n`, /private key header/],
     [`notes:\n  - "${fakeHex}"\n`, /long hex run/],
     [`notes:\n  - "postgres://admin:hunter22@db.example.com/x"\n`, /credentials inside a URL/],
     [`notes:\n  - "${fakeB64}"\n`, /long base64 run/],
@@ -440,6 +447,22 @@ test("R12 warns when triggers miss an own folder or match no file; no error", ()
   assert.ok(has(r.warnings, "R12", /"packages\/ghost\/\*\*" matches no file/));
 });
 
+test("R10: a sha256 image digest is not a secret, a bare 64-hex run still is", () => {
+  const digest = "0123456789abcdef".repeat(4);
+  assert.deepEqual(secretLooking(`image: x@sha256:${digest}\n`), []);
+  assert.deepEqual(secretLooking(`key: ${digest}\n`), [{ line: 1, what: "a long hex run" }]);
+});
+
+test("--rules limits what is reported; a version 1 tree with no root file has no R0", () => {
+  const r = runCheck({ root: base({ "workers/lonely/main.py": "x" }), rules: "R1,R2" });
+  assert.deepEqual(r.errors, []);
+  assert.equal(
+    runCheck({ root: base({ "workers/lonely/main.py": "x" }), rules: ["r3"] }).errors.length,
+    1,
+  );
+  assert.ok(!runCheck({ root: base() }).errors.some((f) => f.id === "R0"));
+});
+
 test("helpers: pnpm filter calls, JSONC comments", () => {
   assert.deepEqual(pnpmFilterCalls("pnpm --filter @a/b build && pnpm -F c run test:unit"), [
     { pkg: "@a/b", script: "build" },
@@ -466,6 +489,13 @@ test("CLI: exit 0 and a count line on a passing tree, exit 1 with ERROR lines on
   assert.match(bad.out, /check-runway: 1 error, 0 warnings/);
 });
 
+test("CLI: --rules filters the findings and the exit code follows what is reported", () => {
+  const tree1 = base({ "workers/lonely/main.py": "x" });
+  assert.equal(cli("--root", tree1, "--rules", "R1,R2").code, 0);
+  assert.equal(cli("--root", tree1, "--rules", "R3").code, 1);
+  assert.equal(cli("--root", tree1, "--rules", "NOPE").code, 2);
+});
+
 test("CLI: --json prints errors and warnings", () => {
   const r = cli("--root", base({ "workers/lonely/main.py": "x" }), "--json");
   const parsed = JSON.parse(r.out);
@@ -473,9 +503,8 @@ test("CLI: --json prints errors and warnings", () => {
   assert.deepEqual(parsed.warnings, []);
 });
 
-test("the real repository tree: runs without crashing and prints a count line", () => {
-  // Not asserted green: the runway files are being written alongside this check.
+test("the real repository tree: no errors (warnings are the drift the owner should see)", () => {
   const r = cli("--root", repo);
-  assert.ok(r.code === 0 || r.code === 1, r.out);
-  assert.match(r.out, /check-runway: \d+ errors?, \d+ warnings? \(\d+ runway files?\)/);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /check-runway: 0 errors, \d+ warnings? \(\d+ runway files?\)/);
 });

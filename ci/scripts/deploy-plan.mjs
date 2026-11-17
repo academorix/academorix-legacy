@@ -25,7 +25,20 @@
 //                         via, today: [workflow files] }, notes: [] }],
 //     unchanged: [unit keys], fanOut: { today: [units], plan: [units] } | null, notes: [] }
 //
-// Exports `planDeploys({ units, changed, ref, event, env })` (pure: no git, no fs) and `render*`.
+// Version 2 units (runway.yaml `version: 2`, docs/plans/runway-standard-implementation-2026-11-17.md section 5):
+//   - triggers are DERIVED (own folders, workspace dependency closure, paths.extra: tools/runway/src/derive.mjs),
+//     not read from paths.triggers; `today`, `via` and fan-out come from `legacy.deploy`;
+//   - the unit entry gains version, runtime, driver (the root file's `drivers` map), stages ([{ stage, command }],
+//     `pnpm --filter <package> <script>` from the root file's `stages` map; `checks` and `build` carry the same
+//     commands) and, when the unit has a package closure, `packages`;
+//   - its `deploy` gains account, region, data, state and refused. An environment whose AWS account is not in the
+//     root file's list for its logical environment is not planned: `skip` reads
+//     "refused: account <alias> is not allowed for <env>" and `refused` names both;
+//   - a note names the -aws variant (staging-aws, production-aws) that a repository variable switches to.
+// Version 1 units print exactly what they always did (no new keys); the plan's top-level keys never change.
+//
+// Exports `planDeploys({ units, changed, ref, event, env, project, derive })` (pure: no git, no fs; `project` is
+// the root runway.yaml document, `derive(doc)` returns { globs, packages, extra, own } for a version 2 unit) and `render*`.
 
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
@@ -33,10 +46,11 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { changedFiles, isOddPath, writeGithubOutputs } from "./changed-files.mjs";
-import { loadUnits, matchesAny } from "./runway-lib.mjs";
+import { deriveTriggers, workspacePackages } from "../../tools/runway/src/derive.mjs";
+import { loadRoot, loadUnits, matchesAny } from "./runway-lib.mjs";
 
 const EVENTS = ["push", "pull_request", "workflow_dispatch"];
-const ENVS = ["dev", "preview", "staging", "staging-aws", "demo", "production"];
+const ENVS = ["dev", "preview", "staging", "staging-aws", "demo", "production", "production-aws"];
 const FORMATS = ["text", "json", "markdown"];
 const SHOWN_FILES = 5;
 
@@ -71,8 +85,42 @@ function pickWorkflow(deploy, env) {
   return list.find((w) => w !== "previews.yml") ?? list[0] ?? null;
 }
 
-function planDeploy(doc, envName, skip, byPush) {
-  const deploy = doc.deploy ?? {};
+/** What a real workflow does for the unit today: version 2 keeps it in `legacy.deploy`. */
+const deployFacts = (doc) => (doc.version === 2 ? (doc.legacy?.deploy ?? {}) : (doc.deploy ?? {}));
+
+/** The logical environment of a key: `staging-aws` is staging, `production-aws` is production. */
+const logicalEnv = (name) => name.replace(/-aws$/, "");
+
+/**
+ * The account a unit's environment runs in when its file does not say: the root file's only account of the
+ * provider the kind implies (a Worker -> `cloudflare`, an Expo app -> `expo`, ...). Null when the root has none
+ * or several (AWS is never implied: A6 wants it written), so the plan shows where a deploy would land.
+ */
+function impliedAccount(project, doc, envName) {
+  const provider = {
+    "encore-service-group": envName.endsWith("-aws") ? null : "encore",
+    "cloudflare-worker": "cloudflare",
+    "expo-app": "expo",
+    external: { sanity: "sanity", tauri: "cloudflare" }[doc.runtime] ?? null,
+  }[doc.kind];
+  if (!provider || !project?.accounts) return null;
+  const aliases = Object.entries(project.accounts).filter(([, a]) => a?.provider === provider);
+  return aliases.length === 1 ? aliases[0][0] : null;
+}
+
+/** The account rule (A1/A2): an AWS account that the root file does not allow for the logical environment. */
+function accountRefusal(project, envName, account) {
+  if (!account || !project) return null;
+  const logical = logicalEnv(envName);
+  const allowed = project.environments?.[logical]?.aws;
+  if (!Array.isArray(allowed)) return null;
+  if (project.accounts?.[account]?.provider !== "aws") return null; // the rule is about AWS accounts only
+  return allowed.includes(account) ? null : { account, environment: logical };
+}
+
+function planDeploy(doc, envName, skip, byPush, project) {
+  const deploy = deployFacts(doc);
+  const v2 = doc.version === 2;
   const workflows = deploy.workflows ?? [];
   const base = {
     environment: null,
@@ -83,6 +131,7 @@ function planDeploy(doc, envName, skip, byPush) {
     approval: null,
     via: null,
     today: deploy.by === "manual" ? [] : workflows,
+    ...(v2 ? { account: null, region: null, data: null, state: null, refused: null } : {}),
   };
   const notes = [];
   if (skip) return { deploy: { ...base, skip: `${skip}: checks only` }, notes };
@@ -94,47 +143,116 @@ function planDeploy(doc, envName, skip, byPush) {
     return { deploy: { ...base, skip: why }, notes };
   }
   // A push only starts what the environment says a push starts (desktop and mobile staging begin by hand).
-  if (byPush && !/\bpush\b/i.test(e.trigger ?? ""))
+  if (byPush && !/\bpush\b/i.test(e.trigger ?? "")) {
+    // Still says where it would land when started by hand (version 2: account, region, data, state).
+    const where = v2
+      ? {
+          account: e.account ?? impliedAccount(project, doc, envName),
+          region: e.region ?? null,
+          data: e.data ?? null,
+          state: e.state ?? null,
+        }
+      : {};
     return {
       deploy: {
         ...base,
+        ...where,
         trigger: e.trigger ?? null,
         skip: `${envName} is not started by a push (it starts by hand): checks only`,
       },
       notes,
     };
+  }
   let via;
   if (deploy.by === "manual") via = `manual: ${deploy.manual ?? "(no command recorded)"}`;
   else if (deploy.by === "eas") via = "eas";
   else via = pickWorkflow(deploy, envName);
+
+  const variant = `${envName}-aws`;
   if (envName === "staging" && doc.environments["staging-aws"])
     notes.push(
       `staging-aws (${doc.environments["staging-aws"].target ?? "?"}) replaces staging when STAGING_ENCORE_ENV is staging-aws`,
     );
-  return {
-    deploy: {
-      ...base,
-      environment: envName,
-      trigger: e.trigger ?? null,
-      target: e.target ?? null,
-      hosts: e.hosts ?? [],
-      approval: e.approval ?? null,
-      via,
-    },
-    notes,
+  else if (v2 && envName === "production" && doc.environments[variant])
+    notes.push(
+      `production-aws (${doc.environments[variant].target ?? "?"}) replaces production when PROD_ENCORE_ENV is prod-aws`,
+    );
+  if (v2 && e.state === "legacy")
+    notes.push(`${envName} is a legacy path${e.endsWhen ? `, ends when ${e.endsWhen}` : ""}`);
+
+  const planned = {
+    ...base,
+    environment: envName,
+    trigger: e.trigger ?? null,
+    target: e.target ?? null,
+    hosts: e.hosts ?? [],
+    approval: e.approval ?? null,
+    via,
   };
+  if (!v2) return { deploy: planned, notes };
+
+  planned.account = e.account ?? impliedAccount(project, doc, envName);
+  planned.region = e.region ?? null;
+  planned.data = e.data ?? null;
+  planned.state = e.state ?? null;
+  const refused = accountRefusal(project, envName, e.account);
+  if (refused) {
+    planned.refused = refused;
+    planned.via = null; // nothing is started for a refused environment
+    planned.skip = `refused: account ${refused.account} is not allowed for ${refused.environment}`;
+  }
+  return { deploy: planned, notes };
+}
+
+/**
+ * The version 2 view of a unit: derived triggers and the stage lines.
+ * Without `derive` (a pure caller with no tree) the unit reacts to its own folders and paths.extra only.
+ */
+function version2View(doc, project, derive) {
+  const notes = [];
+  let derived = derive?.(doc);
+  if (!derived) {
+    const own = (doc.paths?.own ?? []).map((d) => d.replace(/\/+$/, ""));
+    derived = {
+      globs: [...own.map((d) => `${d}/**`), ...(doc.paths?.extra ?? [])],
+      packages: [],
+      extra: doc.paths?.extra ?? [],
+      own: [],
+    };
+    notes.push(
+      "triggers: the workspace dependency closure was not derived (own folders and paths.extra only)",
+    );
+  }
+  const pkg = derived.own?.[0] ?? null;
+  const stages = (doc.ci?.stages ?? []).map((stage) => {
+    const script = project?.stages?.[stage];
+    return { stage, command: pkg && script ? `pnpm --filter ${pkg} ${script}` : null };
+  });
+  if (!pkg && stages.some((s) => project?.stages?.[s.stage]))
+    notes.push("no workspace package in paths.own: the stage commands are not derived");
+  return { derived, stages, notes };
 }
 
 /** Units that deploy together today: fanOut true and the same first workflow and script. */
 function fanOutGroups(docs) {
   const groups = new Map();
   for (const d of docs) {
-    if (!d.deploy?.fanOut) continue;
-    const key = `${d.deploy.workflows?.[0] ?? ""}|${d.deploy.script ?? ""}`;
-    if (!groups.has(key)) groups.set(key, { workflow: d.deploy.workflows?.[0] ?? "?", units: [] });
+    const facts = deployFacts(d);
+    if (!facts.fanOut) continue;
+    const key = `${facts.workflows?.[0] ?? ""}|${facts.script ?? ""}`;
+    if (!groups.has(key)) groups.set(key, { workflow: facts.workflows?.[0] ?? "?", units: [] });
     groups.get(key).units.push(d.unit);
   }
   return [...groups.values()];
+}
+
+/** The derived globs (other than the unit's own folders and paths.extra) that matched a changed file. */
+function reachedThrough(doc, derived, files) {
+  const own = (doc.paths?.own ?? []).map((d) => `${d.replace(/\/+$/, "")}/**`);
+  const skip = new Set([...own, ...(derived.extra ?? [])]);
+  return derived.globs.filter(
+    (g) => !g.startsWith("!") && !skip.has(g) && files.some((f) => matchesAny(f, [g])),
+  );
 }
 
 /**
@@ -149,7 +267,10 @@ export function planDeploys({
   event = "push",
   env,
   readError,
+  project = null,
+  derive = null,
 } = {}) {
+  const root = project?.error ? null : (project?.doc ?? project); // the loadRoot entry or the bare root document
   const notes = [];
   const docs = [];
   for (const u of units) {
@@ -178,7 +299,11 @@ export function planDeploys({
   const out = [];
   const unchanged = [];
   for (const doc of docs) {
-    const files = all ? [] : matchTriggers(changed, doc.paths?.triggers ?? []);
+    const v2 = doc.version === 2;
+    const view = v2 ? version2View(doc, root, derive) : null;
+    const files = all
+      ? []
+      : matchTriggers(changed, view ? view.derived.globs : (doc.paths?.triggers ?? []));
     if (!all && files.length === 0) {
       unchanged.push(doc.unit);
       continue;
@@ -188,8 +313,9 @@ export function planDeploys({
       chosen.env,
       chosen.skip,
       event === "push" && !env,
+      root,
     );
-    out.push({
+    const entry = {
       unit: doc.unit,
       kind: doc.kind,
       owner: doc.owner?.lane ?? null,
@@ -199,7 +325,25 @@ export function planDeploys({
       build: doc.build?.command ?? null,
       deploy,
       notes: unitNotes,
-    });
+    };
+    if (view) {
+      const line = (s) => s.command;
+      const buildStage = view.stages.find((s) => s.stage === "build" && s.command);
+      Object.assign(entry, {
+        version: 2,
+        runtime: doc.runtime ?? null,
+        driver: root?.drivers?.[doc.kind] ?? null,
+        stages: view.stages,
+        packages: view.derived.packages,
+        checks: view.stages.filter((s) => s.stage !== "build" && s.command).map(line),
+        build: buildStage?.command ?? doc.legacy?.build?.command ?? null,
+      });
+      entry.notes = [...view.notes, ...unitNotes];
+      const through = reachedThrough(doc, view.derived, files);
+      if (through.length)
+        entry.notes.push(`reached through workspace dependencies: ${through.join(", ")}`);
+    }
+    out.push(entry);
   }
 
   // Fan-out is about what a push deploys today: not shown for a pull request or a ref that deploys nothing.
@@ -280,6 +424,15 @@ export function renderText(plan) {
         lines.push(`  file:   +${u.matched.count - u.matched.files.length} more`);
       if (u.build) lines.push(`  build:  ${u.build}`);
       for (const c of u.checks) lines.push(`  check:  ${c}`);
+      if (u.version === 2) {
+        lines.push(`  driver: ${u.driver ?? "(none)"}${u.runtime ? `, runtime ${u.runtime}` : ""}`);
+        const where = [
+          u.deploy.account && `account ${u.deploy.account}`,
+          u.deploy.region && `region ${u.deploy.region}`,
+          u.deploy.data && `data ${u.deploy.data}`,
+        ].filter(Boolean);
+        if (where.length) lines.push(`  where:  ${where.join(", ")}`);
+      }
       if (u.deploy.trigger) lines.push(`  starts: ${u.deploy.trigger}`);
       if (u.deploy.hosts.length) lines.push(`  hosts:  ${u.deploy.hosts.join(", ")}`);
       lines.push(
@@ -300,9 +453,15 @@ export function renderMarkdown(plan) {
   if (plan.units.length === 0) {
     lines.push("No deployable unit changed.");
   } else {
+    // Version 2 units add the driver and where the deploy lands; a plan of version 1 units keeps its old table.
+    const v2 = plan.units.some((u) => u.version === 2);
+    const where = (u) =>
+      [u.deploy.account, u.deploy.region, u.deploy.data && `data ${u.deploy.data}`]
+        .filter(Boolean)
+        .join(", ") || "-";
     lines.push(
-      "| Unit | Changed | Deploy | Approval | Via | Today |",
-      "| --- | --- | --- | --- | --- | --- |",
+      `| Unit | Changed | Deploy | Approval | Via | Today |${v2 ? " Driver | Where |" : ""}`,
+      `| --- | --- | --- | --- | --- | --- |${v2 ? " --- | --- |" : ""}`,
     );
     for (const u of plan.units)
       lines.push(
@@ -313,6 +472,9 @@ export function renderMarkdown(plan) {
           gate(u.deploy),
           u.deploy.via ?? "-",
           u.deploy.today.join(", ") || "none",
+          ...(v2
+            ? [u.version === 2 ? (u.driver ?? "none") : "-", u.version === 2 ? where(u) : "-"]
+            : []),
         ]
           .map(cell)
           .join(" | ")} |`,
@@ -387,8 +549,12 @@ function main() {
     changed = null;
     readError = String(e.message).split("\n")[0];
   }
+  // The workspace graph is read once for every version 2 unit.
+  const packages = workspacePackages(root);
   const plan = planDeploys({
     units: loadUnits(root),
+    project: loadRoot(root),
+    derive: (doc) => deriveTriggers(root, doc, packages),
     changed,
     ref: values.ref ?? currentBranch(root),
     event,

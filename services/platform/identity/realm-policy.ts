@@ -73,7 +73,7 @@ export function judgeRealmSession(
   if (Number.isFinite(last) && now - last > policy.session.idleMinutes * 60_000)
     return { ok: false, reason: "idle" };
   // A realm's hosts accept only sessions made with one of its methods; an unrecorded method
-  // (a session from before migration 30, a dev sign-in) signs in again.
+  // (a session from before migration 31, a dev sign-in) signs in again.
   const method = s.signInMethod as SignInMethod | null;
   if (!method || !policy.methods.allowed.includes(method)) return { ok: false, reason: "method" };
   if (policy.methods.required && !policy.methods.required.includes(method))

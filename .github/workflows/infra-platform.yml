@@ -30,7 +30,10 @@
 # Context comes from the account itself (infra/platform/scripts/ci-context.sh): the alert email and
 # owner flags in SSM, the Encore upload buckets discovered by name/tag, and whether the owner has
 # filled each secret (metadata only). Repository variables: OPS_APPS_STAGING=true also runs the
-# staging ops apps; INFRA_PROFILE=enterprise switches off the lean cost profile.
+# staging ops apps; INFRA_PROFILE=enterprise switches off the lean cost profile; INFRA_OPS_PRODUCTION=true
+# (or the `ops` input) adds the production ops apps and INFRA_BEDROCK=true (or the `bedrock` input) adds
+# AcademorixBedrockAccess to the production deploy: both are left out by default. A one-off `ops=true` or
+# `bedrock=true` dispatch is not sticky (the next push deploy leaves the stack out again); set the variable to keep it.
 name: infra-platform
 
 on:
@@ -56,6 +59,14 @@ on:
         type: choice
         options: [deploy, drift]
         default: deploy
+      ops:
+        description: "Include the production ops apps (Chatwoot, Twenty, GlitchTip: AcademorixOpsData and AcademorixOpsApps, about $127 a month idle). Default off."
+        type: boolean
+        default: false
+      bedrock:
+        description: "Include AcademorixBedrockAccess (an IAM user for a second AI provider; the pilot has none). Default off."
+        type: boolean
+        default: false
       restart:
         description: After deploying, restart every service so it reads rotated secrets (runbook §11)
         type: boolean
@@ -254,16 +265,24 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: infra-deploy-production-${{ github.run_id }}
       - name: cdk deploy (account-wide and production stacks, in order; one failure doesn't stop the rest)
+        env:
+          # Off unless asked: the manual input above, or the repository variables INFRA_OPS_PRODUCTION / INFRA_BEDROCK = true
+          # (so a push to main, or the nightly queued deploy, leaves them out until the owner decides).
+          WITH_OPS: ${{ (inputs.ops == true || vars.INFRA_OPS_PRODUCTION == 'true') && 'true' || 'false' }}
+          WITH_BEDROCK: ${{ (inputs.bedrock == true || vars.INFRA_BEDROCK == 'true') && 'true' || 'false' }}
         run: |
           set -euo pipefail
           infra/platform/scripts/ci-context.sh > ctx.txt
           mapfile -t CTX < ctx.txt
           # Security first: it owns the alerts topic every other stack in the UAE region points at.
           # Registry before the apps: they pull through it once the owner has verified it (runbook §4).
-          infra/platform/scripts/deploy-stacks.sh \
-            AcademorixInfraCi AcademorixSecurity AcademorixBudgets AcademorixBedrockAccess AcademorixRegistry \
-            AcademorixUploadScan-production AcademorixOpsData-production AcademorixOpsApps-production \
-            AcademorixStatus AcademorixCiCache -- "${CTX[@]}"
+          STACKS=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets)
+          if [ "$WITH_BEDROCK" = true ]; then STACKS+=(AcademorixBedrockAccess); fi
+          STACKS+=(AcademorixRegistry AcademorixUploadScan-production)
+          if [ "$WITH_OPS" = true ]; then STACKS+=(AcademorixOpsData-production AcademorixOpsApps-production); fi
+          STACKS+=(AcademorixStatus AcademorixCiCache)
+          echo "deploying: ${STACKS[*]}"
+          infra/platform/scripts/deploy-stacks.sh "${STACKS[@]}" -- "${CTX[@]}"
       - name: Restart services (rotated secrets)
         if: inputs.restart
         run: |
@@ -356,13 +375,18 @@ jobs:
           else gh issue create --title "$title" --label infra-drift --body-file issue.md; fi
       - name: Does main differ from what is deployed?
         id: pending
+        env:
+          # The default-off stacks count as pending only when the owner switched them on (the same variables the deploy uses).
+          WITH_OPS: ${{ vars.INFRA_OPS_PRODUCTION == 'true' && 'true' || 'false' }}
+          WITH_BEDROCK: ${{ vars.INFRA_BEDROCK == 'true' && 'true' || 'false' }}
         run: |
           set -euo pipefail
           infra/platform/scripts/ci-context.sh > ctx.txt
           mapfile -t CTX < ctx.txt
-          stacks=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets AcademorixBedrockAccess AcademorixRegistry
-                  AcademorixUploadScan-staging AcademorixUploadScan-production
-                  AcademorixOpsData-production AcademorixOpsApps-production AcademorixStatus AcademorixCiCache)
+          stacks=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets AcademorixRegistry
+                  AcademorixUploadScan-staging AcademorixUploadScan-production AcademorixStatus AcademorixCiCache)
+          if [ "$WITH_BEDROCK" = "true" ]; then stacks+=(AcademorixBedrockAccess); fi
+          if [ "$WITH_OPS" = "true" ]; then stacks+=(AcademorixOpsData-production AcademorixOpsApps-production); fi
           if [ "$OPS_APPS_STAGING" = "true" ]; then stacks+=(AcademorixOpsData-staging AcademorixOpsApps-staging); fi
           # Without --fail, cdk diff exits non-zero only on an ERROR; differences are read from its summary.
           if ! pnpm --filter "$PKG" exec cdk diff "${stacks[@]}" "${CTX[@]}" --no-change-set > pending.txt 2>&1; then

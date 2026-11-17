@@ -1,0 +1,532 @@
+// Academorix file contract:
+// Purpose: proves the real video storage refuses everything while the privacy switch is off and behaves (parts, resume, complete, remove, erase) once open, against the fake S3.
+// Boundary: no real bucket, no real key; the S3 environment is injected.
+// Runtime: vitest (encore test)
+// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { files } from "~encore/clients";
+
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
+import { onTenantErasure } from "./erasure";
+import { FileRow } from "./entities";
+import { FakeS3 } from "./fake-s3";
+import { getOrm } from "./orm";
+import { VIDEO_BUCKET_REGION, videoBucketFor, videoTarget } from "./video-bucket";
+import {
+  isVideoStorageRefusal,
+  LocalFakeVideoStorage,
+  MATCH_VIDEO_PURPOSE,
+  S3MultipartVideoStorage,
+  s3PartSizeFor,
+  setVideoStorageForTests,
+  VIDEO_STORAGE_NOT_CONFIGURED,
+  videoStorage,
+  type VideoS3Source,
+} from "./video-storage";
+
+/*
+ * The real video bucket behind `S3MultipartVideoStorage`, built and tested with the privacy switch
+ * OFF (docs/runbooks/video-storage.md). Everything runs against an in-memory S3 (fake-s3.ts) with a
+ * made-up bucket and made-up keys: no AWS call, no real key. What this file proves:
+ *
+ *  - the seam REFUSES every method until the video privacy assessment is signed, the environment
+ *    has its bucket and both secrets exist (and never falls back to the fake);
+ *  - with everything injected: 3 GB = 48 parts of 64 MiB, presigned links without the secret key,
+ *    resume gives only the missing parts, completing is refused while a part is missing or the
+ *    wrong size, the join body is right, remove aborts, tenant erasure sweeps the prefixes.
+ */
+
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
+const BUCKET = "academorix-video-test-bucket";
+const KEY_ID = "AKIAFAKEVIDEOTEST000";
+const KEY_SECRET = "sentinel-video-secret-0f1e2d3c-never-printed";
+const TARGET = {
+  bucket: BUCKET,
+  region: VIDEO_BUCKET_REGION,
+  accessKeyId: KEY_ID,
+  secretAccessKey: KEY_SECRET,
+};
+const HOST = `${BUCKET}.s3.${VIDEO_BUCKET_REGION}.amazonaws.com`;
+
+const newFake = () =>
+  new FakeS3({
+    bucket: BUCKET,
+    region: VIDEO_BUCKET_REGION,
+    accessKeyId: KEY_ID,
+    secretAccessKey: KEY_SECRET,
+  });
+
+/** The real class with a source that can say anything; defaults are "everything on". */
+const storageOver = (fake: FakeS3, over: Partial<VideoS3Source> = {}) =>
+  new S3MultipartVideoStorage(async () => ({
+    privacySigned: true,
+    target: TARGET,
+    fetch: fake.fetch,
+    now: () => new Date(fake.clock),
+    ...over,
+  }));
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+/** The refusal's stable code and message, or "ok". */
+const refusal = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    const err = e as { code?: string; message?: string };
+    return isVideoStorageRefusal(e) ? `${err.code}: ${err.message}` : `other ${String(e)}`;
+  }
+};
+const REFUSED = `failed_precondition: ${VIDEO_STORAGE_NOT_CONFIGURED}`;
+
+const tenantUuid = () => fromPublicId("tenant", newPublicId("tenant"));
+const keyFor = (tenant: string, area: "video" | "skills" = "video") =>
+  `${tenant}/${area}/${fromPublicId("file", newPublicId("file"))}`;
+
+/** Every call of the seam (started one at a time, so no rejection is left waiting). */
+const allCalls = (s: S3MultipartVideoStorage): (() => Promise<unknown>)[] => [
+  () => s.createUpload({ objectKey: keyFor(tenantUuid()), mime: "video/mp4", sizeBytes: 100 }),
+  () => s.completedSize(keyFor(tenantUuid()), 100, 64 * MIB),
+  () => s.remove(keyFor(tenantUuid()), 100, 64 * MIB),
+  () => s.stageLocal(keyFor(tenantUuid()), 100, 64 * MIB, "mp4"),
+  () => s.readUrls(keyFor(tenantUuid()), 100, 64 * MIB, 3600),
+  () => s.removeTenantObjects(tenantUuid()),
+];
+
+describe("the real video bucket refuses until it may run", () => {
+  it("privacy assessment not signed (the default): every method refuses, with bucket and keys present, and never calls S3", async () => {
+    const fake = newFake();
+    const s = storageOver(fake, { privacySigned: false });
+    for (const call of allCalls(s)) expect(await refusal(call())).toBe(REFUSED);
+    expect(fake.calls).toEqual([]);
+    expect(s.name).toBe("s3");
+    // The pure part-size rule is not a storage call and answers.
+    expect(s.partSizeFor(100)).toBe(64 * MIB);
+  });
+
+  it("assessment signed but no bucket for the environment, or a missing key: every method refuses", async () => {
+    const fake = newFake();
+    for (const target of [
+      videoTarget("no-such-env", { buckets: {}, accessKeyId: KEY_ID, secretAccessKey: KEY_SECRET }),
+      videoTarget("e2e", {
+        buckets: { e2e: BUCKET },
+        accessKeyId: "",
+        secretAccessKey: KEY_SECRET,
+      }),
+      videoTarget("e2e", { buckets: { e2e: BUCKET }, accessKeyId: KEY_ID, secretAccessKey: "" }),
+      null,
+    ]) {
+      expect(target).toBeNull();
+      const s = storageOver(fake, { target });
+      for (const call of allCalls(s)) expect(await refusal(call())).toBe(REFUSED);
+    }
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("a source that fails is a refusal, not a leak", async () => {
+    const s = new S3MultipartVideoStorage(async () => {
+      throw new Error("flag store down");
+    });
+    for (const call of allCalls(s)) expect(await refusal(call())).toBe(REFUSED);
+  });
+
+  it("the production source refuses in tests: privacy flag off by default, no bucket in the environment map, secrets read as unset", async () => {
+    const s = new S3MultipartVideoStorage();
+    for (const call of allCalls(s)) expect(await refusal(call())).toBe(REFUSED);
+    expect(videoBucketFor("staging-aws", {})).toBeNull();
+  });
+
+  it("the bucket is the environment's own and always in the UAE", () => {
+    expect(VIDEO_BUCKET_REGION).toBe("me-central-1");
+    const t = videoTarget("e2e", {
+      buckets: { e2e: BUCKET },
+      accessKeyId: KEY_ID,
+      secretAccessKey: KEY_SECRET,
+    });
+    expect(t).toEqual(TARGET);
+    // Exact names only: a prefix of a real name is not that environment.
+    expect(videoBucketFor("e2e-x", { e2e: BUCKET })).toBeNull();
+    expect(videoBucketFor("toString", { e2e: BUCKET })).toBeNull();
+  });
+
+  it("with no override the storage in use is the local fake (provider flag 'fake')", async () => {
+    setVideoStorageForTests(null);
+    const s = await videoStorage();
+    expect(s.name).toBe("fake");
+    expect(s).toBeInstanceOf(LocalFakeVideoStorage);
+    expect(s.partSizeFor(1)).toBe(8 * MIB);
+  });
+});
+
+describe("part sizes", () => {
+  it("are at least 64 MiB, whole MiB, and never need over 9000 parts", () => {
+    expect(s3PartSizeFor(1)).toBe(64 * MIB);
+    expect(s3PartSizeFor(3 * GIB)).toBe(64 * MIB);
+    expect(s3PartSizeFor(8 * GIB)).toBe(64 * MIB);
+    const huge = 1_000_000_000_000;
+    const p = s3PartSizeFor(huge);
+    expect(p % MIB).toBe(0);
+    expect(Math.ceil(huge / p)).toBeLessThanOrEqual(9000);
+  });
+});
+
+describe("the real bucket's seam over an in-memory S3", () => {
+  const SIZE = 3 * GIB - 1000;
+
+  it("3 GB: 48 parts of 64 MiB with a short last part, presigned links, no secret key anywhere", async () => {
+    const fake = newFake();
+    const s = storageOver(fake);
+    const key = keyFor(tenantUuid());
+    const up = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: SIZE });
+    expect(up.partSize).toBe(64 * MIB);
+    expect(up.ttlSeconds).toBe(3600);
+    expect(up.parts).toHaveLength(48);
+    expect(up.parts.map((p) => p.partNumber)).toEqual(Array.from({ length: 48 }, (_, i) => i + 1));
+    expect(up.parts.slice(0, 47).every((p) => p.sizeBytes === 64 * MIB)).toBe(true);
+    expect(up.parts[47]!.sizeBytes).toBe(64 * MIB - 1000);
+    expect(up.parts.reduce((n, p) => n + p.sizeBytes, 0)).toBe(SIZE);
+    for (const p of up.parts) {
+      expect(p.url.startsWith(`https://${HOST}/${key}?`)).toBe(true);
+      expect(p.url).toContain(`partNumber=${p.partNumber}`);
+      expect(p.url).toContain(`uploadId=${encodeURIComponent(up.uploadId)}`);
+      expect(p.url).toContain("X-Amz-Expires=3600");
+      expect(p.url).toMatch(/X-Amz-Signature=[0-9a-f]{64}$/);
+      expect(p.url).not.toContain(KEY_SECRET);
+    }
+    expect(JSON.stringify(up)).not.toContain(KEY_SECRET);
+    // The upload is encrypted at rest (SSE-S3) and typed.
+    const started = [...fake.uploads.values()];
+    expect(started).toHaveLength(1);
+    expect(started[0]!.sse).toBe("AES256");
+    expect(started[0]!.contentType).toBe("video/mp4");
+    // The links work (the fake checks each signature with the real key): the browser PUTs the bytes.
+    for (const p of up.parts) expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
+    // No credential ever travelled in a URL or body.
+    expect(JSON.stringify(fake.calls)).not.toContain(KEY_SECRET);
+  });
+
+  it("a link expires after 60 minutes", async () => {
+    const fake = newFake();
+    const s = storageOver(fake);
+    const up = await s.createUpload({
+      objectKey: keyFor(tenantUuid()),
+      mime: "video/mp4",
+      sizeBytes: 10,
+    });
+    fake.clock += 3601 * 1000;
+    expect(await fake.putPart(up.parts[0]!.url, 10)).toBe(403);
+  });
+
+  it("is idempotent per object key and resumes with only the missing parts", async () => {
+    const fake = newFake();
+    fake.pageSize = 5; // ListParts and ListMultipartUploads come in pages
+    const s = storageOver(fake);
+    const key = keyFor(tenantUuid());
+    const other = keyFor(tenantUuid());
+    const first = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: SIZE });
+    // Another upload in flight (another key) is never taken for this one.
+    const second = await s.createUpload({ objectKey: other, mime: "video/mp4", sizeBytes: 10 });
+    expect(second.uploadId).not.toBe(first.uploadId);
+    const have = new Set([1, 2, 3, 4, 5, 6, 7, 20, 48]);
+    for (const p of first.parts.filter((x) => have.has(x.partNumber)))
+      expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
+    // Part 3 arrived with the wrong size: it is asked for again.
+    await fake.putPart(first.parts[2]!.url, 7);
+
+    fake.clock += 2 * 3600 * 1000; // the first links expired: fresh ones
+    const again = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: SIZE });
+    expect(again.uploadId).toBe(first.uploadId);
+    expect(fake.uploads.size).toBe(2);
+    const missing = Array.from({ length: 48 }, (_, i) => i + 1).filter(
+      (n) => !have.has(n) || n === 3,
+    );
+    expect(again.parts.map((p) => p.partNumber)).toEqual(missing);
+    expect(again.parts.find((p) => p.partNumber === 3)!.sizeBytes).toBe(64 * MIB);
+    for (const p of again.parts) expect(p.url).not.toBe(first.parts[p.partNumber - 1]!.url);
+    expect(await fake.putPart(again.parts[0]!.url, again.parts[0]!.sizeBytes)).toBe(200);
+  });
+
+  it("completes only when every part is there with the declared size, and says the stored size", async () => {
+    const fake = newFake();
+    const s = storageOver(fake);
+    const key = keyFor(tenantUuid());
+    const up = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: SIZE });
+    // Nothing uploaded, then all but one: not complete, and nothing is joined.
+    expect(await s.completedSize(key, SIZE, up.partSize)).toBeNull();
+    for (const p of up.parts.slice(1)) await fake.putPart(p.url, p.sizeBytes);
+    expect(await s.completedSize(key, SIZE, up.partSize)).toBeNull();
+    // The missing part arrives with the wrong size: still not complete.
+    await fake.putPart(up.parts[0]!.url, 64 * MIB - 1);
+    expect(await s.completedSize(key, SIZE, up.partSize)).toBeNull();
+    expect(fake.completeBodies).toEqual([]);
+    expect(fake.objects.size).toBe(0);
+    // The right size: joined, and the stored size comes back.
+    expect(await fake.putPart(up.parts[0]!.url, 64 * MIB)).toBe(200);
+    expect(await s.completedSize(key, SIZE, up.partSize)).toBe(SIZE);
+    expect(fake.completeBodies).toHaveLength(1);
+    const body = fake.completeBodies[0]!;
+    expect(body.startsWith("<CompleteMultipartUpload>")).toBe(true);
+    expect(body.endsWith("</CompleteMultipartUpload>")).toBe(true);
+    const numbers = [...body.matchAll(/<PartNumber>(\d+)<\/PartNumber>/g)].map((m) => Number(m[1]));
+    expect(numbers).toEqual(Array.from({ length: 48 }, (_, i) => i + 1));
+    // Every ETag comes from the server's own listing (the browser never reports one).
+    expect([...body.matchAll(/<ETag>&quot;[0-9a-f]{32}&quot;<\/ETag>/g)]).toHaveLength(48);
+    expect(fake.objects.get(key)!.size).toBe(SIZE);
+    expect(fake.uploads.size).toBe(0);
+    // Asked again (a retry after a lost answer): the same size, nothing joined twice.
+    expect(await s.completedSize(key, SIZE, up.partSize)).toBe(SIZE);
+    expect(fake.completeBodies).toHaveLength(1);
+    // A resumed request for a complete object has nothing left to upload.
+    const resumed = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: SIZE });
+    expect(resumed.parts).toEqual([]);
+    expect(fake.uploads.size).toBe(0);
+  });
+
+  it("a declared size that doesn't match the parts is not complete", async () => {
+    const fake = newFake();
+    const s = storageOver(fake);
+    const key = keyFor(tenantUuid());
+    const up = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: 100 });
+    await fake.putPart(up.parts[0]!.url, 99);
+    expect(await s.completedSize(key, 100, up.partSize)).toBeNull();
+  });
+
+  it("reads the stored video with one presigned GET (the GPU worker's link)", async () => {
+    const fake = newFake();
+    const s = storageOver(fake);
+    const key = keyFor(tenantUuid());
+    const up = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: 50 });
+    await fake.putPart(up.parts[0]!.url, 50);
+    expect(await s.completedSize(key, 50, up.partSize)).toBe(50);
+    const urls = await s.readUrls(key, 50, up.partSize, 3600);
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toMatchObject({ partNumber: 1, sizeBytes: 50 });
+    expect(urls[0]!.url.startsWith(`https://${HOST}/${key}?`)).toBe(true);
+    expect(urls[0]!.url).toContain("X-Amz-Expires=3600");
+    expect(urls[0]!.url).not.toContain(KEY_SECRET);
+    expect((await fake.fetch(urls[0]!.url)).status).toBe(200);
+  });
+
+  it("remove aborts an in-flight upload and deletes the object", async () => {
+    const fake = newFake();
+    const s = storageOver(fake);
+    const inFlight = keyFor(tenantUuid());
+    const done = keyFor(tenantUuid());
+    await s.createUpload({ objectKey: inFlight, mime: "video/mp4", sizeBytes: 10 });
+    const d = await s.createUpload({ objectKey: done, mime: "video/mp4", sizeBytes: 10 });
+    await fake.putPart(d.parts[0]!.url, 10);
+    await s.completedSize(done, 10, d.partSize);
+    expect(fake.objects.has(done)).toBe(true);
+    expect(fake.uploads.size).toBe(1);
+    await s.remove(inFlight, 10, d.partSize);
+    expect(fake.uploads.size).toBe(0);
+    await s.remove(done, 10, d.partSize);
+    expect(fake.objects.size).toBe(0);
+    // Idempotent: nothing left, nothing fails.
+    await s.remove(done, 10, d.partSize);
+  });
+
+  it("removes one academy's whole video prefixes and in-flight uploads, and nothing else", async () => {
+    const fake = newFake();
+    fake.pageSize = 2;
+    const s = storageOver(fake);
+    const t = tenantUuid();
+    const other = tenantUuid();
+    const mine = [keyFor(t), keyFor(t), keyFor(t, "skills")];
+    const keep = [keyFor(other), keyFor(other, "skills"), `${t}/video-jobs/j1/result.json`];
+    for (const k of [...mine, ...keep]) fake.objects.set(k, { size: 1, etag: "x" });
+    await s.createUpload({ objectKey: keyFor(t), mime: "video/mp4", sizeBytes: 10 });
+    await s.createUpload({ objectKey: keyFor(other), mime: "video/mp4", sizeBytes: 10 });
+    expect(await s.removeTenantObjects(t)).toBe(mine.length + 1);
+    expect([...fake.objects.keys()].sort()).toEqual([...keep].sort());
+    expect([...fake.uploads.values()].every((u) => u.key.startsWith(`${other}/`))).toBe(true);
+    expect(fake.uploads.size).toBe(1);
+    // A malformed academy id never turns into a wider prefix.
+    for (const bad of ["", "abc", `${t}/`, "../", "*"])
+      expect(await code(s.removeTenantObjects(bad))).not.toBe("ok");
+    expect(fake.objects.size).toBe(keep.length);
+  });
+
+  it("never stages a file locally, even when open", async () => {
+    const s = storageOver(newFake());
+    expect(await code(s.stageLocal(keyFor(tenantUuid()), 10, 64 * MIB, "mp4"))).toBe(
+      "failed_precondition",
+    );
+  });
+
+  it("a request signed with another secret is refused by S3 (the fake checks every signature)", async () => {
+    const fake = newFake();
+    const s = storageOver(fake, {
+      target: { ...TARGET, secretAccessKey: "sentinel-wrong-secret-0a0b-never-printed" },
+    });
+    await expect(
+      s.createUpload({ objectKey: keyFor(tenantUuid()), mime: "video/mp4", sizeBytes: 10 }),
+    ).rejects.toThrow(/403/);
+  });
+});
+
+describe("through the files endpoints", () => {
+  let w: OpsWorld;
+  beforeAll(async () => {
+    w = await opsWorld("s3vid");
+  });
+  afterEach(() => setVideoStorageForTests(null));
+
+  const rowsOf = async (ownerId: string) =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, (em) => em.count(FileRow, { ownerId }));
+
+  it("provider s3 with the privacy assessment unsigned: a request refuses and leaves no pending row", async () => {
+    const fake = newFake();
+    setVideoStorageForTests(storageOver(fake, { privacySigned: false }));
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    expect(
+      await code(
+        files.requestVideoUpload(
+          { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 100 * MIB },
+          as,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(await rowsOf(ownerId)).toBe(0);
+    // A clip too (same seam).
+    const attempt = newPublicId("skillAttempt");
+    expect(
+      await code(
+        files.requestSkillClipUpload(
+          { ownerId: attempt, name: "k.mp4", mime: "video/mp4", sizeBytes: 100 },
+          as,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(await rowsOf(attempt)).toBe(0);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("a refused request leaves an earlier pending upload's row untouched", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    await files.requestVideoUpload(
+      { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    setVideoStorageForTests(storageOver(newFake(), { privacySigned: false }));
+    expect(
+      await code(
+        files.requestVideoUpload({ ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 }, as),
+      ),
+    ).toBe("failed_precondition");
+    setVideoStorageForTests(null);
+    expect(await rowsOf(ownerId)).toBe(1);
+    await files.removeOwnedFiles({ ownerId, purpose: MATCH_VIDEO_PURPOSE }, as);
+  });
+
+  it("the local fake's link lifetime is 15 minutes (the expiry follows the storage)", async () => {
+    const ownerId = newPublicId("videoMatch");
+    const as = { authData: w.headCoach };
+    const before = Date.now();
+    const up = await files.requestVideoUpload(
+      { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    const ttl = (Date.parse(up.expiresAt) - before) / 1000;
+    expect(ttl).toBeGreaterThan(15 * 60 - 10);
+    expect(ttl).toBeLessThanOrEqual(15 * 60 + 10);
+    await files.removeOwnedFiles({ ownerId, purpose: MATCH_VIDEO_PURPOSE }, as);
+  });
+
+  it("with the real bucket open: upload in parts, resume, complete, hand the worker its link, remove", async () => {
+    const fake = newFake();
+    setVideoStorageForTests(storageOver(fake));
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    const size = 3 * GIB - 1000;
+    const before = Date.now();
+    const up = await files.requestVideoUpload(
+      { ownerId, name: "u10 vs sharks.mp4", mime: "video/mp4", sizeBytes: size },
+      as,
+    );
+    expect(up.file.status).toBe("pending");
+    expect(up.partSize).toBe(64 * MIB);
+    expect(up.parts).toHaveLength(48);
+    // The expiry is the real lifetime of the links: 60 minutes, not the local fake's 15.
+    const ttl = (Date.parse(up.expiresAt) - before) / 1000;
+    expect(ttl).toBeGreaterThan(3600 - 10);
+    expect(ttl).toBeLessThanOrEqual(3600 + 10);
+    // Half the parts arrive; the app is closed; a fresh set of links asks for the other half only.
+    for (const p of up.parts.slice(0, 24)) expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
+    expect(await code(files.completeVideoUpload({ ownerId, fileId: up.file.id }, as))).toBe(
+      "failed_precondition",
+    );
+    const again = await files.resignVideoUpload({ ownerId, fileId: up.file.id }, as);
+    expect(again.pending).toBe(true);
+    expect(again.uploadId).toBe(up.uploadId);
+    expect(again.parts.map((p) => p.partNumber)).toEqual(
+      Array.from({ length: 24 }, (_, i) => i + 25),
+    );
+    for (const p of again.parts) expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
+    const done = await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as);
+    expect(done.file.status).toBe("stored");
+    expect(fake.objects.get(done.objectKey)!.size).toBe(size);
+    // Completing again is the same answer.
+    expect((await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as)).file.status).toBe(
+      "stored",
+    );
+    // The GPU worker's read: one presigned GET of the whole object.
+    const input = await files.videoJobInputUrls({
+      tenantId: w.tenantId,
+      ownerId,
+      fileId: up.file.id,
+    });
+    expect(input.parts).toHaveLength(1);
+    expect(input.parts[0]).toMatchObject({ partNumber: 1, sizeBytes: size });
+    expect(input.parts[0]!.url).toContain(`https://${HOST}/${done.objectKey}?`);
+    expect(input.parts[0]!.url).not.toContain(KEY_SECRET);
+    // Removed with its owner: object and row gone.
+    expect(
+      (await files.removeOwnedFiles({ ownerId, purpose: MATCH_VIDEO_PURPOSE }, as)).removed,
+    ).toBe(1);
+    expect(fake.objects.size).toBe(0);
+    expect(await rowsOf(ownerId)).toBe(0);
+  });
+
+  it("tenant erasure sweeps the academy's video prefixes in the real bucket; closed, it logs and goes on", async () => {
+    const t = newPublicId("tenant");
+    const uuid = fromPublicId("tenant", t);
+    const other = tenantUuid();
+    let n = 0;
+    const msg = (kind: TenantErasureRequestedV1["kind"]) => ({
+      version: 1 as const,
+      dedupeKey: `erasure:${t}:video-bucket:${kind}:${++n}`,
+      tenantId: t,
+      kind,
+      source: "owner",
+      eraseAfter: null,
+      occurredAt: new Date().toISOString(),
+    });
+    const fake = newFake();
+    const mine = [keyFor(uuid), keyFor(uuid, "skills")];
+    const theirs = keyFor(other);
+    for (const k of [...mine, theirs]) fake.objects.set(k, { size: 1, etag: "x" });
+    // Closed: nothing is deleted and the pass still finishes (the closed bucket holds nothing).
+    setVideoStorageForTests(storageOver(fake, { privacySigned: false }));
+    await onTenantErasure(msg("due"));
+    expect(fake.objects.size).toBe(3);
+    // Open: this academy's prefixes go, the other academy's video stays.
+    setVideoStorageForTests(storageOver(fake));
+    await onTenantErasure(msg("due"));
+    expect([...fake.objects.keys()]).toEqual([theirs]);
+  });
+});

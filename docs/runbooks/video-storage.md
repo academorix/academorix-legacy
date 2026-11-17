@@ -1,0 +1,208 @@
+# Match video storage (the real bucket) — owner and operator runbook
+
+Where a coach's recorded match is stored when it is uploaded from the browser (up to 8 GB, a 3 GB
+match is 48 parts of 64 MiB). Code: `services/platform/files/video-storage.ts`
+(`S3MultipartVideoStorage`), `s3-multipart.ts`, `video-bucket.ts`. Design: ADR 0041; the GPU worker
+reads the video through presigned links, never with credentials (ADR 0045).
+
+**Nothing here is deployed or switched on by the build lane.** The code is built and tested with the
+privacy switch off. Until every step below is done, in this order, the real bucket refuses every
+call (`files_video_storage_not_configured`) and match video keeps using the local fake storage
+(`video.storage.provider` = `fake` in every environment). **The last step, the privacy switch, is
+yours only after you have signed the video privacy assessment** (`docs/policies/dpia-video-analysis.md`).
+
+**Who does what.** The owner does the AWS, Infisical and signing steps; an operator flips the flags.
+Agents never see or set a value: they only use names. No `encore secret set` by hand and no `.env`
+file: values live in Infisical and are synced (as in `docs/runbooks/video-worker.md` step 7).
+
+## What stops it from running by accident
+
+The real storage answers a request only when ALL of these hold; otherwise it refuses and never falls
+back to the fake:
+
+1. the platform flag `video.privacy.assessmentSigned` is on (off in development, staging and
+   production; nobody can override it per academy or per member);
+2. the environment has its bucket in `VIDEO_BUCKET_BY_ENV_NAME` (`video-bucket.ts`, empty today);
+3. both secrets `VideoBucketAwsAccessKeyId` and `VideoBucketAwsSecretAccessKey` have a value;
+4. the flag `video.storage.provider` is `s3` (otherwise the fake is used and the bucket is not asked).
+
+The region is fixed in code to **me-central-1**: children's video stays in the UAE.
+
+## 1. Create the private bucket (once per environment)
+
+Names are global in AWS; use for example `academorix-video-staging` and `academorix-video-prod`
+(whatever you choose goes into step 4). Use the AWS account of the Encore environment (`staging-aws`,
+`prod-aws`).
+
+1. AWS console → region **Middle East (UAE) me-central-1** → **S3** → **Create bucket**.
+2. **Bucket name**: your name. **Object Ownership**: ACLs disabled. **Block Public Access**: leave
+   **Block all public access** ticked (all four boxes).
+3. **Bucket Versioning**: **Disable** (a deleted video must be gone, and versions would keep it).
+4. **Default encryption**: **SSE-S3** (Amazon S3 managed keys). Bucket Key on.
+5. **Create bucket**. Then open the bucket.
+6. **Permissions** → **Bucket policy** → **Edit** → paste a policy that denies plain HTTP:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Sid": "TlsOnly",
+         "Effect": "Deny",
+         "Principal": "*",
+         "Action": "s3:*",
+         "Resource": ["arn:aws:s3:::BUCKET", "arn:aws:s3:::BUCKET/*"],
+         "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+       }
+     ]
+   }
+   ```
+
+   Replace both `BUCKET` with the bucket name. **Save changes**.
+
+7. **Management** → **Create lifecycle rule**:
+   - Rule 1 "expire raw video": name `expire-after-35-days`, scope **Apply to all objects**, action
+     **Expire current versions of objects** after **35** days. (The product deletes a video after
+     30 days itself; this is the safety net.)
+   - Rule 2 "abort unfinished uploads": name `abort-incomplete-uploads`, scope all objects, action
+     **Delete expired object delete markers or incomplete multipart uploads** → **Delete incomplete
+     multipart uploads** after **7** days.
+8. **Permissions** → **Cross-origin resource sharing (CORS)** → **Edit** and paste (replace the
+   origins with the console's exact origins for this environment; no wildcard):
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://console.academorix.com"],
+       "AllowedMethods": ["PUT"],
+       "AllowedHeaders": ["*"],
+       "MaxAgeSeconds": 3000
+     }
+   ]
+   ```
+
+   No `ExposeHeaders` is needed: the server completes the upload with the part ETags it reads
+   itself, so the browser never reads an ETag. Staging uses the staging console origin
+   (`https://staging.console.academorix.com` and, for the UAE staging, the `.online` host the
+   console runs on); production only the production console origin.
+
+9. **Do not** add a bucket logging or replication rule to another region. The worker's input links are
+   presigned GETs of this bucket and need nothing else.
+
+## 2. Make the IAM user (once per environment)
+
+1. AWS console → **IAM** → **Users** → **Create user** → name `academorix-video-bucket-staging`
+   (or `-prod`) → **no** console access → **Next** → **Attach policies directly** → **Create
+   policy** → **JSON** and paste (replace `BUCKET`):
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Sid": "Objects",
+         "Effect": "Allow",
+         "Action": [
+           "s3:PutObject",
+           "s3:GetObject",
+           "s3:DeleteObject",
+           "s3:AbortMultipartUpload",
+           "s3:ListMultipartUploadParts"
+         ],
+         "Resource": "arn:aws:s3:::BUCKET/*"
+       },
+       {
+         "Sid": "Listing",
+         "Effect": "Allow",
+         "Action": ["s3:ListBucket", "s3:ListBucketMultipartUploads"],
+         "Resource": "arn:aws:s3:::BUCKET"
+       }
+     ]
+   }
+   ```
+
+   Name the policy `academorix-video-bucket-staging` (or `-prod`), then attach it to the user.
+
+2. The user → **Security credentials** → **Create access key** → use case **Application running
+   outside AWS** → create. Do not download a file and do not paste the values anywhere but step 3.
+
+## 3. Put the keys in Infisical and sync them to Encore
+
+1. Infisical → project **academorix-legacy** → **Secrets** → environment **Staging** → folder
+   **/services/backend** → **Add secret**: name `VideoBucketAwsAccessKeyId`, value = the access key
+   id; again for `VideoBucketAwsSecretAccessKey` = the secret access key. Repeat in **Production**
+   with the production user's keys. In **Development** add both with an empty value (the secrets are
+   declared everywhere, and Encore will not provision an environment with an undefined one).
+2. Sync to Encore (from the repo root; same pattern as `docs/runbooks/video-worker.md` step 7):
+
+   ```bash
+   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr VideoBucketAwsAccessKeyId VideoBucketAwsSecretAccessKey
+   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws VideoBucketAwsAccessKeyId VideoBucketAwsSecretAccessKey
+   bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws VideoBucketAwsAccessKeyId VideoBucketAwsSecretAccessKey
+   ```
+
+   Do this **before** the backend change that declares the two secrets is deployed to an
+   environment.
+
+## 4. Fill `VIDEO_BUCKET_BY_ENV_NAME` (a code change, by infrastructure)
+
+In `services/platform/files/video-bucket.ts` add one line per environment, keyed by the Encore
+environment **name** exactly as `SCAN_BUCKET_BY_ENV_NAME` is in `scan.ts`:
+
+```ts
+export const VIDEO_BUCKET_BY_ENV_NAME = {
+  "staging-aws": "academorix-video-staging",
+  "prod-aws": "academorix-video-prod",
+};
+```
+
+(Names only; the region is fixed to me-central-1 in the same file.) Merge and deploy through the
+normal pipeline. With the map filled and the privacy switch still off, the storage still refuses.
+
+## 5. Choose the provider (operator, per environment)
+
+Operator console → **Flags** → `video.storage.provider` → global override **`s3`** → reason
+"real video bucket ready". Match video still refuses: the privacy switch is off. To go back at any
+time set it to `fake` (a video already stored in the bucket is then not readable by the app until
+you set it to `s3` again, so do this only before real uploads).
+
+## 6. The privacy switch (only after the owner signs)
+
+Do **not** do this step until the owner has signed the video privacy assessment
+(`docs/policies/dpia-video-analysis.md`, including the storage and GPU sections) and the signature
+is recorded in that file. Then the operator: Operator console → **Flags** →
+`video.privacy.assessmentSigned` → global override **on** → reason "video privacy assessment signed
+on DATE". It is global: it cannot be set for one academy or one member. Switching it off again
+closes the bucket at once (every call refuses; deleting an upload then also refuses, so switch it
+off only to stop new video, and keep the deletion jobs in mind).
+
+Note: this flag opens the storage only. Analysis itself stays behind `video.analysis` and the
+runner flag `video.analysis.runner` (`docs/runbooks/video-worker.md`).
+
+## 7. Check it (staging first)
+
+1. As a coach on a test academy with `video.analysis` on, upload a short clip from the browser.
+   It should upload in one part (a file under 64 MiB is one part). Then a file over 64 MiB: two
+   parts. Stop the upload half way (close the tab), reopen the match and press upload again with the
+   same file: only the missing parts are sent.
+2. AWS console → **S3** → the bucket → the object `<academy uuid>/video/<file uuid>` exists after
+   the upload finishes, with **Server-side encryption: SSE-S3**. No incomplete upload is left:
+   **Management** → **Multipart uploads** is empty (the lifecycle rule also clears strays after 7
+   days).
+3. Delete the match in the console: the object is gone within a minute. Close the academy (tenant
+   erasure): everything under `<academy uuid>/video/` and `<academy uuid>/skills/` goes, including
+   unfinished uploads.
+4. If the upload answers "Match video storage is not configured until the video DPIA is signed":
+   one of the four conditions at the top is not met. Check them in that order: the privacy flag,
+   the bucket in the map, the two secrets, the provider flag.
+5. If S3 answers `AccessDenied` in the logs (the log line carries the S3 code only): the IAM policy
+   in step 2 does not match the bucket name. If the browser's PUT fails with a CORS error: step 1.8
+   (the origin is not exactly the console's).
+
+## Cost and limits
+
+- Part size is `max(64 MiB, size / 9000)` rounded up to a whole MiB: at most 9000 parts (S3 allows
+  10 000), each between 5 MiB (except the last) and 5 GiB. A part link works for 60 minutes; the
+  app asks for fresh links for the missing parts when an upload is resumed.
+- Storage: US$ per GB-month for S3 Standard in me-central-1 (read the price in the AWS console or
+  with the CLI, never from memory); videos are kept 30 days.

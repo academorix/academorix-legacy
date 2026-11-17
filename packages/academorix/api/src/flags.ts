@@ -1070,6 +1070,36 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * Where a match video's bytes are stored (`services/platform/files/video-storage.ts`): "fake"
+   * (the local fake: parts in the private `care-files` bucket) or "s3" (the video bucket in
+   * me-central-1, 3 GB browser uploads in parts). "fake" in every environment. "s3" alone does
+   * nothing: it still refuses until `video.privacy.assessmentSigned` is on and the environment has
+   * its bucket and keys (docs/runbooks/video-storage.md). Global.
+   */
+  "video.storage.provider": {
+    label: "Video: storage (fake | s3)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "s3"] },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Set only by a Platform Operator after the owner has signed the video privacy assessment
+   * (`docs/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
+   * whatever else is configured. Off in every environment; never per academy or per member.
+   */
+  "video.privacy.assessmentSigned": {
+    label:
+      "Video: privacy assessment signed (set only by an operator after the owner signs docs/policies/dpia-video-analysis.md)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /** AI summaries from the structured video stats (per persona; consent gated). */
   "ai.video.summaries": onInStagingOnly("Academorix AI: video summaries", true),
   /*

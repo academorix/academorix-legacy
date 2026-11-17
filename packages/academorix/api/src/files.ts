@@ -259,6 +259,22 @@ export type PutBytes = (
   opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
 ) => Promise<void>;
 
+/**
+ * A PUT the storage answered with a non-2xx status. Same `code` as before (so callers that only
+ * read the `ApiError` see no change); `status` lets the part uploader (`video-upload.ts`) tell an
+ * expired link (403 / 404 / 410) from a final refusal (other 4xx) and from a blip (5xx).
+ */
+export class PutStatusError extends ApiError {
+  constructor(
+    readonly status: number,
+    code: ApiError["code"],
+    message: string,
+  ) {
+    super(code, message);
+    this.name = "PutStatusError";
+  }
+}
+
 /** The XMLHttpRequest surface used below (this package is also compiled by the DOM-less services). */
 interface Xhr {
   status: number;
@@ -301,8 +317,11 @@ export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal 
         resolve();
       } else if (xhr.status === 415 || xhr.status === 422) {
         // The service refused the content itself (an SVG it cannot make safe): say why.
-        fail(new ApiError("invalid_argument", refusalMessage(xhr.responseText)));
-      } else fail(new ApiError("unavailable", "The upload didn't go through — try again"));
+        fail(new PutStatusError(xhr.status, "invalid_argument", refusalMessage(xhr.responseText)));
+      } else
+        fail(
+          new PutStatusError(xhr.status, "unavailable", "The upload didn't go through — try again"),
+        );
     });
     xhr.addEventListener("error", () =>
       fail(new ApiError("unavailable", "The upload didn't go through — try again")),

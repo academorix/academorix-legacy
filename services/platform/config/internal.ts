@@ -541,6 +541,34 @@ export const platformCapabilityFlag = api(
 );
 
 /**
+ * A platform-wide text capability flag (one no academy or user can override) as effective for the
+ * platform: the global layer over the catalogue default. For work with no member behind it: a
+ * cron, a purge, a tenant erasure (files' `video.storage.provider`). Same rules and the same
+ * `source` as `platformCapabilityFlag`; a key that is not a string capability, or that an academy
+ * or user can override, is invalid_argument.
+ */
+export const platformCapabilityText = api(
+  { expose: false, method: "POST", path: "/internal/config/platform-capability-text" },
+  async (req: { key: string }): Promise<{ value: string; source: "store" | "defaults" }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (
+        def?.kind !== "capability" ||
+        def.type !== "string" ||
+        def.tenantOverridable ||
+        def.userOverridable
+      )
+        throw coded.invalidArgument(
+          "config_is_not_text_capability_flag",
+          `${req.key} is not a platform-wide text capability flag`,
+        );
+      const { source, values } = await effectiveFlags(null);
+      const v = values[req.key as keyof typeof values];
+      return { value: typeof v === "string" ? v : "", source };
+    }),
+);
+
+/**
  * One module flag (e.g. `community`) as effective for the caller's own academy: catalogue default
  * for the environment, then the operator's overrides. For an owning service that must refuse a
  * module's calls while it is switched off, whatever the client shows (spec 055 CD-9). `on` is

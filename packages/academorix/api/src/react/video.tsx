@@ -1,9 +1,10 @@
 import type { Id } from "@academorix/domain";
 import { useQuery } from "@tanstack/react-query";
 
-import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
-import { putWithProgress, type PutBytes } from "../files";
+import type { EndpointSpec } from "../endpoint-registry";
+import type { PutBytes } from "../files";
 import type { VideoAnalysisApi, VideoMatchView } from "../video";
+import { uploadMatchVideo, type VideoUploadStatus } from "../video-upload";
 import { useApi } from "./api-context";
 import { useEndpointMutation } from "./endpoint-hooks";
 
@@ -144,41 +145,24 @@ export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration")
 export const useOpenMomentInStudio = () => useVideoWrite("openMomentInStudio", ["studio"]);
 
 /**
- * Upload a recorded match: signed multipart upload (each part PUT straight to its single-use URL,
- * with progress), then `matchUploaded` starts the analysis. One idempotency key per intent.
+ * Upload a recorded match (engine: `../video-upload.ts`): signed multipart upload, 3 parts at a
+ * time with retry and fresh links when they lapse, then `matchUploaded` starts the analysis. Pass
+ * the SAME `idempotencyKey` for every try of one file selection: a retry after a failure resumes
+ * (the server signs only the parts still missing). A wrong type or size is refused before any
+ * request (`VideoUploadRefusal`).
  */
-export const useUploadMatchVideo = (opts: { put?: PutBytes } = {}) => {
-  const put = opts.put ?? putWithProgress;
-  return useEndpointMutation(
+export const useUploadMatchVideo = (opts: { put?: PutBytes } = {}) =>
+  useEndpointMutation(
     videoWrite(),
-    async (
+    (
       api,
       input: {
         id: Id<"videoMatch">;
         file: Blob & { name: string; type: string };
         onProgress?: (fraction: number) => void;
+        onStatus?: (status: VideoUploadStatus) => void;
         signal?: AbortSignal;
         idempotencyKey: string;
       },
-    ) => {
-      const mime = input.file.type || "video/mp4";
-      const up = await api.requestMatchUpload({
-        idempotencyKey: input.idempotencyKey,
-        id: input.id,
-        name: input.file.name,
-        mime,
-        sizeBytes: input.file.size,
-      });
-      let sent = 0;
-      for (const p of up.parts) {
-        const start = (p.partNumber - 1) * up.partSize;
-        await put(p.url, input.file.slice(start, start + p.sizeBytes), mime, {
-          signal: input.signal,
-          onProgress: (f) => input.onProgress?.((sent + f * p.sizeBytes) / input.file.size),
-        });
-        sent += p.sizeBytes;
-      }
-      return api.matchUploaded(withIdempotencyKey({ id: input.id }));
-    },
+    ) => uploadMatchVideo(api, input, { put: opts.put }),
   );
-};

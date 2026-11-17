@@ -30,10 +30,10 @@ import {
  * (`ownerId` = the match). The raw video is never downloadable from here — `downloadUrl` refuses
  * the purpose for everyone, its uploader too — and is purged after 30 days by its owner
  * (`removeOwnedFiles`). The worker reads it by object key inside the private bucket.
- * The storage behind it is the seam in video-storage.ts (the local fake only, before the DPIA).
+ * The storage behind it is the seam in video-storage.ts: the local fake, or the real S3 bucket,
+ * which refuses until the video privacy assessment is signed. How long the part links work comes
+ * from the storage (`createUpload` returns it), so `expiresAt` is always the real expiry.
  */
-
-const UPLOAD_TTL_S = 15 * 60;
 
 /**
  * The slot's owner: a match under analysis (`vmt_`) or, for trial-day assessment
@@ -72,7 +72,11 @@ export async function removePending(
     status: "pending",
     ...(createdBefore ? { createdAt: { $lt: createdBefore } } : {}),
   });
-  for (const f of rows) await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+  if (rows.length) {
+    const storage = await videoStorage();
+    for (const f of rows)
+      await storage.remove(f.objectKey, f.sizeBytes, storage.partSizeFor(f.sizeBytes));
+  }
   if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
   return rows.length;
 }
@@ -119,16 +123,16 @@ export const requestVideoUpload = api(
           "The video is larger than 8 GB",
         );
       const name = (req.name ?? "").trim().slice(0, 200) || "match video";
-      const storage = videoStorage();
+      const storage = await videoStorage();
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/video/${fromPublicId("file", id)}`;
-      const f = await withTenant(await getOrm(), a, async (em) => {
+      const { f, up } = await withTenant(await getOrm(), a, async (em) => {
         // A pending upload for the same match is replaced: its uploaded parts go with its row, or
         // they would stay in the bucket with no row any purge could find (children on video).
         await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE);
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
-        return em.create(FileRow, {
+        const row = em.create(FileRow, {
           id: id as never,
           tenantId: a.tenantID as never,
           purpose: MATCH_VIDEO_PURPOSE,
@@ -147,20 +151,24 @@ export const requestVideoUpload = api(
           uploadedAt: null,
           scannedAt: null,
         });
-      });
-      const up = await storage.createUpload({
-        objectKey,
-        mime: req.mime,
-        sizeBytes: req.sizeBytes,
-        fileId: f.id as string,
-        tenantId: a.tenantID,
+        // The links are made inside the transaction: when the storage refuses (the real bucket
+        // before its privacy assessment is signed, or a missing bucket) the pending row is rolled
+        // back with it and no dangling row is left.
+        const links = await storage.createUpload({
+          objectKey,
+          mime: req.mime,
+          sizeBytes: req.sizeBytes,
+          fileId: id,
+          tenantId: a.tenantID,
+        });
+        return { f: row, up: links };
       });
       return {
         file: fileWire(f),
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
-        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),
 );
@@ -204,11 +212,14 @@ export const resignVideoUpload = api(
         return {
           pending: false,
           uploadId: "",
+          // Nothing to upload: a placeholder, whichever storage is in use.
           partSize: FAKE_PART_BYTES,
           parts: [],
           expiresAt: new Date().toISOString(),
         };
-      const up = await videoStorage().createUpload({
+      const up = await (
+        await videoStorage()
+      ).createUpload({
         objectKey: f.objectKey,
         mime: f.mime,
         sizeBytes: f.sizeBytes,
@@ -220,7 +231,7 @@ export const resignVideoUpload = api(
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
-        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),
 );
@@ -244,7 +255,7 @@ export const completeVideoUpload = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
-      const storage = videoStorage();
+      const storage = await videoStorage();
       return withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, {
           id: req.fileId as never,
@@ -253,7 +264,11 @@ export const completeVideoUpload = api(
         });
         if (!f) throw coded.notFound("files_file_not_found", "file not found");
         if (f.status === "pending") {
-          const size = await storage.completedSize(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+          const size = await storage.completedSize(
+            f.objectKey,
+            f.sizeBytes,
+            storage.partSizeFor(f.sizeBytes),
+          );
           if (size === null)
             throw coded.failedPrecondition(
               "files_video_hasnt_been_uploaded_yet",
@@ -299,8 +314,11 @@ export const purgeMatchVideo = api(
         if (before)
           return { removed: await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE, before) };
         const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE });
-        for (const f of rows)
-          await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+        if (rows.length) {
+          const storage = await videoStorage();
+          for (const f of rows)
+            await storage.remove(f.objectKey, f.sizeBytes, storage.partSizeFor(f.sizeBytes));
+        }
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
         return { removed: rows.length };
       });
@@ -331,7 +349,7 @@ export const stageMatchVideo = api(
           "files_local_video_staging_runs_on_developer_machine",
           "Local video staging runs on a developer machine only",
         );
-      const storage = videoStorage();
+      const storage = await videoStorage();
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,
@@ -342,6 +360,13 @@ export const stageMatchVideo = api(
       );
       if (!f) throw coded.notFound("files_file_not_found", "file not found");
       const ext = f.mime === "video/quicktime" ? "mov" : "mp4";
-      return { path: await storage.stageLocal(f.objectKey, f.sizeBytes, FAKE_PART_BYTES, ext) };
+      return {
+        path: await storage.stageLocal(
+          f.objectKey,
+          f.sizeBytes,
+          storage.partSizeFor(f.sizeBytes),
+          ext,
+        ),
+      };
     }),
 );

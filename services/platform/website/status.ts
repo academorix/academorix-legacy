@@ -3,10 +3,16 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { sameJson } from "./canonical";
-import { addChange, operatorToRead, operatorToWrite, reasonOf, trail } from "./authority";
+import { sameJson } from "./src/modules/site_control/functions/canonical.function";
+import {
+  addChange,
+  operatorToRead,
+  operatorToWrite,
+  reasonOf,
+  trail,
+} from "./src/modules/site_control/services/operator-authority.service";
 import { idempotencyStore } from "./cache";
-import { ChangeRow, StatusChipRow } from "./entities";
+import { ChangeRow, StatusChipRow } from "./src/modules/site_control/models/entities.model";
 import { changeWire, type ChangeWire } from "./promotions";
 import { getOrm } from "./orm";
 import { STATUSES, codeCeiling, noteProblem, statusRefusal, type ChipStatus } from "./status-rule";

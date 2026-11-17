@@ -3,10 +3,16 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { sameJson } from "./canonical";
-import { addChange, operatorToRead, operatorToWrite, reasonOf, trail } from "./authority";
+import { sameJson } from "./src/modules/site_control/functions/canonical.function";
+import {
+  addChange,
+  operatorToRead,
+  operatorToWrite,
+  reasonOf,
+  trail,
+} from "./src/modules/site_control/services/operator-authority.service";
 import { idempotencyStore } from "./cache";
-import { ChangeRow, ProviderRow } from "./entities";
+import { ChangeRow, ProviderRow } from "./src/modules/site_control/models/entities.model";
 import { getOrm } from "./orm";
 import {
   OWNER_STATUS,

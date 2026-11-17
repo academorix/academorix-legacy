@@ -12,7 +12,7 @@ import {
   reasonOf,
   trail,
   type Operator,
-} from "./authority";
+} from "./src/modules/site_control/services/operator-authority.service";
 import { idempotencyStore } from "./cache";
 import {
   CODE_BOOK_VERSION,
@@ -35,8 +35,16 @@ import {
   type PublishCheck,
   type StripeDryRun,
 } from "./catalogue-rule";
-import { codeCatalogue, fromRecordOn, recordInForce } from "./catalogue-resolver";
-import { CatalogueVersionRow, ChangeRow, type CatalogueVersionEntity } from "./entities";
+import {
+  codeCatalogue,
+  fromRecordOn,
+  recordInForce,
+} from "./src/modules/catalogue/services/catalogue-resolver.service";
+import {
+  CatalogueVersionRow,
+  ChangeRow,
+  type CatalogueVersionEntity,
+} from "./src/modules/site_control/models/entities.model";
 import { getOrm } from "./orm";
 import { changeWire, type ChangeWire } from "./promotions";
 

@@ -4,14 +4,18 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { catalogueWire, type CatalogueWire } from "./catalogue-wire";
-import { catalogueInForce } from "./catalogue-resolver";
-import { limited } from "./limit";
-import { PUBLIC_RULE } from "./limit-rule";
-import { ProviderRow, PromotionRow, StatusChipRow } from "./entities";
+import { catalogueInForce } from "./src/modules/catalogue/services/catalogue-resolver.service";
+import { limited } from "./src/modules/public_site/services/limit.service";
+import { PUBLIC_RULE } from "./src/modules/public_site/functions/limit-rule.function";
+import {
+  ProviderRow,
+  PromotionRow,
+  StatusChipRow,
+} from "./src/modules/site_control/models/entities.model";
 import { getOrm } from "./orm";
 import { PROVIDERS, PROVIDER_GROUPS, productStatus, subprocessorOf } from "./provider-catalogue";
-import { placeholderValues } from "./placeholders";
-import { placesLeftOf } from "./public-values";
+import { placeholderValues } from "./src/modules/promotions/functions/placeholders.function";
+import { placesLeftOf } from "./src/modules/promotions/services/public-values.service";
 import {
   asLocale,
   linksToPath,

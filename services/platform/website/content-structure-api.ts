@@ -2,14 +2,26 @@ import { withGlobal } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
 import { idempotent } from "../../lib/idempotency";
-import { operatorToRead, operatorToWrite, reasonOf } from "./authority";
+import {
+  operatorToRead,
+  operatorToWrite,
+  reasonOf,
+} from "./src/modules/site_control/services/operator-authority.service";
 import { idempotencyStore } from "./cache";
-import { addContentChange, contentTrail } from "./content-authority";
-import { contentError, contentGuard } from "./content-errors";
-import { loadGroups, loadTargets } from "./content-load";
-import { actionOf, draftId, LOCALES, type ContentDoc } from "./content-rule";
-import { contentStore } from "./content-source";
-import type { ContentStore } from "./content-store";
+import {
+  addContentChange,
+  contentTrail,
+} from "./src/modules/content/services/content-authority.service";
+import { contentError, contentGuard } from "./src/modules/content/errors/content.error";
+import { loadGroups, loadTargets } from "./src/modules/content/services/content-load.service";
+import {
+  actionOf,
+  draftId,
+  LOCALES,
+  type ContentDoc,
+} from "./src/modules/content/functions/content-rule.function";
+import { contentStore } from "./src/modules/content/services/content-source.service";
+import type { ContentStore } from "./src/modules/content/services/content-store.service";
 import {
   applyEdits,
   checkStructure,
@@ -18,7 +30,7 @@ import {
   structureOf,
   type NavDoc,
   type NavDocs,
-} from "./content-structure";
+} from "./src/modules/content/functions/content-structure.function";
 import type {
   ContentLocale,
   StructureEdit,

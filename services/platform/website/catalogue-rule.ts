@@ -14,7 +14,7 @@ import {
   type StripeCatalogueObject,
 } from "@academorix/domain";
 
-import { canonical, sameJson } from "./canonical";
+import { canonical, sameJson } from "./src/modules/site_control/functions/canonical.function";
 
 /*
  * The versioned price catalogue, pure. A stored version holds a whole `CatalogueBook` as JSON.

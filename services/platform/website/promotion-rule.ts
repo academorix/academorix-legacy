@@ -7,7 +7,7 @@
  * past its end (or superseded by a newer revision) `ended`.
  */
 
-import { LOCALE_PREFIX } from "./locales";
+import { LOCALE_PREFIX } from "./src/modules/site_control/functions/locales.function";
 
 /**
  * The languages an editor writes WORDS in (promotion copy, status notes, provider wording): English,

@@ -5,7 +5,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { sameJson } from "./canonical";
+import { sameJson } from "./src/modules/site_control/functions/canonical.function";
 import {
   addChange,
   operatorToRead,
@@ -13,13 +13,17 @@ import {
   reasonOf,
   trail,
   type Operator,
-} from "./authority";
+} from "./src/modules/site_control/services/operator-authority.service";
 import { idempotencyStore } from "./cache";
-import { ChangeRow, PromotionRow, type PromotionEntity } from "./entities";
-import { catalogueInForce } from "./catalogue-resolver";
+import {
+  ChangeRow,
+  PromotionRow,
+  type PromotionEntity,
+} from "./src/modules/site_control/models/entities.model";
+import { catalogueInForce } from "./src/modules/catalogue/services/catalogue-resolver.service";
 import { getOrm } from "./orm";
-import { placeholderValues } from "./placeholders";
-import { placesLeftOf } from "./public-values";
+import { placeholderValues } from "./src/modules/promotions/functions/placeholders.function";
+import { placesLeftOf } from "./src/modules/promotions/services/public-values.service";
 import {
   asLocale,
   PROMOTION_KINDS,

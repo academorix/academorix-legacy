@@ -68,16 +68,6 @@
       "purpose": "Lists the fifteen site languages with their Beta flags and the URL language-prefix pattern, mirrored from the api package."
     },
     {
-      "from": "promotions.ts",
-      "to": "src/modules/promotions/actions/promotions.action.ts",
-      "purpose": "Operator endpoints to list, read, draft, edit and move promotions through submit, approve, reject, pause, resume and end, plus the editor's live placeholder values."
-    },
-    {
-      "from": "promotion-rule.ts",
-      "to": "src/modules/promotions/functions/promotion-rule.function.ts",
-      "purpose": "Pure rules for promotions: the state machine, target matching, the one-live-bar rule, placeholders and copy validation."
-    },
-    {
       "from": "placeholders.ts",
       "to": "src/modules/promotions/functions/placeholders.function.ts",
       "purpose": "Computes the live values for the placeholders in promotion words from the price book and the founding count."
@@ -88,64 +78,9 @@
       "purpose": "Asks tenancy how many places are left in a founding offer and answers null when it cannot be read."
     },
     {
-      "from": "status.ts",
-      "to": "src/modules/status_chips/actions/status.action.ts",
-      "purpose": "Operator endpoints to read the status chips, set one with a reason, and read the chips' change history."
-    },
-    {
-      "from": "status-rule.ts",
-      "to": "src/modules/status_chips/functions/status-rule.function.ts",
-      "purpose": "Pure rules for status chips: allowed statuses, the add-on launch-state ceiling, the owner's live overrides and note validation."
-    },
-    {
-      "from": "providers.ts",
-      "to": "src/modules/providers/actions/providers.action.ts",
-      "purpose": "Operator endpoints to list providers with their locked product status, edit a provider's site fields with a reason, and read the providers' history."
-    },
-    {
-      "from": "provider-rule.ts",
-      "to": "src/modules/providers/functions/provider-rule.function.ts",
-      "purpose": "Pure rules for provider site fields: wording limits, per-language text checks and what a subprocessor must declare."
-    },
-    {
-      "from": "provider-catalogue.ts",
-      "to": "src/modules/providers/functions/provider-catalogue.function.ts",
-      "purpose": "Lists the providers the site may name with their code-locked product status, owner expectations and subprocessor facts."
-    },
-    {
-      "from": "catalogue-versions.ts",
-      "to": "src/modules/catalogue/actions/catalogue-versions.action.ts",
-      "purpose": "Operator endpoints for the versioned price catalogue: overview, import, new draft, edit, diff, checks, validation, Stripe dry run, submit, approve, reject, schedule, cancel and history."
-    },
-    {
-      "from": "catalogue-rule.ts",
-      "to": "src/modules/catalogue/functions/catalogue-rule.function.ts",
-      "purpose": "Pure rules for the price book: structure and publish checks, charged-from-code comparison, key-level diff, edits by dotted key, Stripe dry-run report and version timing."
-    },
-    {
-      "from": "catalogue-wire.ts",
-      "to": "src/modules/catalogue/functions/catalogue-wire.function.ts",
-      "purpose": "Wire types of the public price catalogue and the pure functions that format amounts and build the response from a book."
-    },
-    {
       "from": "catalogue-resolver.ts",
       "to": "src/modules/catalogue/services/catalogue-resolver.service.ts",
       "purpose": "Resolves the one catalogue in force: the code price book while the flag is off, the approved version in force when it is on."
-    },
-    {
-      "from": "content-pages.ts",
-      "to": "src/modules/content/actions/content-pages.action.ts",
-      "purpose": "Operator endpoints to list and read pages, preview, publish, restore, schedule and unschedule them, and the due-page publisher the cron calls."
-    },
-    {
-      "from": "content-redirects.ts",
-      "to": "src/modules/content/actions/content-redirects.action.ts",
-      "purpose": "Operator endpoints to list, check, add, edit, remove and import redirects, and the public redirect document and use counter the landing edge calls."
-    },
-    {
-      "from": "content-structure-api.ts",
-      "to": "src/modules/content/actions/content-structure-api.action.ts",
-      "purpose": "Operator endpoints to read and check the site map, save a navigation draft, publish it and discard it."
     },
     {
       "from": "content-activity.ts",
@@ -201,11 +136,6 @@
       "from": "jobs.ts",
       "to": "src/modules/content/listeners/website-jobs.listener.ts",
       "purpose": "Declares the cron jobs that publish due scheduled pages and purge the redirect and fallback counters after 90 days."
-    },
-    {
-      "from": "public.ts",
-      "to": "src/modules/public_site/queries/public.query.ts",
-      "purpose": "Public, rate-limited GET endpoints that return live promotions, the price catalogue, status chips and providers to the marketing site."
     },
     {
       "from": "limit.ts",
@@ -294,7 +224,37 @@
     "migrations/2_seed_providers_and_promotion.up.sql",
     "migrations/3_managed_sms_subprocessors.up.sql",
     "migrations/4_content.up.sql",
-    "migrations/5_owner_answers_2026_11_16.up.sql"
+    "migrations/5_owner_answers_2026_11_16.up.sql",
+    "catalogue-wire.ts",
+    "catalogue-versions.ts",
+    "promotions.ts",
+    "providers.ts",
+    "status.ts",
+    "status-rule.ts",
+    "promotion-rule.ts",
+    "content-pages.ts",
+    "content-redirects.ts",
+    "content-structure-api.ts",
+    "catalogue-rule.ts",
+    "public.ts",
+    "provider-rule.ts",
+    "provider-catalogue.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": [
+    "catalogue-wire.ts",
+    "catalogue-versions.ts",
+    "promotions.ts",
+    "providers.ts",
+    "status.ts",
+    "status-rule.ts",
+    "promotion-rule.ts",
+    "content-pages.ts",
+    "content-redirects.ts",
+    "content-structure-api.ts",
+    "catalogue-rule.ts",
+    "public.ts",
+    "provider-rule.ts",
+    "provider-catalogue.ts"
+  ]
 }

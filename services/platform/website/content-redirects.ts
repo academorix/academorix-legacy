@@ -4,11 +4,24 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { operatorToRead, operatorToWrite, reasonOf } from "./authority";
+import {
+  operatorToRead,
+  operatorToWrite,
+  reasonOf,
+} from "./src/modules/site_control/services/operator-authority.service";
 import { idempotencyStore } from "./cache";
-import { addContentChange, contentTrail } from "./content-authority";
-import { contentError, contentGuard } from "./content-errors";
-import { asRedirectRow, checkOf, loadGroups, loadRedirectRows, pageReach } from "./content-load";
+import {
+  addContentChange,
+  contentTrail,
+} from "./src/modules/content/services/content-authority.service";
+import { contentError, contentGuard } from "./src/modules/content/errors/content.error";
+import {
+  asRedirectRow,
+  checkOf,
+  loadGroups,
+  loadRedirectRows,
+  pageReach,
+} from "./src/modules/content/services/content-load.service";
 import {
   analyseRedirect,
   judgeImport,
@@ -17,8 +30,8 @@ import {
   parseRedirectCsv,
   toPath,
   type RedirectRow,
-} from "./content-rule";
-import { contentStore } from "./content-source";
+} from "./src/modules/content/functions/content-rule.function";
+import { contentStore } from "./src/modules/content/services/content-source.service";
 import type {
   PublicRedirectHitCounted,
   PublicRedirects,
@@ -30,8 +43,11 @@ import type {
   WebsiteRedirectRef,
   WebsiteRedirectsList,
 } from "./content-wire";
-import { limited, limitedBeacon } from "./limit";
-import { BEACON_RULE, CONTENT_PUBLIC_RULE } from "./limit-rule";
+import { limited, limitedBeacon } from "./src/modules/public_site/services/limit.service";
+import {
+  BEACON_RULE,
+  CONTENT_PUBLIC_RULE,
+} from "./src/modules/public_site/functions/limit-rule.function";
 import { getOrm } from "./orm";
 
 /*

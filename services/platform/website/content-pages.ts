@@ -5,10 +5,17 @@ import { support } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { operatorToRead, operatorToWrite, reasonOf } from "./authority";
+import {
+  operatorToRead,
+  operatorToWrite,
+  reasonOf,
+} from "./src/modules/site_control/services/operator-authority.service";
 import { idempotencyStore } from "./cache";
-import { addContentChange, contentTrail } from "./content-authority";
-import { contentError, contentGuard } from "./content-errors";
+import {
+  addContentChange,
+  contentTrail,
+} from "./src/modules/content/services/content-authority.service";
+import { contentError, contentGuard } from "./src/modules/content/errors/content.error";
 import {
   asDate,
   loadFull,
@@ -20,7 +27,7 @@ import {
   previewOrigin,
   rowOf,
   type ScheduleRow,
-} from "./content-load";
+} from "./src/modules/content/services/content-load.service";
 import {
   actionOf,
   baseId,
@@ -41,9 +48,12 @@ import {
   type ContentDoc,
   type ContentSection,
   type PageGroup,
-} from "./content-rule";
-import { contentStore } from "./content-source";
-import type { ContentMutation, ContentStore } from "./content-store";
+} from "./src/modules/content/functions/content-rule.function";
+import { contentStore } from "./src/modules/content/services/content-source.service";
+import type {
+  ContentMutation,
+  ContentStore,
+} from "./src/modules/content/services/content-store.service";
 import type {
   ContentLocale,
   LocaleStatus,

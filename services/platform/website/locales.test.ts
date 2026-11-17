@@ -2,8 +2,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { LOCALES as CONTENT_LOCALES } from "./content-rule";
-import { LOCALE_PREFIX, SITE_LOCALES, SITE_LOCALE_IDS } from "./locales";
+import { LOCALES as CONTENT_LOCALES } from "./src/modules/content/functions/content-rule.function";
+import {
+  LOCALE_PREFIX,
+  SITE_LOCALES,
+  SITE_LOCALE_IDS,
+} from "./src/modules/site_control/functions/locales.function";
 import { asLocale, normalizePath } from "./promotion-rule";
 
 /*

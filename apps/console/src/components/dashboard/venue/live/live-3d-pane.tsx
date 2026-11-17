@@ -1,6 +1,13 @@
 import type { VenueLive, VenueLiveStatus, VenueModel } from "@academorix/venue";
-import { createVenueView, type VenueView } from "@academorix/venue/scene";
+import {
+  createVenueView,
+  type Quality,
+  type VenueView,
+  type ViewOptions,
+} from "@academorix/venue/scene";
 import { useEffect, useLayoutEffect, useRef } from "react";
+
+import { layoutChips, type ChipForm, type ChipSize } from "./chip-layout";
 
 /*
  * The live 3D pane: the engine (`@academorix/venue/scene`, no React inside) mounted on a div, with what is on
@@ -18,6 +25,10 @@ export interface Live3DPaneProps {
   hovered: string | null;
   levels: { explode: boolean; isolate: number | null };
   reducedMotion: boolean;
+  /** The person's quality choice (G10); "auto" starts high and steps down on a slow frame rate. */
+  quality: Quality | "auto";
+  /** Where and when the venue is: the sun is placed over its real spot (G3). Null until known. */
+  place: { date: string; utcOffset: number } | null;
   /** The academy's colours for fascias, flags and signs; neutral when absent. */
   brand?: { accent: string; name?: string };
   onSelect(spaceId: string | null): void;
@@ -25,6 +36,8 @@ export interface Live3DPaneProps {
   onView(view: VenueView | null): void;
   /** The device offers no 3D (no WebGL): the page shows the Plan with one plain line (G11). */
   onUnavailable(): void;
+  /** The graphics were reset under the page (the engine's `onContextLost`): the page shows the Plan with one plain line. */
+  onContextLost(): void;
   labelOf(spaceId: string): string;
   /** What follows the name on a busy space's chip ("On now · Training · 13 of 14 in"); null = no chip. */
   detailOf(spaceId: string): string | null;
@@ -40,10 +53,29 @@ const DOT: Record<VenueLiveStatus, string> = {
   free: "bg-transparent",
 };
 
+/** One chip: its elements, measured sizes and what was last written to it (so a frame writes only changes). */
+interface Chip {
+  el: HTMLSpanElement;
+  dot: HTMLElement | null;
+  detail: HTMLElement | null;
+  area: number;
+  full: ChipSize;
+  short: ChipSize;
+  form: ChipForm;
+  at: string;
+  selected: boolean;
+}
+
+/** The engine's options with the context-lost callback (added to the engine beside this page). */
+type PaneOptions = ViewOptions & { onContextLost?: () => void };
+
 export default function Live3DPane(p: Live3DPaneProps) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const view = useRef<VenueView | null>(null);
+  /** The chips by space id: built when the model or the live state changes, measured once, moved every frame. */
+  const chips = useRef(new Map<string, Chip>());
+  const generation = useRef(0);
   const latest = useRef(p);
   useLayoutEffect(() => {
     latest.current = p;
@@ -53,34 +85,47 @@ export default function Live3DPane(p: Live3DPaneProps) {
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const v = createVenueView(el, {
+    const options: PaneOptions = {
       reducedMotion: latest.current.reducedMotion,
-      quality: "auto",
+      quality: latest.current.quality,
       brand: latest.current.brand,
       onSelect: (id) => latest.current.onSelect(id),
       onHover: (id) => latest.current.onHover(id),
       onFrame: (vv) => placeChips(vv),
-    });
+      onContextLost: () => latest.current.onContextLost(),
+    };
+    const v = createVenueView(el, options);
     view.current = v;
     if (!v) latest.current.onUnavailable();
     else latest.current.onView(v);
+    const map = chips.current;
     return () => {
+      generation.current += 1;
       v?.dispose();
       view.current = null;
+      map.clear();
       latest.current.onView(null);
     };
   }, []);
 
-  // the shape: rebuild the scene, then show what is on again
+  // the shape: rebuild the scene, put the sun over the real place, then show what is on again
   useEffect(() => {
     const v = view.current;
     if (!v) return;
     v.setModel(p.model);
+    const place = latest.current.place;
+    if (place) v.setPlace({ pin: p.model.plot.pin, ...place });
     v.setTime(latest.current.hour);
     v.setLevels(latest.current.levels);
     v.setLive(latest.current.live);
     buildChips();
   }, [p.model]);
+
+  // the place and the date shown (the data's own instant): the sun follows
+  useEffect(() => {
+    const v = view.current;
+    if (v && p.place) v.setPlace({ pin: p.model.plot.pin, ...p.place });
+  }, [p.place?.date, p.place?.utcOffset, p.model]);
 
   // what is on: outlines, floodlights and the chips' words
   useEffect(() => {
@@ -89,6 +134,7 @@ export default function Live3DPane(p: Live3DPaneProps) {
   }, [p.live, p.detailOf]);
 
   useEffect(() => view.current?.setTime(p.hour), [p.hour]);
+  useEffect(() => view.current?.setQuality(p.quality), [p.quality]);
   useEffect(() => view.current?.setLevels(p.levels), [p.levels.explode, p.levels.isolate]);
   useEffect(() => {
     const v = view.current;
@@ -96,66 +142,143 @@ export default function Live3DPane(p: Live3DPaneProps) {
   }, [p.selected]);
   useEffect(() => view.current?.hover(p.hovered), [p.hovered]);
 
-  /** One chip per space, rebuilt when the model or the live state changes; moved every frame by `placeChips`. */
+  /** The chip's form: full (dot, name, what is on), short (the name alone) or hidden. */
+  function applyForm(c: Chip, form: ChipForm) {
+    if (c.form === form) return;
+    c.form = form;
+    c.el.style.display = form === "hidden" ? "none" : "";
+    const short = form === "short";
+    if (c.dot) c.dot.style.display = short ? "none" : "";
+    if (c.detail) c.detail.style.display = short ? "none" : "";
+  }
+
+  /**
+   * One chip per space, rebuilt when the model or the live state changes and measured here, once: the full
+   * chip, then the name alone. `placeChips` then only moves them (no layout read in a frame).
+   */
   function buildChips() {
     const box = labels.current;
     const v = view.current;
     if (!box || !v) return;
+    const mine = (generation.current += 1);
     box.textContent = "";
+    chips.current.clear();
+    const areas = new Map(
+      latest.current.model.spaces.map((s) => [s.id, Math.max(0, s.rect[2] * s.rect[3])]),
+    );
     for (const a of v.anchors()) {
       const detail = latest.current.detailOf(a.id);
-      const chip = document.createElement("span");
-      chip.dataset.space = a.id;
-      chip.dataset.busy = String(Boolean(detail));
-      chip.className =
+      const el = document.createElement("span");
+      el.dataset.space = a.id;
+      el.dataset.busy = String(Boolean(detail));
+      el.className =
         "pointer-events-none absolute top-0 flex max-w-64 items-center gap-1.5 whitespace-nowrap rounded-full border border-separator bg-overlay px-2 py-0.5 type-caption text-foreground shadow-[var(--overlay-shadow)]";
-      chip.style.left = "0px"; // rtl-physical: screen coordinates of a real place; the scene never mirrors (W11)
+      el.style.left = "0px"; // rtl-physical: screen coordinates of a real place; the scene never mirrors (W11)
+      el.style.display = "none";
+      let dot: HTMLElement | null = null;
       if (a.status && a.status !== "free") {
-        const dot = document.createElement("span");
+        dot = document.createElement("span");
         dot.className = `size-2 shrink-0 rounded-full ${DOT[a.status]}`;
-        chip.appendChild(dot);
+        el.appendChild(dot);
       }
       const name = document.createElement("span");
       name.className = "truncate font-medium";
       name.textContent = latest.current.labelOf(a.id);
-      chip.appendChild(name);
+      el.appendChild(name);
+      let more: HTMLElement | null = null;
       if (detail) {
-        const more = document.createElement("span");
+        more = document.createElement("span");
         more.className = "truncate text-muted";
         more.textContent = detail;
-        chip.appendChild(more);
+        el.appendChild(more);
       }
-      box.appendChild(chip);
+      box.appendChild(el);
+      chips.current.set(a.id, {
+        el,
+        dot,
+        detail: more,
+        area: areas.get(a.id) ?? 0,
+        full: { w: 80, h: 22 },
+        short: { w: 80, h: 22 },
+        form: "hidden",
+        at: "",
+        selected: false,
+      });
+    }
+    measureChips();
+    // a late font changes the widths: measure again once the fonts are in
+    void document.fonts?.ready.then(() => {
+      if (generation.current === mine) measureChips();
+    });
+  }
+
+  /** Read every chip's size in both forms: three passes, so the browser lays out three times, not per chip. */
+  function measureChips() {
+    const list = [...chips.current.values()];
+    for (const c of list) {
+      c.el.style.visibility = "hidden";
+      c.el.style.display = "";
+    }
+    for (const c of list) {
+      c.full = { w: c.el.offsetWidth || 80, h: c.el.offsetHeight || 22 };
+    }
+    for (const c of list) {
+      if (c.dot) c.dot.style.display = "none";
+      if (c.detail) c.detail.style.display = "none";
+    }
+    for (const c of list) {
+      c.short = { w: c.el.offsetWidth || 80, h: c.el.offsetHeight || 22 };
+    }
+    for (const c of list) {
+      if (c.dot) c.dot.style.display = "";
+      if (c.detail) c.detail.style.display = "";
+      c.el.style.visibility = "";
+      c.el.style.display = "none";
+      c.form = "hidden";
+      c.at = "";
     }
   }
 
-  /** Move the chips to their anchors: the chosen, hovered and busy spaces first, the rest where there is room. */
+  /**
+   * Move the chips to their anchors. The ranking and the overlap rule are `layoutChips`: the chosen, hovered,
+   * busy and larger spaces keep their chip, the others shrink to the name and only the lowest priorities
+   * disappear when there is no room. Nothing here reads layout; only changes are written.
+   */
   function placeChips(v: VenueView) {
-    const box = labels.current;
-    if (!box) return;
-    const placed: [number, number, number, number][] = [];
     const sel = latest.current.selected;
     const hov = latest.current.hovered;
-    const rank = (id: string, busy: boolean) => (id === sel || id === hov ? 2 : busy ? 1 : 0);
-    const anchors = v.anchors().map((a) => {
-      const chip = box.querySelector<HTMLElement>(`[data-space="${CSS.escape(a.id)}"]`);
-      return { a, chip, busy: chip?.dataset.busy === "true" };
-    });
-    anchors.sort((x, y) => rank(y.a.id, y.busy) - rank(x.a.id, x.busy));
-    for (const { a, chip } of anchors) {
-      if (!chip) continue;
-      const w = chip.offsetWidth || 80;
-      const h = chip.offsetHeight || 22;
-      const r: [number, number, number, number] = [a.x - w / 2, a.y - h, a.x + w / 2, a.y];
-      const clash = placed.some(
-        (q) => r[0] < q[2] + 4 && q[0] < r[2] + 4 && r[1] < q[3] + 2 && q[1] < r[3] + 2,
-      );
-      const show = a.visible && (!clash || a.id === sel || a.id === hov);
-      chip.style.display = show ? "" : "none";
-      if (!show) continue;
-      placed.push(r);
-      chip.style.transform = `translate3d(${Math.round(r[0])}px, ${Math.round(r[1])}px, 0)`;
-      chip.style.borderColor = a.id === sel ? "var(--accent)" : "";
+    const candidates = [];
+    for (const a of v.anchors()) {
+      const c = chips.current.get(a.id);
+      if (!c) continue;
+      candidates.push({
+        id: a.id,
+        x: a.x,
+        y: a.y,
+        visible: a.visible,
+        status: a.status,
+        area: c.area,
+        selected: a.id === sel,
+        hovered: a.id === hov,
+        full: c.full,
+        short: c.short,
+      });
+    }
+    for (const place of layoutChips(candidates)) {
+      const c = chips.current.get(place.id);
+      if (!c) continue;
+      applyForm(c, place.form);
+      if (place.form === "hidden") continue;
+      const at = `translate3d(${Math.round(place.x)}px, ${Math.round(place.y)}px, 0)`;
+      if (c.at !== at) {
+        c.at = at;
+        c.el.style.transform = at;
+      }
+      const isSel = place.id === sel;
+      if (c.selected !== isSel) {
+        c.selected = isSel;
+        c.el.style.borderColor = isSel ? "var(--accent)" : "";
+      }
     }
   }
 

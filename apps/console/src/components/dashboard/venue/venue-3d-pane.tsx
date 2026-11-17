@@ -1,6 +1,14 @@
 import type { VenueModel } from "@academorix/venue";
-import { createVenueView, type SceneCounts, type VenueView } from "@academorix/venue/scene";
+import {
+  createVenueView,
+  type Quality,
+  type SceneCounts,
+  type VenueView,
+  type ViewOptions,
+} from "@academorix/venue/scene";
 import { useEffect, useLayoutEffect, useRef } from "react";
+
+import { layoutChips, type ChipSize } from "./live/chip-layout";
 
 /*
  * The 3D pane: a thin wrapper that mounts the engine (`@academorix/venue/scene`, no React inside) on a div.
@@ -16,19 +24,39 @@ export interface Venue3DPaneProps {
   hovered: string | null;
   levels: { explode: boolean; isolate: number | null };
   reducedMotion: boolean;
+  /** The person's quality choice (G10); "auto" when absent. */
+  quality?: Quality | "auto";
+  /** Where and when the venue is, so the sun sits over its real spot (G3). */
+  place?: { date: string; utcOffset: number } | null;
   onSelect(spaceId: string | null): void;
   onHover(spaceId: string | null): void;
   /** The view once built (null when it unmounts), with the build's numbers. */
   onView(view: VenueView | null, build: { buildMs: number; counts: SceneCounts } | null): void;
   /** The device offers no 3D (no WebGL): the page shows the Plan with one plain line (G11). */
   onUnavailable(): void;
+  /** The graphics were reset under the page: the page shows the Plan with one plain line. */
+  onContextLost?(): void;
   labelOf(spaceId: string): string;
 }
+
+/** A name chip: its element, size and what was last written (a frame writes only changes). */
+interface Chip {
+  el: HTMLSpanElement;
+  size: ChipSize;
+  area: number;
+  shown: boolean;
+  at: string;
+  selected: boolean;
+}
+
+/** The engine's options with the context-lost callback (added to the engine beside this page). */
+type PaneOptions = ViewOptions & { onContextLost?: () => void };
 
 export default function Venue3DPane(p: Venue3DPaneProps) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const view = useRef<VenueView | null>(null);
+  const chips = useRef(new Map<string, Chip>());
   const latest = useRef(p);
   useLayoutEffect(() => {
     latest.current = p;
@@ -38,18 +66,22 @@ export default function Venue3DPane(p: Venue3DPaneProps) {
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const v = createVenueView(el, {
+    const options: PaneOptions = {
       reducedMotion: latest.current.reducedMotion,
-      quality: "auto",
+      quality: latest.current.quality ?? "auto",
       onSelect: (id) => latest.current.onSelect(id),
       onHover: (id) => latest.current.onHover(id),
       onFrame: (vv) => placeLabels(vv),
-    });
+      onContextLost: () => (latest.current.onContextLost ?? latest.current.onUnavailable)(),
+    };
+    const v = createVenueView(el, options);
     view.current = v;
     if (!v) latest.current.onUnavailable();
+    const map = chips.current;
     return () => {
       v?.dispose();
       view.current = null;
+      map.clear();
       latest.current.onView(null, null);
     };
   }, []);
@@ -59,13 +91,20 @@ export default function Venue3DPane(p: Venue3DPaneProps) {
     const v = view.current;
     if (!v) return;
     const build = v.setModel(p.model);
+    const place = latest.current.place;
+    if (place) v.setPlace({ pin: p.model.plot.pin, ...place });
     v.setTime(latest.current.hour);
     v.setLevels(latest.current.levels);
     renderLabels();
     latest.current.onView(v, build);
   }, [p.model]);
 
+  useEffect(() => {
+    const v = view.current;
+    if (v && p.place) v.setPlace({ pin: p.model.plot.pin, ...p.place });
+  }, [p.place?.date, p.place?.utcOffset, p.model]);
   useEffect(() => view.current?.setTime(p.hour), [p.hour]);
+  useEffect(() => view.current?.setQuality(p.quality ?? "auto"), [p.quality]);
   useEffect(() => view.current?.setLevels(p.levels), [p.levels.explode, p.levels.isolate]);
   useEffect(() => {
     const v = view.current;
@@ -73,48 +112,90 @@ export default function Venue3DPane(p: Venue3DPaneProps) {
   }, [p.selected]);
   useEffect(() => view.current?.hover(p.hovered), [p.hovered]);
 
+  /** One name chip per space, measured once here; `placeLabels` only moves them. */
   function renderLabels() {
     const box = labels.current;
     const v = view.current;
     if (!box || !v) return;
     box.textContent = "";
+    chips.current.clear();
+    const areas = new Map(
+      latest.current.model.spaces.map((s) => [s.id, Math.max(0, s.rect[2] * s.rect[3])]),
+    );
+    const made: Chip[] = [];
     for (const a of v.anchors()) {
-      const chip = document.createElement("span");
-      chip.dataset.space = a.id;
-      chip.className =
+      const el = document.createElement("span");
+      el.dataset.space = a.id;
+      el.className =
         "pointer-events-none absolute top-0 whitespace-nowrap rounded-full border border-separator bg-overlay px-2 py-0.5 type-caption text-foreground shadow-[var(--overlay-shadow)]";
-      chip.style.left = "0px"; // rtl-physical: screen coordinates of a real place; the scene never mirrors (W11)
-      chip.textContent = latest.current.labelOf(a.id);
-      box.appendChild(chip);
+      el.style.left = "0px"; // rtl-physical: screen coordinates of a real place; the scene never mirrors (W11)
+      el.style.visibility = "hidden";
+      el.textContent = latest.current.labelOf(a.id);
+      box.appendChild(el);
+      const chip: Chip = {
+        el,
+        size: { w: 80, h: 22 },
+        area: areas.get(a.id) ?? 0,
+        shown: true,
+        at: "",
+        selected: false,
+      };
+      chips.current.set(a.id, chip);
+      made.push(chip);
+    }
+    for (const c of made) c.size = { w: c.el.offsetWidth || 80, h: c.el.offsetHeight || 22 };
+    for (const c of made) {
+      c.el.style.visibility = "";
+      c.el.style.display = "none";
+      c.shown = false;
     }
   }
 
-  /** Move the name chips to their anchors; drop the ones that would overlap a chip already placed. */
+  /**
+   * Move the name chips to their anchors. The chosen and hovered places keep theirs, then the larger ones; a
+   * chip that would overlap is left out only when there is really no room (the list shows every space).
+   * Nothing here reads layout.
+   */
   function placeLabels(v: VenueView) {
-    const box = labels.current;
-    if (!box) return;
-    const placed: [number, number, number, number][] = [];
     const sel = latest.current.selected;
     const hov = latest.current.hovered;
-    const anchors = v
-      .anchors()
-      .sort((a, b) => Number(b.id === sel || b.id === hov) - Number(a.id === sel || a.id === hov));
-    for (const a of anchors) {
-      const chip = box.querySelector<HTMLElement>(`[data-space="${CSS.escape(a.id)}"]`);
-      if (!chip) continue;
-      const w = chip.offsetWidth || 80;
-      const h = chip.offsetHeight || 22;
-      const r: [number, number, number, number] = [a.x - w / 2, a.y - h, a.x + w / 2, a.y];
-      const clash = placed.some(
-        (q) => r[0] < q[2] + 4 && q[0] < r[2] + 4 && r[1] < q[3] + 2 && q[1] < r[3] + 2,
-      );
-      const show = a.visible && (!clash || a.id === sel || a.id === hov);
-      chip.style.display = show ? "" : "none";
+    const candidates = [];
+    for (const a of v.anchors()) {
+      const c = chips.current.get(a.id);
+      if (!c) continue;
+      candidates.push({
+        id: a.id,
+        x: a.x,
+        y: a.y,
+        visible: a.visible,
+        status: a.status,
+        area: c.area,
+        selected: a.id === sel,
+        hovered: a.id === hov,
+        full: c.size,
+        short: c.size,
+      });
+    }
+    for (const place of layoutChips(candidates)) {
+      const c = chips.current.get(place.id);
+      if (!c) continue;
+      const show = place.form !== "hidden";
+      if (c.shown !== show) {
+        c.shown = show;
+        c.el.style.display = show ? "" : "none";
+      }
       if (!show) continue;
-      placed.push(r);
-      chip.style.transform = `translate3d(${Math.round(r[0])}px, ${Math.round(r[1])}px, 0)`;
-      chip.dataset.selected = String(a.id === sel);
-      chip.style.borderColor = a.id === sel ? "var(--accent)" : "";
+      const at = `translate3d(${Math.round(place.x)}px, ${Math.round(place.y)}px, 0)`;
+      if (c.at !== at) {
+        c.at = at;
+        c.el.style.transform = at;
+      }
+      const isSel = place.id === sel;
+      if (c.selected !== isSel) {
+        c.selected = isSel;
+        c.el.dataset.selected = String(isSel);
+        c.el.style.borderColor = isSel ? "var(--accent)" : "";
+      }
     }
   }
 

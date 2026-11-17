@@ -471,8 +471,9 @@ export default defineSettings("identity", {
     },
     surfaces: ["console", "mobile"],
   },
-  // Owner, 17 Nov (P4, P7): "academy" (the academy's own zone, the default), "device" (the
-  // device's zone, resolved on the device) or an IANA zone the runtime knows.
+  // Owner, 17 Nov (P4, P7): "academy" (the academy's own zone, the default) or an IANA zone the
+  // runtime knows. "device" (the device's zone) waits until the console and mobile formatters
+  // resolve it: today they hand the value to Intl as a zone, which throws (check 212030).
   "locale.timezone": {
     type: "string",
     default: "academy",
@@ -480,7 +481,7 @@ export default defineSettings("identity", {
     permission: { tenant: TENANT_EDIT },
     lockable: true,
     validate: (v) => {
-      if (v === "academy" || v === "device") return null;
+      if (v === "academy") return null;
       try {
         return Intl.DateTimeFormat("en", { timeZone: String(v) }).resolvedOptions().timeZone
           ? null

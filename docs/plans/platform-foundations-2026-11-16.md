@@ -273,7 +273,7 @@ Kept current. Each is built and proven with its switch off, then waits for him.
 - 17 Nov, box: personal preferences P1 to P7 (owner via the design lane, `.claude/worktrees/UI-STANDARD-NOTICE.md`, last
   section) as member-scope keys in the settings service with an academy default and lock (`services/platform/identity/settings.ts`):
   new `appearance.recordOpen` (panel or page, console only) and `locale.numberFormat` (follow my language, 1,234.56,
-  1.234,56, 1 234,56); `locale.dateFormat` gains "31 Dec 2026"; `locale.timezone` accepts "device"; date, time, time zone
+  1.234,56, 1 234,56); `locale.dateFormat` gains "31 Dec 2026"; `locale.timezone` keeps "academy" or an IANA zone ("device" waits for the clients, check 212030); date, time, time zone
   now take the academy default and lock (week start already did). EN and AR labels; `settings:gen` regenerated (310 keys),
   `settings:gen:check` current, repo:check 0 blocking, zero wire differences. Not here (other lanes): P6 labels that name
   what "follow" resolves to, the console's and mobile's option lists and formatters (`datetime.ts`, `preferences-model.ts`

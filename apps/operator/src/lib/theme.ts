@@ -3,9 +3,12 @@
  * is kept on this browser only (`index.html` applies it before first paint). The colours
  * themselves come from the brand tokens — this only flips the `dark` / `light` class.
  */
+import { createWebSafeStore } from "@academorix/logic/react";
 
 export type Theme = "light" | "dark";
 export const THEME_KEY = "academorix.ops.theme";
+
+const store = createWebSafeStore("local");
 
 export const parseTheme = (value: string | null | undefined): Theme =>
   value === "light" ? "light" : "dark";
@@ -23,9 +26,6 @@ export function applyTheme(theme: Theme): void {
   root.classList.remove("dark", "light");
   root.classList.add(theme);
   root.style.colorScheme = theme;
-  try {
-    window.localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    /* blocked storage: the choice lasts for this tab */
-  }
+  // Blocked storage: the choice lasts for this tab.
+  store.setString(THEME_KEY, theme);
 }

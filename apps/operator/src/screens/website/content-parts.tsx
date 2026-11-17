@@ -120,14 +120,7 @@ export const safeHref = (url: string | null | undefined): string | null =>
   url && /^https:\/\/|^http:\/\/localhost[:/]/.test(url) ? url : null;
 
 /** Copies a line to the clipboard; false when the browser refuses. */
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
+export { copyText } from "@academorix/logic/react";
 
 /* ------------------------------------------------------------------------------------------ */
 /* Languages and states                                                                       */

@@ -39,7 +39,8 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDebounced } from "@academorix/logic/react";
+import { useMemo, useRef, useState } from "react";
 
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
@@ -85,15 +86,6 @@ import {
  * fresh second factor (the global dialog). Reads are open; writes need the roster capability
  * `website` (`canEdit`).
  */
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
 
 /** A site path the way the live check wants it: trimmed, with a leading slash when one is missing. */
 const clean = (s: string): string => s.trim();

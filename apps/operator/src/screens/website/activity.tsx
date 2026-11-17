@@ -6,6 +6,7 @@ import type {
   WebsiteFallbackKind,
 } from "@academorix/api";
 import { useWebsiteActivity, useWebsiteFallbacks } from "@academorix/api/react";
+import { useDebounced } from "@academorix/logic/react";
 import {
   ArrowRotateRight,
   ChevronRight,
@@ -14,7 +15,7 @@ import {
 } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Tabs } from "@heroui/react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
 import { DetailDrawer } from "@/components/detail-drawer";
@@ -60,15 +61,6 @@ import { FrameEmpty, isNoPermission } from "./ui";
  */
 
 const ALL = "__all";
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
 
 type W = ReturnType<typeof useWebsiteT<keyof (typeof activityStrings)["en"]>>;
 

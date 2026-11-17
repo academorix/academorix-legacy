@@ -1,4 +1,5 @@
 import { BarChart } from "@heroui-pro/react/bar-chart";
+import { prefersReducedMotion } from "@academorix/logic/react";
 import { useState } from "react";
 
 /*
@@ -19,9 +20,7 @@ export function SegmentChart({
   height?: number;
 }) {
   // Draw in place for people who ask for reduced motion.
-  const [animate] = useState(
-    () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
-  );
+  const [animate] = useState(() => !prefersReducedMotion());
   return (
     // rtl-physical: the bars are drawn left to right in every language, like a printed chart
     <div className="min-w-0" dir="ltr">

@@ -3,7 +3,7 @@ import type { VenueModel } from "@academorix/venue";
 import { CircleXmarkFill } from "@gravity-ui/icons";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
 import { Button, Chip } from "@heroui/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { AiAction } from "@/components/platform/ai-action";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
@@ -11,7 +11,7 @@ import { AiMark } from "@/components/platform/ai-mark";
 import { AiThinking } from "@/components/platform/ai-thinking";
 import { useI18n, useT } from "@/lib/i18n";
 
-import { DESCRIPTION_MAX, draftView, type DraftRow } from "./describe-model";
+import { DESCRIPTION_MAX, draftReplacesDrawing, draftView, type DraftRow } from "./describe-model";
 import { useKindLabel } from "./kind-label";
 import type { Selection } from "./types";
 import type { VenueDescribe } from "./use-venue-describe";
@@ -64,6 +64,14 @@ export function DescribePanel({
   const fieldWord = (f: string) => t(FIELD_KEY[f as keyof typeof FIELD_KEY] ?? FIELD_KEY.size);
   const placed = new Set(model.spaces.map((s) => s.id));
   const ready = describe.text.trim().length > 0 && !describe.working;
+  // two steps when the draft would replace a drawing: "Use this draft", then "Replace my drawing"
+  const [confirmFor, setConfirmFor] = useState<unknown>(null);
+  const replaces = Boolean(describe.result && draftReplacesDrawing(model, describe.result.model));
+  const confirming = replaces && confirmFor !== null && confirmFor === describe.result;
+  const use = () => {
+    if (replaces && !confirming) setConfirmFor(describe.result);
+    else describe.apply();
+  };
 
   return (
     <section
@@ -211,20 +219,38 @@ export function DescribePanel({
             </Button>
           ) : (
             <div className="flex flex-col gap-2">
-              {model.spaces.length || model.buildings.length ? (
-                <p className="type-caption text-muted">
-                  {t("console.venueEditor.describe.replaces")}
+              {replaces || model.buildings.length ? (
+                <p
+                  className={
+                    confirming ? "type-caption text-warning-text" : "type-caption text-muted"
+                  }
+                  role={confirming ? "alert" : undefined}
+                >
+                  {t("console.venueEditor.describe.replaces")}{" "}
+                  {t("console.venueEditor.describe.keepsLinks")}
                 </p>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button
                   data-testid="describe-use"
                   size="sm"
-                  variant="primary"
-                  onPress={describe.apply}
+                  variant={confirming ? "danger" : "primary"}
+                  onPress={use}
                 >
-                  {t("console.venueEditor.describe.use")}
+                  {confirming
+                    ? t("console.venueEditor.describe.replaceMine")
+                    : t("console.venueEditor.describe.use")}
                 </Button>
+                {confirming ? (
+                  <Button
+                    data-testid="describe-keep-mine"
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => setConfirmFor(null)}
+                  >
+                    {t("console.venueEditor.describe.keepMine")}
+                  </Button>
+                ) : null}
                 <Button
                   data-testid="describe-discard"
                   size="sm"

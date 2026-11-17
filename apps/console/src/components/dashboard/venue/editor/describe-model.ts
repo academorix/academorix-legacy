@@ -11,10 +11,17 @@ export const DESCRIPTION_MAX = 2000;
 
 /**
  * The model "Use this draft" gives the editor: the draft's shapes, with what the person already set kept:
- * the venue's own name, the map pin and the compass bearing (the description holds neither). One history
- * step in the editor, so Undo brings the old drawing back.
+ * the venue's own name, the map pin and the compass bearing (the description holds neither), and the schedule
+ * link (`resourceId`) of every space the draft draws again (same name and same kind, each link used once).
+ * One history step in the editor, so Undo brings the old drawing back.
  */
 export function applyDraft(current: VenueModel, draft: VenueModel): VenueModel {
+  const key = (name: string, kind: string) => `${kind}\u0000${name.trim().toLowerCase()}`;
+  const links = new Map<string, string[]>();
+  for (const s of current.spaces)
+    if (s.resourceId)
+      links.set(key(s.name, s.kind), [...(links.get(key(s.name, s.kind)) ?? []), s.resourceId]);
+  const taken = new Set(draft.spaces.map((s) => s.resourceId).filter(Boolean));
   return {
     ...draft,
     name: current.name,
@@ -23,7 +30,23 @@ export function applyDraft(current: VenueModel, draft: VenueModel): VenueModel {
       pin: current.plot.pin ?? draft.plot.pin,
       bearingDeg: current.plot.bearingDeg,
     },
+    spaces: draft.spaces.map((s) => {
+      if (s.resourceId) return s;
+      const list = links.get(key(s.name, s.kind));
+      const id = list?.find((r) => !taken.has(r));
+      if (!id) return s;
+      taken.add(id);
+      return { ...s, resourceId: id };
+    }),
   };
+}
+
+/**
+ * "Use this draft" replaces the drawing: true when there is a drawing to replace (the venue already has
+ * spaces), so the panel asks first. An empty venue takes the draft at once.
+ */
+export function draftReplacesDrawing(model: VenueModel, _draft: VenueModel): boolean {
+  return model.spaces.length > 0;
 }
 
 export interface DraftRow {

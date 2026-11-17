@@ -125,6 +125,51 @@ export function ProductBarClient({
   return <Bar key={bar.href} bar={bar} copy={copy} pathname={pathname} />;
 }
 
+/** The sibling pages under the bar's name: the menu (desktop) and the bottom sheet (phone). */
+function SiblingLinks({
+  bar,
+  copy,
+  onPick,
+  label = true,
+}: {
+  bar: NavProductBar;
+  copy: ProductBarCopy;
+  onPick?: () => void;
+  label?: boolean;
+}) {
+  return (
+    <>
+      {label ? (
+        <span aria-hidden="true" className="lk-pbar-ml">
+          {bar.groupLabel}
+        </span>
+      ) : null}
+      <ul className="lk-pbar-mlist">
+        {bar.siblings.map((s) => (
+          <li key={s.href}>
+            {/* states: styled by `.lk-pbar-mi` in land.css (hover, pressed, focus, current) */}
+            <Link
+              aria-current={s.href === bar.href ? "page" : undefined}
+              className="lk-pbar-mi"
+              href={s.href}
+              onClick={onPick}
+            >
+              <span className="lk-pbar-tl">{s.name}</span>
+              {s.coming ? <Status kind="coming">{copy.coming}</Status> : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {/* states: styled by `.lk-pbar-mall` in land.css */}
+      <Link className="lk-pbar-mall" href={bar.seeAll.href} onClick={onPick}>
+        {bar.seeAll.name}
+        {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
+        <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
+      </Link>
+    </>
+  );
+}
+
 function Bar({
   bar,
   copy,
@@ -343,38 +388,6 @@ function Bar({
   const help = bar.help?.href;
   const cta = bar.barCta;
 
-  const siblingLinks = (onPick?: () => void, label = true) => (
-    <>
-      {label ? (
-        <span aria-hidden="true" className="lk-pbar-ml">
-          {bar.groupLabel}
-        </span>
-      ) : null}
-      <ul className="lk-pbar-mlist">
-        {bar.siblings.map((s) => (
-          <li key={s.href}>
-            {/* states: styled by `.lk-pbar-mi` in land.css (hover, pressed, focus, current) */}
-            <Link
-              aria-current={s.href === bar.href ? "page" : undefined}
-              className="lk-pbar-mi"
-              href={s.href}
-              onClick={onPick}
-            >
-              <span className="lk-pbar-tl">{s.name}</span>
-              {s.coming ? <Status kind="coming">{copy.coming}</Status> : null}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {/* states: styled by `.lk-pbar-mall` in land.css */}
-      <Link className="lk-pbar-mall" href={bar.seeAll.href} onClick={onPick}>
-        {bar.seeAll.name}
-        {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
-        <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
-      </Link>
-    </>
-  );
-
   return (
     <>
       <span ref={sentinel} aria-hidden="true" className="lk-pbar-sentinel" />
@@ -438,7 +451,7 @@ function Bar({
               </Status>
             ) : null}
             <div className="lk-pbar-menu" hidden={open !== "siblings"} id={menuId}>
-              {siblingLinks(() => close())}
+              <SiblingLinks bar={bar} copy={copy} onPick={() => close()} />
             </div>
           </span>
 
@@ -577,7 +590,7 @@ function Bar({
               <Xmark aria-hidden="true" />
             </button>
           </div>
-          {siblingLinks(() => close(), false)}
+          <SiblingLinks bar={bar} copy={copy} label={false} onPick={() => close()} />
         </div>
       </dialog>
     </>

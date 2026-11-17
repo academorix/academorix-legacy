@@ -24,7 +24,41 @@ export function downloadApiUrl(origin: string, host: string, key: string): strin
 }
 
 /** Twenty megabytes (= SITE_BLOCK_LIMITS.downloadBytes). */
-const MAX_BYTES = 20 * 1024 * 1024;
+export const MAX_BYTES = 20 * 1024 * 1024;
+
+/**
+ * The most bytes the route will pass on: the configured maximum (a plain whole number of bytes,
+ * from `SITES_DOWNLOAD_MAX_BYTES`) when it is lower than the platform limit, else the platform
+ * limit. A configured value can tighten the cap, never raise it above what the editor allows.
+ */
+export function downloadMaxBytes(configured?: string | null): number {
+  const n = configured && /^\d{1,12}$/.test(configured.trim()) ? Number(configured.trim()) : 0;
+  return n > 0 && n < MAX_BYTES ? n : MAX_BYTES;
+}
+
+/**
+ * The body, cut off at `max` bytes. A response with no length (chunked) or a length that lies is
+ * counted as it streams, never buffered: chunks pass straight through, and the first chunk that
+ * would take the total past the cap stops the stream with an error (the visitor's download fails
+ * and the upstream read is cancelled, so a file over the cap is never saved as if it were whole).
+ */
+export function capBytes(
+  body: ReadableStream<Uint8Array>,
+  max: number,
+): ReadableStream<Uint8Array> {
+  let seen = 0;
+  const cap = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      seen += chunk.byteLength;
+      if (seen > max) {
+        controller.error(new Error("download_too_large"));
+        return;
+      }
+      controller.enqueue(chunk);
+    },
+  });
+  return body.pipeThrough(cap);
+}
 
 /** A file name a visitor may save, else a plain one (`.pdf` always). */
 export function safeFileName(name: string | null | undefined): string {
@@ -33,8 +67,9 @@ export function safeFileName(name: string | null | undefined): string {
 }
 
 /**
- * The answer's headers, or null when the bytes must not be served (not a PDF, too big). Only the
- * type and length come from the bucket. Saved as a file (attachment) under its name, never shown
+ * The answer's headers, or null when the bytes must not be served (not a PDF, a declared length
+ * over `maxBytes`). Only the type and length come from the bucket; a body with no declared length
+ * is capped while it streams (`capBytes`). Saved as a file (attachment) under its name, never shown
  * inline; cached five minutes at the CDN only when the API said the file is public.
  */
 export function downloadResponseHeaders(
@@ -42,6 +77,7 @@ export function downloadResponseHeaders(
   contentType: string | null,
   contentLength: string | null,
   name: string | null,
+  maxBytes: number = MAX_BYTES,
 ): Headers | null {
   const type = (contentType ?? "").split(";")[0]!.trim().toLowerCase();
   if (type !== "application/pdf") return null;
@@ -55,7 +91,7 @@ export function downloadResponseHeaders(
     "Cross-Origin-Resource-Policy": "same-origin",
   });
   if (contentLength && /^\d+$/.test(contentLength)) {
-    if (Number(contentLength) > MAX_BYTES) return null;
+    if (Number(contentLength) > maxBytes) return null;
     h.set("Content-Length", contentLength);
   }
   return h;

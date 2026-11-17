@@ -12,6 +12,12 @@ import { fileURLToPath } from "node:url";
 
 import nextConfig from "../next.config.mjs";
 import {
+  MAX_BYTES,
+  capBytes,
+  downloadMaxBytes,
+  downloadResponseHeaders,
+} from "../lib/site-download.ts";
+import {
   AUDIENCE_HEADER,
   MISS_HEADERS,
   SITE_IMAGE_AVATAR_WIDTH,
@@ -173,4 +179,42 @@ test("the rewrite sends /~img/<key> to the picture route, after every other rule
   assert.equal(rewritten("/~dl/dl_camp2026timetable"), "/site-download/dl_camp2026timetable");
   assert.equal(beforeFiles.at(-2).destination, "/site-image/:key");
   assert.equal(beforeFiles.at(-1).destination, "/site-download/:key");
+});
+
+test("a download is capped by its declared length and while it streams, never buffered whole", async () => {
+  // The cap is the editor's 20 MB limit; the configured maximum can only lower it.
+  assert.equal(MAX_BYTES, 20 * 1024 * 1024);
+  assert.equal(downloadMaxBytes(undefined), MAX_BYTES);
+  assert.equal(downloadMaxBytes("1000"), 1000);
+  assert.equal(downloadMaxBytes("999999999999"), MAX_BYTES);
+  assert.equal(downloadMaxBytes("not a number"), MAX_BYTES);
+  // A declared length over the cap is refused before any byte is read.
+  assert.equal(downloadResponseHeaders(null, "application/pdf", "100", "a.pdf", 50), null);
+  assert.ok(downloadResponseHeaders(null, "application/pdf", "100", "a.pdf", 500));
+  // No length (a chunked answer): counted as it streams; the chunk that crosses the cap stops it.
+  const chunks = (n) =>
+    new ReadableStream({
+      start(c) {
+        for (let i = 0; i < n; i++) c.enqueue(new Uint8Array(10));
+        c.close();
+      },
+    });
+  const drain = async (stream) => {
+    let total = 0;
+    try {
+      for await (const chunk of stream) total += chunk.byteLength;
+      return { total, error: null };
+    } catch (e) {
+      return { total, error: e.message };
+    }
+  };
+  assert.deepEqual(await drain(capBytes(chunks(3), 30)), { total: 30, error: null });
+  assert.deepEqual(await drain(capBytes(chunks(4), 30)), {
+    total: 30,
+    error: "download_too_large",
+  });
+  // The route uses both and leaves the visitor's request out of it.
+  const route = code(read("app", "site-download", "[key]", "route.ts"));
+  assert.match(route, /downloadMaxBytes\(process\.env\.SITES_DOWNLOAD_MAX_BYTES\)/);
+  assert.match(route, /new Response\(capBytes\(bytes\.body, max\)/);
 });

@@ -5,6 +5,9 @@
  * server side and streams the file as an attachment, so the visitor only ever talks to the
  * academy's own host (lib/site-download.ts).
  *
+ * The size is capped twice: by the declared length before any byte is read, and by counting while
+ * the body streams (a chunked answer has no length); nothing is buffered whole.
+ *
  * Nothing the visitor sent is passed on: no cookie (the Worker entry has dropped it already), no
  * authorization, no referrer, no forwarded host. Every miss is the same uncached 404.
  */
@@ -15,7 +18,9 @@ import type { NextRequest } from "next/server";
 import {
   DOWNLOAD_AUDIENCE_HEADER,
   DOWNLOAD_NAME_HEADER,
+  capBytes,
   downloadApiUrl,
+  downloadMaxBytes,
   downloadResponseHeaders,
   isSiteDownloadKey,
 } from "@/lib/site-download";
@@ -85,12 +90,16 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string
     }
   } else if (api.status !== 200) return miss();
   if (!bytes.ok || !bytes.body) return miss();
+  const max = downloadMaxBytes(process.env.SITES_DOWNLOAD_MAX_BYTES);
   const headers = downloadResponseHeaders(
     audience,
     bytes.headers.get("content-type"),
     bytes.headers.get("content-length"),
     name,
+    max,
   );
+  // A file over the cap by its declared length answers like any miss. One that grows past it while
+  // streaming (no length, or a length that lies) is cut off: the stream errors, nothing is buffered.
   if (!headers) return miss();
-  return new Response(bytes.body, { status: 200, headers });
+  return new Response(capBytes(bytes.body, max), { status: 200, headers });
 }

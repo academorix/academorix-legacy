@@ -9,8 +9,9 @@ import {
   HEROUI_RADIUS_RULES,
   type RadiusRole,
 } from "../src/build/radius-role-map";
-import { renderWebRolesCss } from "../src/build/theme-css";
+import { renderWebRolesFile } from "../src/build/theme-css";
 import { AVATAR_RADIUS, RADIUS_ROLES } from "../src";
+import { VETTED_FONTS } from "./vetted-fonts";
 import {
   installedStylesheets,
   isNeutralRadius,
@@ -56,7 +57,7 @@ describe("css/roles.css as written", () => {
   const roles = readFileSync(at("../css/roles.css"), "utf8");
 
   it("is the generator's output", () => {
-    expect(roles).toBe(renderWebRolesCss());
+    expect(roles).toBe(renderWebRolesFile(VETTED_FONTS));
   });
 
   it("holds the tokens, the fold and the component layer, in that order", () => {

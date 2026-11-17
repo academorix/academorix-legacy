@@ -52,6 +52,9 @@ export interface ThemeOutput {
   dark: TokenMap;
   radius: { radius: string; fieldRadius: string };
   fonts: FontStacks;
+  /** The academy's vetted font id, or null (none chosen, or not on the vetted list). The run time
+   *  puts it on the root as `data-academy-font`; the stylesheet maps it to `fonts` (R1-38c). */
+  fontId: string | null;
   /** 0.9375 | 1 | 1.125 | 1.25 */
   textScale: number;
   /** The mode preference this member gets (academy lock applied). */
@@ -195,7 +198,8 @@ export function computeTheme(
   }
 
   const radius = { ...RADIUS_STEPS[input?.radius ?? "md"] };
-  const fonts = fontStacks(defs.fonts, input?.fontId ?? null);
+  const fontId = input?.fontId && defs.fonts.byId.has(input.fontId) ? input.fontId : null;
+  const fonts = fontStacks(defs.fonts, fontId);
   const textScale = TEXT_SCALE[appearance?.textSize ?? "md"];
   const logoLight = input?.logo.light ?? null;
   const logoDark = input?.logo.dark ?? null;
@@ -235,6 +239,7 @@ export function computeTheme(
     dark: out.dark,
     radius,
     fonts,
+    fontId,
     textScale,
     mode,
     logo,

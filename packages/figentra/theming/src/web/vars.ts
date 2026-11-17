@@ -19,6 +19,8 @@ export const MANAGED_VARS: readonly `--${string}`[] = [
   ...TOKEN_NAMES.map((n) => `--${n}` as const),
   "--radius",
   "--field-radius",
+  // Fonts are no longer written inline (R1-38c): an inline value beats the `:lang(ar)` rules.
+  // The names stay managed so a value an older session left inline is removed on the next apply.
   "--font-sans",
   "--font-display",
   "--font-arabic",
@@ -38,11 +40,21 @@ export function cssVariables(output: ThemeOutput, mode: ColorMode): CssVars {
   if (output.isBaseline) return {};
   const vars: CssVars = {};
   for (const n of TOKEN_NAMES) if (!ROLES_OWN.has(n)) vars[`--${n}`] = output[mode][n];
-  vars["--font-sans"] = output.fonts.sans;
-  vars["--font-display"] = output.fonts.display;
-  vars["--font-arabic"] = output.fonts.arabic;
-  vars["--font-arabic-display"] = output.fonts.arabicDisplay;
   return vars;
+}
+
+/** The root attribute that names an academy's vetted font; the stylesheet maps it to the font variables. */
+export const FONT_ATTRIBUTE = "data-academy-font";
+
+/**
+ * A Theme Output that names the vetted font it was computed with (`null` = the baseline face).
+ * `computeTheme` sets it from the academy's `fontId` once the id is known to the vetted list.
+ */
+export type ThemeOutputWithFont = ThemeOutput & { fontId?: string | null };
+
+/** The vetted font id for the root attribute, or null (absent: the baseline, and every baseline theme). */
+export function fontIdOf(output: ThemeOutputWithFont): string | null {
+  return output.isBaseline ? null : (output.fontId ?? null);
 }
 
 /** Root font size for a text scale ("" = the stylesheet's own 100%). */
@@ -50,23 +62,30 @@ export const rootFontSize = (scale: number): string => (scale === 1 ? "" : `${sc
 
 /** What the Pre-paint Theme stores (small, JSON-safe, enough to paint without computing). */
 export interface PrePaintRecord {
-  /** 2: no radius, a real field edge. A version 1 record paints the old corners for a frame, so it is ignored. */
-  v: 2;
+  /**
+   * 3: no inline fonts, the academy font travels as `font` (an attribute). A version 2 record
+   * still carries inline fonts that would beat the Arabic rules, and a version 1 record paints the
+   * old corners, so both are ignored.
+   */
+  v: 3;
   hash: string;
   mode: ModePreference;
   vars: Record<ColorMode, CssVars>;
   fontSize: string;
+  /** The vetted font id for `data-academy-font`, null for the baseline face. */
+  font: string | null;
   logo: ThemeOutput["logo"];
   isBaseline: boolean;
 }
 
-export function prePaintRecord(output: ThemeOutput): PrePaintRecord {
+export function prePaintRecord(output: ThemeOutputWithFont): PrePaintRecord {
   return {
-    v: 2,
+    v: 3,
     hash: output.hash,
     mode: output.mode,
     vars: { light: cssVariables(output, "light"), dark: cssVariables(output, "dark") },
     fontSize: rootFontSize(output.textScale),
+    font: fontIdOf(output),
     logo: output.logo,
     isBaseline: output.isBaseline,
   };

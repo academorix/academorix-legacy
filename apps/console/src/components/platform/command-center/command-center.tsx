@@ -435,7 +435,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                   onClick={() => {
                     setInput(parsed.term);
                   }}
-                  className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-hover"
+                  className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-row-hover"
                 >
                   {t("console.palette.kind.all")}
                 </button>
@@ -447,7 +447,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                     onClick={() => {
                       setInput(`${KIND_PREFIX[kind]} ${parsed.term}`);
                     }}
-                    className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-hover"
+                    className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-row-hover"
                   >
                     {heading}
                   </button>

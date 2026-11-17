@@ -3,10 +3,18 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { renderNativeThemeCss, renderWebRolesCss, renderWebThemeCss } from "../src/build/theme-css";
+import {
+  renderNativeThemeCss,
+  renderWebRolesCss,
+  renderWebRolesFile,
+  renderWebThemeCss,
+} from "../src/build/theme-css";
 import {
   BASE_RADIUS,
   BRAND_PRIMITIVES,
+  DENSITY_LEVELS,
+  EXTRA_COLOUR_NAMES,
+  FONT_STACKS,
   RADIUS_STEPS,
   TOKEN_NAMES,
   baselineTokens,
@@ -18,6 +26,7 @@ import {
 } from "../src";
 import { FIELD_FILL_MIN_DL } from "../src/core/derive";
 import { defs, randomInput, rng } from "./fixtures";
+import { VETTED_FONTS } from "./vetted-fonts";
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(at(p), "utf8");
@@ -33,7 +42,7 @@ describe("one semantic theme for every app (drift)", () => {
   });
 
   it("css/roles.css (console + Ops) is the generator's output", () => {
-    expect(read("../css/roles.css")).toBe(renderWebRolesCss());
+    expect(read("../css/roles.css")).toBe(renderWebRolesFile(VETTED_FONTS));
   });
 
   it("web and native carry the same value for every token in both modes", () => {
@@ -74,6 +83,53 @@ describe("one semantic theme for every app (drift)", () => {
     expect(read("../../../../apps/mobile/global.css")).toContain(
       '@import "@academorix/theming/native.css";',
     );
+  });
+
+  it("web and mobile declare the same extra colours in both modes, and the apps declare none (R1-38b, rule 9)", () => {
+    const web = read("../css/theme.css");
+    const native = read("../css/native.css");
+    const [webLight, webDark] = web.split(/\n\.dark,/);
+    const [nativeLight, nativeDark] = native.split("@variant dark");
+    for (const [w, n, mode] of [
+      [webLight!, nativeLight!, "light"],
+      [webDark!, nativeDark!, "dark"],
+    ] as const)
+      for (const name of EXTRA_COLOUR_NAMES) {
+        expect(w, `${mode} web --${name}`).toMatch(new RegExp(`^  --${name}: `, "m"));
+        expect(n, `${mode} native --color-${name}`).toMatch(
+          new RegExp(`^\\s+--color-${name}: `, "m"),
+        );
+        expect(n, `${mode} native --${name}`).toContain(`--${name}: var(--color-${name});`);
+      }
+    for (const f of [
+      "../../../../apps/console/src/styles.css",
+      "../../../../apps/operator/src/styles.css",
+    ]) {
+      const css = read(f);
+      for (const name of [
+        ...EXTRA_COLOUR_NAMES,
+        ...Object.keys(DENSITY_LEVELS.comfortable),
+        "surface-hover",
+        "font-sans",
+        "font-display",
+      ])
+        expect(css, `${f} --${name}`).not.toMatch(new RegExp(`^\\s*--${name}:`, "m"));
+    }
+  });
+
+  it("roles.css carries the fonts, the densities and the cursor block once (R1-38b, R1-38e)", () => {
+    const roles = renderWebRolesCss();
+    for (const [name, value] of Object.entries(FONT_STACKS.base))
+      expect(roles).toContain(`  --${name}: ${value};`);
+    for (const [name, value] of Object.entries(FONT_STACKS.arabic))
+      expect(roles).toContain(`  --${name}: ${value};`);
+    expect(roles.match(/:root:lang\(ar\) \{/g)).toHaveLength(1);
+    for (const level of ["compact", "dense"])
+      expect(roles).toContain(`:root[data-density="${level}"] {\n  --density-stack:`);
+    expect(roles.match(/cursor: not-allowed;/g)).toHaveLength(1);
+    expect(roles).toContain(".cursor-grab:active {");
+    // The family names the run time knows are never renamed here.
+    for (const n of ["--font-sans", "--font-display"]) expect(roles).toContain(n);
   });
 
   it("brand primitives match @academorix/brand/tokens.css", () => {

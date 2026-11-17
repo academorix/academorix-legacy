@@ -25,6 +25,7 @@ import type { ColorMode, TokenName } from "./tokens";
 /** Brand primitives (oklch of the brand kit's hex values). */
 export const BRAND_PRIMITIVES = {
   volt: "oklch(0.92 0.209 130)",
+  amber: "oklch(0.83 0.15 82)",
   "volt-700": "oklch(0.5 0.14 136)",
   "volt-900": "oklch(0.33 0.09 138)",
   ink: "oklch(0.135 0.006 125)",
@@ -112,10 +113,13 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     success: "oklch(0.37 0.067 180)",
     "success-foreground": P.white,
     "success-soft": "oklch(0.95 0.03 180)",
+    // Soft hover (theming.md finding 10): a step stronger than the soft fill, same hue.
+    "success-soft-hover": "oklch(0.92 0.038 180)",
     "success-soft-foreground": "oklch(0.41 0.085 180)",
     warning: "oklch(0.645 0.148 62)",
     "warning-foreground": P.graphite,
     "warning-soft": "oklch(0.95 0.042 65)",
+    "warning-soft-hover": "oklch(0.92 0.053 65)",
     "warning-soft-foreground": "oklch(0.43 0.119 65)",
     // Amber as text, an icon or a count's digits on Paper: warning itself is 3.4:1 there, so light
     // takes the deep amber (the soft foreground). R1-22; docs/standards/theming.md section 4.
@@ -123,6 +127,7 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     danger: "oklch(0.53 0.2 25)",
     "danger-foreground": P.white,
     "danger-soft": "oklch(0.95 0.045 25)",
+    "danger-soft-hover": "oklch(0.92 0.056 25)",
     "danger-soft-foreground": "oklch(0.43 0.13 25)",
     backdrop: "oklch(0.135 0.006 125 / 0.4)",
   },
@@ -168,16 +173,19 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     success: "oklch(0.74 0.13 178)",
     "success-foreground": P.ink,
     "success-soft": "oklch(0.3 0.05 178)",
+    "success-soft-hover": "oklch(0.34 0.06 178)",
     "success-soft-foreground": P.chalk,
     warning: "oklch(0.82 0.13 70)",
     "warning-foreground": P.ink,
     "warning-soft": "oklch(0.3 0.05 70)",
+    "warning-soft-hover": "oklch(0.34 0.06 70)",
     "warning-soft-foreground": P.chalk,
     // On a dark ground the warning colour itself reads (6:1 or better).
     "warning-text": "oklch(0.82 0.13 70)",
     danger: "oklch(0.7 0.19 25)",
     "danger-foreground": P.ink,
     "danger-soft": "oklch(0.3 0.05 25)",
+    "danger-soft-hover": "oklch(0.34 0.06 25)",
     "danger-soft-foreground": P.chalk,
     backdrop: "oklch(0.08 0.004 125 / 0.6)",
   },
@@ -197,4 +205,126 @@ export const DARK_SHADOWS = {
 export const FIELD_CHROME = {
   "field-border-width": "0px",
   "field-shadow": "0 0 0 0 transparent inset",
+} as const;
+
+/**
+ * Row states of tables, lists and menus (R1-38b). Calculated from the live `foreground`, `accent` and
+ * `surface`, so an academy's colours carry through: hover is the foreground over the card, selected
+ * the accent over it (Volt is nearly as light as white, so its chroma carries the selection).
+ * Percentages of the mixed-in colour, in oklab. Web writes the `color-mix`; mobile gets the written
+ * result for the baseline (css/native.css). `surface-row-hover` is ours: `--surface-hover` is HeroUI's
+ * own (8 percent) and stays HeroUI's. Gated in test/status-contrast.test.ts.
+ */
+export const ROW_STATES = {
+  light: { hover: 6, selected: 28 },
+  dark: { hover: 9, selected: 24 },
+} as const satisfies Record<ColorMode, { hover: number; selected: number }>;
+
+/**
+ * Colours of ours that are not part of a Theme Output, so an academy's colours never move them:
+ * the product mark (the Academorix brand, never the academy's), the settings page accents and the
+ * certificate print colours. Same names on web (css/theme.css) and mobile (css/native.css). The
+ * print colours are a document's, the same in light and dark (spec 051 D15).
+ */
+export const ROLE_COLOURS: Record<ColorMode, Record<string, string>> = {
+  light: {
+    "brand-mark": P["volt-700"],
+    "certificate-gold": "#c9a227",
+    "certificate-silver": "#9aa4ad",
+    "certificate-bronze": "#b87333",
+    "certificate-navy": "#1f3a5f",
+    "settings-accent-account": P.volt,
+    "settings-accent-people": P["volt-700"],
+    "settings-accent-money": P.amber,
+    "settings-accent-communication": P.ink,
+    "settings-accent-safety": P.amber,
+    "settings-accent-data": P.graphite,
+  },
+  dark: {
+    "brand-mark": P.volt,
+    "certificate-gold": "#c9a227",
+    "certificate-silver": "#9aa4ad",
+    "certificate-bronze": "#b87333",
+    "certificate-navy": "#1f3a5f",
+    "settings-accent-account": P.volt,
+    "settings-accent-people": P["volt-700"],
+    "settings-accent-money": P.amber,
+    // Ink and graphite vanish on a dark surface.
+    "settings-accent-communication": P.chalk,
+    "settings-accent-safety": P.amber,
+    "settings-accent-data": P.chalk,
+  },
+};
+
+/** Names of the variables above and of the row states, for the contract and drift tests. */
+export const EXTRA_COLOUR_NAMES = [
+  "surface-selected",
+  "surface-row-hover",
+  ...Object.keys(ROLE_COLOURS.light),
+] as const;
+
+/**
+ * The three densities (spec 051 D14), one token set read through `<html data-density>`: comfortable
+ * is the default (`:root`), compact and dense override it. Not colours, so web only (css/roles.css).
+ * Mirrors DENSITY_TOKENS in apps/console/src/components/platform/density-tokens.ts
+ * (apps/console/scripts/density-tokens.test.mjs keeps them in step).
+ */
+export const DENSITY_LEVELS = {
+  comfortable: {
+    "density-stack": "1rem",
+    "density-control-h": "2.5rem",
+    "density-row-h": "3rem",
+    "density-card-p": "1rem",
+    "density-text": "0.875rem",
+    "density-row-py": "0.75rem",
+    "density-cell-px": "1rem",
+    "density-nav-py": "0.375rem",
+  },
+  compact: {
+    "density-stack": "0.75rem",
+    "density-control-h": "2.25rem",
+    "density-row-h": "2.5rem",
+    "density-card-p": "0.75rem",
+    "density-text": "0.8125rem",
+    "density-row-py": "0.5rem",
+    "density-cell-px": "0.75rem",
+    "density-nav-py": "0.25rem",
+  },
+  dense: {
+    "density-stack": "0.5rem",
+    "density-control-h": "2rem",
+    "density-row-h": "2rem",
+    "density-card-p": "0.5rem",
+    "density-text": "0.75rem",
+    "density-row-py": "0.25rem",
+    "density-cell-px": "0.5rem",
+    "density-nav-py": "0.125rem",
+  },
+} as const;
+
+/**
+ * The console's and Ops's font stacks (css/roles.css), declared once. The faces are self-hosted
+ * through @fontsource under these family names (apps' main.tsx). Roboto and Roboto Condensed are the
+ * Cyrillic fallback (Barlow has none); the brand kit's Arabic faces follow Barlow, so an Arabic
+ * name in an English screen never falls to the OS font. In Arabic the kit's Arabic stacks lead.
+ * An academy's own vetted font is chosen by the run time through `data-academy-font`, which is
+ * one attribute more specific than these `:root` rules. The names are `--font-sans`,
+ * `--font-display`, `--font-endorse`, `--font-mono`; the runtime also knows `--font-arabic` and
+ * `--font-arabic-display` (the brand file's).
+ */
+export const FONT_STACKS = {
+  base: {
+    "font-sans": '"Barlow", "Tajawal", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-display":
+      '"Barlow Condensed", "Roboto Condensed", "Changa", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-endorse":
+      '"Geist", "IBM Plex Sans Arabic", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-mono": '"Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace',
+  },
+  arabic: {
+    "font-sans": '"Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-display": '"Changa", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    "font-endorse":
+      '"IBM Plex Sans Arabic", "Geist", "Tajawal", ui-sans-serif, system-ui, sans-serif',
+  },
 } as const;

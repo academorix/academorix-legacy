@@ -1,0 +1,394 @@
+/*
+ * The console's look on HeroUI and HeroUI Pro parts, as the rules of the generated component layer
+ * (R1-38a; theming.md rule 6). They used to live in apps/console/src/styles.css, where Ops never saw
+ * them. Plain text, no `!important`, no doubled selector: roles.css is imported after HeroUI and Pro
+ * and its rules sit in the same layer, so an equal selector wins by order; a selector that needs
+ * more weight takes a real ancestor (`.sidebar .sidebar__menu-label`), never a repeated class.
+ *
+ * `theme-css.ts` places each block: COMPONENT_RULES inside `@layer components`, BASE_RULES inside
+ * `@layer base`, UTILITY_RULES inside `@layer utilities`, KEYFRAMES outside any layer. The text
+ * must not contain a backtick or a dollar-brace, and must not spell the layer opener of the
+ * components layer (test/roles-probe.test.ts counts it).
+ */
+
+/** Selector of a non-default density: the attribute is set by the console (PreferencesSync, index.html). */
+const DENSE = ':root:is([data-density="compact"], [data-density="dense"])';
+
+/** Density (spec 051 D14): one token set, read by tables, controls, cards, lists, the nav and drawers. */
+const DENSITY_RULES = `/* Density: tokens in the roles block; comfortable (the default) leaves every part as HeroUI draws it. */
+${DENSE} :is(.table__cell, .table__column) {
+  padding-block: var(--density-row-py);
+  padding-inline: var(--density-cell-px);
+  font-size: var(--density-text);
+}
+/* Controls: text fields, selects and buttons share one height (icon-only keep their square). */
+${DENSE} :is(.input, .select__trigger, .button:not(.button--icon-only)) {
+  min-height: var(--density-control-h);
+  font-size: var(--density-text);
+}
+/* Cards (Card, the settings Panel): padding and type step. */
+${DENSE} .card {
+  padding: var(--density-card-p);
+  font-size: var(--density-text);
+}
+/* Lists and menus: row height and type step. */
+${DENSE} :is(.list-box-item, .listbox-item, .menu__item) {
+  min-height: var(--density-row-h);
+  font-size: var(--density-text);
+}
+${DENSE} [data-slot="sidebar-menu-item-content"] {
+  padding-block: var(--density-nav-py);
+}
+/* Forms and drawer bodies opt in with data-density-stack (a flex or grid column). */
+${DENSE} :is([data-slot="sheet-body"], [data-density-stack]) {
+  row-gap: var(--density-stack);
+}`;
+
+/**
+ * Sidebar rhythm: a wider sidebar, one type step up (14px to 16px labels, 16px to 20px icons) and a
+ * real gap between rows. HeroUI Pro's defaults (2px row gap, 36px rows, 240px wide, 48px rail, 14px
+ * labels) read cramped next to the content. The gap sits on the menu element itself: Pro sets
+ * `--sidebar-menu-row-gap` on `.sidebar__menu`, which shadows a value set on `.sidebar`.
+ */
+const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by more than a grey fill. */
+.sidebar__provider,
+.sidebar {
+  --sidebar-width: 296px;
+  --sidebar-width-collapsed: 64px;
+}
+.sidebar .sidebar__menu {
+  --sidebar-menu-row-gap: calc(var(--spacing) * 1.5);
+  gap: var(--sidebar-menu-row-gap);
+}
+.sidebar .sidebar__menu-item-content {
+  min-height: calc(var(--spacing) * 11);
+}
+.sidebar .sidebar__menu-label {
+  font-size: var(--text-base);
+}
+.sidebar .sidebar__menu-icon svg {
+  width: calc(var(--spacing) * 5);
+  height: calc(var(--spacing) * 5);
+}
+:root[data-density="dense"] .sidebar .sidebar__menu-label {
+  font-size: var(--text-sm);
+}
+:root[data-density="dense"] .sidebar .sidebar__menu-item-content {
+  min-height: calc(var(--spacing) * 9);
+}
+/* A fill is 1.1:1 on Paper: a 3px bar in the readable accent on the start edge, flipped in RTL. */
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
+  box-shadow: inset 3px 0 0 var(--mark);
+}
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--mark);
+}
+/* No stray scrollbars or clipped rows: the nav scrolls vertically only. */
+.sidebar .sidebar__content {
+  overflow-x: hidden;
+}`;
+
+/** Command center: a roomier dialog (Pro's lg is 36rem by 440px), a larger search field and 16px rows. */
+const COMMAND_RULES = `/* Command center: a roomier dialog, a larger search field, 16px rows. */
+.command__dialog--lg {
+  max-width: min(46rem, calc(100vw - 2rem));
+  max-height: min(80vh, 40rem);
+}
+.command__input-group [data-slot="command-input-group-input"] {
+  font-size: var(--text-lg);
+  padding-block: calc(var(--spacing) * 4);
+}
+.command__item {
+  font-size: var(--text-base);
+  padding-block: calc(var(--spacing) * 2.5);
+}
+.command__group-heading {
+  font-size: var(--text-sm);
+  padding-block: calc(var(--spacing) * 2);
+}`;
+
+/**
+ * Agenda. Pro sets small white text on `--danger` for today's date and the "now" label (under AA,
+ * axe): the soft pair reads. Month view: Pro fades days outside the month to opacity 0.4 (1.9:1 in
+ * light), so the cell stays opaque and in-month dates take `--foreground`. All-day and spanning
+ * pills: Pro sets white on the solid sport colour (3.0 to 4.2:1), so they take a 15 percent tint
+ * with a sport-coloured start edge and `--foreground` text; unconfirmed keeps a dashed outline.
+ * The today rule comes after the in-month date rule on purpose: it must win for today's date.
+ */
+const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour is not the only signal: the edge and the dash stay). */
+.agenda__month-cell[data-outside-month="true"] {
+  opacity: 1;
+}
+.agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date {
+  color: var(--foreground);
+}
+.agenda__day-header-date[data-today="true"],
+.agenda__month-cell-date[data-today="true"],
+.agenda__month-cell-date[data-today="true"]:hover,
+.agenda__current-time-label {
+  background-color: var(--danger-soft);
+  color: var(--danger-soft-foreground);
+}
+.agenda__all-day-event,
+.agenda__month-spanning-event {
+  background-color: color-mix(in srgb, var(--agenda-event-accent, var(--accent)) 15%, transparent);
+  border-inline-start: 3px solid var(--agenda-event-accent, var(--accent));
+  color: var(--foreground);
+}
+.agenda__all-day-event[data-status="unconfirmed"],
+.agenda__month-spanning-event[data-status="unconfirmed"] {
+  background-color: transparent;
+  border: 1px dashed var(--agenda-event-accent, var(--accent));
+  color: var(--foreground);
+}`;
+
+/** `isPending` only blocks presses in HeroUI v3; it draws nothing. A pending button shows a spinner. */
+const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon). */
+.button[data-pending] {
+  cursor: progress;
+}
+.button[data-pending]::before {
+  content: "";
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: var(--radius-pill);
+  animation: button-pending-spin 0.7s linear infinite;
+}
+.button--icon-only[data-pending] > * {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .button[data-pending]::before {
+    animation-duration: 2s;
+  }
+}`;
+
+/**
+ * Tables (secondary variant). The header is a rounded pill, but a hovered or selected body row
+ * painted square corners under it: the first and last cell of every body row take the header's
+ * corner (the surface role). HeroUI paints hover at 50 percent default and selected at 10 percent
+ * surface, so selection was invisible: rows take the row states of css/theme.css instead.
+ */
+const TABLE_RULES = `/* Tables (secondary): body rows round like the header, and hover and selection are visible. */
+.table-root--secondary .table__body .table__row > .table__cell:first-child {
+  border-start-start-radius: var(--radius-surface-size);
+  border-end-start-radius: var(--radius-surface-size);
+}
+.table-root--secondary .table__body .table__row > .table__cell:last-child {
+  border-start-end-radius: var(--radius-surface-size);
+  border-end-end-radius: var(--radius-surface-size);
+}
+@media (hover: hover) {
+  .table-root--secondary .table__row:hover .table__cell,
+  .table-root--secondary .table__row[data-hovered="true"] .table__cell {
+    background-color: var(--surface-row-hover);
+  }
+}
+.table-root--secondary .table__row[data-selected="true"] .table__cell {
+  background-color: var(--surface-selected);
+}`;
+
+/**
+ * Toasts (spec 056 section 9). HeroUI colours only the title and icon per variant on a plain
+ * surface, so a warning read as a neutral card: each variant tints the card with its soft pair and
+ * carries a start-edge bar. The close button is always reachable (touch has no hover). The corner
+ * is the surface role, from the map.
+ */
+const TOAST_RULES = `/* Toasts: each variant tints the card with its soft pair and a start-edge bar. */
+.toast {
+  border: 1px solid var(--border);
+  gap: 0.5rem;
+}
+.toast--accent {
+  --toast-tone: var(--accent);
+  --toast-soft: var(--accent-soft);
+  --toast-soft-fg: var(--accent-soft-foreground);
+}
+.toast--success {
+  --toast-tone: var(--success);
+  --toast-soft: var(--success-soft);
+  --toast-soft-fg: var(--success-soft-foreground);
+}
+.toast--warning {
+  --toast-tone: var(--warning);
+  --toast-soft: var(--warning-soft);
+  --toast-soft-fg: var(--warning-soft-foreground);
+}
+.toast--danger {
+  --toast-tone: var(--danger);
+  --toast-soft: var(--danger-soft);
+  --toast-soft-fg: var(--danger-soft-foreground);
+}
+.toast--accent,
+.toast--success,
+.toast--warning,
+.toast--danger {
+  background-color: var(--toast-soft);
+  border-color: var(--toast-tone);
+  border-inline-start-width: 4px;
+}
+.toast--accent .toast__description,
+.toast--success .toast__description,
+.toast--warning .toast__description,
+.toast--danger .toast__description {
+  color: var(--toast-soft-fg);
+}
+@media (hover: none) {
+  .toast[data-frontmost="true"] .toast__close-button {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}
+.toast__close-button:focus-visible {
+  pointer-events: auto;
+  opacity: 1;
+}`;
+
+/** No page-level horizontal scroll: children of a card may shrink below their content. */
+const CARD_RULES = `/* Cards: children may shrink below their content (a wide table scrolls inside its own wrapper). */
+[data-slot="card"] > *,
+[data-slot="card-content"] > * {
+  min-width: 0;
+}`;
+
+/** Rules of the components layer, in this order (later wins at equal weight). */
+export const COMPONENT_RULES: readonly string[] = [
+  DENSITY_RULES,
+  SIDEBAR_RULES,
+  COMMAND_RULES,
+  AGENDA_RULES,
+  BUTTON_RULES,
+  TABLE_RULES,
+  TOAST_RULES,
+  CARD_RULES,
+];
+
+/**
+ * Rules of the base layer: they give a part its baseline and any component rule or utility wins.
+ * Figures line up in cells and description lists; an icon beside a label never shrinks and sits a
+ * hair closer to the text; every field in a form or drawer shows the focus ring, including ones
+ * HeroUI renders without its own; and the cursor block (ui.md section 4).
+ *
+ * Cursors. HeroUI v3 and Pro set their own on every component (`--cursor-interactive` and
+ * `--cursor-disabled`, grab on slider thumbs and drag handles, resize on table columns, panels and
+ * the sidebar rail); a disabled HeroUI control also takes no pointer events, so it shows the
+ * surface's arrow, never a hand. Tailwind v4's preflight leaves a plain button, summary or role-only
+ * control on the arrow: this fills that gap at zero specificity, so a component's own rule and any
+ * utility class still win. Table and grid rows show the hand only when React Aria marks them
+ * hoverable (`data-hovered`: the row opens or selects). Cursor is inherited, so a card or label's
+ * children follow it.
+ */
+export const BASE_RULES = `/* Figures line up: digits in table cells and description lists take equal widths. */
+:is(.table__cell, dd) {
+  font-variant-numeric: tabular-nums;
+}
+/* A keyboard shortcut keeps its own order inside Arabic (⌘K, not K⌘). */
+kbd,
+.kbd,
+[data-slot="kbd"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* Optical alignment: an icon beside a label never shrinks and sits a hair closer to the text. */
+:is(.button, .chip, [role="menuitem"], [role="option"], [role="tab"]) > svg {
+  flex-shrink: 0;
+}
+:is(.chip, .button) > svg:first-child:not(:last-child) {
+  margin-inline-end: 0.125rem;
+}
+/* Every field in a form or drawer shows the ring, including ones HeroUI renders without its own. */
+:where([data-slot="drawer-body"], form)
+  :where(input, select, textarea, [role="combobox"]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Cursors (docs/standards/ui.md section 4): the hand on real controls, the stop sign when disabled. */
+:where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"][data-hovered],
+    [role="row"][data-href],
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"],
+      [type="color"],
+      [type="range"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    )
+  ) {
+  cursor: pointer;
+}
+:where(
+    button,
+    summary,
+    select,
+    input,
+    textarea,
+    a[href],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"]
+  ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
+:where(label:has(input:disabled)) {
+  cursor: not-allowed;
+}`;
+
+/**
+ * Rules of the utilities layer. A hand-written drag handle (`cursor-grab`) closes its hand while
+ * held: in the utilities layer so it outranks the `cursor-grab` utility itself. The command
+ * palette on a phone is full screen (the header's search icon opens it): Pro sizes the dialog with
+ * its own utility classes, so the override sits in the same layer, after Tailwind's, instead of
+ * a stronger selector or `!important`.
+ */
+export const UTILITY_RULES = `.cursor-grab:active {
+  cursor: grabbing;
+}
+@media (max-width: 639px) {
+  [data-slot="command-container"] {
+    padding: 0;
+    align-items: stretch;
+  }
+  [data-slot="command-dialog"] {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+}`;
+
+/** Keyframes the rules above use; outside any layer (names are global). */
+export const KEYFRAMES = `@keyframes button-pending-spin {
+  to {
+    rotate: 1turn;
+  }
+}`;

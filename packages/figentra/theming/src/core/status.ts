@@ -134,11 +134,13 @@ function shiftTokens(
   // The fill must still carry its neutral foreground at 4.5:1.
   const fillOk = autoAdjust(fill, fg, 4.5);
   const soft = rotate(toOklch(base[tokenOf(s, "-soft")]!), hue);
+  const softHover = rotate(toOklch(base[tokenOf(s, "-soft-hover")]!), hue);
   const softFg = rotate(toOklch(base[tokenOf(s, "-soft-foreground")]!), hue);
   const softFgOk = autoAdjust(softFg, soft, 4.5);
   return {
     [s]: formatOklch(intoGamut(fillOk.ok ? fillOk.color : fill)),
     [tokenOf(s, "-soft")]: formatOklch(soft),
+    [tokenOf(s, "-soft-hover")]: formatOklch(softHover),
     [tokenOf(s, "-soft-foreground")]: formatOklch(intoGamut(softFgOk.ok ? softFgOk.color : softFg)),
   };
 }

@@ -10,8 +10,18 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import {
+  ACADEMORIX_FONT_BASELINE,
+  ACADEMORIX_VETTED_FONTS,
+} from "@academorix/brand/theme-definitions";
+
+import { defineFonts } from "../src/fonts";
 import { presetsFromCss, renderPresetJson } from "../src/build/presets-source";
-import { renderNativeThemeCss, renderWebRolesCss, renderWebThemeCss } from "../src/build/theme-css";
+import {
+  renderNativeThemeCss,
+  renderWebRolesFile,
+  renderWebThemeCss,
+} from "../src/build/theme-css";
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(at(p), "utf8");
@@ -19,7 +29,9 @@ const read = (p: string) => readFileSync(at(p), "utf8");
 mkdirSync(at("../css"), { recursive: true });
 writeFileSync(at("../css/theme.css"), renderWebThemeCss());
 writeFileSync(at("../css/native.css"), renderNativeThemeCss());
-writeFileSync(at("../css/roles.css"), renderWebRolesCss());
+// The vetted academy fonts close roles.css: the run time names one on the root (R1-38c).
+const fonts = defineFonts({ baseline: ACADEMORIX_FONT_BASELINE, fonts: ACADEMORIX_VETTED_FONTS });
+writeFileSync(at("../css/roles.css"), renderWebRolesFile(fonts));
 
 for (const p of presetsFromCss(read("../vendor/heroui/theme-presets.css")))
   writeFileSync(at(`../src/presets/generated/${p.id}.json`), renderPresetJson(p));

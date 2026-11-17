@@ -5,105 +5,15 @@
 @import "@academorix/brand/tokens.css";
 @import "@academorix/brand/ai.css";
 @import "@academorix/theming/theme.css";
-/* Corner roles, the one field look and the component layer (packages/figentra/theming, R1-01). */
+/* Corner roles, the one field look, fonts, density and the component layer (packages/figentra/theming, R1-01, R1-38). */
 @import "@academorix/theming/roles.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Self-hosted Barlow (main.tsx) behind the brand's font variables, as in the console. */
-:root {
-  --font-sans: "Barlow", "Tajawal", "Roboto", ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    "Barlow Condensed", "Roboto Condensed", "Changa", "Barlow", "Roboto", ui-sans-serif, system-ui,
-    sans-serif;
-}
-:root:lang(ar) {
-  --font-sans: "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Changa", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
-}
+/* The screens' `font-heading` titles use the display face (the families themselves are declared once,
+   in @academorix/theming/roles.css: fonts, the product mark, cursors, density). */
 @theme inline {
-  --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
-  /* The screens' `font-heading` titles use the display face. */
   --font-heading: var(--font-display);
-}
-
-/* The product mark's fixed brand colour (read by the wordmark): grass volt on paper, volt on night. */
-:root {
-  --brand-mark: var(--grass-volt);
-}
-.dark,
-[data-theme="dark"] {
-  --brand-mark: var(--volt);
-}
-
-/* Cursors (docs/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
-   own on every component (and a disabled HeroUI control takes no pointer events, so it never
-   shows the hand). Tailwind v4's preflight leaves a plain <button>, <summary> or role-only control
-   on the arrow: this fills that gap at zero specificity, so a component's own rule and any utility
-   class still win. Rows show the hand only when React Aria marks them hoverable (they open or
-   select). */
-@layer base {
-  :where(
-    button,
-    summary,
-    select,
-    [role="button"],
-    [role="link"],
-    [role="tab"],
-    [role="menuitem"],
-    [role="menuitemcheckbox"],
-    [role="menuitemradio"],
-    [role="option"],
-    [role="switch"],
-    [role="checkbox"],
-    [role="radio"],
-    [role="treeitem"],
-    [role="row"][data-hovered],
-    [role="row"][data-href],
-    label:has(input:is([type="checkbox"], [type="radio"])),
-    input:is(
-      [type="checkbox"],
-      [type="radio"],
-      [type="file"],
-      [type="color"],
-      [type="range"],
-      [type="button"],
-      [type="submit"],
-      [type="reset"]
-    )
-  ) {
-    cursor: pointer;
-  }
-  :where(
-    button,
-    summary,
-    select,
-    input,
-    textarea,
-    a[href],
-    [role="button"],
-    [role="link"],
-    [role="tab"],
-    [role="menuitem"],
-    [role="menuitemcheckbox"],
-    [role="menuitemradio"],
-    [role="option"],
-    [role="switch"],
-    [role="checkbox"],
-    [role="radio"],
-    [role="treeitem"],
-    [role="row"]
-  ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
-  :where(label:has(input:disabled)) {
-    cursor: not-allowed;
-  }
-}
-/* A hand-written drag handle (`cursor-grab`) closes its hand while held. */
-@layer utilities {
-  .cursor-grab:active {
-    cursor: grabbing;
-  }
 }

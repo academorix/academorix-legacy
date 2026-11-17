@@ -49,7 +49,7 @@ export function createThemeStorage(prefix: string, kv: KV | null = safeStorage()
       attempt(() => {
         const raw = kv!.getItem(themeKey(id));
         const r = raw ? (JSON.parse(raw) as PrePaintRecord) : null;
-        return r && r.v === 2 ? r : null;
+        return r && r.v === 3 ? r : null;
       }, null),
     write: (id, record) =>
       attempt(() => kv!.setItem(themeKey(id), JSON.stringify(record)), undefined),

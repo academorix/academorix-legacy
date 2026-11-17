@@ -1,5 +1,7 @@
 # OpenCode prompts: finish everything in Linear
 
+> **Retired.** OpenCode delegation was superseded (ADR 0001, status Superseded 2026-10-15); work now runs as Claude Code lanes on the build box. These prompts also tell the coordinator to read `docs/HANDOVER.md` section 0, itself a historical snapshot. Kept in place because `.opencode/agent/coordinator.md` names it; archive target: `docs/archive/2026/OPENCODE-PROMPTS.md`.
+
 These are paste-ready prompts for the OpenCode **coordinator** (Kimi K3) in `~/Projects/academorix-opencode`.
 They read **Linear live** (team ACA; projects **v1.0 Launch (pilot)**, **v1.1**, **v1.2**, **Later**), so they don't go stale.
 

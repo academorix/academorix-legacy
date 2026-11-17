@@ -1,5 +1,7 @@
 # Academorix: handover for the next agent
 
+> **Historical snapshot (18 Oct 2026, OpenCode takeover). Not the current state or rules.** Current state: `STATE.md`; verify and git rules: `AGENTS.md` ("Verify", rule 9); pipeline: `docs/runbooks/ci.md`; work: `REMAINING-TASKS.md`; lane rules and hand-overs: the box rules in `/work/worktrees/CLAUDE.md`. Where this file disagrees (all workflows disabled vs active, `--no-verify`, Mac-based hooks, "work in flight", open PR counts), those win. Kept in place because `.opencode/` loads it by path; archive target when `.opencode` is retired: `docs/archive/2026/HANDOVER-2026-10-18.md`.
+
 Written 2026-10-18 by the coordinator session; §1 refreshed 2026-10-18 (evening, wave-0 prep); §5.1 rewritten
 2026-11-10 (CI on GitHub-hosted runners only, the EC2 test boxes are retired). **Read it first, then
 REMAINING-TASKS.md and the Linear projects.**

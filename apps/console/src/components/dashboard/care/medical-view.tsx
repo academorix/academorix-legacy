@@ -27,17 +27,17 @@ import {
   type Injury,
   type InjuryEntryKind,
 } from "@academorix/domain";
-import { Lock, TriangleExclamation } from "@gravity-ui/icons";
+import { CircleExclamation, Clock, Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
 import { MedicalKpis, type MedicalFilter } from "../analytics/medical-dashboard";
-import { Bound, errorText, Facts, NoAccess } from "../commerce/kit";
+import { Bound, Facts, NoAccess } from "../commerce/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
   OverlayForm,
@@ -47,9 +47,21 @@ import {
   useStackedOverlay,
 } from "../drawer";
 import { ALL } from "../filters";
+import { dayKey, formatDate } from "../format";
 import { PageShell } from "../layout";
-import { ClearancePill, InjuryPill, useCareCan, useCareLabels } from "./kit";
-import { Notice } from "@/components/platform";
+import { useCareCan, useCareLabels } from "./kit";
+import { AttentionChip, EligibilityChip, LifecycleChip, Notice } from "@/components/platform";
+import { PageState } from "@/components/platform/page-states";
+import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
+import {
+  clearanceReading,
+  endsSoon,
+  preParticipationExpiry,
+  profileAlerts,
+  rosterAlerts,
+  type RosterAlert,
+  type RosterAlertId,
+} from "./medical-model";
 
 /*
  * /health/medical (M11) — medical & clearances. Special-category data.
@@ -90,12 +102,15 @@ export function MedicalView() {
     queryKey: medicalKeys.roster(),
     queryFn: () => api.medicalRoster(),
     enabled: allowed,
+    // Medical status names children: drop it once no screen shows it.
+    gcTime: 0,
   });
   const list = useQuery({
     queryKey: medicalKeys.roster(),
     queryFn: () => api.medicalRoster(),
     select: (d) => (clearance ? d.rows.filter((r) => matchesClearance(r, clearance)) : d.rows),
     enabled: allowed,
+    gcTime: 0,
   });
   const resource = useResource<MedicalRosterRow>({
     noun: "athlete",
@@ -106,6 +121,38 @@ export function MedicalView() {
   const open = params.get("athlete") as Id<"athlete"> | null;
   const clinical = roster.data?.clinical ?? false;
   const c = roster.data?.counts;
+  const today = dayKey(new Date());
+  const canClear = useCareCan("medical.clearance.manage") && moduleOn("medicalRecords");
+
+  /*
+   * The action system (R1-11). Recording a clearance feeds the athlete's eligibility and recording
+   * an injury makes them unavailable and tells their family (cost "people"): each opens its own
+   * form, which is the confirmation. The server still decides who may record.
+   */
+  const runner = useActionRunner();
+  const actionDefs: ActionDef<MedicalRosterRow>[] = [
+    {
+      id: "record-clearance",
+      label: t("console.care.care.medical.recordClearance"),
+      needs: "one",
+      cost: "people",
+      collects: true,
+      allowed: canClear,
+      subject: ([r]) => r?.name ?? "",
+      run: ([r]) => setParams({ athlete: r!.athleteId, do: "clearance" }, { replace: true }),
+    },
+    {
+      id: "record-injury",
+      label: t("console.care.care.medical.recordInjury"),
+      needs: "one",
+      cost: "people",
+      collects: true,
+      allowed: canClear,
+      subject: ([r]) => r?.name ?? "",
+      run: ([r]) => setParams({ athlete: r!.athleteId, do: "injury" }, { replace: true }),
+    },
+  ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
 
   if (!allowed)
     return (
@@ -135,7 +182,7 @@ export function MedicalView() {
       card: "status",
       sortable: true,
       value: (r) => r.status.status,
-      cell: (r) => <InjuryPill status={r.status.status} />,
+      cell: (r) => <InjuryStatusChip status={r.status.status} />,
     },
     {
       id: "note",
@@ -144,20 +191,20 @@ export function MedicalView() {
       cell: (r) => <span className="type-small text-muted">{r.status.note ?? "—"}</span>,
     },
     {
+      id: "alerts",
+      header: t("console.care.care.medical.colAlerts"),
+      value: (r) =>
+        rosterAlerts(r, today)
+          .map((x) => alertWords(t, x))
+          .join(", "),
+      cell: (r) => <AlertList alerts={rosterAlerts(r, today)} />,
+    },
+    {
       id: "clearance",
       header: t("console.care.care.medical.colPreParticipation"),
       sortable: true,
-      value: (r) => r.clearance,
-      cell: (r) => (
-        <span className="flex flex-wrap items-center gap-1.5">
-          <ClearancePill clearance={r.clearance} />
-          {r.clearanceExpiresOn ? (
-            <span className="type-small text-muted">
-              {t("console.care.care.medical.until", { date: r.clearanceExpiresOn })}
-            </span>
-          ) : null}
-        </span>
-      ),
+      value: (r) => clearanceReading(r, today).state,
+      cell: (r) => <ClearanceCell r={r} today={today} />,
     },
     ...(clinical
       ? ([
@@ -228,11 +275,13 @@ export function MedicalView() {
           },
         ]}
         getRowId={(r) => r.athleteId}
+        actions={{ defs: actionDefs, runner }}
         resource={resource}
         search={(r) => `${r.name} ${r.teamName ?? ""}`}
         searchPlaceholder={t("console.care.care.medical.searchPlaceholder")}
         onView={(r) => setParams({ athlete: r.athleteId }, { replace: true })}
       />
+      {runner.host}
       <OverlaySheet
         ariaLabel={t("console.care.care.medical.profile")}
         isOpen={open !== null}
@@ -259,6 +308,100 @@ function matchesClearance(r: MedicalRosterRow, f: ClearanceFilter): boolean {
   return (
     r.clearance === "expired" ||
     (r.clearanceExpiresOn !== null && r.clearanceExpiresOn < new Date().toISOString().slice(0, 10))
+  );
+}
+
+type Translate = ReturnType<typeof useT>;
+
+/** Injury status as a status chip: icon and word, never colour alone. */
+function InjuryStatusChip({ status }: { status: "available" | "injured" | "cleared" }) {
+  const labels = useCareLabels();
+  return (
+    <EligibilityChip
+      label={labels.injuryStatus(status)}
+      status={{ available: "eligible", injured: "ineligible", cleared: "partial" }[status] as never}
+    />
+  );
+}
+
+const ALERT_ICON: Record<RosterAlertId, typeof Clock> = {
+  injured: CircleExclamation,
+  severe_allergy: TriangleExclamation,
+  clearance_lapsed: Clock,
+  no_clearance: Clock,
+  immunisations_due: Clock,
+};
+
+function alertWords(t: Translate, a: RosterAlert): string {
+  return t.dynamic(`console.care.care.medical.alert.${a.id}`, a.id, { count: a.count ?? 0 });
+}
+
+/** Alerts in words with an icon each; the tone only adds to them. */
+function AlertList({ alerts }: { alerts: readonly RosterAlert[] }) {
+  const t = useT();
+  if (!alerts.length)
+    return <span className="type-small text-muted">{t("console.care.care.medical.noAlerts")}</span>;
+  return (
+    <ul className="space-y-1">
+      {alerts.map((a) => {
+        const I = ALERT_ICON[a.id];
+        return (
+          <li
+            key={a.id}
+            className={`type-small flex items-center gap-1.5 ${a.tone === "danger" ? "text-danger" : "text-warning-text"}`}
+          >
+            <I aria-hidden className="size-3.5 shrink-0" />
+            {alertWords(t, a)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Cleared, not cleared or pending, with the reason and its date in words. */
+function ClearanceCell({
+  r,
+  today,
+}: {
+  r: { clearance: "valid" | "expired" | "unknown"; clearanceExpiresOn: string | null };
+  today: string;
+}) {
+  const t = useT();
+  const reading = clearanceReading(r, today);
+  const soon = endsSoon(reading, today);
+  const reason =
+    reading.reason === "none"
+      ? t("console.care.care.medical.reasonNone")
+      : reading.reason === "lapsed"
+        ? reading.date
+          ? t("console.care.care.medical.reasonLapsedOn", { date: formatDate(reading.date) })
+          : t("console.care.care.medical.reasonLapsed")
+        : reading.date
+          ? soon !== null
+            ? t("console.care.care.medical.reasonEndsSoon", {
+                date: formatDate(reading.date),
+                count: soon,
+              })
+            : t("console.care.care.medical.reasonValidUntil", { date: formatDate(reading.date) })
+          : t("console.care.care.medical.reasonValid");
+  return (
+    <span className="flex flex-col items-start gap-1">
+      <ClearanceChip state={reading.state} />
+      <span className="type-small text-muted">{reason}</span>
+    </span>
+  );
+}
+
+function ClearanceChip({ state }: { state: "cleared" | "not_cleared" | "pending" }) {
+  const t = useT();
+  return (
+    <EligibilityChip
+      label={t.dynamic(`console.care.care.medical.clearanceState.${state}`, state)}
+      status={
+        { cleared: "eligible", not_cleared: "ineligible", pending: "unknown" }[state] as never
+      }
+    />
   );
 }
 
@@ -291,7 +434,21 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const t = useT();
   const q = useMedicalProfile(athleteId, { reason: "Console medical page" });
   const stack = useStackedOverlay();
+  const [params, setParams] = useSearchParams();
   const p = q.data;
+  const today = dayKey(new Date());
+  // A row action ("Record clearance", "Record injury") opens this card with its form on top.
+  const wanted = params.get("do");
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!p || opened.current || !wanted) return;
+    opened.current = true;
+    if (p.canManageClearances && wanted === "clearance") stack.setIsOpen(CLEARANCE_STACK, true);
+    if (p.canManageClearances && wanted === "injury") stack.setIsOpen(INJURY_STACK, true);
+    const next = new URLSearchParams(params);
+    next.delete("do");
+    setParams(next, { replace: true });
+  }, [p, wanted, stack, params, setParams]);
   const [entryFor, setEntryFor] = useState<Injury | null>(null);
   const entryKinds = p
     ? writableInjuryEntryKinds({ clinical: p.canEditProfile, coachSafe: p.canManageClearances })
@@ -302,8 +459,18 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
       meta={
         p ? (
           <>
-            <InjuryPill status={p.status.status} />
-            <ClearancePill clearance={p.clearance} />
+            <InjuryStatusChip status={p.status.status} />
+            <ClearanceChip
+              state={
+                clearanceReading(
+                  {
+                    clearance: p.clearance,
+                    clearanceExpiresOn: preParticipationExpiry(p.clearances),
+                  },
+                  today,
+                ).state
+              }
+            />
           </>
         ) : null
       }
@@ -338,20 +505,26 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
       subtitle={p ? p.access.reason : undefined}
       title={p?.athleteName ?? t("console.care.care.medical.profile")}
     >
-      {q.isError ? <p className="type-small text-danger">{errorText(q.error)}</p> : null}
-      {p ? (
-        <ProfileBody
-          p={p}
-          onAddEntry={
-            entryKinds.length
-              ? (i) => {
-                  setEntryFor(i);
-                  stack.setIsOpen(ENTRY_STACK, true);
-                }
-              : undefined
-          }
-        />
-      ) : null}
+      <PageState
+        empty={{ title: t("console.care.care.medical.profile") }}
+        error={q.error}
+        isPending={q.isPending}
+        onRetry={() => void q.refetch()}
+      >
+        {p ? (
+          <ProfileBody
+            p={p}
+            onAddEntry={
+              entryKinds.length
+                ? (i) => {
+                    setEntryFor(i);
+                    stack.setIsOpen(ENTRY_STACK, true);
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+      </PageState>
       {p && entryKinds.length ? (
         <StackedDrawer
           id={ENTRY_STACK}
@@ -407,8 +580,27 @@ function ProfileBody({
 }) {
   const t = useT();
   const prof = p.profile;
+  const today = dayKey(new Date());
+  const alerts = profileAlerts(p, today);
   return (
     <div className="space-y-5">
+      {alerts.length ? (
+        <Notice
+          icon={TriangleExclamation}
+          kind={alerts.some((a) => a.tone === "danger") ? "danger" : "warning"}
+          title={t("console.care.care.medical.alertsTitle")}
+        >
+          <ul className="mt-1 space-y-1">
+            {alerts.map((a) => (
+              <li key={a.id}>
+                {t.dynamic(`console.care.care.medical.profileAlert.${a.id}`, a.id, {
+                  names: a.names.join(", "),
+                })}
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      ) : null}
       {p.status.note ? <p className="type-small">{p.status.note}</p> : null}
       {!prof ? (
         <Notice icon={Lock} kind="info">
@@ -441,7 +633,12 @@ function ProfileBody({
               {
                 label: t("console.care.care.medical.allergies"),
                 value: prof.card.allergies.length
-                  ? prof.card.allergies.map((a) => `${a.name} (${a.severity})`).join(", ")
+                  ? prof.card.allergies
+                      .map(
+                        (a) =>
+                          `${a.name} (${t.dynamic(`console.care.care.medical.severity.${a.severity}`, a.severity)})`,
+                      )
+                      .join(", ")
                   : t("console.care.care.medical.noneKnown"),
               },
               {
@@ -471,7 +668,7 @@ function ProfileBody({
                   prof.immunisations
                     .map(
                       (i) =>
-                        `${i.name}${i.dueOn ? ` — ${t("console.care.care.medical.nextDue", { date: i.dueOn })}` : ""}`,
+                        `${i.name}${i.dueOn ? ` — ${t("console.care.care.medical.nextDue", { date: formatDate(i.dueOn) })}` : ""}`,
                     )
                     .join(", ") || t("console.care.care.medical.noneRecorded"),
               },
@@ -493,20 +690,40 @@ function ProfileBody({
           <ul className="space-y-2">
             {p.clearances.map((c) => (
               <li key={c.id} className="rounded-surface border border-border px-3 py-2 type-small">
-                <span className="font-medium">
-                  {t.dynamic(
-                    `console.care.care.medical.clearanceKind.${c.kind}`,
-                    CLEARANCE_KINDS[c.kind].label,
-                  )}{" "}
-                  ·{" "}
-                  {t.dynamic(
-                    `console.care.care.medical.clearanceOutcome.${c.outcome}`,
-                    CLEARANCE_OUTCOMES[c.outcome],
-                  )}
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">
+                    {t.dynamic(
+                      `console.care.care.medical.clearanceKind.${c.kind}`,
+                      CLEARANCE_KINDS[c.kind].label,
+                    )}
+                  </span>
+                  <ClearanceChip
+                    state={
+                      c.outcome === "not_cleared"
+                        ? "not_cleared"
+                        : c.expiresOn && c.expiresOn < today
+                          ? "not_cleared"
+                          : "cleared"
+                    }
+                  />
+                  <span className="text-muted">
+                    {t.dynamic(
+                      `console.care.care.medical.clearanceOutcome.${c.outcome}`,
+                      CLEARANCE_OUTCOMES[c.outcome],
+                    )}
+                  </span>
                 </span>
-                <span className="type-small block text-muted">
-                  {c.issuedOn}
-                  {c.expiresOn ? ` → ${c.expiresOn}` : ""} · {c.issuedByName}
+                <span className="type-small mt-1 block text-muted">
+                  {c.expiresOn
+                    ? t("console.care.care.medical.issuedUntil", {
+                        issued: formatDate(c.issuedOn),
+                        until: formatDate(c.expiresOn),
+                        by: c.issuedByName,
+                      })
+                    : t("console.care.care.medical.issuedOn", {
+                        issued: formatDate(c.issuedOn),
+                        by: c.issuedByName,
+                      })}
                   {c.injuryLabel ? ` · ${c.injuryLabel}` : ""}
                   {c.restrictions ? ` · ${c.restrictions}` : ""}
                   {c.reference
@@ -527,14 +744,25 @@ function ProfileBody({
             {p.injuries.map((i) => (
               <li key={i.id} className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span>
-                    {i.label} · {i.occurredOn} ·{" "}
-                    {i.status === "open"
-                      ? t("console.care.care.medical.injuryOpen")
-                      : t("console.care.care.medical.injuryResolved", {
-                          date: i.resolvedOn ?? "",
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{i.label}</span>
+                    {i.status === "open" ? (
+                      <AttentionChip
+                        label={t("console.care.care.medical.injuryOpen")}
+                        status="warning"
+                      />
+                    ) : (
+                      <LifecycleChip
+                        label={t("console.care.care.medical.injuryResolved", {
+                          date: i.resolvedOn ? formatDate(i.resolvedOn) : "",
                         })}
-                    {i.incidentId ? ` · ${t("console.care.care.medical.linkedIncident")}` : ""}
+                        status="inactive"
+                      />
+                    )}
+                    <span className="text-muted">
+                      {formatDate(i.occurredOn)}
+                      {i.incidentId ? ` · ${t("console.care.care.medical.linkedIncident")}` : ""}
+                    </span>
                   </span>
                   {onAddEntry && i.status === "open" ? (
                     <Button size="sm" variant="ghost" onPress={() => onAddEntry(i)}>
@@ -548,11 +776,14 @@ function ProfileBody({
           </ul>
         </div>
       ) : null}
+      <Notice icon={Lock} kind="info">
+        {t("console.care.care.medical.readLogged")}
+      </Notice>
     </div>
   );
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const todayDate = () => dayKey(new Date());
 
 function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void }) {
   const t = useT();
@@ -562,7 +793,7 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
     open.length ? "return_to_play" : "pre_participation",
   );
   const [outcome, setOutcome] = useState<ClearanceOutcome>("cleared");
-  const [issuedOn, setIssuedOn] = useState(today());
+  const [issuedOn, setIssuedOn] = useState(todayDate());
   const [restrictions, setRestrictions] = useState("");
   const [reference, setReference] = useState("");
   const [injuryId, setInjuryId] = useState<string>(open[0]?.id ?? "");
@@ -735,7 +966,7 @@ function InjuryEntryForm({
   const [body, setBody] = useState("");
   const [file, setFile] = useState<FileRef | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [enteredOn, setEnteredOn] = useState(today());
+  const [enteredOn, setEnteredOn] = useState(todayDate());
   const media = kind === "media";
   const id = "medical-injury-entry-form";
   return (
@@ -832,7 +1063,7 @@ function InjuryForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void }
   const linkable = linkableIncidents(incidents.data ?? [], athleteId, p.injuries);
   const [incidentId, setIncidentId] = useState(NO_INCIDENT);
   const [label, setLabel] = useState("");
-  const [occurredOn, setOccurredOn] = useState(today());
+  const [occurredOn, setOccurredOn] = useState(todayDate());
   const id = "medical-injury-form";
   return (
     <ResourceDrawer

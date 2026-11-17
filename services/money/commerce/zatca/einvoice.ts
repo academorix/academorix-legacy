@@ -7,7 +7,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 
 import { getOrm } from "../orm";
@@ -316,7 +316,7 @@ export async function submitDue(
       status = r.status;
       body = r.body;
     } catch (e) {
-      log.warn("zatca submission failed", {
+      warn("zatca submission failed", {
         documentId: s.document_id,
         error: e instanceof Error ? e.message : "unknown",
       });

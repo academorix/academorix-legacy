@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
 /*
@@ -13,7 +13,7 @@ export async function releaseHeldInvitesOnLive(
   try {
     return await people.releaseHeldInvites({ tenantId });
   } catch (e) {
-    log.warn("held family invites not released at go-live", {
+    warn("held family invites not released at go-live", {
       error: e instanceof Error ? e.message : String(e),
     });
     return null;

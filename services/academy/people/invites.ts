@@ -6,7 +6,7 @@ import { emailLocale, renderEmail } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity, notifications, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -239,9 +239,9 @@ export async function deliver(
       idempotencyKey: `family-invite-${invite.id}-${hash(token).slice(0, 16)}`,
     });
     if (r.status !== "sent")
-      log.warn("family invite email not sent", { status: r.status, invite: invite.id });
+      warn("family invite email not sent", { status: r.status, invite: invite.id });
   } catch (e) {
-    log.warn("family invite email failed", {
+    warn("family invite email failed", {
       invite: invite.id,
       error: e instanceof Error ? e.message : String(e),
     });
@@ -268,7 +268,7 @@ async function notify(
       { authData: authAs({ tenantID: tenantId, name: "Family invites" }) },
     );
   } catch (e) {
-    log.warn("family invite notice not delivered", {
+    warn("family invite notice not delivered", {
       error: e instanceof Error ? e.message : String(e),
     });
   }

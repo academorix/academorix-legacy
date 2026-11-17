@@ -14,13 +14,14 @@ import {
 } from "./member-erasure";
 import { getOrm } from "./orm";
 import { buildTestWorld, draft, type TestWorld } from "./testing";
+import type * as AuditPublish from "./audit-publish";
 
 // Every audit this handler publishes is recorded (key + attempt); a test can make the next
 // publish throw to stand in for an outage between two academies.
 const published: string[] = [];
 const publishPlan: { failAt: number | null; calls: number } = { failAt: null, calls: 0 };
 vi.mock("./audit-publish", async (orig) => {
-  const m = await orig<typeof import("./audit-publish")>();
+  const m = await orig<typeof AuditPublish>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

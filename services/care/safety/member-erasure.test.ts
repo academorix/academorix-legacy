@@ -4,6 +4,7 @@ import { files } from "~encore/clients";
 
 import { ERASED_NAME, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
+import type * as AuditPublish from "./audit-publish";
 
 /*
  * Account erased: the member's directory name, the athlete login mirror and the pickup rows that
@@ -13,7 +14,7 @@ import { getOrm } from "./orm";
 // The audit each academy's erasure publishes is captured (and still published).
 const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
 vi.mock("./audit-publish", async (orig) => {
-  const m = await orig<typeof import("./audit-publish")>();
+  const m = await orig<typeof AuditPublish>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

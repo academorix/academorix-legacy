@@ -322,7 +322,9 @@ describe("hire income: terms and extras", () => {
     for (const bad of [
       { priceMinor: -1 },
       { priceMinor: 10.5 },
-      { priceMinor: Number.NaN },
+      // not serialisable (NaN, Infinity) cannot be sent at all; the over-limit numbers can, and are refused
+      { priceMinor: 10_000_001 },
+      { priceMinor: 3_000_000_000 },
       { name: "   " },
       { name: "x".repeat(81) },
       { kind: "tickets" },

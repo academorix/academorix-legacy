@@ -809,7 +809,12 @@ describe("hire income: quotes", () => {
   it("another academy reads and changes none of it, and has its own number series", async () => {
     const theirs = { authData: other.owner };
     const mine = (await facilities.hireQuotes({}, owner())).quotes[0]!;
-    expect((await facilities.hireQuotes({}, theirs)).quotes).toEqual([]);
+    // earlier tests made quotes in this academy too: what matters is that none of MINE is in their list, or in their count
+    const countBefore = await quoteCount(other);
+    const numberBefore = await counter(other);
+    expect((await facilities.hireQuotes({}, theirs)).quotes.map((q) => q.id)).not.toContain(
+      mine.id,
+    );
     await expect(facilities.hireQuote({ quoteId: mine.id }, theirs)).rejects.toMatchObject({
       code: "not_found",
     });
@@ -825,10 +830,10 @@ describe("hire income: quotes", () => {
         theirs,
       ),
     ).rejects.toMatchObject({ code: "not_found" });
-    expect(await quoteCount(other)).toBe(0);
-    // a sponsorship needs no terms: their first quote is their number 1
+    expect(await quoteCount(other)).toBe(countBefore);
+    // a sponsorship needs no terms: their next quote is the next number of THEIR series, whatever mine has reached
     const first = await facilities.createHireQuote(otherBody(), theirs);
-    expect(first.number).toBe(numberOf(1));
+    expect(first.number).toBe(numberOf(numberBefore + 1));
     expect((await facilities.hireQuote({ quoteId: mine.id }, owner())).number).toBe(mine.number);
   });
 

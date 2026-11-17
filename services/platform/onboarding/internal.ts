@@ -1,7 +1,7 @@
 import { api } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
-import { journeySummary, type JourneySummaryWire } from "./api";
+import { journeySummary, type JourneySummaryWire } from "./summary";
 
 /*
  * Internal: the Onboarding Summary for spec 042's member payload (`GET /me/config` →

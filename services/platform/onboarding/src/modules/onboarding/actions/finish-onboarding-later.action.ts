@@ -1,0 +1,14 @@
+import { defineAction } from "../../../../../../lib/kit/declaration";
+
+export const finishOnboardingLater = defineAction({
+  key: "onboarding_run.finish_later",
+  doc: null,
+  endpoint: { method: "PUT", path: "/onboarding/runs/:runId/finish-later" },
+  permission: "member",
+  idempotency: { op: "finishOnboardingLater:{req.runId}" },
+  audit: null,
+  input: "RunRequest",
+  output: "JourneyRunWire",
+  typeImports: [{ from: "../../../../wire", names: ["RunRequest", "JourneyRunWire"] }],
+  handler: { file: "../services/run-handlers.service", export: "finishLaterHandler" },
+});

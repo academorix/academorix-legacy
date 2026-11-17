@@ -7,25 +7,26 @@
 // several sessions share one working tree.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 
 import { overlayCatalogue, parseEncoreClient, parseType } from "./hooks-generator.mjs";
 
 const text = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
 
-/** The `run:` line of `<hook>.commands.<name>` (plain text scan; the file is two levels deep). */
+const { parse } = createRequire(import.meta.url)("yaml");
+const hooks = parse(text);
+
+/**
+ * The `run:` text of the step `name` of `hook`: a `jobs:` entry with that name (the file's
+ * format since the Stackra preset) or, in the older format, `commands.<name>`.
+ */
 function runOf(hook, name) {
-  const lines = text.split("\n");
-  const start = lines.findIndex((l) => l === `${hook}:`);
-  assert.notEqual(start, -1, `lefthook.yml has a ${hook} hook`);
-  let inCommand = false;
-  for (const line of lines.slice(start + 1)) {
-    if (/^\S/.test(line)) break; // the next hook
-    if (/^ {4}\S/.test(line)) inCommand = line.trim() === `${name}:`;
-    const run = inCommand && line.match(/^ {6}run:\s*(.+)$/);
-    if (run) return run[1].trim();
-  }
-  assert.fail(`lefthook.yml has no ${hook}.commands.${name}.run`);
+  const h = hooks?.[hook];
+  assert.ok(h, `lefthook.yml has a ${hook} hook`);
+  const job = (h.jobs ?? []).find((j) => j?.name === name) ?? h.commands?.[name];
+  if (!job || typeof job.run !== "string") assert.fail(`lefthook.yml has no ${hook} step ${name}`);
+  return job.run.trim();
 }
 
 for (const tool of ["oxlint", "oxfmt"]) {
@@ -44,10 +45,9 @@ test("pre-commit checks and never rewrites or re-stages", () => {
 });
 
 test("the scan reads this file's shape (a planted command is found, a missing one fails)", () => {
-  assert.equal(
-    runOf("pre-commit", "oxlint"),
-    "pnpm exec oxlint -c .oxlintrc.jsonc --no-error-on-unmatched-pattern {staged_files}",
-  );
+  const oxlint = runOf("pre-commit", "oxlint");
+  assert.match(oxlint, /oxlint -c \.oxlintrc\.jsonc --no-error-on-unmatched-pattern/);
+  assert.match(oxlint, /\{staged_files\}$/);
   assert.throws(() => runOf("pre-commit", "nope"));
 });
 

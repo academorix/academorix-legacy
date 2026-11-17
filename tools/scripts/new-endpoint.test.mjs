@@ -472,7 +472,8 @@ describe("what it prints and does not edit", () => {
       name: "dropItem",
       path: "/gadgets/drop",
     });
-    assert.ok(b.notes.some((n) => /audit action defaulted to the key: item\.drop/.test(n)));
+    // the key follows the generator's key rule (<snake name>.run for an action), and so does the default
+    assert.ok(b.notes.some((n) => /audit action defaulted to the key: drop_item\.run/.test(n)));
   });
 
   test("the command line: --dry-run writes nothing, a real run writes, a second run refuses the name", () => {
@@ -587,7 +588,11 @@ describe("refusals (nothing is written)", () => {
   });
 
   test("a path that clashes with another endpoint is refused by the generator, not written", () => {
-    refuse({ ...DETAIL, name: "itemsAgain", path: "/gadgets/items" }, /same method and path/);
+    // a query takes no --audit: clear the one ARCHIVE brings, so the clash is what is refused
+    refuse(
+      { ...DETAIL, audit: undefined, name: "itemsAgain", path: "/gadgets/items" },
+      /same method and path/,
+    );
   });
 
   test("a risk that is not L0 to L4, an audit that is not an action name, a key already used", () => {

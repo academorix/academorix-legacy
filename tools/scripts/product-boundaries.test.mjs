@@ -101,11 +101,9 @@ test("ownership: a runway product key wins over the table, then the table, then 
   assert.equal(productOf("services/venue/planner/a.ts"), "venue", "folder convention");
   assert.equal(productOf("packages/oversight/api/src/a.ts"), "oversight", "folder convention");
   assert.equal(productOf("services/academy/people/api.ts"), null);
-  assert.equal(
-    productOf("services/academy/facilities-extra/a.ts"),
-    "venue",
-    "convention does not apply to academy",
-  );
+  // a table prefix matches whole folders only (facilities-extra is not facilities), and the
+  // folder convention (services/<product>/) does not apply under academy
+  assert.equal(productOf("services/academy/facilities-extra/a.ts"), null);
   assert.ok(known.has("vision"));
 });
 

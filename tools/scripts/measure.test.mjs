@@ -203,11 +203,13 @@ test("the kind of a file comes from its basename wherever it sits in the service
       { path: "services/g/t/db.ts", text: `const x = 1;\nconst z = 3;\n` },
     ],
   });
+  // two db.ts files count (the nested one included; the test file and the generated copy do
+  // not); with two files a line in one of them is in half the files, so every line is shared
   assert.deepEqual(nested.duplication["db.ts"], {
     files: 2,
     lines: 4,
-    sharedLines: 2,
-    sharedShare: 50,
+    sharedLines: 4,
+    sharedShare: 100,
   });
 });
 

@@ -24890,5 +24890,21 @@
   "console.rest.facilities.view3d.title": "The 3D view is not available yet",
   "console.rest.facilities.view3d.why": "A 3D model of your spaces needs a venue plan. It will show here once one exists.",
   "console.matches.awayMap.title": "Away venue and route",
-  "console.matches.awayMap.why": "The away venue's location and the meeting point are not recorded on this match yet."
+  "console.matches.awayMap.why": "The away venue's location and the meeting point are not recorded on this match yet.",
+  "console.frontDesk.board.found": "{count, plural, one {# person found on today's board} other {# people found on today's board}}",
+  "console.frontDesk.pickup.waitingTitle": "{count, plural, one {# child is waiting to be collected} other {# children are waiting to be collected}}",
+  "console.frontDesk.pickup.waitingBody": "Check who collects before anyone leaves. Use Pickup on each row: a code, someone from the list, or a person not on the list.",
+  "console.frontDesk.pickup.onList": "{count, plural, one {# person on the pickup list} other {# people on the pickup list}}",
+  "console.frontDesk.pickup.noCollectors": "Nobody on the pickup list",
+  "console.frontDesk.pickup.waiting": "Waiting to be collected",
+  "console.frontDesk.pickup.leadAlertedNote": "Do not release the child. The safeguarding lead and the guardians have been alerted.",
+  "console.frontDesk.pickup.holdChild": "Do not release the child. Keep them with staff and ask the safeguarding lead.",
+  "console.attendance.credentials.glance": "Bands and cards at a glance",
+  "console.frontDesk.gates.title": "Gates",
+  "console.frontDesk.gates.description": "The doors and readers where a band, card or pass is tapped.",
+  "console.frontDesk.gates.empty": "No gates yet",
+  "console.frontDesk.gates.emptyWhy": "Gates are added on a branch by staff who can check people in. They appear here once added.",
+  "console.frontDesk.gates.active": "Active",
+  "console.frontDesk.gates.col.gate": "Gate",
+  "console.frontDesk.gates.col.status": "Status"
 }

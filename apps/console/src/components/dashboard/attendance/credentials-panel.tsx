@@ -10,18 +10,23 @@ import {
   useReportAccessCredentialLost,
   useRevokeAccessCredential,
 } from "@academorix/api/react";
-import { Button, Skeleton } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { Skeleton } from "@heroui/react";
+import { useMemo } from "react";
 
-import { ConfirmDialog } from "../crud";
+import { KpiStrip, MetricKpi } from "../analytics";
 import { formatDate } from "../datetime";
+import { credentialCounts } from "../front-desk/desk-board-model";
 import { useDeskCan } from "../front-desk/kit";
 import {
+  ActionButton,
   EmptyState,
   ErrorState,
   LifecycleChip,
   notify,
+  placeActions,
   SummaryTable,
+  useActionRunner,
+  type ActionDef,
   type Lifecycle,
   type SummaryColumn,
 } from "@/components/platform";
@@ -61,10 +66,7 @@ export function CredentialsPanel() {
   );
   const lost = useReportAccessCredentialLost();
   const revoke = useRevokeAccessCredential();
-  const [pending, setPending] = useState<{
-    move: AccessCredentialMove;
-    c: AccessCredential;
-  } | null>(null);
+  const runner = useActionRunner();
 
   if (list.isPending) return <Skeleton className="h-24 w-full" />;
   if (list.isError)
@@ -83,6 +85,33 @@ export function CredentialsPanel() {
     c.holderKind === "athlete"
       ? (names.get(c.holderId) ?? t("console.attendance.credentials.holder.athlete"))
       : t("console.attendance.credentials.holder.staff");
+
+  // Report lost refuses the band's taps from now on (a person is turned away at the gate): confirmed
+  // in a dialog. Revoke cannot be put back: type the holder's name, then hold.
+  const defs: ActionDef<AccessCredential>[] = (["reportLost", "revoke"] as const).map(
+    (move): ActionDef<AccessCredential> => ({
+      id: move,
+      label: t(`console.attendance.credentials.${move}`),
+      needs: "one",
+      cost: move === "revoke" ? "irreversible" : "people",
+      spots: ["row"],
+      allowed: manage.can,
+      appliesTo: (c) =>
+        (accessCredentialMoves(c.status) as readonly AccessCredentialMove[]).includes(move),
+      subject: ([c]) => holder(c!),
+      confirm: () => ({
+        title: t(`console.attendance.credentials.${move}Title`),
+        body: t("console.attendance.credentials.moveBody"),
+        confirmLabel: t(`console.attendance.credentials.${move}`),
+        tone: "danger",
+      }),
+      run: async ([c]) => {
+        await (move === "revoke" ? revoke : lost).mutateAsync({ credentialId: c!.id });
+        notify.success(t(`console.attendance.credentials.${move}Done`));
+      },
+    }),
+  );
+  const counts = credentialCounts(rows);
 
   const columns: SummaryColumn<AccessCredential>[] = [
     {
@@ -119,55 +148,46 @@ export function CredentialsPanel() {
       align: "end",
       cell: (c) => (
         <div className="flex justify-end gap-2">
-          {accessCredentialMoves(c.status).map((move) => (
-            <Button
-              key={move}
-              aria-label={`${t(`console.attendance.credentials.${move}`)} ${holder(c)} •••• ${c.uidLast4}`}
+          {placeActions(defs, "row", [c]).map((placed) => (
+            <ActionButton
+              key={placed.id}
+              aria-label={`${placed.label} ${holder(c)} •••• ${c.uidLast4}`}
+              placed={placed}
+              records={[c]}
+              runner={runner}
               size="sm"
-              variant={move === "revoke" ? "danger-soft" : "tertiary"}
-              onPress={() => setPending({ move, c })}
-            >
-              {t(`console.attendance.credentials.${move}`)}
-            </Button>
+              spot="row"
+              variant={placed.id === "revoke" ? "danger-soft" : "tertiary"}
+            />
           ))}
         </div>
       ),
     });
 
-  const confirm = async () => {
-    if (!pending) return;
-    const run = pending.move === "revoke" ? revoke : lost;
-    try {
-      await run.mutateAsync({ credentialId: pending.c.id });
-      notify.success(t(`console.attendance.credentials.${pending.move}Done`));
-    } catch (e) {
-      notify.apiError(e);
-    }
-  };
-
   return (
-    <>
+    <div className="space-y-4">
+      <KpiStrip label={t("console.attendance.credentials.glance")}>
+        <MetricKpi
+          label={t("console.attendance.credentials.status.active")}
+          value={counts.active}
+        />
+        <MetricKpi
+          label={t("console.attendance.credentials.status.issued")}
+          value={counts.issued}
+        />
+        <MetricKpi
+          label={t("console.attendance.credentials.status.lost")}
+          tone={counts.lost ? "warning" : undefined}
+          value={counts.lost}
+        />
+      </KpiStrip>
       <SummaryTable
         caption={t("console.attendance.checkIn.credentialsTitle")}
         columns={columns}
         getRowId={(c) => c.id}
         rows={rows}
       />
-      <ConfirmDialog
-        isOpen={pending !== null}
-        spec={
-          pending && {
-            title: t(`console.attendance.credentials.${pending.move}Title`),
-            body: t("console.attendance.credentials.moveBody"),
-            confirmLabel: t(`console.attendance.credentials.${pending.move}`),
-            tone: "danger",
-          }
-        }
-        onConfirm={confirm}
-        onOpenChange={(open) => {
-          if (!open) setPending(null);
-        }}
-      />
-    </>
+      {runner.host}
+    </div>
   );
 }

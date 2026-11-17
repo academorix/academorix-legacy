@@ -35,9 +35,7 @@ import {
   ResourceTable,
   runBulk,
   useResource,
-  type BulkAction,
   type ResourceColumn,
-  type RowAction,
 } from "../crud";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
@@ -47,7 +45,7 @@ import { DayPassQrButton, DeskScanner } from "./desk-scan";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
 import { useT } from "@/lib/i18n";
 import { fieldHelp } from "../help/registry";
-import { Notice } from "@/components/platform";
+import { Notice, useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform";
 
 type T = ReturnType<typeof useT>;
 
@@ -176,14 +174,6 @@ export function VisitorsView() {
   const escort = useAssignVisitorEscort();
   const [escorting, setEscorting] = useState<VisitorView | null>(null);
 
-  if (!manage.can && !read.can)
-    return (
-      <div className="space-y-6">
-        <ResourcePageHeader module="M9" status="live" title={t("console.rest.visitors.title")} />
-        <NoAccess what="the visitor log" />
-      </div>
-    );
-
   const signOut = async (v: VisitorView) => {
     try {
       await out.mutateAsync({ visitorId: v.id });
@@ -195,43 +185,62 @@ export function VisitorsView() {
     }
   };
 
-  const rowActions: RowAction<VisitorView>[] = manage.can
-    ? [
-        {
-          id: "escort",
-          label: t("console.rest.visitors.assignEscort"),
-          icon: <ShieldCheck aria-hidden className="size-4" />,
-          onAction: (v) => (v.outAt ? undefined : setEscorting(v)),
-        },
-        {
-          id: "out",
-          label: t("console.rest.visitors.signOut"),
-          icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
-          onAction: (v) => (v.outAt ? undefined : signOut(v)),
-        },
-      ]
-    : [];
+  // The action system (R1-11): one visitor signs out or gets an escort straight away (free: the
+  // badge comes back); a selection signs out behind the shared confirmation, since it frees every
+  // badge at once. The escort picker is the action's own form.
+  const runner = useActionRunner();
+  const onSiteNow = (v: VisitorView) => !v.outAt && !v.redactedAt;
+  const actionDefs: ActionDef<VisitorView>[] = [
+    {
+      id: "escort",
+      label: t("console.rest.visitors.assignEscort"),
+      icon: <ShieldCheck aria-hidden className="size-4" />,
+      needs: "one",
+      cost: "free",
+      collects: true,
+      allowed: manage.can,
+      appliesTo: onSiteNow,
+      run: ([v]) => setEscorting(v!),
+    },
+    {
+      id: "out",
+      label: t("console.rest.visitors.signOut"),
+      icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      allowed: manage.can,
+      appliesTo: onSiteNow,
+      run: async ([v]) => {
+        await signOut(v!);
+      },
+    },
+    // End of day: sign out everyone selected who is still on site (badges are freed).
+    {
+      id: "out-all",
+      label: t("console.rest.visitors.signOut"),
+      icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
+      needs: "many",
+      cost: "reversible",
+      spots: ["bulk"],
+      allowed: manage.can,
+      confirm: (picked) =>
+        bulkConfirm(t, t("console.rest.visitors.signOut"), picked.filter((v) => !v.outAt).length),
+      run: (picked) =>
+        runBulk(t, picked, (v) => out.mutateAsync({ visitorId: v.id }), {
+          applies: (v) => !v.outAt,
+        }),
+    },
+  ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
 
-  // End of day: sign out everyone selected who is still on site (badges are freed).
-  const bulkActions: readonly BulkAction<VisitorView>[] = manage.can
-    ? [
-        {
-          id: "out",
-          label: t("console.rest.visitors.signOut"),
-          icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
-          confirm: (picked) =>
-            bulkConfirm(
-              t,
-              t("console.rest.visitors.signOut"),
-              picked.filter((v) => !v.outAt).length,
-            ),
-          onAction: (picked) =>
-            runBulk(t, picked, (v) => out.mutateAsync({ visitorId: v.id }), {
-              applies: (v) => !v.outAt,
-            }),
-        },
-      ]
-    : [];
+  if (!manage.can && !read.can)
+    return (
+      <div className="space-y-6">
+        <ResourcePageHeader module="M9" status="live" title={t("console.rest.visitors.title")} />
+        <NoAccess what="the visitor log" />
+      </div>
+    );
 
   const alerts = log.data?.onSite.filter((v) => v.flags.includes("unescorted_with_minors")) ?? [];
 
@@ -289,6 +298,7 @@ export function VisitorsView() {
         </Notice>
       ) : null}
       <ResourceTable
+        actions={{ defs: actionDefs, runner }}
         ariaLabel={t("console.rest.visitors.log")}
         columns={COLUMNS}
         csvFilename="visitors"
@@ -306,10 +316,9 @@ export function VisitorsView() {
         getRowId={(v) => v.id}
         initialSort={{ column: "in", direction: "descending" }}
         resource={visitors}
-        rowActions={rowActions}
         searchPlaceholder={t("console.rest.visitors.search")}
-        bulkActions={bulkActions}
       />
+      {runner.host}
       <DayPasses canSell={manage.can} />
       <EscortPicker
         escorts={log.data?.escorts ?? []}

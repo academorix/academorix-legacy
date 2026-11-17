@@ -24890,5 +24890,21 @@
   "console.rest.facilities.view3d.title": "العرض ثلاثي الأبعاد غير متاح بعد",
   "console.rest.facilities.view3d.why": "يحتاج النموذج ثلاثي الأبعاد لمساحاتك إلى مخطط للمكان. سيظهر هنا عند توفره.",
   "console.matches.awayMap.title": "ملعب الخصم والطريق إليه",
-  "console.matches.awayMap.why": "موقع ملعب الخصم ونقطة التجمع غير مسجلين لهذه المباراة بعد."
+  "console.matches.awayMap.why": "موقع ملعب الخصم ونقطة التجمع غير مسجلين لهذه المباراة بعد.",
+  "console.frontDesk.board.found": "{count, plural, zero {لا أحد على لوحة اليوم} one {وُجد شخص واحد على لوحة اليوم} two {وُجد شخصان على لوحة اليوم} few {وُجد # أشخاص على لوحة اليوم} many {وُجد # شخصاً على لوحة اليوم} other {وُجد # شخص على لوحة اليوم}}",
+  "console.frontDesk.pickup.waitingTitle": "{count, plural, one {طفل واحد ينتظر من يستلمه} two {طفلان ينتظران من يستلمهما} few {# أطفال ينتظرون من يستلمهم} many {# طفلاً ينتظرون من يستلمهم} other {# طفل ينتظرون من يستلمهم}}",
+  "console.frontDesk.pickup.waitingBody": "تحقق ممن سيستلم الطفل قبل أن يغادر أي أحد. استخدم «تسليم» في كل صف: رمز، أو شخص من القائمة، أو شخص غير مسجل في القائمة.",
+  "console.frontDesk.pickup.onList": "{count, plural, zero {لا أحد في قائمة الاستلام} one {شخص واحد في قائمة الاستلام} two {شخصان في قائمة الاستلام} few {# أشخاص في قائمة الاستلام} many {# شخصاً في قائمة الاستلام} other {# شخص في قائمة الاستلام}}",
+  "console.frontDesk.pickup.noCollectors": "لا أحد في قائمة الاستلام",
+  "console.frontDesk.pickup.waiting": "ينتظر من يستلمه",
+  "console.frontDesk.pickup.leadAlertedNote": "لا تُسلّم الطفل. تم تنبيه مسؤول الحماية وأولياء الأمور.",
+  "console.frontDesk.pickup.holdChild": "لا تُسلّم الطفل. أبقِه مع الموظفين واسأل مسؤول الحماية.",
+  "console.attendance.credentials.glance": "الأساور والبطاقات في لمحة",
+  "console.frontDesk.gates.title": "البوابات",
+  "console.frontDesk.gates.description": "الأبواب وأجهزة القراءة التي يُمسح عندها السوار أو البطاقة أو التصريح.",
+  "console.frontDesk.gates.empty": "لا توجد بوابات بعد",
+  "console.frontDesk.gates.emptyWhy": "يضيف البوابات في الفرع موظفون لديهم صلاحية تسجيل الحضور. ستظهر هنا بعد إضافتها.",
+  "console.frontDesk.gates.active": "نشطة",
+  "console.frontDesk.gates.col.gate": "البوابة",
+  "console.frontDesk.gates.col.status": "الحالة"
 }

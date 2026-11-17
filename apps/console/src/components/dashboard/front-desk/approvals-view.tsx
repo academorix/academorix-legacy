@@ -1,4 +1,9 @@
-import { ResourceKpis } from "@/components/platform";
+import {
+  ResourceKpis,
+  useActionRunner,
+  useDeclareActions,
+  type ActionDef,
+} from "@/components/platform";
 import { useLinkedRecord } from "@/components/platform/records/use-linked-record";
 import { useApi, useDecideApprovals, frontDeskKeys } from "@academorix/api/react";
 import {
@@ -14,14 +19,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { NoAccess, NotePrompt, runBulk } from "../commerce/kit";
-import {
-  ResourcePageHeader,
-  ResourceTable,
-  useResource,
-  type BulkAction,
-  type ResourceColumn,
-  type RowAction,
-} from "../crud";
+import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
 import { useT } from "@/lib/i18n";
 import { ApprovalKindChip, useDeskCan } from "./kit";
@@ -181,14 +179,6 @@ export function ApprovalsView() {
   const [kind, setKind] = useState<string>(ALL);
   const [declining, setDeclining] = useState<readonly Approval[] | null>(null);
 
-  if (!allowed.can)
-    return (
-      <div className="space-y-6">
-        <ResourcePageHeader module="M9" status="live" title={t("console.rest.approvals.title")} />
-        <NoAccess what="the approvals inbox" />
-      </div>
-    );
-
   const decidable = (rows: readonly Approval[]) => rows.filter((r) => r.can.decide);
   const approveRows = (rows: readonly Approval[]) =>
     runBulk(
@@ -196,56 +186,69 @@ export function ApprovalsView() {
       "approved",
     );
 
-  const bulkActions: BulkAction<Approval>[] = [
+  // The action system (R1-11). An approval or a decline reaches other modules and the people in
+  // them (a refund pays a family, a leave request tells a coach), so both are `people`, and the
+  // dialog below says what is decided. Decline collects its reason in its own form.
+  const runner = useActionRunner();
+  const actionDefs: ActionDef<Approval>[] = [
     {
       id: "approve",
       label: t("console.rest.approvals.approve"),
       icon: <CircleCheck aria-hidden className="size-4" />,
-      onAction: (rows) => approveRows(rows),
-      confirm: (rows) => ({
-        title: t("console.rest.approvals.approveMany", { count: decidable(rows).length }),
-        body: `${t("console.rest.approvals.approveManyBody")} ${
-          rows.length - decidable(rows).length
-            ? t("console.rest.approvals.skipped", { count: rows.length - decidable(rows).length })
-            : ""
-        }`,
-        confirmLabel: t("console.rest.approvals.approve"),
-        tone: "default",
-      }),
+      needs: "many",
+      cost: "people",
+      audience: (rows) => decidable(rows).length,
+      confirm: (rows) =>
+        rows.length === 1
+          ? {
+              title: t("console.rest.approvals.approveOne"),
+              body: `${rows[0]!.title} — ${rows[0]!.summary}`,
+              confirmLabel: t("console.rest.approvals.approve"),
+              tone: "default",
+            }
+          : {
+              title: t("console.rest.approvals.approveMany", { count: decidable(rows).length }),
+              body: `${t("console.rest.approvals.approveManyBody")} ${
+                rows.length - decidable(rows).length
+                  ? t("console.rest.approvals.skipped", {
+                      count: rows.length - decidable(rows).length,
+                    })
+                  : ""
+              }`,
+              confirmLabel: t("console.rest.approvals.approve"),
+              tone: "default",
+            },
+      run: (rows) => approveRows(rows),
     },
     {
       id: "decline",
       label: t("console.rest.approvals.decline"),
-      tone: "danger",
       icon: <CircleXmark aria-hidden className="size-4" />,
-      onAction: (rows) => setDeclining(rows),
-    },
-  ];
-
-  const rowActions: RowAction<Approval>[] = [
-    {
-      id: "approve",
-      label: t("console.rest.approvals.approve"),
-      onAction: (a) => approveRows([a]),
-      confirm: (a) => ({
-        title: t("console.rest.approvals.approveOne"),
-        body: `${a.title} — ${a.summary}`,
-        confirmLabel: t("console.rest.approvals.approve"),
-        tone: "default" as const,
-      }),
-    },
-    {
-      id: "decline",
-      label: t("console.rest.approvals.decline"),
-      tone: "danger" as const,
-      onAction: (a) => setDeclining([a]),
+      needs: "many",
+      cost: "people",
+      tone: "danger",
+      collects: true,
+      audience: (rows) => decidable(rows).length,
+      run: (rows) => setDeclining(rows),
     },
     {
       id: "open",
       label: t("console.rest.approvals.openRecord"),
-      onAction: (a) => void navigate(a.href),
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([a]) => void navigate(a!.href),
     },
   ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
+
+  if (!allowed.can)
+    return (
+      <div className="space-y-6">
+        <ResourcePageHeader module="M9" status="live" title={t("console.rest.approvals.title")} />
+        <NoAccess what="the approvals inbox" />
+      </div>
+    );
 
   const c = inbox.data?.counts;
   const hidden = inbox.data?.hiddenKinds ?? [];
@@ -305,8 +308,8 @@ export function ApprovalsView() {
         rows={approvals.rows}
       />
       <ResourceTable
+        actions={{ defs: actionDefs, runner }}
         ariaLabel={t("console.rest.approvals.title")}
-        bulkActions={bulkActions}
         columns={COLUMNS}
         csvFilename="approvals"
         empty={{
@@ -329,11 +332,11 @@ export function ApprovalsView() {
           },
         ]}
         getRowId={(a) => a.id}
-        rowActions={rowActions}
         resource={approvals}
         searchPlaceholder={t("console.rest.approvals.search")}
         onView={(a) => void navigate(a.href)}
       />
+      {runner.host}
       <NotePrompt
         required={declining?.some((a) => a.noteRequiredToReject) ?? true}
         confirmLabel={t("console.rest.approvals.declineConfirm", { count: declining?.length ?? 1 })}

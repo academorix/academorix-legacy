@@ -24890,5 +24890,21 @@
   "console.rest.facilities.view3d.title": "3D-вид пока недоступен",
   "console.rest.facilities.view3d.why": "Для 3D-модели ваших помещений нужен план площадки. Он появится здесь, когда план будет готов.",
   "console.matches.awayMap.title": "Площадка соперника и маршрут",
-  "console.matches.awayMap.why": "Местоположение площадки соперника и место сбора для этого матча пока не указаны."
+  "console.matches.awayMap.why": "Местоположение площадки соперника и место сбора для этого матча пока не указаны.",
+  "console.frontDesk.board.found": "{count, plural, one {# человек найден на доске дня} few {# человека найдено на доске дня} many {# человек найдено на доске дня} other {# человека найдено на доске дня}}",
+  "console.frontDesk.pickup.waitingTitle": "{count, plural, one {# ребёнок ждёт, чтобы его забрали} few {# ребёнка ждут, чтобы их забрали} many {# детей ждут, чтобы их забрали} other {# ребёнка ждут, чтобы их забрали}}",
+  "console.frontDesk.pickup.waitingBody": "Проверьте, кто забирает ребёнка, прежде чем кто-либо уйдёт. Используйте «Выдача» в каждой строке: код, человек из списка или человек не из списка.",
+  "console.frontDesk.pickup.onList": "{count, plural, one {# человек в списке тех, кто забирает} few {# человека в списке тех, кто забирает} many {# человек в списке тех, кто забирает} other {# человека в списке тех, кто забирает}}",
+  "console.frontDesk.pickup.noCollectors": "В списке нет тех, кто забирает",
+  "console.frontDesk.pickup.waiting": "Ждёт, когда его заберут",
+  "console.frontDesk.pickup.leadAlertedNote": "Не выдавайте ребёнка. Ответственный за защиту детей и опекуны уведомлены.",
+  "console.frontDesk.pickup.holdChild": "Не выдавайте ребёнка. Оставьте его с персоналом и обратитесь к ответственному за защиту детей.",
+  "console.attendance.credentials.glance": "Браслеты и карты вкратце",
+  "console.frontDesk.gates.title": "Входы",
+  "console.frontDesk.gates.description": "Двери и считыватели, где прикладывают браслет, карту или пропуск.",
+  "console.frontDesk.gates.empty": "Входов пока нет",
+  "console.frontDesk.gates.emptyWhy": "Входы добавляют на филиале сотрудники с правом отметки прихода. После добавления они появятся здесь.",
+  "console.frontDesk.gates.active": "Активен",
+  "console.frontDesk.gates.col.gate": "Вход",
+  "console.frontDesk.gates.col.status": "Статус"
 }

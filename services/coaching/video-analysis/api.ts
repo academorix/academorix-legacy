@@ -332,6 +332,45 @@ export const retryMatchAnalysis = api(
     }),
 );
 
+/**
+ * The coach cancels the run that is going (the "Cancel this run" of a retry): the Batch job is
+ * ended, its videos given back, and the match is `failed` again so it can be tried again or
+ * deleted. Nothing is told to the coach (they did it). Only a match that is processing.
+ */
+export const cancelMatchAnalysis = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/cancel" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m } = await coachedMatch(a, req.id);
+      return once(a, `cancelMatchAnalysis:${m.id}`, req.idempotencyKey, async () => {
+        if (m.status !== "processing")
+          throw APIError.failedPrecondition("Only an analysis that is running can be cancelled");
+        await cancelOpenBatchJobs(a.tenantID, m.id);
+        // Runs that are not on Batch (the local runners) have no process to end: close them here.
+        await withTenant(await getOrm(), a, async (em) => {
+          await em.nativeUpdate(
+            VideoJobRow,
+            { matchId: m.id as never, status: { $in: ["queued", "running"] } },
+            { status: "failed", errorCode: "cancelled", finishedAt: new Date() },
+          );
+          await em.nativeUpdate(
+            VideoMatchRow,
+            { id: m.id as never, status: "processing" },
+            { status: "failed" },
+          );
+        });
+        await recordAudit(a, a.tenantID, {
+          action: "video_match.cancelled",
+          scopePath: scopeOf(a),
+          target: { type: "video_match", id: m.id, label: "match video" },
+          idempotencyKey: req.idempotencyKey,
+        });
+        return view(a, m.id);
+      });
+    }),
+);
+
 export const matchIdentities = api(
   { expose: true, auth: true, method: "GET", path: "/video/matches/:id/identities" },
   async ({ id }: { id: string }): Promise<VideoIdentitiesWire> =>

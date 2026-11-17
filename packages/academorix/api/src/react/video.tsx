@@ -145,6 +145,7 @@ function useVideoWrite<
     | "setTrackIdentity"
     | "approveMatch"
     | "retryMatchAnalysis"
+    | "cancelMatchAnalysis"
     | "addVideoEvent"
     | "updateVideoEvent"
     | "removeVideoEvent"
@@ -166,6 +167,8 @@ export const useCreateVideoMatch = () => useVideoWrite("createVideoMatch");
 export const useSetTrackIdentity = () => useVideoWrite("setTrackIdentity");
 /** "Review and share": also refreshes development (readings, card suggestions). */
 export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "development"]);
+/** "Cancel this run" while an analysis is running. */
+export const useCancelMatchAnalysis = () => useVideoWrite("cancelMatchAnalysis");
 /** Timeline edits (review only): add, correct and remove an event. */
 export const useAddVideoEvent = () => useVideoWrite("addVideoEvent");
 export const useUpdateVideoEvent = () => useVideoWrite("updateVideoEvent");

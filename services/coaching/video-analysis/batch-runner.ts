@@ -136,7 +136,8 @@ async function settleJob(
   });
   if (!settled) return;
   const { job, failedNow } = settled;
-  if (failedNow)
+  // A run the coach cancelled themself is not news to them.
+  if (failedNow && !(!outcome.ok && outcome.errorCode === "cancelled"))
     await noticeCoach(starterCaller(tenantId, job), {
       jobId,
       outcome: "failed",

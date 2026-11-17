@@ -17865,6 +17865,16 @@ export namespace video_analysis {
         approvedAt: string | null
         job: VideoJobWire | null
         /**
+         * How many runs this match has had (a retry is a new run).
+         */
+        tries: number
+
+        /**
+         * When the latest run started.
+         */
+        lastTryAt: string | null
+
+        /**
          * AI credits of the analysis per match minute (one decimal); null before a job ran.
          */
         creditsPerMatchMinute: number | null
@@ -18095,6 +18105,7 @@ export namespace video_analysis {
             this.approveHighlight = this.approveHighlight.bind(this)
             this.approveMatch = this.approveMatch.bind(this)
             this.assessTrialVideo = this.assessTrialVideo.bind(this)
+            this.cancelMatchAnalysis = this.cancelMatchAnalysis.bind(this)
             this.closeSkillChallenge = this.closeSkillChallenge.bind(this)
             this.createSkillChallenge = this.createSkillChallenge.bind(this)
             this.createTrialVideo = this.createTrialVideo.bind(this)
@@ -18230,6 +18241,24 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/sessions/${encodeURIComponent(id)}/assess`, undefined, {headers})
             return await resp.json() as TrialAssessCutWire
+        }
+
+        /**
+         * The coach cancels the run that is going (the "Cancel this run" of a retry): the Batch job is
+         * ended, its videos given back, and the match is `failed` again so it can be tried again or
+         * deleted. Nothing is told to the coach (they did it). Only a match that is processing.
+         */
+        public async cancelMatchAnalysis(id: string, params: {
+    idempotencyKey: string
+}): Promise<VideoMatchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as VideoMatchWire
         }
 
         /**

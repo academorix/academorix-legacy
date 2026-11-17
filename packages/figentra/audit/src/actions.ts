@@ -2187,6 +2187,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // the website asks (sites revamp, boards CoachConsent and QuotePermission): ids and switches only
   "site.coaches_asked": a("Staff asked about the website", "settings", "site", "create"),
   "site.coach_profile_saved": a("Website profile changed", "settings", "site", "update"),
+  // the person in charge confirmed that only adult staff (18+) appear on the public page; who and
+  // when are in the event (actor, time), never the site document
+  "site.staff_declaration_confirmed": a(
+    "Adult staff declaration confirmed for the website",
+    "settings",
+    "site",
+    "transition",
+    "safeguarding",
+  ),
   "site.quote_asked": a("Guardian asked for a website quote", "settings", "site", "create"),
   "site.quote_answered": a("Website quote answered", "settings", "site", "transition"),
   "site.quote_withdrawn": a("Website quote taken back", "settings", "site", "transition"),

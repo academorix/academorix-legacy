@@ -55,6 +55,7 @@ const TENANT_TABLES = [
   "site_downloads",
   "site_branded_apps",
   "site_demo_marks",
+  "site_staff_declarations",
 ];
 
 const code = async (p: Promise<unknown>) => {
@@ -300,6 +301,12 @@ describe("marketing isolation, the revamp's website tables", () => {
         insert: `INSERT INTO site_coach_profiles (tenant_id, user_id, bio) VALUES (?::uuid, ?::uuid, 'A bio')`,
         params: (t) => [t, userA],
         touch: `UPDATE site_coach_profiles SET bio = 'Hijacked'`,
+      },
+      {
+        table: "site_staff_declarations",
+        insert: `INSERT INTO site_staff_declarations (tenant_id, confirmed_by) VALUES (?::uuid, ?::uuid)`,
+        params: (t) => [t, userA],
+        touch: `UPDATE site_staff_declarations SET times = 9`,
       },
       {
         table: "site_branded_apps",

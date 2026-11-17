@@ -19,6 +19,9 @@ import { tid } from "./tenant-sql";
  *     `permission_at` stays, because the live filter (`dropWithdrawnQuotes`) recognises the
  *     published quote by it and keeps hiding it. Deleting the row would bring the quote back.
  *   - Who pressed Ask (`asked_by`) is an id only and stays: the user row lives on, anonymised.
+ *   - The academy's adult-staff declaration (`site_staff_declarations`, site-staff-declaration.ts)
+ *     stands, but the erased member is no longer named as who confirmed it: `confirmed_by` is
+ *     cleared (the audit event keeps the anonymised actor).
  *
  * A changed academy's site cache is purged, so the quote leaves the live pages at once.
  */
@@ -62,6 +65,11 @@ export async function onAccountErasedSiteAsks(
              RETURNING permission_at)
            SELECT count(*)::int AS n, count(permission_at)::int AS shown FROM u`,
           [ERASED_QUOTE, t, uuid, ERASED_QUOTE],
+        );
+        await em.execute(
+          `UPDATE site_staff_declarations SET confirmed_by = NULL
+            WHERE tenant_id = ?::uuid AND confirmed_by = ?::uuid`,
+          [t, uuid],
         );
         out.profiles += profiles[0]?.n ?? 0;
         out.asks += asks[0]?.n ?? 0;

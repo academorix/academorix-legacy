@@ -19,6 +19,7 @@ import {
 } from "../lib/site-download.ts";
 import {
   AUDIENCE_HEADER,
+  IMAGE_MAX_BYTES,
   MISS_HEADERS,
   SITE_IMAGE_AVATAR_WIDTH,
   SITE_IMAGE_CONTENT_WIDTHS,
@@ -217,4 +218,38 @@ test("a download is capped by its declared length and while it streams, never bu
   const route = code(read("app", "site-download", "[key]", "route.ts"));
   assert.match(route, /downloadMaxBytes\(process\.env\.SITES_DOWNLOAD_MAX_BYTES\)/);
   assert.match(route, /new Response\(capBytes\(bytes\.body, max\)/);
+});
+
+test("a picture is capped at 10 MB by its declared length and while it streams, never buffered whole", async () => {
+  assert.equal(IMAGE_MAX_BYTES, 10 * 1024 * 1024);
+  // A declared length over the cap is refused before any byte is read; one at the cap is served.
+  assert.equal(imageResponseHeaders("public", "image/webp", String(IMAGE_MAX_BYTES + 1)), null);
+  assert.ok(imageResponseHeaders("public", "image/webp", String(IMAGE_MAX_BYTES)));
+  // No length (chunked) or a false small one: counted as it streams; the chunk that crosses stops it.
+  const chunks = (n) =>
+    new ReadableStream({
+      start(c) {
+        for (let i = 0; i < n; i++) c.enqueue(new Uint8Array(10));
+        c.close();
+      },
+    });
+  const drain = async (stream) => {
+    let total = 0;
+    try {
+      for await (const chunk of stream) total += chunk.byteLength;
+      return { total, error: null };
+    } catch (e) {
+      return { total, error: e.message };
+    }
+  };
+  assert.equal(imageResponseHeaders("public", "image/webp", null).get("content-length"), null);
+  assert.deepEqual(await drain(capBytes(chunks(3), 30)), { total: 30, error: null });
+  assert.deepEqual(await drain(capBytes(chunks(4), 30)), {
+    total: 30,
+    error: "download_too_large",
+  });
+  // The route wraps the bucket's stream in the cap at the image limit, and passes no raw body.
+  const route = code(read("app", "site-image", "[key]", "route.ts"));
+  assert.match(route, /new Response\(capBytes\(bytes\.body, IMAGE_MAX_BYTES\)/);
+  assert.equal(/new Response\(bytes\.body/.test(route), false);
 });

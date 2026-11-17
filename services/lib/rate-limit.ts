@@ -181,6 +181,19 @@ export function edgeClientFrom(
   return { ip: cf || "unknown", trusted };
 }
 
+/**
+ * Whether the edge's own per-visitor headers (`CF-IPCountry`) describe the VISITOR, by the same
+ * trust rule as `clientIpFrom`: only a connecting address that Cloudflare set (`CF-Connecting-IP`;
+ * none in `encore run` and tests = no) that is not the shared Worker egress address (a Worker's
+ * subrequest carries the Worker's own country, ours or a stranger's, never the visitor's, with or
+ * without the edge proof). A forwarded `X-Forwarded-For` is never a reason to trust a country.
+ */
+export function edgeVisitorHeadersTrusted(headers: HeaderBag): boolean {
+  const v = headers["cf-connecting-ip"] ?? headers["CF-Connecting-IP"];
+  const cf = (Array.isArray(v) ? v[0] : v)?.trim();
+  return !!cf && !isWorkerEgress(cf);
+}
+
 /** The caller's IP (`clientIpFrom`'s order), or "unknown". */
 export function clientIp(): string {
   return edgeClient().ip;

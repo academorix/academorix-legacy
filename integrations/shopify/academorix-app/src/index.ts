@@ -277,7 +277,8 @@ async function disconnectRoute(
 
 // --- webhooks (HMAC) -------------------------------------------------------------------------
 
-async function signedBody(request: Request, config: Config): Promise<Response | null> {
+/** The webhook's raw body once its HMAC checks out, else the refusing response. */
+async function verifiedBody(request: Request, config: Config): Promise<Response | ArrayBuffer> {
   const length = Number(request.headers.get("content-length") ?? "0");
   if (length > MAX_WEBHOOK_BYTES) return plain(413, "Too large");
   const raw = await request.arrayBuffer();
@@ -287,7 +288,31 @@ async function signedBody(request: Request, config: Config): Promise<Response | 
     request.headers.get("x-shopify-hmac-sha256"),
     config.apiSecret,
   );
-  return ok ? null : plain(401, "Unauthorized");
+  return ok ? raw : plain(401, "Unauthorized");
+}
+
+async function signedBody(request: Request, config: Config): Promise<Response | null> {
+  const body = await verifiedBody(request, config);
+  return body instanceof Response ? body : null;
+}
+
+/**
+ * The shop an app/uninstalled body names (`myshopify_domain`, else `domain` when that is itself a
+ * myshopify host), lower-cased, or null. Only the HMAC-verified body is read.
+ */
+function shopFromBody(raw: ArrayBuffer): string | null {
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(raw));
+    if (!parsed || typeof parsed !== "object") return null;
+    const o = parsed as Record<string, unknown>;
+    for (const v of [o.myshopify_domain, o.domain]) {
+      const host = typeof v === "string" ? v.trim().toLowerCase() : "";
+      if (SHOP_HOST.test(host)) return host;
+    }
+  } catch {
+    // not JSON: no shop
+  }
+  return null;
 }
 
 /** customers/data_request, customers/redact, shop/redact: nothing is held, so nothing to do. */
@@ -300,21 +325,21 @@ async function uninstalled(
   config: Config,
   deps: Required<Deps>,
 ): Promise<Response> {
-  const refused = await signedBody(request, config);
-  if (refused) return refused;
+  const verified = await verifiedBody(request, config);
+  if (verified instanceof Response) return verified;
+  // The shop comes ONLY from the HMAC-verified body: the query and the X-Shopify-Shop-Domain
+  // header are not covered by the HMAC, so neither is ever acted on by itself. The address's `d`
+  // must match the shop the signed body names (a body signed for another shop is refused).
+  const shop = shopFromBody(verified);
+  if (!shop) return plain(400, "Bad request");
   const q = new URL(request.url).searchParams;
-  const d = q.get("d") ?? "";
+  const d = (q.get("d") ?? "").toLowerCase();
+  if (d !== shop) return plain(401, "Unauthorized");
   const h = q.get("h") ?? "";
   const k = q.get("k") ?? "";
   const s = httpsOrigin(q.get("s"));
-  // Only for the shop this address was made for, with well-formed public values; else just 200.
-  if (
-    SHOP_HOST.test(d) &&
-    d === request.headers.get("x-shopify-shop-domain")?.toLowerCase() &&
-    SITE_HOST_PATTERN.test(h) &&
-    KEY_PATTERN.test(k) &&
-    s
-  )
+  // Well-formed public values (the connection's own, which the body cannot carry); else just 200.
+  if (SITE_HOST_PATTERN.test(h) && KEY_PATTERN.test(k) && s)
     await tellLeft(deps.fetch, config.apiOrigin, { site: `https://${h}`, key: k, shop: s });
   return plain(200, "ok");
 }

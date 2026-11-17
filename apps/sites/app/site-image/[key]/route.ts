@@ -17,6 +17,7 @@ import type { NextRequest } from "next/server";
 
 import {
   AUDIENCE_HEADER,
+  IMAGE_MAX_BYTES,
   MISS_HEADERS,
   apiRequestHeaders,
   followableLocation,
@@ -24,6 +25,7 @@ import {
   imageResponseHeaders,
   parseImageRequest,
 } from "@/lib/site-image";
+import { capBytes } from "@/lib/site-download";
 import { normalizeHost } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -87,5 +89,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string
     bytes.headers.get("content-length"),
   );
   if (!headers) return miss();
-  return new Response(bytes.body, { status: 200, headers });
+  // A declared length over the cap is a miss above; a body with no length, or a length that lies,
+  // is counted as it streams and errors past the cap (never buffered whole).
+  return new Response(capBytes(bytes.body, IMAGE_MAX_BYTES), { status: 200, headers });
 }

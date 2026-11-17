@@ -124,12 +124,12 @@
   :root {
     --background: oklch(0.145 0.006 125);
     --foreground: oklch(0.97 0.002 125);
-    --surface: oklch(0.19 0.006 125);
-    --surface-secondary: oklch(0.23 0.006 125);
-    --surface-tertiary: oklch(0.27 0.006 125);
-    --muted: oklch(0.745 0.005 125);
-    --border: oklch(0.34 0.006 125);
-    --separator: oklch(0.26 0.006 125);
+    --surface: oklch(0.215 0.008 125);
+    --surface-secondary: oklch(0.255 0.008 125);
+    --surface-tertiary: oklch(0.295 0.008 125);
+    --muted: oklch(0.76 0.005 125);
+    --border: oklch(0.39 0.008 125);
+    --separator: oklch(0.3 0.008 125);
     --accent: oklch(0.92 0.209 130);
     --accent-foreground: oklch(0.135 0.006 125);
     --accent-hover: oklch(0.8415 0.1887 129.98);
@@ -164,14 +164,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family:
-    "Barlow",
-    "Tajawal",
-    "Roboto",
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+  font-family: "Barlow", "Tajawal", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.5;
 }

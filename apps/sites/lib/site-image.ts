@@ -127,13 +127,15 @@ const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const IMAGE_TYPES = new Set(["image/webp", "image/jpeg", "image/png"]);
 
 /** Ten megabytes: no derived width comes near it. */
-const MAX_BYTES = 10 * 1024 * 1024;
+/** Ten megabytes: the most one picture answer carries (declared length, and counted while streaming). */
+export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 
 /**
  * The answer's headers, or null when the bytes must not be served (not an image type, too big).
  * Only the type and length come from the bucket; nothing else of its answer (no cookie, ETag,
  * bucket name or request id). `Cache-Control: public, max-age=300` (the CDN may keep it five
- * minutes) only when the API said the picture is public; else no store.
+ * minutes) only when the API said the picture is public; else no store. A body with no declared
+ * length, or one that lies, is cut off at the same cap while it streams (`capBytes` in the route).
  */
 export function imageResponseHeaders(
   apiAudience: string | null,
@@ -149,7 +151,7 @@ export function imageResponseHeaders(
     "Cross-Origin-Resource-Policy": "same-origin",
   });
   if (contentLength && /^\d+$/.test(contentLength)) {
-    if (Number(contentLength) > MAX_BYTES) return null;
+    if (Number(contentLength) > IMAGE_MAX_BYTES) return null;
     h.set("Content-Length", contentLength);
   }
   return h;

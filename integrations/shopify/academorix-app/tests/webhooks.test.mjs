@@ -83,12 +83,24 @@ const callback = (over = {}) => {
 };
 const signed = { "x-shopify-hmac-sha256": webhookSignature(body), "x-shopify-shop-domain": SHOP };
 
-test("app/uninstalled: a signed request for the right shop calls the left endpoint", async () => {
+// app/uninstalled's body is the shop resource: its `myshopify_domain` names the shop.
+const shopBody = (over = {}) =>
+  JSON.stringify({
+    id: 1,
+    name: "Shop One",
+    domain: "shop.one.example",
+    myshopify_domain: SHOP,
+    ...over,
+  });
+const signedFor = (b, extra = {}) => ({ "x-shopify-hmac-sha256": webhookSignature(b), ...extra });
+
+test("app/uninstalled: a signed body naming the right shop calls the left endpoint", async () => {
+  const b = shopBody();
   const net = network();
   const res = await call(handle, callback(), {
     method: "POST",
-    body,
-    headers: signed,
+    body: b,
+    headers: signedFor(b),
     deps: { fetch: net.fetch },
   });
   assert.equal(res.status, 200);
@@ -101,24 +113,72 @@ test("app/uninstalled: a signed request for the right shop calls the left endpoi
 
 test("app/uninstalled: unsigned is 401 and calls nothing", async () => {
   const net = network();
-  const res = await call(handle, callback(), { method: "POST", body, deps: { fetch: net.fetch } });
+  const res = await call(handle, callback(), {
+    method: "POST",
+    body: shopBody(),
+    deps: { fetch: net.fetch },
+  });
   assert.equal(res.status, 401);
   assert.equal(net.calls.length, 0);
 });
 
-test("app/uninstalled: another shop's header, or a malformed address, is answered 200 and ignored", async () => {
-  for (const [path, headers] of [
-    [callback(), { ...signed, "x-shopify-shop-domain": "shop-two.myshopify.com" }],
-    [callback({ k: "pk_live_ae1_short" }), signed],
-    [callback({ h: "not a host" }), signed],
-    [callback({ s: "http://shop.one.example" }), signed],
-    [callback({ d: "shop-one.example.com" }), signed],
+test("app/uninstalled: the shop header is never trusted, only the signed body", async () => {
+  // A header alone (matching the query) does nothing when the body names no shop or another one.
+  for (const [b, status] of [
+    [JSON.stringify({ id: 1 }), 400],
+    ["not json", 400],
+    [shopBody({ myshopify_domain: "shop-two.myshopify.com", domain: "x.example" }), 401],
+  ]) {
+    const net = network();
+    const res = await call(handle, callback(), {
+      method: "POST",
+      body: b,
+      headers: signedFor(b, { "x-shopify-shop-domain": SHOP }),
+      deps: { fetch: net.fetch },
+    });
+    assert.equal(res.status, status, b);
+    assert.equal(net.calls.length, 0, b);
+  }
+  // A wrong header beside a matching body and query changes nothing.
+  const b = shopBody();
+  const net = network();
+  const res = await call(handle, callback(), {
+    method: "POST",
+    body: b,
+    headers: signedFor(b, { "x-shopify-shop-domain": "shop-two.myshopify.com" }),
+    deps: { fetch: net.fetch },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(net.state.left.length, 1);
+});
+
+test("app/uninstalled: a query for another shop than the signed body is refused", async () => {
+  const b = shopBody();
+  for (const d of ["shop-two.myshopify.com", "", "shop-one.example.com"]) {
+    const net = network();
+    const res = await call(handle, callback({ d }), {
+      method: "POST",
+      body: b,
+      headers: signedFor(b, { "x-shopify-shop-domain": d }),
+      deps: { fetch: net.fetch },
+    });
+    assert.equal(res.status, 401, d);
+    assert.equal(net.calls.length, 0, d);
+  }
+});
+
+test("app/uninstalled: a malformed address is answered 200 and ignored", async () => {
+  const b = shopBody();
+  for (const path of [
+    callback({ k: "pk_live_ae1_short" }),
+    callback({ h: "not a host" }),
+    callback({ s: "http://shop.one.example" }),
   ]) {
     const net = network();
     const res = await call(handle, path, {
       method: "POST",
-      body,
-      headers,
+      body: b,
+      headers: signedFor(b),
       deps: { fetch: net.fetch },
     });
     assert.equal(res.status, 200);

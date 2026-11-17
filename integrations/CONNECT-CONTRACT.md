@@ -101,7 +101,7 @@ the Shopify admin's redirect to a top-level window). Limits: 20 starts an hour p
 
 ### 2. Poll: `POST <api>/sites/connect/poll`
 
-Request `{ "code": "…", "poll": "…" }`, every 2 to 3 seconds, until `expiresAt`. Limit 60 an hour per code.
+Request `{ "code": "…", "poll": "…" }`, every 2 to 3 seconds, until `expiresAt`. Limit 400 per 10 minutes per code (and 1200 per 10 minutes per address).
 
 | `state` | Meaning | What the plugin shows |
 | --- | --- | --- |

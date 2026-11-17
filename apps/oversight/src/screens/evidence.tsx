@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/kit-console/empty-state";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { LiveAsOf } from "@/components/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
@@ -352,6 +353,7 @@ function Queue({ session }: { session: OversightSession }) {
         actions={
           s ? (
             <>
+              <LiveAsOf surface="evidence" />
               {s.overTarget > 0 ? (
                 <ToneChip
                   icon={CircleExclamation}

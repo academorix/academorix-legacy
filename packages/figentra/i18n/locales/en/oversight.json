@@ -7571,5 +7571,13 @@
   "oversight.standards.compare.field.renewal": "renewal",
   "oversight.standards.compare.field.grace": "grace",
   "oversight.standards.compare.field.measure": "what is measured",
-  "oversight.standards.compare.field.verifiers": "who verifies"
+  "oversight.standards.compare.field.verifiers": "who verifies",
+  "oversight.live.live": "Live",
+  "oversight.live.live.hint": "The figures on this page follow the server as it changes.",
+  "oversight.live.delayed": "Delayed",
+  "oversight.live.delayed.hint": "The figures may be older than usual. They are updated when the connection returns.",
+  "oversight.live.offline": "Offline",
+  "oversight.live.offline.hint": "There is no connection. You see the last figures received.",
+  "oversight.live.asOf": "As of {time}",
+  "oversight.live.asOf.stale": "May be out of date: as of {time}"
 }

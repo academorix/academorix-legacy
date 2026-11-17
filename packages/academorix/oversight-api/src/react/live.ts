@@ -47,6 +47,15 @@ export function changeFeedDelayMs(
   return Math.min(60_000, Math.max(1000, feed.retryAfterSeconds * 1000));
 }
 
+/**
+ * How long to wait after the feed could not be asked: the normal wait, doubled for each failure in a row,
+ * never over a minute. One answer puts it back (`failures` is 0). Pure.
+ */
+export function changeFeedBackoffMs(baseMs: number, failures: number): number {
+  if (failures <= 0) return baseMs;
+  return Math.min(60_000, baseMs * 2 ** Math.min(failures, 6));
+}
+
 /** Whether a surface's figures are old: the server says `delayed` or `offline`, or its `asOf` is past `staleAfterSeconds`. */
 export function surfaceIsStale(
   status: LiveStatus | undefined,
@@ -81,18 +90,30 @@ export function useChanges(options: { enabled?: boolean } = {}) {
   const qc = useQueryClient();
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [delay, setDelay] = useState(5000);
+  // Failed asks in a row: the wait doubles (`changeFeedBackoffMs`) until one is answered.
+  const [failures, setFailures] = useState(0);
   const feed = useQuery<ChangeFeed>(
     oversightReadOptions(
       api,
       "live",
       "listChanges",
       cursor === undefined ? {} : { sinceCursor: cursor },
-      { enabled: options.enabled, refetchInterval: delay, staleTime: 0, gcTime: 0 },
+      {
+        enabled: options.enabled,
+        refetchInterval: changeFeedBackoffMs(delay, failures),
+        staleTime: 0,
+        gcTime: 0,
+      },
     ),
   );
   const data = feed.data;
+  const failedAt = feed.errorUpdatedAt;
+  useEffect(() => {
+    if (failedAt > 0) setFailures((f) => f + 1);
+  }, [failedAt]);
   useEffect(() => {
     if (!data) return;
+    setFailures(0);
     const step = changeFeedStep(data);
     setDelay(changeFeedDelayMs(data));
     if (step.cursor !== cursor) setCursor(step.cursor);
@@ -100,5 +121,12 @@ export function useChanges(options: { enabled?: boolean } = {}) {
     else if (step.refresh.length) void refreshOversight(qc, step.refresh);
     // The feed answered: what it said is applied once, for this answer.
   }, [data]);
-  return { cursor, changes: data?.changes ?? [], isLoading: feed.isLoading, error: feed.error };
+  return {
+    cursor,
+    changes: data?.changes ?? [],
+    isLoading: feed.isLoading,
+    error: feed.error,
+    /** Failed asks in a row (the wait before the next one grows with it). */
+    failures,
+  };
 }

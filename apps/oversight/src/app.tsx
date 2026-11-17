@@ -28,6 +28,7 @@ import {
 
 import { LocalizedAriaDefaults } from "./components/aria-defaults";
 import { AppShell } from "./components/app-shell";
+import { LiveProvider } from "./components/live-feed";
 import { BetaStrip } from "./components/beta-strip";
 import { LoadError, Loading } from "./components/kit";
 import { PublicLayout } from "./components/public-layout";
@@ -404,10 +405,13 @@ function DrawersWhenAsked() {
 function InShell() {
   const session = useSessionContext();
   return (
-    <AppShell session={session}>
-      <Outlet context={session} />
-      <DrawersWhenAsked />
-    </AppShell>
+    // The change feed and the surfaces' freshness are followed once, for the whole shell.
+    <LiveProvider>
+      <AppShell session={session}>
+        <Outlet context={session} />
+        <DrawersWhenAsked />
+      </AppShell>
+    </LiveProvider>
   );
 }
 

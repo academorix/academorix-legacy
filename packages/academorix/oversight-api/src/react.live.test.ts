@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChangeFeed, LiveStatus } from "./contracts/live";
-import { changeFeedStep, changeFeedDelayMs, surfaceIsStale, worstConnection } from "./react/live";
+import {
+  changeFeedBackoffMs,
+  changeFeedDelayMs,
+  changeFeedStep,
+  surfaceIsStale,
+  worstConnection,
+} from "./react/live";
 
 /*
  * The pure decisions of the live hooks (`useChanges`, `useLiveStatus`): what a feed answer asks of a
@@ -102,5 +108,18 @@ describe("staleness", () => {
         ["calls", "alerts"],
       ),
     ).toBe("offline");
+  });
+});
+
+describe("the wait after the feed could not be asked", () => {
+  it("is the normal wait while asks are answered", () => {
+    expect(changeFeedBackoffMs(5000, 0)).toBe(5000);
+  });
+  it("doubles for each failure in a row and never passes a minute", () => {
+    expect(changeFeedBackoffMs(5000, 1)).toBe(10_000);
+    expect(changeFeedBackoffMs(5000, 2)).toBe(20_000);
+    expect(changeFeedBackoffMs(5000, 3)).toBe(40_000);
+    expect(changeFeedBackoffMs(5000, 4)).toBe(60_000);
+    expect(changeFeedBackoffMs(5000, 40)).toBe(60_000);
   });
 });

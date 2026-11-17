@@ -355,6 +355,7 @@ export {
 export { useFileAppealAsAcademy, usePortalAppeal, usePortalCases } from "./portal";
 export { useAssistantRun, useStartAssistantRun, useStopAssistantRun } from "./assistant";
 export {
+  changeFeedBackoffMs,
   changeFeedDelayMs,
   changeFeedStep,
   surfaceIsStale,

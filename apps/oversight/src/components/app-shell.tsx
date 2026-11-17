@@ -44,6 +44,7 @@ import { BarSearchIcon, CommandSearchProvider, RailSearch } from "@/components/c
 import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
 import { SetupStrip } from "@/components/first-run";
+import { LiveIndicatorChip } from "@/components/live-feed";
 import { PoweredBy } from "@/components/powered-by";
 import { AccountMenu } from "@/components/preferences";
 import {
@@ -301,6 +302,8 @@ function TopBar({
         {/* A work surface puts its views here, after the breadcrumb (Register | Map). */}
         <TopBarViewSlot />
         <span aria-hidden className="min-w-0 flex-1" />
+        {/* The quiet slot: live, delayed or offline, from the shell's one change feed. */}
+        <LiveIndicatorChip />
         {session.setup && session.environment === "beta" ? <BetaChip /> : null}
         {/* On a phone the search is an icon here; elsewhere it is the field at the head of the rail. */}
         {isMobile ? <BarSearchIcon /> : null}

@@ -18,6 +18,7 @@ import { EntityLink } from "@/components/entity-link";
 import { ExportMenu, type ExportTable } from "@/components/export-menu";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { LiveAsOf } from "@/components/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
@@ -292,6 +293,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center gap-3">
+            <LiveAsOf surface="cases" />
             <ActionLink href="/cases/ladder">{t("oversight.case.ladderLink")}</ActionLink>
             <ExportMenu build={exportCases} session={session} surface="cases" />
             {head?.canIssueSteps ? (

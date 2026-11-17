@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AlertRulesSheet } from "@/components/alert-rules-sheet";
+import { LiveAsOf } from "@/components/live-feed";
 import {
   AlertWhere,
   AssignAlertSheet,
@@ -565,6 +566,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center gap-3">
+            <LiveAsOf surface="alerts" />
             <Button size="sm" variant="ghost" onPress={() => routeSheet.open("alert-rules")}>
               <Sliders aria-hidden className="size-4" />
               {t("oversight.alerts.rules.action")}

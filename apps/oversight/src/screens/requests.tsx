@@ -6,6 +6,7 @@ import { Ltr, OfficialLine } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
 import { Panel } from "@/components/kit";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { LiveAsOf } from "@/components/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
@@ -234,11 +235,14 @@ export function RequestsScreen({
     <PageShell variant="list">
       <PageHeader
         actions={
-          session.can.requestRecords ? (
-            <Button size="sm" variant="primary" onPress={() => void navigate("/requests/new")}>
-              {t("oversight.requests.ask")}
-            </Button>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-3">
+            <LiveAsOf surface="requests" />
+            {session.can.requestRecords ? (
+              <Button size="sm" variant="primary" onPress={() => void navigate("/requests/new")}>
+                {t("oversight.requests.ask")}
+              </Button>
+            ) : null}
+          </div>
         }
         description={t("oversight.requests.subtitle", { authority: session.authority.shortName })}
         title={t("oversight.requests.title")}

@@ -7571,5 +7571,13 @@
   "oversight.standards.compare.field.renewal": "التجديد",
   "oversight.standards.compare.field.grace": "المهلة",
   "oversight.standards.compare.field.measure": "ما يُقاس",
-  "oversight.standards.compare.field.verifiers": "من يتحقق"
+  "oversight.standards.compare.field.verifiers": "من يتحقق",
+  "oversight.live.live": "مباشر",
+  "oversight.live.live.hint": "تتبع أرقام هذه الصفحة الخادم أثناء تغيّره.",
+  "oversight.live.delayed": "متأخر",
+  "oversight.live.delayed.hint": "قد تكون الأرقام أقدم من المعتاد. تُحدَّث عند عودة الاتصال.",
+  "oversight.live.offline": "غير متصل",
+  "oversight.live.offline.hint": "لا يوجد اتصال. ترى آخر الأرقام التي وصلت.",
+  "oversight.live.asOf": "حتى {time}",
+  "oversight.live.asOf.stale": "قد تكون قديمة: حتى {time}"
 }

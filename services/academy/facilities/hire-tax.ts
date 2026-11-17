@@ -14,12 +14,10 @@ import { coded } from "../../lib/errors";
 export interface AcademyVat {
   /** Basis points: 0 while the entity is not (yet) registered for VAT, else the country's rate. */
   rateBps: number;
-  /** The academy's IANA time zone (its entity's country): its calendar day, not the UTC day, numbers a quote. */
+  /** The entity's IANA time zone (its country): the calendar day its VAT registration date is judged on, as commerce does. */
   timeZone: string;
-  /** The academy's calendar day at `now` (YYYY-MM-DD) in that zone. */
+  /** The entity's calendar day at `now` (YYYY-MM-DD) in that zone. */
   day: string;
-  /** The calendar year of `day`: the year of the QT-<year>-NNNN number. */
-  year: number;
 }
 
 /** The VAT rate and calendar of the academy that invoices at `scopePath`, read as the caller. */
@@ -46,5 +44,5 @@ export async function academyVat(a: AuthData, scopePath: string, now: Date): Pro
       "facilities_hire_quote_needs_invoicing_entity",
       "the academy's invoicing entity has a tax number that does not fit its country: correct it before making a quote",
     );
-  return { rateBps: tax.regime.rateBps, timeZone, day, year: Number(day.slice(0, 4)) };
+  return { rateBps: tax.regime.rateBps, timeZone, day };
 }

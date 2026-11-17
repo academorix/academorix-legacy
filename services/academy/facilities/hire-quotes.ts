@@ -51,6 +51,7 @@ import {
   type HireQuoteInput,
   type HireQuoteWire,
 } from "./hire-shared";
+import { calendarYear } from "./hire-calendar";
 import { academyVat, type AcademyVat } from "./hire-tax";
 import { getOrm } from "./orm";
 import { readFacilitySettings } from "./settings";
@@ -120,8 +121,10 @@ interface Priced {
   vatMode: "included" | "added";
   depositMinor: number;
   totals: ReturnType<typeof quoteTotals>;
-  /** The academy's own rate and calendar (`academyVat`) the totals were made with. */
+  /** The academy's own rate (`academyVat`) the totals were made with. */
   vat: AcademyVat;
+  /** The calendar year of the number: now in the zone the academy's facilities are priced in (one zone for the quote). */
+  year: number;
   currency: string;
   scopeId: string;
   scopePath: string;
@@ -264,6 +267,7 @@ async function priceHire(
     depositMinor,
     totals,
     vat,
+    year: calendarYear(now, ctx.timeZone),
     currency: pricing.currency,
     scopeId: space.branchScopeId,
     scopePath: space.scopePath,
@@ -302,6 +306,8 @@ async function priceOther(
   });
   checkQuoteAmounts(lines, totals);
   const { currency } = await readFacilitySettings(em, a.tenantID);
+  // a quote with no space has no booking window: the academy's zone is read the way a hire's is
+  const zone = (await loadCtx(em, a, now, new Date(now.getTime() + 60_000))).timeZone;
   return {
     spaceId: input.spaceId ? anchor.id : null,
     startsAt: null,
@@ -311,6 +317,7 @@ async function priceOther(
     depositMinor: 0,
     totals,
     vat,
+    year: calendarYear(now, zone),
     currency,
     scopeId: anchor.branchScopeId,
     scopePath: anchor.scopePath,
@@ -337,8 +344,8 @@ async function insertDraft(
   c: CheckedQuoteInput,
   now: Date,
 ): Promise<HireQuoteRecord> {
-  // The academy's calendar year in its own zone (a quote made just after midnight in Dubai is the new year's).
-  const year = priced.vat.year;
+  // The academy's calendar year in the zone its facilities are priced in (a quote made just after midnight there is the new year's).
+  const year = priced.year;
   const number = await nextQuoteNumber(em, year);
   const row = em.create(HireQuoteRow, {
     id: newPublicId("hireQuote"),

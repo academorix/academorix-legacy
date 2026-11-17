@@ -95,6 +95,10 @@ function readme(service, module, info, endpoints, counts, pii) {
           `| \`${e.name}\` | ${e.kind} | ${e.http ? `\`${e.http}\`` : ""} | ${e.permission ? `\`${e.permission}\`` : ""} |`,
       ),
     );
+    lines.push(
+      "",
+      "The table lists the endpoints declared in this module's per-action files. An endpoint declared by a hand-written file stays at the service root (Encore names a client type by the directory that declares it): see the service's `README.md`.",
+    );
   } else {
     lines.push(
       "The endpoints of this service are declared in the files at the service root (`api*.ts`, or the generated `api.ts`); see the service's `README.md` and `AGENTS.md`.",

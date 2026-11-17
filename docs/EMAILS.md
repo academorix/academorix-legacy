@@ -58,8 +58,8 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
   once the landing is deployed** — until then clients show the alt text. No `@` in a file name:
   on Cloudflare Workers `@2x.png` answers 307 → `%402x.png`, which some email image proxies
   don't follow.
-  - The old `wordmark-*@2x.png` files stay as copies for one release so emails already sent keep
-    their logo — **remove the @2x copies after 2026-11-03**.
+  - The old `wordmark-*@2x.png` copies were removed on 2026-11-17 (the date set here, 2026-11-03,
+    had passed; each was byte-identical to its `-2x.png` twin).
 - Light and dark: both schemes, in every template. See "Light and dark" below.
 
 ### The design

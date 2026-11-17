@@ -217,9 +217,7 @@ function Resizer({
       aria-valuemin={min}
       aria-valuenow={value}
       aria-valuetext={
-        valueText
-          ? valueText(value)
-          : t.dynamic("console.workSurface.resize.value", "{width} pixels wide", { width: value })
+        valueText ? valueText(value) : t("console.workSurface.resize.value", { width: value })
       }
       className={clsx(
         "absolute inset-y-0 z-10 w-1.5 touch-none outline-none",

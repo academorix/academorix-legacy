@@ -189,7 +189,7 @@ export function WorkRailOverlay({
       <div className="flex shrink-0 justify-end px-2 pt-2">
         <Button
           isIconOnly
-          aria-label={t.dynamic("console.shell.rail.pin", "Keep the menu open on work screens")}
+          aria-label={t("console.shell.rail.pin")}
           size="sm"
           variant="ghost"
           onPress={() => setPinned(true)}

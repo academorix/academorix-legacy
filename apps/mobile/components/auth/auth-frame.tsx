@@ -8,6 +8,7 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "@/components/ui/styled";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { AUTH_FORM_MAX_WIDTH, authLayoutFor } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
 
@@ -45,6 +46,8 @@ export function AuthFrame({
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       className="flex-1"
     >
+      {/* The quiet accent pool behind the top of the form (no academy tone before sign-in). */}
+      <ToneGlow testID="auth.glow" height={layout.split ? 320 : 300} />
       <ScrollView
         {...verticalScrollProps()}
         contentContainerClassName={

@@ -70,6 +70,8 @@ describe("holdsContact (D7)", () => {
       "Under 10s, 2026/27",
       "Pitch 1 - 2 - 3",
       "123456",
+      "ملعب ٢",
+      "قاعة ١٢ - الطابق ٢",
     ])
       expect(holdsContact(name), name).toBe(false);
   });
@@ -83,6 +85,10 @@ describe("holdsContact (D7)", () => {
       "(04) 123 4567",
       "call 123-4567",
       "https://user:secret@example",
+      "٠٥٠١٢٣٤٥٦٧",
+      "اتصل ٠٥٠ ١٢٣ ٤٥٦٧",
+      "۰۵۰۱۲۳۴۵۶۷",
+      "０５０１２３４５６７",
     ])
       expect(holdsContact(text), text).toBe(true);
   });

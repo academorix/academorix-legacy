@@ -280,6 +280,7 @@ describe("venue writes", () => {
       "mail me at coach@club.example",
       "call +971 50 123 4567 after training",
       "reach me on (04) 555-0199 please",
+      "اتصل بي ٠٥٠١٢٣٤٥٦٧ بعد التدريب",
       `${"padding ".repeat(20)}owner@club.ae`,
     ])
       await expect(publish(bare.draftVersion, note)).rejects.toMatchObject({

@@ -1,7 +1,13 @@
 // The templates: one function per generated file. Each returns the text without its header; the
 // caller adds the two header lines and runs the repository's formatter, so the files are what the
 // pre-commit hook would leave. Nothing here reads the clock or a random value.
-import { FILES, IMPERSONATION_TOKEN, MIDDLEWARES, servicesPrefix } from "./registry.mjs";
+import {
+  FILES,
+  IMPERSONATION_TOKEN,
+  MIDDLEWARES,
+  OP_PLACEHOLDER,
+  servicesPrefix,
+} from "./registry.mjs";
 
 const q = (s) => JSON.stringify(s);
 const WIDTH = 100;
@@ -198,31 +204,42 @@ export function api(d, id) {
   for (const e of d.endpoints) {
     im.add(e.handler.file, e.handler.export);
     if (e.prepare) im.add(e.prepare.file, e.prepare.export);
+    const scope = scopeOf(e);
+    if (scope) im.add(scope.file, scope.export);
     for (const t of e.typeImports) for (const n of t.names) im.add(t.from, n, { type: true });
   }
   const alias = idemAlias ? `type Idem = { idempotencyKey: Header<"Idempotency-Key"> };` : null;
   return join(im.render(), alias, ...d.endpoints.map(endpoint));
 }
 
+/** The scope helper of an endpoint's permission (`{ from }`), or null (scope null, or "member"). */
+const scopeOf = (e) => (e.permission !== "member" ? (e.permission.scope?.from ?? null) : null);
+
+/** `revoke:{req.id}` -> the template literal `revoke:${req.id}`; a plain op stays a string literal. */
+const opExpr = (op) => (op.includes("{") ? `\`${op.replace(OP_PLACEHOLDER, "${$1}")}\`` : q(op));
+
 function endpoint(e) {
   const options = `{ expose: true, auth: true, method: ${q(e.http.method)}, path: ${q(e.http.path)} }`;
   const param = e.request === null ? "" : `req: ${e.request}`;
   const reqArg = e.request === null ? "" : ", req";
   const lines = [`const a = tenantCaller();`];
-  if (e.permission !== "member") lines.push(`requirePermission(a, ${q(e.permission.key)}, null);`);
+  const scope = scopeOf(e);
+  if (scope) lines.push(`const scope = ${scope.export}(a);`);
+  if (e.permission !== "member")
+    lines.push(`requirePermission(a, ${q(e.permission.key)}, ${scope ? "scope" : "null"});`);
+  const prepared = e.prepare ? ", prepared" : "";
+  if (e.prepare) lines.push(`const prepared = ${e.prepare.export}(req);`);
   let body;
   if (e.kind === "query") {
     lines.push(
       `const orm = await getOrm();`,
-      `return withTenant(orm, a, (em) => ${e.handler.export}({ a, em }${reqArg}));`,
+      `return withTenant(orm, a, (em) => ${e.handler.export}({ a, em }${reqArg}${prepared}));`,
     );
     body = lines.join("\n");
   } else {
-    const prepared = e.prepare ? ", prepared" : "";
-    if (e.prepare) lines.push(`const prepared = ${e.prepare.export}(req);`);
     lines.push(`return idempotent(
   idempotencyStore,
-  { tenant: a.tenantID, actor: idempotencyActor(a), op: ${q(e.idempotency.op)}, key: req.idempotencyKey },
+  { tenant: a.tenantID, actor: idempotencyActor(a), op: ${opExpr(e.idempotency.op)}, key: req.idempotencyKey },
   async () => {
     const orm = await getOrm();
     const done = await withTenant(orm, a, (em) => ${e.handler.export}({ a, em }, req${prepared}));
@@ -237,8 +254,7 @@ function endpoint(e) {
 );`);
     body = lines.join("\n");
   }
-  return `${docComment(e.doc)}
-export const ${e.name} = api(
+  return `${e.doc === null ? "" : `${docComment(e.doc)}\n`}export const ${e.name} = api(
   ${options},
   async (${param}): Promise<${e.response}> =>
     guard(async () => {

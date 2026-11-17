@@ -414,16 +414,16 @@ export function SuggestionQueue({
  * athlete's next saved assessment (there is no assessment open here). Renders nothing when none
  * wait.
  */
-export function TeamSuggestions({ teamId, sportKey }: { teamId: string; sportKey: string }) {
+export function TeamSuggestions({ teamId, sportKey }: { teamId: Id<"team">; sportKey: string }) {
   const on = useRouteOn("/development");
   if (!on) return null;
   return <TeamQueue teamId={teamId} sportKey={sportKey} />;
 }
 
-function TeamQueue({ teamId, sportKey }: { teamId: string; sportKey: string }) {
+function TeamQueue({ teamId, sportKey }: { teamId: Id<"team">; sportKey: string }) {
   // The roster's saved card values (the screen already holds this read): they tell a current
   // approved suggestion from a stale one.
-  const team = useTeam(teamId as Id<"team">);
+  const team = useTeam(teamId);
   const cards = new Map<string, AttributeValues>(
     (team.data?.roster ?? []).map((r) => [r.enrollment.id, r.enrollment.attributes]),
   );

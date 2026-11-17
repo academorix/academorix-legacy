@@ -242,7 +242,7 @@ function Builder({
                       testID={`avatar.${c.id}.${o.id}`}
                       accessibilityRole="radio"
                       accessibilityLabel={text}
-                      accessibilityState={{ selected, checked: selected }}
+                      accessibilityState={{ selected, checked: selected, disabled: pending }}
                       disabled={pending}
                       onPress={() => (selected ? undefined : pick(c, o.id))}
                       className={`min-h-11 w-[22%] items-center gap-1 rounded-md border p-1.5 ${

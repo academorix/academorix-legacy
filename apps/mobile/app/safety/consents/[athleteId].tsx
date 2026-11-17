@@ -53,7 +53,8 @@ export default function ConsentCenter() {
         : card
           ? next
             ? `${t("mobile.cardPhoto.agreeBody", { first })} ${t("mobile.safety.consents.followBody", { first })}`
-            : `${t("mobile.cardPhoto.withdrawBody")} ${t("mobile.safety.consents.photoOffBody", { first })}`
+            : // No team-photo sentence here: nothing in the code blurs team photos on withdrawal (reviewed).
+              t("mobile.cardPhoto.withdrawBody")
           : kind === "photo" && !next
             ? t("mobile.safety.consents.photoOffBody", { first })
             : t("mobile.safety.consents.followBody", { first }),

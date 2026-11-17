@@ -70,6 +70,7 @@ export * from "./ai-credits";
 export * from "./ai-hints";
 export * from "./ai-permissions";
 export * from "./risk";
+export * from "./actor";
 export * from "./organization-billing";
 export * from "./addons";
 export * from "./pricing-catalogue";

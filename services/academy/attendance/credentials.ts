@@ -11,7 +11,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { applyMark, durable, ensureRegister } from "./api";
 import { recordAudit } from "./audit-publish";
-import { tapDebounce } from "./cache";
+import { tapDebounce } from "./tap-debounce";
 import {
   checkInMark,
   CREDENTIAL_KINDS,

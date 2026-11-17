@@ -18,6 +18,8 @@ export function ListScreen({
   kpis,
   search,
   filters,
+  notice,
+  after,
   isEmpty,
   emptyText,
   children,
@@ -36,6 +38,10 @@ export function ListScreen({
   search?: { label: string; value: string; onChange: (value: string) => void };
   /** Other controls in the toolbar, after the search box. */
   filters?: ReactNode;
+  /** A note between the toolbar and the grid. */
+  notice?: ReactNode;
+  /** What follows the grid: a detail drawer, a dialog. */
+  after?: ReactNode;
   isEmpty: boolean;
   emptyText: string;
   /** The grid, shown when the list is not empty. */
@@ -60,6 +66,7 @@ export function ListScreen({
           {filters}
         </Toolbar>
       ) : null}
+      {notice}
       {query.isPending ? (
         <Loading />
       ) : query.isError ? (
@@ -69,6 +76,7 @@ export function ListScreen({
       ) : (
         children
       )}
+      {after}
     </div>
   );
 }

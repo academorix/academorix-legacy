@@ -164,6 +164,53 @@ export const ACTION_KEYS = [
 ];
 
 /**
+ * The split format (docs/plans/encore-declaration-format-2026-11.md): one `*.action.ts` / `*.query.ts` file
+ * holds one `defineAction({...})` / `defineQuery({...})`. The file's keys, by kind. `endpoint` is the
+ * model's `http`, `input` its `request`, `output` its `response`; `kind` and `name` are not written (the
+ * wrapper and the export identifier say them); `key` is the action's identity and is not in the hashed model.
+ */
+export const ENDPOINT_FILE_SUFFIX = { action: ".action.ts", query: ".query.ts" };
+export const QUERY_FILE_KEYS = [
+  "key",
+  "doc",
+  "endpoint",
+  "permission",
+  "prepare",
+  "finish",
+  "db",
+  "input",
+  "output",
+  "typeImports",
+  "handler",
+  "meta",
+];
+export const ACTION_FILE_KEYS = [
+  "key",
+  "doc",
+  "endpoint",
+  "permission",
+  "idempotency",
+  "audit",
+  "prepare",
+  "before",
+  "afterCommit",
+  "finish",
+  "input",
+  "output",
+  "typeImports",
+  "handler",
+  "meta",
+];
+/** The only keys of a file's `endpoint`; `expose` and `auth` are always true and are injected, never written. */
+export const ENDPOINT_OPTION_KEYS = ["method", "path", "tags"];
+/** File key -> model key, where the two differ. */
+export const FILE_TO_MODEL_KEY = { endpoint: "http", input: "request", output: "response" };
+/** An action key: `<resource>.<verb>`, two snake_case segments (Stackra's `Action({ key })` without the module). */
+export const ACTION_KEY = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+/** A file stem is kebab-case; the export identifier is camelCase of it. */
+export const FILE_STEM = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
  * The keys of an endpoint's `meta` (services/lib/kit/action-meta.ts, `ActionMeta`): the reader accepts
  * exactly these, as literals. Only `app`, `input` and (on a write) `live` with its `resource` change the
  * generated wrapper (and so the declaration hash); the others feed the catalogue and are not read here.

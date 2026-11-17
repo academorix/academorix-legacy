@@ -117,15 +117,17 @@ export function hashModel(d) {
 // ---- reading the literal -------------------------------------------------------------------
 
 /**
- * Parse the declaration source. Returns `{ value, locs, findings }`: `value` is the plain object
- * (null when the file has no `export const declaration = defineService({...})` or holds a
- * non-literal), `locs` maps a dotted path ("endpoints.2.http") to a 1-based line.
+ * The literal evaluator shared by the declaration reader and the endpoint-file reader (read-service.mjs).
+ * `where(node)` is what `locs` stores for a node: a 1-based line (one file) or `{ file, line }` (a node of
+ * another file, so a refusal names the file it is in). Returns `{ findings, locs, evalNode, evalProps }`:
+ * `evalProps(obj, wrapperKey)` evaluates the properties of an object literal into a plain object (the
+ * array under `wrapperKey` may hold `defineQuery({...})` / `defineAction({...})` elements).
  */
-export function parseDeclaration(ts, text, file) {
-  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+export function literalReader(ts, sf, file, where = null) {
   const findings = [];
   const locs = new Map();
   const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+  const entryOf = where ?? lineOf;
   const bad = (node, why) =>
     findings.push(
       refusal(
@@ -137,35 +139,8 @@ export function parseDeclaration(ts, text, file) {
       ),
     );
 
-  let init = null;
-  for (const st of sf.statements) {
-    if (!ts.isVariableStatement(st)) continue;
-    if (!st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
-    for (const d of st.declarationList.declarations)
-      if (ts.isIdentifier(d.name) && d.name.text === "declaration" && d.initializer)
-        init = d.initializer;
-  }
-  const call = init && unwrap(ts, init);
-  if (
-    !call ||
-    !ts.isCallExpression(call) ||
-    !ts.isIdentifier(call.expression) ||
-    call.expression.text !== "defineService" ||
-    call.arguments.length !== 1
-  ) {
-    findings.push(
-      refusal(
-        "G8",
-        file,
-        init ? lineOf(init) : 1,
-        "the file must hold `export const declaration = defineService({...})`",
-      ),
-    );
-    return { value: null, locs, findings };
-  }
-
   function evalNode(node, path, inEndpoints = false) {
-    locs.set(path, lineOf(node));
+    locs.set(path, entryOf(node));
     const n = unwrap(ts, node);
     switch (n.kind) {
       case ts.SyntaxKind.StringLiteral:
@@ -238,35 +213,78 @@ export function parseDeclaration(ts, text, file) {
     return bad(n, `${ts.SyntaxKind[n.kind]}`);
   }
 
+  /** The properties of the object literal `obj`; the one named `wrapperKey` may hold wrapper calls. */
+  function evalProps(obj, wrapperKey = null) {
+    const value = {};
+    for (const p of obj.properties) {
+      if (!ts.isPropertyAssignment(p)) {
+        bad(p, "a shorthand property, spread or method");
+        continue;
+      }
+      const key = ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : null;
+      if (key === null) {
+        bad(p, "a computed key");
+        continue;
+      }
+      if (key in value) {
+        findings.push(refusal("shape", file, lineOf(p), `the key "${key}" appears twice`));
+        continue;
+      }
+      value[key] = evalNode(p.initializer, key, key === wrapperKey);
+    }
+    return value;
+  }
+  return { findings, locs, evalNode, evalProps, bad, lineOf };
+}
+
+/**
+ * Parse the declaration source. Returns `{ value, locs, findings }`: `value` is the plain object
+ * (null when the file has no `export const declaration = defineService({...})` or holds a
+ * non-literal), `locs` maps a dotted path ("endpoints.2.http") to a 1-based line.
+ */
+export function parseDeclaration(ts, text, file) {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const { findings, locs, evalProps, bad, lineOf } = literalReader(ts, sf, file);
+
+  let init = null;
+  for (const st of sf.statements) {
+    if (!ts.isVariableStatement(st)) continue;
+    if (!st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
+    for (const d of st.declarationList.declarations)
+      if (ts.isIdentifier(d.name) && d.name.text === "declaration" && d.initializer)
+        init = d.initializer;
+  }
+  const call = init && unwrap(ts, init);
+  if (
+    !call ||
+    !ts.isCallExpression(call) ||
+    !ts.isIdentifier(call.expression) ||
+    call.expression.text !== "defineService" ||
+    call.arguments.length !== 1
+  ) {
+    findings.push(
+      refusal(
+        "G8",
+        file,
+        init ? lineOf(init) : 1,
+        "the file must hold `export const declaration = defineService({...})`",
+      ),
+    );
+    return { value: null, locs, findings };
+  }
+
   const arg = call.arguments[0];
   if (!ts.isObjectLiteralExpression(unwrap(ts, arg))) {
     bad(arg, "something other than an object");
     return { value: null, locs, findings };
   }
   // `endpoints` elements may be wrapped; evaluate the object, treating that array specially.
-  const obj = unwrap(ts, arg);
-  const value = {};
-  for (const p of obj.properties) {
-    if (!ts.isPropertyAssignment(p)) {
-      bad(p, "a shorthand property, spread or method");
-      continue;
-    }
-    const key = ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : null;
-    if (key === null) {
-      bad(p, "a computed key");
-      continue;
-    }
-    if (key in value) {
-      findings.push(refusal("shape", file, lineOf(p), `the key "${key}" appears twice`));
-      continue;
-    }
-    value[key] = evalNode(p.initializer, key, key === "endpoints");
-  }
+  const value = evalProps(unwrap(ts, arg), "endpoints");
   locs.set("", lineOf(call));
   return { value: findings.length ? null : value, locs, findings };
 }
 
-function unwrap(ts, node) {
+export function unwrap(ts, node) {
   let n = node;
   while (
     ts.isParenthesizedExpression(n) ||
@@ -381,6 +399,13 @@ export function inlineKeyOk(ts, text) {
 
 // ---- the checks that read the declaration alone (G1 to G6, G8, G10, G12) --------------------
 
+/**
+ * What `locs` stores for a path: a line of the declaration file, or `{ file, line }` for a node of an
+ * endpoint file (read-service.mjs); a refusal is reported in the file it is in.
+ */
+const place = (loc, file) =>
+  loc !== null && typeof loc === "object" ? [loc.file, loc.line] : [file, loc ?? null];
+
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v !== "";
 const normPath = (p) => p.replace(/:[A-Za-z_]\w*/g, ":");
@@ -398,8 +423,10 @@ export function validateDeclaration(d, ctx) {
       if (!p) return null;
     }
   };
-  const no = (rule, path, message, fix = null) =>
-    out.push(refusal(rule, file, at(path), message, fix));
+  const no = (rule, path, message, fix = null) => {
+    const [f, line] = place(at(path), file);
+    out.push(refusal(rule, f, line, message, fix));
+  };
 
   if (!isObj(d)) {
     no("shape", "", "the declaration is not an object");
@@ -1137,8 +1164,10 @@ export function validateFolder(d, ctx) {
       if (!p) return null;
     }
   };
-  const no = (rule, path, message, fix = null) =>
-    out.push(refusal(rule, file, at(path), message, fix));
+  const no = (rule, path, message, fix = null) => {
+    const [f, line] = place(at(path), file);
+    out.push(refusal(rule, f, line, message, fix));
+  };
   const resolve = (rel) => {
     const base = posix.join(serviceDir, rel);
     for (const c of [`${base}.ts`, `${base}/index.ts`]) if (ctx.read(c) !== undefined) return c;

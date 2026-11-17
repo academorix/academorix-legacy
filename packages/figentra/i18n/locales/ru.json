@@ -16305,6 +16305,7 @@
   "mobile.keyboardBar.bullet": "Маркированный список",
   "mobile.keyboardBar.numbered": "Нумерованный список",
   "mobile.keyboardBar.mention": "Упомянуть человека",
+  "mobile.kit.progress.valueText": "{value}%",
   "mobile.keyboardBar.hide": "Скрыть клавиатуру",
   "mobile.coach.roster.filterAll": "Все команды",
   "mobile.coach.roster.filterActive": "Активные команды",

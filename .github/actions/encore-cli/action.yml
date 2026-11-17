@@ -13,6 +13,8 @@ runs:
         v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
         [ -n "$v" ] || { echo "::error::no encore.dev version in pnpm-lock.yaml"; exit 1; }
         echo "version=$v" >> "$GITHUB_OUTPUT"
+    # The key names the runner kind: an entry saved on a GitHub-hosted runner stores its `~` path relative
+    # to that workspace, so a self-hosted runner restores it into the wrong folder ("no such file").
     # Only the CLI install (~/.encore: binary + runtimes). The daemon's state, build cache and test
     # databases (~/.cache/encore, Docker) stay per job: Encore starts in about 16 s, and a restored
     # daemon socket or database would be a stale one.
@@ -20,7 +22,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: ~/.encore
-        key: encore-cli-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.version }}
+        key: encore-cli-${{ runner.environment }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.version }}
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: curl -fsSL https://encore.dev/install.sh | bash -s -- "${{ steps.version.outputs.version }}"

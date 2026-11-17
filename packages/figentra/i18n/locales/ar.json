@@ -16305,6 +16305,7 @@
   "mobile.keyboardBar.bullet": "قائمة نقطية",
   "mobile.keyboardBar.numbered": "قائمة مرقمة",
   "mobile.keyboardBar.mention": "الإشارة إلى شخص",
+  "mobile.kit.progress.valueText": "{value}%",
   "mobile.keyboardBar.hide": "إخفاء لوحة المفاتيح",
   "mobile.coach.roster.filterAll": "كل الفرق",
   "mobile.coach.roster.filterActive": "الفرق النشطة",

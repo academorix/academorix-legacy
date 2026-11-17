@@ -129,7 +129,7 @@ pnpm exec cdk deploy AcademorixVideoCi "${CTX[@]}"
 - The outputs `CiRoleArn-staging` / `CiRoleArn-production` are the role ARNs for step 6.
 - **Who can use a role.** `academorix-video-ci-<stage>` trusts exactly one OIDC subject, the
   repository's immutable subject plus the Environment and this workflow on `main`:
-  `repo:figentra@314302700/academorix-legacy@1394036842:environment:<stage>:job_workflow_ref:figentra/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
+  `repo:academorix@298895523/academorix-legacy@1394036842:environment:<stage>:job_workflow_ref:academorix/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
   Another workflow file, a branch, a fork or a pull request can't use it. GitHub only puts
   `job_workflow_ref` in the subject after the repository's OIDC subject customisation
   (`docs/runbooks/infra-platform.md` §3: `use_immutable_subject=true` with the `repo`, `context` and

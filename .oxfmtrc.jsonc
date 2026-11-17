@@ -44,7 +44,7 @@
     "apps/web/lib/marketing/og/assets.embedded.ts",
     "**/*.md",
     "**/*.yaml",
-    "**/*.yml"
+    "**/*.yml",
   ],
-  "sortPackageJson": false
+  "sortPackageJson": false,
 }

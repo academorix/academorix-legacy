@@ -275,7 +275,8 @@ export const deleteCustomRole = api(
             `${n} ${n === 1 ? "person has" : "people have"} this role or an open invite for it. Move them to another role first.`,
           );
         const snapshot = { id: r.id, name: r.name, n: r.permissions.length };
-        await em.removeAndFlush(r);
+        em.remove(r);
+        await em.flush();
         return snapshot;
       });
       await recordAudit(a, a.tenantID, {

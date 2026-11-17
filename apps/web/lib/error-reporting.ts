@@ -21,6 +21,18 @@ export const errorReportingConfigured = DSN.length > 0;
 /** The address without its query, hash or the credential in it (a certificate number, a QR token). */
 const stripQuery = (url: string) => maskPrivateUrl(url);
 
+/**
+ * What Sentry 11 may collect: nothing (it replaced `sendDefaultPii` with `dataCollection`, whose defaults
+ * collect user info, cookies, headers, bodies and query strings). ADR 0008; pinned by the unit test.
+ */
+export const NO_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: false,
+  httpBodies: [],
+  urlQueryParams: false,
+};
+
 /** Drop everything that can identify a person from an event. Exported for the unit test. */
 export function scrubEvent<T extends ErrorEvent>(event: T): T {
   delete event.user;
@@ -47,7 +59,7 @@ export function initErrorReporting(): void {
     environment: process.env.NEXT_PUBLIC_APP_ENV ?? "development",
     // Release tag (a version or commit) set per build; unset, Sentry groups by environment only.
     release: process.env.NEXT_PUBLIC_APP_VERSION || undefined,
-    sendDefaultPii: false,
+    dataCollection: NO_DATA_COLLECTION,
     // No tracing: spans carry full request URLs.
     tracesSampleRate: 0,
     beforeSend: scrubEvent,

@@ -1158,10 +1158,11 @@ async function visibleBroadcasts(a: Caller): Promise<Broadcast[]> {
             }
           : {},
         {
-          orderBy: {
-            [raw((al) => `date_trunc('milliseconds', ${al}.sent_at)`)]: "desc",
-            id: "desc",
-          },
+          // An array: MikroORM 7 refuses a raw SQL key and a field key in one object.
+          orderBy: [
+            { [raw((al) => `date_trunc('milliseconds', ${al}.sent_at)`)]: "desc" },
+            { id: "desc" },
+          ],
           limit,
         },
       ),

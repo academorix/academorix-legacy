@@ -8,25 +8,25 @@ import {
 import { formatMoney } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import {
-  CalendarClock,
-  ChevronRight,
-  MapPin,
-  Receipt,
-  Users,
-  type LucideIcon,
-} from "lucide-react-native";
-import { Alert, Pressable, Text, View } from "react-native";
+import { CalendarClock, ChevronRight, MapPin, Receipt, type LucideIcon } from "lucide-react-native";
+import { Alert, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { CoachFace, coachSport, programmeFor } from "@/components/private-sessions/coach-face";
 import { INVOICE, PRIVATE_BOOKING } from "@/components/status";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { ProductLockup } from "@/components/ui/product-lockup";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
 import { Card, Section } from "@/components/ui/section";
-import { Title } from "@/components/ui/typography";
+import { AvatarGroup } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { BigNum, Body, DataNum, Eyebrow } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { dayLabel, time, timeRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -36,6 +36,10 @@ import { useToast } from "@/lib/toast";
  * One private session (family, adult athlete or its coach): when, where, who, the invoices the
  * caller pays and the actions the server allows (`can.cancel` with its quote, `can.markNoShow`,
  * `can.accept` for a time the academy proposed). A request shows the family's preferred times.
+ * The proposed time shows its quoted price on one card (integer minor units, never animated) with
+ * the accept action; the invoices the caller pays are the receipt. "Pay by Academorix" shows once,
+ * on whichever of the two the screen has. Only the family's own children are named (the server
+ * leaves other families out of a small group). Blocks arrive in order.
  */
 export default function PrivateSessionDetail() {
   const { t } = useI18n();
@@ -50,7 +54,7 @@ export default function PrivateSessionDetail() {
           return (
             <Screen onRefresh={() => q.refetch()}>
               {b ? (
-                <Detail b={b} />
+                <Detail b={b} sportKey={coachSport(board.coaches, b.coach.staffId)} />
               ) : (
                 <Empty icon={CalendarClock} title={t("mobile.privateSessions.notFound")} />
               )}
@@ -62,7 +66,7 @@ export default function PrivateSessionDetail() {
   );
 }
 
-function Detail({ b }: { b: PrivateBookingView }) {
+function Detail({ b, sportKey }: { b: PrivateBookingView; sportKey: string | undefined }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const cancel = useCancelPrivateBooking();
@@ -129,134 +133,181 @@ function Detail({ b }: { b: PrivateBookingView }) {
       { text: t("mobile.privateSessions.markNoShow"), style: "destructive", onPress: doNoShow },
     ]);
 
+  const people = b.athletes.map((x) => {
+    const [first = "", ...rest] = x.name.trim().split(/\s+/);
+    return {
+      id: x.id,
+      kind: "athlete" as const,
+      firstName: first,
+      lastName: rest.join(" "),
+      seed: x.id,
+      sportKey,
+    };
+  });
   const who = b.athletes.map((x) => x.name).join(", ");
+  const invoices = b.payment?.invoices ?? [];
+  const priceCard = b.can.accept;
+  // One "Pay by Academorix" lockup per screen: on the price card's screen, else on the receipt's.
+  const showLockup = (priceCard && !!b.price) || invoices.length > 0;
   return (
     <>
-      <Card className="gap-3">
-        <View className="flex-row items-start justify-between gap-3">
-          <Title className="flex-1 text-2xl leading-7">{b.coach.name}</Title>
-          <Pill label={t(s.labelKey)} tone={s.tone} />
-        </View>
-        <Line
-          icon={CalendarClock}
-          text={`${dayLabel(b.startsAt)} · ${timeRange(b.startsAt, b.endsAt)}`}
-        />
-        {b.venue ? <Line icon={MapPin} text={b.venue} /> : null}
-        {who ? <Line icon={Users} text={who} /> : null}
-        {b.note ? <Text className="font-body text-sm text-foreground">{b.note}</Text> : null}
-        {b.status === "requested" ? (
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.privateSessions.awaiting")}
-          </Text>
-        ) : null}
-        {b.status === "proposed" ? (
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.privateSessions.proposedTime")}
-          </Text>
-        ) : null}
-        {b.lateCancel ? (
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.privateSessions.lateCancelled")}
-          </Text>
-        ) : null}
-      </Card>
+      <ToneGlow programme={sportKey} testID="private-session.glow" />
+      <Rise index={0}>
+        <StripeRow
+          testID="private-session.header"
+          programme={programmeFor(sportKey)}
+          title={b.coach.name}
+          subtitle={`${dayLabel(b.startsAt)} · ${timeRange(b.startsAt, b.endsAt)}`}
+          subtitleLines={2}
+          leading={<CoachFace staffId={b.coach.staffId} name={b.coach.name} size="lg" />}
+          trailing={<Pill label={t(s.labelKey)} tone={s.tone} />}
+        >
+          {b.venue ? <Line icon={MapPin} text={b.venue} /> : null}
+          {people.length ? (
+            <View className="flex-row items-center gap-2">
+              <AvatarGroup people={people} size="sm" testID="private-session.athletes" />
+              <Text className="flex-1 font-body text-sm text-muted">{who}</Text>
+            </View>
+          ) : null}
+          {b.note ? <Body className="text-sm">{b.note}</Body> : null}
+          {b.status === "requested" ? (
+            <Body className="text-sm text-muted">{t("mobile.privateSessions.awaiting")}</Body>
+          ) : null}
+          {b.status === "proposed" ? (
+            <Body className="text-sm text-muted">{t("mobile.privateSessions.proposedTime")}</Body>
+          ) : null}
+          {b.lateCancel ? (
+            <Body className="text-sm text-muted">{t("mobile.privateSessions.lateCancelled")}</Body>
+          ) : null}
+        </StripeRow>
+      </Rise>
 
       {b.status === "requested" && b.preferredSlots.length ? (
-        <Section title={t("mobile.privateSessions.preferred")}>
-          <Card className="gap-2">
-            {b.preferredSlots.map((iso) => (
-              <Line key={iso} icon={CalendarClock} text={`${dayLabel(iso)} · ${time(iso)}`} />
-            ))}
+        <Rise index={1}>
+          <Section title={t("mobile.privateSessions.preferred")}>
+            <Card className="gap-2">
+              {b.preferredSlots.map((iso) => (
+                <Line key={iso} icon={CalendarClock} text={`${dayLabel(iso)} · ${time(iso)}`} />
+              ))}
+            </Card>
+          </Section>
+        </Rise>
+      ) : null}
+
+      {priceCard ? (
+        <Rise index={2}>
+          <Card className="gap-3">
+            {b.price ? (
+              <>
+                <Eyebrow>{t("mobile.privateSessions.price.label")}</Eyebrow>
+                <BigNum
+                  testID="private-session-price"
+                  className="text-5xl leading-[52px]"
+                  accessibilityLabel={t("mobile.privateSessions.price.a11y", {
+                    price: formatMoney(b.price),
+                  })}
+                >
+                  {formatMoney(b.price)}
+                </BigNum>
+              </>
+            ) : null}
+            <Body className="text-sm text-muted">{acceptNote}</Body>
+            <Button
+              variant="primary"
+              testID="private-session-accept"
+              onPress={doAccept}
+              isDisabled={accept.isPending}
+              accessibilityLabel={
+                b.price
+                  ? t("mobile.privateSessions.acceptA11y", { price: formatMoney(b.price) })
+                  : t("mobile.privateSessions.accept")
+              }
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.privateSessions.accept")}
+              </Button.Label>
+            </Button>
           </Card>
-        </Section>
+        </Rise>
       ) : null}
 
-      {b.can.accept ? (
-        <View className="gap-2">
-          <Text className="px-1 font-body text-xs text-muted">{acceptNote}</Text>
-          <Button
-            variant="primary"
-            testID="private-session-accept"
-            onPress={doAccept}
-            isDisabled={accept.isPending}
-            accessibilityLabel={t("mobile.privateSessions.accept")}
-          >
-            <Button.Label>{t("mobile.privateSessions.accept")}</Button.Label>
-          </Button>
-        </View>
-      ) : null}
-
-      {b.payment?.invoices.length ? (
-        <Section title={t("mobile.privateSessions.payment")}>
-          <Card className="gap-0 p-0">
-            {b.payment.invoices.map((inv, i) => {
-              const st = inv.status === "pending" ? null : INVOICE[inv.status];
-              const status = st ? t(st.labelKey) : t("mobile.privateSessions.invoicePending");
-              const amount = formatMoney(inv.amount);
-              const invoiceId = inv.invoiceId;
-              const row = (
-                <>
-                  <Icon as={Receipt} size={20} color="muted" />
-                  <View className="flex-1 gap-0.5">
-                    <Text className="font-body-semibold text-sm text-foreground">{amount}</Text>
-                    <Text className="font-body text-xs text-muted">
-                      {[inv.invoiceNumber, inv.payerName].filter(Boolean).join(" · ")}
-                    </Text>
+      {invoices.length ? (
+        <Rise index={3}>
+          <Section title={t("mobile.privateSessions.payment")}>
+            <Card className="gap-0 p-0">
+              {invoices.map((inv, i) => {
+                const st = inv.status === "pending" ? null : INVOICE[inv.status];
+                const status = st ? t(st.labelKey) : t("mobile.privateSessions.invoicePending");
+                const amount = formatMoney(inv.amount);
+                const invoiceId = inv.invoiceId;
+                const row = (
+                  <>
+                    <Icon as={Receipt} size={20} color="muted" />
+                    <View className="flex-1 gap-0.5">
+                      <DataNum className="text-base">{amount}</DataNum>
+                      <Text className="font-body text-xs text-muted">
+                        {[inv.invoiceNumber, inv.payerName].filter(Boolean).join(" · ")}
+                      </Text>
+                    </View>
+                    <Pill label={status} tone={st?.tone ?? "neutral"} />
+                  </>
+                );
+                const cls = `min-h-14 flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`;
+                return invoiceId ? (
+                  <PressableScale
+                    key={inv.orderId}
+                    testID={`privateSession.invoice.${inv.orderId}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t("mobile.privateSessions.openInvoice")}, ${amount}, ${status}`}
+                    onPress={() =>
+                      router.push({ pathname: "/invoices/[id]", params: { id: invoiceId } })
+                    }
+                    className={cls}
+                  >
+                    {row}
+                    <Icon as={ChevronRight} mirror size={18} color="muted" />
+                  </PressableScale>
+                ) : (
+                  <View
+                    key={inv.orderId}
+                    accessible
+                    accessibilityLabel={`${amount}, ${status}`}
+                    className={cls}
+                  >
+                    {row}
                   </View>
-                  <Pill label={status} tone={st?.tone ?? "neutral"} />
-                </>
-              );
-              const cls = `flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`;
-              return invoiceId ? (
-                <Pressable
-                  key={inv.orderId}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t("mobile.privateSessions.openInvoice")}, ${amount}, ${status}`}
-                  onPress={() =>
-                    router.push({ pathname: "/invoices/[id]", params: { id: invoiceId } })
-                  }
-                  className={cls}
-                >
-                  {row}
-                  <Icon as={ChevronRight} mirror size={18} color="muted" />
-                </Pressable>
-              ) : (
-                <View
-                  key={inv.orderId}
-                  accessible
-                  accessibilityLabel={`${amount}, ${status}`}
-                  className={cls}
-                >
-                  {row}
-                </View>
-              );
-            })}
-          </Card>
-        </Section>
+                );
+              })}
+            </Card>
+          </Section>
+        </Rise>
       ) : null}
 
       {b.can.cancel ? (
-        <View className="gap-2">
-          {quote ? <Text className="px-1 font-body text-xs text-muted">{quote}</Text> : null}
-          <MorphConfirmButton
-            testID="privateSession.cancel"
-            direction="top"
-            isDisabled={cancel.isPending}
-            label={cancelLabel}
-            prompt={`${
-              pending
-                ? t("mobile.privateSessions.withdrawTitle")
-                : t("mobile.privateSessions.cancelTitle")
-            }${quote ? ` ${quote}` : ""}`}
-            confirmLabel={cancelLabel}
-            keepLabel={t("mobile.privateSessions.keep")}
-            onConfirm={doCancel}
-          />
-        </View>
+        <Rise index={4}>
+          <View className="gap-2">
+            {quote ? <Body className="px-1 text-xs text-muted">{quote}</Body> : null}
+            <MorphConfirmButton
+              testID="privateSession.cancel"
+              direction="top"
+              isDisabled={cancel.isPending}
+              label={cancelLabel}
+              prompt={`${
+                pending
+                  ? t("mobile.privateSessions.withdrawTitle")
+                  : t("mobile.privateSessions.cancelTitle")
+              }${quote ? ` ${quote}` : ""}`}
+              confirmLabel={cancelLabel}
+              keepLabel={t("mobile.privateSessions.keep")}
+              onConfirm={doCancel}
+            />
+          </View>
+        </Rise>
       ) : null}
       {b.can.markNoShow ? (
         <Button
           variant="secondary"
+          testID="private-session-no-show"
           onPress={confirmNoShow}
           isDisabled={noShow.isPending}
           accessibilityLabel={t("mobile.privateSessions.markNoShow")}
@@ -264,6 +315,7 @@ function Detail({ b }: { b: PrivateBookingView }) {
           <Button.Label>{t("mobile.privateSessions.markNoShow")}</Button.Label>
         </Button>
       ) : null}
+      {showLockup ? <ProductLockup product="pay" testID="private-session.lockup" /> : null}
     </>
   );
 }

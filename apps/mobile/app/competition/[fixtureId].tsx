@@ -10,24 +10,27 @@ import { parseSwimTime, type GalaSwim, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { Minus, Plus } from "lucide-react-native";
+import { MapPin, Minus, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { MatchShare } from "@/components/competition/match-share";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
 import { Card, Section } from "@/components/ui/section";
-import { DataNum, Heading } from "@/components/ui/typography";
+import { Body, DataNum, DisplayNum } from "@/components/ui/typography";
 import { longDate, time } from "@/lib/format";
 import { deciderLabel, scorerLabel } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * One fixture: teams, time, venue, score and scorers (or gala placings). The team's coach
+ * One fixture: a poster in the sport's tone with the teams and the time, the venue, the score
+ * and scorers (or gala placings), blocks arriving in order. The team's coach
  * enters the result here once the fixture has started — score steppers + scorer counts, or
  * swim times per event; gala PBs go to the coach's card review.
  */
@@ -40,62 +43,80 @@ export default function FixtureScreen() {
       {(f) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: f.roundLabel }} />
-          <View className="gap-1">
-            <Text className="font-body text-xs text-muted">{f.competitionName}</Text>
-            <Heading className="text-2xl">
-              {f.away
+          <HeroPoster
+            testID="fixture.poster"
+            index={0}
+            programme={f.sportKey}
+            eyebrow={`${f.competitionName} · ${longDate(f.startsAt)} · ${time(f.startsAt)}`}
+            title={
+              f.away
                 ? t("mobile.competition.versus", { home: f.home.name, away: f.away.name })
-                : f.competitionName}
-            </Heading>
-            <Text className="font-body text-sm text-muted">
-              {longDate(f.startsAt)} · {time(f.startsAt)} · {f.venue}
-            </Text>
-          </View>
-          {f.scoreLabel ? (
-            <Card className="flex-row items-center justify-center gap-3">
-              <DataNum className="text-3xl">{f.scoreLabel}</DataNum>
-              {f.outcome ? (
-                <Pill
-                  label={
-                    f.outcome === "win"
-                      ? t("mobile.competition.fixture.won")
-                      : f.outcome === "loss"
-                        ? t("mobile.competition.fixture.lost")
-                        : t("mobile.competition.fixture.drew")
-                  }
-                  tone={
-                    f.outcome === "win" ? "success" : f.outcome === "loss" ? "danger" : "neutral"
-                  }
-                  icon={null}
-                />
-              ) : null}
-            </Card>
-          ) : null}
+                : f.competitionName
+            }
+          />
+          <Rise index={1} className="gap-3">
+            {f.venue ? (
+              <View className="flex-row items-center gap-2 px-1">
+                <Icon as={MapPin} size={16} color="muted" />
+                <Body className="flex-1 text-sm text-muted">{f.venue}</Body>
+              </View>
+            ) : null}
+            {f.scoreLabel ? (
+              <Card className="flex-row items-center justify-center gap-3">
+                <DisplayNum testID="fixture.score" className="text-5xl leading-[52px]">
+                  {f.scoreLabel}
+                </DisplayNum>
+                {f.outcome ? (
+                  <Pill
+                    label={
+                      f.outcome === "win"
+                        ? t("mobile.competition.fixture.won")
+                        : f.outcome === "loss"
+                          ? t("mobile.competition.fixture.lost")
+                          : t("mobile.competition.fixture.drew")
+                    }
+                    tone={
+                      f.outcome === "win" ? "success" : f.outcome === "loss" ? "danger" : "neutral"
+                    }
+                    icon={null}
+                  />
+                ) : null}
+              </Card>
+            ) : null}
+          </Rise>
           <MatchShare f={f} />
           <MatchDayLinks f={f} />
           {f.scorers.length ? (
-            <Section
-              title={
-                f.scorerLabel
-                  ? scorerLabel(t, f.scorerLabel)
-                  : t("mobile.competition.fixture.scorers")
-              }
-              pictogram="athlete"
-            >
-              <Card className="gap-2">
-                {f.scorers.map((s) => (
-                  <View key={s.athleteId} className="flex-row justify-between">
-                    <Text className="font-body text-sm text-foreground">{s.name}</Text>
-                    <DataNum className="text-sm">{s.count}</DataNum>
-                  </View>
-                ))}
-              </Card>
-            </Section>
+            <Rise index={3}>
+              <Section
+                title={
+                  f.scorerLabel
+                    ? scorerLabel(t, f.scorerLabel)
+                    : t("mobile.competition.fixture.scorers")
+                }
+                pictogram="athlete"
+              >
+                <Card className="gap-2">
+                  {f.scorers.map((s) => (
+                    <View key={s.athleteId} className="flex-row justify-between">
+                      <Text className="font-body text-sm text-foreground">{s.name}</Text>
+                      <DataNum className="text-sm">{s.count}</DataNum>
+                    </View>
+                  ))}
+                </Card>
+              </Section>
+            </Rise>
           ) : null}
-          {f.format === "gala" && f.swims.length ? <GalaResults f={f} /> : null}
+          {f.format === "gala" && f.swims.length ? (
+            <Rise index={3}>
+              <GalaResults f={f} />
+            </Rise>
+          ) : null}
           {f.lineupId ? (
             <Button
               variant="secondary"
+              testID="fixture.lineup"
+              accessibilityLabel={t("mobile.competition.fixture.lineup")}
               onPress={() =>
                 router.push({ pathname: "/studio/lineup/[id]", params: { id: f.lineupId! } })
               }
@@ -133,6 +154,7 @@ function MatchDayLinks({ f }: { f: FixtureDetail }) {
     <View className="gap-2">
       {logOn && f.canEnterResult && f.status !== "completed" ? (
         <Button
+          testID="fixture.match-mode"
           accessibilityLabel={t("mobile.match.mode.open")}
           onPress={() => go("/match/[fixtureId]/mode")}
         >
@@ -142,6 +164,7 @@ function MatchDayLinks({ f }: { f: FixtureDetail }) {
       {logOn && liveOn && f.status !== "completed" ? (
         <Button
           variant="secondary"
+          testID="fixture.match-live"
           accessibilityLabel={t("mobile.match.live.open")}
           onPress={() => go("/match/[fixtureId]/live")}
         >
@@ -151,6 +174,7 @@ function MatchDayLinks({ f }: { f: FixtureDetail }) {
       {reportsOn && f.status === "completed" ? (
         <Button
           variant="secondary"
+          testID="fixture.match-report"
           accessibilityLabel={t("mobile.match.summary.open")}
           onPress={() => go("/match/[fixtureId]/summary")}
         >
@@ -204,6 +228,7 @@ function CancelFixture({ f }: { f: FixtureDetail }) {
   return (
     <Button
       variant="danger-soft"
+      testID="fixture.cancel"
       onPress={confirm}
       isDisabled={cancel.isPending}
       accessibilityLabel={t("mobile.competition.fixture.cancel")}
@@ -249,10 +274,12 @@ function Stepper({
   label,
   value,
   onChange,
+  testID,
 }: {
   label: string;
   value: number;
   onChange: (n: number) => void;
+  testID: string;
 }) {
   const { t } = useI18n();
   return (
@@ -263,6 +290,7 @@ function Stepper({
       <View className="flex-row items-center gap-3">
         <Pressable
           accessibilityRole="button"
+          testID={`${testID}.less`}
           accessibilityLabel={t("mobile.competition.fixture.decrease", { label })}
           hitSlop={8}
           onPress={() => onChange(Math.max(0, value - 1))}
@@ -278,6 +306,7 @@ function Stepper({
         </DataNum>
         <Pressable
           accessibilityRole="button"
+          testID={`${testID}.more`}
           accessibilityLabel={t("mobile.competition.fixture.increase", { label })}
           hitSlop={8}
           onPress={() => onChange(value + 1)}
@@ -449,8 +478,13 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
       ) : (
         <>
           <Card className="flex-row gap-3">
-            <Stepper label={f.home.name} value={home} onChange={setHome} />
-            <Stepper label={f.away?.name ?? ""} value={away} onChange={setAway} />
+            <Stepper testID="fixture.home" label={f.home.name} value={home} onChange={setHome} />
+            <Stepper
+              testID="fixture.away"
+              label={f.away?.name ?? ""}
+              value={away}
+              onChange={setAway}
+            />
           </Card>
           {home === away && f.decider ? (
             <Card className="gap-2">
@@ -460,8 +494,18 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
                 })}
               </Text>
               <View className="flex-row gap-3">
-                <Stepper label={f.home.name} value={dHome} onChange={setDHome} />
-                <Stepper label={f.away?.name ?? ""} value={dAway} onChange={setDAway} />
+                <Stepper
+                  testID="fixture.decider.home"
+                  label={f.home.name}
+                  value={dHome}
+                  onChange={setDHome}
+                />
+                <Stepper
+                  testID="fixture.decider.away"
+                  label={f.away?.name ?? ""}
+                  value={dAway}
+                  onChange={setDAway}
+                />
               </View>
             </Card>
           ) : null}
@@ -478,6 +522,7 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
                   </Text>
                   <Pressable
                     accessibilityRole="button"
+                    testID={`fixture.scorer.${r.athleteId}.less`}
                     accessibilityLabel={t("mobile.competition.fixture.oneLess", { name: r.name })}
                     hitSlop={6}
                     onPress={() =>
@@ -492,6 +537,7 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
                   <DataNum className="w-6 text-center text-sm">{scorers[r.athleteId] ?? 0}</DataNum>
                   <Pressable
                     accessibilityRole="button"
+                    testID={`fixture.scorer.${r.athleteId}.more`}
                     accessibilityLabel={t("mobile.competition.fixture.oneMore", { name: r.name })}
                     hitSlop={6}
                     onPress={() =>
@@ -506,7 +552,12 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
           ) : null}
         </>
       )}
-      <Button onPress={save} isDisabled={enter.isPending}>
+      <Button
+        testID="fixture.save-result"
+        accessibilityLabel={t("mobile.competition.fixture.save")}
+        onPress={save}
+        isDisabled={enter.isPending}
+      >
         {enter.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t("mobile.competition.fixture.save")}

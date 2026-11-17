@@ -1,34 +1,19 @@
-import { describe, expect, it } from "vitest";
-
-import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
+import { migrationsSuite } from "../../lib/testing/migrations";
 import { getOrm } from "./orm";
 
-describe("facilities migrations", () => {
-  it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
-    const s = await rlsState(await getOrm());
-    for (const t of [
-      "facility_profiles",
-      "facility_blocks",
-      "facility_bookings",
-      "facility_settings",
-      "facility_hire_series",
-      "venue_models",
-      "venue_versions",
-    ])
-      expect(s.get(t), t).toMatchObject({
-        enabled: true,
-        forced: true,
-        has_policy: true,
-        has_tenant_id: true,
-      });
-  });
-
-  it("no table is left without RLS", async () => {
-    const s = await rlsState(await getOrm());
-    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual([]);
-  });
-
-  it("entities and migrations agree", async () => {
-    expect(await schemaDrift(await getOrm())).toBe("");
-  });
+/* Facilities migrations, written with migrationsSuite (lib/testing/migrations.ts). */
+migrationsSuite({
+  name: "facilities",
+  orm: getOrm,
+  tenantTables: [
+    "facility_profiles",
+    "facility_blocks",
+    "facility_bookings",
+    "facility_settings",
+    "facility_hire_series",
+    "venue_models",
+    "venue_versions",
+  ],
+  // Every facilities table is tenant-owned: none is left without RLS.
+  globalTables: [],
 });

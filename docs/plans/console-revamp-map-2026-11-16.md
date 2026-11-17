@@ -134,6 +134,9 @@ R1-87, R1-99, R1-101 and R1-110 to R1-114 were added on 16 Nov, when the owner p
 | R1-112 | C | Verification: academy and coach verification, renewals, staff credentials, identity checks, verified marks, the person hover card |
 | R1-113 | C | Workforce (Operations): tasks today, task templates, opening and closing, the duty rota, the overview |
 | R1-114 | C | Inventory (Operations): the list, one item, issuing equipment |
+| R1-115 | B0 | The settings banner (owner, 17 Nov; UI-STANDARD-NOTICE B1 to B9): one platform primitive `SettingsBanner`, a strip at the top of every settings page (168 px computer, 120 px phone, the settings column's width, the card's radius and keyline, fading at the foot), drawn from tokens and real components like the `ChoiceCards` previews, never a screenshot; an optional foot row with the page's one action; still by default (a clip of 30 s or less only with a play button, muted, captioned, never under Less motion); dimmed with the plan or add-on chip where the academy lacks the capability; folds with "Pictures in settings"; a found row (R1 to R12) scrolls past it; one composition per settings page, drawn by the design lane |
+| R1-116 | B0 | Records open in a side panel (default) or a full page (P1): the route-drawer host (R1-39) reads the person's choice and draws the same address as a page with Back; work surfaces, wizards and create flows keep their own layout and say so in the row; "Open in a new tab" always gives the page; phones always full screen and no row |
+| R1-117 | B0 | Personal preferences completed (P2 to P7): numbers, dates with the month as a word, time zone "my device's", week start; every "follow" option names what it resolves to now (P6, on every settings page); an academy default and lock for each (P7) |
 
 ## 3. The boards
 
@@ -962,7 +965,11 @@ build lane agrees); the "needs you" flag and count (`services/platform/notificat
 
 ### Wave B: what the pilot academy uses on day one
 
-Order: R1-41 and R1-30 (shared parts: the rich text editor, the timeline on every record); R1-20, R1-31,
+First, B0 (owner, 17 Nov, after the shell of wave A): R1-117's keys (server, done ahead while the boards were
+missing), then R1-116 on the route-drawer host of R1-39, then R1-115's primitive in the Settings window of R1-06 and
+one banner per settings page as the design lane's boards arrive.
+
+Then the order: R1-41 and R1-30 (shared parts: the rich text editor, the timeline on every record); R1-20, R1-31,
 R1-44, R1-33 (role homes and dashboards); R1-27, R1-45, R1-46, R1-47 (onboarding and set-up); R1-49 to R1-52
 (schedule and attendance); R1-53, R1-54 (records); R1-55, R1-56 (enrolment); R1-57 to R1-59 (safety and
 health); R1-60, R1-61 (messaging); R1-17 to R1-19, R1-35, R1-62 to R1-70 (money); R1-71 to R1-75 (plans, apps
@@ -1062,6 +1069,7 @@ Taken from the "Server gap" column. Wave A first.
 | R1-07 | a typed 6-digit email code for the console; a "my academy is not listed" lookup with no existence leak; sign-in slides from Sanity through our API |
 | R1-14 | the operator email code on the Ops origin; operator passwords refused on the server |
 | R1-08 | a "needs you" flag per notification kind and its count; What's new entries through our API |
+| R1-115, R1-116, R1-117 | user keys `appearance.recordsOpenIn`, `appearance.settingsPictures`, `locale.numberFormat`; `locale.dateFormat` gains the month as a word; `locale.timezone` gains "device"; academy defaults for the time zone, date and number keys (P7) |
 | R1-04a, R1-24 | settings keys `appearance.navigation`, `appearance.layout`, `appearance.layout.roleDefaults`; pinned pages (`appearance.pinned`) |
 | R1-17, R1-19, R1-35 | M1 to M5 of the plan |
 | R1-33, R1-44 | sharing a dashboard by role; a default dashboard per role |

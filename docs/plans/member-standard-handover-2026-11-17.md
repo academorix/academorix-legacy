@@ -26,16 +26,29 @@ that counts. Brief: `.claude/worktrees/MEMBER-STANDARD.md` (original) and `docs/
   `3ecbbddef`; `anyOf` sorting is left to the build lane).
 
 ## 4. In progress
-Steps 1 to 3 are committed. The check request filed 17 Nov 05:45 (`lane check-request member-standard`, commit `d43e83a33`) was never answered: the owner has since said
-the check lane starts at the very end, so the next request is filed when the whole plan is implemented. Lint and format only until then.
-Working now (17 Nov, owner: "keep implementing, 4 to 6 agents at a time, no waiting"): content-driven fixes of the unowned silent guards, the move script, reviewed module
-maps for the service waves, the unit standard for the packages, and the apps that no other lane is working in.
+Steps 1 to 3 are committed. The check request filed 17 Nov 05:45 (`lane check-request member-standard`, commit `d43e83a33`) was never answered; the owner has since said the check
+lane starts at the very end, so the next request is filed when the whole plan is implemented. Lint, format and the touched tools' own small tests only until then.
+**Tools done (17 Nov, after the owner's "keep implementing" instruction):** unowned silent guards content-driven with a floor (`guard-queries` also covers `*.action.ts` / `*.query.ts`;
+`rls-audit`, `restore-check`, `structure-inventory` find databases by declaration); move script `pnpm units:move <domain>/<service>` (whole-file engine, relative imports / re-exports /
+`import()` / `vi.mock` rewritten only where the importer or the target moves, headers, stubs for readers it may not edit, old paths that appear as strings reported or rewritten with
+`--rewrite-paths`, shard weights with `--rename-weights`, proof that no endpoint / topic / subscription / cron / database / secret name or migration count changed; edits only files under
+`services/`); `pnpm units:propose-map` (drafts for all 45 services validate); `pnpm units:maps` (readiness of every map).
+**Module maps: 18 of 45 ready** in `docs/plans/member-standard-maps/` (proposed by one agent, read by a second who set `reviewed`; every dry run clean, nothing blocked): site-sync,
+studio-sync, presence, person-registry, onboarding, ocr, activity, documents, verification, website, calendar-sync, reports, webhooks, messaging, front-desk, finance, files, live. Left: 27, of
+which `academy/structure`, `platform/wallet`, `platform/forms` are `encore-gen`'s kit services (not mine). The six biggest (commerce 243 files, tenancy 228, assistant 190, identity 174,
+notifications 144, people 124) need their maps split by sub-folder because one agent cannot hold them. Facts from the reviews: a file another lane READS AS TEXT by path (front-desk
+`station.ts` / `wire.ts` / `reception.ts` for the console kiosk test, files `scan.ts` for the infra stack test) stays at the service root, since a stub cannot help a text reader; webhooks
+keeps `dispatch.ts` and `domain.ts` at the root until platform-foundations' catalogue fix (F3b) is on this branch; `services/lib/read-only.test.ts` expects a label built from `comms/messaging/api.ts`.
+**Held:** no service moves until the encore-gen generator decision lands (owner's answer of 17 Nov: wait for it; I prepare, not run). From `encore-gen-13`: pilot committed on
+`feat/encore-gen-pilot-2026-11-16` (HEAD `5619edd60`), kit services `academy/structure` (done), `platform/wallet`, `platform/forms`; the kit is plain functions, generated files sit at the
+service root, Encore refuses a non-literal `SQLDatabase` name (1.58.8). Open for the pilot: whether Encore accepts `src/database/migrations` (maps keep `migrations/` at the root by
+default) and the shape of `contracts/` (events 288 statements, settings definitions 22, wire 4, test support 458). Packages and the apps with a lane running are not touched.
 
 ## 5. Queue, in order
-1. DONE: the unowned silent guards, the move script, the map proposer. 2. Module maps, proposed by one agent and read by a second, for every service, leaf first (batch 1 of
-6 running; next batches by import graph, skipping `academy/structure`, `platform/wallet`, `platform/forms`). 3. Teach the move script to embed a reviewed map into the service
-README at landing time and to leave `string path` readers (38 files, 31 tests) to a report, then dry-run every reviewed map. 4. Service waves the moment the generator decision of
-`encore-gen` lands (step 5). 5. Apps and packages once their lanes release them (step 6). 6. Switch the check on in `pnpm verify` (step 7), then ONE `lane check-request member-standard`.
+1. Module maps for the remaining 24 services (not the 3 kit services), leaf-first by the import graph; split the six biggest by sub-folder. 2. When the owner's or encore-gen's generator
+decision lands: run the waves with `pnpm units:move <service> --apply --rename-weights --rewrite-paths` one service per commit, then regenerate `tests/e2e/api/inventory.json`, then the
+catalogues (in that order), then compare each with `source` stripped; four to six services per wave. 3. Embed each reviewed map in its service README at landing time (the command reads
+either place). 4. Apps and packages once their lanes release them (step 6). 5. Switch the check on in `pnpm verify` (step 7), then ONE `lane check-request member-standard`.
 
 ## 7. What was running when you stopped
 Nothing outside this session's own workflows.

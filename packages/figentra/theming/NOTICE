@@ -1,0 +1,26 @@
+@academorix/theming - notice for the role rules
+
+File: src/core/role-rules.ts (the HeroUI radius role rules, the radio and switch rule, the
+field structure rule, and the glass fallbacks). Nothing imports it yet.
+
+Source of the idea: the renderer of the older `@stackra/tokens` package from Figentra's own
+Stackra repository (packages/design-system/tokens/src/core/functions/render-web-css.function.ts:
+radiusRoleRules, selectionControlRules, structureRules, materialFallbacks). The same renderer
+produced packages/academorix/brand/tokens.css, whose first lines say so.
+
+What was and was not copied:
+  - Stackra's source file is not on the build box, so no line of it was copied or read. The
+    function names and what each one does are taken from
+    docs/plans/stackra-and-brand-engine-recommendation.md ("Stackra tokens").
+  - The selector lists are the ones measured against the installed HeroUI 3.2.6 stylesheets and
+    written in docs/plans/radius-and-field-unification.md section 3.2 (our own work).
+  - The glass fallback conditions (reduced transparency, more contrast, no backdrop filter) are
+    the three the recommendation names. The `[data-material="glass"]` hook is ours.
+  - Stackra commit: not recorded; it is not named in any file of this repository.
+
+Licence: the two plan documents above state that `@stackra/tokens` (0.32.0) is MIT licensed.
+No licence file, copyright line or commit hash for it exists anywhere in this repository, so none
+is reproduced here. OWNER TO CONFIRM: copy the Stackra repository LICENSE and the commit hash to
+/work/reference/stackra, then this notice gets the copyright line and the hash.
+
+No dependency on any @stackra package was added.

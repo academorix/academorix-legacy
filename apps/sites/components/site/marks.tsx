@@ -20,7 +20,7 @@ export const isVerifiedCoach = (ctx: Pick<SiteCtx, "live">, key: string): boolea
 
 /** The marks sheet: the Coaches page's chip row and panel, and the shield on a photo. */
 export function MarksSheet() {
-  return <link href="/v3/generated/marks.css?v=1" precedence="default" rel="stylesheet" />;
+  return <link href="/v3/generated/marks.css?v=2" precedence="default" rel="stylesheet" />;
 }
 
 /**

@@ -150,6 +150,8 @@ export interface ContentStrings {
   verifiedCoach: string;
   verifiedAcademyWhat: string;
   verifiedLast: string;
+  /** The small heading of the chip's popover in the header, the menu and the footer. */
+  verifiedMeans: string;
   verifiedHow: string;
   verifiedPanel: string;
   /** A coach's official photo and drawn character, named for screen readers. */

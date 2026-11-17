@@ -180,9 +180,13 @@ test("the Verified academy chip stands beside the name on every page, from the s
   assert.match(frame, /if \(!academyMark\(ctx\)\) return logo;/);
   assert.equal(frame.match(/<NameLine /g).length, 3);
   assert.equal(frame.match(/<Logo /g).length, 1);
-  // A status chip (a span, never a button or link) in the line's own flow: the kit's 28 px chip.
-  assert.match(frame, /<span className="st st-ok w11-vc">\s*<Ic name="shield" \/>/);
-  assert.match(frame, /<span className="w11-w">\{ctx\.words\.content\.verifiedAcademy\}<\/span>/);
+  // A 28 px chip in the line's own flow, the summary of its popover (a native <details>, no script
+  // needed to open it): the shield and the words, named for screen readers "What this means".
+  assert.match(
+    frame,
+    /<summary aria-label=\{c\.verifiedAcademyAria\} className="st st-ok w11-vc">\s*<Ic name="shield" \/>/,
+  );
+  assert.match(frame, /<span className="w11-w">\{c\.verifiedAcademy\}<\/span>/);
   // The shell reads the mark from /sites/resolve (`academyMark`), cleaned by the domain, in the
   // published site's answer and the editor's preview; no page fetches anything for it.
   const site = code(read("lib", "site.ts"));
@@ -246,4 +250,52 @@ test("the marks sheet is its own and loads only where a mark is drawn; no rule o
   const shell = read("styles", "v3", "58-name-mark.css").replace(/\/\*[\s\S]*?\*\//g, "");
   for (const cls of new Set(shell.match(/\.w11-[a-z]+/g)))
     assert.ok(words.includes(cls.slice(1)), `${cls} is styled but never drawn`);
+});
+
+test("the chip's popover 'What this means': server-rendered, the catalogue's words, the checked day, closes on Escape, no chip no popover", () => {
+  const frame = code(read("components", "site", "frame.tsx"));
+  // Drawn only for a mark the server sent; the popover is part of the chip, never separate.
+  assert.match(
+    frame,
+    /function VerifiedChip[\s\S]*?const mark = academyMark\(ctx\);\s*if \(!mark\) return null;/,
+  );
+  assert.match(frame, /<details className=\{up \? "w11-vp w11-vp-up" : "w11-vp"\}>/);
+  // Named, grouped, the meaning, the day from the server's mark, the link to how academies are verified.
+  assert.match(
+    frame,
+    /<div aria-label=\{c\.verifiedAcademy\} className="pop w11-pop" role="group">/,
+  );
+  assert.match(frame, /\{c\.verifiedMeans\}/);
+  assert.match(frame, /\{c\.verifiedAcademyWhat\}/);
+  assert.match(frame, /markDay\(mark\.checkedOn, ctx\.locale\)/);
+  assert.match(frame, /fill\(c\.verifiedLast, \{ date: day \}, ctx\.locale\)/);
+  assert.match(frame, /howVerifiedLink\(landingOrigin\(process\.env\.ACADEMORIX_APP_ENV\)\)/);
+  // The footer's opens upward; the header and the phone menu's below.
+  assert.equal(frame.match(/<NameLine ctx=\{ctx\} up \/>/g).length, 1);
+  // Escape closes it (only while open, so the phone menu around it stays), focus returns to the chip.
+  const pop = code(read("components", "site", "pop-enhance.tsx"));
+  assert.match(
+    pop,
+    /e\.key === "Escape"[\s\S]*?if \(!details\.open\) return;[\s\S]*?close\(true\)/,
+  );
+  // The words: the new heading in en, ar and ru; the frame uses all of them.
+  const heading = SEED_ENTRIES.find((e) => e.key === "content.verifiedMeans");
+  assert.deepEqual(
+    [heading.en, heading.ar, heading.ru].map((x) => !!x),
+    [true, true, true],
+  );
+  assert.equal(W.en.content.verifiedMeans, "What this means");
+  for (const k of ["verifiedAcademyAria", "verifiedAcademyWhat", "verifiedHow", "verifiedLast"])
+    assert.ok(SEED_ENTRIES.find((e) => e.key === `content.${k}`).where.includes("frame"), k);
+  // The popover's rules are in the marks sheet, logical only, the phone sheet over the scrim.
+  const css = read("styles", "v3", "marks", "57-marks.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\.pop\.w11-pop \{[^}]*inset-inline-start: 0/);
+  assert.match(
+    css,
+    /@media \(max-width: 767\.98px\) \{[\s\S]*?\.w11-vp\[open\]::before[\s\S]*?blur\(6px\)/,
+  );
+  assert.equal(
+    /(?:^|[\s;{])(?:left|right)\s*:|margin-(?:left|right)|padding-(?:left|right)/m.test(css),
+    false,
+  );
 });

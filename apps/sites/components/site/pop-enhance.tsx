@@ -7,7 +7,8 @@ import { useEffect, useRef } from "react";
  * without script. With script it follows ui.md "Where a menu opens": Arrow down on the button
  * opens it and moves into the list, the arrows walk the items, Escape and a click outside close it
  * and focus returns to the button; following a link closes it. Nothing is stored or sent; the only thing
- * measured is the room a long menu (the language menu) has on its side of the button.
+ * measured is the room a long menu (the language menu) has on its side of the button. It also serves
+ * the Verified academy chip's popover (components/site/frame.tsx): its link carries `data-pop-item`.
  */
 export function PopEnhance() {
   const ref = useRef<HTMLSpanElement>(null);
@@ -15,7 +16,7 @@ export function PopEnhance() {
     const details = ref.current?.closest("details");
     if (!details) return;
     const summary = details.querySelector("summary");
-    const items = () => [...details.querySelectorAll<HTMLElement>("ul a")];
+    const items = () => [...details.querySelectorAll<HTMLElement>("ul a, [data-pop-item]")];
     const close = (focus: boolean) => {
       if (!details.open) return;
       details.open = false;
@@ -23,7 +24,11 @@ export function PopEnhance() {
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Only an open popover takes the key: the phone menu around the Verified chip closes on the
+        // next press, not together with it.
+        if (!details.open) return;
         e.preventDefault();
+        e.stopPropagation();
         close(true);
         return;
       }
@@ -44,6 +49,11 @@ export function PopEnhance() {
       if (!details.contains(e.target as Node)) close(false);
     };
     const onClick = (e: MouseEvent) => {
+      // The phone sheet's scrim belongs to the <details> itself: a press on it closes the sheet.
+      if (e.target === details) {
+        close(true);
+        return;
+      }
       if ((e.target as HTMLElement | null)?.closest("ul a")) details.open = false;
     };
     // A long list (the fifteen languages) never runs off the screen: it takes the room there is on the

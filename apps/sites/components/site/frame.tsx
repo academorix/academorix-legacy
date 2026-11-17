@@ -1,6 +1,7 @@
 import { announcementState, type SiteLocale } from "@academorix/domain";
 import type { ReactNode } from "react";
 
+import { howVerifiedLink, landingOrigin } from "@/lib/app-links";
 import { announcementLink } from "@/lib/offers";
 import { themeSwitchOn } from "@/lib/site-theme";
 import { fill, LANGUAGE_NAMES } from "@/lib/words";
@@ -9,15 +10,18 @@ import { timeText } from "@/lib/v2-view";
 
 import { BranchRow, BranchSwitch } from "./branch-switch";
 import { academyMark, t, type SiteCtx } from "./ctx";
+import { ExtLink } from "./ext";
 import { Ic } from "./icons";
 import { headerLangsAreMenu, langHref, LangMenu, LangRow, langsAreMenu } from "./lang-menu";
 import { Btn, hrefIn, isOutbound, SiteLink, SiteNavLink } from "./kit";
 import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
+import { MarksSheet } from "./marks";
 import { MenuEnhance } from "./menu-enhance";
+import { PopEnhance } from "./pop-enhance";
 import { StickyEnhance } from "./sticky-enhance";
 import { ThemeSwitch } from "./theme-switch";
-import { intl, siteMoney } from "@/lib/intl";
+import { intl, markDay, siteMoney } from "@/lib/intl";
 import { FootAppLine } from "./app/banner";
 
 /*
@@ -116,31 +120,71 @@ function Logo({ ctx, prefetch }: { ctx: SiteCtx; prefetch?: boolean }) {
 }
 
 /**
+ * The Verified academy chip and its popover "What this means" (board VerifiedMarksPublic). A native
+ * <details>: the chip is its summary, so it opens without script, and `PopEnhance` adds Escape, a
+ * click outside and focus return. The popover says what the mark covers (the catalogue's words), the
+ * day it was last checked when the server sent one, and the link to how academies are verified. It
+ * opens 8 px below the chip, aligned to its start edge; in the footer above it; on a phone as a sheet
+ * at the foot of the screen (styles/v3/marks/57-marks.css). Drawn only for a mark the server sent.
+ */
+function VerifiedChip({ ctx, up }: { ctx: SiteCtx; up?: boolean }) {
+  const mark = academyMark(ctx);
+  if (!mark) return null;
+  const c = ctx.words.content;
+  const day = markDay(mark.checkedOn, ctx.locale);
+  return (
+    <details className={up ? "w11-vp w11-vp-up" : "w11-vp"}>
+      <MarksSheet />
+      <summary aria-label={c.verifiedAcademyAria} className="st st-ok w11-vc">
+        <Ic name="shield" />
+        <span className="w11-w">{c.verifiedAcademy}</span>
+      </summary>
+      <div aria-label={c.verifiedAcademy} className="pop w11-pop" role="group">
+        <p className="w11-pt">{c.verifiedMeans}</p>
+        <p className="st-small">
+          {c.verifiedAcademyWhat}
+          {day ? ` ${fill(c.verifiedLast, { date: day }, ctx.locale)}` : ""}
+        </p>
+        <ExtLink
+          className="st-link"
+          data-pop-item=""
+          href={howVerifiedLink(landingOrigin(process.env.ACADEMORIX_APP_ENV))}
+          v2={ctx.v2}
+        >
+          {c.verifiedHow}
+        </ExtLink>
+      </div>
+      <PopEnhance />
+    </details>
+  );
+}
+
+/**
  * The academy's name with the server's Verified academy chip beside it (board VerifiedMarksPublic:
- * "beside the name on every page"). A status chip in the line's own flow, never a button and never
- * in a browser toolbar; 28 px like every chip in a row. No mark sent, no chip: the logo stands
- * alone exactly as before. On a phone the header and the phone menu keep the shield and the words
- * stay for screen readers (the footer has the room for both).
+ * "beside the name on every page"). A 28 px chip in the line's own flow, never in a browser
+ * toolbar, that opens the "What this means" popover. No mark sent, no chip: the logo stands alone
+ * exactly as before. On a phone the header and the phone menu keep the shield and the words stay for
+ * screen readers (the footer has the room for both).
  */
 function NameLine({
   ctx,
   prefetch,
   bar,
+  up,
 }: {
   ctx: SiteCtx;
   prefetch?: boolean;
   /** The header's and the phone menu's line (a phone keeps only the shield there). */
   bar?: boolean;
+  /** The footer's line: the popover opens above the chip, the bottom of the page. */
+  up?: boolean;
 }) {
   const logo = <Logo ctx={ctx} prefetch={prefetch} />;
   if (!academyMark(ctx)) return logo;
   return (
     <div className={bar ? "w11-nm w11-bar" : "w11-nm"}>
       {logo}
-      <span className="st st-ok w11-vc">
-        <Ic name="shield" />
-        <span className="w11-w">{ctx.words.content.verifiedAcademy}</span>
-      </span>
+      <VerifiedChip ctx={ctx} up={up} />
     </div>
   );
 }
@@ -393,7 +437,7 @@ function Footer({ ctx }: { ctx: SiteCtx }) {
       <div className="st-wrap">
         <div className="st-foot-top">
           <div className="col g12" style={{ alignItems: "flex-start" }}>
-            <NameLine ctx={ctx} />
+            <NameLine ctx={ctx} up />
             {tagline ? (
               <p className="st-small st-muted" style={{ maxWidth: "30em" }}>
                 {tagline}

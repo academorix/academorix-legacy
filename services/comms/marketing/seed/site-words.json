@@ -1278,7 +1278,7 @@
     "en": "Verified academy. What this means",
     "ar": "أكاديمية موثّقة. ما معنى ذلك",
     "ru": "Проверенная академия. Что это значит",
-    "where": ["sections/coaches"],
+    "where": ["frame", "sections/coaches"],
     "limit": 60
   },
   {
@@ -1286,7 +1286,7 @@
     "en": "Its business, safeguarding lead and deputy, and every person who works with children have been checked.",
     "ar": "تم التحقق من نشاطها التجاري، ومن مسؤول الحماية ونائبه، ومن كل شخص يعمل مع الأطفال.",
     "ru": "Проверены её деятельность, ответственный за защиту детей и его заместитель, а также каждый, кто работает с детьми.",
-    "where": ["sections/coaches"],
+    "where": ["frame", "sections/coaches"],
     "limit": 200
   },
   {
@@ -1302,7 +1302,7 @@
     "en": "How academies are verified",
     "ar": "كيف يتم التحقق من الأكاديميات",
     "ru": "Как проверяют академии",
-    "where": ["sections/coaches"],
+    "where": ["frame", "sections/coaches"],
     "limit": 60
   },
   {
@@ -1310,8 +1310,16 @@
     "en": "Last checked {date}.",
     "ar": "آخر تحقق في {date}.",
     "ru": "Последняя проверка: {date}.",
-    "where": ["sections/coaches"],
+    "where": ["frame", "sections/coaches"],
     "limit": 40
+  },
+  {
+    "key": "content.verifiedMeans",
+    "en": "What this means",
+    "ar": "ما معنى ذلك",
+    "ru": "Что это значит",
+    "where": ["frame"],
+    "limit": 30
   },
   {
     "key": "content.verifiedPanel",

@@ -128,6 +128,15 @@ answers Elite's published site. Two ways to open the sites:
   `services/platform/tenancy/site-host.ts`): not wired yet; use the stand-in or the
   `.sites.academorix.test` hosts until then.
 
+On a lane of the build box the ports above are the lane's own range, never the fixed ones:
+`$LANE_PORT_BASE` is Encore (`encore run --browser=never --namespace $LANE_NAMESPACE --port $LANE_PORT_BASE`),
+and the web servers take base+1 to base+9: stand-in +1, `next dev` +2, the Worker preview +3, the
+console +4, Ops +5 (for the sites-revamp lane: 4090, 4091 to 4095). Replace 4000, 3161, 3160 and
+3165 in the commands here by them, and give the console `VITE_SITES_PREVIEW_ORIGIN` of the Worker
+preview. The seed's widget test key allows `http://localhost:3160` only: start Encore with
+`DEMO_WIDGET_ORIGINS=http://localhost:<next dev port>` (comma separated, local `http` origins only)
+and reseed, or add the origin under Website, Widgets, Keys, Allowed sites.
+
 `scripts/dev-api.mjs` stays the offline stand-in (no Encore): its sample is a copy of the same
 sites for working on the pages without a backend. The widget test key the seed makes is a `test`
 key for `http://localhost:3160` and the staging site (`https://<slug>.sites.academorix.online`);

@@ -253,9 +253,21 @@ const slot = (weekday: number, start: string, minutes: number): SiteSlotSpec => 
   minutes,
 });
 
+/**
+ * More local origins a widget test key allows, from `DEMO_WIDGET_ORIGINS` (comma separated). A lane
+ * on the build box runs the sites app on its own port, not 3160. Only `http` origins on a local host
+ * with a port are taken; anything else is ignored.
+ */
+const localWidgetOrigins = (): string[] =>
+  (process.env.DEMO_WIDGET_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter((o) => /^http:\/\/(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost):\d{2,5}$/.test(o));
+
 /** Where the local test page and the AWS staging site run a widget from (a test key). */
 const widgetSites = (slug: string) => [
   "http://localhost:3160",
+  ...localWidgetOrigins(),
   `https://${slug}.sites.academorix.online`,
 ];
 

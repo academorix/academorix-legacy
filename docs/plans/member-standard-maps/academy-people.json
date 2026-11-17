@@ -486,6 +486,11 @@
       "purpose": "Tests queued imports holding their file and resuming from a checkpoint."
     },
     {
+      "from": "oryx-rehearsal.test.ts",
+      "to": "src/__tests__/oryx-rehearsal.test.ts",
+      "purpose": "Tests the four imports of a migrating academy end to end on made-up Oryx-shaped data."
+    },
+    {
       "from": "invite-verification.test.ts",
       "to": "src/__tests__/invite-verification.test.ts",
       "purpose": "Tests that a guardian invite needs a verified email."

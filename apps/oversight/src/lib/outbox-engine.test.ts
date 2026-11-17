@@ -426,3 +426,30 @@ test("the same official's own packs and day are kept at sign-in", async () => {
   assert.notEqual(await store.getPack("o1", "v1"), undefined);
   assert.notEqual(await store.getMeta("home:o1"), undefined);
 });
+
+test("a sent photo's bytes are deleted only after its 'sent' write, on the same chain", async () => {
+  const store = createMemoryStore();
+  const log: string[] = [];
+  const spied = {
+    ...store,
+    putItems: async (list: readonly OutboxItem[]) => {
+      await store.putItems(list);
+      for (const i of list) if (i.id === "p1") log.push(`put:${i.state}`);
+    },
+    deleteBlobs: async (ids: readonly string[]) => {
+      log.push(`blobs:${ids.join(",")}`);
+      await store.deleteBlobs(ids);
+    },
+  };
+  const h = await harness({ store: spied }, store);
+  await h.engine.enqueue({
+    drafts: [draft(photoPayload("a.jpg"), { id: "p1" })],
+    blobs: [{ id: "p1", ownerId: "o1", blob: new Blob(["a"]), sha256: "00" }],
+  });
+  await h.engine.idle();
+  await h.engine.purgeDevice();
+  const sentAt = log.indexOf("put:sent");
+  const blobsAt = log.indexOf("blobs:p1");
+  assert.ok(sentAt >= 0 && blobsAt > sentAt, log.join(" > "));
+  assert.equal(await store.getBlob("p1"), undefined);
+});

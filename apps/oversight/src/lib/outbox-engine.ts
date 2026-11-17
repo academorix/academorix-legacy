@@ -197,6 +197,11 @@ export function createOutboxEngine(deps: EngineDeps): OutboxEngine {
     emit();
   }
 
+  /** Runs a store write after every write made so far, quietly: a failure only tells the screen. */
+  function afterWrites(write: () => Promise<void>) {
+    chain = chain.then(write).catch(() => deps.onEvent?.({ type: "storage_error" }));
+  }
+
   const settled = () => {
     const waiters = idleWaiters;
     idleWaiters = [];
@@ -280,7 +285,9 @@ export function createOutboxEngine(deps: EngineDeps): OutboxEngine {
         if (!outcome || outcome.kind === "done") {
           const patch = result && result.payload ? { payload: result.payload } : {};
           commit(markSent(items, item.id, now(), patch));
-          if (item.kind === "photo") void deps.store.deleteBlobs([item.id]).catch(() => undefined);
+          // The bytes go AFTER the 'sent' write, on the same chain: a crash between the two leaves a blob
+          // nobody needs (harmless), never an item without its bytes that the server already has.
+          if (item.kind === "photo") afterWrites(() => deps.store.deleteBlobs([item.id]));
           const sent = items.find((i) => i.id === item.id);
           if (sent) deps.onEvent?.({ type: "sent", item: sent });
           continue;

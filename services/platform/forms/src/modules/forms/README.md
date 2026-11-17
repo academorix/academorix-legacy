@@ -30,6 +30,8 @@ Academy-authored, versioned forms: drafts and published versions of the StoredFo
 | `getPublishedForm` | query | `GET /forms/:key` | `member` |
 | `listForms` | query | `GET /forms` | `settings.tenant.view` |
 
+The table lists the endpoints declared in this module's per-action files. An endpoint declared by a hand-written file stays at the service root (Encore names a client type by the directory that declares it): see the service's `README.md`.
+
 ## Personal data (PII)
 
 Rows of the service's `AGENTS.md` PII table that this module holds:

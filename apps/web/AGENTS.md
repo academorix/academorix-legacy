@@ -298,7 +298,9 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   `{{price:…}}` / `{x}` token, tag, link or number, or a non-Latin digit); then
   `node scripts/land-i18n-assemble.mjs --run <run dir> --lang <codes>`. The export seeds `out/<lang>/chunk-000.json`
   with what the dictionary already has, so the assembler keeps it. Assemble before re-exporting. Test:
-  `scripts/land-i18n-missing.test.mjs` (run on its own, not in the test chains).
+  `scripts/land-i18n-missing.test.mjs` (in the second chain of `pnpm test`). `scripts/land-i18n-display-words.json`
+  (`[{ "en", "why" }]`) is the reviewed allow-list of lowercase display words (such as `net` after an amount) that the
+  export treats as prose although `translate()` takes a lowercase single word for an identifier; add a word there, never loosen the rule.
 - **Studio seed per language.** `pnpm --filter @academorix/studio seed` writes one `landing-<code>-full.ndjson` for each of
   the thirteen other languages (ru, hi, ur, bn, ml, fil, fa, zh-hans, fr, es, pt-br, de, tr) by running every English
   document through that language's dictionary (so the seed equals what the site renders), then

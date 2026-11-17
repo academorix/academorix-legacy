@@ -5,6 +5,12 @@ directory (`7bca7899b`); never run a wave through a pipe. **Kit services left to
 After that: academy/facilities (needs platform-foundations' kit conversion and venue-build's commits first), then every further kit service encore-gen announces (cherry-pick its commits first), then the 13 services without kit or map. A backend typecheck over the nine moves was started (`box-heavy -- pnpm --filter @academorix/backend typecheck > file`): expect only the 5 known errors.
 The product restructure (lane `product-boundaries`, branch `chore/product-boundaries-2026-11-17`) will move `services/` into product folders by script later: its dry-run plan exists; I told it what tools and maps I have. Rebase once onto its structure when it lands.
 
+## WAVE 3 RELEASED (lead's message, 17 Nov): rules for this lane until the product move window
+You may run on your own branch; nothing lands on GitHub while the base is red (green-base is fixing it); **no file moves for the product restructure until the lead announces a move window.** **Do NOT convert or edit these fourteen services (the product move splits or carves them):**
+`platform/tenancy`, `platform/identity`, `platform/ai`, `platform/notifications`, `money/commerce`, `money/finance`, `comms/marketing`, `academy/attendance`, `academy/front-desk`, `academy/scheduling`, `academy/structure`, `coaching/development`, `coaching/video-analysis`, `care/documents`.
+(attendance, front-desk, structure and documents were already moved by this lane before the limit; touch nothing more in them.) Every other service is taken as before: **only after the encore-gen kit reached it.** At release time encore-gen's branch had converted the same twelve kit services as on this branch
+(no new conversions; two newer commits of its own, `ac3213bb3` generator meta and `3ff057f58` docs, not needed yet), so nothing is movable until it announces the next wave; facilities still needs platform-foundations' conversion and venue-build's commits.
+
 ## (superseded, kept for the record) PARKED block of the first freeze
 **Branch:** `feat/member-standard-2026-11-17` (cut from `launch/merged-2026-11-16` at `0eb0f4854`; nothing pushed, nothing deleted). **Last commit before this block:** `2869ef111` (refactor(webhooks): move to src/modules). The tree is clean.
 **Finished and committed:** steps 1 to 3 (inventory, unit check, root files for apps and worker); the silent-guard fixes; the whole tool chain (`units:check`, `units:propose-map`, `units:maps`, `units:move`, `units:wave`, `wave-snapshot`);

@@ -57,6 +57,9 @@
     "measures:check": "node tools/scripts/measure.mjs --check",
     "measures:test": "node --test tools/scripts/measure.test.mjs",
     "repo:check": "node tools/scripts/repo-check.mjs",
+    "units:check": "node tools/scripts/unit-check.mjs",
+    "units:check:test": "node --test tools/scripts/__tests__/unit-check.test.mjs",
+    "units:inventory": "node tools/scripts/unit-inventory.mjs",
     "privacy:field-classes": "node tools/scripts/field-classes.mjs",
     "privacy:field-classes:check": "node tools/scripts/field-classes.mjs --check",
     "privacy:field-classes:test": "node --test tools/scripts/field-classes.test.mjs",
@@ -117,8 +120,8 @@
         "policy": "platform policy files read by the Figentra gate",
         "policy.yaml": "platform policy entry read by the Figentra gate",
         "tests": "cross-app Playwright journeys and API e2e (tests/e2e); unit tests sit beside their code",
-        "tools": "repository scripts and tooling (tools/scripts, tools/ci)",
-        "tsconfig.base.json": "shared compiler options until the members move to the @stackra/typescript-config role presets"
+        "tools": "repository scripts and tooling (tools/scripts, tools/ci, tools/typescript-config role presets)",
+        "tsconfig.base.json": "shared compiler options of the packages and the Encore app until they get role presets like the apps (tools/typescript-config); not @stackra/typescript-config, see AGENTS.md declared differences"
       }
     }
   }

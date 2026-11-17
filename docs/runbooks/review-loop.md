@@ -120,7 +120,7 @@ SSL/TLS mode: **Full (strict)**.
    `api.academorix.online`; create the `api` CNAME of §4.1 with the target Encore shows (DNS only).
    `curl https://api.academorix.online/health` must answer 200.
 3. **Per-PR preview environments.** Encore → app → Settings → GitHub: connect
-   `figentra/academorix-legacy` if it is not, and turn on **Preview Environments** for pull requests.
+   `academorix/academorix-legacy` if it is not, and turn on **Preview Environments** for pull requests.
    Each PR then gets the environment `pr<N>` at `https://pr<N>-academorix-xt52.encr.app` (previews.yml
    derives the URL from the PR number), deleted when the PR closes. Preview secrets are the Encore
    "preview" type: `bash tools/scripts/secrets/sync-to-encore.sh dev pr` (at least `BetterAuthSecret`,

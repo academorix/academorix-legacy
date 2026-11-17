@@ -135,10 +135,10 @@ export function configFromContext(ctx: Ctx): WorkerStackConfig {
 /**
  * The repository's GitHub OIDC `sub` prefix. The repository uses GitHub's IMMUTABLE subject (owner
  * and repository ids: `use_immutable_subject: true`); `gh api
- * repos/figentra/academorix-legacy/actions/oidc/customization/sub` shows it. The old
- * `repo:figentra/academorix-legacy` form matches nothing.
+ * repos/academorix/academorix-legacy/actions/oidc/customization/sub` shows it. The old
+ * name-based `repo:academorix/academorix-legacy` form matches nothing.
  */
-export const DEFAULT_GITHUB_SUB_PREFIX = "repo:figentra@314302700/academorix-legacy@1394036842";
+export const DEFAULT_GITHUB_SUB_PREFIX = "repo:academorix@298895523/academorix-legacy@1394036842";
 /** The only workflow that may use the video CI roles (pinned on `main` in their trust). */
 export const VIDEO_WORKFLOW = ".github/workflows/video-worker.yml";
 /** The permissions boundary the platform bootstrap requires on every role (cdk.json context). */
@@ -178,7 +178,7 @@ export function ciConfigFromContext(ctx: Ctx): CiStackConfig {
   for (const s of stages)
     if (s !== "staging" && s !== "production")
       throw new Error(`stages must be staging and/or production, not ${s}`);
-  const githubRepo = str(ctx, "githubRepo") ?? "figentra/academorix-legacy";
+  const githubRepo = str(ctx, "githubRepo") ?? "academorix/academorix-legacy";
   if (!/^[\w.-]+\/[\w.-]+$/.test(githubRepo)) throw new Error("githubRepo must be owner/repo");
   const githubSubPrefix = str(ctx, "githubSubPrefix") ?? DEFAULT_GITHUB_SUB_PREFIX;
   if (!/^repo:[^:*]+$/.test(githubSubPrefix))

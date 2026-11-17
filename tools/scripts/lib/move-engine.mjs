@@ -33,6 +33,8 @@ const SKIP_DIRS = new Set([
   ".expo",
   ".open-next",
   ".git",
+  ".source",
+  ".wrangler",
 ]);
 const MOCK_CALL =
   /\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock|hoisted)\s*\(\s*(["'])(\.[^"']*)\1/g;
@@ -40,6 +42,11 @@ export const HEADER_MARK = "file contract:";
 /** Root files of a unit that belong to the unit standard, not to a module map. */
 const UNIT_ROOT_DOCS =
   /^(README\.md|AGENTS\.md|CHANGELOG\.md|package\.json|tsconfig\.json|turbo\.jsonc|runway\.yaml|figentra\.yaml|\.gitignore)$/;
+
+/** Whether a path is covered by a keep pattern of a map: `dir/**` keeps a whole folder, anything else must match exactly. */
+export function matchesKeep(rel, patterns = []) {
+  return patterns.some((p) => (p.endsWith("/**") ? rel.startsWith(p.slice(0, -2)) : rel === p));
+}
 
 /** Every file of a unit relative to it (all kinds), without vendored or generated folders. */
 export function unitFiles(unitDir) {
@@ -110,6 +117,23 @@ export function relativeSpecifiers(text) {
   return found;
 }
 
+/** The file that a base path (no extension needed) names: the path itself, with a code extension, or its folder index. */
+export function resolveFromBase(base) {
+  const tries = [
+    base,
+    ...RESOLVE_EXT.map((e) => base + e),
+    ...RESOLVE_EXT.map((e) => join(base, `index${e}`)),
+  ];
+  for (const t of tries) {
+    try {
+      if (statSync(t).isFile()) return t;
+    } catch {
+      /* not there */
+    }
+  }
+  return undefined;
+}
+
 /** The file a relative specifier points at from `fromFile`, or undefined when nothing exists there. */
 export function resolveSpecifier(fromFile, spec) {
   const base = resolve(dirname(fromFile), spec);
@@ -177,7 +201,8 @@ export function validateMap(unitDir, map) {
     mapped.add(k);
   }
   for (const rel of unitFiles(unitDir)) {
-    if (!mapped.has(rel) && !UNIT_ROOT_DOCS.test(rel)) problems.push(`unmapped file: ${rel}`);
+    if (!mapped.has(rel) && !UNIT_ROOT_DOCS.test(rel) && !matchesKeep(rel, map.keepPatterns))
+      problems.push(`unmapped file: ${rel}`);
   }
   if (problems.length) throw new Error(`module map refused:\n  ${problems.join("\n  ")}`);
   return moves;
@@ -288,6 +313,22 @@ export function planMove({
     }
     const target = newPath(file);
     const changes = [];
+    // Alias imports (`@/lib/x`) of an app resolve from the alias root, not from the importing file.
+    for (const alias of map.aliases ?? []) {
+      const aliasRoot = resolve(unitDir, alias.root ?? ".");
+      if (relative(aliasRoot, file).startsWith("..")) continue;
+      for (const f of ts.preProcessFile(text, true, true).importedFiles) {
+        if (!f.fileName.startsWith(alias.prefix)) continue;
+        const dest = resolveFromBase(join(aliasRoot, f.fileName.slice(alias.prefix.length)));
+        if (!dest || !moves.has(dest)) continue;
+        let next = alias.prefix + posix(relative(aliasRoot, newPath(dest)));
+        if (!CODE.test(f.fileName)) next = next.replace(/\.(?:[cm]?tsx?|[cm]?jsx?)$/, "");
+        if (/^index\.[^.]+$/.test(basename(dest)) && !/(^|\/)index(\.\w+)?$/.test(f.fileName))
+          next = next.replace(/\/index$/, "");
+        if (next !== f.fileName)
+          changes.push({ spec: f.fileName, start: f.pos + 1, length: f.fileName.length, next });
+      }
+    }
     for (const s of relativeSpecifiers(text)) {
       const dest = resolveSpecifier(file, s.spec);
       if (!dest) {
@@ -301,7 +342,12 @@ export function planMove({
     }
     if (!changes.length) continue;
     const rel = posix(relative(repo, file));
-    if (!moves.has(file) && protectedPaths.some((p) => rel.startsWith(p))) {
+    // A file inside the unit being moved is always editable: an app's own config imports its own folders.
+    if (
+      !moves.has(file) &&
+      !rel.startsWith(`${unit}/`) &&
+      protectedPaths.some((p) => rel.startsWith(p))
+    ) {
       // A thin re-export left at the old path keeps an outside reader working: nothing to edit there.
       const open = changes.filter((c) => !stubs.has(resolveSpecifier(file, c.spec)));
       if (open.length)

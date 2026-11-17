@@ -459,6 +459,21 @@ describe("through the files endpoints", () => {
     expect(fake.calls).toEqual([]);
   });
 
+  it("a storage failure after the row is committed takes the pending row out again", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    // Open, but S3 answers 403 (a wrong secret): the row was committed first, then dropped.
+    setVideoStorageForTests(
+      storageOver(newFake(), {
+        target: { ...TARGET, secretAccessKey: "sentinel-wrong-secret-0a0b-never-printed" },
+      }),
+    );
+    await expect(
+      files.requestVideoUpload({ ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 }, as),
+    ).rejects.toBeTruthy();
+    expect(await rowsOf(ownerId)).toBe(0);
+  });
+
   it("a refused request leaves an earlier pending upload's row untouched", async () => {
     const as = { authData: w.headCoach };
     const ownerId = newPublicId("videoMatch");
@@ -588,6 +603,7 @@ describe("deleting video reaches the real bucket whatever the provider flag says
     const primary = {
       name: "fake" as const,
       partSizeFor: () => 8 * MIB,
+      assertReady: () => Promise.resolve(),
       createUpload: () => Promise.reject(new Error("not used")),
       completedSize: () => Promise.resolve(null),
       stageLocal: () => Promise.reject(new Error("not used")),
@@ -615,6 +631,7 @@ describe("deleting video reaches the real bucket whatever the provider flag says
     const primary = {
       name: "fake" as const,
       partSizeFor: () => 8 * MIB,
+      assertReady: () => Promise.resolve(),
       createUpload: () => Promise.reject(new Error("not used")),
       completedSize: () => Promise.resolve(null),
       stageLocal: () => Promise.reject(new Error("not used")),

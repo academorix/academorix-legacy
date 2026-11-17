@@ -11,7 +11,7 @@ import { fileWire, type StoredFileWire } from "./api";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
-import { removePending } from "./video-upload";
+import { createLinksOrDropRow, removePending } from "./video-upload";
 import { videoDeletionStorage, videoStorage, type VideoUploadPart } from "./video-storage";
 
 /*
@@ -79,7 +79,8 @@ export const requestSkillClipUpload = api(
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/skills/${fromPublicId("file", id)}`;
-      const { f, up } = await withTenant(await getOrm(), a, async (em) => {
+      await storage.assertReady();
+      const f = await withTenant(await getOrm(), a, async (em) => {
         // A pending clip for the same attempt is replaced, its uploaded parts with it.
         await removePending(em, req.ownerId, SKILL_CLIP_PURPOSE);
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
@@ -102,16 +103,9 @@ export const requestSkillClipUpload = api(
           uploadedAt: null,
           scannedAt: null,
         });
-        // Inside the transaction: a refusing storage rolls the pending row back with it.
-        const links = await storage.createUpload({
-          objectKey,
-          mime: req.mime,
-          sizeBytes: req.sizeBytes,
-          fileId: id,
-          tenantId: a.tenantID,
-        });
-        return { f: row, up: links };
+        return row;
       });
+      const up = await createLinksOrDropRow(a, storage, f);
       return {
         file: fileWire(f),
         uploadId: up.uploadId,

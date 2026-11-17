@@ -72,7 +72,14 @@ export function startErrorReporting(
             dsn,
             environment: APP_ENV,
             release: APP_VERSION,
-            sendDefaultPii: false,
+            // Sentry 11 replaced `sendDefaultPii` with `dataCollection` (its defaults collect everything): all off, as ADR 0008.
+            dataCollection: {
+              userInfo: false,
+              cookies: false,
+              httpHeaders: false,
+              httpBodies: [],
+              urlQueryParams: false,
+            },
             // No tracing: HTTP spans carry full request URLs (ath_ / per_ ids, queries).
             tracesSampleRate: 0,
             beforeSend: scrubEvent,

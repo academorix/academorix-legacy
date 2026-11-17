@@ -47,7 +47,14 @@ export function initErrorReporting(): void {
     environment: process.env.NEXT_PUBLIC_APP_ENV ?? "development",
     // Release tag (a version or commit) set per build; unset, Sentry groups by environment only.
     release: process.env.NEXT_PUBLIC_APP_VERSION || undefined,
-    sendDefaultPii: false,
+    // Sentry 11 replaced `sendDefaultPii` with `dataCollection` (its defaults collect everything): all off, as ADR 0008.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    },
     // No tracing: spans carry full request URLs.
     tracesSampleRate: 0,
     beforeSend: scrubEvent,

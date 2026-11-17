@@ -47,6 +47,8 @@ const ROLES: readonly AcademyPersonRole[] = [
 ];
 const LIFETIME_MS = 60 * 60_000;
 const LOOKUP_FAILURES_MAX = 10;
+/** How long the lookup stays shut after the tenth wrong code. */
+const LOOKUP_LOCK_MS = 10 * 60 * 1000;
 const PUBLIC_ATTEMPTS_MAX = 5;
 const PUBLIC_RETRY_SECONDS = 30;
 
@@ -88,9 +90,24 @@ export function handshakeFixture(rt: FixtureRuntime): HandshakeApi {
     refuseAPerson("representative", name);
     return { role: r!.role, displayName: name };
   };
-  /** An open handshake whose code this is, for a visit of the academy that asks. One answer for everything else. */
+  /**
+   * An open handshake whose code this is, for a visit of the academy that asks. One answer for
+   * everything else. The lock is checked FIRST, so a correct code does not pass while it holds;
+   * tries are counted per academy and role (the academy's own session), and a lock lasts
+   * `LOOKUP_LOCK_MS`.
+   */
   const byCode = (code: unknown): StoredHandshake => {
     const text = String(code ?? "");
+    const scope = `handshake_lookup:${viewer().academy}:${viewer().role}`;
+    const counters = rt.state.spine.counters;
+    const until = counters[`${scope}:until`] ?? 0;
+    if (rt.nowMs() < until)
+      throw new ApiError(
+        "resource_exhausted",
+        "Too many tries. Wait a little.",
+        [],
+        "too_many_attempts",
+      );
     const found = Object.values(rt.state.spine.handshakes).find(
       (h) =>
         h.state === "open" &&
@@ -98,13 +115,15 @@ export function handshakeFixture(rt: FixtureRuntime): HandshakeApi {
         visitOf(h.inspectionId).academy === viewer().academy &&
         handshakeCodeMatches(h.seed, text, rt.nowMs()),
     );
-    const failures = rt.state.spine.counters["handshake_lookup_failed"] ?? 0;
     if (!found) {
+      const failures = (counters[scope] ?? 0) + 1;
+      const locked = failures >= LOOKUP_FAILURES_MAX;
       rt.state.spine.counters = {
-        ...rt.state.spine.counters,
-        handshake_lookup_failed: failures + 1,
+        ...counters,
+        [scope]: locked ? 0 : failures,
+        ...(locked ? { [`${scope}:until`]: rt.nowMs() + LOOKUP_LOCK_MS } : {}),
       };
-      if (failures + 1 > LOOKUP_FAILURES_MAX)
+      if (locked)
         throw new ApiError(
           "resource_exhausted",
           "Too many tries. Wait a little.",
@@ -113,7 +132,7 @@ export function handshakeFixture(rt: FixtureRuntime): HandshakeApi {
         );
       throw notFound();
     }
-    rt.state.spine.counters = { ...rt.state.spine.counters, handshake_lookup_failed: 0 };
+    rt.state.spine.counters = { ...counters, [scope]: 0 };
     return found;
   };
   const settle = (h: StoredHandshake, state: "confirmed" | "refused", rep?: Representative) => {

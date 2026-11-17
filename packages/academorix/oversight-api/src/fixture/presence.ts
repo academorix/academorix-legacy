@@ -73,6 +73,10 @@ const ROLES: readonly AcademyPersonRole[] = [
 const CHALLENGE_MS = 5 * 60_000;
 const BINDING_MS = 10 * 60_000;
 const CODE_ATTEMPTS = 5;
+
+/** What is kept of a supervisor's code (a fixture hash, not a security hash: a real server stores a salted hash of a random code). */
+const supervisorCodeHash = (inspectionId: string, code: string): string =>
+  contentHashOf({ inspectionId, code, kind: "start" });
 const SUPERVISOR_CODE_MS = 15 * 60_000;
 
 /** The code the academy's own display shows for a branch at a moment (rotating, a window of thirty seconds). */
@@ -317,14 +321,31 @@ export function presenceFixture(rt: FixtureRuntime): PresenceApi {
           );
           proven = true;
         } else {
+          // The supervisor's code opens a START and nothing else, and only once.
+          if (input.kind !== "start")
+            throw new ApiError(
+              "permission_denied",
+              "That code only starts a visit.",
+              [],
+              "code_invalid",
+            );
           const code = visit ? spineOf(rt, visit.id).supervisorCode : undefined;
+          if (code && code.attempts >= CODE_ATTEMPTS)
+            throw precondition(
+              "code_attempts",
+              "Too many tries. Ask the supervisor for a new code.",
+            );
           if (
             !code ||
             code.used ||
             rt.nowMs() > code.expiresAtMs ||
-            code.code !== String(input.supervisorCode ?? "")
-          )
+            code.hash !== supervisorCodeHash(visit!.id, String(input.supervisorCode ?? ""))
+          ) {
+            if (code) code.attempts += 1;
             throw new ApiError("permission_denied", "That code does not work.", [], "code_invalid");
+          }
+          // Consumed by the first start stamp it passes.
+          code.used = true;
           proven = true;
         }
         const judged = judgeStamp({
@@ -688,9 +709,10 @@ export function presenceFixture(rt: FixtureRuntime): PresenceApi {
         );
         const expiresAtMs = rt.nowMs() + SUPERVISOR_CODE_MS;
         spineOf(rt, visit.id).supervisorCode = {
-          code,
+          hash: supervisorCodeHash(visit.id, code),
           expiresAtMs,
           used: false,
+          attempts: 0,
           exceptionId: e.id,
         };
         e.state = "decided";

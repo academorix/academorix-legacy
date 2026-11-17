@@ -2135,6 +2135,8 @@ answer. A cancelled or failed attempt costs the part in flight.
 
 The name's ending and the declared type must agree; `application/octet-stream` is never accepted.
 
+**Photos keep no position or device trail.** Every photo purpose (`visit_photo`, `quick_note_photo`, and the visit's entrance, new sign, closed gate, closure evidence and answer evidence photos) is stored and served ONLY as a derivative with all EXIF and GPS metadata removed (position, device, serial and time tags; the orientation is applied to the pixels first); the original is dropped as soon as the derivative exists, and no other copy is kept. The time a photo was taken is the stamp's server time, not the file's. A real scan (no person in a photo) gates acceptance before go-live (A13); the fixture's "no person" check is a file-name and tag test only.
+
 **Refusals.** At `createUpload`: `invalid_argument` with reason `too_large` (field `size`),
 `unsupported_type` (field `contentType`), `unknown_purpose`; `permission_denied`; `resource_exhausted`
 `too_many_uploads` (20 open uploads per person, `Retry-After`). At `completeUpload`:
@@ -2785,7 +2787,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
 | `cannotMakeVisit({ inspectionId, reason, safetyAcknowledged })` | `POST /oversight/inspections/:inspectionId/cannot-attend` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `reason`, `safetyAcknowledged`; `X-Oversight-Request`, `Idempotency-Key` | "I can't make this visit": the safety prompt must be answered first (`safety_unconfirmed`); the visit goes back to the pool, the stop is reassigned and the day's route is worked out again |
 | `declareConflict({ inspectionId, kind })` | `POST /oversight/inspections/:inspectionId/conflicts` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`; `X-Oversight-Request`, `Idempotency-Key` | a conflict of interest found on site: the visit is reassigned and the declaration kept; the planner reads it (`InspectionPlanOptions.inspectors[].conflict`) and refuses the pair (`conflict_of_interest`) |
 | `requestSupervisorApproval({ inspectionId, reason })` | `POST /oversight/inspections/:inspectionId/start-approvals` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key` | anything the table of ways through does not cover: asks the supervisor to approve the start. `already_asked` while one waits |
-| `approveVisitStart({ exceptionId, reason })` | `POST /oversight/visit-exceptions/:exceptionId/start-approval` | B | `can.reviewVisits` | yes, step-up `approval` | 200; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key` | the supervisor approves from the office with a reason: a one-time code for fifteen minutes the inspector enters in a stamp. Nobody approves their own start. A secret: withheld. Audited (`visit_start_approved`), counted in the reports |
+| `approveVisitStart({ exceptionId, reason })` | `POST /oversight/visit-exceptions/:exceptionId/start-approval` | B | `can.reviewVisits` | yes, step-up `approval` | 200; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key` | the supervisor approves from the office with a reason: a one-time code for fifteen minutes the inspector enters in a stamp. The code is random (six digits; a real server stores only a salted hash of it), bound to this inspection and to a `start` stamp: five wrong tries lock it (`failed_precondition` `code_attempts`), the first start stamp it passes consumes it, and it never works for an evidence or close stamp (`permission_denied` `code_invalid`). Nobody approves their own start. A secret: withheld. Audited (`visit_start_approved`), counted in the reports |
 | `rescheduleVisit({ inspectionId, date, time, reason })` | `POST /oversight/inspections/:inspectionId/reschedule` | B | the visit's inspector, `can.reviewVisits` or `can.planInspections` | yes | 200; session official; body `date`, `time`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | an interrupted visit moves to the same day or another; answers the calendar row. `failed_precondition` `visit_closed` for a visit that is over |
 <!-- gen:routes:end -->
 
@@ -2806,6 +2808,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
   a key id. The challenge works once and for five minutes (`challenge_used`, `challenge_expired`); a proof that does not match is
   `permission_denied` `assertion_invalid`; a device that is not bound `device_not_bound`. The demo's passkey is simulated
   (`demoAssertionOf`). Location is read at each event (start, each piece of evidence, the end), never as a trail.
+- The supervisor's code (`approveVisitStart`) is a **start** code only: it is bound to the inspection, random, kept hashed, valid for fifteen minutes, locked after five wrong tries (`code_attempts`) and consumed by the first start stamp it passes. One approval therefore never covers an evidence or close stamp.
 - With the lock **on**, `startVisit` refuses without a stamp that says `startAllowed` (`failed_precondition` `place_not_confirmed`); with
   it off a start off site is allowed and flagged.
 - The sixteen cases (`PRESENCE_CASES`, `PRESENCE_CASE_CALLS`): not there yet (`checkPlace`), weak signal (`confirmPlaceByCode` then a
@@ -2854,7 +2857,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
   with its reason (`already_paused`, `not_paused`) and a request for help (the supervisor sees the place at that moment). **Time is taken by
   the app, never typed.** The inspector reads only the time on site and what is kept in words (`getVisitTime`); the timeline, the analysis
   (fast answers, out-of-app seconds) and the flags are for `can.reviewVisits` and never reach the academy (`getVisitTimeline`).
-- **An incident is structured** (`reportIncident`): kind, what was done, who by role, an age band, a group key, when and where. A note is up
+- **An incident is structured** (`reportIncident`): kind, what was done, who by role, an age band, a group key, when and where. The group key is one of the academy's published keys (`u10`, `mixed`, `adult`), never free text, so no field can carry a child's name. A note is up
   to 300 characters and refuses a person; a worry about a child's safety takes **no text** (`text_not_accepted`) and stores only the fact
   and time of the statutory report. An immediate danger alerts the duty officer through an exceptions row waiting for a measure.
 - `VisitRules` hold the authority's numbers (section 12.1); a stale revision is `stale_revision`.
@@ -2886,7 +2889,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
   every 30 seconds; the server derives the same code from the seed (`handshakeCodeOf`: demonstration grade, the platform's piece is an
   HMAC, ask A12). The academy reads it (`lookupHandshake`: the inspector's name and **approved photo**, the authority, the kind), and
   confirms with who stands for the academy (`confirmHandshake`). An unknown, expired, used or another academy's code is one `not_found`;
-  ten wrong tries answer `resource_exhausted` `too_many_attempts`. **A confirmation is never a key**: a refusal (`refuseHandshake`)
+  tries are counted per academy session (not globally): ten wrong codes shut the lookup for ten minutes (`resource_exhausted` `too_many_attempts`, `Retry-After`), and the lock is checked BEFORE the code, so a correct code does not pass while it holds; a correct code resets the count. The seed is 128 random bits from a secure source made by the server for one handshake and kept encrypted (it must be readable to derive the code), never in a log; it expires with the handshake. **A confirmation is never a key**: a refusal (`refuseHandshake`)
   is recorded as obstruction and the visit goes on; a skip (`skipHandshake`) says "not confirmed by the academy". Never for a mystery visit.
 - An academy off Academorix confirms on the public page: `requestPublicHandshakeCode` answers the same for every token (nothing is revealed
   before the code); `completePublicHandshake` answers only the inspector's name and photo, the authority and the kind, and one

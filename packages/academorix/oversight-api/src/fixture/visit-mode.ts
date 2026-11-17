@@ -113,7 +113,8 @@ const PLACES: readonly IncidentPlace[] = [
 const AGE_BANDS: readonly AgeBand[] = ["u8", "8_11", "12_15", "16_17"];
 const EVENTS_MAX = 200;
 const REF = /^[A-Za-z0-9_.:-]{1,64}$/;
-const GROUP_KEY = /^[a-z0-9_]{1,12}$/;
+/** The academy's published group keys: under-N groups, mixed, adult. Never a free word. */
+const GROUP_KEY = /^(?:u\d{1,2}|mixed|adult)$/;
 const minutesOfDay = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 const isIso = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
@@ -465,7 +466,7 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
             invalid("ageBand", "An age band goes with an athlete.");
         }
         if (input.groupKey !== undefined && !GROUP_KEY.test(input.groupKey))
-          invalid("groupKey", "A group key: letters, digits and underscores, at most 12.");
+          invalid("groupKey", "Choose one of the academy's groups (such as u10, mixed or adult).");
         if (!isIso(input.at)) invalid("at", "When it happened is expected.");
         if (!PLACES.includes(input.where)) invalid("where", "Choose where it happened.");
         if (input.note !== undefined) {

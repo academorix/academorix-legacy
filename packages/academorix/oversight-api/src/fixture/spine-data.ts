@@ -109,8 +109,17 @@ export interface StoredSpineVisit {
   /** A code of the academy's rotating display was confirmed for this visit. */
   placeCodeAt?: IsoDateTime;
   codeAttempts: number;
-  /** The supervisor's one-time code: once used it does not work again. */
-  supervisorCode?: { code: string; expiresAtMs: number; used: boolean; exceptionId: string };
+  /**
+   * The supervisor's code for the START of this visit only: kept as a hash, five wrong tries lock it,
+   * and the first start stamp it passes consumes it (it never works for evidence or close stamps).
+   */
+  supervisorCode?: {
+    hash: string;
+    expiresAtMs: number;
+    used: boolean;
+    attempts: number;
+    exceptionId: string;
+  };
   startStampId?: string;
   closeStampId?: string;
   amendments: VisitAmendment[];

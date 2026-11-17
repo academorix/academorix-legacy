@@ -201,7 +201,10 @@ export interface ReportIncidentInput extends Idempotent {
   involved: readonly InvolvedRole[];
   /** Only with an `athlete`. */
   ageBand?: AgeBand;
-  /** A group key such as `u10`: letters, digits and underscores, at most 12. */
+  /**
+   * A published group key only: `u` and the age (`u10`), `mixed` or `adult`. Never free text, so
+   * no field here can carry a child's name; anything else is `invalid_argument`.
+   */
   groupKey?: string;
   at: IsoDateTime;
   where: IncidentPlace;

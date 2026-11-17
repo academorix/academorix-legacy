@@ -66,6 +66,7 @@ test("a temporary block without a valid end date or restore values fails closed 
     { ...ok, until: undefined },
     { ...ok, until: "15 Dec 2026" },
     { ...ok, until: "2026-13-40" },
+    { ...ok, until: "2026-02-30" },
     { until: ok.until },
     { ...ok, restore: { initialGzip: 900_000 } },
     { ...ok, restore: { initialGzip: "900000", totalGzip: 2_800_000 } },

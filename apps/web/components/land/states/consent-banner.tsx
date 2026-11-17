@@ -2,31 +2,32 @@
 
 import { useConsent } from "@academorix/analytics/web";
 import { Check, Lock, Xmark } from "@gravity-ui/icons";
-import { Description, Label, Switch } from "@heroui/react";
-import { buttonVariants, cn } from "@heroui/styles";
+import { Button, Description, Label, Modal, Switch } from "@heroui/react";
+import { cn } from "@heroui/styles";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 
 import { localePath } from "@/lib/i18n/locale";
 import type { StatesCopy } from "@/lib/marketing/content/schema/site";
 
 import { useSiteCopy } from "../util/site-copy";
+import {
+  allowAll,
+  bannerFlags,
+  closesSettingsOnLeave,
+  followSettings,
+  onlyNeeded,
+  onSheetOpenChange,
+  saveChoices,
+  type Saved,
+} from "./consent-banner-logic";
 
 const subscribeNothing = () => () => undefined;
 const onClient = () => true;
 const onServer = () => false;
 
-/** The result of the last answer, for the "saved" confirmation. */
-interface Saved {
-  analytics: boolean;
-  advertising: boolean;
-}
-
-const btn = (variant: "secondary" | "outline") =>
-  cn(
-    String(buttonVariants({ variant, size: "md" }) ?? ""),
-    "h-10 w-full justify-center rounded-(--radius) px-2 text-[14.5px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-  );
+/** One action of the banner and of the sheet: the same size, the same width, never a different weight. */
+const ACT = "w-full justify-center px-2 whitespace-nowrap";
 
 function StateChip({ on, children }: { on: boolean; children: string }) {
   const Icon = on ? Check : Xmark;
@@ -42,11 +43,13 @@ function StateChip({ on, children }: { on: boolean; children: string }) {
  * The cookie banner, its preferences sheet and the "saved" confirmation (board LandConsent). The
  * same consent as before, only drawn differently: the same categories (necessary, analytics,
  * advertising where a pixel is configured; replay is never offered on the landing), the same
- * store, the same `useConsent` actions and the same rules. Three actions of one size and weight:
- * "Only what is needed", "Allow all", "Choose". Nothing is ticked for the visitor. The banner shows
- * until a choice is made and again when the footer's "Privacy choices" opens the settings (then
- * straight into the sheet). The sheet is a native modal dialog over the scrim: the page behind is
- * inert, Escape and a press on the scrim close it, and focus returns to what opened it.
+ * store, the same `useConsent` actions and the same rules. "Only what is needed" and "Allow all"
+ * are equal flat secondary buttons, "Choose" is the quiet one. Nothing is ticked for the visitor.
+ * The banner shows until a choice is made and again when the footer's "Privacy choices" opens the
+ * settings (then straight into the sheet). The sheet is a library Modal over the scrim (React Aria): the page
+ * behind is inert, Escape and a press on the scrim close it (`onOpenChange` runs the banner's own
+ * "leave" rules) and focus returns to what opened it. The decisions are plain functions in
+ * `consent-banner-logic.ts`, replayed against the earlier rules by `scripts/consent-banner.test.mjs`.
  */
 export function LandConsentBanner({
   copy,
@@ -64,11 +67,7 @@ export function LandConsentBanner({
   const [analytics, setAnalytics] = useState(consent.state.choices.analytics);
   const [advertising, setAdvertising] = useState(consent.state.choices.advertising);
   const [saved, setSaved] = useState<Saved | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const chooseRef = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
   const titleId = useId();
-  const sheetId = useId();
 
   // Follow the stored choice and the "settings open" flag (adjusted during render).
   const [seenState, setSeenState] = useState(consent.state);
@@ -78,29 +77,18 @@ export function LandConsentBanner({
     setAdvertising(consent.state.choices.advertising);
   }
   const [seenOpen, setSeenOpen] = useState(settingsOpen);
-  if (seenOpen !== settingsOpen) {
-    setSeenOpen(settingsOpen);
-    setChoosing(settingsOpen);
+  const followed = followSettings(seenOpen, settingsOpen, choosing);
+  if (followed.seenOpen !== seenOpen) {
+    setSeenOpen(followed.seenOpen);
+    setChoosing(followed.choosing);
   }
 
-  const sheetOpen = mounted && choosing;
-  const bannerVisible = mounted && consent.shouldAsk && !decided && !choosing;
-
-  // The sheet is a modal dialog: open and close it with the state; focus returns to its opener.
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    if (sheetOpen && !d.open) {
-      returnFocus.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      d.showModal();
-    } else if (!sheetOpen && d.open) {
-      d.close();
-      const el = returnFocus.current;
-      returnFocus.current = null;
-      if (el?.isConnected) el.focus();
-    }
-  }, [sheetOpen]);
+  const { sheetOpen, bannerVisible } = bannerFlags({
+    mounted,
+    shouldAsk: consent.shouldAsk,
+    decided,
+    choosing,
+  });
 
   // The confirmation goes by itself after a few seconds.
   useEffect(() => {
@@ -110,28 +98,18 @@ export function LandConsentBanner({
   }, [saved]);
 
   const leave = useCallback(() => {
-    if (settingsOpen || decided) closeSettings();
+    if (closesSettingsOnLeave({ settingsOpen, decided })) closeSettings();
     setChoosing(false);
   }, [settingsOpen, decided, closeSettings]);
 
-  const done = (a: boolean, ad: boolean) => {
+  // The store first, then the banner's own state: the order the answers always had.
+  const done = (result: Saved) => {
     setChoosing(false);
-    setSaved({ analytics: a, advertising: ad });
+    setSaved(result);
   };
-  // "Allow all" covers only what was offered: no advertising yes where no pixel is asked for.
-  const allowAll = () => {
-    if (offerAdvertising) consent.acceptAll();
-    else consent.save(true, true, false);
-    done(true, offerAdvertising);
-  };
-  const onlyNeeded = () => {
-    consent.rejectAll();
-    done(false, false);
-  };
-  const save = () => {
-    consent.save(analytics, false, offerAdvertising && advertising);
-    done(analytics, offerAdvertising && advertising);
-  };
+  const onAllowAll = () => done(allowAll(consent, offerAdvertising));
+  const onOnlyNeeded = () => done(onlyNeeded(consent));
+  const onSave = () => done(saveChoices(consent, { analytics, advertising, offerAdvertising }));
 
   if (!mounted) return null;
 
@@ -163,53 +141,28 @@ export function LandConsentBanner({
             {offerAdvertising ? <StateChip on={false}>{copy.advertisingOff}</StateChip> : null}
           </div>
           <div className="st-acts">
-            <button className={btn("secondary")} type="button" onClick={onlyNeeded}>
+            <Button className={ACT} variant="secondary" onPress={onOnlyNeeded}>
               {copy.onlyNeeded}
-            </button>
-            <button className={btn("secondary")} type="button" onClick={allowAll}>
+            </Button>
+            <Button className={ACT} variant="secondary" onPress={onAllowAll}>
               {copy.allowAll}
-            </button>
-            <button
-              ref={chooseRef}
-              className={btn("outline")}
-              type="button"
-              onClick={() => setChoosing(true)}
-            >
+            </Button>
+            <Button className={ACT} variant="ghost" onPress={() => setChoosing(true)}>
               {copy.choose}
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
 
-      <dialog
-        ref={dialog}
-        aria-labelledby={sheetId}
-        className="st-sheet-dialog"
-        onCancel={(e) => {
-          e.preventDefault();
-          leave();
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) leave();
-        }}
-      >
-        {sheetOpen ? (
-          <div className="st-sheet">
-            <div className="st-sh">
-              <div>
-                <h2 id={sheetId}>{copy.sheetTitle}</h2>
-                <p>{copy.sheetBody}</p>
-              </div>
-              <button
-                aria-label={copy.close}
-                className="st-sh-x hover:bg-default active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-                type="button"
-                onClick={leave}
-              >
-                <Xmark aria-hidden="true" />
-              </button>
-            </div>
-            <div className="st-opts">
+      <Modal.Backdrop isOpen={sheetOpen} onOpenChange={(open) => onSheetOpenChange(open, leave)}>
+        <Modal.Container size="lg">
+          <Modal.Dialog className="st-sheet">
+            <Modal.CloseTrigger aria-label={copy.close} />
+            <Modal.Header className="st-sh">
+              <Modal.Heading>{copy.sheetTitle}</Modal.Heading>
+              <p>{copy.sheetBody}</p>
+            </Modal.Header>
+            <Modal.Body className="st-opts">
               <div className="st-opt">
                 <div>
                   <b>{copy.essential}</b>
@@ -238,21 +191,21 @@ export function LandConsentBanner({
                   onChange={setAdvertising}
                 />
               ) : null}
-            </div>
-            <div className="st-acts">
-              <button className={btn("secondary")} type="button" onClick={onlyNeeded}>
+            </Modal.Body>
+            <Modal.Footer className="st-acts">
+              <Button className={ACT} variant="secondary" onPress={onOnlyNeeded}>
                 {copy.onlyNeeded}
-              </button>
-              <button className={btn("secondary")} type="button" onClick={allowAll}>
+              </Button>
+              <Button className={ACT} variant="secondary" onPress={onAllowAll}>
                 {copy.allowAll}
-              </button>
-              <button className={btn("secondary")} type="button" onClick={save}>
+              </Button>
+              <Button className={ACT} variant="secondary" onPress={onSave}>
                 {copy.save}
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </dialog>
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
 
       {saved ? (
         <div className="st-toast" role="status">
@@ -273,14 +226,16 @@ export function LandConsentBanner({
               ) : null}
             </div>
           </div>
-          <button
+          <Button
+            isIconOnly
             aria-label={copy.savedClose}
-            className="st-sh-x hover:bg-default active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-            type="button"
-            onClick={() => setSaved(null)}
+            className="st-sh-x"
+            size="sm"
+            variant="ghost"
+            onPress={() => setSaved(null)}
           >
             <Xmark aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       ) : null}
     </>

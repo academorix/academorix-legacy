@@ -656,10 +656,9 @@
    The card is drawn by @academorix/analytics (`ConsentBanner`, marked `data-consent-banner`) with
    Tailwind utilities, so this block is deliberately outside the layers: it has to win over them.
    It changes the look only, never the behaviour: no icon tile, the title then the words, and the
-   three actions on one wrapping row. "Necessary only" and "Accept all" are equal outline buttons
-   (the one lime action of a view stays "Book a demo"), "Customise" is the quiet text button. HeroUI
-   keeps its own hover, pressed, focus-ring, disabled and pending states: only its colour variables
-   change here. */
+   three actions on one wrapping row. "Necessary only" and "Accept all" are equal flat secondary
+   buttons (the one lime action of a view stays "Book a demo"), "Customise" is the quiet text button.
+   HeroUI keeps its own colours and its hover, pressed, focus-ring, disabled and pending states. */
 @media (min-width: 640px) {
   [data-consent-banner] {
     width: min(520px, calc(100vw - 48px));
@@ -706,16 +705,13 @@
   font-weight: 600;
   transition-duration: var(--motion-quick);
 }
-[data-consent-banner] :is(.button--primary, .button--secondary) {
-  --button-bg: transparent;
-  --button-bg-hover: var(--default);
+/* The earlier card (shown only while the dataset has no `states`) keeps "Accept all" as flat as
+   "Reject all": equal weight, the secondary variant's own colours. */
+[data-consent-banner]:not(.st-consent) .button--primary {
+  --button-bg: var(--default);
+  --button-bg-hover: var(--default-hover);
   --button-bg-pressed: var(--default-hover);
-  --button-fg: var(--foreground);
-  /* the kit's outline button edge (HeroUI `.button--outline`); fields are borderless in this theme */
-  border: 1px solid var(--border);
-}
-[data-consent-banner] .button--ghost {
-  --button-fg: var(--foreground);
+  --button-fg: var(--accent-soft-foreground);
 }
 @media (prefers-reduced-motion: reduce) {
   [data-consent-banner] .button:active {

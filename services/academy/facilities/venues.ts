@@ -251,6 +251,15 @@ const staleDraft = () =>
   );
 
 /**
+ * Who a venue row says made the change: in a support session the operator (as the audit line does), never the
+ * member they act for, so the history and the audit agree. A member's own write is the member.
+ */
+export const actorIdOf = (a: {
+  userID: string;
+  actingFor?: { operatorUserID: string } | null;
+}): string => a.actingFor?.operatorUserID ?? a.userID;
+
+/**
  * In an Impersonation Session the audit line names the operator as the actor; its reason points at the support
  * session and grant (ids only), where the grantor's reason is kept (E8). Null for a member's own write.
  */
@@ -392,7 +401,7 @@ export const saveVenueDraft = api(
             const shouldAudit =
               !row ||
               Boolean(a.actingFor) ||
-              row.updatedBy !== a.userID ||
+              row.updatedBy !== actorIdOf(a) ||
               now.getTime() - row.updatedAt.getTime() >= DRAFT_AUDIT_WINDOW_MS;
             let saved: VenueModelRecord;
             if (row) {
@@ -404,7 +413,7 @@ export const saveVenueDraft = api(
                 {
                   draft: parsed.model,
                   draftVersion: req.draftVersion + 1,
-                  updatedBy: a.userID,
+                  updatedBy: actorIdOf(a),
                   updatedAt: now,
                 },
               );
@@ -419,7 +428,7 @@ export const saveVenueDraft = api(
                 draft: parsed.model,
                 draftVersion: 1,
                 publishedVersion: null,
-                updatedBy: a.userID,
+                updatedBy: actorIdOf(a),
                 updatedAt: now,
               });
               try {
@@ -519,7 +528,7 @@ export const publishVenue = api(
               model: row.draft,
               note,
               restoredFrom: null,
-              publishedBy: a.userID,
+              publishedBy: actorIdOf(a),
               publishedAt: new Date(),
             });
             await em.flush();
@@ -619,7 +628,7 @@ export const restoreVenueVersion = api(
                 publishedVersion: version,
                 draft: model,
                 draftVersion: row.draftVersion + 1,
-                updatedBy: a.userID,
+                updatedBy: actorIdOf(a),
                 updatedAt: new Date(),
               },
             );
@@ -633,7 +642,7 @@ export const restoreVenueVersion = api(
               model,
               note: `Restored version ${old.version}`,
               restoredFrom: old.version,
-              publishedBy: a.userID,
+              publishedBy: actorIdOf(a),
               publishedAt: new Date(),
             });
             await em.flush();

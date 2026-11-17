@@ -46,7 +46,8 @@ or block change is published so scheduling sees it in return.
 Audit: `venue.draft_saved`, `venue.published`, `venue.restored` (versions and counts only). Autosave runs about every
 1.5 s, so a `venue.draft_saved` record is written at most once per person and venue per 10 minutes (and at once for a
 new row, another person's save, or any save inside a support session); publish and restore always record. Inside an
-Impersonation Session the actor is the operator and the record's reason names the support session and grant ids.
+Impersonation Session the actor is the operator and the record's reason names the support session and grant ids; the
+rows' `updated_by` / `published_by` name the operator too, so the history and the audit agree.
 
 Write rules (`venues.ts`):
 

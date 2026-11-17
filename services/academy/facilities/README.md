@@ -73,6 +73,13 @@ only: athletes marked present or late) for the sessions running now; when attend
 is false and the page says "expected", never a wrong zero. `draftVenueFromText` (`venue-draft-ai.ts`, E5) drafts a model from a
 description through the AI engine; nothing is saved by it.
 
+Draft from a picture (E6), the half that does not call the AI service (`venue-draft-picture.ts`, pure): the manager's OWN
+picture (never a provider's map or satellite picture) plus one marked known length give a scale; a plan in picture
+pixels (what a vision model would answer, read by `readPicturePlan`) becomes the compact plan in metres
+(`proposalFromPicture`) with the plot's size and every space's position and size marked "check this"; a shape outside
+the plot is sent back, never moved. The prompts and limits (PNG / JPEG / WebP, 10 MB) are there too. The endpoint that
+sends the picture to the model is not built: `services/platform/ai` `generate` takes text only today.
+
 Crossings out of Venue (PRODUCT-BOUNDARIES: Venue should need nothing from the Academy; today it reads it):
 `scheduling.occupancy` (sessions, teams, resources under the venue: `venues.ts`, `venue-live.ts`), `scheduling.teamsInfo`
 (team names for lines, kept a minute per academy; returns whole rosters, to be replaced by a `teamName` on the occupancy slot),

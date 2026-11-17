@@ -24,7 +24,8 @@ export function checkMap({ repo, file }) {
     .pop()
     .replace(/\.json$/, "")
     .replace("-", "/");
-  const unit = `services/${service}`;
+  // apps-<name>.json maps an app (apps/<name>); every other map is a service.
+  const unit = service.startsWith("apps/") ? service : `services/${service}`;
   const out = {
     service,
     reviewed: Boolean(map.reviewed?.by),

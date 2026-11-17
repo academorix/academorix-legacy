@@ -8,7 +8,7 @@ import type { MetadataRoute } from "next";
 
 import { LANGS, langPath, type Lang } from "@/src/modules/site/functions/i18n.function";
 import { languageAlternates } from "@/src/modules/site/functions/seo.function";
-import { absoluteUrl } from "@/src/modules/site/functions/site.function";
+import { absoluteUrl } from "@/lib/site";
 import { isTranslated, source } from "@/src/modules/articles/functions/source.function";
 
 export const revalidate = false;

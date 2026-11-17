@@ -1,9 +1,11 @@
-import { ResourceKpis, Notice } from "@/components/platform";
-import type { PlacementOption, RegistrationView } from "@academorix/api";
+import { AttentionChip, EligibilityChip, Notice, ResourceKpis } from "@/components/platform";
+import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
+import type { PlacementOption, QueueDocument, RegistrationView } from "@academorix/api";
 import {
   useAdminRegistration,
   useAdminRegistrations,
   useDecideRegistration,
+  useDocumentQueue,
   usePublishedForm,
 } from "@academorix/api/react";
 import {
@@ -31,6 +33,14 @@ import { useNavigate, useParams } from "react-router";
 
 import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { useI18n } from "@/lib/i18n";
+
+import { ReviewPill, useCareCan } from "../care/kit";
+import {
+  reviewChecks,
+  reviewSummary,
+  type ReviewCheck,
+  type ReviewCheckId,
+} from "./registration-review-model";
 
 import { NotePrompt } from "../commerce/kit";
 import { notify } from "@/components/platform/notify";
@@ -497,6 +507,133 @@ function RegistrationAnswers({ form }: { form: NonNullable<RegistrationView["for
   );
 }
 
+const CHECK_LABEL = {
+  duplicate: "console.enrollment.registrations.check.duplicate",
+  age: "console.enrollment.registrations.check.age",
+  place: "console.enrollment.registrations.check.place",
+  plan: "console.enrollment.registrations.check.plan",
+  medical: "console.enrollment.registrations.check.medical",
+  account: "console.enrollment.registrations.check.account",
+} as const satisfies Record<ReviewCheckId, string>;
+
+const CHECK_NOTE = {
+  duplicate: {
+    ok: "console.enrollment.registrations.check.duplicate.ok",
+    review: "console.enrollment.registrations.check.duplicate.review",
+    blocked: "console.enrollment.registrations.check.duplicate.review",
+  },
+  age: {
+    ok: "console.enrollment.registrations.check.age.ok",
+    review: "console.enrollment.registrations.check.age.review",
+    blocked: "console.enrollment.registrations.check.age.blocked",
+  },
+  place: {
+    ok: "console.enrollment.registrations.check.place.ok",
+    review: "console.enrollment.registrations.check.place.review",
+    blocked: "console.enrollment.registrations.check.place.review",
+  },
+  plan: {
+    ok: "console.enrollment.registrations.check.plan.ok",
+    review: "console.enrollment.registrations.check.plan.review",
+    blocked: "console.enrollment.registrations.check.plan.review",
+  },
+  medical: {
+    ok: "console.enrollment.registrations.check.medical.ok",
+    review: "console.enrollment.registrations.check.medical.review",
+    blocked: "console.enrollment.registrations.check.medical.review",
+  },
+  account: {
+    ok: "console.enrollment.registrations.check.account.ok",
+    review: "console.enrollment.registrations.check.account.review",
+    blocked: "console.enrollment.registrations.check.account.review",
+  },
+} as const;
+
+/** What the reviewer looks at before deciding: one line each, a word and an icon, never colour alone. */
+function ReviewChecks({ checks }: { checks: readonly ReviewCheck[] }) {
+  const { t } = useI18n();
+  const sum = reviewSummary(checks);
+  return (
+    <DrawerSection title={t("console.enrollment.registrations.checks")}>
+      <p className="type-small text-muted" role="status">
+        {sum.blocked
+          ? t("console.enrollment.registrations.checksBlocked", { count: sum.blocked })
+          : sum.review
+            ? t("console.enrollment.registrations.checksReview", { count: sum.review })
+            : t("console.enrollment.registrations.checksClear")}
+      </p>
+      <ul className="divide-y divide-separator rounded-surface border border-separator">
+        {checks.map((c) => (
+          <li key={c.id} className="flex items-start justify-between gap-3 px-3 py-2">
+            <span className="min-w-0">
+              <span className="type-small block font-medium">{t(CHECK_LABEL[c.id])}</span>
+              <span className="type-small block text-muted">{t(CHECK_NOTE[c.id][c.status])}</span>
+            </span>
+            {c.status === "ok" ? (
+              <EligibilityChip status="eligible" />
+            ) : (
+              <AttentionChip status={c.status === "blocked" ? "blocked" : "review"} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </DrawerSection>
+  );
+}
+
+function DocumentRow({ d }: { d: QueueDocument }) {
+  const { t } = useI18n();
+  const scan = useFileScan(d.file?.id);
+  const help = d.file ? fileScanHelpKey(scan.state) : null;
+  return (
+    <li className="space-y-1 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="type-small font-medium">{d.label ?? d.typeLabel}</span>
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <ReviewPill state={d.state} />
+          {d.file ? (
+            <FileScanChip state={scan.state} />
+          ) : (
+            <span className="type-small text-muted">
+              {t("console.enrollment.registrations.docNoFile")}
+            </span>
+          )}
+        </span>
+      </div>
+      {help ? <p className="type-small text-muted">{t(help)}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * The athlete's documents, once the request has become an athlete. The documents service decides
+ * who reads them; a person without the right sees nothing here. A request that is not yet an
+ * athlete has no documents to show (the server holds none for it).
+ */
+function RegistrationDocuments({ athleteId }: { athleteId: string }) {
+  const { t } = useI18n();
+  const can = useCareCan("documents.manage");
+  const queue = useDocumentQueue({ athleteId: athleteId as never }, can);
+  if (!can) return null;
+  return (
+    <DrawerSection title={t("console.enrollment.registrations.documents")}>
+      {queue.isError ? (
+        <ErrorNote error={queue.error} onRetry={() => void queue.refetch()} />
+      ) : !queue.data ? (
+        <RowsSkeleton rows={2} />
+      ) : queue.data.rows.length === 0 ? (
+        <p className="type-small text-muted">{t("console.enrollment.registrations.docsNone")}</p>
+      ) : (
+        <ul className="divide-y divide-separator rounded-surface border border-separator">
+          {queue.data.rows.map((d) => (
+            <DocumentRow key={d.id} d={d} />
+          ))}
+        </ul>
+      )}
+    </DrawerSection>
+  );
+}
+
 function RegistrationReview({ id }: { id: RegistrationId }) {
   const { t } = useI18n();
   const labels = useEnrollmentLabels();
@@ -526,6 +663,11 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
     placements.find((p) => p.teamId === (teamId ?? r.preferredTeamId ?? placements[0]?.teamId)) ??
     null;
   const reviewable = r.can.review;
+  const checks = reviewChecks(
+    { registration: r, placements, duplicateOf },
+    chosen?.teamId ?? null,
+    override,
+  );
 
   const act = (decision: RegistrationDecision, reason?: string) =>
     runWithToast(
@@ -703,10 +845,12 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
             ]}
           />
         </DrawerSection>
+        {reviewable ? <ReviewChecks checks={checks} /> : null}
         {r.form ? <RegistrationAnswers form={r.form} /> : null}
         {/* Trial-day video (video.trialDay): the trialist's clips and stats when this request
             came from a trial; hidden for anyone the server doesn't answer. */}
         <TrialistVideoSection registrationId={r.id} />
+        {r.result?.athleteId ? <RegistrationDocuments athleteId={r.result.athleteId} /> : null}
         {r.status === "declined" && r.declineReason ? (
           <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
             <p className="type-small">{r.declineReason}</p>

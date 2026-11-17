@@ -21,6 +21,7 @@ import {
   RouteOverlayForm,
   StackedDrawer,
   StackedFocusSheet,
+  useDrawerStep,
   useOptionalRouteOverlay,
   useOverlayLayer,
   useRecordPager,
@@ -189,7 +190,29 @@ function FlowBody<V extends FlowValues, D>({
   const freshStatus = () =>
     steps.map((_, i): ProgressStatus => (i === 0 ? "in-progress" : "not-started"));
   // Resume on the step they were on, with the steps they had passed marked complete.
-  const [index, setIndex] = useState(() => restored?.stepIndex ?? 0);
+  // A route flow keeps its step in the address (`?step=2`): a refresh or a shared link lands on
+  // the same step, but never past the furthest step this session (or its draft) reached. A
+  // stacked flow or a flow outside a route keeps the step in state: the stack owns the address.
+  const inUrl = mode.kind === "route" && routeOverlay !== null;
+  const [urlStep, setUrlStep] = useDrawerStep(steps.length);
+  const [localIndex, setLocalIndex] = useState(() => restored?.stepIndex ?? 0);
+  const [reached, setReached] = useState(() => restored?.stepIndex ?? 0);
+  const index = inUrl ? Math.min(urlStep, reached) : localIndex;
+  const setIndex = useCallback(
+    (i: number) => {
+      setReached((r) => Math.max(r, i));
+      if (inUrl) setUrlStep(i);
+      else setLocalIndex(i);
+    },
+    [inUrl, setUrlStep],
+  );
+  // Resuming a draft: put its step in the address once.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    if (inUrl && urlStep === 0 && (restored?.stepIndex ?? 0) > 0) setUrlStep(restored!.stepIndex);
+  }, [inUrl, urlStep, restored, setUrlStep]);
   // Analytics: step start / complete / error and the submit outcome — ids and field NAMES only.
   const track = useTrack();
   const stepIds = { form_id: flow.id, step_id: steps[index]?.id ?? "", step_index: index };
@@ -630,7 +653,7 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
         {body}
       </StackedFocusSheet>
     ) : (
-      <StackedDrawer ariaLabel={props.flow.title} id={mode.id} size={props.size}>
+      <StackedDrawer ariaLabel={props.flow.title} id={mode.id} size={props.size ?? props.flow.size}>
         {body}
       </StackedDrawer>
     );
@@ -639,7 +662,11 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
       {body}
     </RouteFocusSheet>
   ) : (
-    <RouteDrawer ariaLabel={props.flow.title} prev={props.prev} size={props.size}>
+    <RouteDrawer
+      ariaLabel={props.flow.title}
+      prev={props.prev}
+      size={props.size ?? props.flow.size}
+    >
       {body}
     </RouteDrawer>
   );

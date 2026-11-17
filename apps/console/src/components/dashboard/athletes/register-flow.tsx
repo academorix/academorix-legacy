@@ -51,7 +51,7 @@ import { CheckingLine } from "../ui";
 import { Notice } from "@/components/platform";
 
 /*
- * M2 "Register athlete" — focus tier (RouteFocusSheet at /athletes/new):
+ * M2 "Register athlete" — step drawer (RouteDrawer lg at /athletes/new, step in ?step=):
  *   Athlete → Guardians & consents → Documents → Enrollment → Membership & first invoice → Review
  *
  * Every step validates with `validateAthleteDraft(step, draft, today)` from the domain
@@ -1081,7 +1081,9 @@ export function buildRegisterFlow(
   return defineCreateFlow<RegisterValues, RegisterData>({
     id: "m2.register-athlete",
     resource: "athletes",
-    tier: "focus",
+    // A step drawer (the step is in the address); "Add guardian" stacks over it.
+    tier: "drawer",
+    size: "lg",
     module: "M2",
     title: t("console.athletes.register.title"),
     description: t("console.athletes.register.description"),

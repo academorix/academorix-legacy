@@ -36,7 +36,14 @@ import {
   type Id,
   type TemplateKind,
 } from "@academorix/domain";
-import { ArrowsRotateRight, Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
+import {
+  ArrowsRotateRight,
+  Bell,
+  CircleCheck,
+  CircleXmark,
+  Clock,
+  FileText,
+} from "@gravity-ui/icons";
 import { LifecycleChip } from "@/components/platform/status";
 import { Button, Card, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
@@ -45,6 +52,8 @@ import { useTenant } from "@academorix/tenancy";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
+import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 
@@ -55,15 +64,14 @@ import {
   ResourceTable,
   runBulk,
   useResource,
-  type BulkAction,
   type ResourceColumn,
-  type RowAction,
 } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
 import { PageShell, PageTabs } from "../layout";
 import { formatWhen, ReviewPill, SignaturePill, useCareCan, useCareLabels } from "./kit";
+import { signatureTrail } from "./signature-trail-model";
 import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
@@ -173,6 +181,12 @@ const queueColumns = (t: Translate): readonly ResourceColumn<QueueDocument>[] =>
     ),
   },
   {
+    id: "scan",
+    header: t("console.care.care.documents.colScan"),
+    value: (d) => d.file?.id ?? "",
+    cell: (d) => (d.file ? <ScanCell fileId={d.file.id} /> : <span className="text-muted">—</span>),
+  },
+  {
     id: "state",
     header: t("console.care.care.documents.colReview"),
     card: "status",
@@ -227,6 +241,21 @@ const queueColumns = (t: Translate): readonly ResourceColumn<QueueDocument>[] =>
   },
 ];
 
+/** The file's scan in words; a file that is held back says why and what to do. */
+function ScanCell({ fileId }: { fileId: Id<"file"> }) {
+  const t = useT();
+  const scan = useFileScan(fileId);
+  const help = fileScanHelpKey(scan.state);
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5">
+      <FileScanChip state={scan.state} />
+      {help && scan.state !== "uploading" && scan.state !== "scanning" ? (
+        <span className="type-small text-muted">{t(help)}</span>
+      ) : null}
+    </span>
+  );
+}
+
 function QueueTab({ expiring = false }: { expiring?: boolean }) {
   const t = useT();
   const labels = useCareLabels();
@@ -250,82 +279,99 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
   const reminders = useRunExpiryReminders();
   /** Documents being returned to the family: one from its row, several from the bulk bar. */
   const [rejecting, setRejecting] = useState<readonly QueueDocument[] | null>(null);
-  const bulkActions: readonly BulkAction<QueueDocument>[] = [
+  // A document's display id + Activity (spec 056); `?open=<document id>` opens it from a link.
+  const [, setOpenId, opened] = useOpenRecord(rows.data, (d) => d.id);
+  // The action system (R1-11): declared once, placed in the row menu and the bulk bar. Reject
+  // collects a reason the family sees, so its dialog is the confirmation. The server still
+  // decides who may verify or reject.
+  const runner = useActionRunner();
+  const verifyDoc = async (d: QueueDocument) => {
+    if (d.state === "verified") return;
+    try {
+      await verify.mutateAsync({ documentId: d.id });
+      notify.success(
+        t("console.care.care.documents.verifiedToast", { document: d.label ?? d.typeLabel }),
+      );
+    } catch (e) {
+      notify.apiError(e);
+    }
+  };
+  const actionDefs: ActionDef<QueueDocument>[] = [
     {
       id: "verify",
       label: t("console.care.care.documents.verify"),
       icon: <CircleCheck aria-hidden className="size-4" />,
+      needs: "many",
+      cost: "reversible",
+      appliesTo: (d) => d.state !== "verified",
       confirm: (picked) =>
         bulkConfirm(
           t,
           t("console.care.care.documents.verify"),
           picked.filter((d) => d.state !== "verified").length,
         ),
-      onAction: (picked) =>
-        runBulk(t, picked, (d) => verify.mutateAsync({ documentId: d.id }), {
-          applies: (d) => d.state !== "verified",
-        }),
+      run: (picked) =>
+        picked.length === 1
+          ? verifyDoc(picked[0]!)
+          : runBulk(t, picked, (d) => verify.mutateAsync({ documentId: d.id }), {
+              applies: (d) => d.state !== "verified",
+            }),
     },
     {
       id: "reject",
       label: t("console.care.care.documents.reject"),
-      tone: "danger",
       icon: <CircleXmark aria-hidden className="size-4" />,
-      onAction: (picked) => {
-        const eligible = picked.filter((d) => d.state === "pending");
+      needs: "many",
+      // The family sees the reason: the reason dialog collects it and is the confirmation.
+      cost: "people",
+      tone: "danger",
+      collects: true,
+      appliesTo: (d) => d.state !== "rejected",
+      audience: (picked) => picked.length,
+      run: (picked) => {
+        const eligible = picked.length === 1 ? picked : picked.filter((d) => d.state === "pending");
         if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
         else setRejecting(eligible);
       },
-    },
-  ];
-  // A document's display id + Activity (spec 056); `?open=<document id>` opens it from a link.
-  const [, setOpenId, opened] = useOpenRecord(rows.data, (d) => d.id);
-  const actions: RowAction<QueueDocument>[] = [
-    {
-      id: "verify",
-      label: t("console.care.care.documents.verify"),
-      icon: <CircleCheck aria-hidden className="size-4" />,
-      onAction: async (d) => {
-        if (d.state === "verified") return;
-        try {
-          await verify.mutateAsync({ documentId: d.id });
-          notify.success(
-            t("console.care.care.documents.verifiedToast", { document: d.label ?? d.typeLabel }),
-          );
-        } catch (e) {
-          notify.apiError(e);
-        }
-      },
-    },
-    {
-      id: "reject",
-      label: t("console.care.care.documents.reject"),
-      tone: "danger",
-      icon: <CircleXmark aria-hidden className="size-4" />,
-      onAction: (d) => setRejecting([d]),
     },
     {
       // The new copy is added on the athlete's Documents tab, which opens its replace drawer.
       id: "replace",
       label: t("console.care.care.documents.replace"),
       icon: <ArrowsRotateRight aria-hidden className="size-4" />,
-      isAvailable: (d) =>
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      appliesTo: (d) =>
         !d.archivedAt &&
         (d.state === "rejected" || d.status === "expired" || d.status === "expiring"),
-      onAction: (d) =>
-        void navigate(`/people/athletes/${d.athleteId}?tab=documents&replace=${d.id}`),
+      run: ([d]) =>
+        void navigate(`/people/athletes/${d!.athleteId}?tab=documents&replace=${d!.id}`),
     },
     {
       id: "open",
       label: t("console.care.care.documents.openAthlete"),
-      onAction: (d) => void navigate(`/people/athletes/${d.athleteId}`),
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([d]) => void navigate(`/people/athletes/${d!.athleteId}`),
     },
     {
       id: "activity",
       label: t("console.activity.open"),
-      onAction: (d) => setOpenId(d.id),
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([d]) => setOpenId(d!.id),
     },
   ];
+  useDeclareActions(
+    expiring
+      ? t("console.care.care.documents.tabExpiring")
+      : t("console.care.care.documents.tabQueue"),
+    actionDefs,
+    runner,
+  );
   return (
     <div className="space-y-3">
       {expiring ? (
@@ -387,14 +433,14 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
             match: (d, v) => v === ALL || d.state === v,
           },
         ]}
-        bulkActions={bulkActions}
+        actions={{ defs: actionDefs, runner }}
         displayId={(d) => d.id}
         getRowId={(d) => d.id}
         resource={resource}
-        rowActions={actions}
         searchPlaceholder={t("console.care.care.documents.searchQueue")}
         onView={(d) => void navigate(`/people/athletes/${d.athleteId}`)}
       />
+      {runner.host}
       {opened ? (
         <ResourceDetail
           isOpen
@@ -620,6 +666,42 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
   );
 }
 
+const TRAIL_LABEL = {
+  sent: "console.care.care.documents.trail.sent",
+  waiting: "console.care.care.documents.trail.waiting",
+  signed: "console.care.care.documents.trail.signed",
+  declined: "console.care.care.documents.trail.declined",
+  expired: "console.care.care.documents.trail.expired",
+  cancelled: "console.care.care.documents.trail.cancelled",
+} as const;
+
+/** Sent, then how it ended, as the server returns it. Each step has an icon and a word. */
+function SignatureTrail({ d }: { d: SignatureRequestView }) {
+  const t = useT();
+  const steps = signatureTrail(d);
+  return (
+    <ol aria-label={t("console.care.care.documents.trail.label")} className="space-y-2">
+      {steps.map((s) => {
+        const Icon =
+          s.state === "stopped" ? CircleXmark : s.state === "current" ? Clock : CircleCheck;
+        return (
+          <li key={s.id} className="flex items-start gap-2">
+            <Icon
+              aria-hidden
+              className={`mt-0.5 size-4 shrink-0 ${s.state === "stopped" ? "text-danger" : s.state === "current" ? "text-muted" : "text-success"}`}
+            />
+            <span className="type-small min-w-0">
+              <span className="font-medium">{t(TRAIL_LABEL[s.id])}</span>
+              {s.at ? <span className="text-muted"> · {formatWhen(s.at)}</span> : null}
+              {s.detail ? <span className="block text-muted">{s.detail}</span> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
   const t = useT();
   const q = useSignatureRequest(id);
@@ -640,6 +722,7 @@ function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
     >
       {d ? (
         <div className="space-y-5">
+          <SignatureTrail d={d} />
           <Facts
             items={[
               {

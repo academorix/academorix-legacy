@@ -14,6 +14,16 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded } from "../../lib/errors";
 import { idempotencyActor } from "../../lib/idempotency";
 import type { HireQuoteLineRecord, HireQuoteRecord } from "./entities";
+import {
+  checkFreeLines,
+  checkHirer,
+  LINE_MINOR_MAX,
+  LINE_NAME_MAX,
+  QUOTE_LINES_MAX,
+  UNIT_MINOR_MAX,
+  type CleanHirer,
+  type HireQuoteFreeLineInput,
+} from "./hire-quote-input";
 import { resourcesOf, type Resource } from "./venues";
 
 /*
@@ -70,19 +80,18 @@ export const hireIdempotency = (a: AuthData & { tenantID: string }, op: string, 
 
 // --- quotes (slice 3) ----------------------------------------------------------------------------------------------
 
+export { LINE_NAME_MAX, QUOTE_LINES_MAX, UNIT_MINOR_MAX, LINE_MINOR_MAX };
+export type { HireQuoteFreeLineInput };
+
 /** A quote stays open at most this long from the day it is made or replaced. */
 export const QUOTE_VALID_MAX_DAYS = 90;
-export const QUOTE_LINES_MAX = 50;
 export const QUOTE_EXTRAS_MAX = 20;
-export const LINE_NAME_MAX = 80;
 export const QUOTE_STATUSES = Object.keys(QUOTE_NEXT) as QuoteStatus[];
 /**
  * The most one line's unit price or amount, a quote's total and a deposit can be, integer minor units (AED 10,000,000.00):
  * every number a quote holds stays inside the columns' range, so an over-limit value is a coded refusal, never a database
  * error. The migration's CHECKs repeat the deposit and line-count limits.
  */
-export const UNIT_MINOR_MAX = 1_000_000_000;
-export const LINE_MINOR_MAX = 1_000_000_000;
 export const QUOTE_TOTAL_MAX = 2_000_000_000;
 export const DEPOSIT_MINOR_MAX = 1_000_000_000;
 /** A hire window is at most this long (a tournament weekend, not a season). */
@@ -94,15 +103,6 @@ export interface HireQuoteExtraInput {
   extraId: string;
   /** How many (default 1): an hourly extra is priced hours x count. */
   count?: number;
-}
-
-export interface HireQuoteFreeLineInput {
-  /** 1 to 80 characters, shown on the quote. Never put a person's details here. */
-  name: string;
-  /** More than 0, at most two decimals. */
-  quantity: number;
-  /** Integer minor units per unit. */
-  unitMinor: number;
 }
 
 /** What a manager enters to make (or replace with) a quote. */
@@ -263,90 +263,18 @@ export const quoteStale = () =>
 const invalid = (message: string) =>
   coded.invalidArgument("facilities_hire_quote_invalid", message);
 
-/** Control characters, line breaks and the Unicode line separators: never in a name, an address or a line's text (slice 4 puts them in email headers and HTML). */
-function hasControl(text: string): boolean {
-  for (const ch of text) {
-    const c = ch.codePointAt(0)!;
-    if (c < 32 || c === 127 || c === 0x2028 || c === 0x2029) return true;
-  }
-  return false;
-}
-
 /** The hirer's details, trimmed and checked. Personal data: never logged, audited or put in an error message. */
-function cleanHirer(input: HireQuoteInput) {
-  const name = typeof input.hirerName === "string" ? input.hirerName.trim() : "";
-  if (!name || name.length > 120 || hasControl(name))
-    throw coded.invalidArgument(
-      "facilities_hire_quote_hirer_invalid",
-      "give the hirer's name, 1 to 120 characters, with no line breaks",
-    );
-  const email = typeof input.hirerEmail === "string" ? input.hirerEmail.trim() : "";
-  if (email.length > 254 || hasControl(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    throw coded.invalidArgument(
-      "facilities_hire_quote_hirer_invalid",
-      "give the hirer's email address, like name@example.com",
-    );
-  const org = input.hirerOrganisation == null ? "" : String(input.hirerOrganisation).trim();
-  if (org.length > 120 || hasControl(org))
-    throw coded.invalidArgument(
-      "facilities_hire_quote_hirer_invalid",
-      "keep the organisation name under 120 characters, with no line breaks",
-    );
-  const phone = input.hirerPhone == null ? "" : String(input.hirerPhone).trim();
-  if (phone && !/^\+?[0-9 ()\-.]{5,30}$/.test(phone))
-    throw coded.invalidArgument(
-      "facilities_hire_quote_hirer_invalid",
-      "give the hirer's phone number with digits only (5 to 30 characters), or leave it out",
-    );
-  return {
-    hirerName: name,
-    hirerOrganisation: org || null,
-    hirerEmail: email,
-    hirerPhone: phone || null,
-  };
+function cleanHirer(input: HireQuoteInput): CleanHirer {
+  const r = checkHirer(input);
+  if (!r.ok) throw coded.invalidArgument("facilities_hire_quote_hirer_invalid", r.message);
+  return r.value;
 }
 
 /** The lines of a sponsorship, group deal or other quote: the server computes each amount (rounded once per line). */
 function cleanFreeLines(raw: unknown): HireQuoteLineRecord[] {
-  const lines = Array.isArray(raw) ? (raw as HireQuoteFreeLineInput[]) : [];
-  if (lines.length < 1 || lines.length > QUOTE_LINES_MAX)
-    throw coded.invalidArgument(
-      "facilities_hire_quote_lines_invalid",
-      `a quote needs 1 to ${QUOTE_LINES_MAX} lines`,
-    );
-  return lines.map((l, i) => {
-    const name = typeof l?.name === "string" ? l.name.trim() : "";
-    if (!name || name.length > LINE_NAME_MAX || hasControl(name))
-      throw coded.invalidArgument(
-        "facilities_hire_quote_lines_invalid",
-        `line ${i + 1} needs a name of 1 to ${LINE_NAME_MAX} characters, with no line breaks`,
-      );
-    const q = l.quantity;
-    if (
-      typeof q !== "number" ||
-      !Number.isFinite(q) ||
-      q <= 0 ||
-      q > 100_000 ||
-      Math.round(q * 100) / 100 !== q
-    )
-      throw coded.invalidArgument(
-        "facilities_hire_quote_lines_invalid",
-        `line ${i + 1} needs a quantity above 0 with at most two decimals`,
-      );
-    const u = l.unitMinor;
-    if (!Number.isSafeInteger(u) || u < 0 || u > UNIT_MINOR_MAX)
-      throw coded.invalidArgument(
-        "facilities_hire_quote_lines_invalid",
-        `line ${i + 1} needs a unit price as a whole amount of at least 0`,
-      );
-    const amountMinor = Math.round(q * u);
-    if (amountMinor > LINE_MINOR_MAX)
-      throw coded.invalidArgument(
-        "facilities_hire_quote_lines_invalid",
-        `line ${i + 1} is too large: split it into smaller lines`,
-      );
-    return { key: `line:${i + 1}`, name, quantity: q, unitMinor: u, amountMinor };
-  });
+  const r = checkFreeLines(raw);
+  if (!r.ok) throw coded.invalidArgument("facilities_hire_quote_lines_invalid", r.message);
+  return r.value;
 }
 
 /** Every amount a quote holds is inside the limits (hire lines come from prices and extras, so they are checked too). */

@@ -216,6 +216,8 @@ export interface ChecklistPackRef {
   contentHash: string;
   modules: readonly ChecklistModuleRef[];
   formVersions: readonly ChecklistFormVersion[];
+  /** The version of the base pack of the visit's kind that the snapshot was assembled from (what a screen calls "pack version 3"). */
+  version?: number;
 }
 
 /** A module of a base pack, and when it applies. */
@@ -332,14 +334,33 @@ export interface VisitPackProposalQuery {
   academyId: string;
   branchId: string;
   kind: VisitKind;
+  /**
+   * The day of the visit. The version of the kind's pack in force on that day is the one proposed, and
+   * the visit keeps it for ever (a later version never changes it). Absent: today.
+   */
+  date?: IsoDate;
   /** Modules to preview adding or removing (no reason needed for a preview). */
   addModules?: readonly string[];
   removeModules?: readonly string[];
 }
 
+/** The version of the kind's base pack a proposal was made from, and what decides it: the day of the visit. */
+export interface ProposedPackVersion {
+  packId: string;
+  title: LocalizedText;
+  version: number;
+  publishedOn: IsoDate;
+  /** The day the version was chosen for (the query's `date`, or today). */
+  inForceOn: IsoDate;
+  /** A newer version the day is before: it exists, the visit does not take it. */
+  newer?: { version: number; publishedOn: IsoDate };
+}
+
 export interface VisitPackProposal {
   academy: AcademyRef;
   kind: VisitKind;
+  /** The version of the kind's pack the proposal rests on. */
+  packVersion: ProposedPackVersion;
   /** Announced or not, as the kind's rule says. */
   notice: NoticeRule;
   packRef: ChecklistPackRef;

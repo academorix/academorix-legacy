@@ -5265,7 +5265,7 @@
      "inspections"
     ],
     "summary": "Plans a visit.",
-    "description": "answers the new visit, `noticeToAcademy`, `academyToldOn?`, `measureInForce`, `addedToCaseId?`, `branchClosed`. Audited. `visitKind` (one of the nine kinds, section 12) picks the checklist: the pack is proposed from the academy's facts and pinned with the supervisor's `modules` changes (each with a reason); `kind` is the older vocabulary (one of the two is needed, `visitKind` wins). The answer carries `pack`, `proposedPack`, `changedModules` and `warnings`. `failed_precondition` `conflict_of_interest`\n\nContract: Plans a visit. `failed_precondition` with reason `inspector_busy`, `inspector_on_leave`, `conflict_of_interest` or `no_licence_yet`; `invalid_argument` for a date in the past, a branch of another academy, a module that is unknown or cannot be removed, or a reason that names a person.\n\nWho: `can.planInspections`. Levels: B.",
+    "description": "answers the new visit, `noticeToAcademy`, `academyToldOn?`, `measureInForce`, `addedToCaseId?`, `branchClosed`. Audited. `visitKind` (one of the nine kinds, section 12) picks the checklist: the pack is proposed from the academy's facts and pinned, at the version in force on `date`, with the supervisor's `modules` changes (each with a reason); `notice` says whether the academy is told, for a kind whose rule is `either` (`invalid_argument` at `notice` for any other); `kind` is the older vocabulary (one of the two is needed, `visitKind` wins). The answer carries `pack`, `proposedPack`, `changedModules` and `warnings`. `failed_precondition` `conflict_of_interest`\n\nContract: Plans a visit. `failed_precondition` with reason `inspector_busy`, `inspector_on_leave`, `conflict_of_interest` or `no_licence_yet`; `invalid_argument` for a date in the past, a branch of another academy, a module that is unknown or cannot be removed, or a reason that names a person.\n\nWho: `can.planInspections`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -5312,9 +5312,9 @@
            "follow_up",
            "renewal",
            "thematic",
-           "complaint",
            "routine",
            "first_licence",
+           "complaint",
            "measure_in_force",
            "closure_day",
            "mystery"
@@ -5322,6 +5322,13 @@
          },
          "modules": {
           "$ref": "#/components/schemas/ModuleChanges"
+         },
+         "notice": {
+          "type": "string",
+          "enum": [
+           "unannounced",
+           "announced"
+          ]
          },
          "date": {
           "type": "string"
@@ -5409,7 +5416,7 @@
      "inspections"
     ],
     "summary": "What the plan drawer needs for one academy.",
-    "description": "the academy's standing (band, score, licence status, a measure in force with its case, an appeal decision date, why it is on the risk list), its branches (last inspected, a visit already planned, closure days), the kinds of visit with the notice each gives, the inspectors who cover it with their visits from today on and their leave, open findings a follow-up would re-check, the checklist of the pack in force (items, answered by evidence on file, to see on site), the length of a visit\n\nContract: What the plan drawer needs for one academy. Needs `can.planInspections`.\n\nWho: `can.planInspections`. Levels: A, B.",
+    "description": "the academy's standing (band, score, licence status, a measure in force with its case, an appeal decision date, why it is on the risk list), its branches (last inspected, a visit already planned, closure days), the kinds of visit with the notice each gives, the inspectors who cover it with their visits from today on, their leave, how many of the academy's last visits each made in a row and a declared conflict, `rotation` (the most visits in a row and whether one more is refused or only warned), open findings a follow-up would re-check, the checklist of the pack in force (items, answered by evidence on file, to see on site), the length of a visit\n\nContract: What the plan drawer needs for one academy. Needs `can.planInspections`.\n\nWho: `can.planInspections`. Levels: A, B.",
     "parameters": [
      {
       "name": "academyId",
@@ -5546,7 +5553,7 @@
      "inspections"
     ],
     "summary": "A day's visits as each inspector's route, with travel between the stops.",
-    "description": "a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule\n\nContract: A day's visits as each inspector's route, with travel between the stops.\n\nWho: `inspections` section. Levels: A, B.",
+    "description": "a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`, `lock { state, presenceLock, amended? }`: not today, locked until the place is confirmed, ready, started, paused, closed or reassigned, and how many amendments after the close), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule\n\nContract: A day's visits as each inspector's route, with travel between the stops.\n\nWho: `inspections` section. Levels: A, B.",
     "parameters": [
      {
       "name": "date",
@@ -26378,7 +26385,7 @@
      "inspections"
     ],
     "summary": "The pack the system proposes for an academy's branch and a kind of visit, from the academy's own facts.",
-    "description": "the pack the system proposes for an academy's branch and a kind of visit, from the academy's own facts (sports, facilities, licence): the modules with why each is there and whether a supervisor may remove it, the items, counts, re-checks of a follow-up and the estimated minutes. `addModules` and `removeModules` preview a change. `invalid_argument` for `mystery` (`planMysteryVisit`) or a module that is unknown or cannot be removed\n\nContract: The pack the system proposes for an academy's branch and a kind of visit, from the academy's own facts. Needs `can.planInspections`. `invalid_argument` for a kind a supervisor cannot plan here (`mystery`: use `planMysteryVisit`).\n\nWho: `can.planInspections`. Levels: B.",
+    "description": "the pack the system proposes for an academy's branch and a kind of visit, from the academy's own facts (sports, facilities, licence): the modules with why each is there and whether a supervisor may remove it, the items, counts, re-checks of a follow-up and the estimated minutes, and the version of the kind's pack it rests on (`packVersion`: the one in force on `date`, today when absent, with a newer one the day is before; the visit keeps the version for ever). `addModules` and `removeModules` preview a change. `invalid_argument` for `mystery` (`planMysteryVisit`) or a module that is unknown or cannot be removed\n\nContract: The pack the system proposes for an academy's branch and a kind of visit, from the academy's own facts. Needs `can.planInspections`. `invalid_argument` for a kind a supervisor cannot plan here (`mystery`: use `planMysteryVisit`).\n\nWho: `can.planInspections`. Levels: B.",
     "parameters": [
      {
       "name": "academyId",
@@ -26406,13 +26413,21 @@
         "follow_up",
         "renewal",
         "thematic",
-        "complaint",
         "routine",
         "first_licence",
+        "complaint",
         "measure_in_force",
         "closure_day",
         "mystery"
        ]
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -44206,8 +44221,8 @@
      "status": {
       "type": "string",
       "enum": [
-       "rejected",
        "ready",
+       "rejected",
        "needs_you"
       ]
      },
@@ -44486,8 +44501,8 @@
     "type": "string",
     "enum": [
      "failed",
-     "applied",
      "ready",
+     "applied",
      "needs_you",
      "reading",
      "discarded"
@@ -46223,8 +46238,8 @@
     "enum": [
      "alert",
      "requirement",
-     "finding",
-     "complaint"
+     "complaint",
+     "finding"
     ]
    },
    "CaseRow": {
@@ -47333,9 +47348,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -47391,9 +47406,9 @@
            "follow_up",
            "renewal",
            "thematic",
-           "complaint",
            "routine",
            "first_licence",
+           "complaint",
            "measure_in_force",
            "closure_day",
            "mystery"
@@ -47522,9 +47537,9 @@
          "follow_up",
          "renewal",
          "thematic",
-         "complaint",
          "routine",
          "first_licence",
+         "complaint",
          "measure_in_force",
          "closure_day",
          "mystery"
@@ -47797,9 +47812,9 @@
            "follow_up",
            "renewal",
            "thematic",
-           "complaint",
            "routine",
            "first_licence",
+           "complaint",
            "measure_in_force",
            "closure_day",
            "mystery"
@@ -47855,6 +47870,10 @@
       "items": {
        "$ref": "#/components/schemas/ChecklistFormVersion"
       }
+     },
+     "version": {
+      "type": "number",
+      "description": "The version of the base pack of the visit's kind that the snapshot was assembled from (what a screen calls \"pack version 3\")."
      }
     },
     "required": [
@@ -47884,9 +47903,9 @@
          "follow_up",
          "renewal",
          "thematic",
-         "complaint",
          "routine",
          "first_licence",
+         "complaint",
          "measure_in_force",
          "closure_day",
          "mystery"
@@ -53393,8 +53412,8 @@
      "cancelled",
      "queued",
      "failed",
-     "running",
-     "ready"
+     "ready",
+     "running"
     ]
    },
    "ExtendMysteryChecklistInput": {
@@ -54849,9 +54868,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -55971,6 +55990,25 @@
      "inspectionKind": {
       "$ref": "#/components/schemas/InspectionKind"
      },
+     "visitKind": {
+      "type": "string",
+      "enum": [
+       "follow_up",
+       "renewal",
+       "thematic",
+       "routine",
+       "first_licence",
+       "complaint",
+       "measure_in_force",
+       "closure_day",
+       "mystery"
+      ],
+      "description": "The kind in the nine of `VISIT_KINDS` (`inspectionKind` is the older vocabulary)."
+     },
+     "packVersion": {
+      "type": "number",
+      "description": "The version of the kind's checklist pack the visit takes, or took."
+     },
      "date": {
       "type": "string"
      },
@@ -56256,6 +56294,23 @@
       },
       "description": "The nine kinds of visit with the notice rule of each (`kinds` is the older list)."
      },
+     "rotation": {
+      "type": "object",
+      "properties": {
+       "maxInARow": {
+        "type": "number"
+       },
+       "enforced": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "maxInARow",
+       "enforced"
+      ],
+      "additionalProperties": false,
+      "description": "The authority's rule for how often one inspector goes to one academy in a row: the most visits, and\nwhether planning one more is refused (`too_many_in_a_row`) or only warned (`same_inspector_in_a_row`)."
+     },
      "inspectors": {
       "type": "array",
       "items": {
@@ -56460,14 +56515,18 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
       ],
       "description": "The kind in the nine of `VISIT_KINDS` (`kind` is the older vocabulary, kept for what uses it)."
+     },
+     "packVersion": {
+      "type": "number",
+      "description": "The version of the kind's checklist pack the visit takes, or took (it keeps the version in force on its day)."
      },
      "date": {
       "type": "string"
@@ -62274,9 +62333,9 @@
            "follow_up",
            "renewal",
            "thematic",
-           "complaint",
            "routine",
            "first_licence",
+           "complaint",
            "measure_in_force",
            "closure_day",
            "mystery"
@@ -62811,9 +62870,9 @@
          "follow_up",
          "renewal",
          "thematic",
-         "complaint",
          "routine",
          "first_licence",
+         "complaint",
          "measure_in_force",
          "closure_day",
          "mystery"
@@ -65849,9 +65908,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -65860,6 +65919,14 @@
      },
      "modules": {
       "$ref": "#/components/schemas/ModuleChanges"
+     },
+     "notice": {
+      "type": "string",
+      "enum": [
+       "unannounced",
+       "announced"
+      ],
+      "description": "Whether the academy is told before the visit, for a kind whose rule is `either` (`VISIT_KIND_RULES`): absent,\nit is told. `invalid_argument` at `notice` for a kind whose rule is fixed."
      },
      "date": {
       "type": "string"
@@ -66167,9 +66234,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -67974,6 +68041,53 @@
     ],
     "additionalProperties": false
    },
+   "ProposedPackVersion": {
+    "type": "object",
+    "properties": {
+     "packId": {
+      "type": "string"
+     },
+     "title": {
+      "$ref": "#/components/schemas/LocalizedText"
+     },
+     "version": {
+      "type": "number"
+     },
+     "publishedOn": {
+      "type": "string"
+     },
+     "inForceOn": {
+      "type": "string",
+      "description": "The day the version was chosen for (the query's `date`, or today)."
+     },
+     "newer": {
+      "type": "object",
+      "properties": {
+       "version": {
+        "type": "number"
+       },
+       "publishedOn": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "version",
+       "publishedOn"
+      ],
+      "additionalProperties": false,
+      "description": "A newer version the day is before: it exists, the visit does not take it."
+     }
+    },
+    "required": [
+     "packId",
+     "title",
+     "version",
+     "publishedOn",
+     "inForceOn"
+    ],
+    "additionalProperties": false,
+    "description": "The version of the kind's base pack a proposal was made from, and what decides it: the day of the visit."
+   },
    "ProvisioningChange": {
     "type": "object",
     "properties": {
@@ -68173,9 +68287,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -71144,8 +71258,8 @@
        "cancelled",
        "queued",
        "failed",
-       "running",
-       "ready"
+       "ready",
+       "running"
       ],
       "description": "The job's state now. Absent for a file made on the device."
      },
@@ -74099,6 +74213,9 @@
      "reassignedAt": {
       "type": "string",
       "description": "The visit was taken from this inspector (cannot make it, a conflict, the office): \"Reassigned at 10:42\"."
+     },
+     "lock": {
+      "$ref": "#/components/schemas/RouteStopLock"
      }
     },
     "required": [
@@ -74107,6 +74224,53 @@
      "checklist",
      "placeApproximate",
      "canOpenChecklist"
+    ],
+    "additionalProperties": false
+   },
+   "RouteStopLock": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "locked",
+       "paused",
+       "closed",
+       "not_today",
+       "ready",
+       "started",
+       "reassigned"
+      ]
+     },
+     "presenceLock": {
+      "type": "string",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "description": "The authority's presence lock (`VisitRules.presenceLock`) at the time of the read."
+     },
+     "amended": {
+      "type": "object",
+      "properties": {
+       "count": {
+        "type": "number"
+       },
+       "lastAt": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "count",
+       "lastAt"
+      ],
+      "additionalProperties": false,
+      "description": "Amendments made after the close (reason and author are on the visit; here only how many and the last)."
+     }
+    },
+    "required": [
+     "state",
+     "presenceLock"
     ],
     "additionalProperties": false
    },
@@ -82720,9 +82884,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -83153,9 +83317,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -83244,9 +83408,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -83511,9 +83675,9 @@
            "follow_up",
            "renewal",
            "thematic",
-           "complaint",
            "routine",
            "first_licence",
+           "complaint",
            "measure_in_force",
            "closure_day",
            "mystery"
@@ -83557,13 +83721,16 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
       ]
+     },
+     "packVersion": {
+      "$ref": "#/components/schemas/ProposedPackVersion"
      },
      "notice": {
       "$ref": "#/components/schemas/NoticeRule"
@@ -83628,6 +83795,7 @@
     "required": [
      "academy",
      "kind",
+     "packVersion",
      "notice",
      "packRef",
      "facts",
@@ -83656,13 +83824,17 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
       ]
+     },
+     "date": {
+      "type": "string",
+      "description": "The day of the visit. The version of the kind's pack in force on that day is the one proposed, and\nthe visit keeps it for ever (a later version never changes it). Absent: today."
      },
      "addModules": {
       "type": "array",
@@ -83753,9 +83925,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"
@@ -84114,9 +84286,9 @@
        "follow_up",
        "renewal",
        "thematic",
-       "complaint",
        "routine",
        "first_licence",
+       "complaint",
        "measure_in_force",
        "closure_day",
        "mystery"

@@ -1330,6 +1330,7 @@
     "kind": false,
     "visitKind": false,
     "modules": false,
+    "notice": false,
     "date": true,
     "time": true,
     "inspectorId": true,
@@ -5925,6 +5926,7 @@
     "academyId": true,
     "branchId": true,
     "kind": true,
+    "date": false,
     "addModules": false,
     "removeModules": false
    },
@@ -18885,8 +18887,8 @@
     "status": {
      "type": "string",
      "enum": [
-      "rejected",
       "ready",
+      "rejected",
       "needs_you"
      ]
     },
@@ -19165,8 +19167,8 @@
    "type": "string",
    "enum": [
     "failed",
-    "applied",
     "ready",
+    "applied",
     "needs_you",
     "reading",
     "discarded"
@@ -20902,8 +20904,8 @@
    "enum": [
     "alert",
     "requirement",
-    "finding",
-    "complaint"
+    "complaint",
+    "finding"
    ]
   },
   "CaseRow": {
@@ -22012,9 +22014,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -22070,9 +22072,9 @@
           "follow_up",
           "renewal",
           "thematic",
-          "complaint",
           "routine",
           "first_licence",
+          "complaint",
           "measure_in_force",
           "closure_day",
           "mystery"
@@ -22201,9 +22203,9 @@
         "follow_up",
         "renewal",
         "thematic",
-        "complaint",
         "routine",
         "first_licence",
+        "complaint",
         "measure_in_force",
         "closure_day",
         "mystery"
@@ -22476,9 +22478,9 @@
           "follow_up",
           "renewal",
           "thematic",
-          "complaint",
           "routine",
           "first_licence",
+          "complaint",
           "measure_in_force",
           "closure_day",
           "mystery"
@@ -22534,6 +22536,10 @@
      "items": {
       "$ref": "#/$defs/ChecklistFormVersion"
      }
+    },
+    "version": {
+     "type": "number",
+     "description": "The version of the base pack of the visit's kind that the snapshot was assembled from (what a screen calls \"pack version 3\")."
     }
    },
    "required": [
@@ -22563,9 +22569,9 @@
         "follow_up",
         "renewal",
         "thematic",
-        "complaint",
         "routine",
         "first_licence",
+        "complaint",
         "measure_in_force",
         "closure_day",
         "mystery"
@@ -28072,8 +28078,8 @@
     "cancelled",
     "queued",
     "failed",
-    "running",
-    "ready"
+    "ready",
+    "running"
    ]
   },
   "ExtendMysteryChecklistInput": {
@@ -29528,9 +29534,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -30650,6 +30656,25 @@
     "inspectionKind": {
      "$ref": "#/$defs/InspectionKind"
     },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "routine",
+      "first_licence",
+      "complaint",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ],
+     "description": "The kind in the nine of `VISIT_KINDS` (`inspectionKind` is the older vocabulary)."
+    },
+    "packVersion": {
+     "type": "number",
+     "description": "The version of the kind's checklist pack the visit takes, or took."
+    },
     "date": {
      "type": "string"
     },
@@ -30935,6 +30960,23 @@
      },
      "description": "The nine kinds of visit with the notice rule of each (`kinds` is the older list)."
     },
+    "rotation": {
+     "type": "object",
+     "properties": {
+      "maxInARow": {
+       "type": "number"
+      },
+      "enforced": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "maxInARow",
+      "enforced"
+     ],
+     "additionalProperties": false,
+     "description": "The authority's rule for how often one inspector goes to one academy in a row: the most visits, and\nwhether planning one more is refused (`too_many_in_a_row`) or only warned (`same_inspector_in_a_row`)."
+    },
     "inspectors": {
      "type": "array",
      "items": {
@@ -31139,14 +31181,18 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
      ],
      "description": "The kind in the nine of `VISIT_KINDS` (`kind` is the older vocabulary, kept for what uses it)."
+    },
+    "packVersion": {
+     "type": "number",
+     "description": "The version of the kind's checklist pack the visit takes, or took (it keeps the version in force on its day)."
     },
     "date": {
      "type": "string"
@@ -36953,9 +36999,9 @@
           "follow_up",
           "renewal",
           "thematic",
-          "complaint",
           "routine",
           "first_licence",
+          "complaint",
           "measure_in_force",
           "closure_day",
           "mystery"
@@ -37490,9 +37536,9 @@
         "follow_up",
         "renewal",
         "thematic",
-        "complaint",
         "routine",
         "first_licence",
+        "complaint",
         "measure_in_force",
         "closure_day",
         "mystery"
@@ -40528,9 +40574,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -40539,6 +40585,14 @@
     },
     "modules": {
      "$ref": "#/$defs/ModuleChanges"
+    },
+    "notice": {
+     "type": "string",
+     "enum": [
+      "unannounced",
+      "announced"
+     ],
+     "description": "Whether the academy is told before the visit, for a kind whose rule is `either` (`VISIT_KIND_RULES`): absent,\nit is told. `invalid_argument` at `notice` for a kind whose rule is fixed."
     },
     "date": {
      "type": "string"
@@ -40846,9 +40900,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -42653,6 +42707,53 @@
    ],
    "additionalProperties": false
   },
+  "ProposedPackVersion": {
+   "type": "object",
+   "properties": {
+    "packId": {
+     "type": "string"
+    },
+    "title": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "version": {
+     "type": "number"
+    },
+    "publishedOn": {
+     "type": "string"
+    },
+    "inForceOn": {
+     "type": "string",
+     "description": "The day the version was chosen for (the query's `date`, or today)."
+    },
+    "newer": {
+     "type": "object",
+     "properties": {
+      "version": {
+       "type": "number"
+      },
+      "publishedOn": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "version",
+      "publishedOn"
+     ],
+     "additionalProperties": false,
+     "description": "A newer version the day is before: it exists, the visit does not take it."
+    }
+   },
+   "required": [
+    "packId",
+    "title",
+    "version",
+    "publishedOn",
+    "inForceOn"
+   ],
+   "additionalProperties": false,
+   "description": "The version of the kind's base pack a proposal was made from, and what decides it: the day of the visit."
+  },
   "ProvisioningChange": {
    "type": "object",
    "properties": {
@@ -42852,9 +42953,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -45823,8 +45924,8 @@
       "cancelled",
       "queued",
       "failed",
-      "running",
-      "ready"
+      "ready",
+      "running"
      ],
      "description": "The job's state now. Absent for a file made on the device."
     },
@@ -48778,6 +48879,9 @@
     "reassignedAt": {
      "type": "string",
      "description": "The visit was taken from this inspector (cannot make it, a conflict, the office): \"Reassigned at 10:42\"."
+    },
+    "lock": {
+     "$ref": "#/$defs/RouteStopLock"
     }
    },
    "required": [
@@ -48786,6 +48890,53 @@
     "checklist",
     "placeApproximate",
     "canOpenChecklist"
+   ],
+   "additionalProperties": false
+  },
+  "RouteStopLock": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "locked",
+      "paused",
+      "closed",
+      "not_today",
+      "ready",
+      "started",
+      "reassigned"
+     ]
+    },
+    "presenceLock": {
+     "type": "string",
+     "enum": [
+      "on",
+      "off"
+     ],
+     "description": "The authority's presence lock (`VisitRules.presenceLock`) at the time of the read."
+    },
+    "amended": {
+     "type": "object",
+     "properties": {
+      "count": {
+       "type": "number"
+      },
+      "lastAt": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "count",
+      "lastAt"
+     ],
+     "additionalProperties": false,
+     "description": "Amendments made after the close (reason and author are on the visit; here only how many and the last)."
+    }
+   },
+   "required": [
+    "state",
+    "presenceLock"
    ],
    "additionalProperties": false
   },
@@ -57399,9 +57550,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -57832,9 +57983,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -57923,9 +58074,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -58190,9 +58341,9 @@
           "follow_up",
           "renewal",
           "thematic",
-          "complaint",
           "routine",
           "first_licence",
+          "complaint",
           "measure_in_force",
           "closure_day",
           "mystery"
@@ -58236,13 +58387,16 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
      ]
+    },
+    "packVersion": {
+     "$ref": "#/$defs/ProposedPackVersion"
     },
     "notice": {
      "$ref": "#/$defs/NoticeRule"
@@ -58307,6 +58461,7 @@
    "required": [
     "academy",
     "kind",
+    "packVersion",
     "notice",
     "packRef",
     "facts",
@@ -58335,13 +58490,17 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
      ]
+    },
+    "date": {
+     "type": "string",
+     "description": "The day of the visit. The version of the kind's pack in force on that day is the one proposed, and\nthe visit keeps it for ever (a later version never changes it). Absent: today."
     },
     "addModules": {
      "type": "array",
@@ -58432,9 +58591,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"
@@ -58793,9 +58952,9 @@
       "follow_up",
       "renewal",
       "thematic",
-      "complaint",
       "routine",
       "first_licence",
+      "complaint",
       "measure_in_force",
       "closure_day",
       "mystery"

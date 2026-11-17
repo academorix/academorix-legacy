@@ -13,6 +13,7 @@ import type {
   InspectorHome,
   RouteLeg,
   RouteStop,
+  RouteStopState,
   RouteView,
   VisitChecklist,
   VisitFinding,
@@ -150,6 +151,24 @@ function stops(caller: Caller, rt: FixtureRuntime, visits: readonly InspectionRe
     const row = inspectionRow(world, i, all);
     const previous = visits[n - 1];
     const office = official.officeIds[0] ?? row.officeId;
+    const spine = peekSpine(rt, i.id);
+    const rules = rulesOf(rt);
+    const startStamp = spine?.stamps.find((x) => x.stampId === spine.startStampId);
+    // Where the stop stands for the inspector, in the order the words are said: taken away, closed, on site, then the day and the lock.
+    const state: RouteStopState = spine?.reassignedAt
+      ? "reassigned"
+      : v.closed
+        ? "closed"
+        : v.startedAt
+          ? spine?.pauses.some((x) => x.to === undefined)
+            ? "paused"
+            : "started"
+          : i.date !== LOCAL_TODAY
+            ? "not_today"
+            : rules.presenceLock === "on" && !startStamp?.startAllowed
+              ? "locked"
+              : "ready";
+    const lastAmendment = spine?.amendments.at(-1);
     const leg: RouteLeg | undefined = note?.leg
       ? { ...note.leg, officeId: note.leg.via === "office" ? row.officeId || office : undefined }
       : previous
@@ -173,9 +192,14 @@ function stops(caller: Caller, rt: FixtureRuntime, visits: readonly InspectionRe
       moved: note?.moved,
       legBefore: leg,
       canOpenChecklist: true,
-      ...(peekSpine(rt, i.id)?.reassignedAt
-        ? { reassignedAt: peekSpine(rt, i.id)!.reassignedAt }
-        : {}),
+      ...(spine?.reassignedAt ? { reassignedAt: spine.reassignedAt } : {}),
+      lock: {
+        state,
+        presenceLock: rules.presenceLock,
+        ...(lastAmendment && spine
+          ? { amended: { count: spine.amendments.length, lastAt: lastAmendment.at } }
+          : {}),
+      },
     };
   });
 }

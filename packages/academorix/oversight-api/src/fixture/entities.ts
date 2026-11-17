@@ -1,5 +1,7 @@
 import type { OversightSection } from "../contracts/session";
+import { visitKindOf } from "../checklist";
 import { isApiError } from "../core/errors";
+import { versionOn } from "./checklist-packs";
 import type {
   AcademyEntity,
   EntitiesApi,
@@ -252,6 +254,8 @@ function inspection(caller: Caller, id: string, state: FixtureState): Inspection
     academy: { id: a.id, name: a.name },
     branch,
     inspectionKind: visit.kind,
+    visitKind: visit.visitKind ?? visitKindOf(visit.kind),
+    packVersion: versionOn(visit.visitKind ?? visitKindOf(visit.kind), visit.date).version,
     date: visit.date,
     time: visit.time,
     inspector: world.officialRef(visit.inspector),

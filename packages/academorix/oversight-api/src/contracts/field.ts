@@ -58,6 +58,31 @@ export interface RouteLeg {
   to?: ClockTime;
 }
 
+/**
+ * Where a planned stop stands for the inspector, in one word (the route screen says it and what the inspector may do):
+ * `not_today` (planned for another day: opens on the day), `locked` (the presence lock is on and the place is not
+ * confirmed yet), `ready` (the start is allowed), `started` (on site), `paused`, `closed` (nothing is edited any more; a
+ * correction is an amendment with a reason) and `reassigned` (taken from this inspector: read only for them).
+ */
+export const ROUTE_STOP_STATES = [
+  "not_today",
+  "locked",
+  "ready",
+  "started",
+  "paused",
+  "closed",
+  "reassigned",
+] as const;
+export type RouteStopState = (typeof ROUTE_STOP_STATES)[number];
+
+export interface RouteStopLock {
+  state: RouteStopState;
+  /** The authority's presence lock (`VisitRules.presenceLock`) at the time of the read. */
+  presenceLock: "on" | "off";
+  /** Amendments made after the close (reason and author are on the visit; here only how many and the last). */
+  amended?: { count: number; lastAt: IsoDateTime };
+}
+
 export interface RouteStop {
   /** 1 for the first stop of the inspector's day. */
   order: number;
@@ -74,6 +99,8 @@ export interface RouteStop {
   canOpenChecklist: boolean;
   /** The visit was taken from this inspector (cannot make it, a conflict, the office): "Reassigned at 10:42". */
   reassignedAt?: IsoDateTime;
+  /** Where the stop stands: locked until the place is confirmed, started, reassigned, closed or amended. */
+  lock?: RouteStopLock;
 }
 
 export interface InspectorRoute {

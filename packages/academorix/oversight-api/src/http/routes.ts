@@ -1242,7 +1242,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "inspections",
-    note: "the academy's standing (band, score, licence status, a measure in force with its case, an appeal decision date, why it is on the risk list), its branches (last inspected, a visit already planned, closure days), the kinds of visit with the notice each gives, the inspectors who cover it with their visits from today on and their leave, open findings a follow-up would re-check, the checklist of the pack in force (items, answered by evidence on file, to see on site), the length of a visit",
+    note: "the academy's standing (band, score, licence status, a measure in force with its case, an appeal decision date, why it is on the risk list), its branches (last inspected, a visit already planned, closure days), the kinds of visit with the notice each gives, the inspectors who cover it with their visits from today on, their leave, how many of the academy's last visits each made in a row and a declared conflict, `rotation` (the most visits in a row and whether one more is refused or only warned), open findings a follow-up would re-check, the checklist of the pack in force (items, answered by evidence on file, to see on site), the length of a visit",
   },
   planInspection: {
     verb: "POST",
@@ -1255,6 +1255,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
       "kind",
       "visitKind",
       "modules",
+      "notice",
       "date",
       "time",
       "inspectorId",
@@ -1270,7 +1271,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 201,
     service: "oversight",
     domain: "inspections",
-    note: "answers the new visit, `noticeToAcademy`, `academyToldOn?`, `measureInForce`, `addedToCaseId?`, `branchClosed`. Audited. `visitKind` (one of the nine kinds, section 12) picks the checklist: the pack is proposed from the academy's facts and pinned with the supervisor's `modules` changes (each with a reason); `kind` is the older vocabulary (one of the two is needed, `visitKind` wins). The answer carries `pack`, `proposedPack`, `changedModules` and `warnings`. `failed_precondition` `conflict_of_interest`",
+    note: "answers the new visit, `noticeToAcademy`, `academyToldOn?`, `measureInForce`, `addedToCaseId?`, `branchClosed`. Audited. `visitKind` (one of the nine kinds, section 12) picks the checklist: the pack is proposed from the academy's facts and pinned, at the version in force on `date`, with the supervisor's `modules` changes (each with a reason); `notice` says whether the academy is told, for a kind whose rule is `either` (`invalid_argument` at `notice` for any other); `kind` is the older vocabulary (one of the two is needed, `visitKind` wins). The answer carries `pack`, `proposedPack`, `changedModules` and `warnings`. `failed_precondition` `conflict_of_interest`",
   },
   getRiskList: {
     verb: "GET",
@@ -1307,7 +1308,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     service: "oversight",
     domain: "inspections",
     group: "field",
-    note: "a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule",
+    note: "a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`, `lock { state, presenceLock, amended? }`: not today, locked until the place is confirmed, ready, started, paused, closed or reassigned, and how many amendments after the close), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule",
   },
   sendRouteToPhone: {
     verb: "POST",
@@ -5639,7 +5640,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     verb: "GET",
     path: "/oversight/pack-proposals",
     pathParams: [],
-    query: ["academyId", "branchId", "kind", "addModules", "removeModules"],
+    query: ["academyId", "branchId", "kind", "date", "addModules", "removeModules"],
     body: [],
     headers: [],
     level: "B",
@@ -5652,7 +5653,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     service: "oversight",
     domain: "inspections",
     group: "packs",
-    note: "the pack the system proposes for an academy's branch and a kind of visit, from the academy's own facts (sports, facilities, licence): the modules with why each is there and whether a supervisor may remove it, the items, counts, re-checks of a follow-up and the estimated minutes. `addModules` and `removeModules` preview a change. `invalid_argument` for `mystery` (`planMysteryVisit`) or a module that is unknown or cannot be removed",
+    note: "the pack the system proposes for an academy's branch and a kind of visit, from the academy's own facts (sports, facilities, licence): the modules with why each is there and whether a supervisor may remove it, the items, counts, re-checks of a follow-up and the estimated minutes, and the version of the kind's pack it rests on (`packVersion`: the one in force on `date`, today when absent, with a newer one the day is before; the visit keeps the version for ever). `addModules` and `removeModules` preview a change. `invalid_argument` for `mystery` (`planMysteryVisit`) or a module that is unknown or cannot be removed",
   },
   getVisitPack: {
     verb: "GET",

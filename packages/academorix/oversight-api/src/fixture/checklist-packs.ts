@@ -954,6 +954,14 @@ export const basePack = (packId: string): BasePack | undefined =>
 export const basePackOf = (kind: VisitKind): BasePack =>
   BASE_PACKS.find((p) => p.visitKind === kind)!;
 
+/** The version of a kind's pack in force on a date: the newest published on or before it, else the oldest. */
+export function versionOn(kind: VisitKind, date: string): BasePackVersion {
+  const versions = basePackOf(kind).versions;
+  return (
+    versions.find((v) => v.publishedOn <= date) ?? versions[versions.length - 1] ?? versions[0]!
+  );
+}
+
 /** Every item of a version of a pack, the conditions not applied. */
 export function itemsOfVersion(version: BasePackVersion): ChecklistPackItem[] {
   return version.slots.flatMap((s) => moduleLookup(s.moduleKey, s.version)?.items ?? []);

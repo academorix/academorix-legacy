@@ -38,6 +38,8 @@ export interface InspectionRow {
   kind: InspectionKind;
   /** The kind in the nine of `VISIT_KINDS` (`kind` is the older vocabulary, kept for what uses it). */
   visitKind?: VisitKind;
+  /** The version of the kind's checklist pack the visit takes, or took (it keeps the version in force on its day). */
+  packVersion?: number;
   date: IsoDate;
   time: ClockTime;
   inspector: OfficialRef;
@@ -147,6 +149,11 @@ export interface InspectionPlanOptions {
   kinds: readonly InspectionKindOption[];
   /** The nine kinds of visit with the notice rule of each (`kinds` is the older list). */
   visitKinds?: readonly VisitKindOption[];
+  /**
+   * The authority's rule for how often one inspector goes to one academy in a row: the most visits, and
+   * whether planning one more is refused (`too_many_in_a_row`) or only warned (`same_inspector_in_a_row`).
+   */
+  rotation?: { maxInARow: number; enforced: boolean };
   /** Inspectors who may be sent to this academy, with what they already have. */
   inspectors: readonly {
     inspector: OfficialRef;
@@ -186,6 +193,11 @@ export interface PlanInspectionInput extends Idempotent, Revisioned {
   visitKind?: VisitKind;
   /** Modules added or removed from the proposed pack, each with a reason (10 to 500 characters). */
   modules?: ModuleChanges;
+  /**
+   * Whether the academy is told before the visit, for a kind whose rule is `either` (`VISIT_KIND_RULES`): absent,
+   * it is told. `invalid_argument` at `notice` for a kind whose rule is fixed.
+   */
+  notice?: "announced" | "unannounced";
   date: IsoDate;
   time: ClockTime;
   inspectorId: string;

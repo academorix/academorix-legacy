@@ -6,12 +6,11 @@ import type {
 } from "../contracts/checklist-packs";
 import type { IsoDateTime, LngLat } from "../contracts/common";
 import type { VisitRules } from "../contracts/visit-mode";
-import type { VisitKind } from "../contracts/visit-kinds";
 import { assemblePack, visitKindOf } from "../checklist";
 import { ApiError } from "../core/errors";
 import { recordAudit } from "./admin-state";
 import { LOCAL_NOW, type AcademyKey, type OfficialKey } from "./base";
-import { basePackOf, factsOf, moduleLookup, type BasePackVersion } from "./checklist-packs";
+import { basePackOf, factsOf, moduleLookup, versionOn } from "./checklist-packs";
 import { fieldVisit, packItem, visitItems } from "./field-data";
 import {
   allInspections,
@@ -107,14 +106,6 @@ export function reviewer(rt: FixtureRuntime) {
 export const spineOf = (rt: FixtureRuntime, id: string): StoredSpineVisit =>
   spineVisit(rt.state.spine, id);
 
-/** The version of a kind's pack in force on a date: the newest published on or before it, else the oldest. */
-function versionOn(kind: VisitKind, date: string): BasePackVersion {
-  const versions = basePackOf(kind).versions;
-  return (
-    versions.find((v) => v.publishedOn <= date) ?? versions[versions.length - 1] ?? versions[0]!
-  );
-}
-
 /** Items a follow-up re-checks with an open finding, as items of the pack. */
 function recheckItems(visit: InspectionRecord): VisitPackItem[] {
   return visitItems(visit)
@@ -158,6 +149,7 @@ export function pinOf(rt: FixtureRuntime, caller: Caller, visit: InspectionRecor
     slots: version.slots,
     lookup: moduleLookup,
     facts,
+    version: version.version,
   });
   if (!result.ok) throw new ApiError("unavailable", "The pack could not be assembled.");
   const pin: StoredPackPin = {

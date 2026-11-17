@@ -61,6 +61,8 @@ export interface AssembleInput {
   add?: readonly ModuleChange[];
   remove?: readonly ModuleChange[];
   by?: string;
+  /** The version of the base pack the slots belong to, kept on the snapshot (`ChecklistPackRef.version`). */
+  version?: number;
 }
 
 export interface Assembly {
@@ -230,6 +232,7 @@ export function assemblePack(input: AssembleInput): AssembleResult {
         contentHash,
         modules: refs,
         formVersions,
+        ...(input.version !== undefined ? { version: input.version } : {}),
       },
       modules,
       items,

@@ -41,6 +41,7 @@ import {
   MODULES,
   packDetail,
   packSummary,
+  versionOn,
 } from "./checklist-packs";
 import { fieldVisit, visitItems } from "./field-data";
 import { attachFiles, claimFile, officialUploader } from "./files";
@@ -48,6 +49,7 @@ import {
   auditVisit,
   inspectorOrReviewer,
   invalid,
+  isDate,
   itemOf,
   itemsOfPin,
   myVisit,
@@ -319,8 +321,13 @@ export function packsFixture(rt: FixtureRuntime): ChecklistPacksApi {
         if (!VISIT_KINDS.includes(query.kind)) invalid("kind", "Choose a kind of visit.");
         if (!isPlannableKind(query.kind))
           invalid("kind", "A mystery visit is planned with its own call.");
+        if (query.date !== undefined && !isDate(query.date))
+          invalid("date", "Give the day of the visit.");
         const base = basePackOf(query.kind);
-        const version = base.versions[0]!;
+        // The version in force on the day of the visit (today when no day is given): the visit keeps it.
+        const day = query.date ?? LOCAL_TODAY;
+        const version = versionOn(query.kind, day);
+        const newer = base.versions.find((v) => v.version > version.version);
         const facts = factsOf(a);
         const preview = "Preview of a change to the pack.";
         const asList = (v: unknown) => (Array.isArray(v) ? (v as string[]) : v ? [String(v)] : []);
@@ -330,6 +337,7 @@ export function packsFixture(rt: FixtureRuntime): ChecklistPacksApi {
           slots: version.slots,
           lookup: moduleLookup,
           facts,
+          version: version.version,
           add: asList(query.addModules).map((moduleKey) => ({ moduleKey, reason: preview })),
           remove: asList(query.removeModules).map((moduleKey) => ({ moduleKey, reason: preview })),
           by: caller.official.id,
@@ -347,6 +355,14 @@ export function packsFixture(rt: FixtureRuntime): ChecklistPacksApi {
           academy: { id: a.id, name: a.name },
           kind: query.kind,
           notice: VISIT_KIND_RULES[query.kind].notice,
+          packVersion: {
+            packId: base.packId,
+            title: base.title,
+            version: version.version,
+            publishedOn: version.publishedOn,
+            inForceOn: day,
+            ...(newer ? { newer: { version: newer.version, publishedOn: newer.publishedOn } } : {}),
+          },
           packRef: ref,
           facts,
           modules,

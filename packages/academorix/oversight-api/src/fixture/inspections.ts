@@ -18,7 +18,7 @@ import {
 import { assemblePack, isPlannableKind, legacyKindOf, visitKindOf } from "../checklist";
 import { ApiError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
-import { basePackOf, factsOf, moduleLookup } from "./checklist-packs";
+import { basePackOf, factsOf, moduleLookup, versionOn } from "./checklist-packs";
 import { auditVisit, conflictedInspectors, inARowOf, rulesOf } from "./spine";
 import type { StoredPackPin } from "./spine-data";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
@@ -134,6 +134,8 @@ export function inspectionRow(
     officeId: world.officeOf[LEAF_OFFICE[inspectionLeaf(i)]].id,
     kind: i.kind,
     visitKind: i.visitKind ?? visitKindOf(i.kind),
+    // The visit keeps the version of its kind's pack in force on its day.
+    packVersion: versionOn(i.visitKind ?? visitKindOf(i.kind), i.date).version,
     date: i.date,
     time: i.time,
     inspector: world.officialRef(i.inspector),
@@ -360,6 +362,10 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
           }),
           kinds: KINDS,
           visitKinds: VISIT_KIND_OPTIONS,
+          rotation: {
+            maxInARow: rulesOf(rt).maxVisitsPerInspectorInARow,
+            enforced: INSPECTION_ASSUMPTIONS.inARowEnforced,
+          },
           inspectors: world.officials
             .filter(
               (o) =>
@@ -434,6 +440,19 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
         } else {
           option = KINDS.find((k) => k.kind === input.kind);
           check(Boolean(option), "kind", "Choose a kind of visit.");
+        }
+        if (input.notice !== undefined) {
+          check(
+            input.notice === "announced" || input.notice === "unannounced",
+            "notice",
+            "Choose whether the academy is told.",
+          );
+          check(
+            Boolean(visitKind && VISIT_KIND_RULES[visitKind].notice === "either"),
+            "notice",
+            "This kind of visit sets whether the academy is told.",
+          );
+          option = { ...option!, noticeToAcademy: input.notice === "announced" };
         }
         check(/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? ""), "date", "A date is required.");
         check(input.date >= LOCAL_TODAY, "date", "The date is in the past.");
@@ -513,13 +532,16 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
             if (typeof c?.reason === "string") refuseAPerson("reason", c.reason);
           const base = basePackOf(visitKind);
           const facts = factsOf(a);
-          const slots = base.versions[0]!.slots;
+          // The version in force on the day of the visit: the visit keeps it for ever.
+          const packVersion = versionOn(visitKind, input.date);
+          const slots = packVersion.slots;
           const proposed = assemblePack({
             packId: base.packId,
             kind: visitKind,
             slots,
             lookup: moduleLookup,
             facts,
+            version: packVersion.version,
           });
           const made = assemblePack({
             packId: base.packId,
@@ -530,6 +552,7 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
             add: changes.add,
             remove: changes.remove,
             by: official.id,
+            version: packVersion.version,
           });
           if (!proposed.ok || !made.ok) {
             const refusal = made.ok ? undefined : made;

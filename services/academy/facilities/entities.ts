@@ -158,6 +158,50 @@ export const VenueVersionRow = defineEntity({
   },
 });
 
+/**
+ * Venue income, slice 2 (wave 6; flag `facilities.hireIncome`): the terms of a space for hire, one row per space
+ * (no row = not for hire). Integer minor units elsewhere; no hirer data here (that arrives with quotes, slice 3).
+ */
+export const HireTermsRow = defineEntity({
+  name: "HireTermsRow",
+  tableName: "hire_terms",
+  filters: scopedFilters(),
+  properties: {
+    resourceId: publicIdPk("resource").fieldName("resource_id"),
+    ...scopedColumns(),
+    ending: p.text(),
+    minMinutes: p.integer(),
+    leadMinHours: p.integer(),
+    leadMaxDays: p.integer(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/** One extra the academy offers with a hire (floodlights, goods, a referee, a room); price in integer minor units. */
+export const HireExtraRow = defineEntity({
+  name: "HireExtraRow",
+  tableName: "hire_extras",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("hireExtra"),
+    ...scopedColumns(),
+    name: p.text(),
+    kind: p.text(),
+    priceMinor: p.integer(),
+    unit: p.text(),
+    /** Resource public ids the extra is offered on; empty = every space for hire. */
+    spaceIds: p.json<string[]>(),
+    active: p.boolean(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    updatedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
 export const ENTITIES = [
@@ -167,6 +211,8 @@ export const ENTITIES = [
   HireSeriesRow,
   VenueModelRow,
   VenueVersionRow,
+  HireTermsRow,
+  HireExtraRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -174,3 +220,5 @@ export type Booking = InferEntity<typeof BookingRow>;
 export type HireSeries = InferEntity<typeof HireSeriesRow>;
 export type VenueModelRecord = InferEntity<typeof VenueModelRow>;
 export type VenueVersion = InferEntity<typeof VenueVersionRow>;
+export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
+export type HireExtraRecord = InferEntity<typeof HireExtraRow>;

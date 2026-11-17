@@ -101,7 +101,7 @@ written through `settings.ts`; an academy's former `facility_settings` row moves
 is then deleted (the table is dropped once every academy has moved).
 
 Tests: `facilities.test.ts` (console, public booking, isolation), `settings.test.ts` (the move),
-`venues.test.ts` (the venue shape), `isolation.test.ts`, `migrations.test.ts`.
+`venues.test.ts` (the venue shape), `hire-income.test.ts` (terms and extras, flag on and off), `isolation.test.ts`, `migrations.test.ts`.
 
 ## Recurring hires and deposits (row 2.34)
 
@@ -119,3 +119,30 @@ is `pending` until paid, then `held`; an external hirer's is recorded as `held` 
 the hire ended or was cancelled): `release` refunds that line to the hirer's wallet through
 commerce (`releaseBookingDeposit`, internal) or `keep` with a reason the hirer sees. Table
 `facility_hire_series` (migration 2, RLS ENABLE + FORCE).
+
+## Venue income: terms and extras (wave 6, slice 2; flag `facilities.hireIncome`)
+
+Plan: `docs/plans/venue-income-backend-2026-11-17.md`. The flag is **off everywhere**: every endpoint below answers
+`not_found` (`facilities_hire_not_available`) before any read, write or permission-dependent answer, and nothing is
+stored. The pure rules are `@academorix/domain` `facilities/hire-quotes` (`validateTerms`, `validateExtra`, endings,
+kinds, units): never re-implemented here. Tables (migration 4, new tables only, RLS ENABLE + FORCE): `hire_terms` (one
+row per space for hire; no row = not for hire) and `hire_extras` (the catalogue; `space_ids` = resource ids it is offered
+on, empty = every space for hire). No hirer data in either. `hire-terms.ts`, `hire-extras.ts`, `hire-shared.ts` (the flag
+check). The generated client and the api package do not carry these endpoints yet: the console cannot call them until a
+later slice adds them (the flag keeps them dark).
+
+| Endpoint             | Method | Path                                    | Permission                                  | Notes                                                                                   |
+| -------------------- | ------ | --------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `hireTerms`          | GET    | `/facilities/hire/terms`                | `facilities.view`                           | terms of every space the caller may see, `canManage` per space                          |
+| `setHireTerms`       | PUT    | `/facilities/hire/terms/:spaceId`       | `facilities.manage` at the space            | `version` optimistic (0 = new); a hall, court, pitch, pool or lane only (not a venue)   |
+| `setHireTermsOff`    | PUT    | `/facilities/hire/terms/:spaceId/off`   | `facilities.manage` at the space            | removes the row, same `version` rule; nothing there = `not_found`                       |
+| `hireExtras`         | GET    | `/facilities/hire/extras`               | `facilities.view`                           | active extras; managers also see the switched-off ones                                  |
+| `createHireExtra`    | POST   | `/facilities/hire/extras`               | `facilities.manage`                         | `priceMinor` whole minor units >= 0; `spaceIds` of this academy's hireable spaces       |
+| `updateHireExtra`    | PUT    | `/facilities/hire/extras/:extraId`      | `facilities.manage` at the extra's branch   | whole record, `version` optimistic                                                      |
+| `setHireExtraActive` | PUT    | `/facilities/hire/extras/:extraId/active` | `facilities.manage` at the extra's branch | on / off, `version` optimistic                                                          |
+
+An extra belongs to the branch of the first space it is offered on (offered everywhere: the shallowest branch the caller
+manages) and is changed only by someone who manages that branch. Writes carry the version in the UPDATE itself, so two
+writes on one version cannot both win. A space or extra of another academy, or one that never was, is `not_found` /
+`invalid_argument` with the same words. Audit (ids, words and numbers only, never an extra's name): `hire.terms_set`,
+`hire.terms_off`, `hire.extra_created`, `hire.extra_updated`, `hire.extra_switched`.

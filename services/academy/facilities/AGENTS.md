@@ -13,6 +13,7 @@
 - The live wire (`venueLive`) carries counts and fixed words or a team's name only, never a session's or a hold's free-text
   title, a hirer or any person (L2). A new field there needs the same proof in `venues-live.test.ts`.
 - Venue writes update `WHERE draft_version = <expected>`; never go back to read-compare-write. Autosave audit is coalesced (see README).
+- Venue income (`hire-*.ts`, flag `facilities.hireIncome`, off everywhere): every endpoint calls `requireHireOn` first and answers `not_found` while the flag is off, before any read or write. The pure rules (`validateTerms`, `validateExtra`) are the domain package's: never re-implement them. A price is integer minor units. `hire_terms` and `hire_extras` hold no person; a hirer's contact (slice 3) goes in the PII table below when it exists. Hire writes carry the optimistic version in the UPDATE; the audit holds ids, words and numbers, never an extra's name.
 
 ## PII
 

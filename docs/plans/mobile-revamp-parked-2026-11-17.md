@@ -1,11 +1,11 @@
 QUEUE: 2 ready steps
-## QUEUE (17 Nov; a check's findings go to the top; the lead's five steps are handled as below)
-Check state: `8b49788` and `1ca80ce` both PASSED (notes handled; the pay-link gcTime 0 stays with the build lane). No check open.
-Lead's queue: 1 done (heroui-native-pro already pinned to beta.11 on this branch; chart files typecheck; see docs/plans/mobile-data-calls-2026-11-17.md); 3 done (a11y scan: nothing to fix); 4 done by code (no fixed colours; board comparison is for the Mac: docs/plans/mobile-board-comparison-checklist-2026-11-17.md); 5 done (no hand-written platform calls; the identity-client calls listed); 2 RUNNING (pure view-model modules + tests for the four Today screens, builder running: commit when it reports, then `lane check-request mobile-revamp`).
+## QUEUE (17 Nov; a check's findings go to the top)
+Check state: `8b49788` and `1ca80ce` PASSED. THIRD CHECK REQUESTED at the head after `c1bded503` (the four Today screens through pure view-model modules + unit tests, written not run). Its findings come first.
+Lead's queue: all five handled (1, 3, 4, 5 documented in docs/plans/mobile-data-calls-2026-11-17.md; 2 done: view models + tests, `c1bded503`).
 Ready now:
-1. [lint] the purity warnings (Date in render) in files this lane touched: use the existing useNow helper where safe (not money screens without care).
-2. [feature, needs review] a staff expense claim submission screen (useSubmitExpense exists; no mobile submit screen).
-Needs the lead to refill (queue under three). Declined: messages picture label (accessibility only).
+1. [feature, RUNNING] staff expense claim submission screen (useSubmitExpense exists; no mobile submit screen): builder running; review via the next check.
+2. [lint] only warnings are left in lane-touched files (Date in render on money/safety screens, older patterns); not worth the behaviour risk: DECLINED unless the lead wants it.
+Needs the lead to refill (queue under three).
 Rules: never push or merge; two builder agents at a time; commit by explicit path; update this queue after each step.
 
 ## PARKED (owner's freeze, 17 Nov: the product restructure is the only build work now)

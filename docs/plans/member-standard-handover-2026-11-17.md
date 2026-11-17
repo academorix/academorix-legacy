@@ -4,6 +4,13 @@ The file under `.claude/worktrees/handover/` was overwritten with its 04:32 cont
 modified time changed at the same moments). Nobody in this lane knows what does it, so this file, committed on `feat/member-standard-2026-11-17`, is the hand-over
 that counts. Brief: `.claude/worktrees/MEMBER-STANDARD.md` (original) and `docs/plans/member-standard-2026-11.md` (version 2, this branch).
 
+## START HERE (safe point at 98% of the 5-hour window, 17 Nov; tree clean, branch `feat/member-standard-2026-11-17`, nothing pushed)
+**Exact next step:** run `node tools/scripts/move-wave.mjs platform/wallet --dry`, then without `--dry` (about 4 minutes, clean tree required, it resets only its own move and commits one proved commit); then `platform/forms`.
+Their maps are ready. Then (re)write the maps of the nine kit services that have none or a stale one (section 9, "Wave 2a"), run the map workflow with 4 to 6 agents at a time (script file in the session directory,
+args `{"services":[...]}`), and run their waves. **Do not run a wave for a service without `service.declaration.ts`** (it moves only after the kit reached it). Take every new `encore-gen` commit first (cherry-pick all, in order,
+generator before services); after its declaration-format migration (M1, M2) re-map the converted services. At the end: `node tools/scripts/unit-check.mjs` into `pnpm verify`, then ONE `lane check-request member-standard`. Never push, merge or delete a branch.
+Before moving `academy/facilities`: take venue-build's facilities commits first (section 9). After each wave: `box-heavy -- pnpm --filter @academorix/backend typecheck` must show only the 5 errors listed in section 4.
+
 ## 3. Done and proven (branch `feat/member-standard-2026-11-17`, cut from `launch/merged-2026-11-16` at `0eb0f4854`; nothing pushed)
 - **Step 1.** `docs/plans/member-standard-inventory-2026-11.md`, written by `tools/scripts/unit-inventory.mjs` (`pnpm units:inventory`): 45 services, 1970
   endpoints (equals the compiler-based `api:inventory`), 121 topics, 260 subscriptions, 87 cron jobs, 41 databases, 817 test files none in `__tests__`, 783

@@ -2729,7 +2729,7 @@ export namespace facilities {
     export interface UpcomingWire {
         kind: UpcomingKind
         /**
-         * The session title, a staff hold's title, or null (a hire and a closure carry no name).
+         * A team / group name or a fixed word ("Session", "Held"), or null (a hire and a closure carry no name).
          */
         line: string | null
 
@@ -2799,7 +2799,7 @@ export namespace facilities {
     export interface VenueLiveSpaceWire {
         status: src.VenueLiveStatus
         /**
-         * The session title, or "Hired"; never a hirer's name.
+         * A team / group name or a fixed word ("Session", "Held", "Hired"); never a title or a hirer's name.
          */
         line?: string
 

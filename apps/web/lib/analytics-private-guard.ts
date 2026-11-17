@@ -1,0 +1,115 @@
+import type { AnalyticsAdapter, ConsentChoices } from "@academorix/analytics";
+
+/**
+ * Destination libraries (gtag.js for GA4 and Google Ads, the Meta Pixel, posthog-js) read the real
+ * page address themselves, so a pay, join, share, certificate or magic-link token in the path
+ * would reach them even though our own events carry the masked route. Until the analytics package
+ * sends an explicit masked address, the landing keeps every destination off a private path:
+ *
+ * - nothing is booted (no script is fetched) while the path is private, and the consent answer is
+ *   kept and applied when the visitor reaches a public page;
+ * - no `page_view`, event or identify reaches a destination while the path is private;
+ * - a destination that is already loaded is switched off at runtime (`ga-disable-<id>` for gtag,
+ *   `fbq("consent", "revoke")` for Meta) and `onLoadedOnPrivate` lets the caller force a full page
+ *   load, which is the only way to stop a loaded script from reading `location.href`.
+ *
+ * Pure (no React, no imports beyond types), so the node test can run it with a fake window.
+ */
+export interface GuardedDestination extends AnalyticsAdapter {
+  /** Has the library been started (consent given and not held back by a private path)? */
+  readonly started: boolean;
+  /** The path changed: start the destination on a public path, switch it off on a private one. */
+  sync(): void;
+}
+
+export interface GuardOptions {
+  /** Is the address bar on a private path right now? Read live, never cached. */
+  isPrivate: () => boolean;
+  /** Switch an already started library off (true) or back on (false). Best effort, never throws. */
+  setOptOut?: (off: boolean) => void;
+}
+
+export function guardDestination(
+  inner: AnalyticsAdapter,
+  { isPrivate, setOptOut }: GuardOptions,
+): GuardedDestination {
+  let last: ConsentChoices | null = null;
+  let started = false;
+  const wants = (c: ConsentChoices) =>
+    inner.category === "advertising" ? c.advertising : c.analytics;
+  const optOut = (off: boolean) => {
+    try {
+      setOptOut?.(off);
+    } catch {
+      /* an opt-out failure never breaks the page */
+    }
+  };
+
+  let heldOff = false;
+  const apply = (changed: boolean) => {
+    if (!last) return;
+    if (isPrivate()) {
+      // Never boot here. A library that is already loaded is switched off until a public page.
+      if (started && !heldOff) {
+        heldOff = true;
+        optOut(true);
+      }
+      return;
+    }
+    if (heldOff) {
+      heldOff = false;
+      optOut(false);
+      changed = true; // the adapter re-grants what the opt-out revoked
+    }
+    if (changed || (!started && wants(last))) inner.setConsent?.(last);
+    if (wants(last)) started = true;
+  };
+
+  return {
+    id: inner.id,
+    category: inner.category,
+    get started() {
+      return started;
+    },
+    track(e) {
+      if (isPrivate()) return;
+      inner.track(e);
+    },
+    identify: inner.identify
+      ? (id) => {
+          if (!isPrivate()) inner.identify?.(id);
+        }
+      : undefined,
+    reset: inner.reset ? () => inner.reset?.() : undefined,
+    setReplay: inner.setReplay ? (on) => inner.setReplay?.(on) : undefined,
+    setConsent(c) {
+      last = c;
+      if (!wants(c) && started) {
+        // A withdrawal is passed on at once, on any path: opting out is never held back.
+        inner.setConsent?.(c);
+        started = false;
+        return;
+      }
+      apply(true);
+    },
+    sync: () => apply(false),
+  };
+}
+
+/** `ga-disable-<id>` is the documented gtag.js switch: with it true nothing is sent for that id. */
+export function gtagOptOut(ids: readonly (string | undefined)[]) {
+  return (off: boolean) => {
+    if (typeof window === "undefined") return;
+    for (const id of ids)
+      if (id) (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = off;
+  };
+}
+
+/** Meta Pixel consent switch: revoke stops sending, grant (the adapter's own call) resumes. */
+export function fbqOptOut() {
+  return (off: boolean) => {
+    if (typeof window === "undefined") return;
+    const fbq = (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq;
+    if (off) fbq?.("consent", "revoke");
+  };
+}

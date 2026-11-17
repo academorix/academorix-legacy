@@ -33,7 +33,9 @@ const PKG = resolve(WEB, "../../packages/figentra/analytics/src");
 
 const analytics = await import("@academorix/analytics");
 const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
-const { maskPrivatePath, maskClickHref } = await import("../lib/recognition/private-path.ts");
+const { maskPrivatePath, maskClickHref, isPrivatePath } =
+  await import("../lib/recognition/private-path.ts");
+const { guardDestination } = await import("../lib/analytics-private-guard.ts");
 
 /* ------------------------------------------------------------------------------------ sources */
 
@@ -290,6 +292,128 @@ describe("analytics only after consent", () => {
     assert.equal(maskClickHref("//example.com/pay/abc"), undefined);
     assert.equal(maskClickHref(null), undefined);
     assert.equal(maskClickHref(""), undefined);
+  });
+
+  it("no destination is loaded or fired on a private path: every destination is guarded", () => {
+    const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+    assert.match(
+      src,
+      /import \{[^}]*\bisPrivatePath\b[^}]*\} from "@\/lib\/recognition\/private-path"/,
+    );
+    assert.match(src, /isPrivate:\s*onPrivatePath/);
+    assert.match(src, /isPrivatePath\(window\.location\.pathname\)/);
+    // Each destination adapter is added through `destination(...)`, never pushed straight in.
+    for (const name of ["ga4Adapter", "posthogWebAdapter", "metaPixelAdapter", "googleAdsAdapter"])
+      assert.match(
+        src,
+        new RegExp(`destination\\(\\s*${name}\\(`),
+        `${name} goes through the guard`,
+      );
+    assert.equal(
+      /adapters\.push\(\s*(ga4Adapter|posthogWebAdapter|metaPixelAdapter|googleAdsAdapter)/.test(
+        src,
+      ),
+      false,
+      "no destination adapter is pushed unguarded",
+    );
+    assert.match(src, /<PrivatePathGuard guards=\{guards\} \/>/);
+    assert.match(
+      src,
+      /window\.location\.reload\(\)/,
+      "a loaded destination meets a private path: full load",
+    );
+    assert.match(
+      src,
+      /window\.location\.assign\(url\.href\)/,
+      "a link into a private path is a full load",
+    );
+    const guard = FILES.find((f) => f.rel === "lib/analytics-private-guard.ts").text;
+    assert.match(guard, /ga-disable-/);
+    assert.match(guard, /"consent", "revoke"/);
+  });
+
+  it("guardDestination: boots nothing and sends nothing on a private path, starts on a public one", () => {
+    let privateNow = true;
+    const calls = [];
+    const flags = [];
+    const inner = {
+      id: "ga4",
+      category: "analytics",
+      track: (e) => calls.push(["track", e.name]),
+      setConsent: (c) => calls.push(["consent", c.analytics]),
+    };
+    const g = guardDestination(inner, {
+      isPrivate: () => privateNow,
+      setOptOut: (o) => flags.push(o),
+    });
+    const yes = { necessary: true, analytics: true, replay: false, advertising: false };
+    // Consent given on a private path: the library is not started, no event passes.
+    g.setConsent(yes);
+    g.track({ name: "page_view", props: {}, context: {}, at: "", dropped: [] });
+    assert.deepEqual(calls, []);
+    assert.equal(g.started, false);
+    // Client navigation to a public page: it starts, the page view passes.
+    privateNow = false;
+    g.sync();
+    g.track({ name: "page_view", props: {}, context: {}, at: "", dropped: [] });
+    assert.deepEqual(calls, [
+      ["consent", true],
+      ["track", "page_view"],
+    ]);
+    assert.equal(g.started, true);
+    // A second sync on a public page does nothing more.
+    g.sync();
+    assert.equal(calls.length, 2);
+    // Entering a private path: switched off, nothing passes, and `started` tells the caller to reload.
+    privateNow = true;
+    g.sync();
+    g.track({ name: "click", props: {}, context: {}, at: "", dropped: [] });
+    assert.deepEqual(flags, [true]);
+    assert.equal(calls.length, 2);
+    assert.equal(g.started, true);
+    // Back on a public path: switched back on and the adapter is told again.
+    privateNow = false;
+    g.sync();
+    assert.deepEqual(flags, [true, false]);
+    assert.deepEqual(calls.at(-1), ["consent", true]);
+    // A withdrawal reaches the library on any path.
+    privateNow = true;
+    g.setConsent({ ...yes, analytics: false });
+    assert.deepEqual(calls.at(-1), ["consent", false]);
+    assert.equal(g.started, false);
+  });
+
+  it("guardDestination: an advertising destination follows the advertising answer", () => {
+    const calls = [];
+    const g = guardDestination(
+      {
+        id: "meta-pixel",
+        category: "advertising",
+        track: () => {},
+        setConsent: (c) => calls.push(c.advertising),
+      },
+      { isPrivate: () => false },
+    );
+    g.setConsent({ necessary: true, analytics: true, replay: false, advertising: false });
+    assert.equal(g.started, false);
+    g.setConsent({ necessary: true, analytics: true, replay: false, advertising: true });
+    assert.equal(g.started, true);
+    assert.deepEqual(calls, [false, true]);
+  });
+
+  it("isPrivatePath agrees with maskPrivatePath for every private form", () => {
+    for (const p of [
+      "/pay/Xk3_aB9-LmN0",
+      "/ar/join/abc123",
+      "/s/abc123",
+      "/documents/sign/doc_123",
+      "/c/AbC123xyz",
+      "/check/ELT-2026-0481",
+      "/auth/magic?token=abcdefgh12",
+    ])
+      assert.equal(isPrivatePath(p), true, p);
+    for (const p of ["/", "/pricing", "/check", "/pay", "/documents/sign", "/payroll/abc"])
+      assert.equal(isPrivatePath(p), false, p);
   });
 });
 

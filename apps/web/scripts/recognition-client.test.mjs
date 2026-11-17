@@ -295,6 +295,51 @@ test("maskPrivatePath: the number and the token never reach analytics or an erro
   assert.equal(P.maskPrivateUrl("/documents/sign/doc_1"), "/documents/sign/:id");
 });
 
+test("isPrivatePath: every private form, with a language prefix, query, hash and trailing slash", () => {
+  const T = "Xk3_aB9-LmN0pQ";
+  for (const route of ["c", "check", "pay", "join", "s", "documents/sign"]) {
+    for (const prefix of ["", "/ar", "/fr", "/zh-hans", "/pt-br"]) {
+      for (const tail of ["", "/", "?x=1", "#h", "/?x=1#h", "?redirect_status=succeeded#x"]) {
+        const path = `${prefix}/${route}/${T}${tail}`;
+        assert.equal(P.isPrivatePath(path), true, path);
+      }
+    }
+  }
+  for (const p of [
+    "/auth/magic",
+    "/auth/magic/",
+    "/auth/magic?token=abcdefgh12",
+    "/ar/auth/magic#x",
+  ])
+    assert.equal(P.isPrivatePath(p), true, p);
+  assert.equal(P.isPrivatePath("/Pay/abc"), true);
+  for (const p of [
+    "",
+    "/",
+    "/ar",
+    "/pricing",
+    "/pricing?plan=a",
+    "/check",
+    "/check/",
+    "/ar/check",
+    "/pay",
+    "/join",
+    "/s",
+    "/c",
+    "/documents/sign",
+    "/payroll/abc",
+    "/joined/abc",
+    "/checkout/abc",
+    "/auth/magical",
+    "/auth/sign-in",
+    "/legal/privacy",
+  ])
+    assert.equal(P.isPrivatePath(p), false, p);
+  // One source of truth: a path is private exactly when masking changes it or it is the magic link.
+  for (const p of ["/pay/abc", "/ar/s/abc", "/check/1", "/pricing", "/check", "/documents/sign/x"])
+    assert.equal(P.isPrivatePath(p), P.maskPrivatePath(p) !== p, p);
+});
+
 test("formatDay and formatMoment: Latin digits, the page's language, day first in English", () => {
   assert.equal(F.formatDay("2026-11-02", "en"), "2 Nov 2026");
   assert.equal(F.formatDay("nope", "en"), "");

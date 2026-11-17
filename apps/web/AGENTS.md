@@ -151,7 +151,7 @@ only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box cha
   and **prices on a page never count**. The format is kept at every step and the last step is the original text
   (`countAt(c, 1) === c.raw`); the box keeps its width and a page number keeps its real value for a screen reader
   (an sr-only copy). `data-ld-nocount` opts a number out. Tests: `scripts/enter-format.test.mjs`.
-- **Shadows never cut.** `--ld-shadow-safe` (48 px, last section of `enter.css`) is the safe space around a framed
+- **Shadows never cut.** `--ld-shadow-safe` (80 px, last section of `enter.css`) is the safe space around a framed
   element: the clipping boxes of frames and hero scenes clip open by that space at the sides and top. The checker
   is `scripts/shadow-sweep.mjs` (below).
 

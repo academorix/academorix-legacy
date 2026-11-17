@@ -1,6 +1,11 @@
-import type { ApprovalChainOptions, ChainStep } from "@academorix/oversight-api";
+import type {
+  ApprovalChainOptions,
+  ChainStep,
+  CustomApprovalChain,
+  GovernedAction,
+} from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useAddApprovalChain } from "@academorix/oversight-api/react";
+import { useAddApprovalChain, useIntentKey } from "@academorix/oversight-api/react";
 import { Plus, Xmark } from "@gravity-ui/icons";
 import { Button, FieldError, Input, Label, Description, TextField } from "@heroui/react";
 import { useState } from "react";
@@ -10,6 +15,7 @@ import { Notice } from "@/components/notice";
 import { OverlayCancel } from "@/components/overlay";
 import { Picker } from "@/components/picker";
 import { SubSheet, useFail, useRoleName, useSettingsStack } from "@/components/settings/parts";
+import { freeActions } from "@/lib/approvals";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
@@ -18,15 +24,30 @@ import { isPersonRefusal } from "@/lib/person";
  * Add a chain (board CcApprovalChain, the button beside Export): an approval chain for an action
  * of the authority's own, beside the six built-in ones. The rule every chain keeps is said where
  * the steps are chosen: a chain of N steps needs N different people, the same person never fills
- * two steps. Saving is a line of the audit log.
+ * two steps. A chain may govern one action (what it holds for approval: a warning, a fine, a
+ * measure, the closing of a case ...): the action then waits for the chain's steps before it applies,
+ * and no other added chain governs the same action. Saving is a line of the audit log.
  */
-export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
+const NONE = "none";
+
+export function AddChainSheet({
+  options,
+  chains,
+}: {
+  options: ApprovalChainOptions;
+  /** The chains already added: an action one of them governs is not offered again. */
+  chains: readonly CustomApprovalChain[];
+}) {
   const { t } = useI18n();
   const roleName = useRoleName();
   const { hide } = useSettingsStack();
   const add = useAddApprovalChain();
+  // One intent per open form: a retry after a lost answer replays the first attempt, so a chain is
+  // never added twice.
+  const intent = useIntentKey();
   const fail = useFail("oversight.access.error.");
   const [name, setName] = useState("");
+  const [governs, setGoverns] = useState<GovernedAction | null>(null);
   const [steps, setSteps] = useState<readonly (ChainStep | null)[]>(
     Array.from({ length: options.minSteps }, () => null),
   );
@@ -38,6 +59,13 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
       ? t(`oversight.access.step.${step}`)
       : roleName(step);
   const choices = options.steps.map((s) => ({ id: s, label: stepName(s) }));
+  const governsChoices = [
+    { id: NONE, label: t("oversight.access.addChain.governsNone") },
+    ...freeActions(options.governs, chains).map((g) => ({
+      id: g,
+      label: t(`oversight.approvals.governs.${g}`),
+    })),
+  ];
   const setStep = (index: number, step: ChainStep | null) =>
     setSteps((prev) => prev.map((s, i) => (i === index ? step : s)));
   const count = steps.length;
@@ -46,8 +74,13 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
     setErrors([]);
     setRefused([]);
     add.mutate(
-      { name, steps: steps.filter((s): s is ChainStep => s !== null) },
       {
+        name,
+        steps: steps.filter((s): s is ChainStep => s !== null),
+        ...(governs ? { governs } : {}),
+      },
+      {
+        intentKey: intent,
         onSuccess: (made) => {
           notify.success(t("oversight.access.addChain.done", { name: made.name }));
           hide();
@@ -64,7 +97,7 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
 
   return (
     <SubSheet
-      dirty={name !== "" || steps.some((s) => s !== null)}
+      dirty={name !== "" || governs !== null || steps.some((s) => s !== null)}
       footer={
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
@@ -98,6 +131,16 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
             : t("oversight.access.addChain.nameError", { max: options.nameMax })}
         </FieldError>
       </TextField>
+      <Picker
+        isOptional
+        description={t("oversight.access.addChain.governsHint")}
+        errorMessage={t("oversight.access.addChain.governsError")}
+        isInvalid={errors.includes("governs")}
+        label={t("oversight.access.addChain.governs")}
+        options={governsChoices}
+        value={governs ?? NONE}
+        onChange={(id) => setGoverns(id === null || id === NONE ? null : (id as GovernedAction))}
+      />
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium">{t("oversight.access.addChain.steps")}</legend>
         {steps.map((step, index) => (
@@ -144,6 +187,13 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
       </fieldset>
       <Notice title={t("oversight.access.addChain.rule", { count })}>
         {t("oversight.access.addChain.ruleBody")}
+        {governs ? (
+          <span className="mt-1 block">
+            {t("oversight.access.addChain.governsRule", {
+              action: t(`oversight.approvals.governs.${governs}`),
+            })}
+          </span>
+        ) : null}
       </Notice>
     </SubSheet>
   );

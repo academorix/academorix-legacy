@@ -1,5 +1,6 @@
 import type {
   ApprovalChain,
+  ApprovalRule,
   ApprovalsView,
   CustomApprovalChain,
   Delegation,
@@ -10,13 +11,16 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import {
   useApprovalChains,
+  useApprovalRules,
   useApprovals,
   useDelegateApprovals,
+  useIntentKey,
 } from "@academorix/oversight-api/react";
 import { ArrowRight, Lock, Persons } from "@gravity-ui/icons";
 import { Button, Chip, Label, Switch } from "@heroui/react";
 import { Fragment, useState } from "react";
 
+import { useApprovalWords } from "@/components/approval-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ExportMenu } from "@/components/export-menu";
 import { AddChainSheet } from "@/components/settings/add-chain-sheet";
@@ -35,6 +39,7 @@ import {
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
+import { ruleLinesOf, ungoverned } from "@/lib/approvals";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -64,6 +69,8 @@ function DelegateSheet({
   const roleName = useRoleName();
   const { hide } = useSettingsStack();
   const delegate = useDelegateApprovals();
+  // One intent per open form: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const fail = useFail("oversight.access.error.");
   const [to, setTo] = useState<string | null>(options.to[0]?.official.id ?? null);
   const [scopes, setScopes] = useState<readonly DelegationScope[]>([]);
@@ -81,6 +88,7 @@ function DelegateSheet({
     delegate.mutate(
       { toOfficialId: to ?? "", scopes, starts, ends, reason },
       {
+        intentKey: intent,
         onSuccess: (made) => {
           notify.success(
             t("oversight.access.delegate.done", {
@@ -253,7 +261,120 @@ function DelegateSheet({
 /** The Add a chain form named in the address: it opens once the server's options have come. */
 export function AddChainRoute() {
   const added = useApprovalChains();
-  return added.data?.can.add ? <AddChainSheet options={added.data.options} /> : null;
+  return added.data?.can.add ? (
+    <AddChainSheet chains={added.data.chains} options={added.data.options} />
+  ) : null;
+}
+
+/**
+ * Which chain governs which action (`listApprovalRules`): the six built-in chains and the ones the
+ * authority added, each bound to one action, who asks, who decides, and whether holding is on. An
+ * action no rule names applies at once.
+ */
+function RulesBlock() {
+  const { t } = useI18n();
+  const { list } = useFmt();
+  const roleName = useRoleName();
+  const money = useMoney();
+  const words = useApprovalWords();
+  const rules = useApprovalRules();
+
+  const columns: SummaryColumn<ApprovalRule>[] = [
+    {
+      id: "action",
+      header: t("oversight.approvals.rules.col.action"),
+      cell: (r) => (
+        <span className="block min-w-40 font-medium">{words.governs(r.action.governs)}</span>
+      ),
+    },
+    {
+      id: "chain",
+      header: t("oversight.approvals.rules.col.chain"),
+      cell: (r) =>
+        r.source.kind === "built_in" ? (
+          <span className="block min-w-44">
+            <span className="block">{t(`oversight.access.chain.${r.source.chain}`)}</span>
+            <span className="block text-xs text-muted">
+              {t("oversight.approvals.rules.built_in")}
+              {r.threshold
+                ? ` · ${t(`oversight.access.chainNote.${r.source.chain}`, {
+                    amount: money(r.threshold.amountMinor, r.threshold.currency),
+                  })}`
+                : ""}
+            </span>
+          </span>
+        ) : (
+          <span className="block min-w-44">
+            <span className="block font-medium">{r.source.name}</span>
+            <span className="block text-xs text-muted">
+              {t("oversight.approvals.rules.addedLabel")}
+            </span>
+          </span>
+        ),
+    },
+    {
+      id: "who",
+      header: t("oversight.approvals.rules.col.who"),
+      cell: (r) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-muted">
+            {t("oversight.approvals.rules.proposes", { role: words.role(r.proposer) })}
+          </span>
+          {r.approvers.map((a, i) => (
+            <Fragment key={`${a}-${i}`}>
+              <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted rtl:-scale-x-100" />
+              <Chip size="sm" variant="soft">
+                <Chip.Label>{words.role(a)}</Chip.Label>
+              </Chip>
+            </Fragment>
+          ))}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("oversight.approvals.rules.col.status"),
+      cell: (r) => (
+        <StateChip
+          label={t(r.governed ? "oversight.approvals.rules.on" : "oversight.approvals.rules.off")}
+          tone={r.governed ? "done" : "off"}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <Block title={t("oversight.approvals.rules.title")}>
+      <QueryState query={rules} rows={4}>
+        {(view) => {
+          const rest = ungoverned(ruleLinesOf(view.rules));
+          return (
+            <div className="space-y-3">
+              <p className="text-sm text-muted">{t("oversight.approvals.rules.description")}</p>
+              {view.enforced ? null : (
+                <Notice kind="info" title={t("oversight.approvals.rules.offNotice")} />
+              )}
+              <SummaryTable
+                caption={t("oversight.approvals.rules.caption")}
+                columns={columns}
+                getRowId={(r) => r.id}
+                minWidth={820}
+                rows={view.rules}
+              />
+              <p className="text-xs text-muted">
+                {rest.length
+                  ? `${t("oversight.approvals.rules.ungoverned", {
+                      actions: list(rest.map((g) => words.governs(g))),
+                    })} · `
+                  : ""}
+                {t("oversight.approvals.rules.expires", { days: view.expiresAfterDays })}
+              </p>
+            </div>
+          );
+        }}
+      </QueryState>
+    </Block>
+  );
 }
 
 export function ApprovalsSection({ session }: { session: OversightSession }) {
@@ -372,6 +493,16 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
           })}
         </span>
       ),
+    },
+    {
+      id: "governs",
+      header: t("oversight.access.addChain.col.governs"),
+      cell: (c) =>
+        c.governs ? (
+          t(`oversight.approvals.governs.${c.governs}`)
+        ) : (
+          <span className="text-muted">{t("oversight.access.addChain.governsNone")}</span>
+        ),
     },
     {
       id: "added",
@@ -500,6 +631,8 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
               </section>
             ) : null}
           </Block>
+
+          <RulesBlock />
 
           <div className="grid gap-5 xl:grid-cols-2">
             <Block

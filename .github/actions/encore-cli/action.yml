@@ -34,5 +34,10 @@ runs:
     - shell: bash
       run: |
         echo "ENCORE_INSTALL=${{ runner.temp }}/encore" >> "$GITHUB_ENV"
+        # The daemon (its socket encored.sock), the build cache and the objects live in the user cache folder
+        # (~/.cache/encore). The four self-hosted runners share one home, so parallel jobs talked to one
+        # daemon ("dialing daemon: context deadline exceeded" in `encore gen wrappers`). XDG_CACHE_HOME moves
+        # that folder to this job's own temp folder: one daemon per job, a cold build cache (about 16 s).
+        echo "XDG_CACHE_HOME=${{ runner.temp }}/xdg-cache" >> "$GITHUB_ENV"
         echo "${{ runner.temp }}/encore/bin" >> "$GITHUB_PATH"
         "${{ runner.temp }}/encore/bin/encore" version

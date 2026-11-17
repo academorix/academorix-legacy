@@ -7,6 +7,7 @@ import type {
   StudioSport,
 } from "@/lib/marketing/content";
 
+import { Section } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { Block } from "./parts";
 import { Stack, type Pose } from "./stack";
@@ -37,8 +38,6 @@ const PHONE: Pose = {
 };
 /** The basketball half court stands taller: the boards draw it a little larger and lower. */
 const TALL = { desk: { s: 0.683, cy: 382 }, phone: { s: 0.407, cy: 212 } };
-
-const TONE = { default: "", muted: "alt", night: "dark ld-band" } as const;
 
 /** The page's hero (its sports, stacks and layer words: one list for the whole page). */
 function heroOf(doc: AnyDoc) {
@@ -106,45 +105,47 @@ export function StudioLayerRow({ section, doc, site }: SectionProps<StudioLayerR
   ) : null;
 
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className={cn("ld-sec tight", TONE[section.tone ?? "default"])}
+    <Section
+      bare
+      head={false}
       id={id}
+      labelledBy={`${id}-heading`}
+      tight
+      tone={section.tone}
+      wrapClassName={cn("csl-row", section.flip && "csl-flip")}
     >
-      <div className={cn("ld-wrap csl-row", section.flip && "csl-flip")}>
-        {stage}
-        <div className="csl-copy">
-          <p className="csl-kick">
-            {at >= 0 ? (
-              <b>
-                <span>{num}</span>
-              </b>
-            ) : null}
-            {section.eyebrow}
+      {stage}
+      <div className="csl-copy">
+        <p className="csl-kick">
+          {at >= 0 ? (
+            <b>
+              <span>{num}</span>
+            </b>
+          ) : null}
+          {section.eyebrow}
+        </p>
+        <h2 className="ld-h2 m-0" id={`${id}-heading`}>
+          {section.title}
+        </h2>
+        {section.lede ? (
+          <p className={cn("ld-lead m-0", section.ledeShort && "max-[899px]:hidden")}>
+            {section.lede}
           </p>
-          <h2 className="ld-h2 m-0" id={`${id}-heading`}>
-            {section.title}
-          </h2>
-          {section.lede ? (
-            <p className={cn("ld-lead m-0", section.ledeShort && "max-[899px]:hidden")}>
-              {section.lede}
-            </p>
-          ) : null}
-          {section.ledeShort ? (
-            <p className="ld-lead m-0 min-[900px]:hidden">{section.ledeShort}</p>
-          ) : null}
-        </div>
-        {section.blocks?.length || section.note ? (
-          <div className="csl-extra">
-            {section.blocks?.map((b) => (
-              <Block key={b._key} block={b} locale={site.locale} words={words} />
-            ))}
-            {section.note ? (
-              <p className="ld-small m-0 text-muted max-[899px]:hidden">{section.note}</p>
-            ) : null}
-          </div>
+        ) : null}
+        {section.ledeShort ? (
+          <p className="ld-lead m-0 min-[900px]:hidden">{section.ledeShort}</p>
         ) : null}
       </div>
-    </section>
+      {section.blocks?.length || section.note ? (
+        <div className="csl-extra">
+          {section.blocks?.map((b) => (
+            <Block key={b._key} block={b} locale={site.locale} words={words} />
+          ))}
+          {section.note ? (
+            <p className="ld-small m-0 text-muted max-[899px]:hidden">{section.note}</p>
+          ) : null}
+        </div>
+      ) : null}
+    </Section>
   );
 }

@@ -13,6 +13,8 @@ import {
   riskOf,
   shapeHash,
   toolName,
+  unreadCount,
+  writeDecision,
 } from "./action-catalogue.mjs";
 import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
 
@@ -292,4 +294,63 @@ test("a tool switched on by a row is an error finding", () => {
   assert.ok(
     catalogueFindings(doc).some((x) => x.rule === "tool-on-by-default" && x.severity === "error"),
   );
+});
+
+// ---- the write guard: a moved service file must not silently empty the catalogue -------------
+const summaryOf = (permission, audit) => ({
+  summary: { exposedWritesWithPermission: permission, exposedWritesWithAudit: audit },
+  actions: [],
+});
+
+test("writeDecision: a row whose handler could not be read refuses the write", () => {
+  const doc = build({ factsFor: () => null });
+  assert.ok(unreadCount(doc) > 0);
+  const d = writeDecision({ doc, committed: null });
+  assert.equal(d.ok, false);
+  assert.equal(d.unread, unreadCount(doc));
+  assert.match(
+    d.problems[0],
+    /Regenerate the inventory first: node tools\/scripts\/api-inventory\.mjs/,
+  );
+  // --allow-drop accepts a real drop in a count, never an unread handler.
+  assert.equal(writeDecision({ doc, committed: null, allowDrop: true }).ok, false);
+});
+
+test("writeDecision: a lower permission or audit count refuses, unless a person allows it", () => {
+  const doc = summaryOf(8, 5);
+  const was = summaryOf(10, 5);
+  const refused = writeDecision({ doc, committed: was });
+  assert.equal(refused.ok, false);
+  assert.deepEqual(refused.drops, [{ key: "exposedWritesWithPermission", was: 10, now: 8 }]);
+  assert.match(refused.problems[0], /exposedWritesWithPermission 10 -> 8/);
+  assert.match(refused.problems[0], /--allow-drop/);
+  const audit = writeDecision({ doc: summaryOf(10, 3), committed: was });
+  assert.equal(audit.ok, false);
+  assert.deepEqual(
+    audit.drops.map((x) => x.key),
+    ["exposedWritesWithAudit"],
+  );
+  const allowed = writeDecision({ doc, committed: was, allowDrop: true });
+  assert.equal(allowed.ok, true);
+  assert.equal(allowed.drops.length, 1);
+});
+
+test("writeDecision: equal or higher counts, or no committed file, are written", () => {
+  const was = summaryOf(10, 5);
+  assert.equal(writeDecision({ doc: summaryOf(10, 5), committed: was }).ok, true);
+  assert.equal(writeDecision({ doc: summaryOf(12, 9), committed: was }).ok, true);
+  assert.equal(writeDecision({ doc: summaryOf(0, 0), committed: null }).ok, true);
+  assert.equal(writeDecision({ doc: summaryOf(0, 0), committed: {} }).ok, true);
+  const real = build();
+  assert.equal(writeDecision({ doc: real, committed: real }).ok, true);
+});
+
+test("an unread handler is an error finding that never blocks", () => {
+  const f = catalogueFindings(build({ factsFor: () => null })).filter(
+    (x) => x.rule === "handler-unread",
+  );
+  assert.equal(f.length, 1);
+  assert.equal(f[0].severity, "error");
+  assert.equal(f[0].blocking, false);
+  assert.equal(catalogueFindings(build()).filter((x) => x.rule === "handler-unread").length, 0);
 });

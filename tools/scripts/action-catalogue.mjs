@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The action catalogue (platform foundations, F1) -> docs/api/actions.json
 //
-//   pnpm api:catalogue            write it
-//   pnpm api:catalogue --check    fail if the committed file is stale
+//   pnpm api:catalogue            write it (refuses when handlers are unread or coverage drops)
+//   pnpm api:catalogue --allow-drop   write it although a coverage count fell (a person decided)
+//   pnpm api:catalogue --check    fail if the committed file is stale, or any handler is unread
 //   pnpm api:catalogue --report   print the coverage numbers and the findings (never fails)
 //
 // One row per endpoint: what it is on the wire, who may call it, which permission it requires,
@@ -188,9 +189,58 @@ export function summarize(actions) {
   };
 }
 
+/** How many rows could not be read from their handler (their `source` file is missing or moved). */
+export function unreadCount(doc) {
+  return (doc?.actions ?? []).filter((a) => a.permissionSource === "unread").length;
+}
+
+/** The coverage counts that must not fall silently when the catalogue is rewritten. */
+export const GUARDED_COUNTS = ["exposedWritesWithPermission", "exposedWritesWithAudit"];
+
+export const UNREAD_MESSAGE = (n) =>
+  `${n} action row(s) have permissionSource "unread": their handler file was not found. ` +
+  "Regenerate the inventory first: node tools/scripts/api-inventory.mjs";
+
+/**
+ * Decide whether `doc` may be written over `committed` (the file as it is on disk, or null).
+ * Pure. Returns { ok, unread, drops, problems }:
+ *   - unread > 0 is always a problem (the inventory is behind the files);
+ *   - a guarded count lower than in `committed` is a problem unless `allowDrop`.
+ */
+export function writeDecision({ doc, committed = null, allowDrop = false }) {
+  const problems = [];
+  const unread = unreadCount(doc);
+  if (unread) problems.push(UNREAD_MESSAGE(unread));
+  const drops = [];
+  for (const key of GUARDED_COUNTS) {
+    const was = committed?.summary?.[key];
+    const now = doc?.summary?.[key];
+    if (Number.isInteger(was) && Number.isInteger(now) && now < was) drops.push({ key, was, now });
+  }
+  if (drops.length && !allowDrop)
+    problems.push(
+      `coverage would drop: ${drops.map((d) => `${d.key} ${d.was} -> ${d.now}`).join(", ")}. ` +
+        "Regenerate the inventory first (node tools/scripts/api-inventory.mjs); " +
+        "if the drop is real, run again with --allow-drop.",
+    );
+  return { ok: problems.length === 0, unread, drops, problems };
+}
+
 /** Report-only findings about the catalogue itself. */
 export function catalogueFindings(doc) {
   const out = [];
+  const unread = unreadCount(doc);
+  if (unread)
+    out.push(
+      finding({
+        check: "api-catalogue",
+        rule: "handler-unread",
+        severity: "error",
+        path: CATALOGUE_PATH,
+        message: UNREAD_MESSAGE(unread),
+        fix: "Run `node tools/scripts/api-inventory.mjs`, then `pnpm api:catalogue`.",
+      }),
+    );
   for (const a of doc.actions) {
     const user = a.actors.includes("user") || a.actors.includes("operator");
     if (a.endpoint.expose && a.write && user) {
@@ -302,6 +352,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(JSON.stringify(doc.summary, null, 1));
     process.exit(report(catalogueFindings(doc), { argv }));
   } else if (argv.includes("--check")) {
+    const unread = unreadCount(doc);
+    if (unread) {
+      console.error(UNREAD_MESSAGE(unread));
+      process.exit(1);
+    }
     const cur = existsSync(target) ? readFileSync(target, "utf8") : "";
     if (cur !== out) {
       console.error(`${CATALOGUE_PATH} is stale: run \`pnpm api:catalogue\`.`);
@@ -309,10 +364,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     console.log("action catalogue up to date");
   } else {
+    // Read what is committed before overwriting it: a drop is judged against that.
+    let committed = null;
+    if (existsSync(target)) {
+      try {
+        committed = JSON.parse(readFileSync(target, "utf8"));
+      } catch {
+        committed = null;
+      }
+    }
+    const decision = writeDecision({ doc, committed, allowDrop: argv.includes("--allow-drop") });
+    if (!decision.ok) {
+      for (const problem of decision.problems) console.error(`refusing to write: ${problem}`);
+      process.exit(1);
+    }
+    for (const d of decision.drops)
+      console.warn(`--allow-drop: ${d.key} falls from ${d.was} to ${d.now}`);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, out);
     console.log(`wrote ${CATALOGUE_PATH}: ${doc.total} actions`);
-    const unread = doc.actions.filter((a) => a.permissionSource === "unread").length;
-    if (unread) console.warn(`${unread} handlers could not be read`);
   }
 }

@@ -11,6 +11,8 @@ import { useLabel, useT } from "@/lib/i18n";
 
 import { useRailCounts, usePinnedPages } from "./rail-data";
 import { useCountName } from "./rail-count";
+import { useConsoleLayout } from "./layout-data";
+import { applyLayout } from "./layout-model";
 import {
   buildRail,
   canPinMore,
@@ -58,10 +60,11 @@ export function GroupedRail({
   const position = railPosition(pathname, search);
   const { counts, feeds } = useRailCounts(canOpen);
   const pins = usePinnedPages(t("console.rail.pinFailed"));
+  const { layout } = useConsoleLayout();
 
   const groups = useMemo(
-    () => layoutRail(variant, buildRail({ canOpen, counts })),
-    [variant, canOpen, counts],
+    () => layoutRail(variant, applyLayout(buildRail({ canOpen, counts }), layout)),
+    [variant, canOpen, counts, layout],
   );
   const pinned = useMemo(() => pinnedRows(pins.ids, canOpen), [pins.ids, canOpen]);
   const full = !canPinMore(pins.ids);

@@ -81,7 +81,7 @@ export interface RailLabel {
   sections: readonly RailSection[];
 }
 
-const sumCounts = (pages: readonly RailPage[]): RailCount | null => {
+export const sumCounts = (pages: readonly RailPage[]): RailCount | null => {
   const counts = pages.flatMap((p) => (p.count ? [p.count] : []));
   const first = counts[0];
   return first

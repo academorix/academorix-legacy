@@ -11,9 +11,10 @@ import { useResetSetting, useSaveSetting } from "@academorix/api/react";
 import { Lock } from "@gravity-ui/icons";
 import { Button, Checkbox, Chip, Label, Switch } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { PasswordField } from "@/components/password-field";
+import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useI18n } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../../crud/confirm-dialog";
@@ -23,6 +24,11 @@ import type { FieldValue, FormField } from "../../crud/types";
 import { biggerUnit, FieldInfo, rangeText } from "./field-info";
 import { badgesOf, canReset, kindOf, lowerScopes } from "./model";
 import { overrideMode } from "./override";
+
+// The Arrange screen (R1-24) is the custom page of `appearance.layout`; its own chunk (drag and drop).
+const ArrangeScreen = lazy(() =>
+  import("@/components/platform/shell/arrange").then((m) => ({ default: m.ArrangeScreen })),
+);
 
 /*
  * One setting at one scope (spec 049, Requirement 8): the control from its Form Metadata,
@@ -103,6 +109,7 @@ export function SettingField({
   sourceLabel: (source: string, ref: string | null) => string;
 }) {
   const { t } = useI18n();
+  const shellV2 = useShellV2();
   const tr: Translate = (key, fallback) => t.dynamic(key, fallback ?? key);
   const save = useSaveSetting();
   const reset = useResetSetting();
@@ -298,6 +305,15 @@ export function SettingField({
               </p>
             ) : null}
           </fieldset>
+        ) : meta.customPage === "arrange" && shellV2 ? (
+          <div>
+            <p className="font-medium" data-field-label>
+              {tr(meta.label)}
+            </p>
+            <Suspense fallback={null}>
+              <ArrangeScreen />
+            </Suspense>
+          </div>
         ) : (
           <div>
             <p className="font-medium" data-field-label>

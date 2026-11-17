@@ -2,13 +2,14 @@ import { ChevronLeft, ChevronRight, CircleQuestion, Pulse } from "@gravity-ui/ic
 import { Breadcrumbs, Button, Tooltip } from "@heroui/react";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useLocation, useNavigate, useNavigationType } from "react-router";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { PHONE_QUERY } from "@/components/dashboard/drawer/drawer-model";
-import { NAV, currentNavItem, groupOf } from "@/components/dashboard/nav";
+import { NAV, currentNavItem, groupOf, navItemById } from "@/components/dashboard/nav";
 import { HelpButton } from "@/components/help/help-panel";
+import { useCanOpen } from "@/lib/access";
 import { useLabel, useT } from "@/lib/i18n";
 import type { SupportChatNotice } from "@/lib/support-chat";
 
@@ -30,6 +31,8 @@ import {
   type HistoryTrack,
 } from "./history-model";
 import { useCurrentPageCrumb } from "./page-crumb";
+import { useConsoleLayout } from "./rail/layout-data";
+import { topbarPlaces } from "./rail/layout-model";
 import { usePanelRegistered, usePanelSlot } from "./panel-slot";
 import type { PanelId } from "./panel-model";
 import { WorkSurfaceViews, useWorkSurfaceRegistration } from "./work-surface";
@@ -300,6 +303,42 @@ function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
   );
 }
 
+/**
+ * The places the person put in their top bar (Arrange, R1-24): at most six links to pages they may
+ * open, in their order, from the large breakpoint up. The current page is bold as well as filled.
+ */
+function TopPlaces({ places }: { places: readonly { id: string; href: string }[] }) {
+  const t = useT();
+  const label = useLabel();
+  const { pathname } = useLocation();
+  if (places.length === 0) return null;
+  return (
+    <nav
+      aria-label={t("console.arrange.topbar")}
+      className="hidden shrink-0 items-center gap-0.5 lg:flex"
+      data-testid="top-places"
+    >
+      {places.map((p) => {
+        const item = navItemById(p.id);
+        const name = label("nav.item", p.id, item?.label ?? p.id);
+        const here = pathname === p.href || pathname.startsWith(`${p.href}/`);
+        return (
+          <Link
+            key={p.id}
+            aria-current={here ? "page" : undefined}
+            className={`inline-flex h-9 items-center rounded-control px-2.5 type-small outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+              here ? "bg-default font-semibold text-foreground" : "text-muted hover:bg-default"
+            }`}
+            to={p.href}
+          >
+            {name}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 /** The sticky glass top bar: history, breadcrumb, then the three panel buttons. */
 export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
   const t = useT();
@@ -307,6 +346,9 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
   // panels and the account in its More sheet.
   const phone = useMediaQuery(PHONE_QUERY);
   const views = (useWorkSurfaceRegistration()?.views.length ?? 0) > 0;
+  const canOpen = useCanOpen();
+  const { layout } = useConsoleLayout();
+  const places = topbarPlaces(layout, canOpen);
   if (phone) {
     return (
       <div
@@ -325,13 +367,10 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
     >
       <AppLayout.MenuToggle aria-label={t("console.shell.openNavigation")} className="size-11" />
       <HistoryButtons />
-      <Trail grow={!views} />
-      {views ? (
-        <>
-          <WorkSurfaceViews />
-          <div className="flex-1" />
-        </>
-      ) : null}
+      <Trail grow={!views && places.length === 0} />
+      <TopPlaces places={places} />
+      {views ? <WorkSurfaceViews /> : null}
+      {views || places.length > 0 ? <div className="flex-1" /> : null}
       <PanelButtons chat={chat} />
     </div>
   );

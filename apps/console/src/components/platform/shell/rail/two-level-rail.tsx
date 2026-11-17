@@ -11,6 +11,8 @@ import { useCanOpen } from "@/lib/access";
 import { useLabel, useT } from "@/lib/i18n";
 
 import { useCountName } from "./rail-count";
+import { useConsoleLayout } from "./layout-data";
+import { applyLayout } from "./layout-model";
 import { usePinnedPages, useRailCounts } from "./rail-data";
 import {
   buildRail,
@@ -83,12 +85,16 @@ export function TwoLevelRail({ folded, inSettings }: RailBodyProps): JSX.Element
   const position = railPosition(pathname, search);
   const { counts, feeds } = useRailCounts(canOpen);
   const pins = usePinnedPages(t("console.rail.pinFailed"));
+  const { layout } = useConsoleLayout();
   const root = useRef<HTMLDivElement>(null);
   useSidebarWidths(root);
 
   const sections = useMemo(
-    () => layoutRail("two-level", buildRail({ canOpen, counts })).flatMap((g) => g.sections),
-    [canOpen, counts],
+    () =>
+      layoutRail("two-level", applyLayout(buildRail({ canOpen, counts }), layout)).flatMap(
+        (g) => g.sections,
+      ),
+    [canOpen, counts, layout],
   );
   const pinned = useMemo(() => pinnedRows(pins.ids, canOpen), [pins.ids, canOpen]);
   const full = !canPinMore(pins.ids);

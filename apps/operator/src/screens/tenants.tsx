@@ -1,4 +1,5 @@
 import type { OperatorTenant } from "@academorix/api";
+import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useOperatorSubscriptions,
@@ -42,17 +43,7 @@ import {
   type Billing,
   type Lifecycle,
 } from "@/lib/lifecycle";
-import {
-  Choice,
-  Empty,
-  Facts,
-  LoadError,
-  Loading,
-  PageHeader,
-  RefreshAction,
-  SearchBox,
-  Toolbar,
-} from "@/ui";
+import { Choice, Facts } from "@/ui";
 
 /*
  * Academies (ADR-0015 module 1, feedback #62): every academy with its lifecycle (Setting up →
@@ -181,131 +172,132 @@ export function TenantsScreen() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.desc.tenants")}
-        title={t("ops.tenants.title")}
-      />
-      <Toolbar>
-        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
-        <Choice
-          label={t("ops.lifecycle.label")}
-          options={[
-            { id: "all" as const, label: t("ops.lifecycle.all") },
-            ...LIFECYCLES.map((s) => ({ id: s, label: t(`ops.lifecycle.${s}`) })),
-          ]}
-          value={lifecycle}
-          onChange={setLifecycle}
-        />
-        <Choice
-          label={t("ops.billing.label")}
-          options={[
-            { id: "all" as const, label: t("ops.billing.all") },
-            ...BILLINGS.map((s) => ({ id: s, label: t(`ops.billing.${s}`) })),
-          ]}
-          value={billing}
-          onChange={setBilling}
-        />
-        <Picker
-          className="w-56"
-          label={t("ops.tenants.col.plan")}
-          options={[
-            { id: "all", label: t("ops.billing.all") },
-            ...Object.values(ACADEMY_PLANS).map((p) => ({ id: p.id, label: p.name })),
-            { id: "none", label: t("ops.dash.noPlan") },
-          ]}
-          value={plan}
-          onChange={(id) => setPlan(id ?? "all")}
-        />
-        <Picker
-          className="w-56"
-          label={t("ops.tenants.col.region")}
-          options={[
-            { id: "all", label: t("ops.tenants.allRegions") },
-            ...regions.map((id) => {
-              const r = dataRegion(id);
-              return { id, label: r ? dataRegionName(r, locale) : id };
-            }),
-          ]}
-          value={region}
-          onChange={(id) => setRegion(id ?? "all")}
-        />
-      </Toolbar>
-      {subs.isError ? (
-        <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
-      ) : null}
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <LoadError onRetry={() => void q.refetch()} />
-      ) : rows.length === 0 ? (
-        <Empty>{t("ops.tenants.empty")}</Empty>
-      ) : (
-        <OpsGrid<OperatorTenant>
-          aria-label={t("ops.tenants.title")}
-          columns={columns}
-          contentClassName="min-w-[1340px]"
-          data={rows}
-          getRowId={(a) => a.id}
-        />
-      )}
-      <DetailDrawer
-        eyebrow={peek ? t(`ops.lifecycle.${lifecycleOf(peek)}`) : undefined}
-        footer={
-          peek ? (
-            <Link className="button button--primary button--sm" to={`/tenants/${peek.id}`}>
-              {t("ops.tenants.openPage")}
-            </Link>
-          ) : null
-        }
-        isOpen={!!peek}
-        title={peek?.name ?? ""}
-        onClose={() => setPeek(null)}
-      >
-        {peek ? (
-          <Facts
-            single
-            items={[
-              {
-                label: t("ops.tenants.col.slug"),
-                value: <span dir="ltr">{peek.slug}</span>,
-              },
-              {
-                label: t("ops.tenants.col.plan"),
-                value: isAcademyPlanId(peek.plan) ? ACADEMY_PLANS[peek.plan].name : "—",
-              },
-              {
-                label: t("ops.subs.col.trialEnds"),
-                value:
-                  peek.planStatus === "trialing" && peek.trialEndsAt
-                    ? format.date(peek.trialEndsAt)
-                    : "—",
-              },
-              {
-                label: t("ops.tenants.col.branches"),
-                value: ratio(peek.usage.branches, peek.limits.branches),
-              },
-              {
-                label: t("ops.tenants.col.athletesLimit"),
-                value: ratio(peek.usage.athletes, peek.limits.athletes),
-              },
-              {
-                label: t("ops.tenants.col.staffLogins"),
-                value: ratio(peek.usage.staffLogins, peek.limits.staffLogins),
-              },
-              { label: t("ops.tenants.col.country"), value: peek.country ?? "—" },
-              {
-                label: t("ops.tenants.col.region"),
-                value: <DataRegionName id={peek.dataRegion} />,
-              },
-              { label: t("ops.tenants.col.created"), value: format.date(peek.createdAt) },
+    <ListScreen
+      after={
+        <>
+          <DetailDrawer
+            eyebrow={peek ? t(`ops.lifecycle.${lifecycleOf(peek)}`) : undefined}
+            footer={
+              peek ? (
+                <Link className="button button--primary button--sm" to={`/tenants/${peek.id}`}>
+                  {t("ops.tenants.openPage")}
+                </Link>
+              ) : null
+            }
+            isOpen={!!peek}
+            title={peek?.name ?? ""}
+            onClose={() => setPeek(null)}
+          >
+            {peek ? (
+              <Facts
+                single
+                items={[
+                  {
+                    label: t("ops.tenants.col.slug"),
+                    value: <span dir="ltr">{peek.slug}</span>,
+                  },
+                  {
+                    label: t("ops.tenants.col.plan"),
+                    value: isAcademyPlanId(peek.plan) ? ACADEMY_PLANS[peek.plan].name : "—",
+                  },
+                  {
+                    label: t("ops.subs.col.trialEnds"),
+                    value:
+                      peek.planStatus === "trialing" && peek.trialEndsAt
+                        ? format.date(peek.trialEndsAt)
+                        : "—",
+                  },
+                  {
+                    label: t("ops.tenants.col.branches"),
+                    value: ratio(peek.usage.branches, peek.limits.branches),
+                  },
+                  {
+                    label: t("ops.tenants.col.athletesLimit"),
+                    value: ratio(peek.usage.athletes, peek.limits.athletes),
+                  },
+                  {
+                    label: t("ops.tenants.col.staffLogins"),
+                    value: ratio(peek.usage.staffLogins, peek.limits.staffLogins),
+                  },
+                  { label: t("ops.tenants.col.country"), value: peek.country ?? "—" },
+                  {
+                    label: t("ops.tenants.col.region"),
+                    value: <DataRegionName id={peek.dataRegion} />,
+                  },
+                  { label: t("ops.tenants.col.created"), value: format.date(peek.createdAt) },
+                ]}
+              />
+            ) : null}
+          </DetailDrawer>
+          <SuspendDialog academy={target} onClose={() => setTarget(null)} />
+        </>
+      }
+      description={t("ops.desc.tenants")}
+      emptyText={t("ops.tenants.empty")}
+      filters={
+        <>
+          <Choice
+            label={t("ops.lifecycle.label")}
+            options={[
+              { id: "all" as const, label: t("ops.lifecycle.all") },
+              ...LIFECYCLES.map((s) => ({ id: s, label: t(`ops.lifecycle.${s}`) })),
             ]}
+            value={lifecycle}
+            onChange={setLifecycle}
           />
-        ) : null}
-      </DetailDrawer>
-      <SuspendDialog academy={target} onClose={() => setTarget(null)} />
-    </div>
+          <Choice
+            label={t("ops.billing.label")}
+            options={[
+              { id: "all" as const, label: t("ops.billing.all") },
+              ...BILLINGS.map((s) => ({ id: s, label: t(`ops.billing.${s}`) })),
+            ]}
+            value={billing}
+            onChange={setBilling}
+          />
+          <Picker
+            className="w-56"
+            label={t("ops.tenants.col.plan")}
+            options={[
+              { id: "all", label: t("ops.billing.all") },
+              ...Object.values(ACADEMY_PLANS).map((p) => ({ id: p.id, label: p.name })),
+              { id: "none", label: t("ops.dash.noPlan") },
+            ]}
+            value={plan}
+            onChange={(id) => setPlan(id ?? "all")}
+          />
+          <Picker
+            className="w-56"
+            label={t("ops.tenants.col.region")}
+            options={[
+              { id: "all", label: t("ops.tenants.allRegions") },
+              ...regions.map((id) => {
+                const r = dataRegion(id);
+                return { id, label: r ? dataRegionName(r, locale) : id };
+              }),
+            ]}
+            value={region}
+            onChange={(id) => setRegion(id ?? "all")}
+          />
+        </>
+      }
+      isEmpty={rows.length === 0}
+      notice={
+        subs.isError ? (
+          <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
+        ) : null
+      }
+      query={q}
+      search={{ label: t("ops.tenants.search"), value: search, onChange: setSearch }}
+      title={t("ops.tenants.title")}
+    >
+      <OpsGrid<OperatorTenant>
+        aria-label={t("ops.tenants.title")}
+        columns={columns}
+        contentClassName="min-w-[1340px]"
+        data={rows}
+        getRowId={(a) => a.id}
+      />
+    </ListScreen>
   );
 }
 

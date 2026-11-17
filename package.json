@@ -69,6 +69,7 @@
     "units:split": "node tools/scripts/split-wave.mjs",
     "units:headers": "node tools/scripts/headers-wave.mjs",
     "units:readmes": "node tools/scripts/module-readmes.mjs",
+    "units:tsdoc": "node tools/scripts/tsdoc-wave.mjs",
     "units:wave:test": "node --test tools/scripts/__tests__/move-wave.test.mjs",
     "units:maps:test": "node --test tools/scripts/__tests__/check-maps.test.mjs",
     "databases:test": "node --test tools/scripts/lib/__tests__/encore-databases.test.mjs tools/scripts/restore-check.test.mjs",

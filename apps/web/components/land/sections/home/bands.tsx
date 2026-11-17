@@ -335,39 +335,44 @@ export function HomeSafety({ section, site, doc }: SectionProps<HomeSafetySectio
 export function HomeFacts({ section }: SectionProps<HomeFactsSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="ld-sec tight" id={id}>
-      <MotionRuntime />
-      <div className="ld-wrap flex flex-col gap-8">
-        <h2 className="ld-eyebrow" id={`${id}-heading`}>
-          {section.eyebrow ?? section.title}
-        </h2>
-        <dl className="ld-stats">
-          {section.items.map((f) => (
-            <div key={f.label} className="ld-stat">
-              <dt className="ld-small order-2 text-muted">{f.label}</dt>
-              <dd className="ld-stat-v order-1">
-                <Roll value={f.value} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {section.built || section.residency || section.pilot ? (
-          <div className="flex flex-col gap-3">
-            <p className="flex flex-wrap items-center gap-3">
-              {section.built ? <span className="ld-label text-muted">{section.built}</span> : null}
-              <span className="flex-1" />
-              {section.residency ? (
-                <span className="flex items-center gap-2 text-[14px] text-muted">
-                  <MapPin aria-hidden="true" className="size-4 shrink-0 text-mark" />
-                  {section.residency}
-                </span>
-              ) : null}
-            </p>
-            {section.pilot ? <p className="ld-small text-muted">{section.pilot}</p> : null}
+    <Section
+      bare
+      before={<MotionRuntime />}
+      head={false}
+      id={id}
+      labelledBy={`${id}-heading`}
+      tight
+      wrapClassName="flex flex-col gap-8"
+    >
+      <h2 className="ld-eyebrow" id={`${id}-heading`}>
+        {section.eyebrow ?? section.title}
+      </h2>
+      <dl className="ld-stats">
+        {section.items.map((f) => (
+          <div key={f.label} className="ld-stat">
+            <dt className="ld-small order-2 text-muted">{f.label}</dt>
+            <dd className="ld-stat-v order-1">
+              <Roll value={f.value} />
+            </dd>
           </div>
-        ) : null}
-      </div>
-    </section>
+        ))}
+      </dl>
+      {section.built || section.residency || section.pilot ? (
+        <div className="flex flex-col gap-3">
+          <p className="flex flex-wrap items-center gap-3">
+            {section.built ? <span className="ld-label text-muted">{section.built}</span> : null}
+            <span className="flex-1" />
+            {section.residency ? (
+              <span className="flex items-center gap-2 text-[14px] text-muted">
+                <MapPin aria-hidden="true" className="size-4 shrink-0 text-mark" />
+                {section.residency}
+              </span>
+            ) : null}
+          </p>
+          {section.pilot ? <p className="ld-small text-muted">{section.pilot}</p> : null}
+        </div>
+      ) : null}
+    </Section>
   );
 }
 

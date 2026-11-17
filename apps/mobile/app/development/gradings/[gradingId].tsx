@@ -1,5 +1,4 @@
 import type { GradingCandidateView, GradingSessionDetail } from "@academorix/api";
-import { isApiError } from "@academorix/api";
 import {
   useCompleteGrading,
   useGrading,
@@ -25,6 +24,7 @@ import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -120,11 +120,8 @@ function CandidateRow({ d, c }: { d: GradingSessionDetail; c: GradingCandidateVi
           });
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.gradings.saveFailed"),
-            description: isApiError(e) ? e.message : t("mobile.gradings.tryAgain"),
+          toastFailure(toast, t("mobile.gradings.saveFailed"), e, {
+            fallback: t("mobile.gradings.tryAgain"),
           });
         },
       },
@@ -269,11 +266,8 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
                   });
                 },
                 onError: (e) => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                  toast.show({
-                    variant: "danger",
-                    label: t("mobile.gradings.saveFailed"),
-                    description: isApiError(e) ? e.message : t("mobile.gradings.tryAgain"),
+                  toastFailure(toast, t("mobile.gradings.saveFailed"), e, {
+                    fallback: t("mobile.gradings.tryAgain"),
                   });
                 },
               },
@@ -310,11 +304,8 @@ function Complete({ d }: { d: GradingSessionDetail }) {
                 toast.show({ variant: "success", label: t("mobile.gradings.completed") });
               },
               onError: (e) => {
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                toast.show({
-                  variant: "danger",
-                  label: t("mobile.gradings.saveFailed"),
-                  description: isApiError(e) ? e.message : t("mobile.gradings.tryAgain"),
+                toastFailure(toast, t("mobile.gradings.saveFailed"), e, {
+                  fallback: t("mobile.gradings.tryAgain"),
                 });
               },
             },

@@ -1,7 +1,7 @@
-import { isApiError } from "@academorix/api";
 import { useDisconnectFootbar, useFootbarStatus } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { router } from "expo-router";
 import { Button, Skeleton, Spinner } from "heroui-native";
 import { ChevronRight, RefreshCw, TriangleAlert, Watch } from "lucide-react-native";
@@ -95,11 +95,8 @@ function FootbarCardBody({
           });
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.wearables.footbar.disconnectFailed"),
-            description: isApiError(e) ? e.message : t("mobile.wearables.footbar.genericError"),
+          toastFailure(toast, t("mobile.wearables.footbar.disconnectFailed"), e, {
+            fallback: t("mobile.wearables.footbar.genericError"),
           });
         },
       },

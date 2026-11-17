@@ -13,6 +13,7 @@ import { Nfc, QrCode } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Empty } from "@/components/ui/empty";
@@ -95,11 +96,7 @@ export default function GateCheckInScreen() {
         },
         onError: (e) => {
           buzz(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.frontDesk.checkInFailed"),
-            description: e instanceof Error ? e.message : undefined,
-          });
+          toastFailure(toast, t("mobile.frontDesk.checkInFailed"), e, { haptic: false });
         },
       },
     );
@@ -112,11 +109,7 @@ export default function GateCheckInScreen() {
       if (uid) submit(gateId, uid);
     } catch (e) {
       buzz(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: t("mobile.gate.nfcFailed"),
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toastFailure(toast, t("mobile.gate.nfcFailed"), e, { haptic: false });
     } finally {
       setReading(false);
     }

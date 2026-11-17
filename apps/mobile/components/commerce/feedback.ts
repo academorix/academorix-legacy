@@ -26,9 +26,19 @@ export function familySafeMessage(e: unknown): string | null {
   return null;
 }
 
-/** Error haptic + a toast carrying the server's message (ApiError) — the one failure path. */
-export function toastFailure(toast: Toast, label: string, e: unknown): void {
-  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+/**
+ * Error haptic + a toast carrying the server's message (ApiError) — the one failure path.
+ * `haptic: false` leaves the buzz to the caller (the gate screens honour the person's own scanner
+ * feedback setting). `fallback` is the words for a failure that is not an API error, where the
+ * server's message would not apply; without it an Error's own message, then a generic line, is shown.
+ */
+export function toastFailure(
+  toast: Toast,
+  label: string,
+  e: unknown,
+  opts: { haptic?: boolean; fallback?: string } = {},
+): void {
+  if (opts.haptic !== false) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   const aborted = isApiError(e, "aborted");
   toast.show({
     variant: "danger",
@@ -36,7 +46,9 @@ export function toastFailure(toast: Toast, label: string, e: unknown): void {
     description: aborted
       ? tr("mobile.feedback.changedMeanwhile")
       : (familySafeMessage(e) ??
-        (isApiError(e) || e instanceof Error ? e.message : tr("mobile.feedback.wentWrong"))),
+        (isApiError(e)
+          ? e.message
+          : (opts.fallback ?? (e instanceof Error ? e.message : tr("mobile.feedback.wentWrong"))))),
   });
 }
 

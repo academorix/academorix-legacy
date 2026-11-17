@@ -1,5 +1,4 @@
 import type { FixtureDetail } from "@academorix/api";
-import { isApiError } from "@academorix/api";
 import {
   useCancelFixture,
   useEnterFixtureResult,
@@ -8,6 +7,7 @@ import {
 } from "@academorix/api/react";
 import { parseSwimTime, type GalaSwim, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { MapPin, Minus, Plus } from "lucide-react-native";
@@ -213,13 +213,8 @@ function CancelFixture({ f }: { f: FixtureDetail }) {
                   });
                 },
                 onError: (e) => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                  toast.show({
-                    variant: "danger",
-                    label: t("mobile.competition.fixture.cancelFailed"),
-                    description: isApiError(e)
-                      ? e.message
-                      : t("mobile.competition.fixture.tryAgain"),
+                  toastFailure(toast, t("mobile.competition.fixture.cancelFailed"), e, {
+                    fallback: t("mobile.competition.fixture.tryAgain"),
                   });
                 },
               },
@@ -430,11 +425,8 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
           });
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.competition.fixture.saveFailed"),
-            description: isApiError(e) ? e.message : t("mobile.competition.fixture.tryAgain"),
+          toastFailure(toast, t("mobile.competition.fixture.saveFailed"), e, {
+            fallback: t("mobile.competition.fixture.tryAgain"),
           });
         },
       },

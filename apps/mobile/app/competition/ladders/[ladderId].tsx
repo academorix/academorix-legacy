@@ -1,5 +1,4 @@
 import type { LadderChallengeView, LadderDetail, LadderPlayerView } from "@academorix/api";
-import { isApiError } from "@academorix/api";
 import {
   useChallengeLadderPlayer,
   useLadder,
@@ -15,6 +14,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -118,11 +118,8 @@ function PlayerRow({ d, p, first }: { d: LadderDetail; p: LadderPlayerView; firs
                   toast.show({ variant: "success", label: t("mobile.ladders.challenged") });
                 },
                 onError: (e) => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                  toast.show({
-                    variant: "danger",
-                    label: t("mobile.ladders.failed"),
-                    description: isApiError(e) ? e.message : t("mobile.ladders.tryAgain"),
+                  toastFailure(toast, t("mobile.ladders.failed"), e, {
+                    fallback: t("mobile.ladders.tryAgain"),
                   });
                 },
               },
@@ -197,11 +194,8 @@ function OpenChallenge({ c }: { c: LadderChallengeView }) {
                         toast.show({ variant: "success", label: t("mobile.ladders.withdrawn") });
                       },
                       onError: (e) => {
-                        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                        toast.show({
-                          variant: "danger",
-                          label: t("mobile.ladders.failed"),
-                          description: isApiError(e) ? e.message : t("mobile.ladders.tryAgain"),
+                        toastFailure(toast, t("mobile.ladders.failed"), e, {
+                          fallback: t("mobile.ladders.tryAgain"),
                         });
                       },
                     },

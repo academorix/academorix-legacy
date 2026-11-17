@@ -212,7 +212,12 @@ export const inviteOperator = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `inviteOperator:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `inviteOperator:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const [givenName = name, ...rest] = name.split(/\s+/);
           const u = await identity.createUser({

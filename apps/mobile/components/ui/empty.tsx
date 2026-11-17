@@ -47,7 +47,7 @@ export function Empty({
   if (typeof illustration === "string")
     return (
       <IllustrationPanel
-        illustration={illustration}
+        illustration={illustration as SpotName}
         title={title}
         {...(description !== undefined ? { description } : {})}
         {...(actionLabel !== undefined ? { actionLabel } : {})}

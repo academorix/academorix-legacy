@@ -89,11 +89,7 @@ export interface DrillQuery {
   players?: number;
 }
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "");
+const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
 
 /** Filters and orders a library: own → academy → template, then title. */
 export function filterDrills<D extends Drill>(drills: readonly D[], q: DrillQuery = {}): D[] {

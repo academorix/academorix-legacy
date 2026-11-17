@@ -15,7 +15,6 @@ import {
   Pencil,
   Plus,
   Square,
-  TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Slider, Tooltip } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -28,6 +27,7 @@ import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { EmptyState } from "@/components/platform/empty-state";
 import { ErrorState } from "@/components/platform/error-state";
+import { Notice } from "@/components/platform/notice";
 import { useT } from "@/lib/i18n";
 
 import { VenuePlan } from "../venue-plan";
@@ -491,20 +491,19 @@ export function VenueLiveView() {
           </p>
         ) : null}
         {stale && data ? (
-          <div
-            className="flex items-center gap-2 border-b border-separator bg-warning/10 px-4 py-2 type-small"
+          <Notice
+            kind="warning"
+            layout="banner"
             data-testid="stale-banner"
-            role="status"
+            actions={
+              <Button size="sm" variant="secondary" onPress={() => void live.refetch()}>
+                <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+                {t("console.venue.retry")}
+              </Button>
+            }
           >
-            <TriangleExclamation aria-hidden className="size-4 shrink-0 text-warning" />
-            <span className="min-w-0 flex-1">
-              {t("console.venue.stale", { time: formatTime(data.updatedAt) })}
-            </span>
-            <Button size="sm" variant="secondary" onPress={() => void live.refetch()}>
-              <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-              {t("console.venue.retry")}
-            </Button>
-          </div>
+            {t("console.venue.stale", { time: formatTime(data.updatedAt) })}
+          </Notice>
         ) : null}
         {live.isError && !data && model ? (
           <div className="border-b border-separator px-4">

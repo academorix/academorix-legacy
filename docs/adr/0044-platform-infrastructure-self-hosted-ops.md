@@ -208,9 +208,9 @@ URL with a password in it, the container's shell builds it from those variables.
     worker's app (`infra/video-analysis`, ADR 0045) deploys under the same execution policy: it must set the
     same boundary in its `cdk.json` and pin its CI roles to the immutable subject and its own workflow's
     `job_workflow_ref`.
-- **OIDC trust.** The repository uses GitHub's immutable subject (`repo:figentra@314302700/academorix-legacy@1394036842`,
+- **OIDC trust.** The repository uses GitHub's immutable subject (`repo:academorix@298895523/academorix-legacy@1394036842`,
   context `githubSubPrefix`). The deploy roles trust only
-  `…:environment:<staging|production>:job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`
+  `…:environment:<staging|production>:job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`
   (literal), which needs the one-time sub customisation in the runbook (§3; it changes the subject for every
   workflow of the repository, so the Infisical OIDC identity and other trusts are updated first). The plan role
   also accepts the uncustomised subject.

@@ -50,3 +50,22 @@ regexes = [
   '''^preview-[a-z-]+-fixed-test-value$''',
   '''^preview-whatsapp-access-token$''',
 ]
+
+[[allowlists]]
+# Five test fixture lines of the 16 Nov base, each read and confirmed made-up (17 Nov 2026, green-base; the evidence
+# is line by line in the commit message). Matched by the exact content of the line, for the generic-api-key rule
+# only: no path, no folder, no broader pattern. A real key is rotated by its owner, never added here.
+description = "five fixture lines of the base (worker.test.ts, recognition-client.test.mjs, forms-acknowledge.test.mjs, contract.standards.test.ts x2)"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = [
+  # apps/oversight/worker/worker.test.ts:19, the token the fake API replies with
+  '''^\s*const TOKEN = "QeoIfV75HSLcGwaHLZ0l7hpioNVJRuvZ";\s*$''',
+  # apps/web/scripts/recognition-client.test.mjs:21, a hand-patterned certificate QR token
+  '''^\s*const TOKEN = "7Gk2Qx9fT4mWz8LbQ1xZ3a";\s*$''',
+  # apps/web/scripts/forms-acknowledge.test.mjs:86, the idempotency key the test expects
+  '''^\s*assert\.equal\(ack\.idempotencyKey, "ack-enterprise-ref00001"\);\s*$''',
+  # packages/academorix/oversight-api/src/contract.standards.test.ts:141 and 142, text keys (not credentials)
+  '''^\s*before: \{ key: "renewal\.every_24_months" \},\s*$''',
+  '''^\s*after: \{ key: "renewal\.every_12_months" \},\s*$''',
+]

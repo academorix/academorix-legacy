@@ -3,10 +3,10 @@ QUEUE: 6 ready steps (FRONT-END SWEEP item 1, one piece per step; the revamp its
 Each step: build the piece once in apps/mobile/components/ui, replace the hand-written copies without any visible or behavioural change, a pure model with a vitest file (written, not run), one gallery example in app/kit.tsx, typecheck 0 errors, then a check request. Never wait for the answer.
 1. [DONE `b0849ec00`, check requested, HIGH RISK in the check request: consent and money screens swap markup only] SwitchRow (19 copies of the toggle row, 469 lines): ListGroup row with a Switch; consent and money screens only swap markup, never logic.
 2. [DONE `080853c57`, check requested] StatTile (9 copies) and the duplicated progress ring / speed bar drawings (3 each): only where the look and behaviour are identical (the card front keeps its static meter).
-3. [RUNNING] LinkCard (11 copies) and NavRow (8): the grouped navigation row.
-4. [RUNNING] ChoiceChip / ChoiceGroup (FilterChip and ChoiceChip both wrap the Pro ToggleButton; 13 copies of the selectable chip).
-5. Notice (11 copies of the notice box; reuse components/safety/callout.tsx as the base) and BannerBar.
-6. FormField (100 TextField blocks in 58 files), FormScreen (19 copies of the form page shell), MessageScreen (the centred message screen).
+3. [DONE `57dce2ae6`, check requested] LinkCard (11 copies) and NavRow (8): 17 copies replaced: the grouped navigation row.
+4. [DONE `386de4207`, check requested] ChoiceChip / ChoiceGroup: 4 copies replaced, 23 importers delegate (FilterChip and ChoiceChip both wrap the Pro ToggleButton; 13 copies of the selectable chip).
+5. [RUNNING] Notice (11 copies of the notice box; reuse components/safety/callout.tsx as the base) and BannerBar.
+6. [NEXT, after the Notice builder finishes: they touch the same screens] FormField (100 TextField blocks in 58 files), FormScreen (19 copies of the form page shell), MessageScreen (the centred message screen).
 Free items from the sweep that are not on the revamp list and can start any time: makeTabStack, the formSheet registration table (697 lines in app/_layout.tsx and two staff layouts), toastFailure adoption (525 lines in 78 files), media-picker, status-spec-type.
 Landing (lead's working rule): when a step's check has passed, tell the build-box session in one line (branch, commit, what it covers); it opens and lands the pull request after a green verify; then merge the new base into this branch. HIGH RISK in a check request: consent and money screens touched by a swap (the SwitchRow step touches consents, payment methods, onboarding consent).
 

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { lock, ratchet, venue3d } from "./console-bundle-budget.mjs";
+import { lock, PANE_CHUNK, ratchet, venue3d } from "./console-bundle-budget.mjs";
 
 const base = {
   version: "0.0.1",
@@ -72,7 +72,7 @@ test("venue3d ignores a stylesheet and reports nothing when no chunk holds three
     { name: "a.js", gzip: 1, initial: true, three: false },
     { name: "a.css", gzip: 1, initial: true, three: true },
   ]);
-  assert.deepEqual(r, { entryLeaks: [], names: [], gzip: 0 });
+  assert.deepEqual(r, { entryLeaks: [], names: [], gzip: 0, panes: [] });
 });
 
 test("the budget file carries a venue3d limit", () => {
@@ -81,4 +81,15 @@ test("the budget file carries a venue3d limit", () => {
   );
   assert.equal(typeof budget.venue3dGzip, "number");
   assert.ok(budget.venue3dGzip > 0);
+});
+
+test("venue3d lists the lazy 3D pane chunks, so a pane with no three.js in it can be told from no pane", () => {
+  const r = venue3d([
+    { name: "live-3d-pane-AbC123.js", gzip: 10, initial: false, three: false },
+    { name: "index-xyz.js", gzip: 99, initial: true, three: false },
+  ]);
+  assert.deepEqual(r.panes, ["live-3d-pane-AbC123.js"]);
+  assert.deepEqual(r.names, []);
+  assert.equal(PANE_CHUNK.test("wall-3d-pane-9f8e.js"), true);
+  assert.equal(PANE_CHUNK.test("venue-plan-1a2b.js"), false);
 });

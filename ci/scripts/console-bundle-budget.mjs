@@ -59,6 +59,8 @@ export function lock(budget, measuredInitialGzip, date) {
 
 /** The marker of three.js in a built chunk: its error and log strings name the renderer even when minified. */
 export const THREE_MARKER = "WebGLRenderer";
+/** The lazy 3D panes of the Venue pages: Vite names a chunk after its file. */
+export const PANE_CHUNK = /^(venue-3d-pane|live-3d-pane|wall-3d-pane)-.+\.js$/;
 
 /**
  * The 3D guard over measured files: `{ name, gzip, initial, three }` each. The first-load files that hold
@@ -70,6 +72,9 @@ export function venue3d(files) {
     entryLeaks: withThree.filter((f) => f.initial).map((f) => f.name),
     names: withThree.map((f) => f.name),
     gzip: withThree.reduce((n, f) => n + f.gzip, 0),
+    // the lazy 3D panes by their chunk names: when they exist but no chunk holds three.js, the marker no longer
+    // finds it and the guard above would pass silently
+    panes: files.filter((f) => PANE_CHUNK.test(f.name)).map((f) => f.name),
   };
 }
 
@@ -169,6 +174,10 @@ function main() {
   if (three.entryLeaks.length)
     failures.push(
       `three.js is in the first load (${three.entryLeaks.join(", ")}): the 3D must stay in its lazy chunk (ADR 0058, G12)`,
+    );
+  if (three.panes.length && !three.names.length)
+    failures.push(
+      `the 3D pane chunks exist (${three.panes.join(", ")}) but none holds three.js: the marker "${THREE_MARKER}" may no longer find it`,
     );
   if (budget3d !== undefined && three.gzip > budget3d)
     failures.push(`venue3d gzip ${kib(three.gzip)} > ${kib(budget3d)}`);

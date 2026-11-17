@@ -120,8 +120,8 @@ describe("website migrations", () => {
         )
       ).filter((chip) => !isTestKey(chip.key));
       expect(chips.length).toBeGreaterThan(40);
-      for (const chip of chips)
-        if (codeCeiling(chip.key) === "coming") expect(chip.status, chip.key).toBe("coming");
+      for (const chip of chips.filter((x) => codeCeiling(x.key) === "coming"))
+        expect(chip.status, chip.key).toBe("coming");
       expect(chips.find((x) => x.key === "/product/shop")).toBeTruthy();
       // Owner, 2026-11-16: the four add-ons say Live, and so does the Shop page.
       for (const key of [

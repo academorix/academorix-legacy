@@ -32,17 +32,15 @@ const ADD_ON_PAGES = [
 
 describe("status chips against the product code", () => {
   it("a chip that stands for an add-on that is not on sale can only be Coming", () => {
-    for (const [key, id] of Object.entries(ADD_ON_CHIPS)) {
-      // The owner's explicit overrides are tested below; the ceiling is about the rest.
-      if (key in OWNER_LIVE_OVERRIDES) continue;
-      const notBuilt =
-        ADD_ONS[id].launchState === "soon" || ADD_ONS[id].launchState === "after_launch";
-      expect(codeCeiling(key)).toBe(notBuilt ? "coming" : null);
-      if (notBuilt) {
-        expect(statusRefusal(key, "live")).toContain("not built");
-        expect(statusRefusal(key, "beta_invite")).not.toBeNull();
-        expect(statusRefusal(key, "coming")).toBeNull();
-      }
+    // The owner's explicit overrides are tested below; the ceiling is about the rest.
+    const rest = Object.entries(ADD_ON_CHIPS).filter(([key]) => !(key in OWNER_LIVE_OVERRIDES));
+    const isNotBuilt = (id: (typeof ADD_ON_CHIPS)[string]) =>
+      ADD_ONS[id].launchState === "soon" || ADD_ONS[id].launchState === "after_launch";
+    for (const [key, id] of rest) expect(codeCeiling(key)).toBe(isNotBuilt(id) ? "coming" : null);
+    for (const [key] of rest.filter(([, id]) => isNotBuilt(id))) {
+      expect(statusRefusal(key, "live")).toContain("not built");
+      expect(statusRefusal(key, "beta_invite")).not.toBeNull();
+      expect(statusRefusal(key, "coming")).toBeNull();
     }
     // Every add-on chip is day one today (owner, 2026-11-16), so each is an override and none has a
     // ceiling; the rule above still applies to any chip added to ADD_ON_CHIPS without an override.

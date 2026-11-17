@@ -1,11 +1,5 @@
-import { Stack } from "expo-router";
+import { makeTabStack } from "@/components/tab-stack-layout";
 
-import { HOME_SCREEN_OPTIONS, useTabHeaderOptions } from "@/components/tab-stack";
-
-export default function Layout() {
-  return (
-    <Stack screenOptions={useTabHeaderOptions()}>
-      <Stack.Screen name="index" options={HOME_SCREEN_OPTIONS} />
-    </Stack>
-  );
-}
+export default makeTabStack({
+  screens: [{ name: "index", home: true }],
+});

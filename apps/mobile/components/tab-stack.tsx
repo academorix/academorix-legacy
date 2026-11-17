@@ -53,12 +53,6 @@ export function useTabHeaderOptions(): StackOptions {
 }
 
 /**
- * Home tabs draw their own header — the academy lockup (components/brand/academy-header) —
- * so the native bar is hidden rather than left as an empty large title.
- */
-export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
-
-/**
  * Header avatar → profile switcher sheet (roles, academy, sign out). In a staff persona it shows
  * the member's own approved official photo in this academy, else their character (never the
  * sign-in picture); in the family or athlete app, never an official photo.

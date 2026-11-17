@@ -1,13 +1,5 @@
-import { Stack } from "expo-router";
+import { makeTabStack } from "@/components/tab-stack-layout";
 
-import { useTabHeaderOptions } from "@/components/tab-stack";
-import { useTabTitle } from "@/lib/i18n";
-
-export default function Layout() {
-  const tabTitle = useTabTitle();
-  return (
-    <Stack screenOptions={useTabHeaderOptions()}>
-      <Stack.Screen name="inbox" options={{ title: tabTitle("mobile.tab.inbox") }} />
-    </Stack>
-  );
-}
+export default makeTabStack({
+  screens: [{ name: "inbox", title: "mobile.tab.inbox" }],
+});

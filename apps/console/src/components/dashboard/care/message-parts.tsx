@@ -261,10 +261,21 @@ function VoiceNote({ file }: { file: StoredFile }) {
   );
 }
 
+/** True for an absolute https address (the only scheme a link preview may open). */
+const isHttpsUrl = (url: string): boolean => {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
 /** A link's preview: the page's own title, description and site, with a copied thumbnail. */
 export function LinkCard({ link }: { link: LinkPreview }) {
   const tr = useT();
   const thumb = useFileDownloadUrl(link.imageFileId as Id<"file"> | null, "256");
+  // The server unfurls https only; a preview with any other scheme is not drawn as a link.
+  if (!isHttpsUrl(link.url)) return null;
   return (
     <a
       aria-label={tr("console.care.care.messages.linkLabel", {

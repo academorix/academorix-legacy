@@ -1,4 +1,4 @@
-import type { Me, Persona } from "@academorix/domain";
+import { deepLinkFor, notificationPersona, type Me, type Persona } from "@academorix/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -121,6 +121,26 @@ describe("planNotificationTap", () => {
     expect(
       planNotificationTap({ path: "/events/evt_1", tenantId: "ten_c", persona: null }, me, "coach"),
     ).toEqual({ tenantId: "ten_c", persona: null, path: "/events/evt_1" });
+  });
+});
+
+describe("the coach's video analysis notice", () => {
+  it("names no persona, so a coach-only member lands on the match results in the coach persona", () => {
+    const coachOnly = { ...me, personas: ["coach"] as Persona[] };
+    for (const kind of ["video_analysis_ready", "video_analysis_failed"]) {
+      const link = deepLinkFor({ category: "staff", kind, data: { fixtureId: "fix_1" } });
+      expect(link?.mobile).toBe("/match/fix_1/video-results");
+      expect(notificationPersona("staff", kind)).toBeNull();
+      expect(
+        planNotificationTap(
+          { path: link!.mobile, tenantId: "ten_a", persona: notificationPersona("staff", kind) },
+          coachOnly,
+          "coach",
+        ),
+      ).toEqual({ tenantId: null, persona: null, path: "/match/fix_1/video-results" });
+    }
+    // Every other staff kind still opens in the staff persona.
+    expect(notificationPersona("staff", "expense_paid")).toBe("staff");
   });
 });
 

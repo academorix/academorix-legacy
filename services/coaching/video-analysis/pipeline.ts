@@ -15,6 +15,8 @@ import { warn } from "encore.dev/log";
 import { ai, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { authAs } from "../../lib/synthetic-auth";
+import { noticeCoach } from "./analysis-notice.function";
 import {
   calibrationOn,
   consentedAthletes,
@@ -421,16 +423,37 @@ export async function startWorkflow(
 }
 
 async function failJob(tenantId: string, jobId: string, errorCode: string) {
-  await inTenant(tenantId, async (em) => {
+  const moved = await inTenant(tenantId, async (em) => {
     const j = await em.findOne(VideoJobRow, { id: jobId as never });
-    if (!j) return;
+    if (!j) return null;
+    const wasOpen = j.status === "queued" || j.status === "running";
     j.status = "failed";
     j.errorCode = errorCode;
     j.finishedAt = new Date();
     const m = await em.findOne(VideoMatchRow, { id: j.matchId as never });
     if (m && m.status === "processing") m.status = "failed";
     await em.flush();
+    return wasOpen && m
+      ? {
+          matchId: m.id as string,
+          fixtureId: m.fixtureId as string,
+          startedBy: j.startedBy ?? null,
+        }
+      : null;
   });
+  // The coach is told once the failure is stored (best effort; the dedupe key covers a replay).
+  if (moved)
+    await noticeCoach(
+      {
+        ...authAs({
+          tenantID: tenantId,
+          ...(moved.startedBy ? { userID: moved.startedBy } : {}),
+          name: "Video analysis",
+        }),
+        tenantID: tenantId,
+      },
+      { jobId, outcome: "failed", ...moved },
+    );
 }
 
 /**
@@ -475,7 +498,7 @@ export async function ingestResult(
   for (const x of fixture.roster)
     if (x.jersey !== null && consented.has(x.athleteId)) byNumber.set(x.jersey, x.athleteId);
 
-  await inTenant(a.tenantID, async (em) => {
+  const fixtureId = await inTenant(a.tenantID, async (em) => {
     const m = await em.findOneOrFail(VideoMatchRow, { id: job.matchId as never });
     await em.nativeDelete(VideoTrackIdentityRow, { matchId: m.id as never });
     await em.nativeDelete(VideoEventRow, { matchId: m.id as never });
@@ -568,6 +591,15 @@ export async function ingestResult(
     j.credits = 0;
     j.finishedAt = new Date();
     await em.flush();
+    return m.fixtureId as string;
+  });
+  // Ready for review: the coach who started it is told (best effort, once per job).
+  await noticeCoach(a, {
+    jobId,
+    matchId: job.matchId as string,
+    fixtureId,
+    outcome: "ready",
+    startedBy: job.startedBy ?? null,
   });
 }
 

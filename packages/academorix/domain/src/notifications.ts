@@ -563,6 +563,12 @@ export interface NotificationPayloads {
      * `reportId` is the reported message's id; `reports` how many reports it has.
      */
     message_reported: { reportId: string; threadId?: string; reports?: number };
+    /**
+     * Video analysis settled for the coach who started it: ready for review, or could not finish.
+     * Ids only; the copy names no child, team, opponent or error.
+     */
+    video_analysis_ready: { matchId: string; fixtureId: string };
+    video_analysis_failed: { matchId: string; fixtureId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -811,6 +817,14 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
     body: "A player card has a suggestion to review.",
   },
   message_reported: { title: "Message reported", body: "A message was reported for review." },
+  video_analysis_ready: {
+    title: "Video analysis ready",
+    body: "A match analysis is ready for your review.",
+  },
+  video_analysis_failed: {
+    title: "Video analysis not finished",
+    body: "The analysis could not finish. Open the match to try again.",
+  },
 };
 
 /** One staff push per recipient (recipients resolved server-side from grants in the record's scope). */
@@ -1489,6 +1503,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications",
     console: "/development/performance",
   }),
+  "staff.video_analysis_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/video-results`,
+    console: `/competition/video/${s(d.fixtureId)}`,
+  }),
+  "staff.video_analysis_failed": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/video-results`,
+    console: `/competition/video/${s(d.fixtureId)}`,
+  }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
   "messages.message": (d) => ({
     mobile: `/messages/${s(d.threadId)}`,
@@ -1575,9 +1597,17 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
 };
 
 /** The persona whose screens a notification's mobile link opens; null = any persona. */
-export function notificationPersona(category: NotificationCategory): "staff" | null {
+export function notificationPersona(category: NotificationCategory, kind?: string): "staff" | null {
+  // A video analysis notice goes to the coach who started it, who may hold no staff persona: the
+  // route is a top-level screen, so the tap stays in the persona the person is in.
+  if (kind !== undefined && PERSONA_FREE_STAFF_KINDS.includes(kind)) return null;
   return category === "staff" ? "staff" : null;
 }
+
+const PERSONA_FREE_STAFF_KINDS: readonly string[] = [
+  "video_analysis_ready",
+  "video_analysis_failed",
+];
 
 export function deepLinkFor(n: {
   category: NotificationCategory;

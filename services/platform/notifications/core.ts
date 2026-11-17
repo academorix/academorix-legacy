@@ -1334,18 +1334,19 @@ export async function channelText(
  * A push's `data` (spec 050 16.4, spec 054 B5): ids only, never a name. The app opens
  * `deepLink`; `tenantId` is the academy it came from (the app switches to it only when the
  * member belongs there, checked against `/identity/me` and again by `identity.switchTenant`) and
- * `persona` the experience that owns the screen (`staff` for a staff kind).
+ * `persona` the experience that owns the screen (`staff` for a staff kind, none for a video
+ * analysis notice: a coach opens it in the persona they are in).
  */
 export function pushData(
   tenantId: string,
-  n: Pick<NotificationE, "id" | "category" | "deepLink">,
+  n: Pick<NotificationE, "id" | "category" | "kind" | "deepLink">,
 ): Record<string, string | null> {
   return {
     notificationId: n.id,
     deepLink: n.deepLink?.mobile ?? null,
     consoleLink: n.deepLink?.console ?? null,
     tenantId,
-    persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0]),
+    persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0], n.kind),
   };
 }
 registerFallbackHops(fallbackAfterAsyncFailure);

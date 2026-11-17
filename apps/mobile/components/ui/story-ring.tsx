@@ -19,6 +19,8 @@ import {
   STORY_OUTER,
   type StoryRingState,
 } from "@/components/ui/story-ring-state";
+import { useReducedMotion } from "@/lib/motion";
+import { PRESS_SCALE } from "@/lib/motion-tokens";
 import type { Programme } from "@/lib/programme";
 
 export type { StoryRingState } from "@/components/ui/story-ring-state";
@@ -68,6 +70,7 @@ export function StoryRing({
   onPress,
   testID,
 }: StoryRingProps) {
+  const reduced = useReducedMotion();
   const spec = ringSpec(state);
   const ring = (
     <View className="items-center">
@@ -90,7 +93,7 @@ export function StoryRing({
       </View>
       {spec.mark === "live" && liveTag ? (
         <View className="absolute -bottom-2 rounded-sm border-2 border-background bg-danger px-1.5">
-          <Text className="font-body-bold text-xs uppercase text-white">{liveTag}</Text>
+          <Text className="font-body-bold text-xs uppercase text-danger-foreground">{liveTag}</Text>
         </View>
       ) : null}
       {spec.mark === "add" ? (
@@ -103,6 +106,7 @@ export function StoryRing({
   const captionNode = caption ? (
     <Text
       numberOfLines={1}
+      maxFontSizeMultiplier={1.4}
       className={`max-w-full text-sm text-foreground ${
         state === "unseen" || state === "live" ? "font-body-bold" : "font-body"
       }`}
@@ -129,6 +133,9 @@ export function StoryRing({
       accessibilityLabel={stateLabel}
       onPress={onPress}
       className="w-20 items-center gap-2"
+      style={({ pressed }) =>
+        pressed ? { opacity: 0.7, transform: reduced ? [] : [{ scale: PRESS_SCALE }] } : undefined
+      }
     >
       {ring}
       {captionNode}

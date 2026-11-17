@@ -159,9 +159,17 @@ export const venues = api(
       );
       const orm = await getOrm();
       const rows = await withTenant(orm, a, (em) => em.find(VenueModelRow, {}));
-      const versions = await withTenant(orm, a, (em) =>
-        em.find(VenueVersionRow, {}, { fields: ["venueId", "version", "model"] }),
-      );
+      // Only each venue's live version: every version's full model would grow with the history.
+      const liveOf = rows.filter((r) => r.publishedVersion != null);
+      const versions = liveOf.length
+        ? await withTenant(orm, a, (em) =>
+            em.find(
+              VenueVersionRow,
+              { $or: liveOf.map((r) => ({ venueId: r.venueId, version: r.publishedVersion! })) },
+              { fields: ["venueId", "version", "model"] },
+            ),
+          )
+        : [];
       return {
         venues: visible.map((v) => {
           const row = rows.find((x) => x.venueId === v.id) ?? null;
@@ -239,6 +247,13 @@ const staleDraft = () =>
     "facilities_this_venue_changed_while_you_were",
     "this venue changed while you were editing",
   );
+
+/**
+ * In an Impersonation Session the audit line names the operator as the actor; its reason points at the support
+ * session and grant (ids only), where the grantor's reason is kept (E8). Null for a member's own write.
+ */
+const supportReason = (a: { actingFor?: { sessionID: string; grantID: string } | null }) =>
+  a.actingFor ? `support session ${a.actingFor.sessionID}, grant ${a.actingFor.grantID}` : null;
 
 /** How long one actor's autosaves share a single `venue.draft_saved` audit record. */
 export const DRAFT_AUDIT_WINDOW_MS = 10 * MINUTE;
@@ -438,6 +453,7 @@ export const saveVenueDraft = api(
                   class: "public",
                 },
               ],
+              reason: supportReason(a),
               idempotencyKey: req.idempotencyKey,
             });
           return out;
@@ -520,6 +536,7 @@ export const publishVenue = api(
             scopePath: v.scopePath,
             target: { type: "venue", id: v.id, label: v.name },
             changes: [{ field: "publishedVersion", after: out.publishedVersion, class: "public" }],
+            reason: supportReason(a),
             idempotencyKey: req.idempotencyKey,
           });
           await announce(
@@ -636,6 +653,7 @@ export const restoreVenueVersion = api(
               { field: "restoredFrom", after: req.version, class: "public" },
               { field: "publishedVersion", after: out.publishedVersion, class: "public" },
             ],
+            reason: supportReason(a),
             idempotencyKey: req.idempotencyKey,
           });
           await announce(

@@ -150,6 +150,21 @@ test("a handler's permission, audit action, idempotency and live announce are re
   assert.equal(a["things.create"].risk, "L2");
 });
 
+test("an audit staged through the operation's transaction (`tx.audit`) is read", () => {
+  const src = `import { api } from "encore.dev/api";
+import { runOp } from "./op";
+export const pay = api({ expose: true, auth: true, method: "POST", path: "/pay" }, async () =>
+  runOp(async (tx) => {
+    await tx.audit({ action: "payment.taken", scopePath: "/" });
+    return { ok: true };
+  }),
+);
+`;
+  const money = createFactsReader(ts, { read: (p) => ({ "/repo/services/money/api.ts": src })[p] });
+  const line = src.split("\n").findIndex((l) => l.includes("export const pay")) + 1;
+  assert.deepEqual(money.factsAt("/repo/services/money/api.ts", line).audit, ["payment.taken"]);
+});
+
 test("a `can()` that only fills a flag is a check, not the permission", () => {
   const a = byKey(build())["things.list"];
   assert.deepEqual(a.permission, ["things.view"]);

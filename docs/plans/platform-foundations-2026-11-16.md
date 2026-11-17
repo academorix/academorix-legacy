@@ -288,3 +288,8 @@ Kept current. Each is built and proven with its switch off, then waits for him.
   (report-only) from new test and helper code in console, mobile and insights: for the review. Held for the owner's
   encore-gen decision (17 Nov, his answer "hold"): F10, F11, F13 (`defineAction`), F14, F20 and wave 3. F31 toolHints
   waits for the Stackra file and licence on the box.
+- 17 Nov, box: F1 fix after a note from the encore-gen lane: the catalogue reads audit actions staged through an
+  operation's transaction (`tx.audit({ action })`, `fx.audit(...)` in money and people). 115 rows gain their audit
+  actions (commerce 87, finance 21, people 7); exposed writes with an audit action 404 to 492. `api-compat` zero wire
+  differences; repo:check 0 blocking. A test case is written, not run (box rule). The catalogue is current for this
+  branch's base `f2180b7ae`; after a rebase onto `launch/merged-2026-11-16` (439 commits ahead) every generator is re-run.

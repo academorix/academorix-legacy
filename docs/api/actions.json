@@ -14,7 +14,7 @@
   },
   "exposedWritesWithPermission": 360,
   "exposedWritesWithGuardOnly": 107,
-  "exposedWritesWithAudit": 404,
+  "exposedWritesWithAudit": 492,
   "exposedWritesIdempotent": 633,
   "withRisk": 588,
   "withResource": 184,
@@ -7467,7 +7467,11 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "dispute.accepted",
+    "entitlement_exception.raised",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -7553,7 +7557,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "dispute.evidence_added"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -7595,7 +7601,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "payment_method.added"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -7642,7 +7650,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement.adjusted"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -7688,7 +7698,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "wallet.adjusted"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -8180,7 +8192,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "membership.frozen"
+   ],
    "resource": "memberships",
    "invalidates": [
     "memberships"
@@ -8454,7 +8468,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.issued"
+   ],
    "resource": "memberships",
    "invalidates": [
     "memberships"
@@ -8635,7 +8651,14 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "credit_note.issued",
+    "entitlement_exception.raised",
+    "refund.issued",
+    "refund.requested",
+    "return.advanced",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -8679,7 +8702,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -8723,7 +8748,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -8767,7 +8794,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -8811,7 +8840,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -8855,7 +8886,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "case.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9071,7 +9104,11 @@
    ],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.issued",
+    "order.created",
+    "session_pack.ordered"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9115,7 +9152,9 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "invoice.voided"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9159,7 +9198,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "payment_plan.cancelled"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9297,7 +9338,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "connect.account_linked"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9562,7 +9605,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "sandbox.catalogue_copied"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9650,7 +9695,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "case.opened"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9695,7 +9742,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.payment_link_created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9737,7 +9786,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.payment_link_created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9789,7 +9840,10 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.issued",
+    "order.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9833,7 +9887,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -9880,7 +9936,13 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised",
+    "entitlement_exception.resolved",
+    "invoice.paid",
+    "membership.reinstated",
+    "payment_plan.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10012,7 +10074,10 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "credit_note.issued",
+    "invoice.voided"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10100,7 +10165,10 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.voided",
+    "order.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10144,7 +10212,10 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.voided",
+    "order.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10188,7 +10259,13 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "credit_note.issued",
+    "refund.decided",
+    "refund.issued",
+    "refund.requested",
+    "refund.resolved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10362,7 +10439,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "export.tax_documents"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10618,7 +10697,9 @@
    ],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "membership.frozen"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10748,7 +10829,12 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "extra_authorization.given",
+    "extra_session.authorized",
+    "extra_session.sent_to_review",
+    "order.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10796,7 +10882,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement.exception_granted"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10842,7 +10930,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement.trial_granted"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -10890,7 +10980,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.issued"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -11201,7 +11293,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.issued"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -11250,7 +11344,13 @@
    ],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "credit_note.issued",
+    "entitlement_exception.raised",
+    "refund.issued",
+    "refund.requested",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -11690,7 +11790,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "refund.paid_out"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -12161,7 +12263,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -12203,7 +12307,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "case.opened"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -12509,7 +12615,12 @@
    ],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised",
+    "entitlement_exception.resolved",
+    "invoice.paid",
+    "membership.reinstated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -12593,7 +12704,12 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "membership.cancelled",
+    "membership.paused",
+    "membership.reactivated",
+    "membership.resumed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -12769,7 +12885,10 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "invoice.issued",
+    "order.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -12901,7 +13020,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -12945,7 +13066,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -12989,7 +13112,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13297,7 +13422,12 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised",
+    "entitlement_exception.resolved",
+    "invoice.paid",
+    "membership.reinstated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13344,7 +13474,12 @@
    ],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised",
+    "entitlement_exception.resolved",
+    "invoice.paid",
+    "membership.reinstated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13431,7 +13566,13 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "credit_note.issued",
+    "entitlement_exception.raised",
+    "refund.issued",
+    "refund.requested",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13476,7 +13617,14 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "credit_note.issued",
+    "entitlement_exception.raised",
+    "invoice.voided",
+    "order.created",
+    "refund.issued",
+    "refund.requested"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13520,7 +13668,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.reminder_sent"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13604,7 +13754,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "payment_method.removed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13691,7 +13843,13 @@
    ],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "credit_note.issued",
+    "entitlement_exception.raised",
+    "refund.issued",
+    "refund.requested",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13733,7 +13891,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "return.requested"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13780,7 +13940,10 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "invoice.issued",
+    "order.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13870,7 +14033,10 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised",
+    "entitlement_exception.resolved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13916,7 +14082,10 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised",
+    "entitlement_exception.resolved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -13960,7 +14129,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "finance_alert.resolved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14048,7 +14219,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.payment_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14092,7 +14265,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "extra_authorization.revoked"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14140,7 +14315,9 @@
    ],
    "risk": "L3",
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "invoice.issued"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14184,7 +14361,9 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "wallet.credit_expired"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14231,7 +14410,12 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "invoice.issued",
+    "invoice.late_fee_charged",
+    "membership.plan_changed",
+    "membership.suspended"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14273,7 +14457,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "fx.backfilled"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14317,7 +14503,9 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "connect.drift_detected"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14362,7 +14550,10 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "session_units.carried_over",
+    "session_units.expired"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14622,7 +14813,13 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "dispute.opened",
+    "entitlement_exception.raised",
+    "entitlement_exception.resolved",
+    "invoice.paid",
+    "membership.reinstated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14666,7 +14863,9 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "connect.account_created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14712,7 +14911,12 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised",
+    "extra_session.created",
+    "extra_session.voided",
+    "order.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14842,7 +15046,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "payment_method.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14928,7 +15134,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "discount.saved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -14972,7 +15180,10 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "fx.backfilled",
+    "fx.rate_set"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15107,7 +15318,10 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.issued",
+    "membership.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15205,7 +15419,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "connect.account_created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15251,7 +15467,10 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "invoice.issued",
+    "membership.created"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15296,7 +15515,21 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "connect.account_updated",
+    "connect.payout_failed",
+    "credit_note.issued",
+    "debit_note.issued",
+    "dispute.opened",
+    "entitlement_exception.raised",
+    "invoice.paid",
+    "invoice.payment_failed",
+    "membership.reinstated",
+    "payment_method.added",
+    "refund.failed",
+    "refund.recorded",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15341,7 +15574,21 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "connect.account_updated",
+    "connect.payout_failed",
+    "credit_note.issued",
+    "debit_note.issued",
+    "dispute.opened",
+    "entitlement_exception.raised",
+    "invoice.paid",
+    "invoice.payment_failed",
+    "membership.reinstated",
+    "payment_method.added",
+    "refund.failed",
+    "refund.recorded",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15387,7 +15634,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "dispute.evidence_submitted"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15431,7 +15680,9 @@
    ],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15473,7 +15724,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "entitlement_exception.raised"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15521,7 +15774,15 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "credit_note.issued",
+    "invoice.issued",
+    "invoice.voided",
+    "order.transitioned",
+    "refund.issued",
+    "refund.requested",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15610,7 +15871,13 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "case.updated",
+    "credit_note.issued",
+    "refund.issued",
+    "refund.requested",
+    "session_pack.credits_reversed"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15654,7 +15921,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15698,7 +15967,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15745,7 +16016,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "discount.saved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15789,7 +16062,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15833,7 +16108,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -15923,7 +16200,9 @@
    ],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "invoice.voided"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -28441,7 +28720,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "pay_run.prepared"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -28488,7 +28769,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "pay_run.approved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -28534,7 +28817,9 @@
    "guards": [],
    "risk": "L4",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "staff_record.archived"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -28668,7 +28953,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "expense.decided"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -28852,7 +29139,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "expense.submitted"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29122,7 +29411,9 @@
    "guards": [],
    "risk": "L4",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "pay_run.paid"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29208,7 +29499,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "expense.paid"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29480,7 +29773,9 @@
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "pay_run.prepared"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29652,7 +29947,9 @@
    "guards": [],
    "risk": "L1",
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "expense.submitted"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29741,7 +30038,8 @@
    "risk": "L4",
    "idempotency": "none",
    "audit": [
-    "ledger.exported"
+    "ledger.exported",
+    "pay_run.exported"
    ],
    "resource": null,
    "invalidates": [],
@@ -29786,7 +30084,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29830,7 +30130,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29874,7 +30176,9 @@
    "guards": [],
    "risk": "L4",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "pay_profile.saved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29918,7 +30222,10 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "expense.submitted",
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -29962,7 +30269,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "staff_record.saved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -30006,7 +30315,9 @@
    "guards": [],
    "risk": "L4",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "staff_record.saved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -30050,7 +30361,9 @@
    "guards": [],
    "risk": "L4",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "staff_record.saved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -30094,7 +30407,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "staff_record.saved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -30138,7 +30453,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "vendor.saved"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -30237,7 +30554,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "expense.submitted"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -30281,7 +30600,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "settings.updated"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -47310,7 +47631,11 @@
    "idempotency": "required",
    "audit": [
     "athlete.created",
-    "registration.decided"
+    "enrollment.created",
+    "offer.decided",
+    "offer.sent",
+    "registration.decided",
+    "waitlist_entry.saved"
    ],
    "resource": null,
    "invalidates": [],
@@ -47724,7 +48049,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "offer.extended"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -50093,7 +50420,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [
-    "athlete.created"
+    "athlete.created",
+    "enrollment.created",
+    "offer.decided",
+    "offer.sent"
    ],
    "resource": null,
    "invalidates": [],
@@ -50241,7 +50571,10 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "offer.decided",
+    "offer.sent"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -50505,7 +50838,10 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "offer.decided",
+    "offer.sent"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -50913,7 +51249,10 @@
    "guards": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "offer.decided",
+    "offer.sent"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -51854,7 +52193,9 @@
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "offer.decided"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,

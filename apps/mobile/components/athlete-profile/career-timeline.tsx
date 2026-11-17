@@ -2,13 +2,16 @@ import { useAthleteTimeline } from "@academorix/api/react";
 import type { Id, TimelineEntry } from "@academorix/domain";
 import { Skeleton } from "heroui-native";
 import { Timeline } from "heroui-native-pro";
+import { CloudOff } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { SpeedBar } from "@/components/brand/speed-bar";
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -19,13 +22,39 @@ import { useI18n } from "@/lib/i18n";
 export function CareerTimeline({ athleteId }: { athleteId: Id<"athlete"> }) {
   const { t } = useI18n();
   const q = useAthleteTimeline(athleteId);
+  const online = useIsOnline();
+  // No data yet and it failed (or is paused offline): say so, never "no history yet".
+  const failed = q.data === undefined && (q.isError || !online || q.fetchStatus === "paused");
+  const copy = ERROR_COPY[errorKind(q.error, online)];
   return (
     <Section title={t("mobile.athleteProfile.career.title")} pictogram="next">
-      {q.isLoading ? (
-        <Skeleton className="h-32 w-full rounded-md" />
-      ) : !q.data?.length ? (
+      {failed ? (
         <Card>
-          <Empty compact pictogram="next" title={t("mobile.athleteProfile.career.empty")} />
+          <Empty
+            compact
+            testID="player.career.error"
+            icon={CloudOff}
+            title={t("mobile.family.state.careerFailed")}
+            description={t(copy.descriptionKey)}
+            {...(copy.action === "retry"
+              ? {
+                  actionLabel: t("mobile.queryState.retry"),
+                  actionTestID: "player.career.retry",
+                  onAction: () => void q.refetch(),
+                }
+              : {})}
+          />
+        </Card>
+      ) : q.data === undefined ? (
+        <Skeleton className="h-32 w-full rounded-md" />
+      ) : !q.data.length ? (
+        <Card>
+          <Empty
+            compact
+            pictogram="next"
+            title={t("mobile.athleteProfile.career.empty")}
+            description={t("mobile.family.state.careerEmptyBody")}
+          />
         </Card>
       ) : (
         <Card className="py-3">

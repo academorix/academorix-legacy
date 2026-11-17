@@ -10,6 +10,7 @@ import { useToast } from "@/lib/toast";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 
 import { CONSENTS } from "./labels";
@@ -33,6 +34,7 @@ export function ConsentsSection({
 }) {
   const { t } = useI18n();
   const set = useSetConsents();
+  const online = useIsOnline();
   const { toast } = useToast();
 
   const change = (kind: ConsentKind, title: string, next: boolean) => {
@@ -115,8 +117,8 @@ export function ConsentsSection({
               title={title}
               description={description}
               selected={v.granted}
-              disabled={set.isPending}
-              blockRow={set.isPending}
+              disabled={set.isPending || !online}
+              blockRow={set.isPending || !online}
               onRowPress={editable ? () => change(c.kind, title, !v.granted) : undefined}
               onSelectedChange={(next) => change(c.kind, title, next)}
               rowAccessibilityLabel={t("mobile.athleteProfile.consents.stateLabel", {
@@ -144,6 +146,11 @@ export function ConsentsSection({
           );
         })}
       </ListGroup>
+      {editable && !online ? (
+        <Text testID="player.consents.offline" className="px-1 font-body text-xs text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
     </Section>
   );
 }

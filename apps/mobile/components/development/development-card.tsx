@@ -2,16 +2,20 @@ import { useAthletePerformance, useAwards, useFixtures } from "@academorix/api/r
 import type { Id, NormBand } from "@academorix/domain";
 import { router } from "expo-router";
 import { Skeleton } from "heroui-native";
-import { ChevronRight, Trophy } from "lucide-react-native";
+import { ChevronRight, CloudOff, Trophy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
+import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
+import { Card } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { programmeOf } from "@/lib/programme";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -56,6 +60,18 @@ function DevelopmentCardBody({
   const { t } = useI18n();
   const perf = useAthletePerformance(athleteId);
   const awards = useAwards({ athleteId });
+  const online = useIsOnline();
+  // Paused offline or failed with nothing cached: a state with a way to retry, not a vanished card.
+  if (perf.data === undefined && (perf.isError || !online || perf.fetchStatus === "paused"))
+    return (
+      <LoadFailed
+        testID={`progress.development.${athleteId}.error`}
+        title={t("mobile.family.state.developmentFailed")}
+        error={perf.error}
+        online={online}
+        onRetry={() => void perf.refetch()}
+      />
+    );
   if (perf.isPending) return <Skeleton className="h-28 w-full rounded-md" />;
   if (!perf.data) return null;
   const tested = perf.data.tests.filter((row) => row.latest).slice(0, 3);
@@ -119,6 +135,42 @@ function DevelopmentCardBody({
   return index === undefined ? card : <Rise index={index}>{card}</Rise>;
 }
 
+/** A card's failed (or paused offline) load: what did not load, why, and Try again when it can help. */
+function LoadFailed({
+  testID,
+  title,
+  error,
+  online,
+  onRetry,
+}: {
+  testID: string;
+  title: string;
+  error: unknown;
+  online: boolean;
+  onRetry: () => void;
+}) {
+  const { t } = useI18n();
+  const copy = ERROR_COPY[errorKind(error, online)];
+  return (
+    <Card>
+      <Empty
+        compact
+        testID={testID}
+        icon={CloudOff}
+        title={title}
+        description={t(copy.descriptionKey)}
+        {...(copy.action === "retry"
+          ? {
+              actionLabel: t("mobile.queryState.retry"),
+              actionTestID: `${testID}.retry`,
+              onAction: onRetry,
+            }
+          : {})}
+      />
+    </Card>
+  );
+}
+
 /** Competition: not offered (nor fetched) where its module is off in this environment. */
 export function FixturesCard(props: { teamIds: readonly Id<"team">[]; index?: number }) {
   return useRouteOn("/competition") ? <FixturesCardBody {...props} /> : null;
@@ -129,6 +181,20 @@ function FixturesCardBody({ teamIds, index }: { teamIds: readonly Id<"team">[]; 
   const { t } = useI18n();
   const upcoming = useFixtures({ when: "upcoming" });
   const results = useFixtures({ when: "results" });
+  const online = useIsOnline();
+  const failedQuery = [upcoming, results].find(
+    (q) => q.data === undefined && (q.isError || !online || q.fetchStatus === "paused"),
+  );
+  if (failedQuery)
+    return (
+      <LoadFailed
+        testID="progress.fixtures.error"
+        title={t("mobile.family.state.fixturesFailed")}
+        error={failedQuery.error}
+        online={online}
+        onRetry={() => void failedQuery.refetch()}
+      />
+    );
   if (upcoming.isPending || results.isPending)
     return <Skeleton className="h-24 w-full rounded-md" />;
   const mine = (list: typeof upcoming.data) =>

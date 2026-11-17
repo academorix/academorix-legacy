@@ -1,5 +1,6 @@
 import { useAnnouncements, useFamily } from "@academorix/api/react";
 import { router } from "expo-router";
+import { CloudOff } from "lucide-react-native";
 import { ScrollView, useWindowDimensions } from "react-native";
 
 import { CommunityStrip } from "@/components/community/home-strip";
@@ -19,10 +20,12 @@ import { FamilySafetyEntry } from "@/components/safety/family-safety-entry";
 import { MedicalCardPromptEntry } from "@/components/safety/medical-card-prompt";
 import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
+import { Card, Section } from "@/components/ui/section";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
 import { primarySportKey } from "@/lib/sport-theme";
@@ -38,6 +41,7 @@ export default function FamilyHome() {
   const q = useFamily();
   const news = useAnnouncements();
   const { width } = useWindowDimensions();
+  const online = useIsOnline();
 
   return (
     <QueryState query={q} title={t("mobile.queryState.title.home")}>
@@ -47,6 +51,10 @@ export default function FamilyHome() {
         // Capped at 520 so a single child's card stays card-sized on a tablet (phones are narrower).
         const cardWidth = single ? Math.min(width - 32, 520) : Math.min(300, width * 0.78);
         const announcement = news.data?.[0];
+        // The news read failed (or is paused offline) and nothing is cached: say so instead of hiding the section.
+        const newsFailed =
+          news.data === undefined && (news.isError || !online || news.fetchStatus === "paused");
+        const newsCopy = ERROR_COPY[errorKind(news.error, online)];
         const firstSport = d.children[0] ? primarySportKey(d.children[0].enrollments) : null;
         return (
           <Screen
@@ -154,6 +162,21 @@ export default function FamilyHome() {
                     ) : null,
                   )}
 
+                  {/* No session coming for any child: say so instead of leaving the column blank. */}
+                  {m.empty || d.children.some((c) => c.nextEvent) ? null : (
+                    <Section title={t("mobile.family.home.nextUp")} pictogram="session">
+                      <Card>
+                        <Empty
+                          compact
+                          testID="home.nextUp.empty"
+                          pictogram="session"
+                          title={t("mobile.family.state.noUpcomingTitle")}
+                          description={t("mobile.family.state.noUpcomingBody")}
+                        />
+                      </Card>
+                    </Section>
+                  )}
+
                   {announcement ? (
                     <Section
                       title={t("mobile.family.home.news")}
@@ -162,6 +185,25 @@ export default function FamilyHome() {
                       onAction={() => router.push("/announcements")}
                     >
                       <AnnouncementPreview announcement={announcement} />
+                    </Section>
+                  ) : newsFailed ? (
+                    <Section title={t("mobile.family.home.news")} pictogram="message">
+                      <Card>
+                        <Empty
+                          compact
+                          testID="home.news.error"
+                          icon={CloudOff}
+                          title={t("mobile.family.state.newsFailed")}
+                          description={t(newsCopy.descriptionKey)}
+                          {...(newsCopy.action === "retry"
+                            ? {
+                                actionLabel: t("mobile.queryState.retry"),
+                                actionTestID: "home.news.retry",
+                                onAction: () => void news.refetch(),
+                              }
+                            : {})}
+                        />
+                      </Card>
                     </Section>
                   ) : null}
                 </Rise>

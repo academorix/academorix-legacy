@@ -103,9 +103,14 @@ export function FamilyLead() {
 
 /** The family's household: the children on the account, then the guardians linked to them. */
 export function Household() {
+  const { t } = useI18n();
   const family = useFamily();
   return (
-    <QueryState query={family} skeleton={<Skeleton className="h-40 w-full rounded-md" />}>
+    <QueryState
+      query={family}
+      title={t("mobile.queryState.title.household")}
+      skeleton={<Skeleton className="h-40 w-full rounded-md" />}
+    >
       {(data) => <HouseholdBody data={data} />}
     </QueryState>
   );
@@ -229,7 +234,12 @@ function Guardians({
   if (guardians.length === 0)
     return (
       <Card>
-        <Empty compact pictogram="guardian" title={t("mobile.empty.guardians")} />
+        <Empty
+          compact
+          pictogram="guardian"
+          title={t("mobile.empty.guardians")}
+          description={t("mobile.family.state.guardiansEmptyBody")}
+        />
       </Card>
     );
   return (

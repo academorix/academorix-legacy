@@ -13,6 +13,7 @@ import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
+import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -88,6 +89,7 @@ export function MembershipActions({
 }) {
   const { t } = useI18n();
   const m = useUpdateMembership();
+  const online = useIsOnline();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<MembershipAction | null>(null);
@@ -125,6 +127,7 @@ export function MembershipActions({
       <Button
         testID={`membership.${id}.manage`}
         size="sm"
+        className="min-h-11"
         variant="secondary"
         isDisabled={m.isPending}
         onPress={() => setOpen(true)}
@@ -173,13 +176,21 @@ export function MembershipActions({
                     testID={`membership.${id}.confirm.${picked}`}
                     size="lg"
                     variant={c.destructive ? "danger" : "primary"}
-                    isDisabled={m.isPending}
+                    isDisabled={m.isPending || !online}
                     onPress={() => void run(picked)}
                     accessibilityLabel={t(c.confirm)}
                   >
                     {m.isPending ? <ButtonSpinner /> : null}
                     <Button.Label className="font-body-semibold">{t(c.confirm)}</Button.Label>
                   </Button>
+                  {online ? null : (
+                    <Text
+                      testID={`membership.${id}.offline`}
+                      className="px-1 font-body text-xs text-muted"
+                    >
+                      {t("mobile.offline.needsConnection")}
+                    </Text>
+                  )}
                   <Button
                     testID={`membership.${id}.notNow`}
                     size="lg"

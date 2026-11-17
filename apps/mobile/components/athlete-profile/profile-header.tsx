@@ -95,6 +95,7 @@ export function ProfileStatus({ d }: { d: AthleteDetail }) {
         <View className="flex-row">
           <Button
             size="sm"
+            className="min-h-11"
             variant="secondary"
             testID="player.avatar"
             accessibilityLabel={t("avatar.child.open")}

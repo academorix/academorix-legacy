@@ -31,6 +31,7 @@ import { ProfileGoalsSection } from "@/components/goals/goals-list";
 import { EnrollmentCard } from "@/components/player-card/enrollment-card";
 import { AddToWalletEntry } from "@/components/wallet/add-to-wallet-entry";
 import { ATTENDANCE } from "@/components/status";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
@@ -43,6 +44,7 @@ import { useSignedIn } from "@/lib/session";
 import { localizedSport } from "@/lib/domain-labels";
 import { programmeOf } from "@/lib/programme";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /**
  * C6 + M2 — athlete profile for coaches and families. The server decides who may assess
@@ -55,7 +57,7 @@ export default function PlayerDetail() {
   const q = useAthlete(id as Id<"athlete">);
   const { me } = useSignedIn();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.player")}>
       {(d) => {
         const name = `${d.athlete.firstName} ${d.athlete.lastName}`;
         return (
@@ -111,9 +113,13 @@ export default function PlayerDetail() {
                   </View>
                 ))}
                 {d.enrollments.length === 0 ? (
-                  <Text className="px-1 font-body text-muted">
-                    {t("mobile.players.detail.notEnrolled")}
-                  </Text>
+                  <Empty
+                    compact
+                    testID="player.notEnrolled"
+                    pictogram="athlete"
+                    title={t("mobile.players.detail.notEnrolled")}
+                    description={t("mobile.family.state.notEnrolledBody")}
+                  />
                 ) : null}
               </View>
             </Section>
@@ -192,7 +198,7 @@ function MedicalNote({ note }: { note: string }) {
         <Text className="font-body-semibold text-sm text-danger-soft-foreground">
           {t("mobile.players.detail.medicalNote")}
         </Text>
-        <Text className="font-body text-sm text-foreground">{note}</Text>
+        <Text className="font-body text-sm text-foreground">{memberText(note)}</Text>
       </View>
     </View>
   );

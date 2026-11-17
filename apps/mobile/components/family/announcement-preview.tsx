@@ -9,6 +9,7 @@ import { PhotoCard } from "@/components/ui/photo-card";
 import { PressableScale } from "@/components/ui/press";
 import { relativeFromNow } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /**
  * A one-card teaser of the latest (pinned first) announcement, opening the announcements list.
@@ -37,7 +38,7 @@ export function AnnouncementPreview({
     return (
       <PhotoCard
         testID="home.announcement"
-        title={announcement.title}
+        title={memberText(announcement.title)}
         subtitle={meta}
         pictureLabel={t("mobile.announcements.card.picture", { title: announcement.title })}
         uri={pictureUri}
@@ -65,9 +66,11 @@ export function AnnouncementPreview({
           · {meta}
         </Text>
       </View>
-      <Text className="font-heading-semibold text-base text-foreground">{announcement.title}</Text>
+      <Text className="font-heading-semibold text-base text-foreground">
+        {memberText(announcement.title)}
+      </Text>
       <Text numberOfLines={2} className="font-body text-sm text-muted">
-        {announcement.body}
+        {memberText(announcement.body)}
       </Text>
     </PressableScale>
   );

@@ -11,6 +11,8 @@ import { Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
+import { memberText } from "@/lib/member-text";
 import { shortDate } from "@/lib/format";
 import { forgetPendingUpload, pendingUploadFor } from "@/lib/media";
 import { useToast } from "@/lib/toast";
@@ -52,7 +54,12 @@ export function DocumentsSection({
         </Card>
       ) : (
         <Card>
-          <Empty compact icon={FileText} title={t("mobile.empty.documentsOnFile")} />
+          <Empty
+            compact
+            icon={FileText}
+            title={t("mobile.empty.documentsOnFile")}
+            description={t("mobile.family.state.documentsEmptyBody")}
+          />
         </Card>
       )}
       {canAdd ? (
@@ -91,12 +98,18 @@ function DocumentRow({ doc, canReplace }: { doc: DocumentView; canReplace: boole
     .join(" · ");
   return (
     <View className={replaceable ? "pb-3" : undefined}>
-      <DocumentRowBody doc={doc} title={title} meta={meta} statusLabel={statusLabel} />
+      <DocumentRowBody
+        doc={doc}
+        title={title}
+        shown={doc.label ? `${doc.typeLabel} · ${memberText(doc.label)}` : doc.typeLabel}
+        meta={meta}
+        statusLabel={statusLabel}
+      />
       <RetryScan doc={doc} title={title} />
       {replaceable ? (
         <Button
           testID={`player.documents.replace.${doc.id}`}
-          className="mx-4 self-start"
+          className="mx-4 min-h-11 self-start"
           size="sm"
           variant="secondary"
           onPress={() =>
@@ -120,11 +133,14 @@ function DocumentRow({ doc, canReplace }: { doc: DocumentView; canReplace: boole
 function DocumentRowBody({
   doc,
   title,
+  shown,
   meta,
   statusLabel,
 }: {
   doc: DocumentView;
   title: string;
+  /** The title as drawn (the member's label isolated); `title` stays for the spoken label. */
+  shown: string;
   meta: string;
   statusLabel: string;
 }) {
@@ -144,7 +160,7 @@ function DocumentRowBody({
       className="flex-row items-center gap-3 px-4 py-3"
     >
       <View className="flex-1 gap-0.5">
-        <Text className="font-body-semibold text-base text-foreground">{title}</Text>
+        <Text className="font-body-semibold text-base text-foreground">{shown}</Text>
         <Text className="font-body text-xs text-muted">{meta}</Text>
         {doc.verifiedAt ? null : (
           <Text className="font-body text-xs text-muted">
@@ -169,6 +185,7 @@ function RetryScan({ doc, title }: { doc: DocumentView; title: string }) {
   const upload = useFileUpload({ purpose: "document" });
   const attach = useAttachDocumentFile();
   const [busy, setBusy] = useState(false);
+  const online = useIsOnline();
   if (!uri || doc.archivedAt) return null;
   const retry = async () => {
     setBusy(true);
@@ -191,21 +208,31 @@ function RetryScan({ doc, title }: { doc: DocumentView; title: string }) {
     }
   };
   return (
-    <Button
-      testID={`player.documents.retryScan.${doc.id}`}
-      className="mx-4 mb-3 self-start"
-      size="sm"
-      variant="secondary"
-      isDisabled={busy}
-      onPress={() => void retry()}
-      accessibilityLabel={t("mobile.athleteProfile.documents.retryScanFor", { title })}
-    >
-      <Icon as={Upload} size={14} color="foreground" />
-      <Button.Label className="font-body-semibold">
-        {busy
-          ? t("mobile.documents.new.uploading")
-          : t("mobile.athleteProfile.documents.retryScan")}
-      </Button.Label>
-    </Button>
+    <>
+      <Button
+        testID={`player.documents.retryScan.${doc.id}`}
+        className="mx-4 mb-3 min-h-11 self-start"
+        size="sm"
+        variant="secondary"
+        isDisabled={busy || !online}
+        onPress={() => void retry()}
+        accessibilityLabel={t("mobile.athleteProfile.documents.retryScanFor", { title })}
+      >
+        <Icon as={Upload} size={14} color="foreground" />
+        <Button.Label className="font-body-semibold">
+          {busy
+            ? t("mobile.documents.new.uploading")
+            : t("mobile.athleteProfile.documents.retryScan")}
+        </Button.Label>
+      </Button>
+      {online ? null : (
+        <Text
+          testID={`player.documents.retryScan.${doc.id}.offline`}
+          className="-mt-2 mx-4 mb-3 font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      )}
+    </>
   );
 }

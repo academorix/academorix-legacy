@@ -12,6 +12,7 @@ import { Face } from "@/components/ui/staff-avatar";
 
 import { channelLabel, RELATIONSHIP_KEY } from "./labels";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /**
  * Guardians in contact order (primary first) with relationship, payer, pick-up permission and
@@ -71,7 +72,13 @@ function GuardianRow({
   ]
     .filter(Boolean)
     .join(" · ");
-  const prefs = `${g.communication.channels.map((c) => channelLabel(t, c)).join(", ")} · ${t(g.communication.language === "ar" ? "console.signup.language.ar" : "console.signup.language.en")}`;
+  const prefs = `${g.communication.channels.map((c) => channelLabel(t, c)).join(", ")} · ${t(
+    g.communication.language === "ar"
+      ? "console.signup.language.ar"
+      : g.communication.language === "ru"
+        ? "console.signup.language.ru"
+        : "console.signup.language.en",
+  )}`;
   return (
     <View className="gap-2 px-4 py-3">
       <View className="flex-row items-center gap-3">
@@ -117,7 +124,9 @@ function GuardianRow({
         )}
       </View>
       {g.custodyNote ? (
-        <Text className="ps-[52px] font-body text-sm text-foreground">{g.custodyNote}</Text>
+        <Text className="ps-[52px] font-body text-sm text-foreground">
+          {memberText(g.custodyNote)}
+        </Text>
       ) : null}
       {isMe ? (
         <View className="flex-row items-center justify-between gap-3 ps-[52px]">
@@ -130,6 +139,7 @@ function GuardianRow({
               accessibilityRole="button"
               accessibilityLabel={t("mobile.athleteProfile.guardians.editPrefs")}
               hitSlop={8}
+              className="min-h-11 justify-center"
               onPress={() =>
                 router.push({ pathname: "/contact-preferences/[athleteId]", params: { athleteId } })
               }

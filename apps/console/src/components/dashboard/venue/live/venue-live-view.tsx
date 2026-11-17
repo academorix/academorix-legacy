@@ -66,7 +66,7 @@ import { useOnline, useStored } from "./use-stored";
  * The view, the last venue and the 3D quality are remembered per person and academy (G7, G10).
  */
 
-type Mode = "plan" | "3d";
+type Mode = "plan" | "3d" | "levels";
 type QualityChoice = Quality | "auto";
 const QUALITIES: readonly QualityChoice[] = ["auto", "high", "medium", "low"];
 const isQuality = (v: string | null): v is QualityChoice => QUALITIES.includes(v as QualityChoice);
@@ -127,25 +127,6 @@ export function VenueLiveView() {
     setSpace(null);
   };
 
-  // --- Plan or 3D: the person's last choice; a new person starts in 3D on a wide screen, in Plan otherwise
-  const [storedMode, storeMode] = useStored(VIEW_KEY);
-  const chosen: Mode | null = storedMode === "plan" || storedMode === "3d" ? storedMode : null;
-  const [no3d, setNo3d] = useState<NoThreeD>(null);
-  // Reduced motion: 3D is not offered unless the person asks for it in this visit (G11), even when they chose
-  // 3D before; the page then says so in one plain line.
-  const [asked3d, setAsked3d] = useState(false);
-  const noMotion = reduce && !asked3d;
-  const wanted: Mode = chosen ?? (wide && !reduce ? "3d" : "plan");
-  const mode: Mode = no3d || noMotion ? "plan" : wanted;
-  const why3d: "unavailable" | "lost" | "motion" | null = no3d ?? (noMotion ? "motion" : null);
-  const setMode = (m: Mode) => {
-    if (m === "3d") setAsked3d(true);
-    storeMode(m);
-  };
-  // 3D quality (G10): the person's choice, remembered; Auto steps down when the frame rate stays low.
-  const [storedQuality, storeQuality] = useStored(QUALITY_KEY);
-  const quality: QualityChoice = isQuality(storedQuality) ? storedQuality : "auto";
-
   // --- the venue's shape and what is on ---------------------------------------------------------------
   const shape = useVenueModel(venueId);
   const model: VenueModel | null = shape.data?.model ?? null;
@@ -155,6 +136,39 @@ export function VenueLiveView() {
     setLevel(null);
     setExplode(false);
   }, [model]);
+
+  // --- Plan or 3D: the person's last choice; a new person starts in 3D on a wide screen, in Plan otherwise
+  const [storedMode, storeMode] = useStored(VIEW_KEY);
+  const chosen: Mode | null =
+    storedMode === "plan" || storedMode === "3d" || storedMode === "levels" ? storedMode : null;
+  const [no3d, setNo3d] = useState<NoThreeD>(null);
+  // Reduced motion: 3D is not offered unless the person asks for it in this visit (G11), even when they chose
+  // 3D before; the page then says so in one plain line.
+  const [asked3d, setAsked3d] = useState(false);
+  const noMotion = reduce && !asked3d;
+  const wanted: Mode = chosen ?? (wide && !reduce ? "3d" : "plan");
+  // a remembered Levels view means plain 3D for a venue with one floor
+  const hasLevels = levels.length > 0;
+  const mode: Mode = no3d || noMotion ? "plan" : wanted === "levels" && !hasLevels ? "3d" : wanted;
+  const why3d: "unavailable" | "lost" | "motion" | null = no3d ?? (noMotion ? "motion" : null);
+  // "Levels" is 3D with the floors lifted apart (G7): a view of its own, remembered like Plan and 3D
+  const is3d = mode !== "plan";
+  const lifted = mode === "levels" || explode;
+  const pickView = (v: string) => {
+    if (v === "plan") return storeMode("plan");
+    setAsked3d(true);
+    setLevel(null);
+    setExplode(false);
+    storeMode(v === "levels" ? "levels" : "3d");
+  };
+  // putting the floors back together leaves the Levels view for plain 3D
+  const liftOff = () => {
+    setExplode(false);
+    if (mode === "levels") storeMode("3d");
+  };
+  // 3D quality (G10): the person's choice, remembered; Auto steps down when the frame rate stays low.
+  const [storedQuality, storeQuality] = useStored(QUALITY_KEY);
+  const quality: QualityChoice = isQuality(storedQuality) ? storedQuality : "auto";
 
   const [isLive, setIsLive] = useState(true);
   const [mountedAt] = useState(() => Date.now());
@@ -342,7 +356,7 @@ export function VenueLiveView() {
         }
       />
     );
-  else if (mode === "3d")
+  else if (is3d)
     surface = (
       <div className="relative h-full min-h-0 w-full">
         <LazyLive3D
@@ -351,7 +365,7 @@ export function VenueLiveView() {
           hour={sceneHour}
           hovered={hovered}
           labelOf={nameOf}
-          levels={{ explode, isolate: levels.length && !explode ? level : null }}
+          levels={{ explode: lifted, isolate: levels.length && !lifted ? level : null }}
           live={engine}
           model={model}
           place={place}
@@ -540,12 +554,22 @@ export function VenueLiveView() {
             options={[
               { id: "plan", label: t("console.venue.modePlan"), icon: Square },
               { id: "3d", label: t("console.venue.mode3d"), icon: Cube, isDisabled: Boolean(no3d) },
+              ...(levels.length > 1
+                ? [
+                    {
+                      id: "levels",
+                      label: t("console.venue.modeLevels"),
+                      icon: LayersVertical,
+                      isDisabled: Boolean(no3d),
+                    },
+                  ]
+                : []),
             ]}
             size="sm"
-            value={mode}
-            onChange={setMode}
+            value={mode === "plan" ? "plan" : lifted ? "levels" : "3d"}
+            onChange={pickView}
           />
-          {mode === "3d" ? (
+          {is3d ? (
             <Dropdown>
               <Button
                 isIconOnly
@@ -648,12 +672,12 @@ export function VenueLiveView() {
                     key={l.id}
                     isIconOnly
                     aria-label={t("console.venueBench.levelNamed", { name: l.name })}
-                    aria-pressed={level === k && !explode}
+                    aria-pressed={level === k && !lifted}
                     size="sm"
-                    variant={level === k && !explode ? "secondary" : "ghost"}
+                    variant={level === k && !lifted ? "secondary" : "ghost"}
                     onPress={() => {
                       setLevel(k);
-                      setExplode(false);
+                      liftOff();
                     }}
                   >
                     {l.short}
@@ -661,12 +685,12 @@ export function VenueLiveView() {
                 ))}
               <Button
                 aria-label={t("console.venueBench.allLevels")}
-                aria-pressed={level === null && !explode}
+                aria-pressed={level === null && !lifted}
                 size="sm"
-                variant={level === null && !explode ? "secondary" : "ghost"}
+                variant={level === null && !lifted ? "secondary" : "ghost"}
                 onPress={() => {
                   setLevel(null);
-                  setExplode(false);
+                  liftOff();
                 }}
               >
                 {t("console.venueBench.allShort")}
@@ -675,11 +699,12 @@ export function VenueLiveView() {
                 <Button
                   isIconOnly
                   aria-label={t("console.venueBench.liftLevels")}
-                  aria-pressed={explode}
+                  aria-pressed={lifted}
                   size="sm"
-                  variant={explode ? "secondary" : "ghost"}
+                  variant={lifted ? "secondary" : "ghost"}
                   onPress={() => {
-                    setExplode(!explode);
+                    if (lifted) liftOff();
+                    else setExplode(true);
                     setLevel(null);
                   }}
                 >

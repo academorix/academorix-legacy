@@ -886,6 +886,7 @@ function ChecksPanel(p: {
           isPending={p.measuring}
           size="sm"
           variant="secondary"
+          data-testid="measure-fps"
           onPress={p.onMeasure}
         >
           {t("console.venueBench.measure")}

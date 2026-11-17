@@ -12511,6 +12511,7 @@
   "console.venue.upcoming.hire": "Hire",
   "console.venue.upcoming.hold": "Hold",
   "console.venue.upcoming.closed": "Closed",
+  "console.venue.modeLevels": "Levels",
   "console.venueWall.back": "Back to Venue",
   "console.venueWall.noMotion": "The plan is shown because your device asks for less motion. 3D is off on this screen.",
   "console.venueWall.noLive": "No live information yet. Trying again.",

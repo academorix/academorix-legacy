@@ -272,6 +272,10 @@ describe("Oryx rehearsal: the four imports end to end", () => {
         !r.report.rows.some((x) => x.errors.some((e) => e.field === "team")),
       "people to know the six teams",
     );
+    console.log(
+      "ORYX-REHEARSAL athletes dry run:",
+      JSON.stringify(dry.report.rows.slice(0, 3).map((r) => r.errors)),
+    );
     expect(dry.report.rows.flatMap((r) => r.errors).slice(0, 3)).toEqual([]);
     expect(dry.report).toMatchObject({ total: 40, valid: 40, invalid: 0 });
     const key = idem();

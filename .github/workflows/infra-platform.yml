@@ -59,11 +59,11 @@ on:
         options: [deploy, drift]
         default: deploy
       ops:
-        description: Include the production ops apps (Chatwoot, Twenty, GlitchTip: AcademorixOpsData and AcademorixOpsApps, about $127 a month idle). Default off.
+        description: "Include the production ops apps (Chatwoot, Twenty, GlitchTip: AcademorixOpsData and AcademorixOpsApps, about $127 a month idle). Default off."
         type: boolean
         default: false
       bedrock:
-        description: Include AcademorixBedrockAccess (an IAM user for a second AI provider; the pilot has none). Default off.
+        description: "Include AcademorixBedrockAccess (an IAM user for a second AI provider; the pilot has none). Default off."
         type: boolean
         default: false
       restart:

@@ -10,11 +10,13 @@ import {
 } from "@academorix/domain";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
-import { Globe, ImageIcon, Paperclip } from "lucide-react-native";
+import { Globe, Paperclip } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
 import { VoiceNote } from "@/components/messages/voice";
+import { ExternalMark } from "@/components/ui/external-mark";
 import { Icon } from "@/components/ui/icon";
+import { MediaStage } from "@/components/ui/media-stage";
 import { useI18n } from "@/lib/i18n";
 import type { AudioModule } from "@/lib/voice";
 
@@ -23,6 +25,11 @@ import type { AudioModule } from "@/lib/voice";
  * bounded variants (never the original, never a public URL), voice messages, other files as
  * chips, and link previews. Every image comes through a signed URL that lasts minutes and is
  * not cached on the device.
+ *
+ * A picture sits on a `MediaStage` (reserved square box, tone ground while it loads or when it
+ * cannot be shown). The stage's own loader keeps signed pictures in the disk cache, which a message
+ * picture must never be, so the picture itself is drawn here with `cachePolicy="none"` in the
+ * stage's centre slot and the stage gets no `uri`.
  */
 
 /** A message's attachments, each in the form its type calls for. */
@@ -80,30 +87,38 @@ function ImageAttachment({ file }: { file: StoredFile }) {
   const url = signed.data?.url;
   if (!url)
     return (
-      <View
-        className="h-40 w-56 items-center justify-center rounded-md bg-background"
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={tr("mobile.messages.imageLoading", { name: file.name })}
-      >
-        <Icon as={ImageIcon} size={22} color="muted" />
+      <View className="w-56">
+        <MediaStage
+          ratio="1:1"
+          rounded
+          label={tr("mobile.messages.imageLoading", { name: file.name })}
+          testID={`messages.image.loading.${file.id}`}
+        />
       </View>
     );
   return (
     <Pressable
+      testID={`messages.image.${file.id}`}
       accessibilityRole="imagebutton"
       accessibilityLabel={tr("mobile.messages.imageLabel", { name: file.name })}
       accessibilityHint={tr("mobile.messages.imageOpenHint")}
       onPress={() => void WebBrowser.openBrowserAsync(url).catch(() => undefined)}
-      className="overflow-hidden rounded-md bg-background"
+      className="w-56"
     >
-      {/* Signed, short-lived URL: never written to the image cache. */}
-      <Image
-        source={{ uri: url }}
-        contentFit="cover"
-        cachePolicy="none"
-        style={{ width: 224, height: 160 }}
-        accessible={false}
+      <MediaStage
+        ratio="1:1"
+        rounded
+        label={tr("mobile.messages.imageLabel", { name: file.name })}
+        center={
+          // Signed, short-lived URL: never written to the image cache.
+          <Image
+            source={{ uri: url }}
+            contentFit="cover"
+            cachePolicy="none"
+            style={{ width: "100%", height: "100%" }}
+            accessible={false}
+          />
+        }
       />
     </Pressable>
   );
@@ -115,6 +130,7 @@ export function LinkCard({ link }: { link: LinkPreview }) {
   const thumb = useFileDownloadUrl(link.imageFileId as Id<"file"> | null, "256");
   return (
     <Pressable
+      testID={`messages.link.${link.host}`}
       accessibilityRole="link"
       accessibilityLabel={tr("mobile.messages.linkLabel", { title: link.title, host: link.host })}
       onPress={() => void WebBrowser.openBrowserAsync(link.url).catch(() => undefined)}
@@ -143,6 +159,8 @@ export function LinkCard({ link }: { link: LinkPreview }) {
           <Text numberOfLines={1} className="flex-1 font-body text-xs text-muted">
             {link.siteName ?? link.host}
           </Text>
+          {/* The link opens in the in-app browser: it leaves the academy's app, so it carries the mark. */}
+          <ExternalMark size={12} />
         </View>
       </View>
     </Pressable>

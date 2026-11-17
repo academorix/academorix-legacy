@@ -17,9 +17,13 @@ import { ScrollView, Text, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 
 import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
+import { MemberFace } from "@/components/messages/faces";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
@@ -109,9 +113,14 @@ export default function NewMessage() {
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
-        <Title>{t("mobile.messages.new")}</Title>
+        <ToneGlow height={200} />
+        <Rise index={0}>
+          <Title>{t("mobile.messages.new")}</Title>
+        </Rise>
         {canGroup || canTeam ? (
           <ViewSegment
+            testID="messagesNew.mode"
+            accessibilityLabel={t("mobile.messages.new")}
             options={[
               { value: "direct", label: t("mobile.messages.people") },
               ...(canGroup ? [{ value: "group" as const, label: t("mobile.messages.group") }] : []),
@@ -138,6 +147,8 @@ export default function NewMessage() {
               isRequired
             />
             <ViewSegment
+              testID="messagesNew.teamKind"
+              accessibilityLabel={t("mobile.messages.teamFallback")}
               options={[
                 { value: "announcement" as const, label: t("mobile.messages.teamAnnouncement") },
                 { value: "conversation" as const, label: t("mobile.messages.teamConversation") },
@@ -189,11 +200,59 @@ export default function NewMessage() {
               }))}
             />
             {preview.data?.notice ? (
-              <View className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3">
+              <View
+                testID="messagesNew.notice"
+                className="flex-row items-start gap-2 rounded-lg bg-surface-secondary p-3"
+              >
                 <Icon as={ShieldCheck} size={16} color="muted" />
                 <Text className="flex-1 font-body text-sm text-foreground">
                   {preview.data.notice}
                 </Text>
+              </View>
+            ) : null}
+            {/* Who will see it, with the automatic guardian copy named (the server's list). */}
+            {picked.length > 0 && preview.data?.members.length ? (
+              <View
+                testID="messagesNew.willSee"
+                className="gap-3 rounded-lg border border-border bg-surface p-3"
+              >
+                <Text
+                  accessibilityRole="header"
+                  className="font-body-semibold text-sm text-foreground"
+                >
+                  {t("mobile.messages.willSee")}
+                </Text>
+                {preview.data.members.map((m) => (
+                  <View
+                    key={m.userId}
+                    accessible
+                    accessibilityLabel={`${m.name}${m.detail ? `, ${m.detail}` : ""}${m.copied ? `, ${t("mobile.messages.guardianCopied")}` : ""}`}
+                    className="flex-row items-center gap-3"
+                  >
+                    <MemberFace m={m} size="sm" />
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <Text
+                        numberOfLines={1}
+                        className="font-body-semibold text-sm text-foreground"
+                      >
+                        {m.name}
+                      </Text>
+                      {m.detail ? (
+                        <Text numberOfLines={2} className="font-body text-xs text-muted">
+                          {m.detail}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {m.copied ? (
+                      <Pill
+                        label={t("mobile.messages.guardianCopied")}
+                        tone="info"
+                        icon={ShieldCheck}
+                        rowHeight
+                      />
+                    ) : null}
+                  </View>
+                ))}
               </View>
             ) : null}
             {preview.data && !preview.data.ok ? (

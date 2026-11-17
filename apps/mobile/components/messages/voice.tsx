@@ -123,6 +123,7 @@ export function VoiceRecorder({
       <Button
         isIconOnly
         variant="secondary"
+        testID="messagesThread.voice.cancel"
         accessibilityLabel={tr("mobile.messages.voice.cancel")}
         isDisabled={phase === "finishing"}
         onPress={() => void cancel()}
@@ -148,6 +149,7 @@ export function VoiceRecorder({
       </View>
       <Button
         isIconOnly
+        testID="messagesThread.voice.send"
         accessibilityLabel={tr("mobile.messages.voice.send")}
         isDisabled={phase !== "recording" || state.durationMillis < 1000}
         onPress={() => void finish()}
@@ -205,10 +207,17 @@ export function VoiceNote({
   return (
     <View className="gap-1 rounded-md bg-background px-2 py-1.5">
       {open && url && audio ? (
-        <VoicePlayback audio={audio} url={url} length={file.durationSeconds ?? 0} onEnded={stop} />
+        <VoicePlayback
+          audio={audio}
+          url={url}
+          fileId={file.id}
+          length={file.durationSeconds ?? 0}
+          onEnded={stop}
+        />
       ) : (
         <View className="flex-row items-center gap-2">
           <Pressable
+            testID={`messages.voice.play.${file.id}`}
             accessibilityRole="button"
             accessibilityLabel={
               open && !problem
@@ -243,9 +252,11 @@ function VoicePlayback({
   url,
   length,
   onEnded,
+  fileId,
 }: {
   audio: AudioModule;
   url: string;
+  fileId: string;
   length: number;
   onEnded: () => void;
 }) {
@@ -281,6 +292,7 @@ function VoicePlayback({
     <View className="gap-1.5">
       <View className="flex-row items-center gap-2">
         <Pressable
+          testID={`messages.voice.toggle.${fileId}`}
           accessibilityRole="button"
           accessibilityLabel={
             status.playing

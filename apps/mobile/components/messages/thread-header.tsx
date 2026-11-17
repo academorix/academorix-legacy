@@ -1,0 +1,138 @@
+/*
+ * The top of a conversation (map: MobileCommsMessages frames 2, 6 and 15): a quiet tone pool,
+ * the people in it as overlapping faces with their names, and a details control that opens the list
+ * of everyone with their role as the server describes it ("Adam's guardian", "Head coach") and the
+ * automatic guardian copy. Under it, in words, who has the conversation open right now, and the
+ * server's notice about who was copied and why.
+ *
+ * Presentational: the thread comes from the screen, nothing is fetched or decided here. The notice
+ * is the server's own text (a conversation about a child never has its details rewritten here).
+ */
+import type { ThreadDetail } from "@academorix/api";
+import { ChevronDown, ChevronUp, CircleDot, ShieldCheck, BellOff } from "lucide-react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+
+import { MemberFace, memberPerson } from "@/components/messages/faces";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { AvatarGroup } from "@/components/ui/staff-avatar";
+import * as Haptics from "@/lib/haptics";
+import { useI18n } from "@/lib/i18n";
+
+export function ThreadHeader({
+  t,
+  meId,
+  onlineNames,
+}: {
+  t: ThreadDetail;
+  meId: string;
+  onlineNames: readonly string[];
+}) {
+  const { t: tr } = useI18n();
+  const [open, setOpen] = useState(false);
+  const others = t.members.filter((m) => m.userId !== meId);
+  const shown = others.length ? others : t.members;
+  const names = shown.map((m) => m.name).join(" · ");
+  return (
+    <View testID="messagesThread.header" className="gap-3">
+      <ToneGlow height={200} />
+      <Rise index={0}>
+        <Pressable
+          testID="messagesThread.details"
+          accessibilityRole="button"
+          accessibilityLabel={`${names}. ${tr(open ? "mobile.messages.details.hide" : "mobile.messages.details.show")}`}
+          accessibilityState={{ expanded: open }}
+          onPress={() => {
+            void Haptics.selectionAsync();
+            setOpen((v) => !v);
+          }}
+          className="min-h-14 flex-row items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"
+        >
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="shrink-0"
+          >
+            <AvatarGroup people={shown.map(memberPerson)} max={3} size="sm" />
+          </View>
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text numberOfLines={2} className="font-body-semibold text-sm text-foreground">
+              {names}
+            </Text>
+            <Text className="font-body text-xs text-muted">
+              {tr("mobile.messages.details.people", { count: t.members.length })}
+            </Text>
+          </View>
+          <Icon as={open ? ChevronUp : ChevronDown} size={18} color="muted" />
+        </Pressable>
+      </Rise>
+      {open ? (
+        <View
+          testID="messagesThread.members"
+          className="gap-3 rounded-lg border border-border bg-surface px-3 py-3"
+        >
+          <Text accessibilityRole="header" className="font-body-semibold text-sm text-foreground">
+            {tr("mobile.messages.details.title")}
+          </Text>
+          {t.members.map((m) => (
+            <View
+              key={m.userId}
+              testID={`messagesThread.member.${m.userId}`}
+              accessible
+              accessibilityLabel={`${m.userId === meId ? tr("mobile.messages.you") : m.name}${m.detail ? `, ${m.detail}` : ""}${m.copied ? `, ${tr("mobile.messages.guardianCopied")}` : ""}`}
+              className="flex-row items-center gap-3"
+            >
+              <MemberFace m={m} size="sm" />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
+                  {m.userId === meId ? tr("mobile.messages.you") : m.name}
+                </Text>
+                {m.detail ? (
+                  <Text numberOfLines={2} className="font-body text-xs text-muted">
+                    {m.detail}
+                  </Text>
+                ) : null}
+              </View>
+              {m.copied ? (
+                <Pill
+                  label={tr("mobile.messages.guardianCopied")}
+                  tone="info"
+                  icon={ShieldCheck}
+                  rowHeight
+                />
+              ) : null}
+            </View>
+          ))}
+          {t.muted ? (
+            <Pill
+              label={tr("mobile.messages.mutedBadge")}
+              tone="neutral"
+              icon={BellOff}
+              rowHeight
+            />
+          ) : null}
+        </View>
+      ) : null}
+      {/* Who has the conversation open right now (the thread's presence room): in words. */}
+      {onlineNames.length ? (
+        <View className="flex-row items-center gap-1.5 px-1" accessibilityLiveRegion="polite">
+          <Icon as={CircleDot} size={12} color="success" />
+          <Text className="flex-1 font-body text-xs text-muted">
+            {tr("mobile.messages.onlineNow", { names: onlineNames.join(", ") })}
+          </Text>
+        </View>
+      ) : null}
+      {t.notice ? (
+        <Rise index={1}>
+          <View className="flex-row items-start gap-2 rounded-lg bg-surface-secondary p-3">
+            <Icon as={ShieldCheck} size={16} color="muted" />
+            <Text className="flex-1 font-body text-sm text-foreground">{t.notice}</Text>
+          </View>
+        </Rise>
+      ) : null}
+    </View>
+  );
+}

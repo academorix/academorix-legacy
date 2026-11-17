@@ -1,6 +1,6 @@
 # An Encore generator for Academorix: the study (17 Nov 2026)
 
-Status: **owner decided on 17 Nov: option B (the Academorix generator) is chosen, with a freeze exception: convert the existing services in waves, each service one reversible commit, client and catalogues byte-identical as in the pilot proof; `defineEntity` stays out; the deploy description is `runway.yaml` (deploy-units lane), not `figentra.yaml`. ADR 0050 and 0019 are amended on this branch. Nothing is pushed or merged.** The sections below were written before that decision; where they say "recommend" or "waits", the decision above wins. Written by the `encore-gen`
+Status: **owner decided on 17 Nov: option B (the Academorix generator) is chosen, with a freeze exception: convert the existing services in waves, each service one reversible commit, client and catalogues byte-identical as in the pilot proof; `defineEntity` stays out; the deploy description is `runway.yaml` (deploy-units lane), not `figentra.yaml`. ADR 0050 and 0019 are amended on this branch. Nothing is pushed or merged.** **Later the same evening the lead ordered: the pilot service (`academy/structure`) and new services only; no existing service is converted before launch. The 12 services already converted stay on the branch, not landed (section 13.4).** The sections below were written before that decision; where they say "recommend" or "waits", the decision above wins. Written by the `encore-gen`
 lane for the owner. Branch `feat/encore-gen-pilot-2026-11-16`, parent commit `0eb0f4854`.
 
 The owner's words (16 Nov): "can we create same as encore app generator for academorix so we can clean up services and match same
@@ -309,7 +309,14 @@ Changing the deploy path after that is high risk (`ready-to-merge` label). I cou
 - `services/lib/**` changes make CI run the **full** suite (24 shards): the first time the kit lands it costs that once.
 - The member-standard lane asked which service gets the kit; it was told `academy/structure` and asked to pick another for its own pilot.
 
-## 13. The pilot (what was built, with its proof)
+## 13. The pilot and the waves (what was built, with its proof)
+
+State as of the night of 17 Nov 2026, derived from `git log`, the generator's test output, the files in `/work/handover/reports/` and
+`/work/state/checks/results/`. Anything not seen in one of those is marked "not verified". Sections 13.1 to 13.7 follow the order:
+the pilot, the waves, the checks, the lead's order, the first real test runs, the P1 emergency alert, what is saved or held.
+The generator and codemod are documented in `tools/scripts/README-gen-service.md`.
+
+### 13.1 The pilot
 
 The pilot is `academy/structure` (10 endpoints: 5 exposed, 5 internal demo endpoints left hand-written). Three commits on the branch,
 each reversible: **C0** `cded20cfa` the order test, **C1** `f83c54210` the kit and the generator (no service uses them yet),
@@ -358,6 +365,178 @@ subscriptions and cron, tested on fixtures only. `webhooks` (topic, 5 subscripti
 `node --test tools/scripts/gen-service.test.mjs`; `encore gen client` compared with the parent's. `order.test.ts` has never run; if it fails, read
 it against the old handlers first (it was written against the unchanged code).
 
+(That last paragraph is the state on the morning of 17 Nov; sections 13.2 to 13.5 give what ran afterwards.)
+
+### 13.2 The waves: 12 services converted, on the branch, not landed
+
+Twelve services are declared in `service.declaration.ts` with their files generated: the pilot and eleven more, one commit each
+(`git log --grep='declared in service.declaration.ts'`). Counts below come from reading each declaration with the generator's own reader
+at `4fb15f97e`; "generated" is the number of actions and queries the generator writes into `api.ts`, "by hand" the number listed in
+`handWritten.endpoints`.
+
+| Commit | Time (17 Nov, UTC) | Service | Generated (actions + queries) | By hand | Files written |
+|---|---|---|--:|--:|--:|
+| `9ef442c1f` | 06:20 | academy/structure (the pilot) | 3 + 2 | 5 | 8 |
+| `49917b74e` | 08:03 | platform/wallet | 1 + 1 | 2 | 7 |
+| `7530160a7` | 08:03 | platform/forms | 4 + 3 | 2 | 7 |
+| `0f32c2679` | 08:44 | platform/onboarding (fix `06422a572`) | 5 + 3 | 5 | 7 |
+| `de4abd48b` | 08:44 | platform/verification | 2 + 2 | 15 | 8 |
+| `3db2c6c93` | 08:44 | platform/ocr | 2 + 1 | 5 | 7 |
+| `743e49ca3` | 08:44 | platform/person-registry | 3 + 1 | 9 | 8 |
+| `152576123` | 09:47 | platform/webhooks | 3 + 3 | 3 | 8 |
+| `3944c0379` | 09:47 | coaching/wearables | 2 + 7 | 10 | 9 |
+| `a8d99ade7` | 09:47 | academy/attendance | 0 + 0 | 24 | 7 |
+| `5b7422f2f` | 09:47 | care/documents | 0 + 6 | 14 | 10 |
+| `346438e14` | 09:47 | academy/front-desk | 1 + 6 | 26 | 10 |
+| | | **12 services** | **26 + 35 = 61** | **120** | |
+
+So 61 of the 181 endpoints of these twelve services are generated; 120 stay hand-written because they cannot keep today's order
+(section 3.2) or need a shape the generator does not write. `attendance` generates no endpoint at all: the conversion replaced its eight
+boilerplate files only (its tap-debounce keyspace moved to a hand-written `tap-debounce.ts`, same key pattern and 60 s expiry).
+All twelve still use the inline `endpoints: [...]` form in `service.declaration.ts`; none has been run through the codemod with `--write`.
+
+The generator grew with the waves, one commit per step: wallet and forms shapes `9150236ca`; audit null, finish, gates and extra
+schedules `e015fd163`; tags, db-less queries `54e819d5b`; action meta (app gate, input validation, live announce) `ac3213bb3` with
+`5946fbd5a` and `dbd7d5ed1` from platform-foundations; per-action files, printer and codemod `45f63d0d1` with key corrections `1c4d7d830`
+(M1: the reader, printer and codemod exist and are tested on fixtures; no service uses the split form); the step G3 (a live resource
+word, a body-field idempotency key, `sensitive`, a read that is a POST) `95e8faf1d`; check-3's hardening `c5b4d1c3b` (service id
+validation, a `--ref` that starts with a dash, refusing to overwrite a hand-written file without `--adopt`, `process.exitCode`);
+the typed fields of generated topics, subscriptions and crons `dfb335a58`. Kit: `recordSystemAudit` keeps a key a caller passes
+`7eb3781ce`. The standard `docs/standards/service-declaration.md` is `8f6b9b071`; ADR 0050 amended and ADR 0019 superseded `5a451d4b4`.
+
+### 13.3 The checks (check-3)
+
+- **PASS `5619edd60`**, review only, tests not run (testbed not connected): the pilot service read line by line against its pre-image;
+  order, tenant source and middleware list unchanged; five WARN/NOTE findings on the tooling, none blocking (id not validated, overwrite of
+  hand-written files, subscription parameters only key-checked, `process.exit` cutting a large surface, missing tests).
+- **PASS `2f505da11`** (36 own commits later; report `/work/state/checks/results/20261117-190353-encore-gen.md`): HIGH RISK because the range
+  includes the safeguarding emergency-alert change; not to be landed without the build-box session's word. It regenerated the wire
+  inventory and the event catalogue at the base `9d9d846a9` and at the sha and found zero differences in 151,067 and 1,847 facts (source
+  and line stripped); `gen-service --all --check`, `api:compat --strict`, `repo:check` (0 blocking), backend typecheck and the tool tests
+  (235 gen-service tests and 20 inventory and events tests) pass. Findings 1, 2, 4 and 5 are fixed in `c5b4d1c3b`; finding 3 (subscription
+  parameters only key-checked) stayed open at that sha and is fixed in `dfb335a58`, after the checked sha.
+- The next check request covers `dfb335a58`, `9f099dff1`, `4fb15f97e`, `314db976c` and `59425bcad` (the replay tool) and `806ed7475` (new-service shapes); none of them is checked yet. Full suite and browser tests were not run in
+  either check.
+
+### 13.4 The lead's order of 17 Nov evening
+
+"The pilot service only (`academy/structure`) and NEW services; no existing service is converted before launch." From then no further
+existing service is converted. The twelve above are **on the branch and not landed**; the lead decides what, if anything, lands before
+launch. Window B (Wed 18 Nov, 08:00 Cairo) keeps out of: sign-in and sessions, money, permissions, deletion and retention, data
+migrations, theme files, deploys, new dependencies, folder renames or moves. Several of the twelve are HIGH RISK for any landing even though
+their conversion changes no data handling (surface equal, client byte-identical): `care/documents` (e-signatures), `coaching/wearables`,
+`platform/verification`, `platform/person-registry` and `platform/ocr` (identity documents), `platform/onboarding`, `platform/wallet`
+(provider secrets), `platform/webhooks` (money payloads, signing secrets).
+
+### 13.5 The first real lane-test results (17 Nov, 17:27 to 18:32)
+
+These were the first runs of the lane's `order.test.ts` files and of the services' own tests (`lane-test <service>`, one service at a time,
+logs in the lane's scratchpad). First round, tests failed / total:
+
+| Service | Failed / total | Cause |
+|---|--:|---|
+| platform/forms | 0 / 31 (exit 1) | an unhandled rejection from the lane's order test (a refused call not awaited) |
+| platform/webhooks | 0 / 45 (exit 1) | same class: two unhandled rejections after the tests |
+| coaching/wearables | 0 / 41 | none |
+| platform/person-registry | 0 / 31 | none |
+| platform/verification | 0 / 72 (exit 1) | an error reported against its `order.test.ts` suite with all 72 tests passing (cause not read further: not verified) |
+| platform/wallet | 2 / 22 | the lane's own order tests O5 and O6 |
+| platform/onboarding | 4 / 38 | the lane's order tests O13 and O14, and two existing `runs.test.ts` tests (sample load, internal summary) through the subscription defect below |
+| platform/ocr | 10 / 49 | a seed helper defect in the lane's order test |
+| care/documents | 16 / 48 | 12 database collisions, 3 order-test text, 1 conversion defect |
+| academy/attendance | 6 / 128 (1 skipped), plus one failed suite | 5 order-test text, the 6th and the suite database collisions |
+| academy/front-desk | 2 / 117 (29 skipped) | both order-test text (`noKey`) |
+| academy/structure | 3 / 33, plus one hook error | O1 and O2 of the lane's `order.test.ts` (`noKey`, an observation) and the existing `wiring.test.ts` "exports API endpoints": the pilot commit `9ef442c1f` rewrote its assertion to an alphabetical list while the module lists the declaration's order (test-side, no behaviour change, unfixed: carved out); the other existing tests (api, custom-attributes, erasure, isolation, migrations) pass |
+
+What the failures were, grouped:
+
+1. **The lane's own order-test text, not the services.** `const noKey = undefined as unknown as string` sends no `Idempotency-Key` header, and
+   Encore refuses the request before any handler runs, so the permission and id checks were never reached; fixed to `""` in `d97eadbf3` for
+   the eight services the lane may edit. A spy that recorded the refused attempt; a returned spy that vitest ran as a teardown; refused calls not
+   awaited, which left an unhandled rejection that made vitest exit 1; an `ocr` seed helper; `onboarding` O13 and O14 now expect Encore's own decode
+   error for a bad enum. Fixed in six commits, `75a67f5b7` to `b345541bc`. After them: forms 31, wallet 22, ocr 49, verification 72, webhooks 45,
+   onboarding 38 (the logs read for onboarding and verification; the others from the lane's hand-over), wearables 41 and person-registry 31 unchanged.
+   `structure`, `attendance`, `front-desk` and `documents` were carved out of that edit and still carry the old test text; the fix texts are written
+   for the move window, nothing is edited.
+2. **Database collisions between parallel runs.** Several `lane-test` runs started at the same time from one worktree, or another lane's `encore test`
+   starting, dropped each other's test databases (`database "documents" does not exist ... just been dropped or renamed`, `terminating connection due to
+   administrator command`, `not queryable`) for a fraction of a second, and every test in that window failed in milliseconds. Nothing in `services/`
+   drops a database and `fileParallelism` is off. Twelve of documents' 16 failures vanished on a re-run with no change. Rule: one `lane-test` at a
+   time per worktree, and none while `lane list` shows another start.
+3. **The subscription in a generated file (a defect of the conversion).** `care/documents` moved the `documents-records` subscription into a
+   generated `subscriptions.ts`. In production the generated `main.ts` imports it, but an `encore test` process does not load it, so its existing test
+   `rejectDocument publishes document update` (it waits for a delivery) never gets one. This is a difference of the conversion and **blocks** the
+   documents commit `5b7422f2f`; at `4fb15f97e` the declaration still has `generated.subscriptions` and the defect is not fixed (the service is
+   carved out; fix text in the lane's `scratchpad/triage/care-documents.md`). The same class was found on `platform/onboarding` (its sample-load
+   subscription) and fixed in `06422a572` by writing the subscription back by hand; the surface is equal and the events catalogue identical.
+   Rule, now in `tools/scripts/README-gen-service.md`: a subscription whose handler is hand-written and driven by tests stays hand-written. The
+   generator does not refuse it yet (a new refusal is proposed, not built), and the surface proof cannot see where a resource is declared (only the
+   events catalogue's `source` changes), so the check is by hand for `front-desk` (6 generated subscriptions) and `wearables` (4); wearables' 41 tests pass,
+   so no test waits for one there; `front-desk` is not verified.
+
+None of the failures needed a service commit reverted. The one conversion defect found is the documents subscription above; a second defect of a conversion commit is test-side: the `wiring.test.ts` assertion the pilot commit rewrote (structure), unfixed because that service is carved out.
+
+### 13.6 P1: the emergency alert hand-off (care/safety)
+
+Raised by the lead as a go/no-go item ("Maximum call stack size exceeded" with 500 or more recipients, four failing tests in
+`emergency-fanout.test.ts`). Report: `/work/handover/reports/encore-gen-p1-emergency-fanout-2026-11-17.md`.
+
+- **Finding.** The crash was not reproduced. On the merged base the four tests fail by **timeout** (120, 150, 60 and 60 s); the 27,585-line
+  log has no "Maximum call stack size exceeded", no RangeError and no error-level line other than one expected `failed_precondition`. The
+  cause is latency in `platform/notifications`: `emitIntents` delivered a 500-intent chunk in 73, 82 and 77 s (smaller runs 32 to 37 s),
+  one recipient after another, each `deliverIntent` doing about eight steps (cross-service reads, then one transaction with the preference, a
+  device count, the channel check and the insert). The send request hands the first chunk of 500 off synchronously, so the coach's request
+  answered after 75 and 82 s. At that speed 1,200 recipients need about 3 minutes and 5,000 about 12 to 20 minutes. Measured on a box loaded
+  by other lanes (load average 10 to 13); an unloaded testbed is not measured.
+- **Lead's decision (17 Nov evening).** Option (a) tonight: the first synchronous chunk of a new alert is 50 and the rest goes by the existing
+  job; the recipient set and order are unchanged. Option (b), `deliverIntent` batched per chunk in notifications, next, as its own HIGH RISK
+  change and only after (a) is checked. Option (c), raising the test timeouts, never.
+- **Option (a) built** in `c0c0b70af` (`INTENTS_FIRST_CHUNK = 50` in `care/safety/core.ts`, used by `runHandOff` only when nothing was handed off yet
+  and the call is bounded, so a resend and the job keep 500) with the new `emergency-fanout-sizes.test.ts` (`2f505da11`, `4fb15f97e`).
+  Result of the second lane-test run (`2f505da11`, 2,388 s): **7 of 8 sizes pass** (1, 49, 50, 51, 499, 500 and 501 guardians): no duplicate
+  recipient, the whole fixture reached, the request hands off `min(n, 50)`, one alert per recipient at the end, the hand-off completes, the intents
+  handed off are exactly the stored recipients in user-id order with today's dedupe keys, chunk sizes 50 and then 500. Check-3 re-ran the sizes
+  alone (six of the seven: 1, 49, 50, 51, 499 and 501, not 500) and saw the same.
+- **Timings.** The send request: 2.4 s at 1 guardian; 13 to 23 s at 49 to 501 (22.3, 19.0, 19.9 s at 49, 50, 51; 13.4, 13.7, 15.5 s at 499, 500, 501)
+  on the loaded box. The lead's target of **under 10 s is not met** at a first chunk of 50; notifications takes 0.23 to 0.4 s per recipient here,
+  so a first chunk of about 20 would answer in about 6 s (arithmetic, not run). Before the change the same request took 75 to 82 s: 4 to 6 times
+  faster. The time to the last recipient is not improved by (a), as predicted: a 500-recipient job chunk still takes 114 to 127 s and 5,000
+  recipients about 20 minutes.
+- **The 5,000 case failed on a finding, not on (a).** 6,454 emitted keys against 5,002 stored recipients: the hand-off job runs longer than the
+  `safety-emergency-handoff` subscription's ack deadline (not set in `emergency-handoff.ts`, so the default), so Pub/Sub **delivers it again while
+  it runs** and the repeat re-emits chunks. Notifications' dedupe key stopped these from becoming second alerts at the sizes that finished, but it
+  wastes work and doubles load. Recommended, not done (a service change beyond (a)): an `ackDeadline` of at least 10 minutes on that subscription
+  (as the sample-load one has), or, better, make the job short with (b). A re-run of the 5,000 case (about 40 minutes) is not done.
+- `emergency-fanout.test.ts` (1,200 guardians, the job retry, closing the alert) fails 3 of 4 on `2f505da11` and 4 of 4 on the base on timeouts under
+  load; it and the 500 and 5,000 sizes must run on the unloaded testbed, **one file at a time** (run together, the sizes test's spy sees the other
+  file's alerts: 1,052 intents where 52 are expected). Landing is HIGH RISK (safeguarding): the build-box session's word, then the owner's.
+
+### 13.7 Saved and held
+
+- **ADR 0050** is amended ("Amendment of 17 Nov 2026": decision 2 replaced, decision 3 renamed and tightened, the first Rejected item withdrawn,
+  proof stated) and ADR 0019 is marked superseded, both in `5a451d4b4`. The amendment does not yet record the lead's order of 17 Nov evening.
+- **`platform/audit` and `insights/reports`** were converted in the worktree when the lead's order arrived. That work is **saved as a patch**
+  (the lane's scratchpad `batch3b-patch/tracked.patch` and `untracked.tgz`, outside git) and removed from the worktree; nothing of it is committed.
+  Not verified here: whether the patch applies to today's branch.
+- **`academy/competition` and `comms/community` are held** and were never started (competition: injury flags, minors never named; community:
+  moderation holds, DSL rules, consent, nine subscriptions whose handler text feeds `events.json`). Their analyses are in the lane's scratchpad.
+- **Proof state of the wire.** Check-3's independent comparison of the wire inventory and event catalogue at the base and at `2f505da11` is the
+  strongest evidence so far that the twelve conversions change nothing a client or Encore sees; the byte-identical `encore gen client` comparison
+  was run on the box for the pilot (section 13.1); for the other eleven it is recorded in each conversion's commit and in the lane's hand-over, not
+  re-run for this page (not verified here).
+- **Generator tests.** `node --test tools/scripts/gen-service.test.mjs`: 239 of 239 pass at HEAD `dfb335a58` (21:03 UTC; not re-run after the new-service edits, which brought the file to 267 passing at `806ed7475`), 22 suites, about 235 s (run for this page on
+  17 Nov in the working tree, which at that moment also held uncommitted generator edits for new services; the lane's own run at `dfb335a58`
+  also gave 239 of 239). Check-3 counted 235 at `2f505da11`, before the typed-field tests of `dfb335a58`. `gen-service --all --check` exits 0
+  for the 12 services (96 generated files up to date).
+
+### 13.8 The replay tool and where the numbers come from
+
+The 12 conversions are not landed by hand. `tools/scripts/codemods/replay-conversion.mjs` (commits `314db976c`, `59425bcad`) re-makes them on any base from a committed bundle
+(`tools/scripts/codemods/conversions/`: 12 patches, `_lib.patch`, `conversions.json`): `--check` is a dry run, `--write --ref <base>` applies each service with `git apply --3way`,
+regenerates with `--adopt`, regenerates again (nothing may change) and runs `gen-service --all --check`. On a scratch worktree of `base-2026-11-17` with only the tooling and kit added it applied
+all 12 with no hand merge, was idempotent, passed `--all --check`, and the 12 folders equal this branch byte for byte. Sources for the numbers on this page: `git log`, the generator test output,
+the lane's lane-test logs and triage notes in its scratchpad (not kept in git), `/work/handover/reports/` and `/work/state/checks/results/`.
+
 ## 14. What the study could not settle
 
 - Only the SQLDatabase case of 3.1 was put through the parser; topics, subscriptions, cron jobs and keyspaces built inside a function follow the same rule by the parser's messages but were not each tried.
@@ -367,3 +546,6 @@ it against the old handlers first (it was written against the unchanged code).
 - The cost model's constants.
 - The special-category class of nine services; the money threshold.
 - Whether the Figentra platform CLI can deploy this repository.
+- Whether the saved `platform/audit` and `insights/reports` patch (section 13.7) still applies, and how `academy/competition` and `comms/community` convert (held).
+- The subscription-in-a-generated-file defect has no refusal yet: the generator accepts `generated.subscriptions` whose handler lives in a hand-written file that tests drive (section 13.5).
+- The emergency alert's time to the last recipient at 5,000 (the re-run is not done) and the unloaded-testbed timings (section 13.6).

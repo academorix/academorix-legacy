@@ -49,8 +49,9 @@ bypass, several transactions, secrets before the transaction) stays hand-written
 
 Refusals have codes: G1 to G12 (write needs permission, idempotency and audit; query on a write method; unknown middleware or
 entity; unknown option; duplicate route; a tenant or scope field in a request; an undeclared `api(` export; a non-literal; a missing
-handler; an unknown type name; erasure mode; a changed keyspace pattern or migrations path) and G13 to G19 (file kinds, names, keys,
-order, mixed formats).
+handler; an unknown type name; erasure mode; a changed keyspace pattern or migrations path), G13 to G19 (file kinds, names, keys,
+order, mixed formats) and G20 (a hand-written `cache.ts` that holds more than the idempotency keyspace). One line for each, the flags
+(`--adopt`, `--out`, `--root`, `--unsplit`), the codemod and the proof gate: `tools/scripts/README-gen-service.md`.
 
 ## Files the generator writes: they stay inside the service folder, at its root
 
@@ -71,4 +72,15 @@ and every file that declares a wire type used in an endpoint signature (`wire.ts
 ## The gate for any change to a converted service
 
 `node tools/scripts/gen-service.mjs --all --check` exits 0; `--surface` equals the surface before the change; `encore gen client`
-output is byte-identical; migrations are untouched. The service's `order.test.ts` and tests run in the check lane.
+output is byte-identical (except the app slug); migrations are untouched. The service's `order.test.ts` and tests run through
+`lane-test`, one service at a time, and in the check lane. The first conversion of a service passes `--adopt` (a write refuses to
+replace a file that has no GENERATED header).
+
+## Known limits
+
+- A subscription whose handler is hand-written and driven by tests stays hand-written: a subscription in a generated file is not
+  registered in an `encore test` process, so a test that waits for a delivery never gets one (found on `care/documents`, fixed on
+  `platform/onboarding`).
+- The surface cannot see where a resource is declared; audit placement is never moved (an endpoint that audits inside the transaction
+  stays hand-written).
+- No existing service is converted before launch (lead's order, 17 Nov 2026); the pilot (`academy/structure`) and new services only.

@@ -16,7 +16,12 @@ inputs:
 runs:
   using: composite
   steps:
+    # Each runner gets its own pnpm: the self-hosted runners share one machine and one home, and the default
+    # ~/setup-pnpm made parallel jobs overwrite each other's install (ENOTEMPTY, "self-installer exits with
+    # code 1", then "Unable to locate executable file: pnpm" in setup-node). runner.temp is per runner and per job.
     - uses: pnpm/action-setup@v4 # reads packageManager from package.json
+      with:
+        dest: ${{ runner.temp }}/setup-pnpm
     - uses: actions/setup-node@v4
       with:
         node-version: 24

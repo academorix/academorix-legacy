@@ -827,6 +827,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["checkout", "sale", "kit", "camp", "session pack", "membership"],
       },
       {
+        id: "shop",
+        label: "Shop", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/commerce/orders/shop`,
+        pictogram: "invoice",
+        module: "M6",
+        status: "live",
+        keywords: ["kit", "products", "merchandise", "store", "sizes", "catalogue"],
+      },
+      {
         id: "commerce-refunds",
         label: "Refunds", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/commerce/refunds`,
@@ -1389,6 +1398,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "memberships", tabs: ["plans", "entitlements"] },
       { id: "pricing", tabs: ["discounts", "booking-policies"] },
       { id: "orders", tabs: ["commerce-refunds", "returns", "disputes", "cases"] },
+      { id: "shop" },
       { id: "expenses" },
       { id: "payroll" },
     ],

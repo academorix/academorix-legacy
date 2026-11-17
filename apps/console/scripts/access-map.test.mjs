@@ -191,6 +191,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | expenses                     | /finance/expenses                      | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
 | nav      | payroll                      | /finance/payroll                       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | orders                       | /commerce/orders                       | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
+| nav      | shop                         | /commerce/orders/shop                  | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
 | nav      | commerce-refunds             | /commerce/refunds                      | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
 | nav      | returns                      | /commerce/returns                      | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | disputes                     | /commerce/disputes                     | ✓     | ✓     | ·          | ·     | ·       | ✓       |

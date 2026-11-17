@@ -363,6 +363,11 @@ const OrderDetail = named(
   () => import("@/components/dashboard/commerce/order-detail"),
   "OrderDetailRoute",
 );
+const Shop = named(() => import("@/components/dashboard/shop/shop-view"), "ShopView");
+const ShopProduct = named(
+  () => import("@/components/dashboard/shop/shop-view"),
+  "ProductDetailRoute",
+);
 const refundsPage = () => import("@/components/dashboard/commerce/refunds-view");
 const Refunds = named(refundsPage, "RefundsView");
 const RefundCreate = named(refundsPage, "RefundCreateRoute");
@@ -1254,6 +1259,11 @@ export const routes: RouteObject[] = [
               { path: "new", element: <OrderCreate /> },
               { path: ":id", element: <OrderDetail /> },
             ],
+          },
+          {
+            path: "commerce/orders/shop",
+            element: page("nav.item.shop", <Shop />),
+            children: [{ path: ":id", element: <ShopProduct /> }],
           },
           {
             path: "commerce/refunds",

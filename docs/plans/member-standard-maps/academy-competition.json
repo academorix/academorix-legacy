@@ -1,0 +1,144 @@
+{
+  "service": "academy/competition",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "competition",
+      "summary": "Competitions (league, cup, gala, tournament) with generated fixtures, results validated by the sport's rules, standings computed on read, gala times recorded as personal bests, the fixture-changed topic, and the read model of teams, athletes, squads and guardians kept from people and tenancy events.",
+      "pii": [
+        "Athlete names",
+        "Guardian ↔ athlete links",
+        "Other clubs' swimmer names",
+        "Other clubs' names"
+      ]
+    },
+    {
+      "name": "ladders",
+      "summary": "Ladders: a standing order of players who challenge others a few places above them inside the ladder's window, with results through the sport's scoring strategy that swap or leapfrog the order.",
+      "pii": ["Ladder places and results"]
+    },
+    {
+      "name": "match_day",
+      "summary": "Match Day: the coach's match event log (goals, substitutions, cards, injury flags, minutes) that is the source of the score, role-shaped live views for staff, families and medical staff, full-time confirmation into the result, and the match-events topic.",
+      "pii": ["Match events", "Coach's match note"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/competition/actions/competition.action.ts",
+      "purpose": "Declares the competition and fixture endpoints (list, create, result entry, reschedule, cancel, archive, entries) and the knockout-advance helper they share."
+    },
+    {
+      "from": "internal.ts",
+      "to": "src/modules/competition/actions/read-model-sync.action.ts",
+      "purpose": "Keeps the read model of teams, athletes, squads and guardians up to date and declares the internal syncTeam and linkFixtureEvent endpoints."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/competition/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo coverage endpoint that counts this service's rows per tenant for the seed check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/competition/actions/demo-purge.action.ts",
+      "purpose": "Declares the private purge endpoints for the demo reset, the review academy refresh and the sample-data removal."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/competition/models/competition-entities.model.ts",
+      "purpose": "Defines every table entity of the service (read-model rows, competitions, entries, fixtures, match events, ladders) and the ENTITIES list."
+    },
+    {
+      "from": "model.ts",
+      "to": "src/modules/competition/services/competition-context.service.ts",
+      "purpose": "Loads a caller's context and competition bundles, builds the fixture, standings and competition views, and publishes fixture-changed."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/competition/events/competition-topics.event.ts",
+      "purpose": "Declares the fixture-changed and match-events topics with their message shapes."
+    },
+    {
+      "from": "subscriptions.ts",
+      "to": "src/modules/competition/listeners/read-model.listener.ts",
+      "purpose": "Subscribes to athlete, enrollment, guardian, scope and team events from people and tenancy and applies them to the read model."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/competition.type.ts",
+      "purpose": "Declares the wire shapes of competitions, fixtures, standings, ladders and match events that clients receive."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.testing.ts",
+      "purpose": "Builds a test academy with teams, athletes and a competition draft that this and other services' tests share."
+    },
+    {
+      "from": "ladders.ts",
+      "to": "src/modules/ladders/actions/ladders.action.ts",
+      "purpose": "Declares the ladder endpoints (list, detail, create, update, archive, players, order, challenges, results, forfeit, withdraw) with the window rules."
+    },
+    {
+      "from": "match-events.ts",
+      "to": "src/modules/match_day/actions/match-events.action.ts",
+      "purpose": "Declares the Match Day endpoints (sync, log, void, full-time, live, internal match facts), the feature flags and the match-events publishing."
+    },
+    {
+      "from": "match-view.ts",
+      "to": "src/modules/match_day/functions/match-view.function.ts",
+      "purpose": "Shapes the match log into the staff, family and medical views of a live match without touching the database."
+    },
+    {
+      "from": "competition.test.ts",
+      "to": "src/modules/competition/actions/__tests__/competition.action.test.ts",
+      "purpose": "Tests fixture generation, sport-rule validation, standings, knockout advance, gala personal bests and tenant isolation of the competition endpoints."
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/modules/competition/listeners/__tests__/read-model.listener.test.ts",
+      "purpose": "Tests that the people and tenancy events fill the read model and that the fixture-changed topic is published."
+    },
+    {
+      "from": "match-events.test.ts",
+      "to": "src/modules/match_day/actions/__tests__/match-events.action.test.ts",
+      "purpose": "Tests the Match Day log, voiding, full-time confirmation and the role-shaped live views."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure deletes every tenant-owned table of the service."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one academy can never read or change another academy's competitions, fixtures or ladders."
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts",
+      "purpose": "Tests that every committed write publishes a record-changed notice with ids only."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations apply and leave the expected tables."
+    }
+  ],
+  "keep": [
+    "encore.service.ts",
+    "db.ts",
+    "cache.ts",
+    "orm.ts",
+    "audit-publish.ts",
+    "support-recorder.ts",
+    "erasure.ts",
+    "migrations/1_competition.up.sql",
+    "migrations/2_entry_withdrawn.up.sql",
+    "migrations/3_ladders.up.sql",
+    "migrations/4_match_events.up.sql"
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "service": "coaching/wearables",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "wearables",
+      "summary": "The Footbar integration: OAuth connect with consent, encrypted tokens and refresh, the webhook intake and worker, session import and matching, team and event load, paid EPTS timelines and the request budget.",
+      "pii": [
+        "OAuth access / refresh tokens",
+        "PKCE verifier",
+        "Footbar user id",
+        "Session metrics + title",
+        "EPTS aggregates",
+        "Consent"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "access.ts",
+      "to": "src/modules/wearables/access/athlete-access.policy.ts",
+      "purpose": "Decides who may see or connect an athlete's wearable data (placements, relationships, grants) and answers the athlete's active teams and sports."
+    },
+    {
+      "from": "config.ts",
+      "to": "src/modules/wearables/services/footbar-config.service.ts",
+      "purpose": "Reads the Footbar environment config and the three named secrets through readAppSecret, and holds the swappable fetch (fake in tests and previews)."
+    },
+    {
+      "from": "connect.ts",
+      "to": "src/modules/wearables/actions/footbar-connect.action.ts",
+      "purpose": "Declares the Footbar connect, callback, confirm, disconnect and status endpoints (consent, PKCE and state, token purge)."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/wearables/actions/demo-data.action.ts",
+      "purpose": "Declares the internal demo coverage and Footbar sandbox seed endpoints."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/wearables/actions/demo-purge.action.ts",
+      "purpose": "Declares the internal demo purge endpoints that clear this service's demo rows."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/wearables/models/wearables.model.ts",
+      "purpose": "Defines the tables of placements, consents, connections, imported wearable sessions and EPTS requests, and the ENTITIES list."
+    },
+    {
+      "from": "epts-view.ts",
+      "to": "src/modules/wearables/services/epts-view.service.ts",
+      "purpose": "Turns a stored EPTS request into the timeline shape screens read (status, cost, stored aggregates only), and looks up a session's latest confirmed request through the ORM."
+    },
+    {
+      "from": "epts.ts",
+      "to": "src/modules/wearables/actions/epts.action.ts",
+      "purpose": "Declares the EPTS quote, fetch and timeline endpoints and the job subscription that fetches the billed tracking once and stores aggregates."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/wearables/events/wearables.event.ts",
+      "purpose": "Declares the topics wearables publishes (connection changed, session imported, cost incurred) and its internal webhook and EPTS job queues."
+    },
+    {
+      "from": "footbar.ts",
+      "to": "src/modules/wearables/services/footbar-client.service.ts",
+      "purpose": "Seals and opens tokens, runs the single-flight refresh behind an advisory lock, builds the Footbar client and meters the weekly request budget."
+    },
+    {
+      "from": "integration.ts",
+      "to": "src/modules/wearables/queries/footbar-integration.query.ts",
+      "purpose": "Declares the settings overview endpoint (connection counts, weekly request budget, webhook health)."
+    },
+    {
+      "from": "names.ts",
+      "to": "src/modules/wearables/services/display-names.service.ts",
+      "purpose": "Resolves display names (members, academy, matched session titles) at read time from identity, tenancy and scheduling, never stored."
+    },
+    {
+      "from": "readmodel.ts",
+      "to": "src/modules/wearables/listeners/placements.listener.ts",
+      "purpose": "Keeps the placements read model from people's enrollment-changed and moves its scope paths on tenancy's scope-changed."
+    },
+    {
+      "from": "recorded-footbar.ts",
+      "to": "src/modules/wearables/drivers/recorded-footbar.driver.ts",
+      "purpose": "A fake Footbar built from recorded fixtures (fake tokens, no network) used by tests and previews."
+    },
+    {
+      "from": "sessions.ts",
+      "to": "src/modules/wearables/queries/wearable-sessions.query.ts",
+      "purpose": "Declares the session list, detail, team load and event load endpoints, and holds the session import and matching to scheduled events."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.testing.ts",
+      "purpose": "Builds an academy with a coached athlete and the fake Footbar for this service's tests."
+    },
+    {
+      "from": "webhook.ts",
+      "to": "src/modules/wearables/actions/footbar-webhook.action.ts",
+      "purpose": "Declares the unsigned webhook intake (path token, dedupe, queue) and the worker that re-fetches the session, imports it or revokes the connection."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "Plain-string wire shapes for session match and wearable metrics that endpoints and clients share."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests the tenant-erasure handler deletes this service's rows."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one academy never reads another's connections or sessions."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests the schema has no drift and row-level security is on."
+    },
+    {
+      "from": "wearables.test.ts",
+      "to": "src/__tests__/wearables.test.ts",
+      "purpose": "Tests connect, tokens, webhook, import, matching, load and EPTS against the recorded Footbar."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_wearables.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ],
+  "stubs": []
+}

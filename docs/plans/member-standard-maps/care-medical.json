@@ -1,0 +1,141 @@
+{
+  "service": "care/medical",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "medical",
+      "summary": "The special-category medical record of an athlete in its own database: the card, the profile extension (immunisations, emergency plan), clinical notes, clearances with their expiry reminders, the injury timeline, the first-sign-in card prompt, the status events and the account-export part.",
+      "pii": [
+        "Allergies, conditions, medication, blood type",
+        "Emergency contacts (name, phone)",
+        "Immunisations, emergency plan",
+        "Clinical notes",
+        "Injuries (coach-safe label), clearances (+ clinic reference)",
+        "Clearance cron marks (clearance id, step, time)",
+        "Injury timeline: diagnosis, treatment, scan / photo file refs",
+        "Injury timeline: restrictions, recovery updates",
+        "Medical-card prompt answer (child id, confirmed / later, who, when, reminder date)",
+        "Account data export part (spec 057 V.30)"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/medical/actions/medical.action.ts",
+      "purpose": "Declares the exposed and internal endpoints for the medical card, profile, clinical notes, clearances, injuries, roster and status reads, plus the load and publishStatus helpers they share."
+    },
+    {
+      "from": "card-prompt.ts",
+      "to": "src/modules/medical/actions/card-prompt.action.ts",
+      "purpose": "Declares the first-sign-in medical-card prompt endpoints (due list and postpone) and the helper that marks a prompt answered when the card is saved."
+    },
+    {
+      "from": "lifecycle.ts",
+      "to": "src/modules/medical/actions/clearance-lifecycle.action.ts",
+      "purpose": "Declares the private endpoints that send clearance expiry reminders at 30, 14, 7 and 0 days and republish the status when a clearance lapses."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/medical/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo coverage endpoint that counts this service's tenant rows for the seed coverage check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/medical/actions/demo-purge.action.ts",
+      "purpose": "Declares the private endpoints that wipe all of this service's rows for a demo reset, refresh the App Store review academy's rows and remove registered sample rows of one academy."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/medical/listeners/clearance-lifecycle.listener.ts",
+      "purpose": "Declares the daily cron job that calls the clearance lifecycle endpoint."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/medical/events/medical.event.ts",
+      "purpose": "Declares the medical-status-changed and medical-accessed topics and their payload types."
+    },
+    {
+      "from": "status-notices.ts",
+      "to": "src/modules/medical/functions/status-notices.function.ts",
+      "purpose": "Pure rules that decide whether an availability change is announced, to whom, and with which words."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "Wire types of the medical card, profile, injuries and clearances shared with clients and other services."
+    },
+    {
+      "from": "busy-duty.test.ts",
+      "to": "src/modules/medical/actions/__tests__/busy-duty.action.test.ts",
+      "purpose": "Tests the on-duty coach access window against busy session schedules."
+    },
+    {
+      "from": "card-prompt.test.ts",
+      "to": "src/modules/medical/actions/__tests__/card-prompt.action.test.ts",
+      "purpose": "Tests that the card prompt is asked once per child, returns after a postponement and never imports a card."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that a tenant erasure removes every medical row of that academy."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one academy never reads or writes another academy's medical rows."
+    },
+    {
+      "from": "lifecycle.test.ts",
+      "to": "src/modules/medical/actions/__tests__/clearance-lifecycle.action.test.ts",
+      "purpose": "Tests the clearance reminder steps, their once-only marks and the lapse republish."
+    },
+    {
+      "from": "medical.test.ts",
+      "to": "src/modules/medical/actions/__tests__/medical.action.test.ts",
+      "purpose": "Tests the medical record end to end: who reads and writes the card, profile, clinical notes, clearances and injuries."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the schema matches the entities and that row-level security is enabled and forced."
+    },
+    {
+      "from": "read-only-safety.test.ts",
+      "to": "src/modules/medical/actions/__tests__/read-only-safety.action.test.ts",
+      "purpose": "Tests that the safety-always writes still work while an academy is read-only and that other writes are refused."
+    },
+    {
+      "from": "stale-save.test.ts",
+      "to": "src/modules/medical/actions/__tests__/stale-save.action.test.ts",
+      "purpose": "Tests that a save from a stale form is refused by the version check."
+    },
+    {
+      "from": "status-notices.test.ts",
+      "to": "src/modules/medical/functions/__tests__/status-notices.function.test.ts",
+      "purpose": "Tests the pure status-notice rules: which changes count, who hears them and what the notice says."
+    }
+  ],
+  "keep": [
+    "account-export.ts",
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "entities.ts",
+    "erasure.ts",
+    "field-classes.ts",
+    "migrations/1_medical.up.sql",
+    "migrations/2_injury_entries.up.sql",
+    "migrations/3_clearance_reminders.up.sql",
+    "migrations/4_erasure.up.sql",
+    "migrations/5_card_prompts.up.sql",
+    "migrations/6_record_versions.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ],
+  "stubs": []
+}

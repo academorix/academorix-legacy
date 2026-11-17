@@ -1,0 +1,221 @@
+{
+  "service": "platform/iam",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "grants",
+      "summary": "Grants (a role or one permission on a scope path), their cache and version behind the authHandler, the check and resolve endpoints, permission holders, the founder and organization grants, team-coach and guardian grants, and demo seed bookkeeping.",
+      "pii": [
+        "Who holds which access",
+        "Subject / creator user ids",
+        "Organization a grant came from"
+      ]
+    },
+    {
+      "name": "custom_roles",
+      "summary": "An academy's own roles built from permission groups, with the pure rules that key, expand and validate them.",
+      "pii": []
+    },
+    {
+      "name": "staff_invites",
+      "summary": "Staff invitations by email (create, revoke, accept, import by CSV, expiry reminders) that end in a grant and a staff record.",
+      "pii": []
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/grants/actions/grants.action.ts",
+      "purpose": "Declares the grant endpoints (list, get, create, update, revoke, check, resolve for the authHandler) and the subscription that rewrites grant scope paths when a scope node moves."
+    },
+    {
+      "from": "grants.ts",
+      "to": "src/modules/grants/services/grants.service.ts",
+      "purpose": "Grant persistence: wire shapes, validation, version bump, custom-role expansion and the cached resolve path behind the authHandler."
+    },
+    {
+      "from": "holders.ts",
+      "to": "src/modules/grants/actions/holders.action.ts",
+      "purpose": "Declares the internal endpoints that list who holds a permission, the effective holders, the active staff and the holders on a scope path."
+    },
+    {
+      "from": "founder.ts",
+      "to": "src/modules/grants/actions/founder.action.ts",
+      "purpose": "Declares the founder owner-grant endpoint for self-serve sign-up and the staff-login usage and plan-room helpers."
+    },
+    {
+      "from": "organization.ts",
+      "to": "src/modules/grants/actions/organization.action.ts",
+      "purpose": "Declares the internal endpoints through which tenancy syncs organization roles into per-academy grants and lists root owners and ops staff roles."
+    },
+    {
+      "from": "team-coaches.ts",
+      "to": "src/modules/grants/services/team-coaches.service.ts",
+      "purpose": "Keeps coach and head-coach grants on a team node in step with the team page's coach list, from team-changed snapshots."
+    },
+    {
+      "from": "role-notices.ts",
+      "to": "src/modules/grants/functions/role-notices.function.ts",
+      "purpose": "Pure rule that builds the notification intents for a role given, changed or revoked, never telling people about their own change."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/grants/models/grant.model.ts",
+      "purpose": "Declares the grant, grant version and custom role entities (tables grants, grant_versions, custom_roles); one file, not split."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/grants/events/grant-changed.event.ts",
+      "purpose": "Declares the grant-changed topic with its publisher and the iam job-requested topic."
+    },
+    {
+      "from": "subscriptions.ts",
+      "to": "src/modules/grants/listeners/grant-subscriptions.listener.ts",
+      "purpose": "Declares the subscriptions that give the guardian role on guardian-linked, link grants on verified email and follow team changes."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/grants/actions/demo-data.action.ts",
+      "purpose": "Declares the internal demo coverage endpoint that counts this service's tenant-owned rows where demo data is allowed."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/grants/actions/demo-purge.action.ts",
+      "purpose": "Declares the internal endpoints that delete demo rows of all tenants, of a review tenant or of a sample, where the seed policy allows it."
+    },
+    {
+      "from": "custom-roles.ts",
+      "to": "src/modules/custom_roles/actions/custom-roles.action.ts",
+      "purpose": "Declares the custom role endpoints (list, create, update, delete) and the loader that other files use to read one role."
+    },
+    {
+      "from": "custom-roles-core.ts",
+      "to": "src/modules/custom_roles/functions/custom-roles-core.function.ts",
+      "purpose": "Pure custom-role rules: role key, group expansion into permissions and input validation, with no I/O."
+    },
+    {
+      "from": "invites.ts",
+      "to": "src/modules/staff_invites/actions/invites.action.ts",
+      "purpose": "Declares the staff invite endpoints (list, create, revoke, accept, academy invite) with token hashing, plan-room check and the accept flow across identity, grants and tenancy."
+    },
+    {
+      "from": "invite-reminders.ts",
+      "to": "src/modules/staff_invites/actions/invite-reminders.action.ts",
+      "purpose": "Declares the daily sweep (endpoint and cron job) that reminds inviter and invitee of a staff invite about to expire."
+    },
+    {
+      "from": "staff-import.ts",
+      "to": "src/modules/staff_invites/actions/staff-import.action.ts",
+      "purpose": "Declares the staff CSV import endpoint, the background job runner and the subscriptions that run and resume it."
+    },
+    {
+      "from": "job-ports.ts",
+      "to": "src/modules/staff_invites/services/job-ports.service.ts",
+      "purpose": "Binds the notifications background-job client (an Encore service client) as plain functions, because Encore accepts a client call only in the service that makes it, for the shared queued-jobs code."
+    },
+    {
+      "from": "custom-roles-core.test.ts",
+      "to": "src/modules/custom_roles/functions/__tests__/custom-roles-core.function.test.ts",
+      "purpose": "Tests the pure custom-role key, expansion and validation rules."
+    },
+    {
+      "from": "custom-roles.test.ts",
+      "to": "src/modules/custom_roles/actions/__tests__/custom-roles.action.test.ts",
+      "purpose": "Tests the custom role endpoints end to end."
+    },
+    {
+      "from": "grants.test.ts",
+      "to": "src/modules/grants/services/__tests__/grants.service.test.ts",
+      "purpose": "Tests grant creation, update, revoke and listing behaviour."
+    },
+    {
+      "from": "holders.test.ts",
+      "to": "src/modules/grants/actions/__tests__/holders.action.test.ts",
+      "purpose": "Tests the permission-holder, effective-holder and active-staff endpoints."
+    },
+    {
+      "from": "guardian.test.ts",
+      "to": "src/modules/grants/listeners/__tests__/grant-subscriptions.listener.test.ts",
+      "purpose": "Tests that a guardian-linked event gives the guardian role grant."
+    },
+    {
+      "from": "organization.test.ts",
+      "to": "src/modules/grants/actions/__tests__/organization.action.test.ts",
+      "purpose": "Tests organization grant sync, root owners and ops staff roles."
+    },
+    {
+      "from": "role-notices.test.ts",
+      "to": "src/modules/grants/functions/__tests__/role-notices.function.test.ts",
+      "purpose": "Tests that role-change notices skip the person who made the change."
+    },
+    {
+      "from": "team-coaches.test.ts",
+      "to": "src/modules/grants/services/__tests__/team-coaches.service.test.ts",
+      "purpose": "Tests how team coach lists turn into coach grants."
+    },
+    {
+      "from": "invite-reminders.test.ts",
+      "to": "src/modules/staff_invites/actions/__tests__/invite-reminders.action.test.ts",
+      "purpose": "Tests the invite expiry reminder sweep."
+    },
+    {
+      "from": "invites.test.ts",
+      "to": "src/modules/staff_invites/actions/__tests__/invites.action.test.ts",
+      "purpose": "Tests the staff invite endpoints and accept flow."
+    },
+    {
+      "from": "staff-import.test.ts",
+      "to": "src/modules/staff_invites/actions/__tests__/staff-import.action.test.ts",
+      "purpose": "Tests the staff CSV import."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure removes the academy's iam rows (subject erasure.ts stays at the root)."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant isolation of grants through the database."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests row-level security state and schema drift of this service's database."
+    },
+    {
+      "from": "plan-limits.test.ts",
+      "to": "src/__tests__/plan-limits.test.ts",
+      "purpose": "Tests the plan's staff-login limit across grants and invites."
+    },
+    {
+      "from": "scope-predicate.explain.test.ts",
+      "to": "src/__tests__/scope-predicate-explain.test.ts",
+      "purpose": "Pins the query plan of the scope predicate on the grants table."
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/__tests__/wiring.test.ts",
+      "purpose": "Tests the subscriptions and scope-move handler against the database."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "catalog-coverage.test.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "orm.ts",
+    "support-recorder.ts",
+    "migrations/1_grants.up.sql",
+    "migrations/2_staff_invites.up.sql",
+    "migrations/3_team_coach_sync.up.sql",
+    "migrations/4_organization_grants.up.sql",
+    "migrations/5_custom_roles.up.sql",
+    "migrations/6_staff_invite_reminded.up.sql"
+  ]
+}

@@ -24,6 +24,8 @@ Apple Wallet and Google Wallet membership passes: an opaque revocable QR token (
 | `revokePass` | action | `PUT /wallet/passes/:id/revoke` | `member` |
 | `listPasses` | query | `GET /wallet/passes` | `member` |
 
+The table lists the endpoints declared in this module's per-action files. An endpoint declared by a hand-written file stays at the service root (Encore names a client type by the directory that declares it): see the service's `README.md`.
+
 ## Personal data (PII)
 
 Rows of the service's `AGENTS.md` PII table that this module holds:

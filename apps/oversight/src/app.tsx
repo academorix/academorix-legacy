@@ -243,6 +243,9 @@ const AcademySide = isDemo
       Badge: lazy(async () => ({
         default: (await import("./screens/academy-side-requests")).AcademySideBadgeScreen,
       })),
+      Handshake: lazy(async () => ({
+        default: (await import("./screens/academy-side-handshake")).AcademySideHandshakeScreen,
+      })),
     }
   : null;
 const PortalApiScreen = lazy(async () => ({
@@ -250,6 +253,10 @@ const PortalApiScreen = lazy(async () => ({
 }));
 const PublicRegisterScreen = lazy(async () => ({
   default: (await import("./screens/public-register")).PublicRegisterScreen,
+}));
+// The public page an academy off Academorix confirms an inspector on (no session; the token is in the fragment).
+const PublicHandshakeScreen = lazy(async () => ({
+  default: (await import("./screens/public-handshake")).PublicHandshakeScreen,
 }));
 const PublicAcademyScreen = lazy(async () => ({
   default: (await import("./screens/public-academy")).PublicAcademyScreen,
@@ -619,10 +626,21 @@ const router = createBrowserRouter([
                 { path: "requests", element: <AcademySide.Requests /> },
                 { path: "requests/:requestId", element: <AcademySide.Request /> },
                 { path: "badge", element: <AcademySide.Badge /> },
+                { path: "handshake", element: <AcademySide.Handshake /> },
               ]),
             },
           ]
         : []),
+      // The handshake's public page: no session, no register chrome, never listed by a search engine.
+      {
+        path: "/confirm-visit",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <PublicHandshakeScreen />
+          </Suspense>
+        ),
+        errorElement: <RouteError kind="section" />,
+      },
       {
         element: <PublicLayout kind="register" />,
         children: guarded([

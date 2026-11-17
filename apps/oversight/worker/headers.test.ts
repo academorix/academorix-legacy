@@ -120,6 +120,13 @@ describe("who may be listed by a search engine", () => {
     );
   });
 
+  it("never the handshake's public page, even on a register host that allows indexing", () => {
+    assert.equal(
+      robotsFor({ environment: "production", pathname: "/confirm-visit", host: registerHost }),
+      "noindex",
+    );
+  });
+
   it("never the demo address, whatever its register says", () => {
     assert.equal(
       robotsFor({ environment: "demo", pathname: "/register", host: registerHost }),

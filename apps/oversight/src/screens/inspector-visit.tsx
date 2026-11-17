@@ -18,6 +18,8 @@ import {
   useFieldWords,
   VisitCloseForm,
 } from "@/components/field-kit";
+import { HandshakeFacts } from "@/components/handshake/handshake-facts";
+import { HandshakeCard } from "@/components/handshake/inspector-handshake";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { Loading, PersonAvatar, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
@@ -119,6 +121,7 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
               title={t(`oversight.field.start.blocked.${checklist.startBlocked}`)}
             />
           ) : null}
+          <HandshakeCard checklist={checklist} phase="start" />
           <StartVisit checklist={checklist} />
         </div>
       ) : (
@@ -148,6 +151,7 @@ function DuringVisit({
   const left = items - answered;
   return (
     <div className="space-y-4">
+      <HandshakeFacts handshake={checklist.handshake} />
       <ProgressBar
         aria-label={t("oversight.field.progress.label")}
         maxValue={items}

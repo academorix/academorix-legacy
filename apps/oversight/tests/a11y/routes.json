@@ -4,6 +4,18 @@
     { "path": "/", "name": "sign-in", "session": false },
     { "path": "/register", "name": "public register", "session": false },
     { "path": "/portal", "name": "academy portal", "session": false },
+    {
+      "path": "/confirm-visit#pt_a11yscan0001",
+      "name": "public handshake page, a link with a token",
+      "session": false
+    },
+    { "path": "/confirm-visit", "name": "public handshake page, no token", "session": false },
+    {
+      "path": "/academy-side/handshake",
+      "name": "academy side, confirm an inspector and receive the report",
+      "session": false,
+      "wait": 2500
+    },
     { "path": "/request-access", "name": "request access", "session": false },
     {
       "path": "/request-access/invitation",

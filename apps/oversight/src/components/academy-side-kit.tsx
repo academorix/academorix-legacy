@@ -32,11 +32,12 @@ import { useTextRef } from "@/lib/text-ref";
  * list. What the owner does here changes what the authority's officials see.
  */
 
-const PAGES: readonly { page: AcademySidePage | "home"; to: string }[] = [
+const PAGES: readonly { page: AcademySidePage | "home" | "handshake"; to: string }[] = [
   { page: "home", to: "/academy-side" },
   { page: "requirements", to: "/academy-side/requirements" },
   { page: "share", to: "/academy-side/share" },
   { page: "visits", to: "/academy-side/visits" },
+  { page: "handshake", to: "/academy-side/handshake" },
   { page: "findings", to: "/academy-side/findings" },
   { page: "requests", to: "/academy-side/requests" },
   { page: "links", to: "/academy-side/links" },
@@ -179,7 +180,7 @@ export function AcademySideLayout() {
           className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6"
         >
           {PAGES.map(({ page, to }) => {
-            const count = data && page !== "home" ? data.counts[page] : 0;
+            const count = data && page !== "home" && page !== "handshake" ? data.counts[page] : 0;
             const current =
               to === "/academy-side" ? pathname.replace(/\/$/, "") === to : pathname.startsWith(to);
             return (

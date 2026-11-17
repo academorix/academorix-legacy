@@ -33,6 +33,8 @@ import {
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice";
+import { HandshakeFacts } from "@/components/handshake/handshake-facts";
+import { HandshakeCard } from "@/components/handshake/inspector-handshake";
 import { StartVisit } from "@/components/presence/start-visit";
 import { OverlaySheet } from "@/components/overlay";
 import { Pressable } from "@/components/pressable";
@@ -270,6 +272,7 @@ function BeforeVisit({ view, checklist }: { view: VisitView; checklist: VisitChe
                 title={t(`oversight.field.start.blocked.${checklist.startBlocked}`)}
               />
             ) : null}
+            <HandshakeCard checklist={checklist} phase="start" />
             <StartVisit checklist={checklist} />
             <p className="text-xs text-muted">
               {contact
@@ -333,6 +336,7 @@ function DuringVisit({
 
   return (
     <div className="space-y-4">
+      <HandshakeFacts handshake={checklist.handshake} />
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-surface bg-surface p-4 shadow-surface">
         <div className="min-w-0 space-y-2">
           <p className="text-sm text-muted">

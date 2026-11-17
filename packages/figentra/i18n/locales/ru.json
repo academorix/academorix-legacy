@@ -7678,6 +7678,7 @@
   "console.video.retry.deleteFailed": "Не удалось удалить анализ. Попробуйте ещё раз чуть позже.",
   "console.video.retry.started": "Анализ запущен снова.",
   "console.video.retry.title": "Анализ не завершён",
+  "console.assistant.video.jumpTo": "Перейти в видео к {time}",
   "console.video.events.add": "Добавить событие",
   "console.video.events.addAction": "Добавить событие",
   "console.video.events.added": "Событие добавлено.",

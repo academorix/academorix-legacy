@@ -7678,6 +7678,7 @@
   "console.video.retry.deleteFailed": "تعذّر حذف التحليل. حاول مرة أخرى بعد قليل.",
   "console.video.retry.started": "بدأ التحليل من جديد.",
   "console.video.retry.title": "لم يكتمل التحليل",
+  "console.assistant.video.jumpTo": "انتقل بالفيديو إلى {time}",
   "console.video.events.add": "إضافة حدث",
   "console.video.events.addAction": "إضافة حدث",
   "console.video.events.added": "تمت إضافة الحدث.",

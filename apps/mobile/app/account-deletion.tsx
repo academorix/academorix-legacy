@@ -1,9 +1,15 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Linking, ScrollView, Text, View } from "react-native";
-import { Button, Input, Label, TextField } from "heroui-native";
+import { Archive, LogOut, Trash2, type LucideIcon } from "lucide-react-native";
+import { ScrollView, Text, View } from "react-native";
+import { Button, Input, Label, Spinner, TextField } from "heroui-native";
 
+import { CalmNotice } from "@/components/security/calm-notice";
+import { ExternalLink } from "@/components/ui/external-mark";
+import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
+import * as Haptics from "@/lib/haptics";
+import { useToast } from "@/lib/toast";
 import { useSession } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { useRequestAccountDeletion } from "@academorix/api/react";
@@ -33,6 +39,7 @@ const SHEET_CONTENT = {
  */
 export default function AccountDeletionScreen() {
   const { t } = useI18n();
+  const { toast } = useToast();
   const { signOut } = useSession();
   const [confirmText, setConfirmText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +65,10 @@ export default function AccountDeletionScreen() {
         return;
       }
       const err = e instanceof ApiError ? e : null;
-      setError(err?.message ?? t("accountDeletion.error"));
+      const message = err?.message ?? t("accountDeletion.error");
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.show({ variant: "danger", label: message });
+      setError(message);
     }
   };
 
@@ -69,12 +79,16 @@ export default function AccountDeletionScreen() {
   return (
     <ScrollView
       {...verticalScrollProps({ refreshable: false })}
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ ...SHEET_CONTENT, gap: 24, padding: 20 }}
     >
-      <View style={{ gap: 16 }}>
+      <View className="gap-4">
         <Title>{t("accountDeletion.title")}</Title>
-        <Text className="font-body text-muted">{t("accountDeletion.explanation")}</Text>
-        <Text className="font-body text-muted">{t("accountDeletion.retention")}</Text>
+        <View className="gap-2" testID="accountDeletion.consequences">
+          <Consequence icon={LogOut} text={t("mobile.accountDeletion.signInStops")} />
+          <Consequence icon={Trash2} text={t("mobile.accountDeletion.erased")} />
+          <Consequence icon={Archive} text={t("accountDeletion.retention")} />
+        </View>
       </View>
 
       <TextField isDisabled={isDeleting}>
@@ -91,26 +105,25 @@ export default function AccountDeletionScreen() {
         />
       </TextField>
 
-      {error ? <Text className="font-body text-destructive">{error}</Text> : null}
+      {error ? <CalmNotice kind="danger" testID="accountDeletion.error" text={error} /> : null}
 
       {ownerRefused ? (
-        <View style={{ gap: 12 }}>
-          <Text className="font-body text-destructive">{t("accountDeletion.ownerRefused")}</Text>
+        <CalmNotice
+          kind="warning"
+          testID="accountDeletion.ownerRefused"
+          text={t("accountDeletion.ownerRefused")}
+        >
           {OWNERSHIP_URL ? (
-            <Button
-              variant="secondary"
-              onPress={() => void Linking.openURL(OWNERSHIP_URL)}
-              accessibilityLabel={t("accountDeletion.openConsole")}
-            >
-              <Button.Label className="font-body-semibold">
-                {t("accountDeletion.openConsole")}
-              </Button.Label>
-            </Button>
+            <ExternalLink
+              testID="accountDeletion.openConsole"
+              label={t("accountDeletion.openConsole")}
+              url={OWNERSHIP_URL}
+            />
           ) : null}
-        </View>
+        </CalmNotice>
       ) : null}
 
-      <View style={{ gap: 12, paddingTop: 16 }}>
+      <View style={{ gap: 12, paddingTop: 8 }}>
         <Button
           testID="accountDeletion.confirm"
           variant="danger"
@@ -119,6 +132,7 @@ export default function AccountDeletionScreen() {
           onPress={handleConfirm}
           accessibilityLabel={t("accountDeletion.deleteButton")}
         >
+          {isDeleting ? <Spinner size="sm" /> : null}
           <Button.Label className="font-body-semibold">
             {isDeleting ? t("accountDeletion.deleting") : t("accountDeletion.deleteButton")}
           </Button.Label>
@@ -135,5 +149,20 @@ export default function AccountDeletionScreen() {
         </Button>
       </View>
     </ScrollView>
+  );
+}
+
+/** One thing that happens when the account is deleted: an icon and a sentence. */
+function Consequence({ icon, text }: { icon: LucideIcon; text: string }) {
+  return (
+    <View className="flex-row items-start gap-3 rounded-lg bg-surface-secondary p-3">
+      <Icon as={icon} size={20} color="foreground" />
+      <Text
+        maxFontSizeMultiplier={1.4}
+        className="min-w-0 flex-1 font-body text-sm leading-5 text-foreground"
+      >
+        {text}
+      </Text>
+    </View>
   );
 }

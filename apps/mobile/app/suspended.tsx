@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 
 import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame } from "@/components/auth/auth-frame";
+import { Title } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 
@@ -21,13 +22,10 @@ export default function AcademySuspended() {
   return (
     <AuthFrame gap="gap-6">
       <View className="gap-4 pt-6" testID="academy.suspended">
-        <Illustration name="error" width={120} />
-        <Text
-          accessibilityRole="header"
-          className="font-display text-3xl uppercase text-foreground"
-        >
-          {t("academy.suspended.title")}
-        </Text>
+        <View className="items-center">
+          <Illustration name="error" width={120} />
+        </View>
+        <Title>{t("academy.suspended.title")}</Title>
         <Text className="font-body text-base leading-6 text-muted">
           {t("academy.suspended.body", { academy: academy ?? "" })}
         </Text>
@@ -37,6 +35,7 @@ export default function AcademySuspended() {
           <Button
             size="lg"
             testID="academy.suspended.switchAcademy"
+            accessibilityLabel={t("mobile.security.required.switchAcademy")}
             onPress={() => router.push("/switch-academy")}
           >
             <Button.Label className="font-body-semibold">
@@ -48,6 +47,7 @@ export default function AcademySuspended() {
           size="lg"
           variant={me.memberships.length >= 2 ? "ghost" : "primary"}
           testID="academy.suspended.signOut"
+          accessibilityLabel={t("mobile.me.signOut")}
           onPress={() => void signOut()}
         >
           <Button.Label className="font-body-semibold">{t("mobile.me.signOut")}</Button.Label>

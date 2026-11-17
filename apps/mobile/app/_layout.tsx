@@ -680,6 +680,7 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="settings" options={{ title: t("mobile.header.settings") }} />
+          <Stack.Screen name="security/index" options={{ title: t("auth.security.link") }} />
           <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
           <Stack.Screen
             name="security/identity-checks"

@@ -8,8 +8,9 @@ import { Text, View } from "react-native";
 import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { RequirementNotice } from "@/components/security/requirement-notice";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { QueryPending } from "@/components/ui/screen";
+import { Title } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
 import { passkeysSupported } from "@/lib/passkey";
 import { useSession } from "@/lib/session";
@@ -39,9 +40,7 @@ export default function SecurityRequired() {
   if (security.isLoading)
     return (
       <AuthFrame>
-        <View className="items-center pt-24">
-          <ButtonSpinner />
-        </View>
+        <QueryPending query={security} rows={2} />
       </AuthFrame>
     );
   const enrolled = !!s && (s.passkeys > 0 || s.totp);
@@ -53,13 +52,10 @@ export default function SecurityRequired() {
   return (
     <AuthFrame gap="gap-6">
       <View className="gap-4 pt-6" testID="security.required">
-        <Illustration name="primer-biometric" width={120} />
-        <Text
-          accessibilityRole="header"
-          className="font-display text-3xl uppercase text-foreground"
-        >
-          {t("mobile.security.required.title")}
-        </Text>
+        <View className="items-center">
+          <Illustration name="primer-biometric" width={120} />
+        </View>
+        <Title>{t("mobile.security.required.title")}</Title>
         <Text className="font-body text-base leading-6 text-muted">
           {t("mobile.security.required.body")}
         </Text>
@@ -70,6 +66,7 @@ export default function SecurityRequired() {
           <Button
             size="lg"
             testID="security.required.passkey"
+            accessibilityLabel={t("mobile.security.required.passkey")}
             onPress={() => router.push("/security/passkeys")}
           >
             <Icon as={KeyRound} size={18} color="accent-foreground" />
@@ -83,6 +80,7 @@ export default function SecurityRequired() {
             size="lg"
             variant={passkey ? "secondary" : "primary"}
             testID="security.required.totp"
+            accessibilityLabel={t("mobile.security.required.totp")}
             onPress={() => router.push("/security/two-factor")}
           >
             <Icon as={Smartphone} size={18} />
@@ -96,6 +94,7 @@ export default function SecurityRequired() {
             size="lg"
             variant="ghost"
             testID="security.required.switchAcademy"
+            accessibilityLabel={t("mobile.security.required.switchAcademy")}
             onPress={() => router.push("/switch-academy")}
           >
             <Button.Label className="font-body-semibold">
@@ -107,6 +106,7 @@ export default function SecurityRequired() {
           size="lg"
           variant="ghost"
           testID="security.required.signOut"
+          accessibilityLabel={t("mobile.me.signOut")}
           onPress={() => void signOut()}
         >
           <Button.Label className="font-body-semibold">{t("mobile.me.signOut")}</Button.Label>

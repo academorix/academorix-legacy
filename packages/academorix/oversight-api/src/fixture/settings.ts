@@ -12,10 +12,8 @@ import type {
   ConnectionDetail,
   ConnectionKind,
   ConnectionsView,
-  DirectoryGroup,
   PlanningZone,
   SettingsApi,
-  SignInPolicy,
   SignInSettings,
   SignInTest,
 } from "../contracts/settings";
@@ -37,9 +35,8 @@ import {
   OFFICES,
   type AcademyKey,
   type LeafSlot,
-  type OfficeSlot,
 } from "./base";
-import { CERTIFICATE, daysUntil, groupsOf } from "./directory-data";
+import { CERTIFICATE, daysUntil } from "./directory-data";
 import { domainsOf, effectiveDirectory, scimOf, signInSteps } from "./directory";
 import { checkSignInPolicy } from "./policy";
 import { figuresOf } from "./figures";

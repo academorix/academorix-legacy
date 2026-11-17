@@ -1,7 +1,7 @@
 "use client";
 
 import { Display, Moon, Sun } from "@gravity-ui/icons";
-import { cn } from "@heroui/styles";
+import { Segment } from "@heroui-pro/react/segment";
 import { useTheme } from "next-themes";
 import { useMounted } from "../util/use-mounted";
 import { useSiteCopy } from "../util/site-copy";
@@ -13,8 +13,8 @@ const OPTIONS = [
 ] as const;
 
 /**
- * Light / Dark / System as a segmented control (a radio group: one is always chosen). Nothing is
- * marked as chosen until mounted, so the server and the first client render agree.
+ * Light / Dark / System as the library segmented control (one is always chosen). Nothing is lit
+ * until mounted (the selected key names no item), so the server and the first client render agree.
  */
 export function ThemeSwitch({
   className,
@@ -28,36 +28,19 @@ export function ThemeSwitch({
   const { theme: copy } = useSiteCopy().settings.land;
   const mounted = useMounted();
   return (
-    <div
+    <Segment
       aria-label={copy.label}
-      className={cn(
-        "inline-flex gap-0.5 rounded-(--radius) bg-field-background p-0.5 shadow-[inset_0_0_0_1px_var(--field-border)]",
-        className,
-      )}
-      role="radiogroup"
+      className={className}
+      selectedKey={mounted && theme ? theme : ""}
+      size="sm"
+      onSelectionChange={(k) => setTheme(String(k))}
     >
-      {(compact ? OPTIONS.filter((o) => o.id !== "system") : OPTIONS).map(({ id, Icon }) => {
-        const on = mounted && theme === id;
-        return (
-          <button
-            key={id}
-            aria-checked={on}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-[3px] px-2.5 text-[13px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:h-7",
-              // Selected keeps its tint (and its filled look) while hovered; the others show hover and press.
-              on
-                ? "bg-accent-soft font-semibold text-accent-soft-foreground"
-                : "text-muted hover:bg-default hover:text-foreground active:bg-surface-tertiary",
-            )}
-            role="radio"
-            type="button"
-            onClick={() => setTheme(id)}
-          >
-            <Icon aria-hidden="true" className="size-3.5" />
-            {copy[id]}
-          </button>
-        );
-      })}
-    </div>
+      {(compact ? OPTIONS.filter((o) => o.id !== "system") : OPTIONS).map(({ id, Icon }) => (
+        <Segment.Item key={id} id={id}>
+          <Icon aria-hidden="true" className="size-3.5" />
+          {copy[id]}
+        </Segment.Item>
+      ))}
+    </Segment>
   );
 }

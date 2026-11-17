@@ -592,12 +592,31 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       return {
         reportId: A.reportId,
         schedule: { every: "week", weekday: 1, time: "07:00" },
-        recipientIds: [opts.recipients[0].id],
+        recipients: [{ kind: "official", id: opts.recipients[0].id }],
         format: "csv",
         editions: ["en"],
         idempotencyKey: key,
       };
     },
+  },
+  updateReportSchedule: {
+    input: async (w, key) => {
+      const line = (await w.api.listReports()).scheduled.find(
+        (s: Api) => s.id === "sch_licences_expiring",
+      )!;
+      return {
+        scheduleId: line.id,
+        revision: line.revision,
+        schedule: { every: "week", weekday: 3, time: "08:00" },
+        recipients: [{ kind: "role", role: "head_of_licensing" }],
+        format: "csv",
+        editions: ["en"],
+        idempotencyKey: key,
+      };
+    },
+  },
+  sendReportNow: {
+    input: (_w, key) => ({ scheduleId: "sch_licences_expiring", idempotencyKey: key }),
   },
   removeReportSchedule: {
     input: (_w, key) => ({ scheduleId: "sch_minister_monthly", idempotencyKey: key }),

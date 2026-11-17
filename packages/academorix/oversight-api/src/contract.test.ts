@@ -2572,7 +2572,9 @@ for (const adapter of ADAPTERS) {
         const chairman = (await t.api.demo!.listDemoOfficials()).find(
           (o) => o.role === "chairman",
         )!;
-        expect(monthly.recipients.map((r) => r.id)).toEqual([chairman.id]);
+        expect(monthly.recipients).toMatchObject([
+          { kind: "official", official: { id: chairman.id } },
+        ]);
         expect(monthly.lastSend!.retried?.reasonKey).toBe("mail_service_no_answer");
         expect(monthly.lastSend!.at.slice(11, 16)).toBe("06:10");
         // One report is another role's: listed, locked, and it says whose.

@@ -230,23 +230,23 @@ export function runsOf(rt: FixtureRuntime, scheduleId?: string): ScheduledRun[] 
     .map((r) => runView(rt, r));
 }
 
-/** The first copy of a schedule, sent at once: one delivery per recipient. */
+/** One message of a run: who it goes to and how the fixture's provider will treat it. */
+export interface RunRecipient {
+  to: DeliveryRecipient;
+  plan: DeliveryPlan;
+}
+
+/** A schedule's report sent once, now (`trigger: "now"`): one delivery per recipient. */
 export function startRun(
   rt: FixtureRuntime,
   caller: Caller,
   scheduleId: string,
   reportId: string,
   format: ReportFormat,
-  recipientIds: readonly string[],
+  recipients: readonly RunRecipient[],
 ): ScheduledRun {
   const files = filesOf(rt);
-  const queued = queueDeliveries(
-    rt,
-    caller,
-    "report_run",
-    "",
-    recipientIds.map((id) => ({ to: { kind: "official" as const, id }, plan: "ok" as const })),
-  );
+  const queued = queueDeliveries(rt, caller, "report_run", "", recipients);
   const run: StoredRun = {
     id: nextId(rt, "run"),
     authorityId: caller.world.authority.id,

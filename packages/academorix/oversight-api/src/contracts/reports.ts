@@ -13,12 +13,14 @@ import type {
   PageQuery,
   Rate,
   ReportsThrough,
+  Revisioned,
   SportKey,
 } from "./common";
 import type { CaseLadderStep } from "./cases";
 import type { BriefItem, InspectionToday, SafetyCount } from "./overview";
-import type { Delivery } from "./deliveries";
+import type { Delivery, ScheduledRun } from "./deliveries";
 import type { ExportState } from "./exports";
+import type { OfficialRole } from "./session";
 
 /*
  * REPORTS domain: the catalogue, the scheduled sends, the minister's monthly report and the
@@ -61,8 +63,33 @@ export type ReportSchedule =
   /** `weekday`: 1 is Monday, 7 is Sunday. */
   | { every: "week"; weekday: number; time: string };
 
+/**
+ * Who a schedule sends to, as the caller writes it. An `official` is one official of the authority
+ * who may open reports; a `role` is every official who holds that role and may open reports, at the
+ * time of each send; an `address` is a shared mailbox at one of the authority's allowed domains
+ * (`ReportScheduleOptions.addressDomains`): never a person's own address (the server refuses an
+ * address that names a person, `invalid_argument`).
+ */
+export type ReportRecipientInput =
+  | { kind: "official"; id: string }
+  | { kind: "role"; role: OfficialRole }
+  | { kind: "address"; address: string };
+
+/** Who a schedule sends to, as it is read back. */
+export type ReportRecipient =
+  | { kind: "official"; official: OfficialRef }
+  | {
+      kind: "role";
+      role: OfficialRole;
+      /** How many officials hold it now and may open reports. */
+      officials: number;
+    }
+  | { kind: "address"; address: string };
+
 export interface ScheduledReport {
   id: string;
+  /** Changes on every write to the schedule. Send it back with `updateReportSchedule`. */
+  revision: string;
   reportId: string;
   titleKey: string;
   /** Who saved the view the send is made from, when it is one. */
@@ -70,7 +97,7 @@ export interface ScheduledReport {
   /** Offices the saved view is cut to. Empty for all in reach. */
   officeIds: readonly string[];
   schedule: ReportSchedule;
-  recipients: readonly OfficialRef[];
+  recipients: readonly ReportRecipient[];
   format: ReportFormat;
   /** Language editions attached to the send. */
   editions: readonly string[];
@@ -88,6 +115,8 @@ export interface ScheduledReport {
   scheduledBy: OfficialRef | null;
   /** Whether the caller may remove it (the role with `exportReports`). */
   canRemove: boolean;
+  /** What the caller may do with it: change it and send it now (the role with `exportReports`). */
+  can: { edit: boolean; sendNow: boolean };
 }
 
 export interface ReportsCatalogue {
@@ -335,16 +364,21 @@ export interface ReportScheduleOptions {
   }[];
   /** Officials of the authority who may open reports (a link to Oversight, sign-in needed). */
   recipients: readonly OfficialRef[];
+  /** Roles with at least one official who may open reports, with how many hold each now. */
+  roles: readonly { role: OfficialRole; officials: number }[];
+  /** The domains a shared mailbox may be at: the authority's own. Never a person's own address. */
+  addressDomains: readonly string[];
   /** Language editions that can be attached. */
   editions: readonly string[];
   timeZone: string;
+  /** The most recipients one schedule may have, of every kind counted together. */
   maxRecipients: number;
 }
 
 export interface ScheduleReportInput {
   reportId: string;
   schedule: ReportSchedule;
-  recipientIds: readonly string[];
+  recipients: readonly ReportRecipientInput[];
   format: ReportFormat;
   editions: readonly string[];
   /**
@@ -352,6 +386,15 @@ export interface ScheduleReportInput {
    * has the run's deliveries, and `listScheduledRuns` lists it (`trigger: "now"`).
    */
   sendNow?: boolean;
+}
+
+/**
+ * What is changed on a schedule: the report stays the same (a different report is a different
+ * schedule). Every field is sent whole, as in `ScheduleReportInput`.
+ */
+export interface UpdateReportScheduleInput
+  extends Pick<ScheduleReportInput, "schedule" | "recipients" | "format" | "editions">, Revisioned {
+  scheduleId: string;
 }
 
 export interface ReportsApi {
@@ -365,11 +408,28 @@ export interface ReportsApi {
   getReportScheduleOptions(): Promise<ReportScheduleOptions>;
   /**
    * Schedules a report: a persisted fixture write, answered with the schedule line. A field the
-   * server refuses comes back as `invalid_argument` with `details` naming it (`recipientIds`,
-   * `schedule`, `format`, `editions`); a schedule the same as one that exists is
-   * `failed_precondition` with reason `already_scheduled`.
+   * server refuses comes back as `invalid_argument` with `details` naming it (`recipients`, a
+   * recipient as `recipients.<index>`, `schedule`, `format`, `editions`); a schedule the same as
+   * one that exists is `failed_precondition` with reason `already_scheduled`.
    */
   scheduleReport(input: ScheduleReportInput & Idempotent): Promise<ScheduledReport>;
+  /**
+   * Changes a schedule's times, recipients, format and editions. Answers the schedule line with its
+   * new `revision`. `aborted` with reason `stale_revision` when `revision` is not the schedule's
+   * current one (nothing is written); `invalid_argument` as for `scheduleReport`;
+   * `failed_precondition` `already_scheduled` when the change makes it the same as another
+   * schedule; `not_found` for an id that is not scheduled; `permission_denied` without
+   * `exportReports`. A change that alters nothing answers the line as it stands. Audited.
+   */
+  updateReportSchedule(input: UpdateReportScheduleInput & Idempotent): Promise<ScheduledReport>;
+  /**
+   * Sends a schedule's report once now, as well as at its times: a run with `trigger: "now"` and a
+   * delivery per recipient (a role is resolved to its officials at this moment). Answers the run;
+   * its deliveries move on the server's clock (`listScheduledRuns`). `not_found` for an id that is
+   * not scheduled; `failed_precondition` with reason `no_recipients` when nobody receives it now;
+   * `permission_denied` without `exportReports`. Audited.
+   */
+  sendReportNow(input: { scheduleId: string } & Idempotent): Promise<ScheduledRun>;
   /** Removes a schedule. The sends already made stay in the record. */
   removeReportSchedule(input: { scheduleId: string } & Idempotent): Promise<{ scheduleId: string }>;
   /** The two-page monthly report as data. The latest month when none is given. */

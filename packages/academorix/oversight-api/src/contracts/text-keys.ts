@@ -803,6 +803,7 @@ export const OVERSIGHT_TEXT_KEYS = {
     "sent_scheduled_report",
     "sent_requirement_reminder",
     "retried_delivery",
+    "changed_report_schedule",
     "added_approval_chain",
     "added_connection",
     // API keys, the directory, connection tests, boundary imports and registrations (second wave).

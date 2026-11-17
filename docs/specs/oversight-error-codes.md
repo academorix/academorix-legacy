@@ -155,6 +155,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_no_money_permission` | `permission_denied` | 403 |
 | `oversight_no_object` | `not_found` | 404 |
 | `oversight_no_pathway` | `failed_precondition` | 400 |
+| `oversight_no_recipients` | `failed_precondition` | 400 |
 | `oversight_no_route` | `not_found` | 404 |
 | `oversight_no_threshold` | `failed_precondition` | 400 |
 | `oversight_no_upload` | `not_found` | 404 |

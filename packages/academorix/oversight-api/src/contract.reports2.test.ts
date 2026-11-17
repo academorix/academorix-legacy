@@ -12,6 +12,7 @@ import {
   type OversightApi,
   type ReportCell,
   type ReportDocument,
+  type ReportRecipientInput,
 } from "./index";
 
 /*
@@ -23,6 +24,8 @@ import {
  */
 
 const AUTHORITIES = ["auth_nysa", "auth_cryso"] as const;
+
+const person = (id: string) => ({ kind: "official" as const, id });
 
 const key = (() => {
   let n = 0;
@@ -414,7 +417,7 @@ for (const authorityId of AUTHORITIES) {
       schedule: { every: "week" as const, weekday: 1, time: "07:00" },
       format: "pdf" as const,
       editions: ["en"],
-      recipientIds: [] as string[],
+      recipients: [] as ReportRecipientInput[],
       ...over,
     });
 
@@ -451,11 +454,11 @@ for (const authorityId of AUTHORITIES) {
       const { api, recipient, official } = await ready();
       const before = await api.listReports();
       const line = await api.scheduleReport({
-        ...weekly({ recipientIds: [recipient.id] }),
+        ...weekly({ recipients: [person(recipient.id)] }),
         idempotencyKey: key(),
       });
       expect(line.reportId).toBe("bands_by_office");
-      expect(line.recipients.map((r) => r.id)).toEqual([official.id]);
+      expect(line.recipients).toMatchObject([{ kind: "official", official: { id: official.id } }]);
       expect(line.scheduledBy?.id).toBe(official.id);
       expect(line.lastSend).toBeNull();
       expect(line.canRemove).toBe(true);
@@ -473,7 +476,7 @@ for (const authorityId of AUTHORITIES) {
       const monthly = (dayOfMonth: number, time: string) =>
         api.scheduleReport({
           ...weekly({ schedule: { every: "month", dayOfMonth, time } }),
-          recipientIds: [recipient.id],
+          recipients: [person(recipient.id)],
           idempotencyKey: key(),
         });
       // The 1st at 06:00 is next month's; the 14th at 16:00 has passed today; at 17:00 it has not.
@@ -484,7 +487,7 @@ for (const authorityId of AUTHORITIES) {
       const sat = (time: string) =>
         api.scheduleReport({
           ...weekly({ schedule: { every: "week", weekday: 6, time } }),
-          recipientIds: [recipient.id],
+          recipients: [person(recipient.id)],
           idempotencyKey: key(),
         });
       expect((await sat("07:00")).nextSend.startsWith("2026-11-21T07:00")).toBe(true);
@@ -493,7 +496,7 @@ for (const authorityId of AUTHORITIES) {
 
     it("replays on the same key and changes nothing, and refuses the same schedule on a new key", async () => {
       const { api, recipient } = await ready();
-      const input = { ...weekly({ recipientIds: [recipient.id] }), idempotencyKey: key() };
+      const input = { ...weekly({ recipients: [person(recipient.id)] }), idempotencyKey: key() };
       const first = await api.scheduleReport(input);
       const again = await api.scheduleReport(input);
       expect(again).toEqual(first);
@@ -517,7 +520,7 @@ for (const authorityId of AUTHORITIES) {
       const fields = async (over: Record<string, unknown>) => {
         const error = await failure(() =>
           api.scheduleReport({
-            ...weekly({ recipientIds: [recipient.id] }),
+            ...weekly({ recipients: [person(recipient.id)] }),
             ...over,
             idempotencyKey: key(),
           } as never),
@@ -525,8 +528,8 @@ for (const authorityId of AUTHORITIES) {
         expect(isApiError(error, "invalid_argument")).toBe(true);
         return isApiError(error) ? error.details.map((d) => d.field) : [];
       };
-      expect(await fields({ recipientIds: [] })).toEqual(["recipientIds"]);
-      expect(await fields({ recipientIds: ["off_nobody"] })).toEqual(["recipientIds"]);
+      expect(await fields({ recipients: [] })).toEqual(["recipients"]);
+      expect(await fields({ recipients: [person("off_nobody")] })).toEqual(["recipients.0"]);
       expect(await fields({ format: "xlsx", reportId: "minister_monthly" })).toEqual(["format"]);
       expect(await fields({ editions: [] })).toEqual(["editions"]);
       expect(await fields({ editions: ["xx"] })).toEqual(["editions"]);
@@ -544,7 +547,7 @@ for (const authorityId of AUTHORITIES) {
       expect(
         await failure(() =>
           api.scheduleReport({
-            ...weekly({ reportId: "no_such_report", recipientIds: [recipient.id] }),
+            ...weekly({ reportId: "no_such_report", recipients: [person(recipient.id)] }),
             idempotencyKey: key(),
           }),
         ),
@@ -559,7 +562,7 @@ for (const authorityId of AUTHORITIES) {
         await failure(() =>
           api.scheduleReport({
             ...weekly({ reportId: "safeguarding_timeliness" }),
-            recipientIds: [options.recipients[0]!.id],
+            recipients: [person(options.recipients[0]!.id)],
             idempotencyKey: key(),
           }),
         ),
@@ -572,15 +575,15 @@ for (const authorityId of AUTHORITIES) {
       const error = await failure(() =>
         lead.api.scheduleReport({
           ...weekly({ reportId: "safeguarding_timeliness", format: "pdf" }),
-          recipientIds: [chair.id],
+          recipients: [person(chair.id)],
           idempotencyKey: key(),
         }),
       );
       expect(error).toMatchObject({ code: "invalid_argument" });
-      expect(isApiError(error) && error.details.map((d) => d.field)).toEqual(["recipientIds"]);
+      expect(isApiError(error) && error.details.map((d) => d.field)).toEqual(["recipients.0"]);
       const ok = await lead.api.scheduleReport({
         ...weekly({ reportId: "safeguarding_timeliness", format: "pdf" }),
-        recipientIds: [leadOfficial.id],
+        recipients: [person(leadOfficial.id)],
         idempotencyKey: key(),
       });
       expect(ok.reportId).toBe("safeguarding_timeliness");
@@ -589,7 +592,7 @@ for (const authorityId of AUTHORITIES) {
       expect(
         await failure(() =>
           auditor.api.scheduleReport({
-            ...weekly({ recipientIds: [a.id] }),
+            ...weekly({ recipients: [person(a.id)] }),
             idempotencyKey: key(),
           }),
         ),
@@ -599,7 +602,7 @@ for (const authorityId of AUTHORITIES) {
     it("removes a schedule, the demo's own and a sample one, and answers not_found for another", async () => {
       const { api, recipient } = await ready();
       const own = await api.scheduleReport({
-        ...weekly({ recipientIds: [recipient.id] }),
+        ...weekly({ recipients: [person(recipient.id)] }),
         idempotencyKey: key(),
       });
       const removeKey = key();
@@ -624,11 +627,287 @@ for (const authorityId of AUTHORITIES) {
       ).toMatchObject({ code: "not_found" });
     });
 
+    it("offers the roles that may receive a report and the domains a shared mailbox may be at", async () => {
+      const { options, api } = await ready();
+      const domains = (await api.getAccess()).invite.emailDomains;
+      expect(options.addressDomains).toEqual(domains);
+      expect(options.roles.length).toBeGreaterThan(1);
+      for (const r of options.roles) {
+        expect(r.officials).toBeGreaterThan(0);
+        expect(options.recipients.length).toBeGreaterThanOrEqual(r.officials);
+      }
+    });
+
+    it("takes officials, roles and shared mailboxes, and says each as it was written", async () => {
+      const { api, options, recipient } = await ready();
+      const domain = options.addressDomains[0]!;
+      const role = options.roles[0]!;
+      const line = await api.scheduleReport({
+        ...weekly({
+          recipients: [
+            person(recipient.id),
+            { kind: "role", role: role.role },
+            { kind: "address", address: `  Reports.Desk@${domain.toUpperCase()} ` },
+          ],
+        }),
+        idempotencyKey: key(),
+      });
+      expect(line.recipients).toHaveLength(3);
+      expect(line.recipients[0]).toMatchObject({ kind: "official" });
+      expect(line.recipients[1]).toEqual({
+        kind: "role",
+        role: role.role,
+        officials: role.officials,
+      });
+      expect(line.recipients[2]).toEqual({ kind: "address", address: `reports.desk@${domain}` });
+      expect(line.revision).toMatch(/^r\d+$/);
+      expect(line.can).toEqual({ edit: true, sendNow: true });
+    });
+
+    it("names the recipient it refuses by its place, and an address that names a person", async () => {
+      const { api, options, recipient } = await ready();
+      const domain = options.addressDomains[0]!;
+      const refused = async (recipients: readonly ReportRecipientInput[]) => {
+        const error = await failure(() =>
+          api.scheduleReport({ ...weekly({ recipients }), idempotencyKey: key() } as never),
+        );
+        expect(isApiError(error, "invalid_argument")).toBe(true);
+        return isApiError(error) ? error.details.map((d) => d.field) : [];
+      };
+      // The second and the third are refused, the first is fine.
+      expect(
+        await refused([
+          person(recipient.id),
+          { kind: "address", address: "reports.desk@elsewhere.example" },
+          { kind: "address", address: `ath-7731@${domain}` },
+        ]),
+      ).toEqual(["recipients.1", "recipients.2"]);
+      expect(await refused([{ kind: "address", address: `0501234567@${domain}` }])).toEqual([
+        "recipients.0",
+      ]);
+      expect(await refused([{ kind: "address", address: "not-an-address" }])).toEqual([
+        "recipients.0",
+      ]);
+      expect(await refused([{ kind: "role", role: "nobody" as never }])).toEqual(["recipients.0"]);
+      // The safeguarding lead's report goes to officials who may open it, never to a mailbox.
+      const lead = make(authorityId);
+      await lead.signInAs("safeguarding_lead");
+      const leadDomain = (await lead.api.getReportScheduleOptions()).addressDomains[0]!;
+      const error = await failure(() =>
+        lead.api.scheduleReport({
+          ...weekly({
+            reportId: "safeguarding_timeliness",
+            recipients: [{ kind: "address", address: `desk@${leadDomain}` }],
+          }),
+          idempotencyKey: key(),
+        }),
+      );
+      expect(isApiError(error) && error.details.map((d) => d.field)).toEqual(["recipients.0"]);
+      expect((await api.listReports()).counts.scheduled).toBe(3);
+    });
+
+    it("changes a sample schedule: a new revision, the new times and recipients, audited", async () => {
+      const { api, options } = await ready();
+      const before = (await api.listReports()).scheduled.find(
+        (s) => s.id === "sch_licences_expiring",
+      )!;
+      expect(before.revision).toBe("r1");
+      const role = options.roles[0]!;
+      const line = await api.updateReportSchedule({
+        scheduleId: before.id,
+        revision: before.revision,
+        schedule: { every: "month", dayOfMonth: 5, time: "09:00" },
+        recipients: [{ kind: "role", role: role.role }],
+        format: "pdf",
+        editions: ["en"],
+        idempotencyKey: key(),
+      });
+      expect(line).toMatchObject({
+        id: before.id,
+        reportId: before.reportId,
+        revision: "r2",
+        schedule: { every: "month", dayOfMonth: 5, time: "09:00" },
+        format: "pdf",
+      });
+      expect(line.recipients).toEqual([
+        { kind: "role", role: role.role, officials: role.officials },
+      ]);
+      // The next send follows the new schedule; the sends already made stay.
+      expect(line.nextSend.startsWith("2026-12-05T09:00")).toBe(true);
+      expect(line.lastSend).not.toBeNull();
+      const listed = (await api.listReports()).scheduled.find((s) => s.id === before.id)!;
+      expect(listed).toEqual(line);
+      const audit = await api.listAuditEntries({ limit: 20 });
+      expect(audit.items.some((a) => a.what.key === "changed_report_schedule")).toBe(true);
+    });
+
+    it("answers a stale revision with nothing written, and an unchanged save without a new one", async () => {
+      const { api } = await ready();
+      const before = (await api.listReports()).scheduled.find(
+        (s) => s.id === "sch_licences_expiring",
+      )!;
+      const same = {
+        scheduleId: before.id,
+        schedule: before.schedule,
+        recipients: before.recipients.flatMap((r) =>
+          r.kind === "official" ? [person(r.official.id)] : [],
+        ),
+        format: before.format,
+        editions: [...before.editions],
+      };
+      // Nothing changes, so nothing is written and the revision stays.
+      const kept = await api.updateReportSchedule({
+        ...same,
+        revision: before.revision,
+        idempotencyKey: key(),
+      });
+      expect(kept.revision).toBe(before.revision);
+      const first = await api.updateReportSchedule({
+        ...same,
+        schedule: { every: "week", weekday: 4, time: "07:00" },
+        revision: before.revision,
+        idempotencyKey: key(),
+      });
+      expect(first.revision).not.toBe(before.revision);
+      // A second official still holding the first revision is refused, and nothing is written.
+      const stale = await failure(() =>
+        api.updateReportSchedule({
+          ...same,
+          schedule: { every: "week", weekday: 5, time: "07:00" },
+          revision: before.revision,
+          idempotencyKey: key(),
+        }),
+      );
+      expect(stale).toMatchObject({ code: "aborted", reason: "stale_revision" });
+      const now = (await api.listReports()).scheduled.find((s) => s.id === before.id)!;
+      expect(now.schedule).toEqual({ every: "week", weekday: 4, time: "07:00" });
+    });
+
+    it("replays an edit on its key, and refuses a change that makes two schedules the same", async () => {
+      const { api, recipient } = await ready();
+      const own = await api.scheduleReport({
+        ...weekly({ recipients: [person(recipient.id)] }),
+        idempotencyKey: key(),
+      });
+      const other = await api.scheduleReport({
+        ...weekly({
+          recipients: [person(recipient.id)],
+          schedule: { every: "week", weekday: 2, time: "07:00" },
+        }),
+        idempotencyKey: key(),
+      });
+      const k = key();
+      const edit = {
+        scheduleId: other.id,
+        revision: other.revision,
+        schedule: { every: "week" as const, weekday: 3, time: "07:00" },
+        recipients: [person(recipient.id)],
+        format: "pdf" as const,
+        editions: ["en"],
+        idempotencyKey: k,
+      };
+      const first = await api.updateReportSchedule(edit);
+      expect(await api.updateReportSchedule(edit)).toEqual(first);
+      // Making it the same as the first schedule is refused.
+      expect(
+        await failure(() =>
+          api.updateReportSchedule({
+            ...edit,
+            revision: first.revision,
+            schedule: own.schedule,
+            idempotencyKey: key(),
+          }),
+        ),
+      ).toMatchObject({ code: "failed_precondition", reason: "already_scheduled" });
+      // The same fields name what is wrong, recipient by recipient.
+      const bad = await failure(() =>
+        api.updateReportSchedule({
+          ...edit,
+          revision: first.revision,
+          recipients: [person(recipient.id), person("off_nobody")],
+          idempotencyKey: key(),
+        }),
+      );
+      expect(isApiError(bad) && bad.details.map((d) => d.field)).toEqual(["recipients.1"]);
+      expect(
+        await failure(() =>
+          api.updateReportSchedule({ ...edit, scheduleId: "sch_nothing", idempotencyKey: key() }),
+        ),
+      ).toMatchObject({ code: "not_found" });
+    });
+
+    it("sends a schedule now: a run of its own with a delivery per recipient, a role resolved, an address masked", async () => {
+      const { api, options, recipient } = await ready();
+      const domain = options.addressDomains[0]!;
+      const role = options.roles[0]!;
+      const line = await api.scheduleReport({
+        ...weekly({
+          recipients: [
+            person(recipient.id),
+            { kind: "role", role: role.role },
+            { kind: "address", address: `reports.desk@${domain}` },
+          ],
+        }),
+        idempotencyKey: key(),
+      });
+      const k = key();
+      const run = await api.sendReportNow({ scheduleId: line.id, idempotencyKey: k });
+      expect(run).toMatchObject({ scheduleId: line.id, reportId: line.reportId, trigger: "now" });
+      // Officials once each (the named one may also be in the role), then the mailbox.
+      const officials = run.deliveries.flatMap((d) => (d.to.kind === "official" ? [d.to.id] : []));
+      expect(new Set(officials).size).toBe(officials.length);
+      expect(officials).toContain(recipient.id);
+      expect(officials.length).toBeLessThanOrEqual(role.officials + 1);
+      expect(run.deliveries.map((d) => d.to).filter((x) => x.kind === "address")).toEqual([
+        { kind: "address", masked: expect.stringContaining("•••@") },
+      ]);
+      expect(JSON.stringify(run)).not.toContain("reports.desk");
+      // A replay of the key makes no second run; the run is listed under its schedule.
+      expect(await api.sendReportNow({ scheduleId: line.id, idempotencyKey: k })).toEqual(run);
+      const runs = await api.listScheduledRuns({ scheduleId: line.id });
+      expect(runs.items.map((r) => r.id)).toEqual([run.id]);
+      const sample = await api.sendReportNow({
+        scheduleId: "sch_licences_expiring",
+        idempotencyKey: key(),
+      });
+      expect(sample.deliveries).toHaveLength(1);
+      expect(
+        await failure(() =>
+          api.sendReportNow({ scheduleId: "sch_nothing", idempotencyKey: key() }),
+        ),
+      ).toMatchObject({ code: "not_found" });
+    });
+
+    it("keeps change and send for the role that may export", async () => {
+      expect(OVERSIGHT_WRITES).toContain("updateReportSchedule");
+      expect(OVERSIGHT_WRITES).toContain("sendReportNow");
+      expect(OVERSIGHT_METHOD_DOMAINS.updateReportSchedule).toBe("reports");
+      expect(OVERSIGHT_METHOD_DOMAINS.sendReportNow).toBe("reports");
+      const auditor = make(authorityId);
+      await auditor.signInAs("auditor");
+      for (const run of [
+        () =>
+          auditor.api.updateReportSchedule({
+            scheduleId: "sch_licences_expiring",
+            schedule: { every: "week", weekday: 1, time: "07:00" },
+            recipients: [],
+            format: "csv",
+            editions: ["en"],
+            idempotencyKey: key(),
+          }),
+        () =>
+          auditor.api.sendReportNow({ scheduleId: "sch_licences_expiring", idempotencyKey: key() }),
+      ])
+        expect(await failure(run)).toMatchObject({ code: "permission_denied" });
+      const lines = (await auditor.api.listReports()).scheduled;
+      expect(lines.every((l) => !l.can.edit && !l.can.sendNow)).toBe(true);
+    });
+
     it("keeps a schedule between visits, and the demo's reset clears every one", async () => {
       const storage = memory();
       const first = await ready(storage);
       const line = await first.api.scheduleReport({
-        ...weekly({ recipientIds: [first.recipient.id] }),
+        ...weekly({ recipients: [person(first.recipient.id)] }),
         idempotencyKey: key(),
       });
       await first.api.removeReportSchedule({

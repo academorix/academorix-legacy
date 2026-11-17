@@ -2393,7 +2393,7 @@
    "inputFields": {
     "reportId": true,
     "schedule": true,
-    "recipientIds": true,
+    "recipients": true,
     "format": true,
     "editions": true,
     "sendNow": false,
@@ -2408,10 +2408,10 @@
      "schedule": {
       "$ref": "#/$defs/ReportSchedule"
      },
-     "recipientIds": {
+     "recipients": {
       "type": "array",
       "items": {
-       "type": "string"
+       "$ref": "#/$defs/ReportRecipientInput"
       }
      },
      "format": {
@@ -2434,7 +2434,7 @@
     "required": [
      "reportId",
      "schedule",
-     "recipientIds",
+     "recipients",
      "format",
      "editions",
      "idempotencyKey"
@@ -2443,6 +2443,90 @@
    },
    "output": {
     "$ref": "#/$defs/ScheduledReport"
+   }
+  },
+  "updateReportSchedule": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "scheduleId": true,
+    "schedule": true,
+    "recipients": true,
+    "format": true,
+    "editions": true,
+    "revision": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "scheduleId": {
+      "type": "string"
+     },
+     "schedule": {
+      "$ref": "#/$defs/ReportSchedule"
+     },
+     "recipients": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/ReportRecipientInput"
+      }
+     },
+     "format": {
+      "$ref": "#/$defs/ReportFormat"
+     },
+     "editions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "revision": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheduleId",
+     "schedule",
+     "recipients",
+     "format",
+     "editions",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/ScheduledReport"
+   }
+  },
+  "sendReportNow": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "scheduleId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "scheduleId": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheduleId",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/ScheduledRun"
    }
   },
   "removeReportSchedule": {
@@ -40381,6 +40465,117 @@
     "inspections_cases"
    ]
   },
+  "ReportRecipient": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "official"
+      },
+      "official": {
+       "$ref": "#/$defs/OfficialRef"
+      }
+     },
+     "required": [
+      "kind",
+      "official"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "role"
+      },
+      "role": {
+       "$ref": "#/$defs/OfficialRole"
+      },
+      "officials": {
+       "type": "number",
+       "description": "How many officials hold it now and may open reports."
+      }
+     },
+     "required": [
+      "kind",
+      "role",
+      "officials"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "address"
+      },
+      "address": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "address"
+     ],
+     "additionalProperties": false
+    }
+   ],
+   "description": "Who a schedule sends to, as it is read back."
+  },
+  "ReportRecipientInput": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "official"
+      },
+      "id": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "id"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "role"
+      },
+      "role": {
+       "$ref": "#/$defs/OfficialRole"
+      }
+     },
+     "required": [
+      "kind",
+      "role"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "address"
+      },
+      "address": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "address"
+     ],
+     "additionalProperties": false
+    }
+   ],
+   "description": "Who a schedule sends to, as the caller writes it. An `official` is one official of the authority\nwho may open reports; a `role` is every official who holds that role and may open reports, at the\ntime of each send; an `address` is a shared mailbox at one of the authority's allowed domains\n(`ReportScheduleOptions.addressDomains`): never a person's own address (the server refuses an\naddress that names a person, `invalid_argument`)."
+  },
   "ReportRow": {
    "type": "object",
    "properties": {
@@ -40489,6 +40684,33 @@
      },
      "description": "Officials of the authority who may open reports (a link to Oversight, sign-in needed)."
     },
+    "roles": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "role": {
+        "$ref": "#/$defs/OfficialRole"
+       },
+       "officials": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "role",
+       "officials"
+      ],
+      "additionalProperties": false
+     },
+     "description": "Roles with at least one official who may open reports, with how many hold each now."
+    },
+    "addressDomains": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "The domains a shared mailbox may be at: the authority's own. Never a person's own address."
+    },
     "editions": {
      "type": "array",
      "items": {
@@ -40500,12 +40722,15 @@
      "type": "string"
     },
     "maxRecipients": {
-     "type": "number"
+     "type": "number",
+     "description": "The most recipients one schedule may have, of every kind counted together."
     }
    },
    "required": [
     "reports",
     "recipients",
+    "roles",
+    "addressDomains",
     "editions",
     "timeZone",
     "maxRecipients"
@@ -44202,6 +44427,10 @@
     "id": {
      "type": "string"
     },
+    "revision": {
+     "type": "string",
+     "description": "Changes on every write to the schedule. Send it back with `updateReportSchedule`."
+    },
     "reportId": {
      "type": "string"
     },
@@ -44232,7 +44461,7 @@
     "recipients": {
      "type": "array",
      "items": {
-      "$ref": "#/$defs/OfficialRef"
+      "$ref": "#/$defs/ReportRecipient"
      }
     },
     "format": {
@@ -44310,10 +44539,28 @@
     "canRemove": {
      "type": "boolean",
      "description": "Whether the caller may remove it (the role with `exportReports`)."
+    },
+    "can": {
+     "type": "object",
+     "properties": {
+      "edit": {
+       "type": "boolean"
+      },
+      "sendNow": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "edit",
+      "sendNow"
+     ],
+     "additionalProperties": false,
+     "description": "What the caller may do with it: change it and send it now (the role with `exportReports`)."
     }
    },
    "required": [
     "id",
+    "revision",
     "reportId",
     "titleKey",
     "savedBy",
@@ -44325,7 +44572,8 @@
     "nextSend",
     "lastSend",
     "scheduledBy",
-    "canRemove"
+    "canRemove",
+    "can"
    ],
    "additionalProperties": false
   },

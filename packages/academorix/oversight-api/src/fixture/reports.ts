@@ -5,10 +5,13 @@ import type {
   ReportExport,
   ReportFormat,
   ReportGroupKey,
+  ReportRecipient,
+  ReportRecipientInput,
   ReportSchedule,
   ReportsApi,
   ScheduledReport,
 } from "../contracts/reports";
+import type { OfficialRole } from "../contracts/session";
 import { ApiError } from "../core/errors";
 import { adminOf, recordAudit } from "./admin-state";
 import { LEAVES, LOCAL_NOW, LOCAL_TODAY, OFFICES, type OfficialKey } from "./base";
@@ -18,8 +21,11 @@ import { allInspections, inspectionFigures } from "./inspections-data";
 import { decodeCursor, encodeCursor } from "./paging";
 import { privacyFor } from "./privacy";
 import { notFound } from "./reach";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
-import { lastSendOf, startRun } from "./deliveries";
+import type { World, WorldOfficial } from "./world";
+import { holdsAPerson } from "../privacy";
+import { invitationPlan, lastSendOf, maskAddress, startRun, type RunRecipient } from "./deliveries";
 import { exportLineFields } from "./exports";
 import { REPORT_BODY_IDS, reportDocument } from "./reports-docs";
 import { triageTimesShared } from "./shows";
@@ -150,11 +156,21 @@ export interface StoredReportSchedule {
   id: string;
   reportId: string;
   schedule: ReportSchedule;
-  recipientIds: string[];
+  /** Who it goes to. A schedule saved before recipients had kinds has `recipientIds` (officials) only. */
+  recipients?: ReportRecipientInput[];
+  recipientIds?: string[];
   format: ReportFormat;
   editions: string[];
   by: string;
   at: string;
+}
+
+/** What a change to a schedule keeps: everything the form sends but the report. */
+export interface StoredScheduleEdit {
+  schedule: ReportSchedule;
+  recipients: ReportRecipientInput[];
+  format: ReportFormat;
+  editions: string[];
 }
 
 /** Recipients one schedule may have. */
@@ -200,10 +216,81 @@ function card(caller: Caller, seed: ReportSeed, state: FixtureState): ReportCard
   };
 }
 
-function scheduled({ world, official }: Caller, state: FixtureState): ScheduledReport[] {
+/** Whether an official may open a report (the link needs sign-in, so the section and the report's role). */
+function mayOpen(o: WorldOfficial, seed: ReportSeed | undefined): boolean {
+  return (
+    o.can.sections.includes("reports") &&
+    !(seed?.safeguardingOnly && !o.can.viewSafeguardingByAcademy)
+  );
+}
+
+/** The officials a role stands for now, who may open the report (all of the role when none is given). */
+function officialsOfRole(
+  world: World,
+  role: OfficialRole,
+  seed?: ReportSeed,
+): readonly WorldOfficial[] {
+  return world.officials.filter((o) => o.role === role && mayOpen(o, seed));
+}
+
+const recipientKey = (r: ReportRecipientInput): string =>
+  r.kind === "official"
+    ? `official:${r.id}`
+    : r.kind === "role"
+      ? `role:${r.role}`
+      : `address:${r.address.trim().toLowerCase()}`;
+
+/** The recipients of a schedule as they are read back. */
+function recipientsOut(world: World, inputs: readonly ReportRecipientInput[]): ReportRecipient[] {
+  const out: ReportRecipient[] = [];
+  for (const r of inputs) {
+    if (r.kind === "official") {
+      const o = world.officials.find((x) => x.id === r.id);
+      if (o) out.push({ kind: "official", official: world.officialRef(o.key) });
+    } else if (r.kind === "role")
+      out.push({ kind: "role", role: r.role, officials: officialsOfRole(world, r.role).length });
+    else out.push({ kind: "address", address: r.address });
+  }
+  return out;
+}
+
+/** The messages one send makes: each official once (named, or by a role), each address masked. */
+function runRecipientsOf(
+  world: World,
+  inputs: readonly ReportRecipientInput[],
+  seed: ReportSeed | undefined,
+): RunRecipient[] {
+  const officials = new Map<string, RunRecipient>();
+  const addresses: RunRecipient[] = [];
+  const add = (id: string) =>
+    officials.set(id, { to: { kind: "official", id }, plan: "ok" as const });
+  for (const r of inputs) {
+    if (r.kind === "official") add(r.id);
+    else if (r.kind === "role") for (const o of officialsOfRole(world, r.role, seed)) add(o.id);
+    else
+      addresses.push({
+        to: { kind: "address", masked: maskAddress(r.address) },
+        plan: invitationPlan(r.address),
+      });
+  }
+  return [...officials.values(), ...addresses];
+}
+
+/** A schedule's line with the inputs it was made from (the sample ones, then the demo's own). */
+interface Plan {
+  line: ScheduledReport;
+  inputs: readonly ReportRecipientInput[];
+}
+
+function plansOf({ world, official }: Caller, state: FixtureState): Plan[] {
   const title = (id: string) => id;
+  const can = { edit: official.can.exportReports, sendNow: official.can.exportReports };
   const canRemove = official.can.exportReports;
-  const seeds: ScheduledReport[] = [
+  const named = (...keys: OfficialKey[]): ReportRecipientInput[] =>
+    keys.map((k) => ({ kind: "official" as const, id: world.officialRef(k).id }));
+  const seeds: (Omit<ScheduledReport, "recipients" | "revision" | "can"> & {
+    inputs: ReportRecipientInput[];
+  })[] = [
     {
       id: "sch_minister_monthly",
       reportId: "minister_monthly",
@@ -213,7 +300,7 @@ function scheduled({ world, official }: Caller, state: FixtureState): ScheduledR
       canRemove,
       officeIds: [],
       schedule: { every: "month", dayOfMonth: 1, time: "06:00" },
-      recipients: [world.officialRef("chair")],
+      inputs: named("chair"),
       format: "pdf",
       editions: world.profile.languages,
       nextSend: world.at("2026-12-01T06:00:00"),
@@ -232,7 +319,7 @@ function scheduled({ world, official }: Caller, state: FixtureState): ScheduledR
       canRemove,
       officeIds: [],
       schedule: { every: "week", weekday: 1, time: "07:00" },
-      recipients: [world.officialRef("licensing")],
+      inputs: named("licensing"),
       format: "csv",
       editions: [world.profile.languages[0]!],
       nextSend: world.at("2026-11-16T07:00:00"),
@@ -247,16 +334,42 @@ function scheduled({ world, official }: Caller, state: FixtureState): ScheduledR
       canRemove,
       officeIds: [world.officeOf.b.id, world.officeOf.c.id],
       schedule: { every: "week", weekday: 7, time: "07:00" },
-      recipients: [world.officialRef("inspector_b"), world.officialRef("inspector_c")],
+      inputs: named("inspector_b", "inspector_c"),
       format: "pdf",
       editions: [world.profile.languages[0]!],
       nextSend: world.at("2026-11-15T07:00:00"),
       lastSend: { at: world.at("2026-11-08T07:00:00"), recipients: 2 },
     },
   ];
-  const sample = seeds.filter((r) => !state.reportSchedulesRemoved.includes(r.id));
-  return [...sample, ...state.reportSchedules.map((r) => scheduleLine(world, official, r))];
+  const edits = state.reportScheduleEdits ?? {};
+  const sample: Plan[] = seeds
+    .filter((r) => !state.reportSchedulesRemoved.includes(r.id))
+    .map(({ inputs, ...r }) => {
+      const edit = edits[r.id];
+      const kept = edit?.recipients ?? inputs;
+      return {
+        inputs: kept,
+        line: {
+          ...r,
+          ...(edit
+            ? {
+                schedule: edit.schedule,
+                format: edit.format,
+                editions: edit.editions,
+                nextSend: world.at(nextSendLocal(edit.schedule)),
+              }
+            : {}),
+          recipients: recipientsOut(world, kept),
+          revision: revisionOf(state, `schedule:${r.id}`),
+          can,
+        },
+      };
+    });
+  return [...sample, ...state.reportSchedules.map((r) => scheduleLine(world, official, r, state))];
 }
+
+const scheduled = (caller: Caller, state: FixtureState): ScheduledReport[] =>
+  plansOf(caller, state).map((p) => p.line);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -298,25 +411,34 @@ function withDeliveries(rt: FixtureRuntime, line: ScheduledReport): ScheduledRep
 function scheduleLine(
   world: Caller["world"],
   official: Caller["official"],
-  r: StoredReportSchedule,
-): ScheduledReport {
+  stored: StoredReportSchedule,
+  state: FixtureState,
+): Plan {
+  const edit = state.reportScheduleEdits?.[stored.id];
+  const r = { ...stored, ...edit };
+  const inputs: ReportRecipientInput[] =
+    edit?.recipients ??
+    stored.recipients ??
+    (stored.recipientIds ?? []).map((id) => ({ kind: "official" as const, id }));
   return {
-    id: r.id,
-    reportId: r.reportId,
-    titleKey: r.reportId,
-    savedBy: null,
-    scheduledBy: world.officialRef(r.by as OfficialKey),
-    canRemove: official.can.exportReports,
-    officeIds: [],
-    schedule: r.schedule,
-    recipients: r.recipientIds.map((id) => {
-      const o = world.officials.find((x) => x.id === id)!;
-      return world.officialRef(o.key);
-    }),
-    format: r.format,
-    editions: r.editions,
-    nextSend: world.at(nextSendLocal(r.schedule)),
-    lastSend: null,
+    inputs,
+    line: {
+      id: r.id,
+      revision: revisionOf(state, `schedule:${r.id}`),
+      reportId: r.reportId,
+      titleKey: r.reportId,
+      savedBy: null,
+      scheduledBy: world.officialRef(r.by as OfficialKey),
+      canRemove: official.can.exportReports,
+      can: { edit: official.can.exportReports, sendNow: official.can.exportReports },
+      officeIds: [],
+      schedule: r.schedule,
+      recipients: recipientsOut(world, inputs),
+      format: r.format,
+      editions: r.editions,
+      nextSend: world.at(nextSendLocal(r.schedule)),
+      lastSend: null,
+    },
   };
 }
 
@@ -622,6 +744,109 @@ function ministerReport(caller: Caller, state: FixtureState): MinisterReport {
   };
 }
 
+/** Why a schedule's input is refused, field by field (`recipients.<index>` names one recipient). */
+function checkSchedule(
+  world: World,
+  seed: ReportSeed,
+  input: {
+    schedule: ReportSchedule;
+    recipients: readonly ReportRecipientInput[];
+    format: ReportFormat;
+    editions: readonly string[];
+  },
+): StoredScheduleEdit {
+  const problems: { field: string; message: string }[] = [];
+  const bad = (field: string, message: string) => problems.push({ field, message });
+  const { schedule } = input;
+  const clockOk = typeof schedule?.time === "string" && CLOCK.test(schedule.time);
+  if (!schedule || (schedule.every !== "month" && schedule.every !== "week"))
+    bad("schedule", "Choose how often.");
+  else if (!clockOk) bad("schedule", "Choose a time of day.");
+  else if (
+    schedule.every === "month" &&
+    !(
+      Number.isInteger(schedule.dayOfMonth) &&
+      schedule.dayOfMonth >= 1 &&
+      schedule.dayOfMonth <= 28
+    )
+  )
+    bad("schedule", "Choose a day from 1 to 28.");
+  else if (
+    schedule.every === "week" &&
+    !(Number.isInteger(schedule.weekday) && schedule.weekday >= 1 && schedule.weekday <= 7)
+  )
+    bad("schedule", "Choose a weekday.");
+  if (!seed.formats.includes(input.format)) bad("format", seed.formats.join(", "));
+
+  // Recipients: the same one twice is one; each kind is checked on its own and named by its place.
+  const given = Array.isArray(input.recipients) ? input.recipients : [];
+  const seen = new Set<string>();
+  const recipients: ReportRecipientInput[] = [];
+  const domains = world.def.access.emailDomains;
+  given.forEach((r, i) => {
+    const at = `recipients.${i}`;
+    if (r?.kind === "official") {
+      const o = world.officials.find((x) => x.id === r.id);
+      if (!o || !mayOpen(o, seed)) return bad(at, "Someone listed cannot open this report.");
+    } else if (r?.kind === "role") {
+      if (!officialsOfRole(world, r.role, seed).length)
+        return bad(at, "Nobody with this role can open this report.");
+    } else if (r?.kind === "address") {
+      const address = String(r.address ?? "")
+        .trim()
+        .toLowerCase();
+      const [local = "", domain = "", ...more] = address.split("@");
+      if (!local || !domain || more.length || /\s/.test(address) || address.length > 254)
+        return bad(at, "Write an address like name@domain.");
+      if (!domains.includes(domain)) return bad(at, "This address is not at an allowed domain.");
+      // A mailbox is shared and named for what it is: never for a person (words never hold one).
+      if (holdsAPerson(local)) return bad(at, "An address never names a person.");
+      if (seed.safeguardingOnly) return bad(at, "A shared mailbox cannot receive this report.");
+      r = { kind: "address", address };
+    } else return bad(at, "Choose who receives it.");
+    const key = recipientKey(r);
+    if (seen.has(key)) return;
+    seen.add(key);
+    recipients.push(r);
+  });
+  if (!given.length) bad("recipients", "Choose who receives it.");
+  else if (recipients.length > MAX_RECIPIENTS)
+    bad("recipients", `At most ${MAX_RECIPIENTS} recipients.`);
+
+  const editions = [...new Set(input.editions ?? [])];
+  if (!editions.length || editions.some((e) => !world.profile.languages.includes(e)))
+    bad("editions", "Choose a language the authority works in.");
+  if (problems.length)
+    throw new ApiError("invalid_argument", "Check the highlighted fields.", problems);
+  return { schedule, recipients, format: input.format, editions };
+}
+
+/** Refuses a schedule that is the same as another one (`except` is the one being changed). */
+function throwIfScheduled(
+  caller: Caller,
+  state: FixtureState,
+  reportId: string,
+  clean: StoredScheduleEdit,
+  except: string | undefined,
+): void {
+  const wanted = clean.recipients.map(recipientKey).sort().join();
+  const same = plansOf(caller, state).find(
+    (p) =>
+      p.line.id !== except &&
+      p.line.reportId === reportId &&
+      p.line.format === clean.format &&
+      JSON.stringify(p.line.schedule) === JSON.stringify(clean.schedule) &&
+      p.inputs.map(recipientKey).sort().join() === wanted,
+  );
+  if (same)
+    throw new ApiError(
+      "failed_precondition",
+      "This report is already scheduled the same way.",
+      [],
+      "already_scheduled",
+    );
+}
+
 export function reportsFixture(rt: FixtureRuntime): ReportsApi {
   const seedOf = (caller: Caller, reportId: string): ReportSeed => {
     const seed = REPORTS.find((r) => r.id === reportId);
@@ -678,11 +903,16 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
           formats: r.formats,
           childrenFigures: r.childrenFigures,
         }));
+        const readers = world.officials.filter((o) => o.can.sections.includes("reports"));
+        const roles = [...new Set(readers.map((o) => o.role))].map((role) => ({
+          role,
+          officials: readers.filter((o) => o.role === role).length,
+        }));
         return {
           reports,
-          recipients: world.officials
-            .filter((o) => o.can.sections.includes("reports"))
-            .map((o) => world.officialRef(o.key)),
+          recipients: readers.map((o) => world.officialRef(o.key)),
+          roles,
+          addressDomains: world.def.access.emailDomains,
           editions: world.profile.languages,
           timeZone: world.profile.timeZone,
           maxRecipients: MAX_RECIPIENTS,
@@ -703,81 +933,97 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
         if (seed.safeguardingOnly && !official.can.viewSafeguardingByAcademy)
           throw new ApiError("permission_denied", "This report is for the safeguarding lead.");
 
-        const problems: { field: string; message: string }[] = [];
-        const bad = (field: string, message: string) => problems.push({ field, message });
-        const { schedule } = input;
-        const clockOk = typeof schedule?.time === "string" && CLOCK.test(schedule.time);
-        if (!schedule || (schedule.every !== "month" && schedule.every !== "week"))
-          bad("schedule", "Choose how often.");
-        else if (!clockOk) bad("schedule", "Choose a time of day.");
-        else if (
-          schedule.every === "month" &&
-          !(
-            Number.isInteger(schedule.dayOfMonth) &&
-            schedule.dayOfMonth >= 1 &&
-            schedule.dayOfMonth <= 28
-          )
-        )
-          bad("schedule", "Choose a day from 1 to 28.");
-        else if (
-          schedule.every === "week" &&
-          !(Number.isInteger(schedule.weekday) && schedule.weekday >= 1 && schedule.weekday <= 7)
-        )
-          bad("schedule", "Choose a weekday.");
-        if (!seed.formats.includes(input.format)) bad("format", seed.formats.join(", "));
-        const recipients = [...new Set(input.recipientIds ?? [])];
-        const people = recipients.map((id) => world.officials.find((o) => o.id === id));
-        if (!recipients.length) bad("recipientIds", "Choose who receives it.");
-        else if (recipients.length > MAX_RECIPIENTS)
-          bad("recipientIds", `At most ${MAX_RECIPIENTS} people.`);
-        else if (
-          people.some(
-            (o) =>
-              !o ||
-              !o.can.sections.includes("reports") ||
-              (seed.safeguardingOnly && !o.can.viewSafeguardingByAcademy),
-          )
-        )
-          bad("recipientIds", "Someone listed cannot open this report.");
-        const editions = [...new Set(input.editions ?? [])];
-        if (!editions.length || editions.some((e) => !world.profile.languages.includes(e)))
-          bad("editions", "Choose a language the authority works in.");
-        if (problems.length)
-          throw new ApiError("invalid_argument", "Check the highlighted fields.", problems);
+        const clean = checkSchedule(world, seed, input);
+        throwIfScheduled(caller, rt.state, input.reportId, clean, undefined);
 
-        const same = scheduled(caller, rt.state).find(
-          (r) =>
-            r.reportId === input.reportId &&
-            r.format === input.format &&
-            JSON.stringify(r.schedule) === JSON.stringify(schedule) &&
-            r.recipients
-              .map((x) => x.id)
-              .sort()
-              .join() === [...recipients].sort().join(),
-        );
-        if (same)
-          throw new ApiError(
-            "failed_precondition",
-            "This report is already scheduled the same way.",
-            [],
-            "already_scheduled",
+        const serial =
+          1 +
+          Math.max(
+            0,
+            ...rt.state.reportSchedules.map((r) => Number(r.id.replace("sch_demo_", "")) || 0),
           );
-
         const stored: StoredReportSchedule = {
-          id: `sch_demo_${rt.state.reportSchedules.length + 1}`,
+          id: `sch_demo_${serial}`,
           reportId: input.reportId,
-          schedule,
-          recipientIds: recipients,
-          format: input.format,
-          editions,
+          schedule: clean.schedule,
+          recipients: clean.recipients,
+          format: clean.format,
+          editions: clean.editions,
           by: official.key,
           at: LOCAL_NOW,
         };
         rt.state.reportSchedules = [...rt.state.reportSchedules, stored];
         // The first copy at once, when asked: a run with a delivery per recipient.
         if (input.sendNow)
-          startRun(rt, caller, stored.id, input.reportId, input.format, recipients);
-        return withDeliveries(rt, scheduleLine(world, official, stored));
+          startRun(
+            rt,
+            caller,
+            stored.id,
+            input.reportId,
+            clean.format,
+            runRecipientsOf(world, clean.recipients, seed),
+          );
+        const line = scheduled(caller, rt.state).find((r) => r.id === stored.id)!;
+        return withDeliveries(rt, line);
+      }),
+
+    updateReportSchedule: ({ scheduleId, revision, idempotencyKey, ...input }) =>
+      rt.write("updateReportSchedule", idempotencyKey, () => {
+        const caller = rt.caller("reports");
+        const { world, official } = caller;
+        if (!official.can.exportReports)
+          throw new ApiError("permission_denied", "Your role cannot change schedules.");
+        const now = plansOf(caller, rt.state).find((p) => p.line.id === scheduleId);
+        if (!now) throw notFound();
+        const seed = seedOf(caller, now.line.reportId);
+        if (seed.safeguardingOnly && !official.can.viewSafeguardingByAcademy)
+          throw new ApiError("permission_denied", "This report is for the safeguarding lead.");
+        checkRevision(rt.state, `schedule:${scheduleId}`, revision);
+
+        const clean = checkSchedule(world, seed, input);
+        throwIfScheduled(caller, rt.state, now.line.reportId, clean, scheduleId);
+
+        const same =
+          JSON.stringify(now.line.schedule) === JSON.stringify(clean.schedule) &&
+          now.line.format === clean.format &&
+          JSON.stringify(now.line.editions) === JSON.stringify(clean.editions) &&
+          now.inputs.map(recipientKey).join() === clean.recipients.map(recipientKey).join();
+        if (!same) {
+          rt.state.reportScheduleEdits = {
+            ...rt.state.reportScheduleEdits,
+            [scheduleId]: clean,
+          };
+          bumpRevision(rt.state, `schedule:${scheduleId}`);
+          recordAudit(rt, caller, LOCAL_NOW, {
+            kind: "decision",
+            what: { key: "changed_report_schedule", params: { report: now.line.reportId } },
+            academy: "all",
+          });
+        }
+        const line = scheduled(caller, rt.state).find((r) => r.id === scheduleId)!;
+        return withDeliveries(rt, line);
+      }),
+
+    sendReportNow: ({ scheduleId, idempotencyKey }) =>
+      rt.write("sendReportNow", idempotencyKey, () => {
+        const caller = rt.caller("reports");
+        const { world, official } = caller;
+        if (!official.can.exportReports)
+          throw new ApiError("permission_denied", "Your role cannot send schedules.");
+        const now = plansOf(caller, rt.state).find((p) => p.line.id === scheduleId);
+        if (!now) throw notFound();
+        const seed = seedOf(caller, now.line.reportId);
+        if (seed.safeguardingOnly && !official.can.viewSafeguardingByAcademy)
+          throw new ApiError("permission_denied", "This report is for the safeguarding lead.");
+        const to = runRecipientsOf(world, now.inputs, seed);
+        if (!to.length)
+          throw new ApiError(
+            "failed_precondition",
+            "Nobody receives this schedule now.",
+            [],
+            "no_recipients",
+          );
+        return startRun(rt, caller, scheduleId, now.line.reportId, now.line.format, to);
       }),
 
     removeReportSchedule: ({ scheduleId, idempotencyKey }) =>
@@ -791,6 +1037,9 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
         if (own)
           rt.state.reportSchedules = rt.state.reportSchedules.filter((r) => r.id !== scheduleId);
         else rt.state.reportSchedulesRemoved = [...rt.state.reportSchedulesRemoved, scheduleId];
+        // What was changed on it goes with it, so an id is never reused with another's edits.
+        const { [scheduleId]: _edit, ...kept } = rt.state.reportScheduleEdits ?? {};
+        rt.state.reportScheduleEdits = kept;
         return { scheduleId };
       }),
 

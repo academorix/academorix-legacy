@@ -110,6 +110,7 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   no_money_permission: ["permission_denied"],
   no_object: ["not_found"],
   no_pathway: ["failed_precondition"],
+  no_recipients: ["failed_precondition"],
   no_route: ["not_found"],
   no_threshold: ["failed_precondition"],
   no_upload: ["not_found"],

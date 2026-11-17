@@ -10242,7 +10242,7 @@
      "reports"
     ],
     "summary": "Reports, recipients and editions the schedule sheet offers.",
-    "description": "what the \"Schedule a report\" sheet offers: the reports the caller may schedule (the safeguarding lead's only for the safeguarding lead), the officials who may open reports (the recipients), the language editions of the authority, its time zone and the most recipients one schedule may have\n\nContract: Reports, recipients and editions the schedule sheet offers. `permission_denied` without `exportReports`.\n\nWho: `can.exportReports`. Levels: B.",
+    "description": "what the \"Schedule a report\" sheet offers: the reports the caller may schedule (the safeguarding lead's only for the safeguarding lead), the officials who may open reports, the roles that hold at least one of them (with how many), the domains a shared mailbox may be at (`addressDomains`, the authority's own), the language editions of the authority, its time zone and the most recipients one schedule may have, every kind of recipient counted together\n\nContract: Reports, recipients and editions the schedule sheet offers. `permission_denied` without `exportReports`.\n\nWho: `can.exportReports`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -10301,7 +10301,7 @@
      "reports"
     ],
     "summary": "Schedules a report: a persisted fixture write, answered with the schedule line.",
-    "description": "schedules a report: `schedule` is every week on a weekday (1 Monday to 7 Sunday) or every month on a day from 1 to 28, at a time of the authority's day. Answers the `ScheduledReport` line: recipients, who scheduled it, the first send worked out by the server and `lastSend: null`. Sent as a link that needs sign-in, so every recipient must be able to open the report (`invalid_argument` with `recipientIds` otherwise). `invalid_argument` names the refused fields (`reportId`, `schedule`, `recipientIds`, `format`, `editions`); the same schedule as one that exists is `failed_precondition` with reason `already_scheduled`; `not_found` for an unknown report; `permission_denied` for a role without `exportReports` or for another role's report. Written to the fixture state, so a replay of the key answers the first line and the demo's reset clears every schedule\n\nContract: Schedules a report: a persisted fixture write, answered with the schedule line. A field the server refuses comes back as `invalid_argument` with `details` naming it (`recipientIds`, `schedule`, `format`, `editions`); a schedule the same as one that exists is `failed_precondition` with reason `already_scheduled`.\n\nWho: `can.exportReports`. Levels: B.",
+    "description": "schedules a report: `schedule` is every week on a weekday (1 Monday to 7 Sunday) or every month on a day from 1 to 28, at a time of the authority's day. Answers the `ScheduledReport` line: `revision`, recipients, who scheduled it, the first send worked out by the server and `lastSend: null`. `recipients` are officials, roles or shared mailboxes (`ReportRecipientInput`): sent as a link that needs sign-in, so every official, and every official of a role, must be able to open the report; an address must be at an allowed domain and never names a person (a reference to a child, a number that identifies someone). `invalid_argument` names the refused fields (`reportId`, `schedule`, `recipients`, `recipients.<index>` for one recipient, `format`, `editions`); the same schedule as one that exists is `failed_precondition` with reason `already_scheduled`; `not_found` for an unknown report; `permission_denied` for a role without `exportReports` or for another role's report. Written to the fixture state, so a replay of the key answers the first line and the demo's reset clears every schedule\n\nContract: Schedules a report: a persisted fixture write, answered with the schedule line. A field the server refuses comes back as `invalid_argument` with `details` naming it (`recipients`, a recipient as `recipients.<index>`, `schedule`, `format`, `editions`); a schedule the same as one that exists is `failed_precondition` with reason `already_scheduled`.\n\nWho: `can.exportReports`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -10329,10 +10329,10 @@
          "schedule": {
           "$ref": "#/components/schemas/ReportSchedule"
          },
-         "recipientIds": {
+         "recipients": {
           "type": "array",
           "items": {
-           "type": "string"
+           "$ref": "#/components/schemas/ReportRecipientInput"
           }
          },
          "format": {
@@ -10351,7 +10351,7 @@
         "required": [
          "reportId",
          "schedule",
-         "recipientIds",
+         "recipients",
          "format",
          "editions"
         ],
@@ -10415,6 +10415,131 @@
    }
   },
   "/oversight/reports/schedules/{scheduleId}": {
+   "put": {
+    "operationId": "updateReportSchedule",
+    "tags": [
+     "reports"
+    ],
+    "summary": "Changes a schedule's times, recipients, format and editions.",
+    "description": "changes a schedule's times, recipients, format and editions (the report stays); every field is sent whole and validated as in `scheduleReport` (`invalid_argument` names `schedule`, `recipients`, `recipients.<index>`, `format`, `editions`). Answers the `ScheduledReport` line with its new `revision`. `aborted` with reason `stale_revision` when `revision` is not the current one (nothing is written); `failed_precondition` `already_scheduled` when the change makes it the same as another schedule; `not_found` for an id that is not scheduled; `permission_denied` without `exportReports`. A change that alters nothing answers the line unchanged. The sends already made stay in the record. Audited (`changed_report_schedule`)\n\nContract: Changes a schedule's times, recipients, format and editions. Answers the schedule line with its new `revision`. `aborted` with reason `stale_revision` when `revision` is not the schedule's current one (nothing is written); `invalid_argument` as for `scheduleReport`; `failed_precondition` `already_scheduled` when the change makes it the same as another schedule; `not_found` for an id that is not scheduled; `permission_denied` without `exportReports`. A change that alters nothing answers the line as it stands. Audited.\n\nWho: `can.exportReports`. Levels: B.",
+    "parameters": [
+     {
+      "name": "scheduleId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/IfMatch"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "schedule": {
+          "$ref": "#/components/schemas/ReportSchedule"
+         },
+         "recipients": {
+          "type": "array",
+          "items": {
+           "$ref": "#/components/schemas/ReportRecipientInput"
+          }
+         },
+         "format": {
+          "$ref": "#/components/schemas/ReportFormat"
+         },
+         "editions": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "revision": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "schedule",
+         "recipients",
+         "format",
+         "editions"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScheduledReport"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.exportReports`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   },
    "delete": {
     "operationId": "removeReportSchedule",
     "tags": [
@@ -10460,6 +10585,90 @@
           "scheduleId"
          ],
          "additionalProperties": false
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.exportReports`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
+  "/oversight/reports/schedules/{scheduleId}/runs": {
+   "post": {
+    "operationId": "sendReportNow",
+    "tags": [
+     "reports"
+    ],
+    "summary": "Sends a schedule's report once now, as well as at its times: a run with `trigger: \"now\"` and a delivery per recipient (a role is resolved...",
+    "description": "sends the schedule's report once now, as well as at its times: answers the `ScheduledRun` (`trigger: \"now\"`) with a delivery per recipient (a role is resolved to its officials at this moment; an address is shown with its middle hidden). The deliveries move on the server's clock (`listScheduledRuns`, `retryDelivery`). `not_found` for an id that is not scheduled; `failed_precondition` with reason `no_recipients` when nobody receives it now (a role with no official who may open the report); `permission_denied` without `exportReports`. Audited (`sent_scheduled_report`)\n\nContract: Sends a schedule's report once now, as well as at its times: a run with `trigger: \"now\"` and a delivery per recipient (a role is resolved to its officials at this moment). Answers the run; its deliveries move on the server's clock (`listScheduledRuns`). `not_found` for an id that is not scheduled; `failed_precondition` with reason `no_recipients` when nobody receives it now; `permission_denied` without `exportReports`. Audited.\n\nWho: `can.exportReports`. Levels: B.",
+    "parameters": [
+     {
+      "name": "scheduleId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScheduledRun"
         }
        }
       },
@@ -60391,6 +60600,117 @@
      "inspections_cases"
     ]
    },
+   "ReportRecipient": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "official"
+       },
+       "official": {
+        "$ref": "#/components/schemas/OfficialRef"
+       }
+      },
+      "required": [
+       "kind",
+       "official"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "role"
+       },
+       "role": {
+        "$ref": "#/components/schemas/OfficialRole"
+       },
+       "officials": {
+        "type": "number",
+        "description": "How many officials hold it now and may open reports."
+       }
+      },
+      "required": [
+       "kind",
+       "role",
+       "officials"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "address"
+       },
+       "address": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "address"
+      ],
+      "additionalProperties": false
+     }
+    ],
+    "description": "Who a schedule sends to, as it is read back."
+   },
+   "ReportRecipientInput": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "official"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "id"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "role"
+       },
+       "role": {
+        "$ref": "#/components/schemas/OfficialRole"
+       }
+      },
+      "required": [
+       "kind",
+       "role"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "address"
+       },
+       "address": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "address"
+      ],
+      "additionalProperties": false
+     }
+    ],
+    "description": "Who a schedule sends to, as the caller writes it. An `official` is one official of the authority\nwho may open reports; a `role` is every official who holds that role and may open reports, at the\ntime of each send; an `address` is a shared mailbox at one of the authority's allowed domains\n(`ReportScheduleOptions.addressDomains`): never a person's own address (the server refuses an\naddress that names a person, `invalid_argument`)."
+   },
    "ReportRow": {
     "type": "object",
     "properties": {
@@ -60499,6 +60819,33 @@
       },
       "description": "Officials of the authority who may open reports (a link to Oversight, sign-in needed)."
      },
+     "roles": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "role": {
+         "$ref": "#/components/schemas/OfficialRole"
+        },
+        "officials": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "role",
+        "officials"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Roles with at least one official who may open reports, with how many hold each now."
+     },
+     "addressDomains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The domains a shared mailbox may be at: the authority's own. Never a person's own address."
+     },
      "editions": {
       "type": "array",
       "items": {
@@ -60510,12 +60857,15 @@
       "type": "string"
      },
      "maxRecipients": {
-      "type": "number"
+      "type": "number",
+      "description": "The most recipients one schedule may have, of every kind counted together."
      }
     },
     "required": [
      "reports",
      "recipients",
+     "roles",
+     "addressDomains",
      "editions",
      "timeZone",
      "maxRecipients"
@@ -64212,6 +64562,10 @@
      "id": {
       "type": "string"
      },
+     "revision": {
+      "type": "string",
+      "description": "Changes on every write to the schedule. Send it back with `updateReportSchedule`."
+     },
      "reportId": {
       "type": "string"
      },
@@ -64242,7 +64596,7 @@
      "recipients": {
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/OfficialRef"
+       "$ref": "#/components/schemas/ReportRecipient"
       }
      },
      "format": {
@@ -64320,10 +64674,28 @@
      "canRemove": {
       "type": "boolean",
       "description": "Whether the caller may remove it (the role with `exportReports`)."
+     },
+     "can": {
+      "type": "object",
+      "properties": {
+       "edit": {
+        "type": "boolean"
+       },
+       "sendNow": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "edit",
+       "sendNow"
+      ],
+      "additionalProperties": false,
+      "description": "What the caller may do with it: change it and send it now (the role with `exportReports`)."
      }
     },
     "required": [
      "id",
+     "revision",
      "reportId",
      "titleKey",
      "savedBy",
@@ -64335,7 +64707,8 @@
      "nextSend",
      "lastSend",
      "scheduledBy",
-     "canRemove"
+     "canRemove",
+     "can"
     ],
     "additionalProperties": false
    },

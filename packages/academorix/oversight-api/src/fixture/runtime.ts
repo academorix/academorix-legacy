@@ -54,7 +54,7 @@ import type { StoredPortalReport } from "./portal";
 import { freshFilesState, type FilesState } from "./files-data";
 import { withApprovedFigures } from "./figures";
 import { freshOpsState, recordWrite, type OpsState } from "./ops-state";
-import type { StoredReportExport, StoredReportSchedule } from "./reports";
+import type { StoredReportExport, StoredReportSchedule, StoredScheduleEdit } from "./reports";
 import type { StoredOpening, StoredRequest, StoredRequestDecision } from "./requests-data";
 import type { StoredPackPublication, StoredStandardChange } from "./standards-data";
 import { WORLDS, worldOf, type World, type WorldOfficial } from "./world";
@@ -149,6 +149,11 @@ export interface FixtureState {
   reportSchedules: StoredReportSchedule[];
   /** Ids of the sample schedules the demo removed. */
   reportSchedulesRemoved: string[];
+  /**
+   * What the demo changed on a schedule (a sample one or its own), by schedule id: its times,
+   * recipients, format and editions as last saved. Absent: the schedule as it was made.
+   */
+  reportScheduleEdits: Record<string, StoredScheduleEdit>;
   /** Named record requests made in the demo. They join the sample world's requests. */
   requests: StoredRequest[];
   /** The second official's decision on a request, by request serial. */
@@ -240,6 +245,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   reportExports: [],
   reportSchedules: [],
   reportSchedulesRemoved: [],
+  reportScheduleEdits: {},
   requests: [],
   requestDecisions: {},
   requestClosures: {},

@@ -204,7 +204,9 @@ export {
   useRetryDelivery,
   useScheduleReport,
   useScheduledRuns,
+  useSendReportNow,
   useSetReportStarred,
+  useUpdateReportSchedule,
 } from "./reports";
 export {
   useApproveRequest,

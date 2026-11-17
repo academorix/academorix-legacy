@@ -18,6 +18,7 @@ import {
  */
 
 const AUTHORITIES = ["auth_nysa", "auth_cryso"] as const;
+const person = (id: string) => ({ kind: "official" as const, id });
 const key = (() => {
   let n = 0;
   return () => `deliveries-test-${(n += 1)}`;
@@ -125,7 +126,7 @@ describe.each(AUTHORITIES)("deliveries (%s)", (authorityId) => {
     const input = {
       reportId: "licences_renewals",
       schedule: { every: "week" as const, weekday: 2, time: "08:00" },
-      recipientIds: options.recipients.slice(0, 2).map((r) => r.id),
+      recipients: options.recipients.slice(0, 2).map((r) => person(r.id)),
       format: "csv" as const,
       editions: [options.editions[0]!],
     };

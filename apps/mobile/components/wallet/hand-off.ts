@@ -5,7 +5,7 @@
  * for the length of the sheet and is deleted after, found or not. iOS only: React Native's Share
  * takes no file on Android (the Google link is used there).
  */
-import { File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 import { Share } from "react-native";
 
 /** Resolves `true` when the system sheet was used, `false` when it was dismissed. Throws when it could not open. */
@@ -14,7 +14,18 @@ export async function openApplePass(base64: string, name: string): Promise<boole
   try {
     file.create({ overwrite: true });
     file.write(base64, { encoding: "base64" });
-    const res = await Share.share({ url: file.uri });
+    // The file holds the full pass (a name and a live code): offer Wallet and the Files apps, never
+    // messages, mail or AirDrop.
+    const res = await Share.share(
+      { url: file.uri },
+      {
+        excludedActivityTypes: [
+          "com.apple.UIKit.activity.Message",
+          "com.apple.UIKit.activity.Mail",
+          "com.apple.UIKit.activity.AirDrop",
+        ],
+      },
+    );
     return res.action === Share.sharedAction;
   } finally {
     try {
@@ -22,5 +33,16 @@ export async function openApplePass(base64: string, name: string): Promise<boole
     } catch {
       // already gone
     }
+  }
+}
+
+/** A file left behind (the app was closed while the sheet was open) is removed the next time a pass is opened. */
+export function sweepPassFiles(): void {
+  try {
+    for (const entry of new Directory(Paths.cache).list()) {
+      if (entry instanceof File && entry.name.endsWith(".pkpass")) entry.delete();
+    }
+  } catch {
+    // nothing to sweep
   }
 }

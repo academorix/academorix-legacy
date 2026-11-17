@@ -1,17 +1,18 @@
-import { isApiError, newIdempotencyKey, type OrderView } from "@academorix/api";
+import { newIdempotencyKey, type OrderView } from "@academorix/api";
 import { useCreateOrder, useOrder, useOrderQuote } from "@academorix/api/react";
 import { Stack, useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 
 import { toastFailure } from "@/components/commerce/feedback";
+import { ORDER_STATUS } from "@/components/commerce/labels";
 import { toDraft } from "@/components/shop/basket-store";
 import type { BasketLineView } from "@/components/shop/basket-view";
 import {
   afterOutcome,
   attemptFor,
+  checkoutAttemptStore,
+  outcomeOfError,
   checkoutBody,
-  FIRST_CHECKOUT_ATTEMPT,
-  type CheckoutAttempt,
 } from "@/components/shop/checkout-attempt";
 import { CheckoutPlaced } from "@/components/shop/checkout-placed";
 import { CheckoutView } from "@/components/shop/checkout-view";
@@ -48,7 +49,8 @@ export default function CheckoutRoute() {
   const draft = useMemo(() => toDraft(userId, basket.lines), [userId, basket.lines]);
   const quote = useOrderQuote(draft);
   const create = useCreateOrder();
-  const attempt = useRef<CheckoutAttempt>(FIRST_CHECKOUT_ATTEMPT);
+  // One press at a time: `create.isPending` is stale between two quick presses.
+  const inFlight = useRef(false);
   const [placed, setPlaced] = useState<OrderView | null>(null);
   const live = useOrder(placed?.id ?? null);
   const answer = quote.data;
@@ -75,19 +77,26 @@ export default function CheckoutRoute() {
     : null;
 
   const place = async () => {
-    if (!draft || create.isPending) return;
-    const next = attemptFor(attempt.current, checkoutBody(draft.lines), newIdempotencyKey);
-    attempt.current = next;
+    if (!draft || create.isPending || inFlight.current) return;
+    inFlight.current = true;
+    const next = attemptFor(
+      checkoutAttemptStore.current,
+      checkoutBody(draft.lines),
+      newIdempotencyKey,
+    );
+    checkoutAttemptStore.current = next;
     try {
       const order = await create.mutateAsync({ ...draft, submit: true, idempotencyKey: next.key });
-      attempt.current = afterOutcome(next, "placed");
+      checkoutAttemptStore.current = afterOutcome(next, "placed");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       for (const l of basket.lines) basket.remove(l.key);
       setPlaced(order);
     } catch (e) {
-      // An answer from the server is final; no answer means the order may exist: keep the key.
-      attempt.current = afterOutcome(next, isApiError(e) ? "refused" : "unknown");
+      // A 4xx answer is final; no answer (no connection, a timeout, a 5xx) means the order may exist: keep the key.
+      checkoutAttemptStore.current = afterOutcome(next, outcomeOfError(e));
       toastFailure(toast, t("mobile.checkout.failed"), e);
+    } finally {
+      inFlight.current = false;
     }
   };
 
@@ -100,7 +109,16 @@ export default function CheckoutRoute() {
           <CheckoutPlaced
             number={order.number}
             total={order.total}
-            state={order.status === "pending_payment" ? "waiting" : "paid"}
+            state={
+              order.status === "pending_payment"
+                ? "waiting"
+                : order.status === "paid" ||
+                    order.status === "fulfilled" ||
+                    order.status === "completed"
+                  ? "paid"
+                  : "other"
+            }
+            statusLabel={t(ORDER_STATUS[order.status].labelKey)}
             hasPay={order.can.pay}
             payAction={<OrderPayAction order={order} />}
             onViewOrder={() =>

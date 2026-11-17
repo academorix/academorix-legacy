@@ -26,8 +26,10 @@ import { useI18n } from "@/lib/i18n";
 export interface CheckoutPlacedProps {
   number: string;
   total: Money;
-  /** Waiting for the payer to pay, or already paid. */
-  state: "waiting" | "paid";
+  /** Waiting for the payer to pay, already paid, or anything else (cancelled, refunded: `statusLabel`). */
+  state: "waiting" | "paid" | "other";
+  /** The order's own status word, shown when `state` is "other". */
+  statusLabel?: string;
   /** The pay action (the existing pay sheet button), when the payer can still pay. */
   payAction: ReactNode;
   /** True when `payAction` is the accent action: then "View order" is a quiet button. */
@@ -40,6 +42,7 @@ export function CheckoutPlaced({
   number,
   total,
   state,
+  statusLabel,
   payAction,
   hasPay,
   onViewOrder,
@@ -70,7 +73,9 @@ export function CheckoutPlaced({
             value={
               state === "paid"
                 ? t("mobile.checkout.placed.paid")
-                : t("mobile.checkout.placed.waiting")
+                : state === "waiting"
+                  ? t("mobile.checkout.placed.waiting")
+                  : (statusLabel ?? "")
             }
           />
         </Card>

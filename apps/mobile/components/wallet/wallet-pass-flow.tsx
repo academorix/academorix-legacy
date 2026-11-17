@@ -25,7 +25,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
-import { openApplePass } from "./hand-off";
+import { openApplePass, sweepPassFiles } from "./hand-off";
 import { handOffFor, latestPassFor, passLocale, passStateOf } from "./pass-model";
 import { WalletPassPanel, type WalletPassPanelState } from "./pass-panel";
 import { usePassFacts } from "./use-pass-facts";
@@ -84,6 +84,8 @@ function Loaded({
   // Leaving drops the one-time result from the mutation cache too.
   const { reset: resetIssue } = issue;
   useEffect(() => () => resetIssue(), [resetIssue]);
+  // A pass file left in the cache by an earlier run (the app was closed with the sheet open) goes now.
+  useEffect(() => sweepPassFiles(), []);
 
   const facts = usePassFacts({ id: athleteId, firstName, avatar, sportKey });
 

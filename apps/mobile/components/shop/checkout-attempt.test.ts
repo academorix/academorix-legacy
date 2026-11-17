@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { FIRST_CHECKOUT_ATTEMPT, afterOutcome, attemptFor, checkoutBody } from "./checkout-attempt";
+import {
+  FIRST_CHECKOUT_ATTEMPT,
+  afterOutcome,
+  attemptFor,
+  checkoutBody,
+  outcomeOfError,
+} from "./checkout-attempt";
 
 const line = { productId: "prd_1", variant: "M", athleteId: null, quantity: 1 };
 let n = 0;
@@ -35,5 +41,17 @@ describe("checkout attempt", () => {
     const first = attemptFor(FIRST_CHECKOUT_ATTEMPT, body, fresh);
     expect(attemptFor(afterOutcome(first, "refused"), body, fresh).key).not.toBe(first.key);
     expect(attemptFor(afterOutcome(first, "placed"), body, fresh).key).not.toBe(first.key);
+  });
+
+  it("a dropped connection, a timeout and a 5xx are unknown; only a 4xx answer is final", () => {
+    expect(outcomeOfError({ code: "unavailable", status: 0 })).toBe("unknown");
+    expect(outcomeOfError({ code: "internal", status: 500 })).toBe("unknown");
+    expect(outcomeOfError({ code: "unavailable", status: 503 })).toBe("unknown");
+    expect(outcomeOfError({ code: "permission_denied", status: 403 })).toBe("refused");
+    expect(outcomeOfError({ code: "invalid_argument", status: 400 })).toBe("refused");
+    expect(outcomeOfError({ code: "unavailable" })).toBe("unknown");
+    expect(outcomeOfError({ code: "permission_denied" })).toBe("refused");
+    expect(outcomeOfError(new Error("boom"))).toBe("unknown");
+    expect(outcomeOfError(null)).toBe("unknown");
   });
 });

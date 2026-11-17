@@ -47,6 +47,29 @@ export function attemptFor(
   return { key: freshKey(), body, reusable: false };
 }
 
+/**
+ * Did the server answer? A transport failure or a timeout surfaces as an `ApiError` with status 0 (or
+ * code `unavailable`), and a 5xx may come after the order was committed: all of those are "unknown"
+ * (keep the key, so a retry cannot place a second order). Only a 4xx answer is final ("refused").
+ * Anything that is not shaped like an API error is unknown too. Duck-typed so it stays pure.
+ */
+export function outcomeOfError(e: unknown): "refused" | "unknown" {
+  if (typeof e !== "object" || e === null) return "unknown";
+  const { status, code } = e as { status?: unknown; code?: unknown };
+  if (typeof status === "number") return status >= 400 && status < 500 ? "refused" : "unknown";
+  const NO_ANSWER = ["unavailable", "aborted", "deadline_exceeded", "internal", "unknown"];
+  if (typeof code === "string") return NO_ANSWER.includes(code) ? "unknown" : "refused";
+  return "unknown";
+}
+
+/**
+ * The last attempt lives here, not in a component: leaving check-out and coming back (or the screen
+ * remounting) must still find the key of an order that may exist. It is reused only for the same body.
+ */
+export const checkoutAttemptStore: { current: CheckoutAttempt } = {
+  current: FIRST_CHECKOUT_ATTEMPT,
+};
+
 /** After the answer: only "the server did not answer" keeps the key for the same body. */
 export function afterOutcome(a: CheckoutAttempt, outcome: CheckoutOutcome): CheckoutAttempt {
   return { ...a, reusable: outcome === "unknown" };

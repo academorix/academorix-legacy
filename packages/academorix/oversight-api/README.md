@@ -48,7 +48,7 @@ once the view has arrived.
 
 The writes that answer with a named record, a secret, a signed link or a single-use sign-in handle
 (`WITHHELD_CALLS`: `openRequestView`, `openEvidenceDocument`, `createApiKey`, `rotateApiKey`, the
-upload and download links, the passkey, step-up and sign-in steps) never put the answer in
+upload and download links, the passkey, step-up and sign-in steps, and the inspection spine's one-time challenges, the handshake seed and a supervisor's start code) never put the answer in
 react-query's mutation cache: the cache is given nothing and keeps the mutation for no time
 (`gcTime: 0`). The screen gets the answer in `mutate`'s callbacks, from the promise of
 `mutateAsync` and in `data`, which is the hook's own state and goes with `reset()` and with the
@@ -97,3 +97,11 @@ pnpm --filter @academorix/oversight-api test
 ```
 
 The suite is written against `OversightApi`; every adapter listed in `ADAPTERS` must pass it.
+
+## The inspection spine
+
+Checklist packs, typed answers, the proof of presence, visit mode, the handshake and mystery visits (`docs/specs/oversight-api.md`
+section 12) are in `src/contracts/{visit-kinds,checklist-packs,presence,visit-mode,handshake,mystery}.ts`, the hooks in
+`src/react/inspection-spine.ts`, the fixture in `src/fixture/{checklist-packs,packs,presence,visit-mode,handshake,mystery}.ts` and
+their rules in `@academorix/oversight-api/checklist` (pure, shared with `services/oversight`). The ten owner questions they depend on
+are `INSPECTION_ASSUMPTIONS`: assumed, owner to confirm.

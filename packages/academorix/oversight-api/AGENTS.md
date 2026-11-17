@@ -115,6 +115,16 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    test fails for a call that is not answered the same, and for one that was never driven); a call made differently by two
    worlds on purpose is scrubbed in `http.parity.test.ts` (`unrandom`) or its entry's `scrub`.
 
+15. **The inspection spine is additive and its answers are assumptions.** Checklist packs, typed answers, the proof of presence,
+   visit mode, the handshake and mystery visits (`docs/specs/oversight-api.md` section 12, `docs/oversight/INSPECTION-WAVE-1.md`)
+   keep the older calls working (`answerChecklistItem`, `startVisit`, `recordFinding`, `closeVisit`, `planInspection` and
+   `InspectionKind` take only additive fields). The pure rules (the nine kinds, assembling a pack, what an answer means, the
+   stamp's verdict, the handshake code, time accounting) are `src/checklist/` (`@academorix/oversight-api/checklist`): never copy a
+   rule into the fixture or a screen. The ten owner questions are answered in `INSPECTION_ASSUMPTIONS` (`contracts/visit-kinds.ts`)
+   as "assumed, owner to confirm"; flipping one is changing that constant or one fixture rule, never a shape. A mystery visit is in
+   no list of visits and no academy-side call before the reveal; no spine call takes or returns a child (counts are of adults or
+   equipment, an incident is kinds and roles, a worry about a child takes no text), and a biometric is never sent or stored.
+
 ## Known gaps
 
 Open work is tracked only in `REMAINING-TASKS.md` section 21 (rows 21.1, 21.2, 21.3, 21.7); this says how the package behaves today.
@@ -165,3 +175,12 @@ Open work is tracked only in `REMAINING-TASKS.md` section 21 (rows 21.1, 21.2, 2
 | Sessions, half-done sign-ins, passkeys, invitations, locks and the portal's session (device kind, browser and system as the server read them; a passkey's id and name; times) | `src/fixture/auth-data.ts` (`FixtureState.auth`); the app's `localStorage` once signed in the demo | fake; never an address, a cookie value, a public key or a real device; the sample codes and invitation tokens are public and fixed (`getDemoAuthSamples`); audit lines carry no code and no device; cleared by "Reset demo data" |
 | Uploaded files, export files and the state of sends (file names, sizes, SHA-256, scan state, export jobs, deliveries with a masked address) | `src/fixture/files-data.ts`, `files.ts`, `exports.ts`, `deliveries.ts`; the object store's bytes in memory only | fake; a facility photo that marks a person is refused; an export is cut to reach and suppressed like the screen and a guard refuses a named child or an uncut small count; an address in a delivery is shown with its middle hidden; cleared by "Reset demo data" |
 | Demo state (which sample official is signed in, which authority) | the app's `localStorage`, key `academorix.oversight.demo.v1` | fake ids only; cleared by "Reset demo data" |
+| Bound devices (name, kind, platform, a key id, state, attestation verdict, last use) and rebind requests | `src/fixture/spine-data.ts`, `presence.ts`; the app's `localStorage` | fake; **no biometric data**: a device is a name and the id of a key the demo never holds; a bound phone and browser exist for each sample inspector; cleared by "Reset demo data" |
+| Proof stamps (kind, place state, distance, accuracy, flags, assurance, device and server times) and one-time challenges | `src/fixture/spine-data.ts`, `presence.ts`; the app's `localStorage` | fake; read at an event only, never a trail; a position is not kept: only the distance to the outline and the accuracy; a mystery visit's stamps are kept apart |
+| Pinned packs, typed answers with their changes, evidence records, samples (masked references of adults' files), amendments | `src/fixture/spine-data.ts`, `packs.ts`, `checklist-packs.ts` | fake; items are adults, equipment and places: no field can hold a child; a text answer, a note and a reason refuse a person; evidence is a file of a place with its fingerprint |
+| Visit events, pauses and the time analysis (device time, server time, out-of-app seconds) | `src/fixture/spine-data.ts`, `visit-mode.ts` | fake; about an adult at work: the inspector reads only time on site, the office the rest; kept 12 months; a reference is a key, never words |
+| Exceptions (place proposals, attempts, closures, refused entries by role and an optional name as given, start approvals, conflicts, help requests, immediate measures) | `src/fixture/spine-data.ts`, `presence.ts` | fake; roles, not people (a name as given is an adult's, optional, short and refuses a person); a supervisor's code is made at run time and works once |
+| Incidents (kind, what was done, roles, an age band, a group key, where, when; the fact and time of a statutory report) | `src/fixture/spine-data.ts`, `visit-mode.ts` | fake; **no name, no picture, no text for a worry about a child**; the content of such a report is not here |
+| Handshakes (a seed, a public token, who stood for the academy by role and name as given, the time) and receipts | `src/fixture/spine-data.ts`, `handshake.ts` | fake; the seed is made at run time and never shown by a read; the official's approved photo is shown on the academy's screen only; the one-time code of the public page is derived, nothing is sent |
+| Mystery visits (academy, scenario, window, inspector, stamps, answers, findings count, reveal) | `src/fixture/spine-data.ts`, `mystery.ts` | fake; restricted: in no list of visits, no academy page, no audit line that names it; yes or no and outcome items only |
+| Review decisions and the rules for visits (margin, attempts, sample, reveal days, in-a-row limit, the lock) | `src/fixture/spine-data.ts`, `visit-mode.ts` | fake; flags never reach the academy; the lock is off until turned on |

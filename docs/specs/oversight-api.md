@@ -31,12 +31,12 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 <!-- gen:routes:start contents -->
 | Domain | Calls | Writes |
 | --- | --- | --- |
-| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 26 | 8 |
+| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 32 | 13 |
 | OVERVIEW | 3 | 0 |
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
 | ACADEMIES (registration applications, compare and the score guide are in this domain) | 18 | 5 |
-| INSPECTIONS (the field app and the corrective actions are in this domain) | 18 | 9 |
+| INSPECTIONS (the field app and the corrective actions are in this domain) | 61 | 37 |
 | CASES (appeals and the ladder are in this domain) | 13 | 7 |
 | SAFEGUARDING (the referral hand-off is in this domain) | 5 | 2 |
 | REPORTS (schedules, runs and deliveries are in this domain) | 13 | 7 |
@@ -47,18 +47,18 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | SETUP | 2 | 1 |
 | ACCESS (the approvals engine, section 9, is in this domain) | 18 | 9 |
 | AUDIT | 7 | 4 |
-| SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 36 | 25 |
+| SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 38 | 26 |
 | STANDARDS | 13 | 5 |
 | EVIDENCE | 6 | 3 |
 | ALERTS (the rules and their editing are in this domain) | 7 | 4 |
 | ONBOARDING (beta gate, request, invitation, sign-in help, pilot set-up, plan and quote) | 15 | 10 |
-| ACADEMY SIDE | 25 | 14 |
+| ACADEMY SIDE | 33 | 20 |
 | ACADEMY RECORD (licence, documents, facilities, what an academy shares) | 6 | 3 |
 | PARTICIPATION (the pathway view) | 2 | 0 |
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **294** | **146** |
+| **All** | **353** | **186** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -467,7 +467,7 @@ A visit is at a branch an academy published, and belongs to that branch's area a
 | --- | --- | --- | --- | --- | --- | --- |
 | `listInspections({ from, to, scope?, inspectorId?, kind? })` | `GET /oversight/inspections` | A, B | `inspections` section | no | 200; session official; query `from`, `to`, `scope`, `inspectorId`, `kind` | the visits of a period, oldest first: id, number, academy, branch, office, kind, date, time, inspector, status, findings by severity, `noticeToAcademy`, who planned it, a `problem` to sort out; `summary { total, done, today, unannounced }` over the period and scope (before the inspector and kind filters); `problems[]` (a clash, an inspector on leave, a branch closed that day); each inspector's load and leave; `canPlan` |
 | `getInspectionPlanOptions({ academyId })` | `GET /oversight/academies/:academyId/inspection-options` | A, B | `can.planInspections` | no | 200; session official | the academy's standing (band, score, licence status, a measure in force with its case, an appeal decision date, why it is on the risk list), its branches (last inspected, a visit already planned, closure days), the kinds of visit with the notice each gives, the inspectors who cover it with their visits from today on and their leave, open findings a follow-up would re-check, the checklist of the pack in force (items, answered by evidence on file, to see on site), the length of a visit |
-| `planInspection({ academyId, branchId, kind, date, time, inspectorId, revision? })` | `POST /oversight/inspections` | B | `can.planInspections` | yes | 201; session official; body `academyId`, `branchId`, `kind`, `date`, `time`, `inspectorId`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match` | answers the new visit, `noticeToAcademy`, `academyToldOn?`, `measureInForce`, `addedToCaseId?`, `branchClosed`. Audited |
+| `planInspection({ academyId, branchId, kind?, visitKind?, modules?, date, time, inspectorId, revision? })` | `POST /oversight/inspections` | B | `can.planInspections` | yes | 201; session official; body `academyId`, `branchId`, `kind`, `visitKind`, `modules`, `date`, `time`, `inspectorId`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match` | answers the new visit, `noticeToAcademy`, `academyToldOn?`, `measureInForce`, `addedToCaseId?`, `branchClosed`. Audited. `visitKind` (one of the nine kinds, section 12) picks the checklist: the pack is proposed from the academy's facts and pinned with the supervisor's `modules` changes (each with a reason); `kind` is the older vocabulary (one of the two is needed, `visitKind` wins). The answer carries `pack`, `proposedPack`, `changedModules` and `warnings`. `failed_precondition` `conflict_of_interest` |
 | `getRiskList({ scope? })` | `GET /oversight/inspections/due` | B | `inspections` section | no | 200; session official; query `scope` | "due by risk": academies in reach, the riskiest first, each with its level, reasons (`TextRef`), last inspected, the next visit the caller may know of, `canPlan` |
 <!-- gen:routes:end -->
 
@@ -501,10 +501,10 @@ CcCorrective. Contract `src/contracts/field.ts` (`FieldApi`), same switch as INS
 | `sendRouteToPhone({ date, inspectorId })` | `POST /oversight/inspections/routes/send` | B | `can.planInspections` | yes | 200; session official; body `date`, `inspectorId`; `X-Oversight-Request`, `Idempotency-Key` | `not_found` for an inspector with no visit in reach that day. Audited |
 | `getInspectorHome()` | `GET /oversight/inspector/home` | B | `can.conductInspections` | no | 200; session official | the caller's own day: today's stops, the next visits, what was sent today, the findings recorded today |
 | `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:inspectionId/checklist` | B | `inspections` section, visit in reach | no | 200; session official | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
-| `startVisit({ inspectionId })` | `POST /oversight/inspections/:inspectionId/start` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | records the arrival; the academy sees it at once. `failed_precondition`: `not_today`, `already_started` |
+| `startVisit({ inspectionId, stampId? })` | `POST /oversight/inspections/:inspectionId/start` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `stampId`; `X-Oversight-Request`, `Idempotency-Key` | records the arrival; the academy sees it at once. `failed_precondition`: `not_today`, `already_started`. With the presence lock on, a start needs the start stamp (`stampId`) with `startAllowed`: `failed_precondition` `place_not_confirmed` |
 | `answerChecklistItem({ inspectionId, itemId, answer, note?, photos?, photoFileIds? })` | `PUT /oversight/inspections/:inspectionId/checklist/:itemId` | B | the visit's own inspector | yes | 200; session official; body `answer`, `note`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | `met`, `not_met`, `not_seen`, `not_applicable`. `photos` (names with no file) and `photoFileIds` (uploaded, `clean`) are the item's photos after this answer and replace its list; leave both out to keep them. A file the scan refused is `invalid_argument` (`photo_refused`) at `photoFileIds`, one still being scanned `failed_precondition` `scan_pending`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding |
-| `recordFinding({ inspectionId, itemId, severity, what, photos?, photoFileIds? })` | `POST /oversight/inspections/:inspectionId/findings` | B | the visit's own inspector | yes | 201; session official; body `itemId`, `severity`, `what`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | one finding per item; answers the item `not_met`; `replyBy` from the pack's severity rule; the finding's `photoList` is read as the item's. A photo that may show a person is refused (`invalid_argument`, `photo_refused` for an uploaded file: the scan decides, there is no separate check call) |
-| `closeVisit({ inspectionId, signature, representativeNote? })` | `POST /oversight/inspections/:inspectionId/close` | B | the visit's own inspector | yes | 200; session official; body `signature`, `representativeNote`; `X-Oversight-Request`, `Idempotency-Key` | `failed_precondition` `items_unanswered`. Once the report has arrived: the visit is done with its findings by severity, it is the academy's last inspection, each finding is a corrective action waiting for a reply, and each open finding the visit found met is closed. Audited |
+| `recordFinding({ inspectionId, itemId?, severity?, what, photos?, photoFileIds?, standardKey?, space?, fixedWhileThere?, academyTold?, packVersionId? })` | `POST /oversight/inspections/:inspectionId/findings` | B | the visit's own inspector | yes | 201; session official; body `itemId`, `severity`, `what`, `photos`, `photoFileIds`, `standardKey`, `space`, `fixedWhileThere`, `academyTold`, `packVersionId`; `X-Oversight-Request`, `Idempotency-Key` | one finding per item; answers the item `not_met`; `replyBy` from the pack's severity rule; the finding's `photoList` is read as the item's. A photo that may show a person is refused (`invalid_argument`, `photo_refused` for an uploaded file: the scan decides, there is no separate check call). `itemId` is optional: a finding outside the checklist names `standardKey` (or `other`); with `packVersionId` the severity defaults to the pack's and can only be raised (`severity_below_pack`) |
+| `closeVisit({ inspectionId, signature?, receipt?, representative?, representativeNote?, handPhone?, integrity?, stampId? })` | `POST /oversight/inspections/:inspectionId/close` | B | the visit's own inspector | yes | 200; session official; body `signature`, `receipt`, `representative`, `representativeNote`, `handPhone`, `integrity`, `stampId`; `X-Oversight-Request`, `Idempotency-Key` | `failed_precondition` `items_unanswered`. Once the report has arrived: the visit is done with its findings by severity, it is the academy's last inspection, each finding is a corrective action waiting for a reply, and each open finding the visit found met is closed. Audited. `receipt` (`received`, `declined`, `refused`) replaces `signature`; the representative, the integrity line and the close stamp are kept; `evidence_missing` and `reason_missing` for a visit answered by type (`getVisitClosePreview`) |
 | `getQuickNotes()` | `GET /oversight/inspector/notes` | B | `can.conductInspections` | no | 200; session official | board CcInspectorPhone. `targets`: the caller's own visits a note can go on (today's by time, then the next two; the one on site is marked `onSite`), `notes`: the caller's notes newest first (`text`, `photo` file name, `academy`, `savedAt`) |
 | `saveQuickNote({ inspectionId, text, photo?, photoFileId? })` | `POST /oversight/inspector/notes` | B | `can.conductInspections`, one of the caller's own coming visits | yes | 201; session official; body `inspectionId`, `text`, `photo`, `photoFileId`; `X-Oversight-Request`, `Idempotency-Key` | the inspector's words (1 to 500 characters) and one photo of a place put on the visit's record. Another visit, or one outside reach, is `not_found`. A photo that may show a person is refused (`invalid_argument`, field `photo`). Offline the note is `pending` on the device and is one entry of the outbox (`kind: "note"`); back online it goes. No field can hold a child's name; the app says so beside the field |
 | `listCorrectiveActions({ scope?, severity?, inspectorId?, status?, q?, cursor?, limit? })` | `GET /oversight/corrective-actions` | B | `inspections` section | no | 200; session official; query `scope`, `severity`, `inspectorId`, `status`, `q`, `cursor`, `limit` | `summary { open, bySeverity, waiting, replied, overdue, acceptedThisMonth }` over the scope, before the other filters; rows overdue first, then replies to decide, then waiting, the most severe first, newest first; `total` counts named academies or not; open actions unless `status: "accepted"`; `canExport` |
@@ -1625,12 +1625,14 @@ What the demo adapter plays and what the backend must add:
 Open work is tracked only in `REMAINING-TASKS.md` section 21 (Oversight); this section describes what the contract does not
 specify. Every domain of section 4 is specified and has a screen.
 
-- **The inspection spine**: checklist kinds and packs assembled from modules, the answer types beyond the current ones, the
-  presence proof and its sixteen cases, visit mode and time accounting, "+ Add", the handshake, mystery visits, close and
-  review, the pack builder with four-eyes publish (about 40 new calls; the platform asks A1 to A14 are in
-  `docs/oversight/BACKEND-BRIEF.md` section 8).
-- **A visit-pack call.** None exists: the inspector's pack is `getVisitChecklist` per visit. `closeVisit` carries no sign-off
-  assurance, so the sign-off is a button and the presence proof is a mobile-app matter.
+- **The inspection spine** has its contract, route rows and fixture since wave 1 (section 12); what is not specified: the
+  authoring of packs (drafts and four-eyes publication, platform asks A1 to A8), the report cards for off-site starts, attempted
+  visits, exceptions and time on site, a second approver through the approvals engine for an amendment, a mystery plan, a rebind
+  and a start approval (they take a step-up and are not held for a second person), the academy's own rotating licence display,
+  the alert row an immediate danger raises, and the real delivery of codes and alerts (A14). The platform asks A1 to A14 are in
+  `docs/oversight/INSPECTION-WAVE-1.md` and `docs/oversight/BACKEND-BRIEF.md` section 8.
+- **The inspector's sign-off has an assurance** (`closeVisit` `receipt`, `handPhone`, `stampId`) but the older screen still sends
+  `signature`; the screens move in waves 2 to 5.
 - **Per-figure reads** for the overview and the wall: one call each today, so one failing figure fails the call.
 - **Paging of `listPortalCases`**: it answers all of an academy's cases.
 - **"Ask all"** academies for a safeguarding lead (one academy at a time is in the contract).
@@ -2686,3 +2688,242 @@ so the session read is where the step-up sheet opens; the API's context call str
   the `sso` method are drawn from the context in the MOCK journeys only.
 - The host's Worker was run under Node (the same handler functions) and checked with `wrangler deploy --dry-run`;
   it has not run under `wrangler dev` or on Cloudflare.
+
+## 12. The inspection spine (wave 1: contract and fixture)
+
+Source: `OVERSIGHT-INSPECTION-IMPACT.md`, `PRESENCE-AND-PROOF.md` and `INSPECTION-END-TO-END.md` (16 Nov 2026), both accepted by
+the owner. Contract files `src/contracts/visit-kinds.ts`, `checklist-packs.ts`, `presence.ts`, `visit-mode.ts`, `handshake.ts` and
+`mystery.ts`; pure rules `@academorix/oversight-api/checklist` (`src/checklist/`, shared with `services/oversight` like the privacy
+module); fixture `src/fixture/checklist-packs.ts` (the platform forms engine's checklist kind, simulated with the proposed shapes),
+`packs.ts`, `presence.ts`, `visit-mode.ts`, `handshake.ts`, `mystery.ts`, state in `spine-data.ts`. Every call is additive: nothing
+that existed was removed, and the older calls keep working (the list is `docs/oversight/INSPECTION-WAVE-1.md`).
+
+### 12.1 The ten owner questions: answers assumed, owner to confirm
+
+The ten questions of section 8 of the impact document are still open. Each is built on the design lane's recommended answer, as one
+constant (`INSPECTION_ASSUMPTIONS`, `contracts/visit-kinds.ts`) or one fixture rule, so flipping it changes no shape.
+
+| # | Question | Assumed, owner to confirm | Where it is one switch |
+| --- | --- | --- | --- |
+| 1 | Does the web `/inspector` follow the presence lock? | Yes, with assurance `web_passkey`, behind a flag: `VisitRules.presenceLock` is `off` until turned on | `webInspectorFollowsLock`, `presenceLockDefault`, `saveVisitRules` |
+| 2 | Offline start | Single-use challenges pre-issued with the pack (`VisitPack.challenges`, six of them) | `offlineStart`, `preIssuedChallenges` |
+| 3 | Severity | From the pack; the inspector can only raise it (`severity_below_pack`) | `severity`, `severityRaises` |
+| 4 | An immediate measure from an incident | The duty officer takes it for four hours; a second person (never the same: `same_approver`) confirms within 24 hours | `immediateMeasure` |
+| 5 | Who decides "appears permanently closed" | A licensing officer: the new capability `can.decideClosures`, never automatic | `closureDecidedBy` |
+| 6 | The licence code on site | May change on the academy's own screen: a rotating display (30 seconds) | `licenceCode`, `licenceCodeOf` |
+| 7 | Kinds of visit | Nine: routine, first licence, renewal, follow-up, complaint, measure in force, closure day, thematic, mystery; announced or not is the kind's rule | `VISIT_KINDS`, `VISIT_KIND_RULES` |
+| 8 | Review and rotation | One clean visit in ten is also reviewed; the same inspector at most twice in a row at one academy (a warning until `inARowEnforced`) | `reviewSamplePct`, `maxVisitsPerInspectorInARow`, `inARowEnforced` |
+| 9 | Hand-the-phone signing | The weakest, flagged form: assurance `hand_phone` | `handPhone` |
+| 10 | Time accounting | Kept 12 months in detail; the inspector is told in words (`VisitTime.timeAccounting`) | `timeAccountingMonths` |
+
+Three capabilities are new in the session: `can.reviewVisits` (the supervisor right: review queue, a visit's timeline, the exceptions
+inbox, bound devices and rebinds; the head of licensing), `can.planMysteryVisits` (restricted, not implied by `planInspections`; the head
+of licensing) and `can.decideClosures` (the licensing officer's closure decision; the head of licensing).
+
+### 12.2 Checklist packs, the pack a visit pins, and answers
+
+<!-- gen:routes:start inspections-packs -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `listChecklistPacks({ kind? })` | `GET /oversight/checklist-packs` | B | a signed-in official | no | 200; session official; query `kind` | the checklist packs and their versions: kind, visit kind, title, version, `status` (`published` or `superseded`), counts, the module slots with the condition of each, and the standards pack version they test. Not the standards pack (`listStandardPacks`) |
+| `getChecklistPack({ packId, version? })` | `GET /oversight/checklist-packs/:packId` | B | a signed-in official | no | 200; session official; query `version` | one version of a pack (the one in force when `version` is absent) with its items: wording as data per language, answer type, options and range, evidence rule, severity and reply time, gate, pillar and weight, the condition. `not_found` for an unknown pack or version |
+| `listChecklistModules({ source? })` | `GET /oversight/checklist-modules` | B | a signed-in official | no | 200; session official; query `source` | the modules packs are assembled from, every published version, each with its items and the key it is held under in the platform's forms engine (`formKey`). `source` is `core`, `sport`, `facility` or `kind` |
+| `getChecklistDiff({ packId, from, to })` | `GET /oversight/checklist-packs/:packId/diff` | B | a signed-in official | no | 200; session official; query `from`, `to` | what changes between two versions of a pack: items added, removed and changed (by field) and the modules whose version moved. `pastVisitsRescored` is always false: a visit keeps the version it started with |
+| `getVisitPackProposal({ academyId, branchId, kind, addModules?, removeModules? })` | `GET /oversight/pack-proposals` | B | `can.planInspections` | no | 200; session official; query `academyId`, `branchId`, `kind`, `addModules`, `removeModules` | the pack the system proposes for an academy's branch and a kind of visit, from the academy's own facts (sports, facilities, licence): the modules with why each is there and whether a supervisor may remove it, the items, counts, re-checks of a follow-up and the estimated minutes. `addModules` and `removeModules` preview a change. `invalid_argument` for `mystery` (`planMysteryVisit`) or a module that is unknown or cannot be removed |
+| `getVisitPack({ inspectionId })` | `GET /oversight/inspections/:inspectionId/pack` | B | `can.conductInspections`, the visit's own inspector or `can.reviewVisits` | no | 200; session official | the visit's frozen pack as the phone downloads it: the pinned `packRef`, the items (re-checks of a follow-up marked), the facts on file, the place (outline, margin, kind), a batch of single-use challenges for a start with no signal (owner question 2, assumed) and an `etag` |
+| `drawSample({ inspectionId, itemKey })` | `POST /oversight/inspections/:inspectionId/samples` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `itemKey`; `X-Oversight-Request`, `Idempotency-Key` | the server picks the sample of a sample item (masked references of adults' files); asking again answers the same draw. `invalid_argument` at `itemKey` for an item that takes no sample |
+<!-- gen:routes:end -->
+
+<!-- gen:routes:start inspections-answers -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `submitItemAnswer({ inspectionId, itemKey, packVersionId, value, note?, evidenceFileIds?, seq, capturedAt })` | `PUT /oversight/inspections/:inspectionId/answers/:itemKey` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `packVersionId`, `value`, `note`, `evidenceFileIds`, `seq`, `capturedAt`; `X-Oversight-Request`, `Idempotency-Key` | answers an item by its type; the outcome is derived from the item's rules and every change is kept. `AnswerResult`: `accepted`, `duplicate` (same `seq`) or `rejected` (`older_than_stored`), the outcome, `evidenceMissing`, the finding it proposes (severity and reply time from the pack) and, for a scan, what the register says. `failed_precondition` `not_started`, `visit_closed`, `visit_paused`, `pack_version_mismatch`, `evidence_required`; `invalid_argument` at `value`; `unsupported_type` for a video or a voice file until the files service takes them (A13) |
+| `attachEvidence({ inspectionId, itemKey?, fileId, sha256, capturedAt, stamp?, fromGallery? })` | `POST /oversight/inspections/:inspectionId/evidence` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `itemKey`, `fileId`, `sha256`, `capturedAt`, `stamp`, `fromGallery`; `X-Oversight-Request`, `Idempotency-Key` | puts an uploaded file (purpose `visit_photo`, clean) on the visit as evidence with its fingerprint, the time it was taken, the stamp taken with it and whether it came from the gallery. At most the item's number of files; `already_recorded` for a file already on the visit |
+| `getVisitClosePreview({ inspectionId })` | `GET /oversight/inspections/:inspectionId/close-preview` | B | `can.conductInspections`, the visit's own inspector or `can.reviewVisits` | no | 200; session official | what blocks the close: items unanswered, a not met without evidence, a not seen or not applicable without a reason (the last two only for a visit answered by type), the outcome counts, the findings, whether the integrity line is asked and the close handshake's state |
+| `amendVisit({ inspectionId, itemKey, newValue, reason })` | `POST /oversight/inspections/:inspectionId/amendments` | B | `can.conductInspections`, the visit's own inspector or `can.reviewVisits` | yes, step-up `approval` | 201; session official; body `itemKey`, `newValue`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | after the close nothing is edited: a correction is an amendment with a reason (10 to 500 characters, no person) and its author, the old and new outcome kept. `failed_precondition` `not_closed`. Audited (`visit_amended`) |
+<!-- gen:routes:end -->
+
+- A **checklist pack** is assembled from **modules** (`core`, `sport:*`, `facility:*`, `kind:*`), each versioned. A visit pins the
+  assembled snapshot (`ChecklistPackRef`: pack id, `packVersionId`, content hash, the modules with their versions and a supervisor's
+  changes, the platform form versions) at plan time and keeps it for ever; a later version never re-scores it (`getChecklistDiff`
+  says `pastVisitsRescored: false`). The pack of a visit of the sample world is pinned at first need, at the version in force on its date.
+- The system **proposes** the pack from the academy's own facts (its sports, a pool or a gym, its licence); a supervisor adds or removes
+  modules **with a reason** (10 to 500 characters, no person): `planInspection` takes `modules` and answers `pack`, `proposedPack` and
+  `changedModules`. A module that is unknown is `invalid_argument` with reason `module_unknown`; one that cannot be taken out (core, a
+  kind's own) `module_not_removable`; one that is not in the pack `module_not_in_pack`; one already in it `module_already_in`; one that
+  cannot be added (a mystery scenario, a follow-up's) `module_not_addable`. Audited (`visit_pack_changed`).
+- **Answers are typed** (`ItemAnswer`, 17 types) and always have a derived **outcome**. The rules are the pure module's
+  (`checkItemAnswer`): a number outside its range, a choice flagged as not met, a past date that counts as not met, a stopwatch over its
+  limit, a sample with a not met in it, a disputed record, an expired or revoked scan, each give "not met" by themselves. A count is of
+  adults or equipment, a sample of adults' files or equipment checks: **nothing about a child is an answer**, and every free text refuses
+  a person (`person_in_text`). Video and voice answers are in the contract and refused in the fixture with `unsupported_type` until the
+  files service has the purposes (A13).
+- `submitItemAnswer` keeps every change of an answer (old and new value, time, `seq`); a repeat of a `seq` answers `duplicate`, an older
+  one `rejected` (`older_than_stored`); a not met answers the finding it proposes (severity and reply time from the pack). It refuses with
+  `not_started`, `visit_closed`, `visit_paused`, `pack_version_mismatch` and `evidence_required` (a picture item with no picture).
+- A visit answered through `submitItemAnswer` **closes against its whole pinned pack**: `getVisitClosePreview` and `closeVisit` refuse
+  `items_unanswered`, `evidence_missing` (a not met without its evidence) and `reason_missing` (a not seen or not applicable with no
+  reason). A visit answered through the older `answerChecklistItem` closes against the older checklist, where only an unanswered item
+  blocks it. After the close nothing is edited: `amendVisit` (reason, author, `not_closed` before the close, step-up `approval`).
+- `recordFinding` takes `itemId` or, for a finding outside the checklist, `standardKey` (or `other`, which the supervisor places:
+  `needsPlacing`), a pin on the venue plan, `fixedWhileThere` and `academyTold`; with `packVersionId` its severity defaults to the pack's.
+
+### 12.3 Proof of presence and the sixteen ways through
+
+<!-- gen:routes:start inspections-presence -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `stampVisit({ inspectionId, kind, challengeId, assertion, place?, placeDeclined?, method, entrancePhotoFileId?, supervisorCode?, deviceTime, seq, signals?, silent? })` | `POST /oversight/inspections/:inspectionId/stamps` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`, `challengeId`, `assertion`, `place`, `placeDeclined`, `method`, `entrancePhotoFileId`, `supervisorCode`, `deviceTime`, `seq`, `signals`, `silent`; `X-Oversight-Request`, `Idempotency-Key` | the proof of an event: the bound device's signature of a one-time challenge and where and when. The server decides `at_place`, `by_code`, `off_site` or `declined` from the position and the outline plus the margin, flags what looks wrong (never blocking) and says whether the start may go on. No biometric data. A repeat of a `seq` answers the first stamp. `failed_precondition` `challenge_used`, `challenge_expired`, `code_not_confirmed`, `device_not_bound`; `permission_denied` `assertion_invalid`, `code_invalid`. `silent` is for a restricted visit only |
+| `checkPlace({ inspectionId, place })` | `POST /oversight/inspections/:inspectionId/place-check` | B | `can.conductInspections`, the visit's own inspector | no, no `Idempotency-Key` | 200; session official; body `place`; `X-Oversight-Request` | how far the inspector is from the place, whether the start is unlocked and where "Navigate" goes. Read-only: nothing is recorded (a POST because the position stays out of the URL) |
+| `confirmPlaceByCode({ inspectionId, code })` | `POST /oversight/inspections/:inspectionId/place-code` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `code`; `X-Oversight-Request`, `Idempotency-Key` | weak signal or indoors: the code on the academy's own rotating display, valid for its window and the one before. Five wrong tries lock it (`failed_precondition` `code_attempts`); a wrong one is `permission_denied` `code_invalid` |
+| `proposeVisitPlace({ inspectionId, place, signFileId })` | `POST /oversight/inspections/:inspectionId/place-proposals` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `place`, `signFileId`; `X-Oversight-Request`, `Idempotency-Key` | "It is not here": proposes the right place from where the inspector stands with a photo of the new sign; opens the finding "address differs from the licence" and a place decision for the office |
+| `decideVisitPlace({ proposalId, decision, reason? })` | `POST /oversight/place-proposals/:proposalId/decision` | B | `can.reviewVisits` | yes | 200; session official; body `decision`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | the office accepts or rejects a proposed place. `failed_precondition` `already_decided`. Audited (`place_decided`) |
+| `recordAttemptedVisit({ inspectionId, gateFileId, reason })` | `POST /oversight/inspections/:inspectionId/attempts` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `gateFileId`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | nobody there or closed: an attempt is counted for the academy; a revisit is suggested, and after `attemptsBeforeNotice` a notice goes out |
+| `reportVisitException({ inspectionId, kind, evidenceFileId?, refusedByRole?, nameAsGiven?, note? })` | `POST /oversight/inspections/:inspectionId/exceptions` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`, `evidenceFileId`, `refusedByRole`, `nameAsGiven`, `note`; `X-Oversight-Request`, `Idempotency-Key` | `appears_permanently_closed` (with a photo) or `entry_refused` (by role, an adult's name as given is optional, a refusal opens a finding). Never automatic: a licensing officer decides a closure. Free text refuses a person |
+| `listVisitExceptions({ kind?, state?, inspectorId?, cursor?, limit? })` | `GET /oversight/visit-exceptions` | B | `can.reviewVisits` | no | 200; session official; query `kind`, `state`, `inspectorId`, `cursor`, `limit` | the exceptions and decisions waiting for the office, open first then newest, paged by cursor: place proposals, attempted visits, closures, refused entries, start approvals, visits an inspector cannot make, conflicts, requests for help and immediate measures. Each says whether the caller may decide it |
+| `decideVisitException({ exceptionId, decision, reason? })` | `POST /oversight/visit-exceptions/:exceptionId/decision` | B | `can.reviewVisits`; a closure needs `can.decideClosures` | yes | 200; session official; body `decision`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | decides an exception: `confirm` or `dismiss` a closure, `acknowledge` the others, `confirm` an immediate measure (the first confirmation starts it for a fixed time, a second person confirms it, never the same one: `same_approver`) or `lift` it. A place proposal or a start approval has its own call (`invalid_argument` `wrong_kind`) |
+| `cannotMakeVisit({ inspectionId, reason, safetyAcknowledged })` | `POST /oversight/inspections/:inspectionId/cannot-attend` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `reason`, `safetyAcknowledged`; `X-Oversight-Request`, `Idempotency-Key` | "I can't make this visit": the safety prompt must be answered first (`safety_unconfirmed`); the visit goes back to the pool, the stop is reassigned and the day's route is worked out again |
+| `declareConflict({ inspectionId, kind })` | `POST /oversight/inspections/:inspectionId/conflicts` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`; `X-Oversight-Request`, `Idempotency-Key` | a conflict of interest found on site: the visit is reassigned and the declaration kept; the planner reads it (`InspectionPlanOptions.inspectors[].conflict`) and refuses the pair (`conflict_of_interest`) |
+| `requestSupervisorApproval({ inspectionId, reason })` | `POST /oversight/inspections/:inspectionId/start-approvals` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key` | anything the table of ways through does not cover: asks the supervisor to approve the start. `already_asked` while one waits |
+| `approveVisitStart({ exceptionId, reason })` | `POST /oversight/visit-exceptions/:exceptionId/start-approval` | B | `can.reviewVisits` | yes, step-up `approval` | 200; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key` | the supervisor approves from the office with a reason: a one-time code for fifteen minutes the inspector enters in a stamp. Nobody approves their own start. A secret: withheld. Audited (`visit_start_approved`), counted in the reports |
+| `rescheduleVisit({ inspectionId, date, time, reason })` | `POST /oversight/inspections/:inspectionId/reschedule` | B | the visit's inspector, `can.reviewVisits` or `can.planInspections` | yes | 200; session official; body `date`, `time`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | an interrupted visit moves to the same day or another; answers the calendar row. `failed_precondition` `visit_closed` for a visit that is over |
+<!-- gen:routes:end -->
+
+<!-- gen:routes:start session-devices -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `issuePresenceChallenge({ purpose, inspectionId })` | `POST /identity/presence/challenges` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `purpose`, `inspectionId`; `X-Oversight-Request`, `Idempotency-Key`; service identity | a one-time challenge for a stamp (`start`, `evidence`, `close`) or a handshake, for five minutes. A secret: withheld from the mutation cache. Owned by identity (ask A12) |
+| `listBoundDevices({ scope? })` | `GET /identity/devices` | B | a signed-in official; `scope=authority` needs `can.reviewVisits` | no | 200; session official; query `scope`; service identity | the caller's bound devices (a name and a key id: no biometric data) and the rebinds waiting; `scope=authority` reads every official's for a manager |
+| `beginDeviceBinding({ name, kind, platform })` | `POST /identity/devices/bindings` | B | a signed-in official | yes, step-up `security_setting` | 201; session official; body `name`, `kind`, `platform`; `X-Oversight-Request`, `Idempotency-Key`; service identity | starts binding this phone or browser to the caller's account; answers the options its key is made with. A secret: withheld |
+| `completeDeviceBinding({ bindingId, publicKeyId, attestation? })` | `POST /identity/devices/bindings/:bindingId/completion` | B | a signed-in official | yes, step-up `security_setting` | 201; session official; body `publicKeyId`, `attestation`; `X-Oversight-Request`, `Idempotency-Key`; service identity | stores the new key's id with what the operating system said about the app and the device. Audited (`device_bound`) |
+| `requestRebind({ deviceId, reason })` | `POST /identity/devices/:deviceId/rebind` | B | a signed-in official, for the caller's own device | yes | 201; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key`; service identity | a new phone or changed biometrics: asks a manager to approve binding again; the device is `rebind_pending`. `already_requested` while one waits |
+| `approveRebind({ rebindId, decision })` | `POST /identity/devices/rebinds/:rebindId/approval` | B | `can.reviewVisits` | yes, step-up `approval` | 200; session official; body `decision`; `X-Oversight-Request`, `Idempotency-Key`; service identity | a manager approves (the old key stops working) or declines (it works as before); never one's own request (`same_approver`). Audited (`rebind_decided`) |
+<!-- gen:routes:end -->
+
+- A visit starts on site: the bound phone signs a one-time challenge after Face ID (`issuePresenceChallenge`, then `stampVisit`); the
+  server decides `at_place`, `by_code`, `off_site` or `declined` from the position and the branch outline plus the margin (150 m by
+  default), flags what looks wrong and never blocks on a flag. **No biometric data is ever sent or stored**: a bound device is a name and
+  a key id. The challenge works once and for five minutes (`challenge_used`, `challenge_expired`); a proof that does not match is
+  `permission_denied` `assertion_invalid`; a device that is not bound `device_not_bound`. The demo's passkey is simulated
+  (`demoAssertionOf`). Location is read at each event (start, each piece of evidence, the end), never as a trail.
+- With the lock **on**, `startVisit` refuses without a stamp that says `startAllowed` (`failed_precondition` `place_not_confirmed`); with
+  it off a start off site is allowed and flagged.
+- The sixteen cases (`PRESENCE_CASES`, `PRESENCE_CASE_CALLS`): not there yet (`checkPlace`), weak signal (`confirmPlaceByCode` then a
+  `licence_code` stamp: `code_not_confirmed`, `code_attempts`, `code_invalid`), not at this address (`proposeVisitPlace`,
+  `decideVisitPlace`), nobody there (`recordAttemptedVisit`), appears permanently closed and entry refused (`reportVisitException`;
+  a closure is decided by `decideVisitException` with `can.decideClosures`), not safe (`requestHelp`), cannot make it (`cannotMakeVisit`,
+  after the safety prompt: `safety_unconfirmed`), reassigned (`reassignedAt`), conflict of interest (`declareConflict`, then
+  `conflict_of_interest` at planning), interrupted (`pauseVisit`, `resumeVisit`, `rescheduleVisit`), refuses to sign (`closeVisit`
+  `receipt: refused`), no signal or battery (the pack and its challenges travel with the phone; a rebind locks a lost phone), no fixed
+  place (`place.kind` `fixed`, `session` or `appointment`), tampering (flags in the stamp), anything else (`requestSupervisorApproval`
+  then `approveVisitStart`: a one-time code and a reason). `decideVisitException` on a place proposal or a start approval is
+  `invalid_argument` `wrong_kind`. Every way through is counted (`VisitException.counted`).
+- Binding (`beginDeviceBinding`, `completeDeviceBinding`, step-up `security_setting`), `requestRebind` and `approveRebind` (step-up
+  `approval`; never one's own request) are identity's routes (`/identity/...`).
+
+### 12.4 Visit mode, time, incidents, rules and reviews
+
+<!-- gen:routes:start inspections-visit-mode -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `recordVisitEvents({ inspectionId, deviceId?, events })` | `POST /oversight/inspections/:inspectionId/events` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `deviceId`, `events`; `X-Oversight-Request`, `Idempotency-Key` | events of visit mode in a batch (1 to 200), deduplicated by `(device, seq)`: duplicates are counted, not refused. A reference is a key, never words. `failed_precondition` `not_started` |
+| `pauseVisit({ inspectionId, reason })` | `POST /oversight/inspections/:inspectionId/pause` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key` | pauses the visit with a reason (`incident`, `break`, `office_call`, `other`); the on-site clock stops. `already_paused` |
+| `resumeVisit({ inspectionId })` | `POST /oversight/inspections/:inspectionId/resume` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | resumes a paused visit. `failed_precondition` `not_paused` |
+| `requestHelp({ inspectionId, place? })` | `POST /oversight/inspections/:inspectionId/help` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `place`; `X-Oversight-Request`, `Idempotency-Key` | "I need help": the supervisor is told and sees the place at that moment, and the visit stops with the reason |
+| `getVisitTimeline({ inspectionId })` | `GET /oversight/inspections/:inspectionId/timeline` | B | `can.reviewVisits` | no | 200; session official | the visit's events, stamps, pauses and time out of the app, the analysis (answers, fast answers, median seconds, out-of-app and on-site seconds) and the review flags. Never the academy; kept `timeAccountingMonths` months |
+| `getVisitTime({ inspectionId })` | `GET /oversight/inspections/:inspectionId/time` | B | `can.conductInspections`, the visit's own inspector | no | 200; session official | the inspector reads only the time on site, and what is kept and for how long, in words (`timeAccounting`) |
+| `getPackTimings()` | `GET /oversight/pack-timings` | B | `inspections` section | no | 200; session official | the usual minutes visits of each pack take, which makes the day's routes realistic, and the default for a pack with no timing yet |
+| `reportIncident({ inspectionId, kind, actionTaken, involved, ageBand?, groupKey?, at, where, note?, statutoryReportMade? })` | `POST /oversight/inspections/:inspectionId/incidents` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`, `actionTaken`, `involved`, `ageBand`, `groupKey`, `at`, `where`, `note`, `statutoryReportMade`; `X-Oversight-Request`, `Idempotency-Key` | something that happens during the visit, structured: kind, what was done, who by role, an age band, a group key, when and where. An immediate danger alerts the duty officer (an exceptions row waiting for a measure); a worry about a child's safety stores only that the report was made, by whom and when, and takes no text (`text_not_accepted`). No name, no picture |
+<!-- gen:routes:end -->
+
+<!-- gen:routes:start settings-visits -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `getVisitRules()` | `GET /oversight/settings/visit-rules` | B | a signed-in official | no | 200; session official | the authority's rules for visits: the presence lock (a flag, off until the owner turns it on), the margin in metres (default 150), attempts before a notice, the review sample (default 10), the mystery reveal days, the most visits one inspector makes in a row at one academy (default 2), report days, the mystery checklist minutes and the months time is kept. `revision` and `canEdit` |
+| `saveVisitRules({ presenceLock?, placeMarginMeters?, attemptsBeforeNotice?, reviewSamplePct?, mysteryRevealDays?, maxVisitsPerInspectorInARow?, reportDays?, revision? })` | `PUT /oversight/settings/visit-rules` | B | `can.manageSettings` | yes | 200; session official; body `revision`, `presenceLock`, `placeMarginMeters`, `attemptsBeforeNotice`, `reviewSamplePct`, `mysteryRevealDays`, `maxVisitsPerInspectorInARow`, `reportDays`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match` | changes them; a field left out is kept. `aborted` `stale_revision` for an older view. Audited (`visit_rules_saved`) |
+<!-- gen:routes:end -->
+
+<!-- gen:routes:start inspections-reviews -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `listVisitReviews({ state?, flag?, cursor?, limit? })` | `GET /oversight/visit-reviews` | B | `can.reviewVisits` | no | 200; session official; query `state`, `flag`, `cursor`, `limit` | closed visits for the office to look at, flagged ones first and a share of clean ones (`reviewSamplePct`), paged by cursor. The flags never reach the academy |
+| `decideVisitReview({ reviewId, decision, reason? })` | `POST /oversight/visit-reviews/:reviewId/decision` | B | `can.reviewVisits` | yes | 200; session official; body `decision`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | accepts a visit, asks for a follow-up or escalates it; a reason (10 to 500 characters) unless accepted. `already_decided`. Audited (`visit_review_decided`) |
+<!-- gen:routes:end -->
+
+- **Visit mode is the app's**: the server keeps the events the app sends (a batch of 1 to 200, deduplicated by `(device, seq)`), a pause
+  with its reason (`already_paused`, `not_paused`) and a request for help (the supervisor sees the place at that moment). **Time is taken by
+  the app, never typed.** The inspector reads only the time on site and what is kept in words (`getVisitTime`); the timeline, the analysis
+  (fast answers, out-of-app seconds) and the flags are for `can.reviewVisits` and never reach the academy (`getVisitTimeline`).
+- **An incident is structured** (`reportIncident`): kind, what was done, who by role, an age band, a group key, when and where. A note is up
+  to 300 characters and refuses a person; a worry about a child's safety takes **no text** (`text_not_accepted`) and stores only the fact
+  and time of the statutory report. An immediate danger alerts the duty officer through an exceptions row waiting for a measure.
+- `VisitRules` hold the authority's numbers (section 12.1); a stale revision is `stale_revision`.
+- The review queue holds flagged closed visits first (`off_site_start`, `fast_answers`, `evidence_missing`, `tamper_signal`,
+  `long_out_of_app`) and a share of clean ones (`random_sample`, decided by the visit's id so it does not change).
+
+### 12.5 The handshake and the receipt
+
+<!-- gen:routes:start inspections-handshake -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `beginHandshake({ inspectionId, phase })` | `POST /oversight/inspections/:inspectionId/handshakes` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `phase`; `X-Oversight-Request`, `Idempotency-Key` | the seed of the inspector's changing code for `start` or `close`, the seconds it lasts and the token of the public page. A new seed ends the one before. A secret: withheld. Never for a mystery visit. `failed_precondition` `not_started`, `visit_closed` |
+| `skipHandshake({ inspectionId, phase, reason })` | `POST /oversight/inspections/:inspectionId/handshake-skips` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `phase`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | skips the handshake with a reason; the record says "not confirmed by the academy". `already_confirmed` |
+<!-- gen:routes:end -->
+
+<!-- gen:routes:start academySide-handshake -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `lookupHandshake({ code })` | `POST /academy/handshakes/lookup` | B | an academy official | yes | 200; session portal; body `code`; `X-Oversight-Request`, `Idempotency-Key` | the academy reads the inspector's code: the inspector's name and approved photo, the authority and the kind of visit. One `not_found` for an unknown, expired, used or another academy's code; rate limited (`too_many_attempts`). Never a position, a flag or a mystery visit |
+| `confirmHandshake({ representative, code })` | `POST /academy/handshakes/confirmation` | B | an academy official | yes | 200; session portal; body `code`, `representative`; `X-Oversight-Request`, `Idempotency-Key` | the academy confirms: both sides hold a tick and the same time; who stood for the academy (role and name as given) is kept. A confirmation is evidence, never a key |
+| `refuseHandshake({ reason, code })` | `POST /academy/handshakes/refusal` | B | an academy official | yes | 200; session portal; body `code`, `reason`; `X-Oversight-Request`, `Idempotency-Key` | the academy refuses, with a reason from a list: recorded as obstruction like a refused entry; the visit goes on |
+| `requestPublicHandshakeCode({ token })` | `POST /oversight/public-handshake/code` | A | public | yes | 200; session none; body `token`; `X-Oversight-Request`, `Idempotency-Key` | the public page of an academy off Academorix asks for a one-time code, sent to the contact on its licence. The same answer for every token: nothing is revealed before the code |
+| `completePublicHandshake({ token, code, representative })` | `POST /oversight/public-handshake/completion` | B | public, with the one-time code | yes | 200; session none; body `token`, `code`, `representative`; `X-Oversight-Request`, `Idempotency-Key` | confirms with the code; answers only the inspector's name and photo, the authority and the kind of visit. One `permission_denied` `code_invalid` for every failure, `too_many_attempts` after five |
+| `getVisitReceipt({ visitId })` | `GET /academy/visits/:visitId/receipt` | B | an academy official | no | 200; session portal | the academy's summary of a visit on its own screen: the inspector, both handshake times, the findings by severity with their reply dates and the receipt's state. `not_found` for a visit that is not its own or has not begun |
+| `signReceived({ visitId, decision, representative })` | `POST /academy/visits/:visitId/receipt` | B | an academy official | yes | 200; session portal; body `decision`, `representative`; `X-Oversight-Request`, `Idempotency-Key` | the academy signs "Received" (saw the findings, not that it agrees) or declines, with who stood for it; recorded with its assurance. `already_answered` |
+<!-- gen:routes:end -->
+
+- The inspector's phone holds a seed (`beginHandshake`: a secret, withheld from the cache) and shows a six-digit code that changes
+  every 30 seconds; the server derives the same code from the seed (`handshakeCodeOf`: demonstration grade, the platform's piece is an
+  HMAC, ask A12). The academy reads it (`lookupHandshake`: the inspector's name and **approved photo**, the authority, the kind), and
+  confirms with who stands for the academy (`confirmHandshake`). An unknown, expired, used or another academy's code is one `not_found`;
+  ten wrong tries answer `resource_exhausted` `too_many_attempts`. **A confirmation is never a key**: a refusal (`refuseHandshake`)
+  is recorded as obstruction and the visit goes on; a skip (`skipHandshake`) says "not confirmed by the academy". Never for a mystery visit.
+- An academy off Academorix confirms on the public page: `requestPublicHandshakeCode` answers the same for every token (nothing is revealed
+  before the code); `completePublicHandshake` answers only the inspector's name and photo, the authority and the kind, and one
+  `code_invalid` for every failure, `too_many_attempts` after five. Nothing is sent in the demo (the code is derived from the handshake's id).
+- The academy signs **"Received"** (`signReceived`, never "agreed"; `already_answered`); on the inspector's phone it is `closeVisit`
+  with `handPhone: true`, assurance `hand_phone`, flagged.
+
+### 12.6 Mystery visits
+
+<!-- gen:routes:start inspections-mystery -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `listMysteryScenarios()` | `GET /oversight/mystery/scenarios` | B | `can.planMysteryVisits` | no | 200; session official | the scenarios a mystery visit can play, with the brief and the usual minutes. Restricted: anyone else is `permission_denied` and told no more |
+| `listMysteryVisits()` | `GET /oversight/mystery/visits` | B | `can.planMysteryVisits`, or the inspector it is assigned to (their own only) | no | 200; session official | mystery visits and their state (`planned`, `on_site`, `checklist_due`, `window_closed`, `submitted`, `revealed`). In no other list of visits |
+| `planMysteryVisit({ academyId, branchId, scenarioKey, window, inspectorId })` | `POST /oversight/mystery/visits` | B | `can.planMysteryVisits` | yes, step-up `approval` | 201; session official; body `academyId`, `branchId`, `scenarioKey`, `window`, `inspectorId`; `X-Oversight-Request`, `Idempotency-Key` | assigns a scenario to an inspector the academy has not met in its last three visits (`inspector_known`), not on leave. A window of at most 14 days. The audit line names neither the academy nor the visit (`restricted_record_changed`) |
+| `submitMysteryChecklist({ visitId, answers })` | `POST /oversight/mystery/visits/:visitId/checklist` | B | the inspector it is assigned to | yes | 200; session official; body `answers`; `X-Oversight-Request`, `Idempotency-Key` | the short checklist after leaving: every item once. `failed_precondition` `not_started`, `not_ready`, `window_closed` (after the checklist minutes unless extended), `already_answered`. A not met is a finding only once revealed |
+| `extendMysteryChecklist({ visitId, minutes })` | `POST /oversight/mystery/visits/:visitId/extension` | B | `can.planMysteryVisits` | yes | 200; session official; body `minutes`; `X-Oversight-Request`, `Idempotency-Key` | gives more time to answer (5 to 120 minutes). `failed_precondition` `not_waiting` |
+| `revealMystery({ visitId })` | `POST /oversight/mystery/visits/:visitId/reveal` | B | `can.planMysteryVisits` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | tells the academy (`getMysteryReveal`). `failed_precondition` `not_submitted` before the checklist, `already_done`. Audited without naming the academy |
+<!-- gen:routes:end -->
+
+<!-- gen:routes:start academySide-mystery -->
+| Method | Route | Level | Who | Write | Wire | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `getMysteryReveal()` | `GET /academy/mystery-reveals` | B | an academy official | no | 200; session portal | the mystery visits revealed to the academy and only those: the scenario, what was found and what happens next (by default an announced follow-up, not a penalty) |
+<!-- gen:routes:end -->
+
+- Restricted: a mystery visit is in no list of visits, calendar, route or academy page, and never on the academy's side before the reveal.
+  Only an official with `can.planMysteryVisits` and the inspector it is assigned to read it; anyone else is `permission_denied` (a list) or
+  `not_found` (a visit). `planMysteryVisit` takes a step-up (`approval`); the inspector must not be one the academy has met in its last three
+  visits (`inspector_known`). The phone stamps silently (`stampVisit` with `silent`); the short checklist is answered within 30 minutes of
+  leaving (`window_closed` after, `not_started`, `not_ready`, `not_waiting`, `not_submitted`), unless a supervisor extends it. A scenario's
+  items are yes or no and outcomes only: no picture, no sound, nothing of a child. Findings are not corrective actions until the reveal; the
+  default is an announced follow-up, not a penalty. The audit line names neither the academy nor the visit (`restricted_record_changed`).
+
+### 12.7 Privacy rules of the spine (unchanged)
+
+Officials never see a child's name; a named record appears only inside an approved request view with step-up; safeguarding is counts and
+times only; a suppressed cell says "Fewer than 6". Every free text of the spine (a reason, a note, a representative's name, an integrity
+declaration, a name as given at a refused entry) goes through the person-in-text refusal, and the structures that matter (an incident, a
+sample, a count) hold no field that could carry a child. The spine adds rows to the PII tables of the package's `AGENTS.md`.

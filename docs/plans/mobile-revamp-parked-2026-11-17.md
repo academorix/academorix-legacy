@@ -1,12 +1,11 @@
-QUEUE: 5 ready steps
-## QUEUE (ready steps, in order; a check's findings go to the top; last updated after the ui.md proposal)
-Check state: first check `8b49788` PASSED. SECOND CHECK REQUESTED at `1ca80ce4d` (pay-split defaults, suggestions, story media + tray, desk payer verify, register status module, inventory): its findings come first when they arrive. Step limit reached: own tests, lint, docs until it answers.
-1. [running, docs] kit guide (docs/plans/mobile-kit-guide-2026-11-17.md, untracked while the builder writes): commit when it reports.
-2. [docs] board comparison checklist for the Mac: every built item with its 'needs the board' list and the frames not built (compile from the commit messages and item reports) in docs/plans/mobile-board-comparison-checklist-2026-11-17.md.
-3. [tests] Maestro flows (written, not run) for new journeys: security devices (sign out other devices), register sent view, desk payment receipt, shop basket, wallet pass sheet (under apps/mobile/.maestro/journeys; check the maestro-tours script rules).
-4. [lint] the purity warnings (Date in render) in files this lane touched: use the existing useNow helper where safe (not money screens without care).
-5. [feature, needs review: only after a check answer] a staff expense claim submission screen (useSubmitExpense exists; no mobile submit screen).
-Declined: messages picture label (accessibility only, inside the family's own thread). Done: register status tests, halo registry cases, ui.md proposal (docs/plans/mobile-look-for-ui-md-2026-11-17.md).
+QUEUE: 2 ready steps
+## QUEUE (17 Nov; a check's findings go to the top; the lead's five steps are handled as below)
+Check state: `8b49788` and `1ca80ce` both PASSED (notes handled; the pay-link gcTime 0 stays with the build lane). No check open.
+Lead's queue: 1 done (heroui-native-pro already pinned to beta.11 on this branch; chart files typecheck; see docs/plans/mobile-data-calls-2026-11-17.md); 3 done (a11y scan: nothing to fix); 4 done by code (no fixed colours; board comparison is for the Mac: docs/plans/mobile-board-comparison-checklist-2026-11-17.md); 5 done (no hand-written platform calls; the identity-client calls listed); 2 RUNNING (pure view-model modules + tests for the four Today screens, builder running: commit when it reports, then `lane check-request mobile-revamp`).
+Ready now:
+1. [lint] the purity warnings (Date in render) in files this lane touched: use the existing useNow helper where safe (not money screens without care).
+2. [feature, needs review] a staff expense claim submission screen (useSubmitExpense exists; no mobile submit screen).
+Needs the lead to refill (queue under three). Declined: messages picture label (accessibility only).
 Rules: never push or merge; two builder agents at a time; commit by explicit path; update this queue after each step.
 
 ## PARKED (owner's freeze, 17 Nov: the product restructure is the only build work now)

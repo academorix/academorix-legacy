@@ -20,7 +20,7 @@ import type { ComponentType, SVGProps } from "react";
 
 import type { DownloadHubSection, DownloadPlatform } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
-import { getDownloadLinks } from "@/lib/marketing/desktop-release";
+import { getDownloadLinks, installerSize } from "@/lib/marketing/desktop-release";
 import { APP_LINKS, STORE_URLS } from "@/lib/marketing/site";
 
 import { Eyebrow, Head, Picto, Status, Title } from "../../kit/base";
@@ -100,7 +100,7 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
         ? fileKind(f) === "dmg"
         : fileKind(f) === "windowsX64" && f.name.endsWith("-setup.exe"),
     );
-    return file ? fileSize(release?.sizes[file.name], site.locale) : "";
+    return file ? fileSize(installerSize(release?.sizes, file.name), site.locale) : "";
   };
   const appImage = linuxFiles.find((f) => /\.appimage$/i.test(f.name));
   const deb = linuxFiles.find((f) => /\.deb$/i.test(f.name));

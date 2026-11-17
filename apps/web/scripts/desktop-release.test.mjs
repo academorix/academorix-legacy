@@ -82,7 +82,7 @@ test("primaryInstallers opens the stable addresses, and only for what the releas
   assert.deepEqual(primaryInstallers(undefined), { mac: undefined, windows: undefined });
 });
 
-const { parseReleaseExtras } = await import("../lib/marketing/desktop-release.ts");
+const { parseReleaseExtras, installerSize } = await import("../lib/marketing/desktop-release.ts");
 
 const manifestWith = (os, url, name = "Academorix_1.2.0_installer") => ({
   version: "1.2.0",
@@ -210,4 +210,31 @@ test("parseReleaseExtras answers empty for a missing or malformed manifest, and 
     installers: [{ name: "a.dmg", size: 5, url: "https://evil.example/a.dmg" }],
   });
   assert.deepEqual(out, { publishedAt: "2026-11-10", sizes: { "a.dmg": 5 } });
+});
+
+test("installerSize reads own keys only: a file named like an Object method has no size", () => {
+  const { sizes } = parseReleaseExtras({
+    installers: [
+      { name: "Academorix.dmg", size: 98_400_000 },
+      { name: "constructor", size: 5 },
+    ],
+  });
+  assert.equal(installerSize(sizes, "Academorix.dmg"), 98_400_000);
+  // An own key with that name is a real size; an absent one is not an inherited function.
+  assert.equal(installerSize(sizes, "constructor"), 5);
+  for (const name of ["toString", "valueOf", "hasOwnProperty", "__proto__", "isPrototypeOf"]) {
+    assert.equal(installerSize(sizes, name), undefined, name);
+    assert.equal(typeof sizes[name] === "number", false, `${name} is not a size`);
+  }
+  assert.equal(installerSize(undefined, "a.dmg"), undefined);
+  // A hostile manifest naming a file `toString` or `__proto__` keeps the others and throws nothing.
+  const hostile = parseReleaseExtras({
+    installers: [
+      { name: "__proto__", size: 7 },
+      { name: "toString", size: 8 },
+      { name: "ok.dmg", size: 9 },
+    ],
+  });
+  assert.equal(installerSize(hostile.sizes, "ok.dmg"), 9);
+  assert.equal(installerSize(hostile.sizes, "valueOf"), undefined);
 });

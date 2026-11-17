@@ -98,6 +98,18 @@ export function parseReleaseExtras(json: unknown): {
 }
 
 /**
+ * One file's size from `parseReleaseExtras().sizes`, own keys only: the manifest is a plain object
+ * and a file named `toString` or `constructor` must not read an inherited function (it would print
+ * "NaN MB").
+ */
+export function installerSize(
+  sizes: Readonly<Record<string, number>> | undefined,
+  name: string,
+): number | undefined {
+  return sizes && Object.hasOwn(sizes, name) ? sizes[name] : undefined;
+}
+
+/**
  * The newest production release. Any failure (no release yet, the host unreachable) answers
  * `undefined` and the page shows its "coming soon" copy instead of failing to render.
  */

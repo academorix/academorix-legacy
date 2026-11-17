@@ -8,6 +8,7 @@ import { buttonVariants, cn } from "@heroui/styles";
 
 import type { DownloadFilesSection } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
+import { installerSize } from "@/lib/marketing/desktop-release";
 
 import { Head, More, Section, Status } from "../../kit/base";
 import type { SectionProps } from "../types";
@@ -28,7 +29,7 @@ export async function DownloadFiles({ section, site }: SectionProps<DownloadFile
   const id = section.anchor ?? section._key;
   const date = releaseDate(release?.publishedAt, site.locale);
   const sizes = Boolean(
-    section.columns.size && release?.installers.some((f) => release.sizes[f.name]),
+    section.columns.size && release?.installers.some((f) => installerSize(release.sizes, f.name)),
   );
   return (
     <Section head={false} id={id} tone={section.tone ?? "muted"}>
@@ -86,7 +87,7 @@ export async function DownloadFiles({ section, site }: SectionProps<DownloadFile
                         <td className="text-muted">{section.kinds[fileKind(f)]}</td>
                         {sizes ? (
                           <td className="whitespace-nowrap text-muted tabular-nums">
-                            {fileSize(release.sizes[f.name], site.locale)}
+                            {fileSize(installerSize(release.sizes, f.name), site.locale)}
                           </td>
                         ) : null}
                         <td>

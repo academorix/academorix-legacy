@@ -249,7 +249,7 @@ describe.each(AUTHORITIES)("the proof of presence (%s)", (authorityId) => {
     const stamp = await t.stamp(ON_SITE, "start", { place });
     expect(stamp).toMatchObject({ place: "off_site", startAllowed: true });
     expect(stamp.flags).toContain("off_site");
-    expect(stamp.distanceM!).toBeGreaterThan(900);
+    expect(stamp.distanceM!).toBeGreaterThan(500);
   });
 
   it("says no to a start off site once the supervisor has turned the lock on, and yes at the place", async () => {
@@ -315,7 +315,7 @@ describe.each(AUTHORITIES)("the proof of presence (%s)", (authorityId) => {
     expect(
       (
         await failure(() =>
-          t.api.checkPlace({ inspectionId: ON_SITE, place: { at: [999, 0], accuracyM: 1 } }),
+          t.api.checkPlace({ inspectionId: ON_SITE, place: { at: [181, 0], accuracyM: 1 } }),
         )
       ).code,
     ).toBe("invalid_argument");

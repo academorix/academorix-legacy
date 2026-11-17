@@ -2753,7 +2753,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
   modules **with a reason** (10 to 500 characters, no person): `planInspection` takes `modules` and answers `pack`, `proposedPack` and
   `changedModules`. A module that is unknown is `invalid_argument` with reason `module_unknown`; one that cannot be taken out (core, a
   kind's own) `module_not_removable`; one that is not in the pack `module_not_in_pack`; one already in it `module_already_in`; one that
-  cannot be added (a mystery scenario, a follow-up's) `module_not_addable`. Audited (`visit_pack_changed`).
+  cannot be added (a mystery scenario, a follow-up's) `module_not_addable`. A reason shorter than 10 or longer than 500 characters, or one that names a person, is `invalid_argument` with reason `reason_invalid` (field `reason`). Audited (`visit_pack_changed`).
 - **Answers are typed** (`ItemAnswer`, 17 types) and always have a derived **outcome**. The rules are the pure module's
   (`checkItemAnswer`): a number outside its range, a choice flagged as not met, a past date that counts as not met, a stopwatch over its
   limit, a sample with a not met in it, a disputed record, an expired or revoked scan, each give "not met" by themselves. A count is of

@@ -78,8 +78,8 @@ export async function chooseVenue(page: Page, name: string): Promise<void> {
   await expect(picker).toHaveText(name);
 }
 
-/** The Plan / 3D switch's radios (the toolbar's "View" segment). */
-export const modeRadio = (page: Page, mode: "Plan" | "3D"): Locator =>
+/** The Plan / 3D / Levels switch's radios (the toolbar's "View" segment; Levels only for a venue with floors). */
+export const modeRadio = (page: Page, mode: "Plan" | "3D" | "Levels"): Locator =>
   page.getByRole("radio", { name: mode, exact: true });
 
 /** The live Plan drawing (an SVG group named "<venue>, live"). */
@@ -93,19 +93,12 @@ export const planSpace = (page: Page, name: string): Locator =>
 export const chipOf = (page: Page, spaceId: string): Locator =>
   page.locator(`[data-space="${spaceId}"]`);
 
-/** The space is the chosen one in 3D: its chip wears the accent border (the pane sets it on the chosen chip). */
+/** The space is the chosen one in 3D: its chip says so (`data-selected`, set by the pane on the chosen chip). */
 export async function expectChosenIn3D(page: Page, spaceId: string): Promise<void> {
-  await expect
-    .poll(
-      () =>
-        chipOf(page, spaceId).evaluateAll(
-          (els) => (els[0] as HTMLElement)?.style.borderColor ?? "",
-        ),
-      {
-        message: `the 3D chip of ${spaceId} is the chosen one`,
-      },
-    )
-    .toBe("var(--accent)");
+  await expect(
+    chipOf(page, spaceId).first(),
+    `the 3D chip of ${spaceId} is the chosen one`,
+  ).toHaveAttribute("data-selected", "true");
 }
 
 /** The space is the chosen one in the list, the address and the aside. */

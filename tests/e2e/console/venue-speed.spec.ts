@@ -42,7 +42,7 @@ test("the campus builds and the bench measures a frame rate in software WebGL", 
   expect(buildMs, "the campus scene build, ms").toBeGreaterThan(0);
 
   // the bench's frame-rate measure: four seconds, then "Median N frames a second, worst second M."
-  await page.getByRole("button", { name: "Measure for 4 seconds" }).click();
+  await page.getByTestId("measure-fps").click();
   const measured = page.getByRole("status").filter({ hasText: /^Median \d+ frames a second/ });
   await expect(measured).toBeVisible({ timeout: 30_000 });
   const m = /Median (\d+) frames a second, worst second (\d+)/.exec(

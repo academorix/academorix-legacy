@@ -58,6 +58,23 @@ test.describe("live Venue page: 3D", () => {
     await expect(livePlan(page)).toHaveCount(0);
   });
 
+  test("Levels is a view of its own for a venue with floors, remembered, and leaves when the floors close", async ({
+    page,
+  }) => {
+    await openLive(page);
+    await chooseVenue(page, MARINA);
+    await expect(modeRadio(page, "Levels")).toBeVisible();
+    await modeRadio(page, "Levels").click();
+    await expect(modeRadio(page, "Levels")).toHaveAttribute("aria-checked", "true");
+    await page.reload();
+    await expect(page.getByTestId("venue-live")).toBeVisible();
+    await expect(modeRadio(page, "Levels")).toHaveAttribute("aria-checked", "true");
+
+    // putting the floors back together (the rail's lift button) leaves Levels for plain 3D
+    await page.getByRole("button", { name: "Lift the levels apart" }).click();
+    await expect(modeRadio(page, "3D")).toHaveAttribute("aria-checked", "true");
+  });
+
   test("a space chosen in the list opens Details and is the same space in Plan and 3D", async ({
     page,
   }) => {
@@ -104,13 +121,7 @@ test.describe("live Venue page: 3D", () => {
     await expect(
       page.getByRole("complementary", { name: "Venue details" }).getByText(/^Choose a space/),
     ).toBeVisible();
-    await expect
-      .poll(() =>
-        chipOf(page, "changing").evaluateAll(
-          (els) => (els[0] as HTMLElement)?.style.borderColor ?? "",
-        ),
-      )
-      .not.toBe("var(--accent)");
+    await expect(chipOf(page, "changing").first()).toHaveAttribute("data-selected", "false");
   });
 
   test("the whole path works from the keyboard through the list", async ({ page }) => {

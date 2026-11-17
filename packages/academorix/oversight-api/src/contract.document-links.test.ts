@@ -128,7 +128,9 @@ describe.each(AUTHORITIES)("the step-up of a sensitive export (%s)", (authorityI
     );
     const begun = await t.api.beginStepUp({ purpose: "export_sensitive" });
     expect(begun.codeLength).toBeGreaterThan(0);
-    const done = await t.api.completeStepUp({ code: "123456" });
+    // The code the demo issues (never a fixed literal): read it from the demo.
+    const { secondFactorCode } = await t.api.demo!.getDemoAuthSamples();
+    const done = await t.api.completeStepUp({ code: secondFactorCode });
     expect(done.outcome).toBe("elevated");
     const job = await t.api.requestExport({
       surface: "export_roles",

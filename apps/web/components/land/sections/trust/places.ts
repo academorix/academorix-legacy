@@ -3,7 +3,7 @@
  * the geometry and flag (`geo.ts`) and, for a data region of the registry, whether it is live and
  * its cloud region (`@academorix/domain` `data-regions.ts`). Server only.
  */
-import { dataRegion } from "@academorix/domain";
+import { dataRegion } from "@/lib/marketing/residency";
 
 import type { TrustResidencyMap } from "@/lib/marketing/content";
 

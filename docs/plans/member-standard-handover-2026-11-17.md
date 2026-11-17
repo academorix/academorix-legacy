@@ -25,30 +25,36 @@ that counts. Brief: `.claude/worktrees/MEMBER-STANDARD.md` (original) and `docs/
   the map proposer (`pnpm units:propose-map`; drafts for all 45 services validate). `platform-foundations` fixed its own tools (commits `b1ac47658`, `c27a80540`, `c77740066`,
   `3ecbbddef`; `anyOf` sorting is left to the build lane).
 
-## 4. In progress
-Steps 1 to 3 are committed. The check request filed 17 Nov 05:45 (`lane check-request member-standard`, commit `d43e83a33`) was never answered; the owner has since said the check
-lane starts at the very end, so the next request is filed when the whole plan is implemented. Lint, format and the touched tools' own small tests only until then.
-**Tools done (17 Nov, after the owner's "keep implementing" instruction):** unowned silent guards content-driven with a floor (`guard-queries` also covers `*.action.ts` / `*.query.ts`;
-`rls-audit`, `restore-check`, `structure-inventory` find databases by declaration); move script `pnpm units:move <domain>/<service>` (whole-file engine, relative imports / re-exports /
-`import()` / `vi.mock` rewritten only where the importer or the target moves, headers, stubs for readers it may not edit, old paths that appear as strings reported or rewritten with
-`--rewrite-paths`, shard weights with `--rename-weights`, proof that no endpoint / topic / subscription / cron / database / secret name or migration count changed; edits only files under
-`services/`); `pnpm units:propose-map` (drafts for all 45 services validate); `pnpm units:maps` (readiness of every map).
-**Module maps: 18 of 45 ready** in `docs/plans/member-standard-maps/` (proposed by one agent, read by a second who set `reviewed`; every dry run clean, nothing blocked): site-sync,
-studio-sync, presence, person-registry, onboarding, ocr, activity, documents, verification, website, calendar-sync, reports, webhooks, messaging, front-desk, finance, files, live. Left: 27, of
-which `academy/structure`, `platform/wallet`, `platform/forms` are `encore-gen`'s kit services (not mine). The six biggest (commerce 243 files, tenancy 228, assistant 190, identity 174,
-notifications 144, people 124) need their maps split by sub-folder because one agent cannot hold them. Facts from the reviews: a file another lane READS AS TEXT by path (front-desk
-`station.ts` / `wire.ts` / `reception.ts` for the console kiosk test, files `scan.ts` for the infra stack test) stays at the service root, since a stub cannot help a text reader; webhooks
-keeps `dispatch.ts` and `domain.ts` at the root until platform-foundations' catalogue fix (F3b) is on this branch; `services/lib/read-only.test.ts` expects a label built from `comms/messaging/api.ts`.
-**Held:** no service moves until the encore-gen generator decision lands (owner's answer of 17 Nov: wait for it; I prepare, not run). From `encore-gen-13`: pilot committed on
-`feat/encore-gen-pilot-2026-11-16` (HEAD `5619edd60`), kit services `academy/structure` (done), `platform/wallet`, `platform/forms`; the kit is plain functions, generated files sit at the
-service root, Encore refuses a non-literal `SQLDatabase` name (1.58.8). Open for the pilot: whether Encore accepts `src/database/migrations` (maps keep `migrations/` at the root by
-default) and the shape of `contracts/` (events 288 statements, settings definitions 22, wire 4, test support 458). Packages and the apps with a lane running are not touched.
+## 4. In progress (SAFE POINT written at 91% of the 5-hour window, 17 Nov; nothing is running, the tree is clean)
+**Owner's decisions of 17 Nov that govern this lane:** keep implementing, never wait for the check lane (queue ONE `lane check-request member-standard` when the whole plan is implemented); every open
+decision defaults to my recommendation (section 9); everything is day 1 (go/no-go 20 Nov, Oryx import 23 Nov); encore-gen's option B is chosen and **my service waves are released, in step with
+encore-gen: a service moves only after the kit reached it, one reversible commit per service**.
+**Kit commits cherry-picked onto this branch (from `feat/encore-gen-pilot-2026-11-16`, as encore-gen asked):** `cded20cfa`, `f83c54210`, `9ef442c1f`, `9150236ca`, `49917b74e`, `7530160a7`. So `academy/structure`,
+`platform/wallet`, `platform/forms` carry the kit here. More waves: encore-gen messages me the commit ids; cherry-pick them ALL in order, then run the wave.
+**Wave 1 done: `academy/structure`, commit `a2dcb2ce2`** (12 files moved; `gen-service --check` exit 0, generated surface equal, typed client byte-identical, guard-queries green, every import resolves, wire facts identical).
+**KEY FINDING (told to encore-gen, who accepted):** `encore gen client` names a type by the DIRECTORY that declares it. A type used in an endpoint signature that leaves the service root changes the typed
+client (`types.X`, `services.X` namespaces appear, and a shared name like `actions` could collide across services). So **a file that declares a type used in an endpoint signature stays in the service's
+root directory, and so does `entities.ts` (the generator reads `./entities.ts` there) and everything generated.** For structure that kept `entities.ts`, `custom-attributes.ts`, `wire.ts`. The wave tool finds
+such files by their effect on the client and retries. Consequence for the whole standard: endpoint-declaring files with inline request/response types cannot move into `actions/` without changing the client, so
+for services without the kit the unit standard can move models, events, listeners, services, functions, tests, seeders and headers, NOT the api files; `pnpm units:check` will keep `src-modules` partly red there.
+**UNVERIFIED, do this first:** after wave 1 I ran `box-heavy -- pnpm --filter @academorix/backend typecheck` (2m48s): it failed with 5 errors visible in the last 25 lines, ALL outside `academy/structure`
+(`encore.dev` node_http.ts, `platform/iam/custom-roles.ts` removeAndFlush, `platform/support/operator-console.ts`, `platform/support/ops-platform.ts`); they look like the dependency upgrade's, but the head of the
+output was not captured and the base was not compared. **Exact next step:** `git stash` is forbidden: instead `box-heavy -- pnpm --filter @academorix/backend typecheck > /tmp/<scratch>/tc-after.txt 2>&1`, count lines
+matching `academy/structure`, then check the same on `git worktree`-free base by `git show 0eb0f4854` is not possible: compare against `/work/worktrees/encore-gen` (same base) or against the checks of another lane. If a
+`academy/structure` error exists, `git revert a2dcb2ce2`.
+**Tools done and committed (all lint-clean, 33 small tests pass):** `pnpm units:inventory`, `units:check`, `units:propose-map`, `units:maps`, `units:move` (whole-file engine, specifiers / re-exports / `import()` / `vi.mock` / encore declaration
+strings, stubs, string paths, weights, folder-reader warning, wire-facts proof), `units:wave` (kit service only: surface + client proof, adapts the map, commits), `wave-snapshot.mjs`; unowned silent guards content-driven with a floor
+(`guard-queries`, `rls-audit`, `restore-check`, `structure-inventory`). platform-foundations fixed its own tools (`b1ac47658`, `c27a80540`, `c77740066`, `3ecbbddef`; `anyOf` sort is the build lane's).
+**Module maps: 31 of 32 ready** in `docs/plans/member-standard-maps/` (the 32nd is structure's, stale because it moved). 13 services have no map yet: attendance, people, scheduling, safety, development, assistant, commerce, ai, audit, identity,
+notifications, settings, tenancy. The six biggest (commerce, tenancy, assistant, identity, notifications, people) need maps split by sub-folder. Only the 3 kit services can move now.
 
-## 5. Queue, in order
-1. Module maps for the remaining 24 services (not the 3 kit services), leaf-first by the import graph; split the six biggest by sub-folder. 2. When the owner's or encore-gen's generator
-decision lands: run the waves with `pnpm units:move <service> --apply --rename-weights --rewrite-paths` one service per commit, then regenerate `tests/e2e/api/inventory.json`, then the
-catalogues (in that order), then compare each with `source` stripped; four to six services per wave. 3. Embed each reviewed map in its service README at landing time (the command reads
-either place). 4. Apps and packages once their lanes release them (step 6). 5. Switch the check on in `pnpm verify` (step 7), then ONE `lane check-request member-standard`.
+## 5. Queue, in order (exact next steps)
+1. Re-run the backend typecheck to a file and compare with the base (above); revert `a2dcb2ce2` if it introduced an error. 2. `node tools/scripts/move-wave.mjs platform/wallet` then `platform/forms` (each ~4 minutes, clean tree
+required, `--dry` first). The tool needs no flags; if it stops, read its message: it resets only its own move. The first run on structure needed 3 rounds. 3. Ask encore-gen for the next wave's commit ids (it said it would tell me);
+cherry-pick all in order; then for each service in that wave: its map exists? (`pnpm units:maps`) else run the map workflow for it (script file in the session dir, args `{"services":[...]}`; proposer + independent reviewer agents,
+Sonnet 5.5 high, 4 to 6 at a time) then `move-wave.mjs`. 4. After each wave, tell the lanes in section 9 (venue-build for `academy/facilities`; encore-gen for each service moved; repo-tidy for the files it should now find
+at the new paths). 5. When encore-gen has converted every service: regenerate `tests/e2e/api/inventory.json`, then the catalogues, in that order, compare each with `source` stripped. 6. Switch the unit check on in `pnpm verify`
+(step 7), declare in the root `AGENTS.md` that api files stay at the service root, then ONE `lane check-request member-standard`. 7. Apps and packages only when their lanes release them.
 
 ## 7. What was running when you stopped
 Nothing outside this session's own workflows.

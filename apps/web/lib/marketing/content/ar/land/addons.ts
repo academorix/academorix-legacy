@@ -890,6 +890,8 @@ export const STRINGS: Record<string, string> = {
     "يُوسَم حين يؤكد المصرف. ولا يرى كل شخص إلا قسائمه.",
   "Export November pay": "صدّر رواتب نوفمبر",
   "PR-2026-11 · 14 people · AED 73,733.33 net": "PR-2026-11 · 14 شخصاً · صافي AED 73,733.33",
+  people: "شخصاً",
+  net: "صافي",
   "UAE WPS salary file (SIF)": "ملف الرواتب WPS الإماراتي (SIF)",
   Reason: "السبب",
   "November salaries, upload to the bank portal today":

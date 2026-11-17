@@ -50,6 +50,9 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   calendar: { section: "persona", personas: ["coach"] },
   // "Live match alerts" (notifications.match.liveAlerts): its switch is on the live match screen
   match: { section: "notifications" },
+  // "Show me on the academy website" (marketing.website.showMe): its editor is Me › Website
+  // profile (board CoachConsent), with the surname and bio, so Settings shows no second switch
+  website: { section: "account", personas: ["coach", "staff"] },
   // privacy and data
   analytics: { section: "privacy" },
   profile: { section: "privacy", personas: ["athlete"] },

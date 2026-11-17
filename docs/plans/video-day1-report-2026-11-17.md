@@ -50,3 +50,16 @@ protocol, effort and decision rule are in the file, 5 to 6 working days of staff
 - Owner steps (not this lane): create the bucket in me-central-1 with lifecycle and CORS, an IAM user, the two Infisical values, fill the bucket map, set
   the provider to `s3`, and set the privacy flag only after the privacy assessment is signed. The GPU stack and quotas are not touched.
 - Member-standard agreed to flat files with kind suffixes and the contract header; they add them to the service maps at those services' waves.
+
+## Later on 17 Nov (lead's queue steps 1 to 5)
+
+Built and committed (tests written for the testbed; the pure ones ran and passed): the whole pilot path in one test (`pilot-path.test.ts`); a failed
+analysis can be tried again (`POST /video/matches/:id/retry`, at most three jobs, console "Try again", delete and start again when the video is gone);
+the analysis-ready notice is in-app only and the failed one also pushes; the review timeline (list, add, correct, remove events in review, migration 9);
+the operator view of runs, GPU seconds and videos used (`GET /support/operator/video/runs`, served by support); consent gates and "no faces" proven by tests
+(`no-faces.test.ts` ran: 5 passed; the result schema refuses a face field at every level); the athlete id map; the GPU set-up gaps page; quality notes
+under handover/reports.
+
+Two decisions for the owner, through the lead: (1) cost in money next to GPU seconds, and why video is not in the credits ledger
+(`video-cost-and-credits-2026-11-17.md`); (2) keep the separate real video bucket or stay on the local fake until the privacy assessment is signed
+(`video-gpu-setup-gaps-2026-11-17.md`, gap 1). Check answers so far: PASS on every request, all notes and warnings fixed.

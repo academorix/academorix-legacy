@@ -79,7 +79,10 @@ export function declaringFiles(unitDir, name) {
   const re = new RegExp(
     `(?:export\\s+)?(?:declare\\s+)?(?:interface|type|enum|const)\\s+${name}\\b`,
   );
-  return codeFiles(unitDir).filter((f) => re.test(readFileSync(f, "utf8")));
+  // A test file never declares a client type: a same-named interface inside one must not keep the test at the root.
+  return codeFiles(unitDir).filter(
+    (f) => !/\.(test|spec)\.[cm]?tsx?$/.test(f) && re.test(readFileSync(f, "utf8")),
+  );
 }
 
 /** Wraps a line at word boundaries so no commit-message line passes the commitlint limit. */

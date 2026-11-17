@@ -108,6 +108,36 @@ export async function createLinksOrDropRow(
   }
 }
 
+/**
+ * A replaced pending upload, in two steps so no storage call runs inside the request's open
+ * transaction: first the parts of the owner's pending uploads of one purpose go (their own short
+ * read, then the storage; a missing part is ignored), then, inside the new row's transaction,
+ * `dropPendingRows` removes the rows. If anything fails between the two, the rows stay and the next
+ * request replaces them; parts are never left with no row to find them by.
+ */
+export async function removePendingObjects(
+  a: { tenantID: string },
+  ownerId: string,
+  purpose: string,
+): Promise<void> {
+  const rows = await withTenant(await getOrm(), a as never, (em) =>
+    em.find(FileRow, { ownerId, purpose, status: "pending" }),
+  );
+  if (!rows.length) return;
+  const storage = await videoDeletionStorage();
+  for (const f of rows)
+    await storage.remove(f.objectKey, f.sizeBytes, storage.partSizeFor(f.sizeBytes));
+}
+
+/** Inside `withTenant`: the owner's pending rows of one purpose go (their parts went before). */
+export async function dropPendingRows(
+  em: EntityManager,
+  ownerId: string,
+  purpose: string,
+): Promise<void> {
+  await em.nativeDelete(FileRow, { ownerId, purpose, status: "pending" });
+}
+
 export interface VideoUploadWire {
   file: StoredFileWire;
   uploadId: string;
@@ -156,10 +186,12 @@ export const requestVideoUpload = api(
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/video/${fromPublicId("file", id)}`;
       // A closed storage refuses here, before any row changes (an earlier pending upload stays).
       await storage.assertReady();
+      // A pending upload for the same match is replaced: its uploaded parts go first (outside any
+      // transaction), then its row with the new one, or the parts would stay in the bucket with no
+      // row any purge could find (children on video).
+      await removePendingObjects(a, req.ownerId, MATCH_VIDEO_PURPOSE);
       const f = await withTenant(await getOrm(), a, async (em) => {
-        // A pending upload for the same match is replaced: its uploaded parts go with its row, or
-        // they would stay in the bucket with no row any purge could find (children on video).
-        await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE);
+        await dropPendingRows(em, req.ownerId, MATCH_VIDEO_PURPOSE);
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         const row = em.create(FileRow, {
           id: id as never,

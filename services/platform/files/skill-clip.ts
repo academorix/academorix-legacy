@@ -11,7 +11,7 @@ import { fileWire, type StoredFileWire } from "./api";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
-import { createLinksOrDropRow, removePending } from "./video-upload";
+import { createLinksOrDropRow, dropPendingRows, removePendingObjects } from "./video-upload";
 import { videoDeletionStorage, videoStorage, type VideoUploadPart } from "./video-storage";
 
 /*
@@ -80,9 +80,11 @@ export const requestSkillClipUpload = api(
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/skills/${fromPublicId("file", id)}`;
       await storage.assertReady();
+      // A pending clip for the same attempt is replaced, its uploaded parts first (no storage call
+      // inside the transaction), then its row with the new one.
+      await removePendingObjects(a, req.ownerId, SKILL_CLIP_PURPOSE);
       const f = await withTenant(await getOrm(), a, async (em) => {
-        // A pending clip for the same attempt is replaced, its uploaded parts with it.
-        await removePending(em, req.ownerId, SKILL_CLIP_PURPOSE);
+        await dropPendingRows(em, req.ownerId, SKILL_CLIP_PURPOSE);
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         const row = em.create(FileRow, {
           id: id as never,

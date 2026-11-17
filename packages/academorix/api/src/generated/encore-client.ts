@@ -35101,9 +35101,13 @@ export namespace identity {
     }
 
     export interface SignupOutboxResponse {
+        /**
+         * `code`: the sign-in code of a magic link or of an Ops sign-in email (`operator_sign_in`, no link).
+         */
         entry: {
-            kind: "verify_email" | "magic_link"
+            kind: "verify_email" | "magic_link" | "operator_sign_in"
             url: string
+            code?: string | null
         } | null
     }
 
@@ -36000,6 +36004,11 @@ export namespace notifications {
         read: number
         archived: number
         unreadByCategory: { [key: string]: number }
+        /**
+         * Notices waiting on the caller in the active academy: a needs-you kind not yet archived and
+         * not yet answered by an inline action. The only count the console's Activity badge shows.
+         */
+        needsYou: number
     }
 
     export interface NotificationTemplateWire {
@@ -36038,6 +36047,16 @@ export namespace notifications {
             navigates: boolean
         }[]
         actedWith: string | null
+        /**
+         * Waits on the reader (R1-08 "Needs you"): derived from the kind (`NEEDS_YOU` in domain).
+         */
+        needsYou: boolean
+
+        /**
+         * The time limit of a needs-you notice whose kind has one (ISO time), else null.
+         */
+        deadline: string | null
+
         data: { [key: string]: string | number | boolean | null }
         /**
          * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
@@ -36513,6 +36532,11 @@ export namespace notifications {
         public async notifications(params: {
     folder?: string
     category?: string
+    /**
+     * `needs-you`: waiting on the caller (unanswered); `updates`: everything else.
+     */
+    tab?: string
+
     athleteId?: string
     cursor?: string
     limit?: number
@@ -36528,6 +36552,7 @@ export namespace notifications {
                 cursor:    params.cursor,
                 folder:    params.folder,
                 limit:     params.limit === undefined ? undefined : String(params.limit),
+                tab:       params.tab,
             })
 
             // Now make the actual call to the API
@@ -39172,6 +39197,11 @@ export namespace support {
          * The caller's own entry (they cannot take `roster` from themselves).
          */
         you: boolean
+
+        /**
+         * "Invited, not yet enrolled" until this time; null = established (or the invite lapsed).
+         */
+        invitedUntil: string | null
     }
 
     /**
@@ -39439,6 +39469,14 @@ export namespace support {
     }
 
     export interface RevokeGrantRequest {
+        idempotencyKey: string
+    }
+
+    export interface RosterInvite {
+        email: string
+        name: string
+        capabilities: string[]
+        reason: string
         idempotencyKey: string
     }
 
@@ -39771,6 +39809,7 @@ export namespace support {
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
             this.intercomIdentity = this.intercomIdentity.bind(this)
+            this.inviteOperator = this.inviteOperator.bind(this)
             this.issueAcademyInvite = this.issueAcademyInvite.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
@@ -40105,6 +40144,41 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/intercom/identity`, undefined, {query})
             return await resp.json() as IntercomIdentityWire
+        }
+
+        /**
+         * Invite an operator by email (passwordless Ops): the account is created if the address has none
+         * (no password; identity is idempotent on the address) and put on the roster "invited, not yet
+         * enrolled": for 7 days they can sign in to Ops with an email link and set up a passkey or
+         * two-step verification. Roster `roster`, a fresh second factor, a reason; one
+         * `operator_roster_changes` row. Nothing is mailed from here except identity's own
+         * address-confirmation mail for a new account; tell the person to open Ops.
+         */
+        public async inviteOperator(params: RosterInvite): Promise<{
+    userId: string
+    capabilities: string[]
+    enrolUntil: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                capabilities: params.capabilities,
+                email:        params.email,
+                name:         params.name,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/roster/invite`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    userId: string
+    capabilities: string[]
+    enrolUntil: string | null
+}
         }
 
         public async issueAcademyInvite(params: IssueInviteRequest): Promise<{

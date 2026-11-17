@@ -58,6 +58,7 @@ const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
   "one-time-code",
+  "operator-sign-in",
   "academy-invite",
   "account-exists",
   "reset-password",
@@ -251,6 +252,23 @@ describe("templates", () => {
       expect(out.subject).toBe("Your Academorix sign-in link");
       expect(out.html).not.toContain(code || "\u0000");
     }
+  });
+
+  it("the Ops sign-in mail carries the code alone: Latin digits in two groups, no link, not in the subject (R1-14)", async () => {
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("operator-sign-in", { code: "417305", locale });
+      expect(out.html).toContain("417 305");
+      expect(out.text).toContain("417 305");
+      expect(out.html).not.toMatch(/href="[^"]*(sign-in|token|magic|link)/i);
+      expect(out.subject).not.toMatch(/\d{3}/);
+    }
+    const ar = await renderEmail("operator-sign-in", { code: "417305", locale: "ar" });
+    expect(ar.html).toContain('<span dir="ltr">417 305</span>');
+  });
+
+  it("the Ops sign-in mail refuses to render without exactly six digits", async () => {
+    for (const code of ["12345", "1234567", "12a456", "", "123 456"])
+      await expect(renderEmail("operator-sign-in", { code })).rejects.toThrow();
   });
 
   it("account links take the academy frame only when one is passed (spec 057 V.14)", async () => {

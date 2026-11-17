@@ -1274,6 +1274,10 @@ export interface Notification {
   data: Record<string, string | number | boolean | null | undefined>;
   /** "Let AI draft this" (in-app only; present only while the server allows it). */
   ai?: AiHint | null;
+  /** The kind asks this person to act (`NEEDS_YOU`, R1-08); set by the server on every item. */
+  needsYou?: boolean;
+  /** When the kind has one: the time by which to act (a date-only field is the end of that day, UTC). */
+  deadline?: Iso | null;
 }
 
 export type InboxFolder = "unread" | "read" | "archived" | "all";

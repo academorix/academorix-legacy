@@ -36,6 +36,7 @@ import { SIGN_IN_CODE_TTL_SECONDS } from "./sign-in-code-rule";
 export type AuthEmailKind =
   | "verify_email"
   | "magic_link"
+  | "operator_sign_in"
   | "account_exists"
   | "reset_password"
   | "new_sign_in"
@@ -54,6 +55,16 @@ export type AuthEmail =
       url: string;
       /** The six-digit sign-in code (sign-in-code.ts), for an existing account: one mail, both. */
       code?: string;
+    }
+  | {
+      /** Ops sign-in (operator-sign-in.ts): the six-digit code alone, typed on the Ops origin. No link. */
+      kind: "operator_sign_in";
+      to: string;
+      /** A credential: never logged. */
+      code: string;
+      expiresInMinutes: number;
+      /** Dedupes provider retries (random per request: never derived from the code). */
+      dedupe: string;
     }
   | { kind: "account_exists"; to: string; url: string }
   | { kind: "reset_password"; to: string; url: string }
@@ -329,6 +340,12 @@ export function renderAuthEmail(
         academy,
         locale,
       });
+    case "operator_sign_in":
+      return renderEmail("operator-sign-in", {
+        code: input.code,
+        expiresInMinutes: input.expiresInMinutes,
+        locale,
+      });
     case "account_exists":
       return renderEmail("account-exists", {
         signInUrl: input.url,
@@ -394,11 +411,14 @@ export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
 export async function sendAuthEmail(input: AuthEmail & { locale?: string | null }): Promise<void> {
   const email = normalizeEmail(input.to);
   const url = "url" in input ? input.url : null;
-  if (isLocal() && url)
+  if (isLocal() && (url || input.kind === "operator_sign_in"))
     devOutbox.set(email, {
       kind: input.kind,
-      url,
-      code: input.kind === "magic_link" ? (input.code ?? null) : null,
+      url: url ?? "",
+      code:
+        input.kind === "magic_link" || input.kind === "operator_sign_in"
+          ? (input.code ?? null)
+          : null,
       at: Date.now(),
     });
   try {

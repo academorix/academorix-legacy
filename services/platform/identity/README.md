@@ -101,3 +101,28 @@ six-digit code; the person opens the link or types the code in the tab where the
 - The plugin's other routes (verify-email, password reset by code, email change, send a code) answer 404.
 - Local / test: the code is in `GET /dev/signup-outbox` (`entry.code`), `not_found` elsewhere.
 - Password sign-in is unchanged and stays a permanent option.
+
+## Ops sign-in: a passkey or a work-email code (R1-14)
+
+An operator signs in to Ops with a passkey, or with a code sent to the work email; there is no password
+and no sign-up.
+
+- `POST /auth/operator-sign-in/request` `{ email, locale? }`: always `200 { ok, expiresInSeconds,
+  resendInSeconds }` after the same time (700 ms floor) for every address. Only an account on the operator
+  roster gets a code (the console's, above, replacing an earlier one) and an email that carries the code
+  alone and no link: a link opened in another browser cannot give an `ops.` session through the Ops
+  Worker's cookie proxy (`apps/operator/AGENTS.md` rule 7). Limits: 1 per 45 s and 5 per 15 min per
+  address, 20 per 15 min per network.
+- The code is typed on the Ops origin at `POST /auth/sign-in/email-otp` (through the Worker, so the cookie
+  is the Ops host's). With the Ops `Origin` it works for the roster only; a refusal is the console's one
+  `400 INVALID_OTP`.
+- The session has no second factor. Support's `operatorWith` refuses every operator action until one is
+  proved, so a new operator cannot skip "Add a second step": the gate offers `POST /identity/me/step-up`
+  (an account that has a factor) or enrolment (an account that has none).
+- Password: a roster account at `POST /auth/sign-in/email` is refused on every origin with Better Auth's
+  wrong-password answer (`401 INVALID_EMAIL_OR_PASSWORD`), after the same hashing work. From the Ops origin
+  the other session routes (link, social, username, phone, sign-up, reset) answer `403 OPS_IS_PASSWORDLESS`.
+- Enrolment: an operator may add a passkey or turn on two-step verification only when the session already
+  proved a factor, or the account has none and its roster entry is inside `enrol_until` (support migration
+  9; 7 days from an invite or a factor reset). So the inbox alone never gives a factor. A finished
+  enrolment stamps that session with the factor.

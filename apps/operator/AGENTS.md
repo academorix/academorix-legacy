@@ -13,7 +13,8 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 6. Navigation lives in `src/lib/nav.ts` (sections, items, the roster capability that shows each). A new
    module is one entry there plus its screen in `app.tsx`; never hard-code a link list in the shell.
 7. Sign-in has no sign-up, magic link or social buttons (they cannot give an `ops.` session through the
-   Worker's cookie proxy). The roster and second-factor decisions stay server-side (`lib/access.ts` only
+   Worker's cookie proxy). It is a passkey, or a work-email code typed here (`POST /api/auth/operator-sign-in/request`,
+   then `POST /api/auth/sign-in/email-otp`); a password is refused by the server (identity `operator-sign-in.ts`). The roster and second-factor decisions stay server-side (`lib/access.ts` only
    presents `GET /support/session`). Never store, log or put a password, code, token or invite code in
    storage, a URL or a query key.
 8. Second-factor enrolment (`components/two-step-setup.tsx`) uses the identity client only

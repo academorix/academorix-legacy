@@ -9,7 +9,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow, OperatorTenantLogRow } from "./entities";
 import { capabilitiesOf, operatorWith } from "./authority";
-import { rosterAdd, rosterRemove } from "./internal";
+import { reopenEnrolment, rosterAdd, rosterRemove } from "./internal";
 import { rosterOf } from "./operator";
 import { logOperatorAction, operatorFor } from "./operator-console";
 import { getOrm } from "./orm";
@@ -139,6 +139,8 @@ export const operatorRoster = api(
           capabilities: r.capabilities,
           addedAt: r.addedAt.toISOString(),
           you: r.userId === a.userID,
+          invitedUntil:
+            r.enrolUntil && r.enrolUntil.getTime() > Date.now() ? r.enrolUntil.toISOString() : null,
         })),
       };
     }),
@@ -171,6 +173,69 @@ export const setOperatorRoster = api(
             reason: req.reason,
             ...(name ? { name } : {}),
           });
+        },
+      );
+    }),
+);
+
+interface RosterInvite extends Idem {
+  email: string;
+  name: string;
+  capabilities: string[];
+  reason: string;
+}
+
+const INVITE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Invite an operator by email (passwordless Ops): the account is created if the address has none
+ * (no password; identity is idempotent on the address) and put on the roster "invited, not yet
+ * enrolled": for 7 days they can sign in to Ops with an email link and set up a passkey or
+ * two-step verification. Roster `roster`, a fresh second factor, a reason; one
+ * `operator_roster_changes` row. Nothing is mailed from here except identity's own
+ * address-confirmation mail for a new account; tell the person to open Ops.
+ */
+export const inviteOperator = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/roster/invite" },
+  async (
+    req: RosterInvite,
+  ): Promise<{ userId: string; capabilities: string[]; enrolUntil: string | null }> =>
+    guard(async () => {
+      const a = await operatorWith("roster", { stepUp: true });
+      const reason = validReason(req.reason);
+      const email = (req.email ?? "").trim().toLowerCase();
+      const name = (req.name ?? "").trim();
+      if (!INVITE_EMAIL.test(email) || email.length > 254 || !name || name.length > 120)
+        throw coded.invalidArgument(
+          "support_operator_invite_needs_email_and_name",
+          "Enter the operator's work email and their name",
+        );
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `inviteOperator:${a.userID}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const [givenName = name, ...rest] = name.split(/\s+/);
+          const u = await identity.createUser({
+            email,
+            name,
+            password: null,
+            givenName,
+            familyName: rest.join(" ") || givenName,
+          });
+          const r = await rosterAdd(a.userID, {
+            userId: u.userId,
+            capabilities: req.capabilities,
+            reason,
+            name,
+          });
+          const row = await rosterOf(u.userId);
+          info("support: operator invited", { operator: a.userID, invited: u.userId });
+          return { ...r, enrolUntil: row?.enrolUntil ? row.enrolUntil.toISOString() : null };
         },
       );
     }),
@@ -232,6 +297,9 @@ export const resetOperatorFactor = api(
         },
         async () => {
           const r = await identity.resetOperatorFactor({ userId: req.userId });
+          // Back to "invited, not yet enrolled": they sign in with an email link and may set up
+          // a new factor for 7 days. Without this an account with no factor is refused.
+          await reopenEnrolment(req.userId);
           const [name] = (await namesOf([req.userId])).values();
           await logOperatorAction(
             a,

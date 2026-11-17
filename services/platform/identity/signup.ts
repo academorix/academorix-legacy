@@ -344,8 +344,12 @@ interface SignupOutboxRequest {
 }
 
 export interface SignupOutboxResponse {
-  /** `code`: the six-digit sign-in code that travelled in the same mail as a magic link, if any. */
-  entry: { kind: "verify_email" | "magic_link"; url: string; code?: string | null } | null;
+  /** `code`: the sign-in code of a magic link or of an Ops sign-in email (`operator_sign_in`, no link). */
+  entry: {
+    kind: "verify_email" | "magic_link" | "operator_sign_in";
+    url: string;
+    code?: string | null;
+  } | null;
 }
 
 export const signupOutbox = api(
@@ -359,7 +363,9 @@ export const signupOutbox = api(
       entry:
         e && (e.kind === "verify_email" || e.kind === "magic_link")
           ? { kind: e.kind, url: e.url, code: e.code }
-          : null,
+          : e && e.kind === "operator_sign_in"
+            ? { kind: e.kind, url: "", code: e.code }
+            : null,
     };
   },
 );

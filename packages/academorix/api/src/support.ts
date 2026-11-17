@@ -619,6 +619,11 @@ export interface OperatorRosterEntry {
   capabilities: readonly string[];
   addedAt: Iso;
   you: boolean;
+  /**
+   * "Invited, not yet enrolled" until this time: the operator may set up a first second factor
+   * after an emailed sign-in. Null = established (or the invite lapsed); absent on an older server.
+   */
+  invitedUntil?: Iso | null;
 }
 
 export const ACADEMY_INVITE_STATUSES = ["open", "redeemed", "revoked", "expired"] as const;
@@ -907,6 +912,17 @@ export interface SupportApi {
     capabilities: readonly string[];
     reason: string;
   }): Promise<{ userId: string; capabilities: readonly string[] }>;
+  /**
+   * Roster `roster`: invite an operator by email. The account is created if the address has none
+   * and joins the roster "invited, not yet enrolled" for 7 days. A reason (10–500) is required.
+   */
+  inviteOperator(input: {
+    idempotencyKey: string;
+    email: string;
+    name: string;
+    capabilities: readonly string[];
+    reason: string;
+  }): Promise<{ userId: string; capabilities: readonly string[]; enrolUntil: Iso | null }>;
   removeOperatorRoster(input: {
     idempotencyKey: string;
     userId: string;

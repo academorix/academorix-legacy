@@ -81,6 +81,21 @@ export interface IdentityClient {
   /** The console's side: redeems a handoff token for this browser's session cookie. */
   redeemConsoleHandoff(token: string): Promise<void>;
   /**
+   * Sign-in to the staff console (Ops) without a password: ask for a six-digit code by email.
+   * The answer is the same for every address; nothing says whether an email was sent. Only an
+   * account on the operator roster gets one. There is no link: the code is typed on the Ops
+   * origin (`signInWithEmailCode`).
+   */
+  requestOperatorSignIn(input: {
+    email: string;
+    locale?: string;
+  }): Promise<{ expiresInSeconds: number; resendInSeconds: number }>;
+  /**
+   * Finish a sign-in with the emailed six-digit code, typed in the browser that asked. One
+   * refusal answer for a wrong, expired, used or unknown code.
+   */
+  signInWithEmailCode(input: { email: string; code: string }): Promise<void>;
+  /**
    * Sign-in on an academy's custom domain (ADR 0014 §4): a one-time code (60 s, single use) for
    * `host`, bound to the custom host's PKCE `codeChallenge`. A host that isn't a verified domain
    * of an academy the caller belongs to rejects with `not_found`.
@@ -138,8 +153,11 @@ export interface IdentityClient {
   listPasskeys(): Promise<readonly PasskeySummary[]>;
   removePasskey(id: string): Promise<void>;
 
-  /** Starts TOTP enrolment; the password re-proves identity. */
-  enrollTwoFactor(input: { password: string }): Promise<TwoFactorEnrollment>;
+  /**
+   * Starts TOTP enrolment; the password re-proves identity. An account with no password (it
+   * signs in with a passkey or an emailed link) omits it.
+   */
+  enrollTwoFactor(input: { password?: string }): Promise<TwoFactorEnrollment>;
   /**
    * Activates the enrolment started by `enrollTwoFactor` with the first code from the
    * authenticator (spec 044, 6.2). Until then two-step verification is not on.

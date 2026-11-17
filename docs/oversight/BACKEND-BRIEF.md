@@ -18,10 +18,10 @@ When the real API exists, **only the adapter is swapped** (`VITE_OVERSIGHT_DATA=
 `VITE_OVERSIGHT_DATA_<DOMAIN>`): no screen, hook or contract type changes. The backend's job is therefore to answer the
 contract exactly. The proof is the parity suite (section 5), run against `services/oversight`.
 
-The contract today: **294 calls in 27 domains, 146 of them writes** (`OVERSIGHT_ROUTES`; the contents table in spec
-section "Contents" is generated). By owner of the route (`RouteSpec.service`): 254 are Oversight's own
-(`services/oversight`), 38 are identity's (the authority principal, members, invitations, single sign-on, sessions,
-passkeys, step-up, the sign-in conversation) and 2 are tenancy's (`getSignInContext`, `saveSignInPolicy`). 15 calls are
+The contract today: **353 calls in 27 domains, 186 of them writes** (294 and 146 before the inspection spine's 59 calls, `docs/specs/oversight-api.md` section 12) (`OVERSIGHT_ROUTES`; the contents table in spec
+section "Contents" is generated). By owner of the route (`RouteSpec.service`): 307 are Oversight's own
+(`services/oversight`), 44 are identity's (the authority principal, members, invitations, single sign-on, sessions,
+passkeys, step-up, the sign-in conversation, presence challenges and bound devices) and 2 are tenancy's (`getSignInContext`, `saveSignInPolicy`). 15 calls are
 `providerSide` (the sign-in conversation: the identity provider's, never mapped by the adapter), 2 are `demoOnly`
 (`extendSession`, `runProvisioningSync`) and 6 are `deprecated` (kept because contract tests still drive them).
 
@@ -71,7 +71,7 @@ skeleton generator from the route table.
 
 **Phase 1, the fixture on the server (first proof of the wire).** One new directory `services/oversight`, no edit of an
 existing service. One Encore `api({ ... })` per route as a top-level literal, request and response types from the
-contract, skeletons generated from `OVERSIGHT_ROUTES` (ADR 0062). The service answers all 254 of its routes by running
+contract, skeletons generated from `OVERSIGHT_ROUTES` (ADR 0062). The service answers all 307 of its routes by running
 the fixture world kept in Postgres, in a beta environment only, starting from the mock server that already puts the
 fixture behind the wire protocol (`createMockServer().handleRequest`). The app flips to `VITE_OVERSIGHT_DATA=http`, the
 parity suite runs against the real server and any drift is fixed. This world is sample data and must never reach a
@@ -94,7 +94,7 @@ are **not** in it.
 | # | Module (contract domains) | Calls | Phase | Effort |
 | --- | --- | --- | --- | --- |
 | 0 | Foundations: authority principal consumer, RLS dimension, error catalogue, idempotency and rate limit by authority, audit generalisation, skeleton generator, CORS/proxy facts | n/a | 0 | 2.5 to 3.0 |
-| 1 | Fixture on the server over Postgres (all 254 routes, beta only) | 254 | 1 | 1.5 to 2.0 |
+| 1 | Fixture on the server over Postgres (all 307 routes, beta only) | 307 | 1 | 1.5 to 2.0 |
 | 2 | Figures store and the feed from academies (versioned events, suppression at source and again at read, hexagon aggregation job, rollups) | feeds OVERVIEW, MAP, PARTICIPATION, ENTITIES | 2 | 3.0 to 4.0 |
 | 3 | Register, academies, entities, map, overview, national view, participation (SESSION's `getSession`, OVERVIEW 3, MAP 9, ENTITIES 2, ACADEMIES 18, REGISTER 3, PARTICIPATION 2) | 37 + session | 2 | 3.0 to 4.0 |
 | 4 | Standards, evidence, inspections and corrective actions, alert rules and the nightly alerts engine (STANDARDS 13, EVIDENCE 6, INSPECTIONS 18, ALERTS 7) | 44 | 2 to 3 | 3.0 to 4.0 |
@@ -111,13 +111,13 @@ are **not** in it.
 | Asset | Where | Use |
 | --- | --- | --- |
 | The contract | `packages/academorix/oversight-api/src/contracts/*` (`OversightApi`) | request and response types; `Count`, `Rate`, `BandedCount`, `Page<T>` |
-| The route table | `src/http/routes.ts` (`OVERSIGHT_ROUTES`, 294 `RouteSpec`s) | verb, path, where each field travels, level, who, step-up, idempotent, `success`, `async`, `governed`, `service`, `providerSide`. The source of truth (ADR 0062) |
+| The route table | `src/http/routes.ts` (`OVERSIGHT_ROUTES`, 353 `RouteSpec`s) | verb, path, where each field travels, level, who, step-up, idempotent, `success`, `async`, `governed`, `service`, `providerSide`. The source of truth (ADR 0062) |
 | Generated OpenAPI 3.1 | `docs/specs/oversight-api.openapi.json` | review artefact; `x-oversight` carries level, who, step-up, idempotent, async, governed |
 | Generated JSON Schemas | `src/http/schemas.generated.json` | one schema per input and output |
 | Generated spec tables | `docs/specs/oversight-api.md` section 4 (between the `gen:routes` markers) and the contents table | `pnpm --filter @academorix/oversight-api gen:spec`; `gen:spec:check` and `contract.spec-drift.test.ts` fail on drift |
 | The privacy module | `@academorix/oversight-api/privacy` (`src/privacy/`) | pure and dependency free: suppression (`privacyFor`, floor 6, rate base), reach (`resolveReach`, `inReach`, wire reach `reachGrantOf`), the person-in-text refusal (`holdsAPerson`, `refuseAPerson`) and the export guard (`assertExportable`). Import it; never copy a rule (ADR 0010, 0061) |
 | The approvals module | `@academorix/oversight-api/approvals` (`src/approvals/`) | the pure state machine: steps, different approvers, 7 day expiry, the decision's transition, applied exactly once (ADR 0065). The service keeps the store and applies the four governed actions (`issueCaseStep`, `approveRequest`, `saveStandardChange`, `requestPackPublication`) |
-| Error code proposals | `docs/specs/oversight-error-codes.md` | 174 proposed `oversight_<reason>` codes from reasons, three family defaults, plus the sign-in session's own three; `core.reason-codes.test.ts` keeps the file and `OVERSIGHT_REASON_CODES` equal. Not registered: the build lane's call (section 9, question 1) |
+| Error code proposals | `docs/specs/oversight-error-codes.md` | 205 proposed `oversight_<reason>` codes from reasons, three family defaults, plus the sign-in session's own three; `core.reason-codes.test.ts` keeps the file and `OVERSIGHT_REASON_CODES` equal. Not registered: the build lane's call (section 9, question 1) |
 | The wire protocol | spec section 7, ADR 0063 | the platform's error shape, `Idempotency-Key`, `If-Match` revisions, cursor paging, `Retry-After`, `ETag` on polling, cancellation |
 | The mock server | `src/http/mock-server.ts` (`createMockServer`, `createMockFetch`) | **the reference behaviour**: the fixture behind the HTTP form of every call (CSRF header, cookie, idempotent replay with `Idempotency-Replayed`, `If-Match`, `202`, `Retry-After`). `inject(method, error)` makes any failure |
 | The fixture | `@academorix/oversight-api/fixture` | the sample world and the rules of every call as running code: what each call answers, refuses and writes |
@@ -178,7 +178,7 @@ From `OVERSIGHT-CONFORMANCE.md` section 5, with where the front-end work changed
 | 2 | Own `SQLDatabase` with `migrations/` | Open |
 | 3 | RLS `ENABLE` and `FORCE` on every owned table. **An authority has no tenant**: the template is tenant-only (`tenantTableSql` reads `app.tenant_id`, `withTenant` sets only that), so `@academorix/db` needs `app.authority_id`, `authorityTableSql` and `withAuthority`. Never put an authority id in `tenantID` | Open, blocked on the platform piece |
 | 4 | Isolation test: authority B cannot read A; an official limited to one office or area; an authority principal sees no tenant table and a tenant member no authority table; level D only to asker and approver | Open |
-| 5 | Every 4xx from `coded.*` with a code in `ERROR_CODES`; the service joins `error-codes-coverage.test.ts` | Proposals written and tested (174 codes); registration open |
+| 5 | Every 4xx from `coded.*` with a code in `ERROR_CODES`; the service joins `error-codes-coverage.test.ts` | Proposals written and tested (205 codes); registration open |
 | 6 | Idempotency on every write, keyed by authority (`idem/:authority/:op/:key`), `request_in_progress` 409 and `Idempotency-Replayed`; never store signed links in a stored result | Open; the mock server is the reference behaviour |
 | 7 | Rate limits on public endpoints (register search, portal, sign-in context, sign-in steps) with salted hashes; `RateLimit-*` headers | Open |
 | 8 | `readOnly` and `humanOnly` guards on level D, safeguarding counts, audit read and exports (refuse system-job and support-session AuthData) | Open |
@@ -249,7 +249,7 @@ adapter's. The asks of the forms engine (`services/platform/forms`) and the plat
 3. How is an authority billed, and who pays for its Assistant use? (ADR 0066, ADR 0038.)
 4. How does the academy's console reach the ACADEMY SIDE and ACADEMY RECORD calls: the same routes with the portal or
    academy session, or a peer API between services? (Decision 1 settles only where the screens live.)
-5. Register all 174 proposed error codes, or merge near-duplicates first (build lane, ADR 0063)?
+5. Register all 205 proposed error codes, or merge near-duplicates first (build lane, ADR 0063)?
 6. Reuse `tenancy.academy_rollups` for the figures or build a second store (ADR 0030 relation)?
 7. Generalise `@academorix/audit` from a tenant to an owner id (recommended) or accept a copy of the chain code
    (ADR 0065); retention of authority lines (7 years proposed) and whether an official's name stays after erasure.
@@ -302,7 +302,7 @@ Found while finishing the web app; each is a fact the front end cannot fix.
 - **The Oversight mobile app** (`apps/oversight-mobile`, milestones M0 to M5; plan `OVERSIGHT-MOBILE-PLAN.md`). The web
   inspector app is installable and works offline; the phone app, Face ID presence proof and native attestation are not
   started.
-- **Translations**: only English and Arabic exist (8,187 keys each). The other thirteen of the fifteen languages show
+- **Translations**: only English and Arabic exist (8,227 keys each). The other thirteen of the fifteen languages show
   English until the owner commissions the run; each must reach 90% to be offered and carries a Beta chip until read by a
   native speaker (row 21.9).
 - Real map tiles in the authority's region, crests as signed files, the DPIA's sign-off, a deployed Worker (it was run under

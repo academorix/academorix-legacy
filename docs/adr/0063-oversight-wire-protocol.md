@@ -28,7 +28,7 @@ of 16 Nov asked Oversight to pick one.
    directions; the mock server and `services/oversight` answer through `errorToWire`.
 2. **A reason is a catalogue code.** The word a screen translates (`same_approver`) travels as a code:
    `OVERSIGHT_REASON_CODES` (`src/core/reason-codes.ts`) maps it to the platform's code where one has the
-   meaning, else to the proposed `oversight_<reason>`. `docs/specs/oversight-error-codes.md` lists 174 proposed
+   meaning, else to the proposed `oversight_<reason>`. `docs/specs/oversight-error-codes.md` lists 205 proposed
    codes (plus three family defaults: `oversight_not_found`, `oversight_precondition_failed`,
    `oversight_conflict`) for a new `error-codes-oversight.ts` in `@academorix/domain`; `core.reason-codes.test.ts`
    keeps the file and the table equal. A client keeps a code it does not know and shows the server's message.
@@ -74,7 +74,7 @@ of 16 Nov asked Oversight to pick one.
 ## Consequences
 
 - Any platform client reads an Oversight error; one request id traces a call across the proxy and the service.
-- The 174 codes must be registered before `services/oversight` throws them; the catalogue already holds about
+- The 205 codes must be registered before `services/oversight` throws them; the catalogue already holds about
   two thousand. Copy for `error.code.*` stays optional while only Oversight's screens show them.
 - **No cross-origin credentials.** The browser reaches every endpoint (Oversight's and the sign-in session's) through the
   same-origin `/api` proxy Worker of the authority's host (ADR 0014 section 4); the session is the host-only `__Host-`
@@ -97,11 +97,11 @@ of 16 Nov asked Oversight to pick one.
 
 ## Revival trigger
 
-The catalogue owner objects to 174 codes in one block; Encore adds first-class `412` or response headers.
+The catalogue owner objects to 205 codes in one block; Encore adds first-class `412` or response headers.
 
 ## Open questions
 
-1. Register all 174 codes, or merge near-duplicates first (build lane)?
+1. Register all 205 codes, or merge near-duplicates first (build lane)?
 2. **Resolved (16 Nov, A2):** `AuthMethod` is `sso | passkey` and spec 7.8.2 says an e-mailed code only enrols
    or recovers a passkey (the `passkey_enrolled` step; no session). How an outside reviewer without a directory
    gets their first passkey is the sign-in session's page on `auth.`; the owner still decides who may be one.

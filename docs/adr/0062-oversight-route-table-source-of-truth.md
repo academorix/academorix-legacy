@@ -12,7 +12,7 @@
 
 ADR 0019 declares an endpoint beside its handler and emits `services/endpoints.json`, from which the hooks
 (ADR 0018) are generated: the service comes first. Oversight has no service. Its contract, adapters and
-screens were built first, so something must say, for each of the 294 calls (285 when this was written), how it travels (verb, path, where
+screens were built first, so something must say, for each of the 353 calls (285 when this was written), how it travels (verb, path, where
 each field goes, headers, level, who, step-up, idempotency, success status), and the future service must
 match it exactly. `services/endpoints.json` has no `oversight.*` entry today and has no fields for level,
 who, step-up or governed writes.
@@ -24,7 +24,7 @@ who, step-up or governed writes.
    fields of the input, `pathParams` / `query` / `body`, `headers`, `level` / `levels`, `who`, `session`
    (`none`, `official`, `portal`, `either`), `idempotent`, `stepUp`, `success` (`200`, `201`, `202` with `async`,
    `204`), `governed`, `deprecated`, `demoOnly`, `providerSide`, `service` (`oversight`, `identity` or `tenancy`: who owns the route), `note`. A read is a `GET` unless listed in
-   `OVERSIGHT_READ_EXCEPTIONS` with its reason. Today: 294 calls, 146 writes (254 owned by `oversight`, 38 by `identity`, 2 by `tenancy`).
+   `OVERSIGHT_READ_EXCEPTIONS` with its reason. Today: 353 calls, 186 writes (307 owned by `oversight`, 44 by `identity`, 2 by `tenancy`).
 2. **Everything else is generated or checked from it** (`pnpm --filter @academorix/oversight-api gen:spec`,
    `gen:spec:check`):
    - the route tables and the contents table in `docs/specs/oversight-api.md` (between `gen:routes` markers);

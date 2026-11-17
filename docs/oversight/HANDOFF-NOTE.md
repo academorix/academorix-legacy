@@ -40,7 +40,7 @@ From `git diff --name-only $(git merge-base HEAD build/integrate-2026-11-15) HEA
 | `docs/standards/ui.md` | section 5h (Oversight) and mentions |
 | `docs/standards/oversight-languages.md` | how to add a language to Oversight |
 | `docs/standards/arabic-glossary.md` | two lines: the Oversight catalogue check enforces "Academorix" in Latin script and رياضي for an athlete |
-| `packages/figentra/i18n/**` | the Oversight catalogues `locales/{en,ar}/oversight.json` (8,187 keys each), `oversight-coverage.json` (generated), `scripts/oversight-catalogs{,-lib}.mjs`, a Gregorian-only dates option (`gregorianOnly`, `src/core/format.ts`, `i18n.ts`, `react/context.tsx`), pseudo-locales `en-XA` and `ar-XB`, `languages-15.test.ts`, `package.json` exports and scripts (`check` now also runs `oversight-catalogs.mjs --check`), README lines |
+| `packages/figentra/i18n/**` | the Oversight catalogues `locales/{en,ar}/oversight.json` (8,227 keys each), `oversight-coverage.json` (generated), `scripts/oversight-catalogs{,-lib}.mjs`, a Gregorian-only dates option (`gregorianOnly`, `src/core/format.ts`, `i18n.ts`, `react/context.tsx`), pseudo-locales `en-XA` and `ar-XB`, `languages-15.test.ts`, `package.json` exports and scripts (`check` now also runs `oversight-catalogs.mjs --check`), README lines |
 | `docs/oversight/*` | this folder (new in this run): `BACKEND-BRIEF.md`, `HANDOFF-NOTE.md`, `FINAL-PASS-LIST.md`, `CONFORMANCE-STATUS.md` |
 
 Not touched, by rule: `.github`, `services`, `apps/console` (read only), `apps/mobile`, `apps/web`, `frontends.yml`,
@@ -133,7 +133,7 @@ adapter in production):
 - The HTTP adapter over the route table (`createHttpOversightApi`), proven against the mock server by the parity test; the
   mock server; the generated OpenAPI and JSON Schemas; the privacy and approvals modules.
 
-**Needs the backend** (nothing has run against a real `services/oversight`): every Oversight data route (254), the figures
+**Needs the backend** (nothing has run against a real `services/oversight`): every Oversight data route (307), the figures
 feed, files and exports as real jobs, the Assistant, telephony, delivery of reports and invitations, the object store host,
 single sign-on and SCIM against a real provider, the portal session's server half, the academy's console calling the academy
 side. The authority principal and realm hosts are the sign-in session's (ADR 0056, 0057).

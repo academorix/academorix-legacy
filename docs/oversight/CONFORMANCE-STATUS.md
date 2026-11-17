@@ -36,7 +36,7 @@ MISSING 23, N-A 32. What is left is listed at the end of this file.
 | --- | --- | --- | --- |
 | 1 hooks only | OK | OK | check ran ok |
 | 1a intent key, revision, `aborted` | DEVIATION-ACCIDENTAL | OK, not seen | swept over about 30 sheets; rules 1a and 1b; `lib/conflict.ts` tested (written, not run) |
-| 2, 3, 4, 5, 5a, 6, 8, 9, 11, 13, 14 | OK | OK | `check-strings` ok (8,187 keys en and ar), `check-pressables`, `check-pickers`, `check-cursors`, `check-rtl` ok |
+| 2, 3, 4, 5, 5a, 6, 8, 9, 11, 13, 14 | OK | OK | `check-strings` ok (8,227 keys en and ar), `check-pressables`, `check-pickers`, `check-cursors`, `check-rtl` ok |
 | 5 glossary (Arabic athlete word, Academorix in Latin) | DEVIATION-ACCIDENTAL | OK | the 72 messages and the one Arabic-script brand name are fixed; the six remaining uses of the letters لاعب are "pitch" and "gaming" words, and `oversight-catalogs.mjs --check` (part of `i18n check`, ok) now enforces both rows |
 | 5 checklist `ru` | DEVIATION-INTENTIONAL | DEVIATION-INTENTIONAL | thirteen languages deferred by the owner |
 | 7 strip | OK | OK | demo strip "Beta preview · sample data"; production strip only where the server says `beta` (rule 7, mode flag) |
@@ -49,7 +49,7 @@ MISSING 23, N-A 32. What is left is listed at the end of this file.
 
 | Item | Was | Now | Evidence |
 | --- | --- | --- | --- |
-| 1, 2, 4, 5, 6, 7, 7a, 7c, 8, 9, 10, 12 | OK | OK | contract-first discipline kept; 294 calls |
+| 1, 2, 4, 5, 6, 7, 7a, 7c, 8, 9, 10, 12 | OK | OK | contract-first discipline kept; 353 calls |
 | 3 privacy is the server's, one pure module | DEVIATION-ACCIDENTAL | OK | `@academorix/oversight-api/privacy` (suppression, reach, person-in-text, export guard `assertExportable`) and `/approvals` exported and tested; the fixture imports them |
 | 3a sports | (new) | OK | see R2 |
 | 4 `dataRegion` | DEVIATION-ACCIDENTAL | OK | `dataRegion: { key: DataRegionId; label }` from the domain registry; both sample authorities in `uae` |

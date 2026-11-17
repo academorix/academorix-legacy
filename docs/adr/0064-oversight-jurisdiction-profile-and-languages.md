@@ -46,7 +46,7 @@ done later (row 21.9, deferred on 16 Nov).
    (`public/fonts/kit-scripts.css`, `src/styles-languages.css`); labels wrap and never truncate (text grows 30 to
    40%). A name the authority keeps in its languages is read as own value, else Arabic for ur and fa, else
    English.
-5. **Translation is deferred.** Only `en` and `ar` catalogues exist (8,187 keys each on 17 Nov); the other thirteen show
+5. **Translation is deferred.** Only `en` and `ar` catalogues exist (8,227 keys each on 17 Nov); the other thirteen show
    English until the owner commissions the run. The plumbing, the 90% rule and the Beta chip are built and
    tested now.
 6. **Data region is a registry id.** `dataRegion` is `{ key: DataRegionId, label }` from

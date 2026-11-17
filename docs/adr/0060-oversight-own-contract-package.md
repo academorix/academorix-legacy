@@ -23,7 +23,7 @@ instead. Until now that exception was written only in untracked session notes; t
 asked for it to be written in the repo.
 
 What exists (worktree, 16 Nov): the package has the entries `.`, `./react`, `./fixture`, `./privacy`, `./http`
-and `./http/mock-server` (`package.json`; `./approvals` joined on 17 Nov), 294 calls in 27 domains (`OVERSIGHT_DOMAINS`; 285 when this was first written), a fixture
+and `./http/mock-server` (`package.json`; `./approvals` joined on 17 Nov), 353 calls in 27 domains (`OVERSIGHT_DOMAINS`; 285 when this was first written, 294 before the inspection spine), a fixture
 adapter that behaves like the server, hand-written hooks, an HTTP adapter and mock server, and about 100 test
 files. It passes `tools/scripts/check-package-shape.mjs`. Its only workspace dependency is `@academorix/domain`
 (sports, data regions, the error-code shape, currency digits). `apps/oversight/scripts/check-no-fixtures.mjs`

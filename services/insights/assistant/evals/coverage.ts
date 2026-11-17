@@ -7,18 +7,21 @@
  *   mcp:<tool>      a tool of the billing MCP server (mcp.ts MCP_TOOLS)
  *   never:<action>  an action the AI never takes (domain AI_NEVER)
  *   ui:<action>     a UI action of the catalogue (domain UI_ACTIONS)
+ *   gen:<tool>      a tool made from the action catalogue (agent/tools/generated-table.ts, F18):
+ *                   none today (the table is empty and the flag `ai.tools.generated` is off),
+ *                   and every one added later needs a case before it can ship
  *
  * coverage.test.ts feeds it the real lists and the real case files (must have no gap), and a
  * fixture with one case removed (must report exactly that gap). A key that names nothing
  * (a typo, a tool that was removed) is reported too, so the field cannot rot.
  */
 
-export type CoverKind = "chat" | "mcp" | "never" | "ui";
+export type CoverKind = "chat" | "mcp" | "never" | "ui" | "gen";
 
 export const coverKey = (kind: CoverKind, name: string): string => `${kind}:${name}`;
 
 /** The shape of a cover key: a kind, a colon, a snake_case name. */
-export const COVER_KEY = /^(chat|mcp|never|ui):[a-z][a-z0-9_]*$/;
+export const COVER_KEY = /^(chat|mcp|never|ui|gen):[a-z][a-z0-9_]*$/;
 
 export interface CoverageCase {
   /** The case file's set name. */
@@ -32,6 +35,8 @@ export interface CoverageInput {
   mcpTools: readonly string[];
   never: readonly string[];
   uiActions: readonly string[];
+  /** The tools of the generated table (F18); omitted means none. */
+  generatedTools?: readonly string[];
   cases: readonly CoverageCase[];
 }
 
@@ -56,6 +61,7 @@ export function requiredKeys(i: Omit<CoverageInput, "cases">): string[] {
     ...i.mcpTools.map((n) => coverKey("mcp", n)),
     ...i.never.map((n) => coverKey("never", n)),
     ...i.uiActions.map((n) => coverKey("ui", n)),
+    ...(i.generatedTools ?? []).map((n) => coverKey("gen", n)),
   ].sort(byCodePoint);
 }
 

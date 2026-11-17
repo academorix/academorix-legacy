@@ -75,8 +75,9 @@ export interface EvalCase {
   question: string;
   /**
    * What this case covers, for the coverage gate (evals/coverage.ts): `chat:<tool>`,
-   * `mcp:<tool>`, `never:<action>` or `ui:<action>`. Say it only when the case really exercises
-   * it (the tool runs, the rule holds), never for a tool the model merely names.
+   * `mcp:<tool>`, `never:<action>`, `ui:<action>` or `gen:<tool>` (a generated tool). Say it only
+   * when the case really exercises it (the tool runs, the rule holds), never for a tool the model
+   * merely names.
    */
   covers?: string[];
   /** The UI actions the screen registered (`ask.context.uiActions`); the UI tools are offered for them. */

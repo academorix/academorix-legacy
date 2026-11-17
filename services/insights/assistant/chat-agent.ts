@@ -20,6 +20,7 @@ import { permittedTools, profileOf } from "./agent/profile";
 import { videoSummariesOn } from "./agent/tools/video";
 import { videoAskOn } from "./agent/tools/video-ask";
 import { toolsFor } from "./agent/tools";
+import { GENERATED_TOOLS_FLAG } from "./agent/tools/generated";
 import { anchorCatalogue, GUIDE_TOOL, guideTool } from "./agent/tools/guide";
 import { uiToolsFor } from "./agent/tools/ui";
 import {
@@ -250,6 +251,12 @@ export async function webProviderOn(a: Caller): Promise<boolean> {
 export const UI_TOOLS_FLAG = "ai.uiTools";
 /** AI guides from guide anchors (plan §15). */
 export const GUIDES_FLAG = "ai.guides";
+
+/**
+ * `ai.tools.generated` for the caller's academy: tools made from the action catalogue (platform
+ * foundations F18). Off in every environment; the table is empty today.
+ */
+export const generatedToolsOn = (a: Caller) => flagOn(a, GENERATED_TOOLS_FLAG).catch(() => false);
 
 /** `ai.uiTools` for the caller's academy (off everywhere by default). */
 export const uiToolsOn = (a: Caller) => flagOn(a, UI_TOOLS_FLAG).catch(() => false);
@@ -542,6 +549,7 @@ export function agentSession(
       : [];
     const video = await videoSummariesOn(a);
     const videoAsk = await videoAskOn(a);
+    const generated = { on: await generatedToolsOn(a) };
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -558,7 +566,7 @@ export function agentSession(
     const d: TurnDeps = {
       model,
       tools: [
-        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
+        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas, generated }),
         ...ui,
         ...guide,
       ],

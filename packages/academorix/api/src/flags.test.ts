@@ -54,6 +54,7 @@ const KEPT_OFF_EVERYWHERE = new Set([
   "ai.credits.tokenPriced",
   "ai.publicHelp",
   "studio.layout.v2",
+  "ai.tools.generated",
 ]);
 /** Staging and production: development keeps what it had. */
 const expectedAt = (key: string, env: "development" | "staging" | "production") =>
@@ -351,6 +352,7 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.publicHelp": "global",
     "ai.uiTools": "tenant",
     "ai.guides": "tenant",
+    "ai.tools.generated": "global",
     "studio.layout.v2": "tenant",
     "ai.studio.liveParticipant": "tenant",
     "ai.studio.sessionDraft": "tenant",
@@ -522,6 +524,7 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     for (const key of [
       "tenancy.signup.regionPicker",
       "ai.publicHelp",
+      "ai.tools.generated",
       "ai.anthropic.globalAssessed",
       "ai.provider.bedrock",
       "ai.credits.tokenPriced",

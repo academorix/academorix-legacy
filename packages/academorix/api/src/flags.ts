@@ -1022,6 +1022,16 @@ export const CAPABILITY_FLAGS = {
   "ai.uiTools": onInStagingOnly("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
   "ai.guides": onFromLaunch("Academorix AI: guides from anchors", true),
+  /**
+   * Tools generated from the action catalogue (platform foundations F18, ADR 0050 to 0055): the
+   * chat agent offers a tool for each catalogue action that opts in, with a field allow-list and a
+   * risk level of L2 or lower. Off in every environment until the owner's privacy review; the table
+   * is empty today and the hand-written tools are unchanged either way. Global.
+   */
+  "ai.tools.generated": offEverywhere(
+    "Academorix AI: tools generated from the action catalogue",
+    false,
+  ),
   /** The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. */
   "studio.layout.v2": offEverywhere("Coach Studio: new layout", true),
   /** Academorix AI as a Live Board participant with its own draft layer (ADR 0039, §7). */

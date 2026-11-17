@@ -34,6 +34,7 @@
     "apps/console/index.html",
     "apps/operator/index.html",
     "**/*.generated.ts",
+    "services/insights/assistant/agent/tools/generated-table.ts",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
     "apps/studio/schema.json",

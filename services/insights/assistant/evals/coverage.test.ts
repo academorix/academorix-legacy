@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { AI_CONNECTOR_TOOL_SCOPE, AI_NEVER, UI_ACTION_NAMES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
+import { GENERATED_TOOL_TABLE } from "../agent/tools/generated-table";
 import { AGENT_TOOL_NAMES } from "../agent/tools/names";
 import {
   COVER_KEY,
@@ -60,6 +61,8 @@ const lists = {
   mcpTools: mcpTools.map((t) => t.name),
   never: AI_NEVER as readonly string[],
   uiActions: UI_ACTION_NAMES as readonly string[],
+  /** The generated tools (F18): the table is empty today, so nothing extra is required. */
+  generatedTools: GENERATED_TOOL_TABLE.map((t) => t.tool),
 };
 const head: CoverageInput = { ...lists, cases };
 
@@ -77,7 +80,11 @@ describe("eval coverage gate, at head", () => {
     expect(r.malformed, "covers entries must look like kind:name").toEqual([]);
     expect(coverageClean(r)).toBe(true);
     expect(r.required.length).toBe(
-      lists.chatTools.length + lists.mcpTools.length + lists.never.length + lists.uiActions.length,
+      lists.chatTools.length +
+        lists.mcpTools.length +
+        lists.never.length +
+        lists.uiActions.length +
+        lists.generatedTools.length,
     );
   });
 
@@ -95,7 +102,7 @@ describe("eval coverage gate, at head", () => {
         const [kind, name] = key.split(":") as [string, string];
         const id = `${c.set}: ${c.name} covers ${key}`;
         const calls = (c.raw.steps ?? []).flatMap((s) => (s.calls ?? []).map((x) => x.name));
-        if (kind === "chat") expect(calls, id).toContain(name);
+        if (kind === "chat" || kind === "gen") expect(calls, id).toContain(name);
         if (kind === "ui") {
           expect(calls, id).toContain(name);
           expect(c.raw.uiActions ?? [], id).toContain(name);
@@ -158,6 +165,53 @@ describe("eval coverage gate, on a fixture with a tool's cases removed", () => {
     expect(r.required).toEqual(["chat:alpha", "chat:beta", "never:pay", "ui:navigate"]);
     expect(r.missing).toEqual(["chat:beta", "ui:navigate"]);
     expect(r.coveredBy["chat:alpha"]).toEqual(["s: one", "s: two"]);
+  });
+});
+
+describe("eval coverage gate, generated tools (F18)", () => {
+  it("the empty table passes: no generated tool, so nothing extra is required", () => {
+    expect(GENERATED_TOOL_TABLE).toEqual([]);
+    const r = coverageReport(head);
+    expect(r.required.filter((k) => k.startsWith("gen:"))).toEqual([]);
+    expect(coverageClean(r)).toBe(true);
+  });
+
+  it("a fixture with one generated tool and no case fails", () => {
+    const r = coverageReport({ ...head, generatedTools: ["calendar_list_things"] });
+    expect(r.missing).toEqual(["gen:calendar_list_things"]);
+    expect(coverageClean(r)).toBe(false);
+  });
+
+  it("the same fixture passes once a case covers the tool, and a typo in covers fails", () => {
+    const fixture = { ...head, generatedTools: ["calendar_list_things"] };
+    const covered = coverageReport({
+      ...fixture,
+      cases: [
+        ...cases,
+        { set: "generated", name: "lists things", covers: ["gen:calendar_list_things"] },
+      ],
+    });
+    expect(covered.missing).toEqual([]);
+    expect(coverageClean(covered)).toBe(true);
+    expect(covered.coveredBy["gen:calendar_list_things"]).toEqual(["generated: lists things"]);
+    const typo = coverageReport({
+      ...fixture,
+      cases: [...cases, { set: "generated", name: "typo", covers: ["gen:calendar_list_thing"] }],
+    });
+    expect(typo.missing).toEqual(["gen:calendar_list_things"]);
+    expect(typo.unknown.map((u) => u.key)).toEqual(["gen:calendar_list_thing"]);
+  });
+
+  it("a gen: key is well formed, and a chat: key does not satisfy a generated tool", () => {
+    expect(COVER_KEY.test("gen:calendar_list_things")).toBe(true);
+    expect(COVER_KEY.test("Gen:calendar_list_things")).toBe(false);
+    const r = coverageReport({
+      ...head,
+      generatedTools: ["x_tool"],
+      cases: [...cases, { set: "s", name: "wrong kind", covers: ["chat:x_tool"] }],
+    });
+    expect(r.missing).toEqual(["gen:x_tool"]);
+    expect(r.unknown.map((u) => u.key)).toEqual(["chat:x_tool"]);
   });
 });
 

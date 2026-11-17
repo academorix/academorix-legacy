@@ -25,6 +25,7 @@ const root = resolve(here, "../..");
 export const CHECKS = [
   { id: "addon-manifest", module: "./checks/addon-manifest.mjs" },
   { id: "agents-sync", module: "./checks/agents-sync.mjs" },
+  { id: "ai-tool-table", module: "./checks/ai-tool-table.mjs" },
   { id: "api-catalogue", module: "./checks/api-catalogue.mjs" },
   { id: "api-compat", module: "./checks/api-compat.mjs" },
   { id: "api-registry", command: ["node", "tools/scripts/endpoint-registry.mjs"] },

@@ -3,6 +3,7 @@ import { isApiError } from "@academorix/api";
 import { useCancelEvent, useChaseRsvps } from "@academorix/api/react";
 import { type RsvpStatus } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { router } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import {
@@ -126,12 +127,7 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
           });
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.event.coach.cancelFailed"),
-            description: e instanceof Error ? e.message : undefined,
-          });
+          toastFailure(toast, t("mobile.event.coach.cancelFailed"), e);
         },
       },
     );

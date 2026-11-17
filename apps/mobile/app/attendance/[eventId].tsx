@@ -14,6 +14,7 @@ import {
   type Id,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Lock, TriangleAlert } from "lucide-react-native";
@@ -259,12 +260,7 @@ function Register({
             void refetch();
             return;
           }
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.attendance.saveFailed"),
-            description: e instanceof Error ? e.message : undefined,
-          });
+          toastFailure(toast, t("mobile.attendance.saveFailed"), e);
         },
       },
     );

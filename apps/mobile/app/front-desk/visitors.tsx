@@ -26,6 +26,7 @@ import { Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { time, weekdayDayMonth } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useSharedDesk } from "@/lib/shared-desk";
@@ -131,12 +132,7 @@ function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canMan
               {
                 onSuccess: () =>
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-                onError: (e) =>
-                  toast.show({
-                    variant: "danger",
-                    label: t("mobile.visitors.checkOutFailed"),
-                    description: e instanceof Error ? e.message : undefined,
-                  }),
+                onError: (e) => toastFailure(toast, t("mobile.visitors.checkOutFailed"), e),
               },
             );
           },
@@ -274,12 +270,7 @@ function CheckInForm({
           setTried(false);
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.visitors.checkInFailed"),
-            description: e instanceof Error ? e.message : undefined,
-          });
+          toastFailure(toast, t("mobile.visitors.checkInFailed"), e);
         },
       },
     );

@@ -27,6 +27,7 @@ import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { SwitchRow } from "@/components/ui/switch-row";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { longDate, shortDate, time } from "@/lib/format";
@@ -180,12 +181,7 @@ function ChildBooking({
   const join = useJoinSessionWaitlist();
   const leave = useLeaveSessionWaitlist();
   const failed = (e: unknown) => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    toast.show({
-      variant: "danger",
-      label: t("mobile.event.booking.failed"),
-      description: e instanceof Error ? e.message : undefined,
-    });
+    toastFailure(toast, t("mobile.event.booking.failed"), e);
   };
   const done = (label: string) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

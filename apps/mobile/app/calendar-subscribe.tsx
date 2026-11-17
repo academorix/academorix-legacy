@@ -5,6 +5,7 @@ import {
   useRevokeCalendarFeed,
 } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { Button } from "heroui-native";
 import { Check, Share2 } from "lucide-react-native";
 import { useState } from "react";
@@ -47,11 +48,7 @@ export default function CalendarSubscribe() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setCreated(res);
     } catch (e) {
-      toast.show({
-        variant: "danger",
-        label: t("mobile.calendar.createFailed"),
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toastFailure(toast, t("mobile.calendar.createFailed"), e);
     }
   };
 

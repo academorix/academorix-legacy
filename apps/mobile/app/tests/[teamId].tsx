@@ -22,6 +22,7 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { shortDate } from "@/lib/format";
 import { localizedSport } from "@/lib/domain-labels";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
 import { useQueue, useQueueStatus } from "@/lib/queue-runtime";
 import { useToast } from "@/lib/toast";
@@ -156,12 +157,7 @@ function Entry({
       toast.show({ variant: "success", label: t("mobile.tests.saved", { count: entered.length }) });
       void flush();
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: t("mobile.tests.saveFailed"),
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toastFailure(toast, t("mobile.tests.saveFailed"), e);
     } finally {
       setSaving(false);
     }

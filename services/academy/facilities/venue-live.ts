@@ -50,6 +50,8 @@ export interface VenueLiveWire {
 
 /** Names kept for a minute per academy, so an open page's 5 s poll does not read whole rosters from scheduling each time. */
 const teamNames = createNameCache();
+/** Kept in place of a name for an id scheduling did not return (a name is never empty, so this cannot be one). */
+const NO_TEAM = "";
 
 /**
  * Team / group names for the sessions' teams, from scheduling (already this service's dependency). Names only:
@@ -65,16 +67,20 @@ async function teamNamesOf(
   const missing: string[] = [];
   for (const id of ids) {
     const known = teamNames.get(tenantId, id);
-    if (known !== undefined) out[id] = known;
-    else missing.push(id);
+    if (known === undefined) missing.push(id);
+    else if (known !== NO_TEAM) out[id] = known; // NO_TEAM: scheduling had no active team by that id a moment ago
   }
   if (!missing.length) return out;
   try {
     const { teams } = await scheduling.teamsInfo({ teamIds: missing });
+    const answered = new Set<string>();
     for (const t of teams) {
+      answered.add(t.id);
       out[t.id] = t.name;
       teamNames.set(tenantId, t.id, t.name);
     }
+    // an id scheduling did not return (inactive, removed) is remembered too, so it is not asked for on every poll
+    for (const id of missing) if (!answered.has(id)) teamNames.set(tenantId, id, NO_TEAM);
   } catch {
     // names are a nicety: the lines read "Session"
   }

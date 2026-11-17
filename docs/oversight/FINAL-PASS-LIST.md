@@ -174,3 +174,16 @@ backend.
 - Chart summary sentences and "Show as table" exist on the Bands chart and a few others; confirm each chart.
 - The mobile board's tab set (Today, Visits, Notes, More against Visits, Findings, Outbox, Account) is an open question for
   the design lane.
+
+## O. After the first check (BLOCK on `5eb94a3`, fixed) and the notes
+
+Look at these in the final pass, in addition to the lists above.
+
+- Portal session end: let an academy's portal session lapse (idle, then a 401 on Send on `/portal/report`, an appeal, "Keep me signed in"): the page must show the sign-in, never stay signed in with a silent failure. Also leave a portal page open past its end time on a wrong device clock: the notice asks the server, the page follows the server's answer.
+- Inspector first offline start: sign in online, open nothing but the visits list, go offline, reload, then open every inspector screen (visit, finding, photo, sign-off, note, outbox) and switch to Arabic: all open. Check the service worker's cache holds the chunks after the first online start (`lib/inspector-warm.ts`).
+- Shared phone: sign in as official A, queue an offline visit with a photo, end the session (idle, 401, remote revoke), sign in as official B. In IndexedDB A's packs, facts and sent items are gone while A's unsent items and photo bytes remain and send after A signs in again. With an empty outbox the end of a session clears packs, the day and sent items. In a dev build with StrictMode the unmount purge must not wipe a live session's cache.
+- Photo send with the network cut right after the upload answer: reload, no `photo_missing` re-queue (a leftover blob is acceptable). Double-press "add photo": no orphan blobs.
+- Installed app: the browser bar and splash stay the dark `#090b08` (one constant, `NIGHT_THEME_COLOUR`, pinned to the manifest and `index.html` by a test).
+- Map: the types come from the `geojson` package; the map screens look and behave as before.
+- Tests written, not run, since the check: `outbox-purge.test.ts`, four new cases in `outbox-engine.test.ts`, the manifest case in `pwa.test.ts`.
+- Open by decision (owner): another official's UNSENT items stay on a shared phone until that official signs in again (an item is never dropped silently); closing it needs a decision and a screen that tells the next official or discards with consent. If the tab is closed right after a session ends, nothing purges until the next sign-in (a purge from the sign-in gate would close this).

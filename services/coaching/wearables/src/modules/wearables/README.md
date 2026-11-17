@@ -36,6 +36,8 @@ The Footbar integration: consent and PKCE connect with sealed tokens and single-
 | `wearableSession` | query | `GET /wearables/sessions/:id` | `member` |
 | `wearableSessions` | query | `GET /wearables/sessions` | `member` |
 
+The table lists the endpoints declared in this module's per-action files. An endpoint declared by a hand-written file stays at the service root (Encore names a client type by the directory that declares it): see the service's `README.md`.
+
 ## Personal data (PII)
 
 No row of the service's `AGENTS.md` PII table is assigned to this module by its map; see that table for the service as a whole.

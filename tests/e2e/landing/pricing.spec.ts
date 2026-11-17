@@ -1,6 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { PLAN_CATALOGUE } from "../../../packages/academorix/domain/src/pricing-catalogue";
+import { currencyExponent } from "../../../packages/academorix/domain/src/billing";
+import {
+  ADD_ONS,
+  PLAN_CATALOGUE,
+  type AddOnId,
+} from "../../../packages/academorix/domain/src/pricing-catalogue";
 import {
   quotableVersionAt,
   quotedMonthlyMinor,
@@ -10,70 +15,120 @@ import { declineConsent, openLanding } from "../support/landing";
 import { setChecked } from "../support/ui";
 
 /**
- * Plans sell capacity only (price book v4, owner decisions D1-D29; extra athletes are not on
- * sale). Athletes: Starter 50, Pro 200, Business 750, each up to 5 % over (52, 210, 787); branches:
- * 1, 2, 5; staff logins 5, 15, unlimited. The estimator (on /pricing/add-ons, PAGE-TYPES 19) picks
- * the cheapest plan that fits all three and the chosen add-ons; beyond Business it says
- * Enterprise-sized. Money prints its currency code and two decimals ("USD 126.00"). The page is built once, quoting the price book in force on the build day
- * (v3 before 2026-11-15 00:00 UTC, v4 from then), so the expected prices are read from the same
- * book here, at the time of the run, instead of being typed in.
+ * The estimator (on /pricing/add-ons, PAGE-TYPES 19) picks the cheapest plan of Starter, Pro and
+ * Business that fits the athletes, branches and staff logins and sells every chosen add-on; beyond
+ * that it says Enterprise-sized. Plans sell capacity only, so athletes past a plan's tolerance are
+ * billed at its overage price and extra athletes never beat moving up a plan. Money prints its
+ * currency code and every decimal the currency is charged in ("USD 126.00", "KWD 38.000").
+ *
+ * No price, capacity or limit is typed in this file. The page is built once and quotes the price
+ * book in force on the build day, so every expected number is read at the time of the run from the
+ * same sources the page reads: the price book (`price-books.ts`, the version in force today) for
+ * plan prices, the pricing catalogue (`pricing-catalogue.ts`) for capacity, tolerance, overage and
+ * add-on prices.
  */
 
 type Plan = "starter" | "pro" | "business" | "enterprise";
-type Currency = "USD" | "AED";
+type Currency = "USD" | "AED" | "SAR" | "KWD";
+/** The currencies that carry add-on and overage prices in the catalogue. */
+type CatalogueCurrency = "USD" | "AED" | "SAR";
 
-/**
- * What the page authors for USD when the book in force has no USD column yet (the content's own
- * fallback, apps/web/lib/marketing/content/docs/pricing.ts): the v3 list. Price book v3 authors
- * AED only; v4 (from 2026-11-15 00:00 UTC) adds USD, and the page then quotes the book.
- */
-const USD_BEFORE_V4 = {
-  monthly: { starter: 68, pro: 122, business: 218, enterprise: 681 },
-  yearlyPerMonth: { starter: 56, pro: 101, business: 181, enterprise: 0 },
-} as const;
+/** The estimator's add-ons, in the page's order: the catalogue id and the switch's label. */
+const ESTIMATOR_ADD_ONS: readonly { id: AddOnId; label: string; from?: boolean }[] = [
+  { id: "own_domain", label: "Your own domain" },
+  { id: "email_sender", label: "Own email sender" },
+  { id: "payroll", label: "Payroll and WPS", from: true },
+  { id: "white_label", label: "White label" },
+];
 
-/** The plan's monthly price on the book in force today (whole currency units). */
-function bookMonthly(plan: Plan, currency: Currency): number {
+/** The plan's monthly price on the price book in force today, in minor units. */
+function bookMonthlyMinor(plan: Plan, currency: Currency): number {
   const version = quotableVersionAt(new Date(), "high", currency);
-  if (!version) {
-    if (currency === "USD") return USD_BEFORE_V4.monthly[plan];
-    throw new Error(`no quotable price book for ${currency}`);
-  }
+  if (!version) throw new Error(`no quotable price book for ${currency}`);
   const minor = quotedMonthlyMinor({ book: "high", version: version.version, currency }, plan);
   if (minor === null) throw new Error(`no ${currency} price for ${plan}`);
-  return minor / 100;
+  return minor;
 }
 
-/** The plan's per-month price on yearly billing, whole USD (the page's `yearly` rule). */
-function bookYearlyUsd(plan: Plan): number {
-  const version = quotableVersionAt(new Date(), "high", "USD");
-  if (!version) return USD_BEFORE_V4.yearlyPerMonth[plan];
+/** The plan's per-month price on yearly billing, in minor units (the page's `yearly` rule). */
+function bookYearlyPerMonthMinor(plan: Plan, currency: Currency): number {
+  const version = quotableVersionAt(new Date(), "high", currency);
+  if (!version) throw new Error(`no quotable price book for ${currency}`);
   const minor = quotedPeriodMinor(
-    { book: "high", version: version.version, currency: "USD" },
+    { book: "high", version: version.version, currency },
     plan,
     "year",
   );
-  if (minor === null) throw new Error(`no yearly USD price for ${plan}`);
-  return minor / 12 / 100;
+  if (minor === null) throw new Error(`no yearly ${currency} price for ${plan}`);
+  return minor / 12;
 }
 
-/** "USD 1,234.00": the code, then the amount with two decimals (docs: money has two decimals). */
-const usd = (n: number) =>
-  `USD ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/**
+ * An add-on's monthly price on a plan, in minor units: 0 where the plan includes it, null where
+ * the plan does not sell it (the plan then does not fit). The page prices "Your own domain" at
+ * the same price on every plan, the catalogue's Starter price (owner rule, 15 Nov).
+ */
+function addOnMinor(id: AddOnId, plan: Plan, currency: CatalogueCurrency): number | null {
+  const on = id === "own_domain" ? ADD_ONS.own_domain.perPlan.starter : ADD_ONS[id].perPlan[plan];
+  if (on.kind === "included") return 0;
+  if (on.kind === "price") return on.amount[currency];
+  return null;
+}
+
+/** The add-on's lowest price over the plans that sell it for a price (the switch's own figure). */
+function addOnLowestMinor(id: AddOnId, currency: CatalogueCurrency): number {
+  const prices = (["starter", "pro", "business", "enterprise"] as const)
+    .map((plan) => {
+      const on =
+        id === "own_domain" ? ADD_ONS.own_domain.perPlan.starter : ADD_ONS[id].perPlan[plan];
+      return on.kind === "price" ? on.amount[currency] : null;
+    })
+    .filter((v): v is number => v !== null);
+  return Math.min(...prices);
+}
+
+/** "USD 1,234.00": the code, then the amount with the currency's own decimals. */
+const money = (code: Currency, minor: number) => {
+  const digits = currencyExponent(code);
+  return `${code} ${(minor / 10 ** digits).toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}`;
+};
+/** "1,234.00": the amount alone (a bill line after the first amount named the currency). */
+const amountOnly = (code: Currency, minor: number) => money(code, minor).slice(code.length + 1);
+const planName = (p: Plan) => p[0]!.toUpperCase() + p.slice(1);
+
+interface Fit {
+  plan: Plan;
+  /** Athletes the plan includes (before its tolerance). */
+  cap: number;
+  /** Athletes billed at the plan's overage price. */
+  extra: number;
+  /** Each chosen add-on's price on the plan. */
+  addOns: { id: AddOnId; minor: number }[];
+  /** The plan with its extra athletes, before add-ons. */
+  planMinor: number;
+  /** The bill: the plan, its extra athletes and the add-ons. */
+  totalMinor: number;
+}
 
 /**
  * The plan the estimator should pick, from the catalogue and the price book: the cheapest of
- * Starter, Pro and Business that fits the branches and staff logins, counting athletes past the
- * plan's 5 % tolerance at its overage price; none (Enterprise) when the cheapest reaches
- * Enterprise's "from" price. Amounts in minor units.
+ * Starter, Pro and Business that fits the branches and staff logins and sells every chosen
+ * add-on, counting athletes past the plan's tolerance at its overage price. Null (Enterprise)
+ * when that plan with its extra athletes (add-ons aside, as on the page) reaches Enterprise's
+ * "from" price.
  */
 function expectedFit(
   currency: Currency,
   athletes: number,
   branches: number,
   staff: number,
-): { plan: Plan; cap: number; extra: number; totalMinor: number } | null {
-  let best: { plan: Plan; cap: number; extra: number; totalMinor: number } | null = null;
+  addOns: readonly AddOnId[] = [],
+): Fit | null {
+  let best: Fit | null = null;
+  let cheapestPlanMinor: number | null = null;
   for (const plan of ["starter", "pro", "business"] as const) {
     const c = PLAN_CATALOGUE[plan].capacity;
     if (c.branches !== null && branches > c.branches) continue;
@@ -82,29 +137,42 @@ function expectedFit(
       0,
       athletes - Math.floor((c.athletes * (100 + c.athleteTolerancePct)) / 100),
     );
-    const totalMinor =
-      Math.round(bookMonthly(plan, currency) * 100) +
-      extra * PLAN_CATALOGUE[plan].athleteOverage[currency];
-    if (!best || totalMinor < best.totalMinor) best = { plan, cap: c.athletes, extra, totalMinor };
+    const overage = (PLAN_CATALOGUE[plan].athleteOverage as Record<string, number>)[currency];
+    if (extra > 0 && overage === undefined) continue; // the page never adds across currencies
+    const priced: Fit["addOns"] = [];
+    let sells = true;
+    for (const id of addOns) {
+      const minor = addOnMinor(id, plan, currency as CatalogueCurrency);
+      if (minor === null) sells = false;
+      else priced.push({ id, minor });
+    }
+    if (!sells) continue;
+    const planMinor = bookMonthlyMinor(plan, currency) + extra * (overage ?? 0);
+    const totalMinor = planMinor + priced.reduce((n, a) => n + a.minor, 0);
+    if (!best || totalMinor < best.totalMinor) {
+      best = { plan, cap: c.athletes, extra, addOns: priced, planMinor, totalMinor };
+      cheapestPlanMinor = planMinor;
+    }
   }
-  if (best && best.totalMinor >= Math.round(bookMonthly("enterprise", currency) * 100)) return null;
+  if (
+    best &&
+    cheapestPlanMinor !== null &&
+    cheapestPlanMinor >= bookMonthlyMinor("enterprise", currency)
+  )
+    return null;
   return best;
 }
 
-const money2 = (code: Currency, minor: number) =>
-  `${code} ${(minor / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const planName = (p: Plan) => p[0]!.toUpperCase() + p.slice(1);
+/** A regular expression for `text`, its spaces matching any space (the page prints a no-break one). */
+const asText = (text: string) =>
+  new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s"));
 
-/** The result's estimate line: the screen-reader word, then the amount (money, two decimals). */
-const estimate = (amount: string) =>
-  new RegExp(`Estimate:\\s*${amount.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s")}`);
+/** The result's estimate line: the screen-reader word, then the amount (money, every decimal). */
+const estimate = (amount: string) => asText(`Estimate: ${amount}`);
 
-/** "AED 1,099.00": the code, then the amount with two decimals. */
-const aed = (n: number) =>
-  `AED ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-/** The trial sign-up: the console, or the demo form when the build has no console URL. */
-const START_TRIAL = /(\/sign-up|\/demo)$/;
+/** The result's headline for a fit: "Pro plan, 180 of 200 athletes". */
+const planLine = (fit: Fit, athletes: number) =>
+  `${planName(fit.plan)} plan, ${athletes.toLocaleString("en-US")} of ${fit.cap.toLocaleString("en-US")} athletes`;
 
 /** Moves a slider to `value` with the keyboard: Home, then one arrow press per step. */
 async function setSlider(page: Page, slider: Locator, value: number, min: number, step: number) {
@@ -154,13 +222,16 @@ test.describe("pricing estimator", () => {
     const { estimator, result, athletes, branches, staff, noAddOns } = await openEstimator(page);
     await noAddOns();
 
-    // Opens on 180 athletes, 2 branches and 12 staff logins: Pro. English pages default to USD.
-    await expect(result).toContainText("Pro plan, 180 of 200 athletes");
-    await expect(result).toContainText(estimate(usd(bookMonthly("pro", "USD"))));
+    // Opens on the page's own starting size (180 athletes, 2 branches, 12 staff logins). English
+    // pages default to USD.
+    const opening = expectedFit("USD", 180, 2, 12)!;
+    await expect(result).toContainText(planLine(opening, 180));
+    await expect(result).toContainText(estimate(money("USD", opening.totalMinor)));
     await expect(estimator).toContainText("Prices in US dollars");
 
-    // Each size, from the catalogue's rules: athletes up to 5 % over a plan's cap are free, past
-    // that each is billed at the plan's overage price, and extra athletes never beat moving up.
+    // Each size, from the catalogue's rules: athletes up to the tolerance over a plan's cap are
+    // free, past that each is billed at the plan's overage price, and extra athletes never beat
+    // moving up.
     const cases: [athletes: number, branches: number, staff: number][] = [
       [5, 1, 5],
       [50, 1, 5],
@@ -180,27 +251,30 @@ test.describe("pricing estimator", () => {
       const want = expectedFit("USD", n, b, st);
       if (!want) {
         await expect(result).toContainText("You're Enterprise-sized");
-        await expect(result).toContainText(`From ${usd(bookMonthly("enterprise", "USD"))} / month`);
+        await expect(result).toContainText(
+          `From ${money("USD", bookMonthlyMinor("enterprise", "USD"))} / month`,
+        );
         continue;
       }
-      await expect(result).toContainText(
-        `${planName(want.plan)} plan, ${n.toLocaleString("en-US")} of ${want.cap} athletes`,
-      );
-      await expect(result).toContainText(estimate(money2("USD", want.totalMinor)));
+      await expect(result).toContainText(planLine(want, n));
+      await expect(result).toContainText(estimate(money("USD", want.totalMinor)));
       const extraLine = result.locator("dl > div").filter({ hasText: "Extra athletes" });
-      if (want.extra === 0) await expect(extraLine).toContainText("0.00");
-      else await expect(extraLine).not.toContainText(/\s0\.00$/);
+      if (want.extra === 0) await expect(extraLine).toContainText(amountOnly("USD", 0));
+      else await expect(extraLine).not.toContainText(asText(`${amountOnly("USD", 0)}$`));
     }
   });
 
-  test("more than 5 branches is Enterprise", async ({ page }) => {
+  test("more branches than the largest plan allows is Enterprise", async ({ page }) => {
     const { result, branches, noAddOns } = await openEstimator(page);
     await noAddOns();
-    await branches(5);
-    await expect(result).toContainText("Business plan");
-    await branches(6);
+    const most = PLAN_CATALOGUE.business.capacity.branches!;
+    await branches(most);
+    await expect(result).toContainText(`${planName("business")} plan`);
+    await branches(most + 1);
     await expect(result).toContainText("You're Enterprise-sized");
-    await expect(result).toContainText(`From ${usd(bookMonthly("enterprise", "USD"))} / month`);
+    await expect(result).toContainText(
+      `From ${money("USD", bookMonthlyMinor("enterprise", "USD"))} / month`,
+    );
   });
 
   test("more staff logins than a plan includes moves up a plan", async ({ page }) => {
@@ -208,15 +282,19 @@ test.describe("pricing estimator", () => {
     await noAddOns();
     await branches(1);
     await athletes(30);
-    await staff(5);
-    await expect(result).toContainText("Starter plan");
-    await staff(6);
-    await expect(result).toContainText("Pro plan");
-    await staff(16);
-    await expect(result).toContainText("Business plan");
+    // One step past each plan's staff logins moves the estimate to the next plan that fits.
+    for (const staffLogins of [
+      PLAN_CATALOGUE.starter.capacity.staffLogins!,
+      PLAN_CATALOGUE.starter.capacity.staffLogins! + 1,
+      PLAN_CATALOGUE.pro.capacity.staffLogins! + 1,
+    ]) {
+      await staff(staffLogins);
+      const want = expectedFit("USD", 30, 1, staffLogins)!;
+      await expect(result).toContainText(`${planName(want.plan)} plan`);
+    }
   });
 
-  test("an add-on is priced from the catalogue and added to the bill", async ({ page }) => {
+  test("the bill adds up: the plan, the add-on, the extra athletes, no VAT", async ({ page }) => {
     const { result, noAddOns, estimator } = await openEstimator(page);
     await noAddOns();
     const withoutAddOn = Number(
@@ -224,7 +302,6 @@ test.describe("pricing estimator", () => {
     );
     await setChecked(estimator.getByRole("switch", { name: /Your own domain/ }));
     await expect(result.getByText("Your own domain")).toBeVisible();
-    // The bill adds up: the plan, the add-on, no extra athletes, and no VAT charged.
     await expect(result).toContainText("None charged");
     const rows = await result.locator("dl > div").allInnerTexts();
     const amounts = rows
@@ -234,6 +311,62 @@ test.describe("pricing estimator", () => {
     const total = amounts.pop()!;
     expect(amounts.reduce((a, b) => a + b, 0)).toBeCloseTo(total, 2);
     expect(total).toBeGreaterThan(withoutAddOn);
+  });
+
+  for (const addOn of ESTIMATOR_ADD_ONS) {
+    test(`${addOn.label}: its switch and its bill line are the catalogue's price`, async ({
+      page,
+    }) => {
+      const { estimator, result, athletes, branches, staff, noAddOns } = await openEstimator(page);
+      await noAddOns();
+      await branches(1);
+      await staff(5);
+      await athletes(30);
+
+      // The switch shows the lowest price the catalogue sells it at ("from" where the page says so).
+      const shown = `${addOn.from ? "from " : ""}${money("USD", addOnLowestMinor(addOn.id, "USD"))}`;
+      await expect(estimator.getByRole("group", { name: "Add-ons" })).toContainText(
+        new RegExp(`${addOn.label}\\s*${asText(shown).source}`),
+      );
+
+      // Chosen: the cheapest plan that sells it, and its price on that plan as a bill line.
+      await setChecked(estimator.getByRole("switch", { name: new RegExp(addOn.label) }));
+      const want = expectedFit("USD", 30, 1, 5, [addOn.id])!;
+      await expect(result).toContainText(planLine(want, 30));
+      await expect(result).toContainText(estimate(money("USD", want.totalMinor)));
+      const line = result.locator("dl > div").filter({ hasText: addOn.label });
+      await expect(line).toContainText(amountOnly("USD", want.addOns[0]!.minor));
+      // A plan that does not sell the add-on does not fit.
+      if (addOnMinor(addOn.id, "starter", "USD") === null)
+        await expect(result).not.toContainText("Starter plan");
+    });
+  }
+
+  test("every add-on at once is priced together on the plan that sells them all", async ({
+    page,
+  }) => {
+    const { estimator, result, athletes, branches, staff, noAddOns } = await openEstimator(page);
+    await noAddOns();
+    await branches(1);
+    await staff(5);
+    await athletes(30);
+    for (const a of ESTIMATOR_ADD_ONS)
+      await setChecked(estimator.getByRole("switch", { name: new RegExp(a.label) }));
+    const want = expectedFit(
+      "USD",
+      30,
+      1,
+      5,
+      ESTIMATOR_ADD_ONS.map((a) => a.id),
+    )!;
+    await expect(result).toContainText(planLine(want, 30));
+    await expect(result).toContainText(estimate(money("USD", want.totalMinor)));
+    for (const a of ESTIMATOR_ADD_ONS) {
+      const line = result.locator("dl > div").filter({ hasText: a.label });
+      await expect(line).toContainText(
+        amountOnly("USD", want.addOns.find((x) => x.id === a.id)!.minor),
+      );
+    }
   });
 
   test("follows the currency picked in the footer", async ({ page }) => {
@@ -251,8 +384,17 @@ test.describe("pricing estimator", () => {
     await page.getByRole("option", { name: /AED/ }).click();
     await expect(estimator).toContainText("Prices in UAE dirhams");
     const want = expectedFit("AED", 250, 2, 12)!;
-    await expect(result).toContainText(`${planName(want.plan)} plan, 250 of ${want.cap} athletes`);
-    await expect(result).toContainText(estimate(money2("AED", want.totalMinor)));
+    await expect(result).toContainText(planLine(want, 250));
+    await expect(result).toContainText(estimate(money("AED", want.totalMinor)));
+
+    // The add-ons are priced in dirhams too: the switch and the total.
+    const own = ESTIMATOR_ADD_ONS[0]!;
+    await expect(estimator.getByRole("group", { name: "Add-ons" })).toContainText(
+      new RegExp(`${own.label}\\s*${asText(money("AED", addOnLowestMinor(own.id, "AED"))).source}`),
+    );
+    await setChecked(estimator.getByRole("switch", { name: new RegExp(own.label) }));
+    const withDomain = expectedFit("AED", 250, 2, 12, [own.id])!;
+    await expect(result).toContainText(estimate(money("AED", withDomain.totalMinor)));
 
     // The choice is a site-wide preference: it survives a reload.
     await page.reload();
@@ -261,15 +403,36 @@ test.describe("pricing estimator", () => {
     );
   });
 
+  test("a currency without add-on prices prices the plan alone, with its own decimals", async ({
+    page,
+  }) => {
+    const { estimator, result, athletes, branches, staff } = await openEstimator(page);
+    await branches(2);
+    await staff(12);
+    await athletes(100);
+
+    await declineConsent(page);
+    const picker = page.locator("footer").getByRole("button", { name: /Currency/ });
+    await picker.scrollIntoViewIfNeeded();
+    await picker.click();
+    await page.getByRole("option", { name: /KWD/ }).click();
+    await expect(estimator).toContainText("Prices in Kuwaiti dinars");
+    // The catalogue prices add-ons in AED, SAR and USD only: no switches, the plan's own price.
+    await expect(estimator.getByRole("switch")).toHaveCount(0);
+    const want = expectedFit("KWD", 100, 2, 12)!;
+    await expect(result).toContainText(planLine(want, 100));
+    await expect(result).toContainText(estimate(money("KWD", want.totalMinor)));
+  });
+
   test("the yearly toggle shows per-month prices billed yearly", async ({ page }) => {
     const { estimator, result, noAddOns } = await openEstimator(page);
     await noAddOns();
-    const month = bookMonthly("pro", "USD");
-    const perMonthYearly = bookYearlyUsd("pro");
-    await expect(result).toContainText(estimate(usd(month)));
+    const month = bookMonthlyMinor("pro", "USD");
+    const perMonthYearly = bookYearlyPerMonthMinor("pro", "USD");
+    await expect(result).toContainText(estimate(money("USD", month)));
 
     await setChecked(estimator.getByRole("radio", { name: /Yearly/ }));
-    await expect(result).toContainText(estimate(usd(perMonthYearly)));
+    await expect(result).toContainText(estimate(money("USD", perMonthYearly)));
     await expect(result).toContainText("/ month, billed yearly");
 
     // The plan cards on /pricing have the same switch (the billing period is page-local):
@@ -277,11 +440,15 @@ test.describe("pricing estimator", () => {
     await openLanding(page, "/pricing");
     const plans = page.locator("#plans");
     await setChecked(plans.getByRole("radio", { name: /Yearly/ }));
-    const pro = plans
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { name: "Pro" }) });
-    await expect(pro).toContainText(usd(perMonthYearly));
-    await expect(pro).toContainText(`${usd(month)} a month if billed monthly`);
+    for (const plan of ["starter", "pro", "business"] as const) {
+      const card = plans
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("heading", { name: planName(plan), exact: true }) });
+      await expect(card).toContainText(money("USD", bookYearlyPerMonthMinor(plan, "USD")));
+      await expect(card).toContainText(
+        `${money("USD", bookMonthlyMinor(plan, "USD"))} a month if billed monthly`,
+      );
+    }
   });
 
   test("“Get an exact quote” carries the plan to the demo form", async ({ page }) => {

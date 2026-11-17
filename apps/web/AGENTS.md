@@ -282,11 +282,17 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
 ## Shadow sweep
 
 `mise exec -- node apps/web/scripts/shadow-sweep.mjs [--base http://localhost:3178] [--route /product/schedule ...]
-[--widths 1440,390] [--min 3] [--json out.json]`, from the repo root against a running server, Chromium from the e2e
+[--widths 1440,390] [--min 3] [--json out.json]`, from the repository root against a running server, Chromium from the e2e
 package. For each English route in `scripts/route-urls.baseline.txt`, at 1440 and 390 px with reduced motion, it finds
 every element that paints an outer `box-shadow` and reports a shadow that a clipping ancestor (overflow, `clip-path`,
-`contain: paint`) or the page width cuts while the element itself is whole. Generated `.axl` screens are not swept
-inside. Exit 1 on a finding. Fix a cut by giving the clipping box `--ld-shadow-safe`, never by removing the shadow.
+`contain: paint`) or the page width cuts while the element itself is whole. The generated `.axl` screen's own root counts
+as a clipping ancestor (clips inside the screen are not swept). Not cuts: a clip that paints its own edge (a fill different
+from the ground behind it, an image, a border), an edge that something crosses (a crop on purpose: a table cut mid-row), a
+side where the element is flush with the clip, and the entries of `ALLOW` in the script (each with its reason). A screen
+root that is open but lets board content out is a "spill". A crashed browser is relaunched and a failed route retried once,
+then listed as `unswept`; the last line is `swept / unswept / findings (/ allowed)`. Exit 1 on a finding or an unswept
+route. Fix a cut by giving the clipping box `--ld-shadow-safe`, never by removing the shadow; a bare generated screen whose
+root cuts is added to the open list at the end of `enter.css` (`LiveShot` sets `data-shot`).
 
 ## Tests and gates
 

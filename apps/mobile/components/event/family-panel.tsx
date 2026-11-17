@@ -9,6 +9,7 @@ import { Card, Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /**
  * Family / athlete RSVP on the event screen (F2, agent-family): one row per own
@@ -56,7 +57,7 @@ export function FamilyPanel({ detail, index = 0 }: { detail: EventDetail; index?
                     </Text>
                     {r.note ? (
                       <Text numberOfLines={2} className="font-body text-xs text-muted">
-                        “{r.note}”
+                        {memberText(`“${r.note}”`)}
                       </Text>
                     ) : null}
                   </View>

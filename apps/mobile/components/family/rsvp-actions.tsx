@@ -109,7 +109,7 @@ export function RsvpActions({
               size={size}
               variant={emphasis === "primary" ? "primary" : "secondary"}
               isDisabled={busy}
-              className="flex-1"
+              className="min-h-11 flex-1"
               testID={`home.rsvp.going.${eventId}`}
               accessibilityLabel={t("mobile.family.rsvp.markGoingA11y", { who: whoKind, name })}
               onPress={() => send("confirmed")}
@@ -122,7 +122,7 @@ export function RsvpActions({
           ) : null}
           {canDecline ? (
             <MorphConfirmButton
-              className="flex-1"
+              className="min-h-11 flex-1"
               testID={`home.rsvp.notGoing.${eventId}`}
               tone={declineTo === "cancelled" ? "danger" : "neutral"}
               direction="top"

@@ -40,6 +40,7 @@ import { addEventToCalendar } from "@/lib/calendar";
 import { dayLabel, longDate, time, timeRange } from "@/lib/format";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import type { AcademorixMessageKey, T } from "@/lib/message";
 
 const ROLE: Record<CoachRole, AcademorixMessageKey> = {
@@ -121,8 +122,9 @@ export function EventDetailBody({ detail: d }: { detail: EventDetail }) {
 /** A self-loading event detail for a tablet detail pane (no route, its own scroll view). */
 export function EventDetailPane({ id }: { id: Id<"event"> }) {
   const query = useEvent(id);
+  const { t } = useI18n();
   return (
-    <QueryState query={query}>
+    <QueryState query={query} title={t("mobile.queryState.title.session")}>
       {(d) => (
         <Screen onRefresh={() => query.refetch()}>
           <EventDetailBody detail={d} />
@@ -148,7 +150,7 @@ function CancelledBanner({ event }: { event: EventDetail["event"] }) {
           : t("mobile.event.detail.cancelled")
       }
     >
-      {event.cancelReason ? event.cancelReason : null}
+      {event.cancelReason ? memberText(event.cancelReason) : null}
     </Notice>
   );
 }
@@ -464,7 +466,7 @@ function Details({ detail }: { detail: EventDetail }) {
           <Card className="flex-row gap-3">
             <Icon as={NotebookText} size={18} color="muted" />
             <Text className="flex-1 font-body text-base leading-6 text-foreground">
-              {event.notes}
+              {memberText(event.notes)}
             </Text>
           </Card>
         </Section>

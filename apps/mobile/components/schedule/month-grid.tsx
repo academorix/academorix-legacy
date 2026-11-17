@@ -7,7 +7,7 @@ import { dayKey } from "@/components/schedule/day-strip";
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
 import { Card } from "@/components/ui/section";
-import { dayLabel, formatDate } from "@/lib/format";
+import { dayLabel, formatDate, weekdayDayMonth } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import * as Haptics from "@/lib/haptics";
 
@@ -131,10 +131,17 @@ export function MonthGrid({
                 testID={`schedule.month.day.${k}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={t("mobile.schedule.dayStrip.dayA11y", {
-                  day: dayLabel(d.toISOString()),
-                  count: list.length,
-                })}
+                accessibilityLabel={
+                  isToday
+                    ? t("mobile.event.state.dayTodayA11y", {
+                        day: weekdayDayMonth(d),
+                        count: list.length,
+                      })
+                    : t("mobile.schedule.dayStrip.dayA11y", {
+                        day: dayLabel(d.toISOString()),
+                        count: list.length,
+                      })
+                }
                 onPress={() => {
                   void Haptics.selectionAsync();
                   onSelect(isSelected ? null : k);

@@ -160,7 +160,7 @@ export function ScheduleView({
         />
       ) : null}
 
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.schedule")}>
         {(events) => {
           const list =
             when === "past"

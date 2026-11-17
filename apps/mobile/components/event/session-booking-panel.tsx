@@ -16,7 +16,7 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, money } from "@academorix/domain";
 import { router } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, Skeleton } from "heroui-native";
 import { useState } from "react";
 import { Alert, Text, TextInput, View } from "react-native";
 
@@ -24,10 +24,12 @@ import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { SOURCE_KEY } from "@/components/commerce/session-units";
 import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
+import { Notice } from "@/components/ui/notice";
 import { Card, Section } from "@/components/ui/section";
 import { SwitchRow } from "@/components/ui/switch-row";
 import * as Haptics from "@/lib/haptics";
 import { toastFailure } from "@/components/commerce/feedback";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { longDate, shortDate, time } from "@/lib/format";
@@ -104,8 +106,37 @@ export function SessionBookingPanel({ detail }: { detail: EventDetail }) {
   const bookings = useSessionBookings(eventId);
   const waitlist = useSessionWaitlist(bookings.data?.seats.bookable ? eventId : null);
   const seats = bookings.data?.seats;
-  if (!seats?.bookable || detail.rsvps.length === 0) return null;
   const started = new Date(detail.event.startsAt).getTime() <= Date.now();
+  // A failed bookings load must not look like "nothing to book": say so, with a way to retry.
+  if (
+    bookings.isError &&
+    !seats &&
+    detail.rsvps.length > 0 &&
+    !started &&
+    detail.event.status === "scheduled"
+  )
+    return (
+      <Section title={t("mobile.event.booking.title")}>
+        <Notice
+          tone="warning"
+          title={t("mobile.event.state.bookingFailed")}
+          testID="event.booking.failed"
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              className="min-h-11 self-start"
+              testID="event.booking.retry"
+              accessibilityLabel={t("mobile.queryState.retry")}
+              onPress={() => void bookings.refetch()}
+            >
+              <Button.Label>{t("mobile.queryState.retry")}</Button.Label>
+            </Button>
+          }
+        />
+      </Section>
+    );
+  if (!seats?.bookable || detail.rsvps.length === 0) return null;
   if (started || detail.event.status !== "scheduled") return null;
   return (
     <Section title={t("mobile.event.booking.title")}>
@@ -115,6 +146,15 @@ export function SessionBookingPanel({ detail }: { detail: EventDetail }) {
             ? t("mobile.event.booking.noLimit")
             : t("mobile.event.booking.seatsLeft", { count: seats.left })}
         </Text>
+        {waitlist.isError ? (
+          <Text
+            testID="event.booking.waitlistFailed"
+            className="font-body text-xs text-warning"
+            accessibilityRole="alert"
+          >
+            {t("mobile.event.state.waitlistFailed")}
+          </Text>
+        ) : null}
         {detail.rsvps.map((r, i) => (
           <View key={r.athleteId} className={i > 0 ? "border-t border-border pt-4" : ""}>
             <ChildBooking
@@ -154,6 +194,7 @@ function ChildBooking({
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [payg, setPayg] = useState(false);
   const [code, setCode] = useState("");
   // E.24: the family's pick, sent only when the academy allows the override.
@@ -201,7 +242,7 @@ function ChildBooking({
         <MorphConfirmButton
           testID={`event.booking.cancel.${booking.id}`}
           direction="top-end"
-          isDisabled={cancel.isPending}
+          isDisabled={cancel.isPending || !online}
           label={t("mobile.event.booking.cancel")}
           accessibilityLabel={t("mobile.event.booking.cancelA11y", { name })}
           prompt={`${t("mobile.event.booking.cancelTitle", { name })} ${cancelCopy(t, reservation)}`}
@@ -217,6 +258,7 @@ function ChildBooking({
             )
           }
         />
+        {!online ? <NeedsConnection /> : null}
       </View>
     );
 
@@ -240,6 +282,37 @@ function ChildBooking({
             time: time(place.offerExpiresAt),
           })}
         </Text>
+      ) : null}
+      {canBook && !quote.data && quote.isPending ? (
+        <View
+          accessible
+          accessibilityLabel={t("mobile.event.state.quoteLoading")}
+          accessibilityState={{ busy: true }}
+          testID="event.booking.quoteLoading"
+        >
+          <Skeleton className="h-5 w-3/4 rounded-md" />
+        </View>
+      ) : null}
+      {canBook && !quote.data && quote.isError ? (
+        <View className="gap-2">
+          <Text
+            className="font-body text-sm text-warning"
+            accessibilityRole="alert"
+            testID="event.booking.quoteFailed"
+          >
+            {t("mobile.event.state.quoteFailed")}
+          </Text>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="min-h-11 self-start"
+            testID="event.booking.quoteRetry"
+            accessibilityLabel={t("mobile.queryState.retry")}
+            onPress={() => void quote.refetch()}
+          >
+            <Button.Label>{t("mobile.queryState.retry")}</Button.Label>
+          </Button>
+        </View>
       ) : null}
       {canBook && quote.data ? (
         <>
@@ -268,6 +341,7 @@ function ChildBooking({
             <Button
               size="sm"
               variant="secondary"
+              className="min-h-11"
               accessibilityLabel={t("mobile.event.booking.seePacks")}
               onPress={() => router.push("/packs")}
             >
@@ -287,7 +361,7 @@ function ChildBooking({
             <TextInput
               accessibilityLabel={t("mobile.event.booking.promoCode")}
               autoCapitalize="characters"
-              className="rounded-xl border border-border px-3 py-2 font-body text-base text-foreground"
+              className="min-h-11 rounded-xl border border-border px-3 py-2 font-body text-base text-foreground"
               placeholder={t("mobile.event.booking.promoCode")}
               value={code}
               onChangeText={setCode}
@@ -299,7 +373,8 @@ function ChildBooking({
           <Button
             size="sm"
             variant="primary"
-            isDisabled={!bookable || book.isPending}
+            className="min-h-11"
+            isDisabled={!bookable || book.isPending || !online}
             accessibilityLabel={t("mobile.event.booking.bookA11y", { name })}
             onPress={() =>
               Alert.alert(
@@ -336,7 +411,8 @@ function ChildBooking({
         <Button
           size="sm"
           variant="secondary"
-          isDisabled={join.isPending}
+          className="min-h-11"
+          isDisabled={join.isPending || !online}
           accessibilityLabel={t("mobile.event.booking.joinA11y", { name })}
           onPress={() =>
             join.mutate(
@@ -352,7 +428,8 @@ function ChildBooking({
         <Button
           size="sm"
           variant="tertiary"
-          isDisabled={leave.isPending}
+          className="min-h-11"
+          isDisabled={leave.isPending || !online}
           accessibilityLabel={t("mobile.event.booking.leaveA11y", { name })}
           onPress={() =>
             leave.mutate(
@@ -366,6 +443,21 @@ function ChildBooking({
           </Button.Label>
         </Button>
       ) : null}
+      {!online && (canBook || full || !!place) ? <NeedsConnection /> : null}
     </View>
+  );
+}
+
+/** The one line under a disabled booking action when there is no connection (bookings are never queued). */
+function NeedsConnection() {
+  const { t } = useI18n();
+  return (
+    <Text
+      testID="event.booking.needsConnection"
+      className="font-body text-xs text-muted"
+      accessibilityLiveRegion="polite"
+    >
+      {t("mobile.offline.needsConnection")}
+    </Text>
   );
 }

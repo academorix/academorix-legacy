@@ -45,6 +45,7 @@ export function Section({
             accessibilityLabel={action}
             hitSlop={8}
             onPress={onAction}
+            className="min-h-11 justify-center"
           >
             <Text className="font-body-semibold text-sm text-link">{action}</Text>
           </PressableScale>

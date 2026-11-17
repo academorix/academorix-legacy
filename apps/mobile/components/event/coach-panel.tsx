@@ -19,6 +19,8 @@ import { useState } from "react";
 import { Alert, Platform, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { useIsOnline } from "@/lib/connectivity";
+import { memberText } from "@/lib/member-text";
 import { AiCard } from "@/components/ai/ai-card";
 import { ReasonPrompt } from "@/components/coach/reason-prompt";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
@@ -68,6 +70,7 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
   const { event } = detail;
   const { me } = useSignedIn();
   const { toast } = useToast();
+  const online = useIsOnline();
   const now = useNow();
   const chase = useChaseRsvps();
   const cancel = useCancelEvent();
@@ -182,7 +185,7 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
               variant="secondary"
               className="min-h-11"
               onPress={sendReminder}
-              isDisabled={chase.isPending || pending === 0}
+              isDisabled={chase.isPending || pending === 0 || !online}
               accessibilityLabel={
                 pending
                   ? t("mobile.event.coach.sendReminderA11y", { count: pending })
@@ -251,13 +254,23 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
           </Button>
         ) : null}
 
+        {!online && scheduled && (!started || isHeadCoach) ? (
+          <Text
+            testID="event.offlineNote"
+            className="text-center font-body text-xs text-muted"
+            accessibilityLiveRegion="polite"
+          >
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
+
         {isHeadCoach && scheduled ? (
           <Button
             testID="event.cancel"
             variant="danger-soft"
             className="min-h-11"
             onPress={askCancel}
-            isDisabled={cancel.isPending}
+            isDisabled={cancel.isPending || !online}
           >
             {cancel.isPending ? <Spinner size="sm" /> : <Icon as={Ban} size={16} color="danger" />}
             <Button.Label className="font-body-semibold">
@@ -371,7 +384,7 @@ function Bucket({
                 {r.note ? (
                   <View className="ms-11 rounded-md bg-surface-secondary px-3 py-2">
                     <Text numberOfLines={3} className="font-body text-sm text-foreground">
-                      “{r.note}”
+                      {memberText(`“${r.note}”`)}
                     </Text>
                   </View>
                 ) : null}

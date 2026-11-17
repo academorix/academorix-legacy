@@ -13,6 +13,7 @@ import { DayStrip, dayKey } from "@/components/schedule/day-strip";
 import { SwipeableDays } from "@/components/schedule/swipeable-days";
 import { SubscribeRow } from "@/components/schedule/subscribe-row";
 import { Empty } from "@/components/ui/empty";
+import { OfflineBanner } from "@/components/ui/offline-banner";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { dayLabel } from "@/lib/format";
@@ -142,6 +143,7 @@ export default function CoachSchedule() {
         }
         header={
           <>
+            <OfflineBanner />
             <Segment
               value={mode}
               onValueChange={(v: string) => setMode(v as Mode)}

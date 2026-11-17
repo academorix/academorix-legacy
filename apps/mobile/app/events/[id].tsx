@@ -15,7 +15,7 @@ export default function EventScreen() {
   return (
     <>
       <Stack.Screen options={{ title: query.data ? eventKindTitle(t, query.data) : "" }} />
-      <QueryState query={query}>
+      <QueryState query={query} title={t("mobile.queryState.title.session")}>
         {(d) => (
           <Screen onRefresh={() => query.refetch()}>
             <EventDetailBody detail={d} />

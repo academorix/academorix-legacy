@@ -178,9 +178,12 @@ only while `facilities.hireDeposits` is on for the academy and only when nobody 
 `lines` (`name` 1 to 80 characters, `quantity` above 0 with at most two decimals, `unitMinor`; the server computes
 `round(quantity x unitMinor)`), VAT added, no deposit, `payToConfirmBps` 0 to 10000 (default 5000); they may name the space they
 concern, else they sit at the academy level (`facilities.manage` with no scope, stored on the shallowest space the caller
-manages). The hirer's name and email are required on every kind. **VAT rate:** the request's `vatRateBps` (0 to 2500):
-facilities does not read the academy's invoicing country (commerce's tax regime sits behind tenancy) and slice 3 adds no
-cross-service call. **Under 18:** `minorsTakePart: true` keeps the status `draft`, answers `route: "approval"` (`hireRoute`), takes
+manages). The hirer's name and email are required on every kind. **VAT rate:** the academy's own, never a request field: the
+server reads it from the academy's invoicing entity at the quote's scope (`tenancy.invoicingEntity` + `entityTaxRegime`, as
+commerce does for an invoice; `hire-tax.ts`), 0 while the entity is not yet registered for VAT. An academy with no invoicing
+entity (or a tax number that does not fit its country) is refused: `facilities_hire_quote_needs_invoicing_entity`, "set the
+academy's invoicing entity before making a quote". A replacement re-reads the rate. The number's year is the academy's
+calendar year in its own zone, not the UTC year. **Under 18:** `minorsTakePart: true` keeps the status `draft`, answers `route: "approval"` (`hireRoute`), takes
 no deposit and charges nothing. **Validity:** `validUntil` in the future, at most 90 days ahead; a draft goes out only while it
 is still ahead; a sent or viewed quote read after it becomes `expired` on that read (no scheduled job). Amounts are capped (a line
 and a total AED 10,000,000.00 and 20,000,000.00). Nothing here checks the space is free: availability is checked when an accepted

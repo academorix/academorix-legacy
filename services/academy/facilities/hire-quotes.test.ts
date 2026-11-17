@@ -1,12 +1,14 @@
 import { withTenant } from "@academorix/db";
 import {
+  ERROR_CODE_FIELD,
   hireQuoteLines,
+  localDateIn,
   quoteTotals,
   type FacilityPricing,
   type HireExtra,
 } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { config, facilities } from "~encore/clients";
+import { config, facilities, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
@@ -14,6 +16,7 @@ import { auditRecorded } from "../../platform/audit/events";
 import { at, opsWorld, TZ, type OpsWorld } from "../scheduling/test-world";
 import { HireQuoteRow } from "./entities";
 import { getOrm } from "./orm";
+import { giveEntity } from "./testing";
 
 /*
  * Venue income, slice 3 (wave 6): quotes for managers, behind `facilities.hireIncome`. Off (the default, everywhere):
@@ -21,6 +24,10 @@ import { getOrm } from "./orm";
  * rules' own figures, numbers are QT-<year>-NNNN and never shared, the status flow and the replace chain hold, a stale
  * version never wins, only `facilities.manage` reads or writes, another academy sees nothing, and the audit holds ids,
  * words and numbers, never a hirer's detail or a line's free text.
+ *
+ * VAT is the academy's own (its invoicing entity, read from tenancy), never a field of the request: academy A is
+ * registered for VAT from a past day (500 bps), academy B's entity is registered from a future day (0 bps for now), and
+ * academy C has no invoicing entity (a quote is refused). The number's year is the academy's calendar year in its zone.
  */
 
 const spy = vi.spyOn(auditRecorded, "publish");
@@ -40,7 +47,8 @@ const setFlag = (tenantId: string, key: string, value: boolean) =>
 
 const DAY = 86_400_000;
 const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
-const YEAR = new Date().getUTCFullYear();
+// The academy's calendar year in its zone (Asia/Dubai, the AE entity's), not the UTC year.
+const YEAR = Number(localDateIn(new Date(), TZ).slice(0, 4));
 const numberOf = (n: number) => `QT-${YEAR}-${String(n).padStart(4, "0")}`;
 
 const PRICING = {
@@ -66,6 +74,8 @@ const FREE_LINES = [
 describe("hire income: quotes", () => {
   let w: OpsWorld;
   let other: OpsWorld;
+  let bare: OpsWorld;
+  let otherEntityId: string;
   let pitch1: string;
   let pitch2: string;
   let pool: string;
@@ -83,6 +93,14 @@ describe("hire income: quotes", () => {
   beforeAll(async () => {
     w = await opsWorld("quotea");
     other = await opsWorld("quoteb");
+    bare = await opsWorld("quotec");
+    // The academy's invoicing entity at the root (every scope below inherits it): A registered for VAT since a past
+    // day, B registered from a day that has not come yet (so it charges no VAT today), C none at all.
+    await giveEntity(w, "2020-01-01");
+    otherEntityId = await giveEntity(
+      other,
+      new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10),
+    );
     pitch1 = w.resources.pitch1;
     pitch2 = w.resources.pitch2;
     pool = w.resources.pool;
@@ -98,7 +116,6 @@ describe("hire income: quotes", () => {
     start: start(),
     end: end(),
     extras: lights ? [{ extraId: lights.id, count: 1 }] : [],
-    vatRateBps: 500,
     validUntil: inDays(14),
     minorsTakePart: false,
     ...hirer,
@@ -108,7 +125,6 @@ describe("hire income: quotes", () => {
     idempotencyKey: idem(),
     kind: "sponsorship",
     lines: FREE_LINES,
-    vatRateBps: 500,
     validUntil: inDays(30),
     minorsTakePart: false,
     ...hirer,
@@ -168,6 +184,7 @@ describe("hire income: quotes", () => {
   it("set up: flag on for both academies, the venue priced with a deposit, terms and extras", async () => {
     await setFlag(w.tenantId, "facilities.hireIncome", true);
     await setFlag(other.tenantId, "facilities.hireIncome", true);
+    await setFlag(bare.tenantId, "facilities.hireIncome", true);
     await facilities.updateFacility(
       { idempotencyKey: idem(), resourceId: w.resources.venue, version: 0, pricing: PRICING },
       owner(),
@@ -438,7 +455,94 @@ describe("hire income: quotes", () => {
     ).toBe(pitch1);
   });
 
-  it("what a quote is made of is checked: kind, lines, VAT, share to confirm, hirer", async () => {
+  it("VAT is the academy's own: a rate sent in the request is ignored, the stored rate is its regime's", async () => {
+    // The request type has no VAT field; a client that sends one anyway changes nothing.
+    const q = await facilities.createHireQuote({ ...otherBody(), vatRateBps: 0 } as never, owner());
+    expect(q.vatRateBps).toBe(500);
+    expect(q.totals).toMatchObject({
+      subtotalMinor: 350_000,
+      vatMinor: 17_500,
+      totalMinor: 367_500,
+    });
+    const hire = await facilities.createHireQuote(
+      { ...hireBody(), vatRateBps: 2500 } as never,
+      owner(),
+    );
+    expect(hire).toMatchObject({ vatMode: "included", vatRateBps: 500 });
+    // VAT included: the total is the sum of the lines, the VAT is the 5% inside it
+    expect(hire.totals.totalMinor).toBe(98_000);
+    expect(hire.totals.vatMinor).toBe(
+      quoteTotals({
+        vat: { mode: "included", rateBps: 500 },
+        lines: hire.lines,
+        depositMinor: 15_000,
+        payToConfirmBps: 10_000,
+      }).vatMinor,
+    );
+    expect(hire.totals.vatMinor).toBeGreaterThan(0);
+    // a replacement is a new document and reads the rate again
+    const sent = await facilities.setHireQuoteStatus(
+      { idempotencyKey: idem(), quoteId: q.id, version: q.version, to: "sent" },
+      owner(),
+    );
+    const replaced = await facilities.replaceHireQuote(
+      { ...otherBody(), vatRateBps: 0, quoteId: q.id, version: sent.version } as never,
+      owner(),
+    );
+    expect(replaced.vatRateBps).toBe(500);
+  });
+
+  it("an entity not registered for VAT yet gives rate 0: the quote carries no VAT, then 5% once it is registered", async () => {
+    const theirs = { authData: other.owner };
+    const q = await facilities.createHireQuote(otherBody(), theirs);
+    expect(q).toMatchObject({ vatMode: "added", vatRateBps: 0, currency: "AED" });
+    expect(q.totals).toEqual(
+      quoteTotals({
+        vat: { mode: "added", rateBps: 0 },
+        lines: q.lines,
+        depositMinor: 0,
+        payToConfirmBps: 5000,
+      }),
+    );
+    expect(q.totals).toMatchObject({ subtotalMinor: 350_000, vatMinor: 0, totalMinor: 350_000 });
+    // the registration day arrives (a past effective date): the next quote is at 5%, the old one is never rewritten
+    await tenancy.setEntityVatStatus(
+      {
+        idempotencyKey: idem(),
+        id: otherEntityId,
+        status: "registered",
+        effectiveFrom: "2020-01-01",
+      },
+      theirs,
+    );
+    const later = await facilities.createHireQuote(otherBody(), theirs);
+    expect(later).toMatchObject({ vatRateBps: 500 });
+    expect(later.totals).toMatchObject({ vatMinor: 17_500, totalMinor: 367_500 });
+    expect((await facilities.hireQuote({ quoteId: q.id }, theirs)).vatRateBps).toBe(0);
+  });
+
+  it("an academy with no invoicing entity gets no quote: a coded refusal, nothing stored, no number burned", async () => {
+    const mine = { authData: bare.owner };
+    const refusal = {
+      code: "failed_precondition",
+      message: "set the academy's invoicing entity before making a quote",
+      details: expect.objectContaining({
+        fields: expect.arrayContaining([
+          { field: ERROR_CODE_FIELD, message: "facilities_hire_quote_needs_invoicing_entity" },
+        ]),
+      }),
+    };
+    await expect(facilities.createHireQuote(otherBody(), mine)).rejects.toMatchObject(refusal);
+    expect(await quoteCount(bare)).toBe(0);
+    expect(await counter(bare)).toBe(0);
+    expect((await facilities.hireQuotes({}, mine)).quotes).toEqual([]);
+    // once the academy sets its entity up the same request works, and it is its number 1
+    await giveEntity(bare, "2020-01-01");
+    const first = await facilities.createHireQuote(otherBody(), mine);
+    expect(first).toMatchObject({ number: numberOf(1), vatRateBps: 500 });
+  });
+
+  it("what a quote is made of is checked: kind, lines, share to confirm, hirer", async () => {
     const bad: [string, Record<string, unknown>][] = [
       ["kind", { kind: "event" }],
       ["no lines", { lines: [] }],
@@ -448,9 +552,6 @@ describe("hire income: quotes", () => {
       ["three decimals", { lines: [{ name: "A", quantity: 1.234, unitMinor: 100 }] }],
       ["fractional price", { lines: [{ name: "A", quantity: 1, unitMinor: 10.5 }] }],
       ["negative price", { lines: [{ name: "A", quantity: 1, unitMinor: -1 }] }],
-      ["VAT too high", { vatRateBps: 2501 }],
-      ["VAT fractional", { vatRateBps: 12.5 }],
-      ["VAT negative", { vatRateBps: -1 }],
       ["share too high", { payToConfirmBps: 10_001 }],
       ["share fractional", { payToConfirmBps: 5000.5 }],
       ["window on a sponsorship", { start: start(), end: end() }],

@@ -51,6 +51,7 @@ import {
   type HireQuoteInput,
   type HireQuoteWire,
 } from "./hire-shared";
+import { academyVat, type AcademyVat } from "./hire-tax";
 import { getOrm } from "./orm";
 import { readFacilitySettings } from "./settings";
 import { actorIdOf, supportReason, type Resource } from "./venues";
@@ -64,9 +65,11 @@ import { actorIdOf, supportReason, type Resource } from "./venues";
  * nothing here re-implements them. Money is integer minor units. No public endpoint, no payment, no booking: the
  * hirer's side (view, accept, pay) is slice 4.
  *
- * VAT: a hire is VAT included, any other kind VAT added. The rate is a field of the request (`vatRateBps`, 0 to 2500):
- * facilities does not read the academy's invoicing country (commerce's tax regime sits behind tenancy), and slice 3
- * adds no cross-service call. A hire's deposit is the space's `depositMinor`, only while `facilities.hireDeposits` is
+ * VAT: a hire is VAT included, any other kind VAT added. The rate is the academy's own, never the manager's: the
+ * server reads it from the academy's invoicing entity at the quote's scope (`academyVat`, the regime commerce applies
+ * to an invoice; 0 while the entity is not yet registered for VAT) and a quote is refused when the academy has no
+ * invoicing entity. A replacement is a new document, so it re-reads the rate. The number's year is the academy's
+ * calendar year in its own time zone, not the UTC year. A hire's deposit is the space's `depositMinor`, only while `facilities.hireDeposits` is
  * on for the academy and only when nobody under 18 takes part (that request goes to the academy for approval and
  * nothing is charged: `hireRoute` answers "approval"). A quote's own validity is the one clock: a sent or viewed
  * quote read after its `validUntil` becomes `expired` on that read (no scheduled job).
@@ -117,6 +120,8 @@ interface Priced {
   vatMode: "included" | "added";
   depositMinor: number;
   totals: ReturnType<typeof quoteTotals>;
+  /** The academy's own rate and calendar (`academyVat`) the totals were made with. */
+  vat: AcademyVat;
   currency: string;
   scopeId: string;
   scopePath: string;
@@ -242,8 +247,9 @@ async function priceHire(
       "facilities_hire_quote_invalid",
       "this space's deposit is too large to quote: lower it in the space's prices",
     );
+  const vat = await academyVat(a, space.scopePath, now);
   const totals = quoteTotals({
-    vat: { mode: "included", rateBps: c.vatRateBps },
+    vat: { mode: "included", rateBps: vat.rateBps },
     lines,
     depositMinor,
     payToConfirmBps: c.payToConfirmBps,
@@ -257,6 +263,7 @@ async function priceHire(
     vatMode: "included",
     depositMinor,
     totals,
+    vat,
     currency: pricing.currency,
     scopeId: space.branchScopeId,
     scopePath: space.scopePath,
@@ -275,6 +282,7 @@ async function priceOther(
   all: Resource[],
   input: HireQuoteInput,
   c: CheckedQuoteInput,
+  now: Date,
 ): Promise<Priced> {
   let anchor: Resource;
   if (input.spaceId != null && input.spaceId !== "") {
@@ -285,8 +293,9 @@ async function priceOther(
     anchor = anchorWithoutSpace(all, a);
   }
   const lines = c.freeLines!;
+  const vat = await academyVat(a, anchor.scopePath, now);
   const totals = quoteTotals({
-    vat: { mode: "added", rateBps: c.vatRateBps },
+    vat: { mode: "added", rateBps: vat.rateBps },
     lines,
     depositMinor: 0,
     payToConfirmBps: c.payToConfirmBps,
@@ -301,6 +310,7 @@ async function priceOther(
     vatMode: "added",
     depositMinor: 0,
     totals,
+    vat,
     currency,
     scopeId: anchor.branchScopeId,
     scopePath: anchor.scopePath,
@@ -316,7 +326,8 @@ const priceQuote = (
   input: HireQuoteInput,
   c: CheckedQuoteInput,
   now: Date,
-) => (c.kind === "hire" ? priceHire(em, a, all, input, c, now) : priceOther(em, a, all, input, c));
+) =>
+  c.kind === "hire" ? priceHire(em, a, all, input, c, now) : priceOther(em, a, all, input, c, now);
 
 /** The new draft row (number taken from the academy's counter in this transaction). */
 async function insertDraft(
@@ -326,7 +337,8 @@ async function insertDraft(
   c: CheckedQuoteInput,
   now: Date,
 ): Promise<HireQuoteRecord> {
-  const year = now.getUTCFullYear();
+  // The academy's calendar year in its own zone (a quote made just after midnight in Dubai is the new year's).
+  const year = priced.vat.year;
   const number = await nextQuoteNumber(em, year);
   const row = em.create(HireQuoteRow, {
     id: newPublicId("hireQuote"),
@@ -342,7 +354,7 @@ async function insertDraft(
     endsAt: priced.endsAt,
     lines: priced.lines,
     vatMode: priced.vatMode,
-    vatRateBps: c.vatRateBps,
+    vatRateBps: priced.vat.rateBps,
     depositMinor: priced.depositMinor,
     payToConfirmBps: c.payToConfirmBps,
     totals: priced.totals,

@@ -70,8 +70,6 @@ export const hireIdempotency = (a: AuthData & { tenantID: string }, op: string, 
 
 // --- quotes (slice 3) ----------------------------------------------------------------------------------------------
 
-/** The VAT rate of a quote, whole basis points: 0 to 25 percent (the academy's rate is the manager's to enter). */
-export const VAT_RATE_MAX_BPS = 2500;
 /** A quote stays open at most this long from the day it is made or replaced. */
 export const QUOTE_VALID_MAX_DAYS = 90;
 export const QUOTE_LINES_MAX = 50;
@@ -120,11 +118,7 @@ export interface HireQuoteInput {
   extras?: HireQuoteExtraInput[];
   /** Other kinds: the lines (the server computes each amount). */
   lines?: HireQuoteFreeLineInput[];
-  /**
-   * The academy's VAT rate in basis points (0 to 2500): taken from the request because facilities does not read the
-   * academy's invoicing country (commerce's tax regime lives behind tenancy); the screen sends the regime's rate.
-   */
-  vatRateBps: number;
+  // There is no VAT field: the rate is the academy's own, read by the server from its invoicing entity (`academyVat`).
   /** Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000). */
   payToConfirmBps?: number;
   /** ISO date-time: open until then (in the future, at most 90 days ahead). */
@@ -364,7 +358,6 @@ export function checkQuoteAmounts(
 
 export interface CheckedQuoteInput {
   kind: QuoteKind;
-  vatRateBps: number;
   payToConfirmBps: number;
   validUntil: Date;
   minorsTakePart: boolean;
@@ -374,7 +367,7 @@ export interface CheckedQuoteInput {
 }
 
 /**
- * Everything about a quote that needs no read: the kind, the VAT rate, the share paid to confirm, the validity, the
+ * Everything about a quote that needs no read: the kind, the share paid to confirm, the validity, the
  * hirer and (other kinds) the lines. The hire's own parts (space, window, extras) are checked against the stored terms by
  * the caller. A hire is always paid in full; sending `payToConfirmBps` other than 10000 on a hire is refused, not ignored.
  */
@@ -382,15 +375,6 @@ export function checkQuoteInput(input: HireQuoteInput, now: Date): CheckedQuoteI
   const kind = input.kind as QuoteKind;
   if (!QUOTE_KINDS.includes(kind))
     throw invalid("a quote is a hire, a sponsorship, a group deal or other");
-  if (
-    !Number.isInteger(input.vatRateBps) ||
-    input.vatRateBps < 0 ||
-    input.vatRateBps > VAT_RATE_MAX_BPS
-  )
-    throw coded.invalidArgument(
-      "facilities_hire_quote_vat_rate_invalid",
-      "the VAT rate is a whole number of basis points from 0 to 2500 (0% to 25%)",
-    );
   let payToConfirmBps = kind === "hire" ? 10_000 : 5_000;
   if (input.payToConfirmBps !== undefined && input.payToConfirmBps !== null) {
     const v = input.payToConfirmBps;
@@ -432,7 +416,6 @@ export function checkQuoteInput(input: HireQuoteInput, now: Date): CheckedQuoteI
       );
     return {
       kind,
-      vatRateBps: input.vatRateBps,
       payToConfirmBps,
       validUntil,
       minorsTakePart: input.minorsTakePart,
@@ -444,7 +427,6 @@ export function checkQuoteInput(input: HireQuoteInput, now: Date): CheckedQuoteI
     throw invalid("a window and extras belong to a hire: this kind of quote has lines");
   return {
     kind,
-    vatRateBps: input.vatRateBps,
     payToConfirmBps,
     validUntil,
     minorsTakePart: input.minorsTakePart,

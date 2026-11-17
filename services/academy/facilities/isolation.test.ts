@@ -17,6 +17,7 @@ import {
   VenueModelRow,
   VenueVersionRow,
 } from "./entities";
+import { giveEntity } from "./testing";
 import { getOrm } from "./orm";
 
 /*
@@ -444,10 +445,12 @@ describe("facilities isolation", () => {
         },
         { authData: operator },
       );
+    // a quote's VAT rate is the academy's own (its invoicing entity), so both academies need one
+    await giveEntity(A, "2020-01-01");
+    await giveEntity(B, "2020-01-01");
     const body = {
       kind: "sponsorship",
       lines: [{ name: "Banner", quantity: 1, unitMinor: 100_000 }],
-      vatRateBps: 500,
       validUntil: new Date(Date.now() + 30 * 86_400_000).toISOString(),
       minorsTakePart: false,
       hirerName: "Invented Sponsor",

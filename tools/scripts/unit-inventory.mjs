@@ -163,11 +163,11 @@ export function inspect(service) {
     }
   }
 
-  const migrations = files.filter((f) => f.startsWith("migrations/"));
+  const migrations = files.filter((f) => /(^|\/)migrations\/[^/]+\.sql$/.test(f));
   const tests = files.filter(isTest);
   const rootFiles = files.filter((f) => !f.includes("/"));
   const folders = [...new Set(files.filter((f) => f.includes("/")).map((f) => f.split("/")[0]))];
-  const nonTs = files.filter((f) => !isSource(f) && !f.startsWith("migrations/"));
+  const nonTs = files.filter((f) => !isSource(f) && !/(^|\/)migrations\/[^/]+\.sql$/.test(f));
 
   const stems = new Map();
   for (const file of sources) {

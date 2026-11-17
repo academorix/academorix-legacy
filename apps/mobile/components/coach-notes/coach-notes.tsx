@@ -3,13 +3,14 @@ import { useAddCoachNote, useAthleteNotes, useSetCoachNoteVisibility } from "@ac
 import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, Label, PressableFeedback, Skeleton, TextArea, TextField } from "heroui-native";
+import { Button, Label, Skeleton, TextArea, TextField } from "heroui-native";
 import { ChevronRight, Eye, EyeOff } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { FormatBar, useKeyboardBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
@@ -164,18 +165,7 @@ function Choice({
   testID: string;
 }) {
   return (
-    <PressableFeedback
-      testID={testID}
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      className={`min-h-11 justify-center rounded-full border px-4 ${selected ? "border-link bg-surface-secondary" : "border-border bg-surface"}`}
-    >
-      <Text className={`font-body-semibold text-sm ${selected ? "text-foreground" : "text-muted"}`}>
-        {label}
-      </Text>
-    </PressableFeedback>
+    <ChoiceChip testID={testID} label={label} selected={selected} onPress={onPress} size="touch" />
   );
 }
 

@@ -1,46 +1,34 @@
-import { useThemeColor } from "heroui-native";
-import { ToggleButton } from "heroui-native-pro";
-
-import * as Haptics from "@/lib/haptics";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * Selectable filter chip (team / child filters) on HeroUI Pro `ToggleButton`. Selected inverts
- * to the foreground — volt is kept for the one primary action. Selection is announced, not
- * just coloured. Controlled: the caller owns `selected`.
+ * Selectable filter chip (team / child filters). Selected inverts to the foreground — volt is
+ * kept for the one primary action. Selection is announced, not just coloured. Controlled: the
+ * caller owns `selected`. A delegate of the shared `ChoiceChip` (`components/ui/choice-chip.tsx`)
+ * so the importers do not change.
  */
 export function FilterChip({
   label,
   selected,
   onPress,
+  testID,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  testID?: string;
 }) {
   const { t } = useI18n();
-  const [foreground, surface] = useThemeColor(["foreground", "surface"]);
   return (
-    <ToggleButton
-      size="sm"
-      isSelected={selected}
-      selectedColor={foreground}
-      unselectedColor={surface}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+    <ChoiceChip
+      testID={testID}
+      role="button"
+      appearance="inverse"
+      size="fit"
+      label={label}
       accessibilityLabel={t("mobile.coach.filterLabel", { label })}
-      hitSlop={4}
-      onPress={() => {
-        void Haptics.selectionAsync();
-        onPress();
-      }}
-      className={`rounded-full border px-3.5 ${selected ? "border-foreground" : "border-border"}`}
-    >
-      <ToggleButton.Label
-        className={`font-body-semibold text-sm ${selected ? "text-background" : "text-foreground"}`}
-      >
-        {label}
-      </ToggleButton.Label>
-    </ToggleButton>
+      selected={selected}
+      onPress={onPress}
+    />
   );
 }

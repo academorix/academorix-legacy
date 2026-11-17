@@ -14,10 +14,10 @@ import { useEffect, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
 import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { SuccessTick } from "@/components/ui/success-tick";
@@ -151,23 +151,19 @@ export default function GateCheckInScreen() {
                     {list.map((g) => {
                       const on = g.id === gate.id;
                       return (
-                        <PressableScale
+                        <ChoiceChip
                           key={g.id}
                           testID={`gate.pick.${g.id}`}
-                          accessibilityRole="tab"
-                          accessibilityState={{ selected: on }}
-                          accessibilityLabel={g.label}
+                          role="tab"
+                          size="touch"
+                          shape="soft"
+                          label={g.label}
+                          selected={on}
                           onPress={() => {
-                            void Haptics.selectionAsync();
                             setPicked(g.id);
                             setLast(null);
                           }}
-                          className={`min-h-11 justify-center rounded-md border px-3 py-2 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-                        >
-                          <Text className="font-body-semibold text-sm text-foreground">
-                            {g.label}
-                          </Text>
-                        </PressableScale>
+                        />
                       );
                     })}
                   </View>

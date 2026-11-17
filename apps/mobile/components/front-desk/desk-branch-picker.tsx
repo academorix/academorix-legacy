@@ -1,13 +1,11 @@
 import { isApiError } from "@academorix/api";
 import type { useDeskBranch } from "@academorix/api/react";
 import { useScopeLabel } from "@academorix/tenancy";
-import { PressableFeedback } from "heroui-native";
-import { Check } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
-import { Eyebrow } from "@/components/ui/typography";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import * as Haptics from "@/lib/haptics";
+import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
@@ -30,27 +28,28 @@ export function DeskBranchPicker({ desk }: { desk: ReturnType<typeof useDeskBran
         {desk.branches.map((b) => {
           const on = b.id === current;
           return (
-            <PressableFeedback
+            <ChoiceChip
               key={b.id}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on, checked: on, busy: on && desk.saving }}
+              testID={`desk.branch.${b.id}`}
+              role="radio"
+              size="touch"
+              shape="soft"
+              label={b.name}
               accessibilityLabel={t("mobile.frontDesk.branch.chipLabel", { name: b.name })}
+              selected={on}
+              busy={on && desk.saving}
               onPress={() => {
                 if (on) return;
-                void Haptics.selectionAsync();
-                desk.choose(b.id, (e) =>
+                desk.choose(b.id, (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
                     label: t("mobile.frontDesk.branch.saveFailed"),
                     description: isApiError(e) ? e.message : undefined,
-                  }),
-                );
+                  });
+                });
               }}
-              className={`min-h-11 flex-row items-center gap-1.5 rounded-md border px-3 py-2 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-            >
-              {on ? <Icon as={Check} size={16} color="foreground" /> : null}
-              <Text className="font-body-semibold text-sm text-foreground">{b.name}</Text>
-            </PressableFeedback>
+            />
           );
         })}
       </View>

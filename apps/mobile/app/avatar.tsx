@@ -24,6 +24,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
 import { RoleAvatar } from "@/components/ui/role-avatar";
@@ -183,23 +184,15 @@ function Builder({
           {AVATAR_BUILDER_STEPS.map((s) => {
             const selected = s === step;
             return (
-              <PressableScale
+              <ChoiceChip
                 key={s}
                 testID={`avatar.step.${s}`}
-                accessibilityRole="tab"
-                accessibilityLabel={t(`avatar.step.${s}` as never)}
-                accessibilityState={{ selected }}
+                role="tab"
+                size="touch"
+                label={t(`avatar.step.${s}` as never)}
+                selected={selected}
                 onPress={() => setStep(s)}
-                className={`min-h-11 justify-center rounded-full border px-4 ${
-                  selected ? "border-accent bg-accent-soft" : "border-border"
-                }`}
-              >
-                <Text
-                  className={`font-body-semibold text-sm ${selected ? "text-foreground" : "text-muted"}`}
-                >
-                  {t(`avatar.step.${s}` as never)}
-                </Text>
-              </PressableScale>
+              />
             );
           })}
         </ScrollView>

@@ -37,6 +37,25 @@ const TENANT_TABLES = [
   "site_live_documents",
   "referral_codes",
   "referrals",
+  // the website tables of the sites revamp (all carry tenant_id, RLS enabled + forced)
+  "site_images",
+  "site_image_consents",
+  "site_versions",
+  "site_form_settings",
+  "site_form_requests",
+  "site_assistant_drafts",
+  "site_publish_schedules",
+  "site_news_posts",
+  "site_widget_keys",
+  "site_widget_counts",
+  "site_widgets",
+  "site_coach_asks",
+  "site_coach_profiles",
+  "site_quote_asks",
+  "site_downloads",
+  "site_branded_apps",
+  "site_demo_marks",
+  "site_staff_declarations",
 ];
 
 const code = async (p: Promise<unknown>) => {
@@ -257,6 +276,81 @@ describe("marketing isolation", () => {
         em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`),
       );
       expect(rows[0]!.n, t).toBe(0);
+    }
+  });
+});
+
+/*
+ * The website tables of the sites revamp that no endpoint test reaches from a second academy: the
+ * staff asks and profiles, the branded app listing and the demo marks. Academy A has a row in each;
+ * B reads none of them, changes none (zero rows touched), and can't write a row naming A (the policy's
+ * WITH CHECK refuses it). The SQL is what the service runs, through `withTenant` (RLS on).
+ */
+describe("marketing isolation, the revamp's website tables", () => {
+  const userA = fromPublicId("user", "usr_01m7d83xkseyprz5gv30ym0v24");
+  const rows: { table: string; insert: string; params: (t: string) => unknown[]; touch: string }[] =
+    [
+      {
+        table: "site_coach_asks",
+        insert: `INSERT INTO site_coach_asks (tenant_id, user_id, staff_ref, asked_by) VALUES (?::uuid, ?::uuid, 'stf_abcdef12', ?::uuid)`,
+        params: (t) => [t, userA, userA],
+        touch: `UPDATE site_coach_asks SET times = 9`,
+      },
+      {
+        table: "site_coach_profiles",
+        insert: `INSERT INTO site_coach_profiles (tenant_id, user_id, bio) VALUES (?::uuid, ?::uuid, 'A bio')`,
+        params: (t) => [t, userA],
+        touch: `UPDATE site_coach_profiles SET bio = 'Hijacked'`,
+      },
+      {
+        table: "site_staff_declarations",
+        insert: `INSERT INTO site_staff_declarations (tenant_id, confirmed_by) VALUES (?::uuid, ?::uuid)`,
+        params: (t) => [t, userA],
+        touch: `UPDATE site_staff_declarations SET times = 9`,
+      },
+      {
+        table: "site_branded_apps",
+        insert: `INSERT INTO site_branded_apps (tenant_id, status, name, updated_at) VALUES (?::uuid, 'in_review', 'A app', now())`,
+        params: (t) => [t],
+        touch: `UPDATE site_branded_apps SET name = 'Hijacked'`,
+      },
+      {
+        table: "site_demo_marks",
+        insert: `INSERT INTO site_demo_marks (tenant_id, subject, verified, updated_at) VALUES (?::uuid, 'academy', true, now())`,
+        params: (t) => [t],
+        touch: `UPDATE site_demo_marks SET verified = false`,
+      },
+    ];
+
+  it("B reads none of A's rows, changes none, deletes none and can't write one naming A", async () => {
+    const orm = await getOrm();
+    const a = fromPublicId("tenant", A.tenantId);
+    for (const r of rows) {
+      await withTenant(orm, { tenantID: A.tenantId }, (em) => em.execute(r.insert, r.params(a)));
+      const count = (tenant: string) =>
+        withTenant(orm, { tenantID: tenant }, async (em) => {
+          const [c] = await em.execute<{ n: number }[]>(
+            `SELECT count(*)::int AS n FROM ${r.table}`,
+          );
+          return c!.n;
+        });
+      expect(await count(A.tenantId), `${r.table} (A)`).toBe(1);
+      expect(await count(B.tenantId), `${r.table} (B)`).toBe(0);
+      const touched = await withTenant(orm, { tenantID: B.tenantId }, async (em) => {
+        const u = (await em.execute(r.touch)) as unknown as { affectedRows?: number };
+        const d = (await em.execute(`DELETE FROM ${r.table}`)) as unknown as {
+          affectedRows?: number;
+        };
+        return (u.affectedRows ?? 0) + (d.affectedRows ?? 0);
+      });
+      expect(touched, `${r.table} (B writes)`).toBe(0);
+      // A row naming A, written from B's transaction: refused by the policy.
+      await expect(
+        withTenant(orm, { tenantID: B.tenantId }, (em) => em.execute(r.insert, r.params(a))),
+        `${r.table} (B inserts for A)`,
+      ).rejects.toThrow();
+      expect(await count(A.tenantId), `${r.table} (A still)`).toBe(1);
+      await withTenant(orm, { tenantID: A.tenantId }, (em) => em.execute(`DELETE FROM ${r.table}`));
     }
   });
 });

@@ -1,5 +1,6 @@
 import {
   DEFAULT_CONSENT_TEXT_VERSION,
+  editorPanelsError,
   MARKETING_DEFAULTS,
   REFERRAL_DEFAULTS,
   REFERRAL_MAX_REWARD_MONTHS,
@@ -189,5 +190,53 @@ export default defineSettings("marketing", {
         { id: "registration", i18n: "console.settings.specs.referrals.onRegistration" },
       ],
     },
+  },
+  /**
+   * Coaches on the academy website (sites revamp, content contract §4): the staff member's own
+   * "Show me on the academy website" answer, per academy (off until they turn it on). Nobody else
+   * may set it; an editor can choose a coach for the site, but `site-coaches.ts` shows them only
+   * while this is true. The key's history is the record of who answered and when.
+   */
+  "marketing.website.showMe": {
+    type: "boolean",
+    default: false,
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.marketing.website.showMe",
+      description: "setting.marketing.website.showMe.description",
+    },
+    keywords: ["website", "coach", "public", "profile", "privacy"],
+    page: "privacy",
+    group: "website",
+    order: 1,
+    ui: { customPage: "profile" },
+    surfaces: ["console"],
+  },
+  /**
+   * The Website editor remembers a person's panels (rail, pages list, aside, their widths) as one JSON
+   * text of at most 400 characters, per person across academies (a layout preference, not personal
+   * data). "" = no choice yet. The shape is `EditorPanelsPref` (domain `site-editor-panels.ts`). No
+   * settings page lists it: the group below is rendered nowhere; the editor reads and writes it
+   * through the usual settings hooks.
+   */
+  "website.editor.panels": {
+    type: "string",
+    default: "",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.website.editor.panels",
+      description: "setting.website.editor.panels.description",
+    },
+    keywords: ["website", "editor", "panels", "layout", "sidebar"],
+    page: "website",
+    group: "editorLayout",
+    order: 1,
+    surfaces: ["console"],
+    validate: editorPanelsError,
   },
 });

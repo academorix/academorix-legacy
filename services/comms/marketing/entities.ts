@@ -350,6 +350,10 @@ export const SiteDocumentRow = defineEntity({
     classicDraft: p.json<SiteDocument>().nullable(),
     /** Random per academy: public keys of chosen records are HMACs under it. */
     dataSalt: p.text().nullable(),
+    /** The template the draft was started from (migration 24); null when none. */
+    draftTemplate: p.text().nullable(),
+    /** Members who saved the draft since it last went live (migration 24; user uuids). */
+    draftEditors: p.array().columnType("text[]").defaultRaw("'{}'"),
   },
 });
 

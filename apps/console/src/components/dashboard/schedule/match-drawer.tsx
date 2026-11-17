@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { Id } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
@@ -134,6 +135,19 @@ function MatchBody({ row, onClose }: { row: MatchRow; onClose: () => void }) {
           </Button>
         ) : null}
       </section>
+      {row.side === "away" ? (
+        // The away venue's location and the meeting point are not on the match yet.
+        <section
+          aria-label={t("console.matches.awayMap.title")}
+          className="rounded-surface bg-surface p-3"
+        >
+          <EmptyState
+            pictogram="venue"
+            title={t("console.matches.awayMap.title")}
+            why={t("console.matches.awayMap.why")}
+          />
+        </section>
+      ) : null}
       <ChangeDialog
         pending={pending}
         timeZone={board.data?.timeZone ?? academyZone}

@@ -48,7 +48,7 @@ import { Mark } from "@/components/platform/mark";
  * The same resources are the schedule's lanes — a sub-division shows there too.
  */
 
-type View = "spaces" | "day" | "utilisation" | "map";
+type View = "spaces" | "day" | "utilisation" | "map" | "3d";
 const DAY = 86_400_000;
 
 export function FacilitiesView() {
@@ -141,6 +141,7 @@ export function FacilitiesView() {
             { id: "day", label: t("console.rest.facilities.view.day") },
             { id: "utilisation", label: t("console.rest.facilities.view.utilisation") },
             { id: "map", label: t("console.rest.facilities.view.map") },
+            { id: "3d", label: t("console.rest.facilities.view.3d") },
           ]}
           value={mode}
           onChange={setMode}
@@ -156,6 +157,13 @@ export function FacilitiesView() {
             setBranch(id as Id<"scope">);
             setMode("spaces");
           }}
+        />
+      ) : mode === "3d" ? (
+        // A 3D model of the spaces has no data today; the Venue lane builds the 3D venue.
+        <EmptyState
+          pictogram="venue"
+          title={t("console.rest.facilities.view3d.title")}
+          why={t("console.rest.facilities.view3d.why")}
         />
       ) : mode === "day" ? (
         <DayBoard branch={branch === "all" ? undefined : branch} timeZone={tz} />

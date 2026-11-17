@@ -1,4 +1,4 @@
-import { useFileUpload } from "@academorix/api/react";
+import { useFileStatus } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import {
   ArrowsRotateRight,
@@ -7,7 +7,6 @@ import {
   Clock,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { useQuery } from "@tanstack/react-query";
 
 import { StatusChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
@@ -35,15 +34,8 @@ const ICONS = {
  * the file is still moving the read repeats every five seconds; once settled it stops.
  */
 export function useFileScan(fileId: Id<"file"> | null | undefined) {
-  const { checkStatus } = useFileUpload({ purpose: "document" });
-  const q = useQuery({
-    queryKey: ["files", "scan", fileId ?? ""],
-    queryFn: () => checkStatus(fileId!),
-    enabled: !!fileId,
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchInterval: (query) =>
-      query.state.data && isFileScanSettled(fileScanState(query.state.data)) ? false : 5000,
+  const q = useFileStatus(fileId, {
+    keepPolling: (status) => !isFileScanSettled(fileScanState(status)),
   });
   // A failed read is "still being checked" (never "safe"): the file stays closed.
   const state: FileScanState = fileScanState(q.data);

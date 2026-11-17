@@ -133,6 +133,38 @@ async function oracleSubmitDemo(values) {
   };
 }
 
+// founding/submit.ts:submitApplication
+const APPLY_FAILURES = {
+  rate_limited: "rateLimited",
+  unavailable: "unavailable",
+  delivery_failed: "deliveryFailed",
+};
+async function oracleSubmitApplication(values) {
+  let res;
+  try {
+    res = await fetch("/api/forms/demo", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        // The page's language, for the visitor's acknowledgement email (NL2).
+        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
+      },
+      body: JSON.stringify(values),
+    });
+  } catch {
+    return { ok: false, failure: navigator.onLine === false ? "offline" : "deliveryFailed" };
+  }
+  const body = await res.json().catch(() => ({}));
+  if (res.ok && body.ok) {
+    const ref = typeof body.ref === "string" && REFERENCE.test(body.ref) ? body.ref : undefined;
+    return { ok: true, reference: ref };
+  }
+  // A refused request (400, 413, 415) goes back to the fields; a server fault may be tried again.
+  const failure =
+    APPLY_FAILURES[body.error ?? ""] ?? (res.status >= 500 ? "deliveryFailed" : "invalid");
+  return { ok: false, failure, errors: body.errors };
+}
+
 /* ------------------------------------------------------------------ the answer rows */
 
 const json = (o) => JSON.stringify(o);
@@ -395,6 +427,14 @@ block("lib/forms/submit submitForm for the beta endpoint", {
 block("demo/submit submitDemo against the old submitDemo", {
   oracle: (values) => oracleSubmitDemo(values),
   adapter: async () => (await import("../components/land/sections/demo/submit.ts")).submitDemo,
+  args: (values) => [values],
+  url: () => "/api/forms/demo",
+});
+
+block("founding/submit submitApplication against the old submitApplication", {
+  oracle: (values) => oracleSubmitApplication(values),
+  adapter: async () =>
+    (await import("../components/land/sections/founding/submit.ts")).submitApplication,
   args: (values) => [values],
   url: () => "/api/forms/demo",
 });

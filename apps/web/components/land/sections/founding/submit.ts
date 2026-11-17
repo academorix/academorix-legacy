@@ -5,8 +5,8 @@
  * short reference when the server returns one (`ref`), and why a request failed in the words of
  * `siteSettings.forms.common.server`.
  */
-import { PAGE_LOCALE_HEADER } from "@/lib/forms/acknowledge";
-import { localeOfPath } from "@/lib/i18n/locale";
+// Relative, so the table test (scripts/post-form.test.mjs) can load this file in node.
+import { sendForm } from "../../../../lib/forms/post";
 import type { FormServerCopy } from "@/lib/marketing/content";
 
 export type ApplyResult =
@@ -23,31 +23,16 @@ const FAILURES: Record<string, keyof FormServerCopy> = {
 const REFERENCE = /^[0-9a-f]{8}$/i;
 
 export async function submitApplication(values: Record<string, unknown>): Promise<ApplyResult> {
-  let res: Response;
-  try {
-    res = await fetch("/api/forms/demo", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        // The page's language, for the visitor's acknowledgement email (NL2).
-        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
-      },
-      body: JSON.stringify(values),
-    });
-  } catch {
+  const reply = await sendForm("/api/forms/demo", values);
+  if (!reply)
     return { ok: false, failure: navigator.onLine === false ? "offline" : "deliveryFailed" };
-  }
-  const body = (await res.json().catch(() => ({}))) as {
-    ok?: boolean;
-    error?: string;
-    errors?: Record<string, string>;
-    ref?: unknown;
-  };
-  if (res.ok && body.ok) {
+  const { body } = reply;
+  if (reply.ok && body.ok) {
     const ref = typeof body.ref === "string" && REFERENCE.test(body.ref) ? body.ref : undefined;
     return { ok: true, reference: ref };
   }
   // A refused request (400, 413, 415) goes back to the fields; a server fault may be tried again.
-  const failure = FAILURES[body.error ?? ""] ?? (res.status >= 500 ? "deliveryFailed" : "invalid");
+  const failure =
+    FAILURES[body.error ?? ""] ?? (reply.status >= 500 ? "deliveryFailed" : "invalid");
   return { ok: false, failure, errors: body.errors };
 }

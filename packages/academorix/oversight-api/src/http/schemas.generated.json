@@ -46082,7 +46082,7 @@
     },
     "groupKey": {
      "type": "string",
-     "description": "A group key such as `u10`: letters, digits and underscores, at most 12."
+     "description": "A published group key only: `u` and the age (`u10`), `mixed` or `adult`. Never free text, so\nno field here can carry a child's name; anything else is `invalid_argument`."
     },
     "at": {
      "type": "string"

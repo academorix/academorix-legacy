@@ -1811,7 +1811,13 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   getChecklistDiff: { input: () => ({ packId: "pack_routine", from: 2, to: 3 }) },
   getVisitPackProposal: {
     as: HEAD,
-    input: () => ({ academyId: A.academy, branchId: A.branch, kind: "routine" }),
+    input: () => ({
+      academyId: A.academy,
+      branchId: A.branch,
+      kind: "routine",
+      date: "2026-12-02",
+      removeModules: ["sport:football"],
+    }),
   },
   getVisitPack: { as: INSPECTOR_B, input: () => ({ inspectionId: SPINE.onSite }) },
   drawSample: {

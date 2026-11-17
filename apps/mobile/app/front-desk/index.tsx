@@ -1,54 +1,32 @@
-import type { ArrivalRow, ReceptionSession } from "@academorix/api";
+import type { ReceptionSession } from "@academorix/api";
 import { useDeskBranch, useDeskCheckIn, useReceptionBoard } from "@academorix/api/react";
-import type { ArrivalState, Id } from "@academorix/domain";
+import type { Id } from "@academorix/domain";
 import { useActiveScope, useCan } from "@academorix/tenancy";
-import * as Haptics from "@/lib/haptics";
-import { PressableFeedback } from "heroui-native";
-import { Check, DoorOpen } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
+import { DeskArrivalRow } from "@/components/front-desk/desk-arrival-row";
 import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
+import { DeskPoster } from "@/components/front-desk/desk-poster";
+import { DeskSessionChips } from "@/components/front-desk/desk-session-chips";
+import { DeskStats } from "@/components/front-desk/desk-stats";
 import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill, type Tone } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
-import { time } from "@/lib/format";
+import { Section } from "@/components/ui/section";
+import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useSharedDesk } from "@/lib/shared-desk";
 import { deskActionAllowed } from "@/lib/shared-desk-policy";
-import type { AcademorixMessageKey } from "@/lib/message";
+import { useToast } from "@/lib/toast";
 
 /*
- * Front desk — quick check-in at the gate (M9). For staff holding `reception.checkin`:
- * head coaches see their own teams' sessions, desk staff every session. One thumb-sized
- * volt action per athlete ("Check in"); it writes guardian safety's session timeline, so
- * families see "Checked in" live. Starting / ending the session stays on the coach flow.
+ * Front desk: quick check-in at the gate (M9; board MobileStaffDesk frame 1 on the online roster).
+ * For staff holding `reception.checkin`: head coaches see their own teams' sessions, desk staff
+ * every session. A tap on an athlete's row checks them in; it writes guardian safety's session
+ * timeline, so families see "Checked in" live. Starting / ending the session stays on the coach
+ * flow.
  */
-
-const TONE: Record<ArrivalState, Tone> = {
-  expected: "neutral",
-  not_coming: "neutral",
-  arrived: "info",
-  checked_in: "success",
-  in_session: "success",
-  done: "warning",
-  picked_up: "neutral",
-};
-
-const ARRIVAL_LABEL: Record<ArrivalState, AcademorixMessageKey> = {
-  expected: "mobile.frontDesk.state.expected",
-  not_coming: "mobile.frontDesk.state.notComing",
-  arrived: "mobile.frontDesk.state.arrived",
-  checked_in: "mobile.frontDesk.state.checkedIn",
-  in_session: "mobile.frontDesk.state.inSession",
-  done: "mobile.frontDesk.state.done",
-  picked_up: "mobile.frontDesk.state.pickedUp",
-};
-
 export default function FrontDeskScreen() {
   const { t } = useI18n();
   // A shared desk offers only the academy's allowed desk actions (row 4.40).
@@ -63,14 +41,19 @@ export default function FrontDeskScreen() {
   if (!deskAllows)
     return (
       <View className="flex-1 bg-background">
-        <Empty icon={DoorOpen} title={t("mobile.sharedDesk.actionOff")} />
+        <Empty
+          illustration="primer-kiosk"
+          testID="frontDesk.actionOff"
+          title={t("mobile.sharedDesk.actionOff")}
+        />
       </View>
     );
   if (!allowed)
     return (
       <View className="flex-1 bg-background">
         <Empty
-          icon={DoorOpen}
+          illustration="primer-kiosk"
+          testID="frontDesk.noAccess"
           title={t("mobile.frontDesk.noAccessTitle")}
           description={t("mobile.frontDesk.noAccessDescription")}
         />
@@ -78,18 +61,24 @@ export default function FrontDeskScreen() {
     );
 
   return (
-    <Screen onRefresh={() => board.refetch()}>
+    <Screen onRefresh={() => board.refetch()} testID="frontDesk.screen">
       <DeskBranchPicker desk={desk} />
       <QueryState query={board}>
         {(b) => {
           const sessions = b.sessions.filter((s) => s.canCheckIn && !s.cancelled);
           if (!sessions.length)
             return (
-              <Empty
-                icon={DoorOpen}
-                title={t("mobile.frontDesk.emptyTitle")}
-                description={t("mobile.frontDesk.emptyDescription")}
-              />
+              <>
+                <DeskPoster
+                  session={null}
+                  checkInCount={0}
+                  onCheckInAll={() => undefined}
+                  index={0}
+                />
+                <Text className="px-1 font-body text-sm text-muted">
+                  {t("mobile.frontDesk.emptyDescription")}
+                </Text>
+              </>
             );
           // Default: the session arriving now, else the next, else the first.
           const current =
@@ -100,41 +89,29 @@ export default function FrontDeskScreen() {
             sessions[0]!;
           return (
             <>
-              <View className="flex-row gap-3">
-                <Stat label={t("mobile.frontDesk.stat.here")} value={b.totals.here} />
-                <Stat label={t("mobile.frontDesk.stat.expected")} value={b.totals.expected} />
-                <Stat label={t("mobile.frontDesk.stat.pickedUp")} value={b.totals.pickedUp} />
-              </View>
-              {sessions.length > 1 ? (
-                <View accessibilityRole="tablist" className="flex-row flex-wrap gap-2">
-                  {sessions.map((s) => {
-                    const on = s.eventId === current.eventId;
-                    return (
-                      <PressableFeedback
-                        key={s.eventId}
-                        accessibilityRole="tab"
-                        accessibilityState={{ selected: on }}
-                        accessibilityLabel={t("mobile.frontDesk.sessionChipLabel", {
-                          title: s.title,
-                          team: s.teamName,
-                          time: time(s.startsAt),
-                        })}
-                        onPress={() => {
-                          void Haptics.selectionAsync();
-                          setPicked(s.eventId);
-                        }}
-                        className={`rounded-md border px-3 py-2 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-                      >
-                        <Text className="font-body-semibold text-sm text-foreground">
-                          {s.teamName}
-                        </Text>
-                        <Text className="font-body text-xs text-muted">{time(s.startsAt)}</Text>
-                      </PressableFeedback>
-                    );
-                  })}
-                </View>
-              ) : null}
-              <SessionRoster s={current} />
+              <DeskPoster
+                session={current}
+                checkInCount={0}
+                onCheckInAll={() => undefined}
+                index={0}
+              />
+              <Rise index={1}>
+                <DeskStats
+                  here={b.totals.here}
+                  expected={b.totals.expected}
+                  pickedUp={b.totals.pickedUp}
+                />
+              </Rise>
+              <Rise index={2} className="gap-4">
+                {sessions.length > 1 ? (
+                  <DeskSessionChips
+                    sessions={sessions}
+                    currentId={current.eventId}
+                    onPick={setPicked}
+                  />
+                ) : null}
+                <SessionRoster s={current} />
+              </Rise>
             </>
           );
         }}
@@ -143,23 +120,14 @@ export default function FrontDeskScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <Card className="flex-1 gap-1 p-3">
-      <DataNum className="text-2xl">{value}</DataNum>
-      <Eyebrow>{label}</Eyebrow>
-    </Card>
-  );
-}
-
 function SessionRoster({ s }: { s: ReceptionSession }) {
   const { t } = useI18n();
   const checkIn = useDeskCheckIn();
   const { toast } = useToast();
-  const mark = (a: ArrivalRow) => {
+  const mark = (athleteId: Id<"athlete">) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     checkIn.mutate(
-      { eventId: s.eventId as Id<"event">, athleteIds: [a.athleteId], stage: "checked_in" },
+      { eventId: s.eventId as Id<"event">, athleteIds: [athleteId], stage: "checked_in" },
       {
         onError: (e) =>
           toast.show({
@@ -172,49 +140,24 @@ function SessionRoster({ s }: { s: ReceptionSession }) {
   };
   return (
     <Section title={`${s.title} · ${s.teamName}`}>
-      <View className="gap-1">
-        <Title className="text-base">
-          {time(s.startsAt)}–{time(s.endsAt)} · {s.venue}
-        </Title>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.frontDesk.counts", {
-            here: s.counts.here,
-            expected: s.counts.expected,
-            notComing: s.counts.notComing,
-          })}
-        </Text>
-      </View>
-      <View className="mt-3 overflow-hidden rounded-md border border-border bg-surface">
-        {s.arrivals.map((a, i) => {
-          const canMark = a.state === "expected" || a.state === "arrived";
-          const pending = checkIn.isPending && checkIn.variables?.athleteIds.includes(a.athleteId);
-          return (
-            <View
-              key={a.athleteId}
-              className={`min-h-14 flex-row items-center gap-3 px-4 py-2 ${i ? "border-t border-border" : ""}`}
-            >
-              <View className="flex-1 gap-1">
-                <Text className="font-body-semibold text-base text-foreground">{a.name}</Text>
-                <Pill label={t(ARRIVAL_LABEL[a.state])} tone={TONE[a.state]} />
-              </View>
-              {canMark ? (
-                <PressableFeedback
-                  accessibilityRole="button"
-                  accessibilityLabel={t("mobile.frontDesk.checkInLabel", { name: a.name })}
-                  accessibilityState={{ busy: !!pending }}
-                  isDisabled={!!pending}
-                  onPress={() => mark(a)}
-                  className="min-h-12 flex-row items-center gap-1.5 rounded-md bg-accent px-4"
-                >
-                  <Icon as={Check} size={18} color="accent-foreground" />
-                  <Text className="font-body-semibold text-accent-foreground">
-                    {pending ? t("mobile.frontDesk.checkingIn") : t("mobile.frontDesk.checkIn")}
-                  </Text>
-                </PressableFeedback>
-              ) : null}
-            </View>
-          );
+      <Text className="px-1 font-body text-sm text-muted">
+        {t("mobile.frontDesk.counts", {
+          here: s.counts.here,
+          expected: s.counts.expected,
+          notComing: s.counts.notComing,
         })}
+      </Text>
+      <View className="gap-3" testID="frontDesk.roster">
+        {s.arrivals.map((a) => (
+          <DeskArrivalRow
+            key={a.athleteId}
+            a={a}
+            sportKey={s.sportKey}
+            queued={false}
+            busy={checkIn.isPending && !!checkIn.variables?.athleteIds.includes(a.athleteId)}
+            onPress={() => mark(a.athleteId)}
+          />
+        ))}
       </View>
     </Section>
   );

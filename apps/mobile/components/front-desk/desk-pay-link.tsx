@@ -1,0 +1,132 @@
+import type { PayLink } from "@academorix/api";
+import { useCreateInvoicePaymentLink } from "@academorix/api/react";
+import type { Id } from "@academorix/domain";
+import { Button } from "heroui-native";
+import { QrCode, Share2 } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Share, Text, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
+
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { shortDate } from "@/lib/format";
+import * as Haptics from "@/lib/haptics";
+import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
+
+/**
+ * The hosted pay link for one open invoice, as a QR to scan at the desk or a link to send (board
+ * MobileStaffDesk frame 16; `POST /commerce/invoices/:id/pay-link`, needs `finance.manage` or
+ * `payments.record_desk`, the server checks). The URL is a bearer secret the server returns once:
+ * it is held in this component's state only, never logged, stored or written as text, a fresh key
+ * is used for every press, and the mutation is reset the moment the panel is hidden or leaves.
+ * A newer link replaces the older one on the server. Money is not shown here; the invoice card
+ * above carries the amount.
+ */
+export function DeskPayLink({
+  invoiceId,
+  invoiceNumber,
+}: {
+  invoiceId: Id<"invoice">;
+  invoiceNumber: string;
+}) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const mint = useCreateInvoicePaymentLink();
+  const { reset } = mint;
+  const [link, setLink] = useState<PayLink | null>(null);
+
+  // Leaving drops the link from the mutation cache too.
+  useEffect(() => () => reset(), [reset]);
+
+  const open = () => {
+    void Haptics.selectionAsync();
+    mint.mutate(
+      { invoiceId },
+      {
+        onSuccess: (l) => {
+          setLink(l);
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        },
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          toast.show({
+            variant: "danger",
+            label: t("mobile.desk.payLink.failed"),
+            description: e instanceof Error ? e.message : undefined,
+          });
+        },
+      },
+    );
+  };
+
+  const hide = () => {
+    void Haptics.selectionAsync();
+    setLink(null);
+    reset();
+  };
+
+  if (!link)
+    return (
+      <Button
+        variant="secondary"
+        isDisabled={mint.isPending}
+        accessibilityLabel={t("mobile.desk.payLink.openFor", { number: invoiceNumber })}
+        testID={`desk.payment.link.${invoiceId}`}
+        onPress={open}
+      >
+        {mint.isPending ? <ButtonSpinner /> : <Icon as={QrCode} size={16} />}
+        <Button.Label className="font-body-semibold">{t("mobile.desk.payLink.open")}</Button.Label>
+      </Button>
+    );
+
+  return (
+    <View
+      testID={`desk.payLink.panel.${invoiceId}`}
+      className="items-center gap-3 rounded-md border border-border bg-surface-secondary p-4"
+    >
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={t("mobile.desk.payLink.qrA11y", { number: invoiceNumber })}
+        className="rounded-md bg-white p-4"
+      >
+        <QRCode value={link.url} size={184} ecl="M" />
+      </View>
+      <Text className="text-center font-body text-sm text-muted">
+        {t("mobile.desk.payLink.expires", { date: shortDate(link.expiresAt.slice(0, 10)) })}
+      </Text>
+      <Text className="text-center font-body text-xs text-muted">
+        {t("mobile.desk.payLink.hint")}
+      </Text>
+      <View className="w-full flex-row gap-2">
+        <Button
+          className="flex-1"
+          variant="secondary"
+          accessibilityLabel={t("mobile.desk.payLink.hide")}
+          testID={`desk.payLink.hide.${invoiceId}`}
+          onPress={hide}
+        >
+          <Button.Label className="font-body-semibold">
+            {t("mobile.desk.payLink.hide")}
+          </Button.Label>
+        </Button>
+        <Button
+          className="flex-1"
+          variant="secondary"
+          accessibilityLabel={t("mobile.desk.payLink.share")}
+          testID={`desk.payLink.share.${invoiceId}`}
+          onPress={() => {
+            void Haptics.selectionAsync();
+            void Share.share({ message: link.url });
+          }}
+        >
+          <Icon as={Share2} size={16} />
+          <Button.Label className="font-body-semibold">
+            {t("mobile.desk.payLink.share")}
+          </Button.Label>
+        </Button>
+      </View>
+    </View>
+  );
+}

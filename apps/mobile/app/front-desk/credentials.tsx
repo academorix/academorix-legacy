@@ -10,15 +10,19 @@ import {
   useRevokeAccessCredential,
 } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
-import { Input, Label, PressableFeedback, TextField } from "heroui-native";
-import { Nfc } from "lucide-react-native";
+import { Button, Input, Label, TextField } from "heroui-native";
+import { Nfc, QrCode } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { shortDate } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
@@ -28,7 +32,7 @@ import { deskActionAllowed } from "@/lib/shared-desk-policy";
 import { useToast } from "@/lib/toast";
 
 /*
- * Front desk — access credentials: look up a holder's bands / cards and report one lost or
+ * Front desk — access credentials (board MobileStaffDesk frame 4): look up a holder's bands / cards and report one lost or
  * revoke it, behind a confirm step. Listing needs `reception.use` or `reception.checkin`;
  * the moves need `reception.checkin`. Only the last 4 of a UID ever reaches the phone.
  */
@@ -62,7 +66,8 @@ export default function CredentialsScreen() {
     return (
       <View className="flex-1 bg-background">
         <Empty
-          icon={Nfc}
+          illustration="primer-kiosk"
+          testID="credentials.noAccess"
           title={
             deskAllows ? t("mobile.credentials.noAccessTitle") : t("mobile.sharedDesk.actionOff")
           }
@@ -72,30 +77,40 @@ export default function CredentialsScreen() {
     );
 
   return (
-    <Screen onRefresh={() => list.refetch()}>
-      <TextField>
-        <Label className="font-body-semibold">{t("mobile.credentials.holder")}</Label>
-        <Input
-          testID="credentials.holder"
-          value={holder}
-          onChangeText={setHolder}
-          placeholder={t("mobile.credentials.holderPlaceholder")}
-          autoCapitalize="none"
-          autoCorrect={false}
-          {...LTR_INPUT}
-        />
-      </TextField>
+    <Screen onRefresh={() => list.refetch()} testID="credentials.screen">
+      <ToneGlow testID="credentials.glow" height={240} />
+      <Rise index={0}>
+        <TextField>
+          <Label className="font-body-semibold">{t("mobile.credentials.holder")}</Label>
+          <Input
+            testID="credentials.holder"
+            value={holder}
+            onChangeText={setHolder}
+            placeholder={t("mobile.credentials.holderPlaceholder")}
+            autoCapitalize="none"
+            autoCorrect={false}
+            {...LTR_INPUT}
+          />
+        </TextField>
+      </Rise>
       <Section title={t("mobile.credentials.title")}>
         <QueryState query={list}>
           {(rows) =>
             rows.length ? (
-              <View className="overflow-hidden rounded-md border border-border bg-surface">
+              <View className="gap-3">
                 {rows.map((c, i) => (
-                  <CredentialRow key={c.id} c={c} first={!i} canMove={canMove} />
+                  <Rise key={c.id} index={Math.min(i + 1, 5)}>
+                    <CredentialRow c={c} canMove={canMove} />
+                  </Rise>
                 ))}
               </View>
             ) : (
-              <Empty icon={Nfc} compact title={t("mobile.credentials.empty")} />
+              <Empty
+                compact
+                illustration="primer-kiosk"
+                testID="credentials.empty"
+                title={t("mobile.credentials.empty")}
+              />
             )
           }
         </QueryState>
@@ -104,15 +119,7 @@ export default function CredentialsScreen() {
   );
 }
 
-function CredentialRow({
-  c,
-  first,
-  canMove,
-}: {
-  c: AccessCredential;
-  first: boolean;
-  canMove: boolean;
-}) {
+function CredentialRow({ c, canMove }: { c: AccessCredential; canMove: boolean }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const lost = useReportAccessCredentialLost();
@@ -161,54 +168,47 @@ function CredentialRow({
   };
 
   return (
-    <View
+    <StripeRow
       testID={`credentials.row.${c.id}`}
-      className={`gap-2 px-4 py-3 ${first ? "" : "border-t border-border"}`}
-    >
-      <View className="flex-row items-center justify-between gap-2">
-        <View className="flex-1 gap-0.5">
-          <Text className="font-body-semibold text-base text-foreground">
-            {t(c.kind === "nfc" ? "mobile.credentials.kind.nfc" : "mobile.credentials.kind.qr")}
-            {" ••••"}
-            {c.uidLast4}
-          </Text>
-          <Text className="font-body text-sm text-muted">
-            {c.holderId} · {shortDate(c.createdAt.slice(0, 10))}
-          </Text>
+      stripe={false}
+      title={`${t(c.kind === "nfc" ? "mobile.credentials.kind.nfc" : "mobile.credentials.kind.qr")} ••••${c.uidLast4}`}
+      subtitle={`${c.holderId} · ${shortDate(c.createdAt.slice(0, 10))}`}
+      leading={
+        <View className="size-10 items-center justify-center rounded-md bg-surface-secondary">
+          <Icon as={c.kind === "nfc" ? Nfc : QrCode} size={20} color="muted" />
         </View>
-        <Pill label={t(STATUS_LABEL[c.status])} tone={STATUS_TONE[c.status]} />
-      </View>
-      {moves.length ? (
-        <View className="flex-row flex-wrap gap-2">
-          {moves.map((m) => (
-            <PressableFeedback
-              key={m}
-              testID={`credentials.${m}.${c.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={t(
-                m === "reportLost"
-                  ? "mobile.credentials.reportLostLabel"
-                  : "mobile.credentials.revokeLabel",
-                { last4: c.uidLast4 },
-              )}
-              accessibilityState={{ busy }}
-              isDisabled={busy}
-              onPress={() => confirm(m)}
-              className={`min-h-12 justify-center rounded-md border px-4 ${m === "revoke" ? "border-danger" : "border-border"}`}
-            >
-              <Text
-                className={`font-body-semibold ${m === "revoke" ? "text-danger" : "text-foreground"}`}
-              >
-                {t(
+      }
+      trailing={<Pill label={t(STATUS_LABEL[c.status])} tone={STATUS_TONE[c.status]} />}
+      footer={
+        moves.length ? (
+          <View className="flex-row flex-wrap gap-2">
+            {moves.map((m) => (
+              <Button
+                key={m}
+                size="sm"
+                variant={m === "revoke" ? "danger-soft" : "secondary"}
+                testID={`credentials.${m}.${c.id}`}
+                accessibilityLabel={t(
                   m === "reportLost"
-                    ? "mobile.credentials.reportLost.action"
-                    : "mobile.credentials.revoke.action",
+                    ? "mobile.credentials.reportLostLabel"
+                    : "mobile.credentials.revokeLabel",
+                  { last4: c.uidLast4 },
                 )}
-              </Text>
-            </PressableFeedback>
-          ))}
-        </View>
-      ) : null}
-    </View>
+                isDisabled={busy}
+                onPress={() => confirm(m)}
+              >
+                <Button.Label className="font-body-semibold">
+                  {t(
+                    m === "reportLost"
+                      ? "mobile.credentials.reportLost.action"
+                      : "mobile.credentials.revoke.action",
+                  )}
+                </Button.Label>
+              </Button>
+            ))}
+          </View>
+        ) : undefined
+      }
+    />
   );
 }

@@ -6,17 +6,22 @@ import {
 import type { VerifyPickupResult } from "@academorix/api";
 import { PICKUP_CODE_LENGTH, type Id } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
-import { Button, Description, Input, Label, TextField } from "heroui-native";
-import { CircleCheck, CloudOff, DoorOpen, QrCode, ShieldX } from "lucide-react-native";
+import { Button, Label } from "heroui-native";
+import { CloudOff, QrCode, ShieldX } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
-import { FilterChip } from "@/components/coach/filter-chip";
+import { ChoiceChip } from "@/components/commerce/choice-chip";
+import { toastFailure } from "@/components/commerce/feedback";
+import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-to-pay-button";
 import { QrScanner } from "@/components/safety/qr-scanner";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CodeField } from "@/components/ui/code-field";
+import type { CodeStatus } from "@/components/ui/code-field-logic";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending } from "@/components/ui/screen";
+import { SuccessTick } from "@/components/ui/success-tick";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
@@ -47,15 +52,34 @@ export default function DeskPickupScreen() {
   const [code, setCode] = useState("");
   const [scanning, setScanning] = useState(false);
   const [result, setResult] = useState<VerifyPickupResult | null>(null);
+  // A wrong or refused code shows the field's own icon and words (calm: no shake).
+  const [codeStatus, setCodeStatus] = useState<CodeStatus>("idle");
+  const [codeError, setCodeError] = useState<string | undefined>(undefined);
+  // A slide cannot be used with a screen reader on: the same release is then a plain button.
+  const screenReader = useScreenReader();
 
-  if (!allowedHere) return <Empty icon={DoorOpen} title={t("mobile.sharedDesk.actionOff")} />;
+  if (!allowedHere)
+    return (
+      <View className="flex-1 bg-background">
+        <Empty
+          calm
+          illustration="primer-kiosk"
+          testID="desk.pickup.actionOff"
+          title={t("mobile.sharedDesk.actionOff")}
+        />
+      </View>
+    );
   if (!allowed)
     return (
-      <Empty
-        icon={DoorOpen}
-        title={t("mobile.frontDesk.noAccessTitle")}
-        description={t("mobile.frontDesk.noAccessDescription")}
-      />
+      <View className="flex-1 bg-background">
+        <Empty
+          calm
+          illustration="primer-kiosk"
+          testID="desk.pickup.noAccess"
+          title={t("mobile.frontDesk.noAccessTitle")}
+          description={t("mobile.frontDesk.noAccessDescription")}
+        />
+      </View>
     );
 
   // Offline: refuse, never queue; the academy's written instruction is the fallback (OD-5).
@@ -92,6 +116,9 @@ export default function DeskPickupScreen() {
   const submit = (presented: string) => {
     if (!chosen) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // A new attempt starts clean, so a second wrong code shows its error again.
+    setCodeStatus("idle");
+    setCodeError(undefined);
     verify.mutate(
       { eventId: chosen.eventId, presented: { kind: "code", code: presented } },
       {
@@ -104,12 +131,9 @@ export default function DeskPickupScreen() {
           setResult(r);
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.safety.verify.couldntVerify"),
-            description: e instanceof Error ? e.message : undefined,
-          });
+          setCodeError(e instanceof Error ? e.message : undefined);
+          setCodeStatus("error");
+          toastFailure(toast, t("mobile.safety.verify.couldntVerify"), e);
         },
       },
     );
@@ -134,12 +158,12 @@ export default function DeskPickupScreen() {
           })}
           className={`w-full items-center gap-4 rounded-md border-2 p-6 ${released ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
         >
-          <Icon
-            as={released ? CircleCheck : ShieldX}
-            size={64}
-            color={released ? "success-soft-foreground" : "danger-soft-foreground"}
-            strokeWidth={2}
-          />
+          {released ? (
+            // The one moving piece: the success tick, drawn once.
+            <SuccessTick size={72} label={state} testID="desk.pickup.releasedTick" />
+          ) : (
+            <Icon as={ShieldX} size={64} color="danger-soft-foreground" strokeWidth={2} />
+          )}
           <Title
             className={`text-center text-4xl leading-[44px] ${released ? "text-success-soft-foreground" : "text-danger-soft-foreground"}`}
           >
@@ -164,6 +188,8 @@ export default function DeskPickupScreen() {
           onPress={() => {
             setResult(null);
             setCode("");
+            setCodeStatus("idle");
+            setCodeError(undefined);
           }}
         >
           <Button.Label className="font-body-semibold">
@@ -190,8 +216,9 @@ export default function DeskPickupScreen() {
             <Eyebrow className="px-1">{t("mobile.desk.pickup.session")}</Eyebrow>
             <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
               {sessions.map((s) => (
-                <FilterChip
+                <ChoiceChip
                   key={s.eventId}
+                  testID={`desk.pickup.session.${s.eventId}`}
                   label={`${s.teamName} · ${s.title}`}
                   selected={chosen?.eventId === s.eventId}
                   onPress={() => setEventId(s.eventId)}
@@ -201,20 +228,23 @@ export default function DeskPickupScreen() {
           </View>
         ) : (
           <Empty
+            calm
             compact
-            icon={DoorOpen}
+            illustration="primer-kiosk"
+            testID="desk.pickup.noSessions"
             title={t("mobile.frontDesk.emptyTitle")}
             description={t("mobile.frontDesk.emptyDescription")}
           />
         )}
         <Button
           size="lg"
+          variant="secondary"
           isDisabled={!chosen || verify.isPending}
           accessibilityLabel={t("mobile.safety.verify.scanA11y")}
           testID="desk.pickup.scan"
           onPress={() => setScanning(true)}
         >
-          <Icon as={QrCode} size={18} color="accent-foreground" />
+          <Icon as={QrCode} size={18} />
           <Button.Label className="font-body-semibold">
             {t("mobile.safety.verify.scan")}
           </Button.Label>
@@ -228,36 +258,47 @@ export default function DeskPickupScreen() {
             submit(scanned);
           }}
         />
-        <TextField>
+        <View className="gap-2">
           <Label>{t("mobile.safety.verify.codeLabel")}</Label>
-          <Input
+          <CodeField
+            calm
             testID="desk.pickup.codeInput"
+            length={PICKUP_CODE_LENGTH}
             value={code}
-            onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, PICKUP_CODE_LENGTH))}
-            keyboardType="number-pad"
-            inputMode="numeric"
-            textContentType="oneTimeCode"
-            maxLength={PICKUP_CODE_LENGTH}
-            placeholder="000000"
-            accessibilityLabel={t("mobile.safety.verify.codeA11y")}
-            className="text-center font-body-semibold text-4xl tracking-[10px]"
-            style={{ fontVariant: ["tabular-nums"], minHeight: 72 }}
+            status={codeStatus}
+            {...(codeError !== undefined ? { errorMessage: codeError } : {})}
+            label={t("mobile.safety.verify.codeA11y")}
+            onChange={(v) => {
+              setCode(v);
+              setCodeStatus("idle");
+            }}
           />
-          <Description>{t("mobile.safety.verify.codeHint")}</Description>
-        </TextField>
-        <Button
-          size="lg"
-          variant="secondary"
-          isDisabled={!ready || !chosen || verify.isPending}
-          accessibilityLabel={t("mobile.safety.verify.verifyCode")}
-          testID="desk.pickup.verify"
-          onPress={() => submit(code)}
-        >
-          {verify.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {t("mobile.safety.verify.verifyCode")}
-          </Button.Label>
-        </Button>
+          <Text className="text-center font-body text-sm text-muted">
+            {t("mobile.safety.verify.codeHint")}
+          </Text>
+        </View>
+        {screenReader ? (
+          <Button
+            size="lg"
+            isDisabled={!ready || !chosen || verify.isPending}
+            accessibilityLabel={t("mobile.safety.verify.verifyCode")}
+            testID="desk.pickup.verify"
+            onPress={() => submit(code)}
+          >
+            {verify.isPending ? <ButtonSpinner /> : null}
+            <Button.Label className="font-body-semibold">
+              {t("mobile.safety.verify.verifyCode")}
+            </Button.Label>
+          </Button>
+        ) : (
+          <View testID="desk.pickup.slide">
+            <SlideToPayButton
+              label={t("mobile.desk.pickup.slide")}
+              disabled={!ready || !chosen || verify.isPending}
+              onConfirm={() => submit(code)}
+            />
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

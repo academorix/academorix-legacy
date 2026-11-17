@@ -16,20 +16,29 @@ import {
   type Product,
 } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
-import { useLocalSearchParams } from "expo-router";
-import { Button, Description, Input, Label, TextField } from "heroui-native";
-import { Banknote, CreditCard, DoorOpen, Plus } from "lucide-react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Button, Description, Input, Label, Skeleton, TextField } from "heroui-native";
+import { Banknote, ChevronRight, CloudOff, CreditCard, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
-import { FilterChip } from "@/components/coach/filter-chip";
+import { ChoiceChip } from "@/components/commerce/choice-chip";
+import { DeskPayLink } from "@/components/front-desk/desk-pay-link";
+import { DeskReceipt, type DeskReceiptData } from "@/components/front-desk/desk-receipt";
+import { splitName } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { ProductLockup } from "@/components/ui/product-lockup";
+import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
-import { Eyebrow } from "@/components/ui/typography";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { BigNum, Eyebrow } from "@/components/ui/typography";
 import { confirmWithBiometrics } from "@/lib/biometrics";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -38,11 +47,16 @@ import { deskActionAllowed } from "@/lib/shared-desk-policy";
 import { useToast } from "@/lib/toast";
 
 /*
- * Take payment at the desk (spec 054 wave 2). Pick a payer, see their open invoices, then record
- * a cash or card-terminal reference payment against the invoice's order, or start a product order
- * for them. The server decides: it needs `payments.record_desk` and the cashier's open till, and
- * its message is shown as it is. A payment confirms with Face ID / passcode first (when the
- * member keeps payment re-auth on). Payments are never queued offline.
+ * Take payment at the desk (spec 054 wave 2; board MobileStaffDesk frames 6 and 9). Pick a payer,
+ * see their open invoices, then record a cash or card-terminal reference payment against the
+ * invoice's order, show the payer a pay link or QR, or start a product order for them. The server
+ * decides: it needs `payments.record_desk` and the cashier's open till, and its message is shown as
+ * it is. A payment confirms with Face ID / passcode first (when the member keeps payment re-auth
+ * on). Payments are never queued offline. Money is integer minor units through `formatMoney`; no
+ * amount counts or animates. Pay by Academorix shows once, at the foot of the screen.
+ *
+ * Tap to Pay on iPhone (frames 7 and 8) is not on this screen: it needs Apple's entitlement and a
+ * native module, and stays off behind `frontDesk.mobilePayments` until the owner signs it off.
  */
 
 /** Open invoices: issued, partly paid or overdue, with something still due. */
@@ -59,6 +73,7 @@ export default function DeskPaymentScreen() {
   const params = useLocalSearchParams<{ payerUserId?: string; name?: string }>();
   const policy = useSharedDesk();
   const payPerm = useCan("payments.record_desk");
+  const online = useIsOnline();
   // Off in staging / production until the desk payment flow is signed off (capability flag).
   const paymentsOn = useFlag("frontDesk.mobilePayments");
   const allowed = paymentsOn && payPerm && deskActionAllowed(policy, "payments");
@@ -69,11 +84,14 @@ export default function DeskPaymentScreen() {
   const payers = useAdminPayers({ q: search.trim() || undefined, limit: 20 });
   if (!allowed)
     return (
-      <Empty
-        icon={DoorOpen}
-        title={t("mobile.desk.payment.noAccessTitle")}
-        description={t("mobile.desk.payment.noAccessDescription")}
-      />
+      <View className="flex-1 bg-background">
+        <Empty
+          illustration="primer-kiosk"
+          testID="desk.payment.noAccess"
+          title={t("mobile.desk.payment.noAccessTitle")}
+          description={t("mobile.desk.payment.noAccessDescription")}
+        />
+      </View>
     );
   return (
     <KeyboardAvoidingView
@@ -85,26 +103,44 @@ export default function DeskPaymentScreen() {
         contentContainerClassName="gap-5 px-5 pb-10 pt-4"
         keyboardShouldPersistTaps="handled"
       >
-        {payer ? (
-          <View className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4">
-            <View className="flex-1 gap-0.5">
-              <Eyebrow>{t("mobile.desk.payment.payer")}</Eyebrow>
-              <Text className="font-body-semibold text-lg text-foreground">
-                {payer.name || t("mobile.desk.payment.payerSelected")}
-              </Text>
-            </View>
-            <Button
-              size="sm"
-              variant="secondary"
-              accessibilityLabel={t("mobile.desk.payment.changePayer")}
-              testID="desk.payment.changePayer"
-              onPress={() => setPayer(null)}
-            >
-              <Button.Label className="font-body-semibold">
-                {t("mobile.desk.payment.changePayer")}
-              </Button.Label>
-            </Button>
+        <ToneGlow testID="desk.payment.glow" height={240} />
+        {!online ? (
+          <View
+            testID="desk.payment.offline"
+            accessibilityRole="alert"
+            className="flex-row items-center gap-3 rounded-md border border-warning bg-warning-soft p-4"
+          >
+            <Icon as={CloudOff} size={20} color="warning-soft-foreground" />
+            <Text className="flex-1 font-body text-sm text-warning-soft-foreground">
+              {t("mobile.desk.payment.offline")}
+            </Text>
           </View>
+        ) : null}
+        {payer ? (
+          <Rise index={0}>
+            <StripeRow
+              testID="desk.payment.payerCard"
+              stripe={false}
+              title={payer.name || t("mobile.desk.payment.payerSelected")}
+              subtitle={t("mobile.desk.payment.payer")}
+              leading={
+                <Face kind="guardian" size="base" seed={payer.id} {...splitName(payer.name)} />
+              }
+              trailing={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  accessibilityLabel={t("mobile.desk.payment.changePayer")}
+                  testID="desk.payment.changePayer"
+                  onPress={() => setPayer(null)}
+                >
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.desk.payment.changePayer")}
+                  </Button.Label>
+                </Button>
+              }
+            />
+          </Rise>
         ) : (
           <PayerPicker
             search={search}
@@ -116,10 +152,12 @@ export default function DeskPaymentScreen() {
         )}
         {payer ? (
           <>
-            <OpenInvoices payerUserId={payer.id} />
+            <OpenInvoices payerUserId={payer.id} online={online} />
             <ProductOrder payerUserId={payer.id} />
           </>
         ) : null}
+        {/* Pay by Academorix: once on this screen, where money is paid and a receipt is shown. */}
+        <ProductLockup product="pay" testID="desk.payment.lockup" />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -155,30 +193,31 @@ function PayerPicker({
         />
         <Description>{t("mobile.desk.payment.searchHint")}</Description>
       </TextField>
-      {!loading && rows.length === 0 ? (
-        <Empty compact icon={Banknote} title={t("mobile.desk.payment.noPayers")} />
+      {loading ? (
+        <View className="gap-3" testID="desk.payment.payersLoading">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-16 rounded-lg" />
+          ))}
+        </View>
+      ) : rows.length === 0 ? (
+        <Empty compact pictogram="payment" title={t("mobile.desk.payment.noPayers")} />
       ) : (
-        <View className="overflow-hidden rounded-md border border-border bg-surface">
-          {rows.map((p, i) => (
-            <View key={p.userId} className={i ? "border-t border-border" : ""}>
-              <Button
-                variant="ghost"
-                className="min-h-14 justify-start"
-                accessibilityLabel={t("mobile.desk.payment.pickPayer", { name: p.name })}
-                testID={`desk.payment.payer.${p.userId}`}
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  onPick(p);
-                }}
-              >
-                <View className="flex-1 items-start">
-                  <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
-                  <Text className="font-body text-xs text-muted" numberOfLines={1}>
-                    {p.children.map((c) => c.name).join(", ") || p.email}
-                  </Text>
-                </View>
-              </Button>
-            </View>
+        <View className="gap-3">
+          {rows.map((p) => (
+            <StripeRow
+              key={p.userId}
+              testID={`desk.payment.payer.${p.userId}`}
+              stripe={false}
+              title={p.name}
+              subtitle={p.children.map((c) => c.name).join(", ") || p.email}
+              leading={<Face kind="guardian" size="base" seed={p.userId} {...splitName(p.name)} />}
+              trailing={<Icon as={ChevronRight} mirror size={16} color="muted" />}
+              accessibilityLabel={t("mobile.desk.payment.pickPayer", { name: p.name })}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                onPick(p);
+              }}
+            />
           ))}
         </View>
       )}
@@ -186,7 +225,7 @@ function PayerPicker({
   );
 }
 
-function OpenInvoices({ payerUserId }: { payerUserId: Id<"user"> }) {
+function OpenInvoices({ payerUserId, online }: { payerUserId: Id<"user">; online: boolean }) {
   const { t } = useI18n();
   const invoices = useAdminInvoices(undefined, payerUserId);
   const orders = useAdminOrders({ payerUserId });
@@ -197,53 +236,77 @@ function OpenInvoices({ payerUserId }: { payerUserId: Id<"user"> }) {
   const orderOf = (i: AdminInvoiceRow): AdminOrderRow | undefined =>
     (orders.data ?? []).find((o) => o.invoiceNumber === i.number);
   const [paying, setPaying] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<DeskReceiptData | null>(null);
+
+  // A recorded payment is shown as its receipt on its own: the other invoices wait behind it.
+  if (receipt)
+    return (
+      <Rise index={0}>
+        <DeskReceipt data={receipt} onDone={() => router.back()} onBack={() => setReceipt(null)} />
+      </Rise>
+    );
+
   return (
     <Section title={t("mobile.desk.payment.openInvoices")}>
       {invoices.isPending ? (
-        <Text className="font-body text-sm text-muted">{t("mobile.desk.payment.loading")}</Text>
+        <View className="gap-3" testID="desk.payment.invoicesLoading">
+          {[0, 1].map((i) => (
+            <Skeleton key={i} className="h-28 rounded-lg" />
+          ))}
+        </View>
       ) : open.length === 0 ? (
-        <Empty compact icon={Banknote} title={t("mobile.desk.payment.noOpen")} />
+        <Empty compact pictogram="invoice" title={t("mobile.desk.payment.noOpen")} />
       ) : (
         <View className="gap-3" testID="desk.payment.invoices">
           {open.map((i) => {
             const order = orderOf(i);
             return (
-              <View
+              <StripeRow
                 key={i.id}
-                className="gap-3 rounded-md border border-border bg-surface p-4"
                 testID={`desk.payment.invoice.${i.id}`}
-              >
-                <View className="flex-row items-start justify-between gap-3">
-                  <View className="flex-1 gap-0.5">
-                    <Text className="font-body-semibold text-base text-foreground">{i.number}</Text>
-                    <Text className="font-body text-sm text-muted">{i.athleteName}</Text>
-                  </View>
-                  <Text className="font-body-bold text-lg text-foreground">
-                    {formatMoney(i.amountDue)}
-                  </Text>
-                </View>
-                <View className="flex-row flex-wrap gap-2">
+                stripe={false}
+                title={i.number}
+                subtitle={i.athleteName}
+                trailing={
                   <Pill
                     label={t(STATUS_LABEL[i.status as keyof typeof STATUS_LABEL])}
                     tone={i.status === "overdue" ? "danger" : "warning"}
                   />
-                </View>
+                }
+              >
+                <BigNum testID={`desk.payment.due.${i.id}`} className="text-3xl leading-9">
+                  {formatMoney(i.amountDue)}
+                </BigNum>
                 {order ? (
                   paying === i.id ? (
-                    <PayForm order={order} due={i.amountDue} onDone={() => setPaying(null)} />
-                  ) : (
-                    <Button
-                      accessibilityLabel={t("mobile.desk.payment.takeFor", { number: i.number })}
-                      testID={`desk.payment.take.${i.id}`}
-                      onPress={() => {
-                        void Haptics.selectionAsync();
-                        setPaying(i.id);
+                    <PayForm
+                      order={order}
+                      invoiceNumber={i.number}
+                      due={i.amountDue}
+                      online={online}
+                      onCancel={() => setPaying(null)}
+                      onPaid={(data) => {
+                        setPaying(null);
+                        setReceipt(data);
                       }}
-                    >
-                      <Button.Label className="font-body-semibold">
-                        {t("mobile.desk.payment.take")}
-                      </Button.Label>
-                    </Button>
+                    />
+                  ) : (
+                    <View className="gap-2">
+                      <Button
+                        isDisabled={!online}
+                        accessibilityLabel={t("mobile.desk.payment.takeFor", { number: i.number })}
+                        testID={`desk.payment.take.${i.id}`}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setPaying(i.id);
+                        }}
+                      >
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.desk.payment.take")}
+                        </Button.Label>
+                      </Button>
+                      <DeskPayLink invoiceId={i.id} invoiceNumber={i.number} />
+                    </View>
                   )
                 ) : (
                   <Text className="font-body text-sm text-muted">
@@ -252,7 +315,7 @@ function OpenInvoices({ payerUserId }: { payerUserId: Id<"user"> }) {
                       : t("mobile.desk.payment.noOrder")}
                   </Text>
                 )}
-              </View>
+              </StripeRow>
             );
           })}
         </View>
@@ -261,7 +324,21 @@ function OpenInvoices({ payerUserId }: { payerUserId: Id<"user"> }) {
   );
 }
 
-function PayForm({ order, due, onDone }: { order: AdminOrderRow; due: Money; onDone: () => void }) {
+function PayForm({
+  order,
+  invoiceNumber,
+  due,
+  online,
+  onCancel,
+  onPaid,
+}: {
+  order: AdminOrderRow;
+  invoiceNumber: string;
+  due: Money;
+  online: boolean;
+  onCancel: () => void;
+  onPaid: (receipt: DeskReceiptData) => void;
+}) {
   const { t } = useI18n();
   const { toast } = useToast();
   const record = useRecordDeskPayment();
@@ -272,17 +349,26 @@ function PayForm({ order, due, onDone }: { order: AdminOrderRow; due: Money; onD
   const submit = async () => {
     const ok = await confirmWithBiometrics("payment", t("mobile.desk.payment.biometricPrompt"));
     if (!ok.ok) return;
+    const typed = reference.trim();
     record.mutate(
-      { orderId: order.id, method, reference: reference.trim() },
+      { orderId: order.id, method, reference: typed },
       {
-        onSuccess: () => {
+        onSuccess: (recorded) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.show({
             variant: "success",
             label: t("mobile.desk.payment.recorded"),
             description: order.number,
           });
-          onDone();
+          // The receipt reads the server's own figures: what it settled at the desk, else the amount asked.
+          onPaid({
+            orderNumber: recorded.number,
+            invoiceNumber,
+            amount: recorded.paidAtDesk ?? due,
+            method,
+            reference: typed,
+            paidOn: recorded.paidOn,
+          });
         },
         onError: (e) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -299,12 +385,14 @@ function PayForm({ order, due, onDone }: { order: AdminOrderRow; due: Money; onD
   return (
     <View className="gap-3" testID={`desk.payment.form.${order.id}`}>
       <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-        <FilterChip
+        <ChoiceChip
+          testID="desk.payment.method.cash"
           label={t("mobile.desk.payment.method.cash")}
           selected={method === "cash"}
           onPress={() => setMethod("cash")}
         />
-        <FilterChip
+        <ChoiceChip
+          testID="desk.payment.method.card"
           label={t("mobile.desk.payment.method.card")}
           selected={method === "card_terminal"}
           onPress={() => setMethod("card_terminal")}
@@ -336,13 +424,13 @@ function PayForm({ order, due, onDone }: { order: AdminOrderRow; due: Money; onD
           variant="secondary"
           accessibilityLabel={t("common.cancel")}
           testID="desk.payment.cancel"
-          onPress={onDone}
+          onPress={onCancel}
         >
           <Button.Label className="font-body-semibold">{t("common.cancel")}</Button.Label>
         </Button>
         <Button
           className="flex-1"
-          isDisabled={!ready || record.isPending}
+          isDisabled={!ready || record.isPending || !online}
           accessibilityLabel={t("mobile.desk.payment.confirm", { amount: formatMoney(due) })}
           testID="desk.payment.confirm"
           onPress={() => void submit()}
@@ -410,39 +498,40 @@ function ProductOrder({ payerUserId }: { payerUserId: Id<"user"> }) {
 
   return (
     <Section title={t("mobile.desk.payment.productOrder")}>
-      <View className="overflow-hidden rounded-md border border-border bg-surface">
-        {list.map((p: Product, i) => (
-          <View
+      <View className="gap-3">
+        {list.map((p: Product) => (
+          <StripeRow
             key={p.id}
-            className={`gap-2 px-4 py-3 ${i ? "border-t border-border" : ""}`}
             testID={`desk.payment.product.${p.id}`}
-          >
-            <View className="flex-row items-center gap-3">
-              <View className="flex-1 gap-0.5">
-                <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
-                <Text className="font-body text-sm text-muted">{formatMoney(p.price)}</Text>
+            stripe={false}
+            title={p.name}
+            subtitle={formatMoney(p.price)}
+            trailing={
+              <View className="flex-row items-center gap-3">
+                {(qty[p.id] ?? 0) > 0 ? (
+                  <Eyebrow className="text-foreground">{`×${qty[p.id]}`}</Eyebrow>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  accessibilityLabel={t("mobile.desk.payment.addProduct", { name: p.name })}
+                  testID={`desk.payment.add.${p.id}`}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    setQty((q) => ({ ...q, [p.id]: (q[p.id] ?? 0) + 1 }));
+                  }}
+                >
+                  <Icon as={Plus} size={16} />
+                </Button>
               </View>
-              {(qty[p.id] ?? 0) > 0 ? (
-                <Text className="font-body-bold text-base text-foreground">×{qty[p.id]}</Text>
-              ) : null}
-              <Button
-                size="sm"
-                variant="secondary"
-                accessibilityLabel={t("mobile.desk.payment.addProduct", { name: p.name })}
-                testID={`desk.payment.add.${p.id}`}
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setQty((q) => ({ ...q, [p.id]: (q[p.id] ?? 0) + 1 }));
-                }}
-              >
-                <Icon as={Plus} size={16} />
-              </Button>
-            </View>
+            }
+          >
             {p.variants.length && (qty[p.id] ?? 0) > 0 ? (
               <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
                 {p.variants.map((v) => (
-                  <FilterChip
+                  <ChoiceChip
                     key={v}
+                    testID={`desk.payment.variant.${p.id}.${v}`}
                     label={v}
                     selected={variant[p.id] === v}
                     onPress={() => setVariant((m) => ({ ...m, [p.id]: v }))}
@@ -450,7 +539,7 @@ function ProductOrder({ payerUserId }: { payerUserId: Id<"user"> }) {
                 ))}
               </View>
             ) : null}
-          </View>
+          </StripeRow>
         ))}
       </View>
       <Button

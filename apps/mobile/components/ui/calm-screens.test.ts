@@ -22,6 +22,7 @@ const CALM_PATHS = [
   "app/security",
   "app/suspended.tsx",
   "app/staff/(incidents)",
+  "app/staff/(desk)/pickup.tsx",
   "components/safety",
   "components/care",
   "components/security",

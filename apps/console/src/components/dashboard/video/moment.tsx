@@ -17,7 +17,7 @@ import { useT } from "@/lib/i18n";
 import { registerVideoPlayer, reportVideoTime } from "@/lib/video-seek";
 
 import { useAssistantContext, useOptionalAssistant } from "../assistant";
-import { ErrorNote, Panel } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 
 /*
  * AI scope wave 2, video core (slice w2-studio-moment-ask):
@@ -160,6 +160,8 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data ? (
           <MomentPreview moment={q.data} time={time} />
+        ) : q.isFetching ? (
+          <RowsSkeleton rows={2} />
         ) : null}
         <div className="flex justify-end">
           <Button

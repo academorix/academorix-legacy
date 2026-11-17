@@ -85,6 +85,8 @@ export interface MediaStageProps {
   uri?: string | null | undefined;
   /** Tone of the ground while loading or absent; none = academy lime. */
   programme?: Programme | undefined;
+  /** A personal picture (a receipt): kept out of the disk image cache. */
+  noDiskCache?: boolean;
   /** Darken the top and the bottom so type on the picture stays readable. */
   scrim?: boolean;
   /** Fill the parent (full-screen stories) instead of reserving a ratio box. */
@@ -111,6 +113,7 @@ export function MediaStage({
   label,
   uri,
   programme,
+  noDiskCache = false,
   scrim = false,
   fill = false,
   rounded = false,
@@ -143,6 +146,7 @@ export function MediaStage({
             label={label}
             className="absolute inset-0 h-full w-full"
             adaptive={false}
+            noDiskCache={noDiskCache}
           />
         ) : null}
         {scrim ? <Scrim /> : null}

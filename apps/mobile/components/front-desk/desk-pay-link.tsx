@@ -19,16 +19,19 @@ import { useToast } from "@/lib/toast";
  * MobileStaffDesk frame 16; `POST /commerce/invoices/:id/pay-link`, needs `finance.manage` or
  * `payments.record_desk`, the server checks). The URL is a bearer secret the server returns once:
  * it is held in this component's state only, never logged, stored or written as text, a fresh key
- * is used for every press, and the mutation is reset the moment the panel is hidden or leaves.
+ * is used for every press, and the mutation is reset when the panel is hidden or leaves.
  * A newer link replaces the older one on the server. Money is not shown here; the invoice card
  * above carries the amount.
  */
 export function DeskPayLink({
   invoiceId,
   invoiceNumber,
+  online = true,
 }: {
   invoiceId: Id<"invoice">;
   invoiceNumber: string;
+  /** Offline, a link cannot be made (a paused request would fire by itself on reconnect). */
+  online?: boolean;
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
@@ -36,7 +39,9 @@ export function DeskPayLink({
   const { reset } = mint;
   const [link, setLink] = useState<PayLink | null>(null);
 
-  // Leaving drops the link from the mutation cache too.
+  // Hiding or leaving resets this component's view of the mutation. The mutation cache keeps a settled
+  // mutation for its default time (the api hook has no gcTime 0 yet: asked of the build lane), so the
+  // URL is not guaranteed gone from memory the instant this unmounts.
   useEffect(() => () => reset(), [reset]);
 
   const open = () => {
@@ -70,7 +75,7 @@ export function DeskPayLink({
     return (
       <Button
         variant="secondary"
-        isDisabled={mint.isPending}
+        isDisabled={mint.isPending || !online}
         accessibilityLabel={t("mobile.desk.payLink.openFor", { number: invoiceNumber })}
         testID={`desk.payment.link.${invoiceId}`}
         onPress={open}

@@ -58,6 +58,7 @@ function ReceiptFile({ receipt }: { receipt: FileRef }) {
           rounded
           label={t("mobile.staff.expense.receiptPhoto")}
           uri={url}
+          noDiskCache
         />
         {unavailable ? (
           <Text className="font-body text-sm text-muted">

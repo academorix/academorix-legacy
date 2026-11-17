@@ -3,7 +3,7 @@ import { useTenant } from "@academorix/tenancy";
 import { router } from "expo-router";
 import { Button, TextArea } from "heroui-native";
 import { ExternalLink, Lock, WifiOff } from "lucide-react-native";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { errorText } from "@/components/safety/labels";
@@ -243,8 +243,19 @@ export function NeedsActionDetail({
  */
 export function InboxDecided({ title }: { title: string }) {
   const { t } = useI18n();
+  // Closing once only: the timer and Done can land together, and two back() calls would pop two screens.
+  const closed = useRef(false);
+  const close = () => {
+    if (closed.current) return;
+    closed.current = true;
+    router.back();
+  };
   useEffect(() => {
-    const id = setTimeout(() => router.back(), 1600);
+    const id = setTimeout(() => {
+      if (closed.current) return;
+      closed.current = true;
+      router.back();
+    }, 1600);
     return () => clearTimeout(id);
   }, []);
   return (
@@ -263,7 +274,7 @@ export function InboxDecided({ title }: { title: string }) {
         testID="decision-done"
         accessibilityRole="button"
         accessibilityLabel={t("mobile.staff.decide.done")}
-        onPress={() => router.back()}
+        onPress={close}
         className="min-h-11 items-center justify-center rounded-full bg-surface-secondary px-6"
       >
         <Text className="font-body-semibold text-base text-foreground">

@@ -19,7 +19,7 @@ import { useCan } from "@academorix/tenancy";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Description, Input, Label, Skeleton, TextField } from "heroui-native";
 import { Banknote, ChevronRight, CloudOff, CreditCard, Plus } from "lucide-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { ChoiceChip } from "@/components/commerce/choice-chip";
@@ -305,7 +305,7 @@ function OpenInvoices({ payerUserId, online }: { payerUserId: Id<"user">; online
                           {t("mobile.desk.payment.take")}
                         </Button.Label>
                       </Button>
-                      <DeskPayLink invoiceId={i.id} invoiceNumber={i.number} />
+                      <DeskPayLink invoiceId={i.id} invoiceNumber={i.number} online={online} />
                     </View>
                   )
                 ) : (
@@ -346,40 +346,47 @@ function PayForm({
   const [reference, setReference] = useState("");
   const ready = reference.trim().length >= 2;
 
+  // One attempt at a time: the biometric prompt is open before the mutation starts, so a second press
+  // must not begin a second payment. `mutateAsync` (not callbacks) so the receipt and the toast still
+  // happen if the invoice leaves the open list, and this form unmounts, while the payment settles.
+  const inFlight = useRef(false);
   const submit = async () => {
-    const ok = await confirmWithBiometrics("payment", t("mobile.desk.payment.biometricPrompt"));
-    if (!ok.ok) return;
-    const typed = reference.trim();
-    record.mutate(
-      { orderId: order.id, method, reference: typed },
-      {
-        onSuccess: (recorded) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          toast.show({
-            variant: "success",
-            label: t("mobile.desk.payment.recorded"),
-            description: order.number,
-          });
-          // The receipt reads the server's own figures: what it settled at the desk, else the amount asked.
-          onPaid({
-            orderNumber: recorded.number,
-            invoiceNumber,
-            amount: recorded.paidAtDesk ?? due,
-            method,
-            reference: typed,
-            paidOn: recorded.paidOn,
-          });
-        },
-        onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.desk.payment.failed"),
-            description: e instanceof Error ? e.message : undefined,
-          });
-        },
-      },
-    );
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      const ok = await confirmWithBiometrics("payment", t("mobile.desk.payment.biometricPrompt"));
+      if (!ok.ok) return;
+      const typed = reference.trim();
+      let recorded;
+      try {
+        recorded = await record.mutateAsync({ orderId: order.id, method, reference: typed });
+      } catch (e) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        toast.show({
+          variant: "danger",
+          label: t("mobile.desk.payment.failed"),
+          description: e instanceof Error ? e.message : undefined,
+        });
+        return;
+      }
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({
+        variant: "success",
+        label: t("mobile.desk.payment.recorded"),
+        description: order.number,
+      });
+      // The receipt reads the server's own figures: what it settled at the desk, else the amount asked.
+      onPaid({
+        orderNumber: recorded.number,
+        invoiceNumber,
+        amount: recorded.paidAtDesk ?? due,
+        method,
+        reference: typed,
+        paidOn: recorded.paidOn,
+      });
+    } finally {
+      inFlight.current = false;
+    }
   };
 
   return (

@@ -82,16 +82,23 @@ export function ImageSlot({
   label,
   className,
   adaptive,
+  noDiskCache = false,
 }: {
   url: string;
   label: string;
   className: string;
   adaptive: boolean;
+  /**
+   * Personal or special-category pictures (an expense receipt): never written to the disk cache, so
+   * they cannot outlive their short signed link on the device.
+   */
+  noDiskCache?: boolean;
 }) {
   const [whole, setWhole] = useState(false);
   return (
     <Image
-      source={cachedImageSource(url)}
+      source={noDiskCache ? { uri: url } : cachedImageSource(url)}
+      {...(noDiskCache ? { cachePolicy: "none" as const } : {})}
       onLoad={(e: { source: { width: number; height: number } }) =>
         setWhole(adaptive && fullScreenFit(e.source.width, e.source.height) === "contain")
       }

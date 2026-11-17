@@ -1206,14 +1206,17 @@
     height: auto;
     border-radius: inherit;
   }
-  .fr-cap {
+  /* the caption under a shot or a photo: one short sentence */
+  .fr-cap,
+  .ld-cap {
     display: flex;
     align-items: flex-start;
     gap: 8px;
     font: 400 14px/1.45 var(--font-sans);
     color: var(--muted);
   }
-  .fr-cap::before {
+  .fr-cap::before,
+  .ld-cap::before {
     content: "";
     width: 4px;
     height: 12px;
@@ -1229,23 +1232,6 @@
     z-index: 2;
     top: 12px;
     inset-inline-end: 12px;
-  }
-  /* the caption under a shot or a photo: one short sentence */
-  .ld-cap {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font: 400 14px/1.45 var(--font-sans);
-    color: var(--muted);
-  }
-  .ld-cap::before {
-    content: "";
-    width: 4px;
-    height: 12px;
-    margin-top: 4px;
-    background: var(--mark);
-    transform: skewX(var(--lean));
-    flex: none;
   }
   [lang="ar"] .ld-cap {
     font-family: var(--font-arabic);
@@ -1497,7 +1483,9 @@
     font: italic 800 28px/1 var(--font-display);
     text-transform: uppercase;
   }
-  [lang="ar"] .ld-plan-n {
+  [lang="ar"] .ld-plan-n,
+  [lang="ar"] .ld-compare thead th,
+  [lang="ar"] .mod-sec.is-bold .mod-case-t .ld-h2 {
     font-family: var(--font-arabic-display);
     font-style: normal;
     line-height: 1.3;
@@ -1555,11 +1543,6 @@
     text-transform: uppercase;
     border-block-end: 1px solid var(--border);
   }
-  [lang="ar"] .ld-compare thead th {
-    font-family: var(--font-arabic-display);
-    font-style: normal;
-    line-height: 1.3;
-  }
   .ld-compare tbody th {
     font-weight: 500;
   }
@@ -1580,7 +1563,8 @@
     font-size: 13.5px;
     white-space: nowrap;
   }
-  .ld-yes svg {
+  .ld-yes svg,
+  .dt-sync td:nth-child(2) svg {
     width: 16px;
     height: 16px;
     color: var(--mark);

@@ -1,19 +1,18 @@
 import type { TeamRef } from "@academorix/api";
 import type { SquadRole } from "@academorix/domain";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
-import { ProgrammeTag } from "@/components/brand/programme-tag";
+import { programmeTone } from "@/components/brand/programme-tone";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { DisplayNum } from "@/components/ui/typography";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
-import { sportPictogram } from "@/lib/programme";
+import { programmeOf, sportPictogram } from "@/lib/programme";
 
 const ROLE_KEY: Record<SquadRole, AcademorixMessageKey | null> = {
   player: null,
@@ -21,7 +20,11 @@ const ROLE_KEY: Record<SquadRole, AcademorixMessageKey | null> = {
   trialist: "mobile.labels.squadRole.trialist",
 };
 
-/** The athlete's team: name, age group; opens the team screen. Wording from the registry. */
+/**
+ * The athlete's team: a stripe row in the team's programme (kit tile with the jersey number, or the
+ * sport's pictogram), name, squad word, sport and age group, the role pill; opens the team screen.
+ * Wording from the registry.
+ */
 export function TeamCard({
   team,
   squadRole,
@@ -35,31 +38,39 @@ export function TeamCard({
   const cfg = localizedSport(t, team.sportKey);
   const roleKey = ROLE_KEY[squadRole];
   const role = roleKey ? t(roleKey) : null;
+  const tone = programmeTone(team.sportKey);
   return (
-    <PressableFeedback
-      accessibilityRole="button"
+    <StripeRow
+      testID={`athlete.home.team.${team.id}`}
+      programme={programmeOf(team.sportKey)}
+      title={team.name}
+      subtitle={`${cfg.terminology.squad} · ${cfg.name} · ${team.ageGroup}`}
       accessibilityLabel={`${cfg.terminology.squad} ${team.name}, ${cfg.name}, ${team.ageGroup}${role ? `, ${role}` : ""}`}
       onPress={() => router.push({ pathname: "/teams/[id]", params: { id: team.id } })}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4"
-    >
-      <View className="size-12 items-center justify-center rounded-md bg-surface-secondary">
-        {jerseyNumber !== null ? (
-          <DisplayNum className="text-2xl">{jerseyNumber}</DisplayNum>
-        ) : (
-          <Pictogram name={sportPictogram(team.sportKey)} size={32} />
-        )}
-      </View>
-      <View className="flex-1 gap-0.5">
-        <ProgrammeTag sportKey={team.sportKey} />
-        <Text numberOfLines={1} className="font-heading-semibold text-base text-foreground">
-          {team.name}
-        </Text>
-        <Text className="font-body text-sm text-muted">
-          {cfg.terminology.squad} · {cfg.name} · {team.ageGroup}
-        </Text>
-      </View>
-      {role ? <Pill label={role} tone="accent" /> : null}
-      <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+      leading={
+        <View
+          className={`size-12 items-center justify-center rounded-md ${tone.soft}`}
+          style={{ borderCurve: "continuous" }}
+        >
+          {jerseyNumber !== null ? (
+            <Text
+              className={`font-display text-2xl ${tone.onSoft}`}
+              style={{ fontVariant: ["tabular-nums"] }}
+              maxFontSizeMultiplier={1.4}
+            >
+              {String(jerseyNumber)}
+            </Text>
+          ) : (
+            <Pictogram name={sportPictogram(team.sportKey)} size={32} />
+          )}
+        </View>
+      }
+      trailing={
+        <View className="flex-row items-center gap-2">
+          {role ? <Pill label={role} tone="accent" /> : null}
+          <Icon as={ChevronRight} mirror size={18} color="muted" />
+        </View>
+      }
+    />
   );
 }

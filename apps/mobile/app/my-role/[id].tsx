@@ -9,10 +9,12 @@ import { BoardView } from "@/components/studio/board-view";
 import { SequenceView, SwimSetView } from "@/components/studio/set-view";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
-import { Heading } from "@/components/ui/typography";
+import { Rise } from "@/components/ui/rise";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { programmeOf } from "@/lib/programme";
 
 const MOVE: Record<ArrowType, AcademorixMessageKey> = {
   pass: "mobile.myRole.move.pass",
@@ -36,31 +38,40 @@ export default function MyRoleScreen() {
         return (
           <Screen onRefresh={() => q.refetch()}>
             <Stack.Screen options={{ title: v.title }} />
-            <Card className="gap-2">
-              <View className="flex-row flex-wrap items-center gap-2">
-                {v.role?.token.role ? <Pill label={v.role.token.role} tone="accent" /> : null}
-                {v.lane ? <Pill label={v.lane} tone="accent" /> : null}
-                {v.team ? <Pill label={v.team.name} /> : null}
-              </View>
-              <Heading className="text-base">
-                {v.role || v.lane ? t("mobile.myRole.yourRole") : t("mobile.myRole.notOnBoard")}
-              </Heading>
-              {v.role?.token.note ? (
-                <Text className="font-body text-foreground">{v.role.token.note}</Text>
-              ) : null}
-              {moves.length ? (
-                <Text className="font-body text-sm text-muted">
-                  {v.role && v.role.movesInFrames
-                    ? t("mobile.myRole.movesWithSteps", {
-                        moves: moves.join(", "),
-                        count: v.role.movesInFrames,
-                      })
-                    : t("mobile.myRole.moves", { moves: moves.join(", ") })}
-                </Text>
-              ) : null}
-            </Card>
+            <ToneGlow programme={v.sportKey} testID="myRole.glow" />
+            <Rise index={0}>
+              <StripeRow
+                testID="myRole.role"
+                programme={programmeOf(v.sportKey)}
+                title={
+                  v.role || v.lane ? t("mobile.myRole.yourRole") : t("mobile.myRole.notOnBoard")
+                }
+                subtitle={v.title}
+                trailing={
+                  <View className="flex-row flex-wrap items-center justify-end gap-2">
+                    {v.role?.token.role ? <Pill label={v.role.token.role} tone="accent" /> : null}
+                    {v.lane ? <Pill label={v.lane} tone="accent" /> : null}
+                    {v.team ? <Pill label={v.team.name} /> : null}
+                  </View>
+                }
+              >
+                {v.role?.token.note ? (
+                  <Text className="font-body text-foreground">{v.role.token.note}</Text>
+                ) : null}
+                {moves.length ? (
+                  <Text className="font-body text-sm text-muted">
+                    {v.role && v.role.movesInFrames
+                      ? t("mobile.myRole.movesWithSteps", {
+                          moves: moves.join(", "),
+                          count: v.role.movesInFrames,
+                        })
+                      : t("mobile.myRole.moves", { moves: moves.join(", ") })}
+                  </Text>
+                ) : null}
+              </StripeRow>
+            </Rise>
             {v.content.mode === "field" ? (
-              <>
+              <Rise index={1} className="gap-6">
                 <BoardView
                   accessibilityLabel={t("mobile.myRole.boardLabel", { title: v.title })}
                   content={v.content}
@@ -71,6 +82,8 @@ export default function MyRoleScreen() {
                 />
                 {totalDuration(v.content) > 0 ? (
                   <Button
+                    testID="myRole.play"
+                    accessibilityLabel={playing ? t("mobile.myRole.stop") : t("mobile.myRole.play")}
                     variant={playing ? "secondary" : "primary"}
                     onPress={() => setPlaying((p) => !p)}
                   >
@@ -79,11 +92,15 @@ export default function MyRoleScreen() {
                     </Button.Label>
                   </Button>
                 ) : null}
-              </>
+              </Rise>
             ) : v.content.swim ? (
-              <SwimSetView laneName={v.lane} plan={v.content.swim} />
+              <Rise index={1}>
+                <SwimSetView laneName={v.lane} plan={v.content.swim} />
+              </Rise>
             ) : v.content.sequence ? (
-              <SequenceView sequence={v.content.sequence} />
+              <Rise index={1}>
+                <SequenceView sequence={v.content.sequence} />
+              </Rise>
             ) : null}
             <Text className="font-body text-xs text-muted">{t("mobile.myRole.sharedBy")}</Text>
           </Screen>

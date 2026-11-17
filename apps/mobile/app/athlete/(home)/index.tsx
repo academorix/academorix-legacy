@@ -3,20 +3,22 @@ import { useAnnouncements, useAthlete, useEvents } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
 
 import { CommunityStrip } from "@/components/community/home-strip";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
+import { AthleteHomePoster } from "@/components/athlete/home-poster";
 import { TeamCard } from "@/components/athlete/team-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
-import { Pictogram } from "@/components/brand/pictogram";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
 import { MatchDayCard } from "@/components/family/match-day-card";
 import { NextUp } from "@/components/family/next-up";
 import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { AttendancePanel } from "@/components/shared/attendance-panel";
 import { MyRoleSection } from "@/components/studio/my-role-section";
 import { useSignedIn } from "@/lib/session";
@@ -25,7 +27,15 @@ import { useI18n } from "@/lib/i18n";
 
 const DAY = 86_400_000;
 
-/** A1 — the athlete's (teen's) home: what's next (with self-RSVP), their team, attendance, news. */
+/**
+ * A1: the athlete's (teen's) home. A poster for what is next (their own face, the session's
+ * programme tone) with self-RSVP below it, their teams, my role, attendance and news. Blocks
+ * arrive in order; with no session coming a tone pool sits behind the top instead of the poster.
+ *
+ * Server gap (kept out on purpose): the board's training streak has no athlete-facing field
+ * (`AthleteDetail` carries `attendanceRate` and `recent`, the only `streaks` is the staff
+ * attendance report), so no streak is drawn or worked out here.
+ */
 export default function AthleteHome() {
   const { t } = useI18n();
   const { me } = useSignedIn();
@@ -71,22 +81,28 @@ function AthleteHomeBody({
     [events.data],
   );
   const announcement = news.data?.[0];
+  const programme = primarySportKey(athlete.data?.enrollments ?? []);
 
   return (
     <QueryState query={athlete}>
       {(a) => (
         <Screen
+          testID="athlete.home.content"
           onRefresh={() => Promise.all([athlete.refetch(), events.refetch(), news.refetch()])}
         >
-          <AcademyHeader title={t("mobile.athlete.home.greeting", { name: firstName })} />
+          {next ? null : <ToneGlow programme={programme} testID="athlete.home.glow" />}
+          <Rise index={0}>
+            <AcademyHeader title={t("mobile.athlete.home.greeting", { name: firstName })} />
+          </Rise>
+          {next ? <AthleteHomePoster index={1} summary={next} athlete={a.athlete} /> : null}
           <FirstRunChecklist />
-          <CommunityStrip />
+          <CommunityStrip index={2} />
 
           {/* Tablets (width ≥ 600): next up + teams at the start, role, attendance and news at
               the end (mirrored in Arabic). Phones: the two groups stack in this exact order, as before. */}
           <TwoColumn
             start={
-              <>
+              <Rise index={3} className="gap-6">
                 <Section
                   title={t("mobile.athlete.home.nextUp")}
                   pictogram="session"
@@ -103,18 +119,21 @@ function AthleteHomeBody({
                         emphasis="primary"
                       />
                     </>
-                  ) : (
-                    <Card className="flex-row items-center gap-3">
-                      <CalendarCheckIcon />
-                      <Text className="flex-1 font-body text-sm text-muted">
-                        {events.isLoading
-                          ? t("mobile.athlete.home.loading")
-                          : t("mobile.athlete.home.emptyWindow", {
-                              title: sportTheme(t, primarySportKey(a.enrollments)).empty.schedule
-                                .title,
-                            })}
+                  ) : events.isLoading ? (
+                    <Card>
+                      <Text className="font-body text-sm text-muted">
+                        {t("mobile.athlete.home.loading")}
                       </Text>
                     </Card>
+                  ) : (
+                    <Empty
+                      compact
+                      illustration="empty-week"
+                      testID="athlete.home.empty"
+                      title={t("mobile.athlete.home.emptyWindow", {
+                        title: sportTheme(t, primarySportKey(a.enrollments)).empty.schedule.title,
+                      })}
+                    />
                   )}
                 </Section>
 
@@ -142,13 +161,13 @@ function AthleteHomeBody({
                     ))}
                   </Section>
                 ) : null}
-              </>
+              </Rise>
             }
             end={
-              <>
+              <Rise index={4} className="gap-6">
                 <MyRoleSection />
 
-                <AttendancePanel rate={a.attendanceRate} recent={a.recent} />
+                <AttendancePanel rate={a.attendanceRate} recent={a.recent} programme={programme} />
 
                 {announcement ? (
                   <Section
@@ -160,19 +179,11 @@ function AthleteHomeBody({
                     <AnnouncementPreview announcement={announcement} />
                   </Section>
                 ) : null}
-              </>
+              </Rise>
             }
           />
         </Screen>
       )}
     </QueryState>
-  );
-}
-
-function CalendarCheckIcon() {
-  return (
-    <View className="size-10 items-center justify-center rounded-md bg-surface-secondary">
-      <Pictogram name="schedule" size={24} color="muted" />
-    </View>
   );
 }

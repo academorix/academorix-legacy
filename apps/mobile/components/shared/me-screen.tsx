@@ -44,12 +44,15 @@ export function MeScreen({
   household,
   lead,
   householdFirst = false,
+  face,
 }: {
   household?: ReactNode;
   /** Rendered first inside the screen (the Family tab's tone pool and poster). */
   lead?: ReactNode;
   /** Put the household straight after `lead`, above the profile block (the Family tab). */
   householdFirst?: boolean;
+  /** The profile block's picture, where the persona has a better one than the member avatar (the athlete's own character on the programme tile). */
+  face?: ReactNode;
 } = {}) {
   const { me, persona, signOut } = useSignedIn();
   const tenant = useTenantContext();
@@ -106,20 +109,22 @@ export function MeScreen({
         })}
         className="items-center gap-3 pt-2"
       >
-        <Avatar
-          role={avatarRoleForAny(me.grants.map((g) => g.role))}
-          firstName={me.user.firstName}
-          lastName={me.user.lastName}
-          // A staff persona shows the approved official photo or the character (round either
-          // way), never the sign-in picture; other personas keep what they had.
-          photoUrl={staff ? official?.approved?.url : me.user.avatarUrl}
-          verified={!!official?.approved}
-          photoCachePolicy={official?.approved ? "memory" : undefined}
-          shape={staff ? "circle" : undefined}
-          size="xl"
-          seed={me.user.id}
-          avatar={me.user.avatar}
-        />
+        {face ?? (
+          <Avatar
+            role={avatarRoleForAny(me.grants.map((g) => g.role))}
+            firstName={me.user.firstName}
+            lastName={me.user.lastName}
+            // A staff persona shows the approved official photo or the character (round either
+            // way), never the sign-in picture; other personas keep what they had.
+            photoUrl={staff ? official?.approved?.url : me.user.avatarUrl}
+            verified={!!official?.approved}
+            photoCachePolicy={official?.approved ? "memory" : undefined}
+            shape={staff ? "circle" : undefined}
+            size="xl"
+            seed={me.user.id}
+            avatar={me.user.avatar}
+          />
+        )}
         <View className="items-center gap-1">
           <Text className="font-heading-semibold text-2xl text-foreground">
             {me.user.firstName} {me.user.lastName}

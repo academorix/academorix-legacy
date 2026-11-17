@@ -6,14 +6,16 @@ import { openGoalForm } from "@/components/goals/goal-form";
 import { GoalsList } from "@/components/goals/goals-list";
 import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { useT } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
 
 /**
- * Athlete Goals — the targets agreed with a coach: current goals (progress ring, pace chip,
- * due date; proposals marked "Waiting for coach"), past goals, and "Propose a goal". A goal
- * opens in this tab's stack (`goal/[id]`) so the tab bar stays.
+ * Athlete Goals — the targets agreed with a coach: a poster in the programme of the goals (how
+ * many are active), then current goals (stripe rows with the ring that fills once, pace chip, due
+ * date; proposals marked "Waiting for coach"), past goals, and "Propose a goal". A goal opens in
+ * this tab's stack (`goal/[id]`) so the tab bar stays.
  */
 export default function AthleteGoalsTab() {
   const { me } = useSignedIn();
@@ -30,6 +32,7 @@ export default function AthleteGoalsTab() {
 }
 
 function GoalsBody({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const t = useT();
   const q = useAthleteGoals(athleteId);
   const readable = useReadableContentStyle();
   return (
@@ -40,6 +43,7 @@ function GoalsBody({ athleteId }: { athleteId: Id<"athlete"> }) {
         const list = (
           <GoalsList
             data={data}
+            firstIndex={1}
             onNew={onNew}
             onOpen={(id) => router.push({ pathname: "/athlete/goal/[id]", params: { id } })}
           />
@@ -49,6 +53,13 @@ function GoalsBody({ athleteId }: { athleteId: Id<"athlete"> }) {
           list
         ) : (
           <Screen onRefresh={q.refetch} contentContainerStyle={readable}>
+            <HeroPoster
+              index={0}
+              testID="athlete.goals.poster"
+              programme={(data.current[0] ?? data.past[0])?.sport}
+              eyebrow={t("mobile.goals.limit", { active: data.activeCount, limit: data.limit })}
+              title={t("mobile.athlete.goals.posterTitle")}
+            />
             {list}
           </Screen>
         );

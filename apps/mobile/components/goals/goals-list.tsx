@@ -42,12 +42,15 @@ export function GoalsList({
   onOpen,
   onNew,
   pastOpenByDefault = false,
+  firstIndex = 0,
 }: {
   data: AthleteGoals;
   onOpen: GoalHref;
   /** Null when the viewer can neither propose nor create. */
   onNew: (() => void) | null;
   pastOpenByDefault?: boolean;
+  /** Where this list starts in the screen's arrival order (a poster above it takes the first). */
+  firstIndex?: number;
 }) {
   const { t } = useI18n();
   const [pastOpen, setPastOpen] = useState(pastOpenByDefault);
@@ -70,7 +73,7 @@ export function GoalsList({
 
   return (
     <View className="gap-6">
-      <Rise index={0}>
+      <Rise index={firstIndex}>
         <Section
           title={t("mobile.goals.section.current")}
           action={onNew ? newLabel : undefined}
@@ -93,7 +96,7 @@ export function GoalsList({
       </Rise>
 
       {data.past.length ? (
-        <Rise index={1}>
+        <Rise index={firstIndex + 1}>
           <Section
             title={t("mobile.goals.section.past")}
             action={

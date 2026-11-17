@@ -113,13 +113,20 @@ export function minorToInput(minor: number, currency: string): string {
 
 /**
  * A list of amounts summed per currency, in the order each currency first appears. Never mixes
- * currencies; an empty list gives an empty array. Throws when an amount is not an integer.
+ * currencies; an empty list gives an empty array. Throws when an amount is not an integer, and a
+ * RangeError when a running total passes the safe integer range (past it, integer addition silently
+ * loses digits, which for money is a wrong total, not an approximation).
  */
 export function sumByCurrency(amounts: readonly Money[]): Money[] {
   const by = new Map<string, Money>();
   for (const m of amounts) {
     const prev = by.get(m.currency);
-    by.set(m.currency, prev ? addMoney(prev, m) : money(m.amountMinor, m.currency));
+    const next = prev ? addMoney(prev, m) : money(m.amountMinor, m.currency);
+    if (!Number.isSafeInteger(next.amountMinor))
+      throw new RangeError(
+        `sumByCurrency: the ${m.currency} total passes the largest safe integer`,
+      );
+    by.set(m.currency, next);
   }
   return [...by.values()];
 }

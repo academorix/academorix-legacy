@@ -173,6 +173,36 @@ describe("sumByCurrency", () => {
     expect(only).not.toBe(a);
   });
 
+  it("refuses a running total that passes the safe integer range, in either direction", () => {
+    const big = money(Number.MAX_SAFE_INTEGER, "AED");
+    expect(() => sumByCurrency([big, money(1, "AED")])).toThrow(RangeError);
+    expect(() => sumByCurrency([big, money(1, "AED")])).toThrow(
+      /AED total passes the largest safe integer/,
+    );
+    expect(() => sumByCurrency([money(-Number.MAX_SAFE_INTEGER, "AED"), money(-1, "AED")])).toThrow(
+      RangeError,
+    );
+    expect(() => sumByCurrency([big, big])).toThrow(RangeError);
+  });
+
+  it("allows the largest safe total, and a total that comes back inside the range", () => {
+    expect(sumByCurrency([money(Number.MAX_SAFE_INTEGER - 1, "AED"), money(1, "AED")])).toEqual([
+      money(Number.MAX_SAFE_INTEGER, "AED"),
+    ]);
+    expect(sumByCurrency([big(), money(-5, "AED"), money(3, "AED")])).toEqual([
+      money(Number.MAX_SAFE_INTEGER - 2, "AED"),
+    ]);
+    function big() {
+      return money(Number.MAX_SAFE_INTEGER, "AED");
+    }
+  });
+
+  it("keeps each currency's total apart: a large one in another currency is not a problem", () => {
+    expect(
+      sumByCurrency([money(Number.MAX_SAFE_INTEGER, "AED"), money(Number.MAX_SAFE_INTEGER, "BHD")]),
+    ).toEqual([money(Number.MAX_SAFE_INTEGER, "AED"), money(Number.MAX_SAFE_INTEGER, "BHD")]);
+  });
+
   it("throws on a fractional amount instead of summing a float", () => {
     expect(() => sumByCurrency([{ amountMinor: 1.5, currency: "AED" }])).toThrow();
   });

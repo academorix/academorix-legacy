@@ -57,6 +57,16 @@ fallback when nothing is stored, the JSON is broken, the validator refuses or st
 `allowed(can, reason)` is the one `{ can, reason }` shape a screen uses to disable an action and say why.
 `can` still comes from the server's answer or the app's role matrix (rule 5), never from here.
 
+## Known limits
+
+Read these before adopting a piece; each is on purpose, tested, and listed so nobody is surprised.
+
+- **A trailing mark is an empty decimal part.** `parseMinor("5.", "AED")` and `parseMinor("5,", "AED")` read 5.00 (500 minor units), as a person typing "5." means; they are not refused.
+- **Zero-decimal currencies follow the domain's `currencyExponent` rule, unchanged.** It knows two- and three-decimal currencies only (three for BHD, KWD, OMR and JOD, two for everything else), so a zero-decimal currency such as JPY is read and printed with two decimals. The domain owns that rule; this package does not override it.
+- **`clear()` wipes stored keys and is meant for sign-out.** It removes every key under the store's prefix (false without a prefix, or where the backend cannot list its keys). The first app that uses it is checked for exactly that: called only when the person signs out, on a prefix that holds nothing they expect to keep.
+- **`get()` without `validate` trusts the parsed JSON.** A stored value of the wrong shape (an old version, a hand edit) comes back typed as `T`. Pass `validate` for anything a screen relies on; without it, only a missing or broken value gives the fallback.
+- **Amounts are safe integers.** `minorToInput` throws a `RangeError` for NaN, Infinity, a fraction or a number past `MAX_SAFE_INTEGER`, and `sumByCurrency` (so `formatTotals`) throws when a running total leaves the safe range: a loud failure instead of a wrong amount.
+
 ## Adding to it
 
 Read `AGENTS.md` first. Each piece comes with its own test; an app adopts a piece with the same

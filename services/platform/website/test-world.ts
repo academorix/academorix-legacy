@@ -1,8 +1,10 @@
+import { withGlobal } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
+import { getOrm } from "./orm";
 import { operatorWithCapabilities } from "../support/test-world";
 
 /*
@@ -60,3 +62,31 @@ export const globalFlag = (key: string, value: boolean | null) =>
 
 /** A future-proof ISO time `ms` from now (negative = past). */
 export const isoFromNow = (ms: number): string => new Date(Date.now() + ms).toISOString();
+
+/*
+ * The service tests share one database across files, so a test that edits a seeded row puts it back
+ * (in a `finally` or `afterAll`), or the seed assertions in migrations.test.ts see its leftovers.
+ */
+
+/** Put a seeded status chip back to a status, as if no operator had edited it. */
+export async function restoreChip(key: string, status: "live" | "beta_invite" | "coming") {
+  await withGlobal(await getOrm(), (em) =>
+    em
+      .getConnection()
+      .execute(
+        `UPDATE website_status_chips SET status = ?, notes = '{}', changed_by = NULL, reason = NULL WHERE key = ?`,
+        [status, key],
+      ),
+  );
+}
+
+/** Put the seeded Resend provider row back (no location, the migration 5 wording, unedited). */
+export async function restoreResendProvider() {
+  await withGlobal(await getOrm(), (em) =>
+    em
+      .getConnection()
+      .execute(
+        `UPDATE website_providers SET wording = '{"en":"Our email provider: sends Academorix email."}', processing_location = NULL, changed_by = NULL WHERE key = 'resend'`,
+      ),
+  );
+}

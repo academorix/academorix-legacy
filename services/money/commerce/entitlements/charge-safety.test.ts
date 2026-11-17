@@ -1131,20 +1131,26 @@ describe("B1: a void never lands under a payment in flight", () => {
         [`invoice_voided:${invId}`],
       );
       expect(voids[0]!.n).toBe(0);
-      if (path === "sweeper") {
-        // Paid first: the payment confirmed it; the sweeper found nothing to expire.
-        expect(inv!.status).toBe("paid");
-        expect(await fundingStatus(w, booking)).toBe("reserved");
-      } else {
-        // Paid, then cancelled in time: the money comes back to the wallet (a refund, never a void).
-        expect(await fundingStatus(w, booking)).toBe("released");
-        const refunds = await sql<{ destination: string; status: string }>(
-          w,
-          `SELECT destination, status FROM refunds WHERE invoice_id = ?`,
-          [fromPublicId("invoice", invId)],
-        );
-        expect(refunds).toEqual([{ destination: "wallet", status: "processed" }]);
-      }
+      // Paid first, the sweeper found nothing to expire (funding stays reserved, no refund); paid, then
+      // cancelled in time, the money comes back to the wallet (a refund, never a void).
+      const refunds = await sql<{ destination: string; status: string }>(
+        w,
+        `SELECT destination, status FROM refunds WHERE invoice_id = ?`,
+        [fromPublicId("invoice", invId)],
+      );
+      expect({
+        invoice: inv!.status,
+        funding: await fundingStatus(w, booking),
+        refunds,
+      }).toEqual(
+        path === "sweeper"
+          ? { invoice: "paid", funding: "reserved", refunds: [] }
+          : {
+              invoice: "paid",
+              funding: "released",
+              refunds: [{ destination: "wallet", status: "processed" }],
+            },
+      );
     }
   });
 });

@@ -435,3 +435,25 @@ test("the routes: noindex, no Referer, never prerendered, generic metadata, a ma
   const analytics = readFileSync(join(WEB, "lib", "analytics.tsx"), "utf8");
   assert.match(analytics, /maskPrivatePath/);
 });
+
+test("the check form: the button is pending while the answer loads, and the states keep a way to try again", () => {
+  const form = readFileSync(
+    join(WEB, "components", "land", "sections", "flows", "certificate-form.tsx"),
+    "utf8",
+  );
+  // One press, one check: pending while navigating, a second submit is ignored.
+  assert.match(form, /useTransition\(\)/);
+  assert.match(form, /isPending=\{checking\}/);
+  assert.match(form, /if \(blocked \|\| checking\) return;/);
+  // Too many tries disables the field and the button until the countdown ends.
+  assert.match(form, /isDisabled=\{blocked\}/);
+  // Not found, too many tries and "not available" all draw the form again (retry) under one h1.
+  const view = readFileSync(
+    join(WEB, "components", "land", "sections", "flows", "certificate-check.tsx"),
+    "utf8",
+  );
+  for (const kind of ["limited", "unavailable"])
+    assert.match(view, new RegExp(`view\\.kind === "${kind}"`));
+  assert.equal((view.match(/<CertificateForm/g) ?? []).length >= 5, true);
+  assert.equal((view.match(/<Title as="h1"/g) ?? []).length, 1);
+});

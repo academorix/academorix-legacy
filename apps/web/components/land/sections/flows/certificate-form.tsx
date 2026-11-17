@@ -12,7 +12,7 @@
  */
 import { Button, Description, Form, Input, Label, TextField } from "@heroui/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 
 export interface CertificateFormWords {
   label: string;
@@ -53,6 +53,8 @@ export function CertificateForm({
   const [left, setLeft] = useState(wait ?? 0);
   const [spoken, setSpoken] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  // The check is a navigation to the answer page: the button says it is working and cannot be pressed twice.
+  const [checking, startChecking] = useTransition();
   const limited = wait !== undefined;
   const blocked = limited && left > 0;
 
@@ -83,15 +85,17 @@ export function CertificateForm({
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (blocked) return;
+    if (blocked || checking) return;
     const n = clean(number);
     if (!n) {
       input.current?.focus();
       return;
     }
     const target = `${action}/${encodeURIComponent(n)}`;
-    if (typeof window !== "undefined" && window.location.pathname === target) router.refresh();
-    else router.push(target);
+    startChecking(() => {
+      if (typeof window !== "undefined" && window.location.pathname === target) router.refresh();
+      else router.push(target);
+    });
   };
 
   return (
@@ -131,6 +135,7 @@ export function CertificateForm({
         className="ld-cert-submit h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)]"
         data-volt=""
         isDisabled={blocked}
+        isPending={checking}
         type="submit"
       >
         {label}

@@ -1080,6 +1080,10 @@ Taken from the "Server gap" column. Wave A first.
 | R1-61 | WhatsApp number registration, Meta check state, rejection reason and the number itself; an SMS sender ID request; the email sending domain and its DNS records; the connectors directory still marks WhatsApp and Resend "Coming soon" (`@academorix/domain`) |
 | R1-62 | a consolidated family invoice for admins; the athlete on an invoice line; opening the payment-plan flow with an invoice chosen |
 | R1-63 | how many families a plan or price reaches; a freeze preview (bookings released); a trial-grant endpoint |
+| R1-70 | `upsertProduct` in AcademorixClient, routes-money and a hook (product edit, publish, price change); a product photo field; collections; the kit order window; stock per branch from the one ledger; fulfilment; a `shop` console area in iam |
+| R1-71 | a downgrade preview (what stops, add-ons kept or removed); per-plan capacity and add-ons in the plan view; the exact prorated first charge |
+| R1-72 | buying an add-on (AppsBuy) |
+| R1-73 | overage (price and state), top-up packs for Academorix billing (catalogue and buy), billing per branch, an academy spending cap; today's meters (plan usage, AI allowances, member AI caps) are already shown |
 | R1-47 | one import workbook with tabs; a bulk update call |
 | R1-48, R1-61 | own email sender and DNS states; SMS sender ID request; brand kit store; the Full white label entitlement |
 | R1-70 | Shop: collections, stock per branch, kit order windows, fulfilment |

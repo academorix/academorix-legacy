@@ -3155,7 +3155,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "evidence",
-    note: "a signed link (`expiresAt`, `lastsSeconds`, `download: false`) and the opening's id; the opening is written to both logs. `failed_precondition` `document_removed` when there is no file or it was returned unread",
+    note: "the opening (`expiresAt`, `lastsSeconds`, `download: false`, its id) and `fileId`, the stored file behind it: the app asks `createDownload` for the signed link (5 minutes, never cached, opened in a new tab); the opening is written to both logs. `failed_precondition` `document_removed` when there is no file or it was returned unread",
   },
   decideEvidence: {
     verb: "POST",
@@ -4627,7 +4627,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "academy_record",
-    note: "a signed link that works for `linkSeconds` (300); the opening is kept in the academy's log and the authority's and shows in the Shared tab; writes an audit line. `failed_precondition` `not_sent` for a document the academy never sent",
+    note: "the opening (`lastsSeconds` 300) with `fileId`, the stored file behind it, for `createDownload` to sign a link for the opener; the opening is kept in the academy's log and the authority's and shows in the Shared tab; writes an audit line. `failed_precondition` `not_sent` for a document the academy never sent",
   },
   checkLicenceRegistry: {
     verb: "POST",
@@ -5294,7 +5294,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     async: true,
     service: "oversight",
     domain: "exports",
-    note: "`surface` is one of `EXPORT_SURFACE_IDS` (`export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands`) or the id of a catalogue report. `format` is `csv`, `xlsx` or `pdf` among the ones the surface is made in (the surfaces: CSV and PDF; a report: its card's `formats`). `filters` keys are the surface's (`EXPORT_SURFACES[surface].filters`), `columns` are picked from its `columns` in the order given. Answers `ExportJob { exportId, surface, format, state, reason?, requestedAt, suppression, file?, expiresAt?, etag, retryAfterSeconds? }`. Idempotent per intent, written to the exports log and the audit log (`kind: export`, `exported_report`)",
+    note: '`surface` is one of `EXPORT_SURFACE_IDS` (`export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands`, `export_contract`) or the id of a catalogue report. `format` is `csv`, `xlsx` or `pdf` among the ones the surface is made in (the surfaces: CSV and PDF; a report: its card\'s `formats`). `filters` keys are the surface\'s (`EXPORT_SURFACES[surface].filters`), `columns` are picked from its `columns` in the order given. Answers `ExportJob { exportId, surface, format, state, reason?, requestedAt, suppression, file?, expiresAt?, etag, retryAfterSeconds? }`. Idempotent per intent, written to the exports log and the audit log (`kind: export`, `exported_report`). A `sensitive` surface (`export_safeguarding`, `export_roles`) answers 403 `permission_denied`, reason `reauth_required`, `details: [{ field: "purpose", message: "export_sensitive" }]` while the step-up is stale (the route\'s `stepUp` stays `null`: only these surfaces ask). `export_contract` is for whoever may read the plan, not only `can.exportReports`',
   },
   getExport: {
     verb: "GET",

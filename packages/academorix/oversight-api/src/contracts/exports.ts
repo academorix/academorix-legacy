@@ -16,9 +16,12 @@ import type { ReportFormat } from "./reports";
  * gains `exportId`, `state`, `expiresAt`), and `recordReportExport` (a file made on the device) is
  * deprecated in favour of this.
  *
- * Step-up: an export of a `sensitive` surface will answer `failed_precondition` with reason
- * `reauth_required` once the sign-in contract has its second-factor step; the app then asks the
- * official to confirm and sends the same intent again. The fixture does not enforce it yet.
+ * Step-up: `requestExport` for a `sensitive` surface answers `permission_denied` with reason
+ * `reauth_required` and `details: [{ field: "purpose", message: "export_sensitive" }]` (the
+ * platform's `step_up_required`) while the last second-factor proof is older than the window (and
+ * the authority's policy asks for it, `STEP_UP_FOLLOWS_POLICY`); the app asks for the code
+ * (`completeStepUp`) and sends the same request again under the same intent. The route table keeps
+ * `stepUp: null` for the call (only some surfaces ask); the answer's `details` carry the purpose.
  */
 
 /** The surface exports of list and figure screens, as `recordReportExport` already names them. */
@@ -33,6 +36,8 @@ export const EXPORT_SURFACE_IDS = [
   "export_roles",
   "export_approvals",
   "export_bands",
+  /** The plan and contract summary of Settings: the quote's lines, for whoever may see the plan. */
+  "export_contract",
 ] as const;
 export type ExportSurfaceId = (typeof EXPORT_SURFACE_IDS)[number];
 
@@ -150,6 +155,12 @@ export const EXPORT_SURFACES: Readonly<Record<ExportSurfaceId, ExportSurfaceInfo
     sensitive: false,
     filters: ["scope"],
   },
+  export_contract: {
+    columns: ["item", "value"],
+    childrenFigures: false,
+    sensitive: false,
+    filters: [],
+  },
 };
 
 /** How long the file of a ready export is kept. */
@@ -230,8 +241,9 @@ export interface ExportsApi {
   /**
    * Starts an export. `invalid_argument` (fields `surface`, `format`, `columns`, `filters`,
    * `language`; reasons `unknown_surface`, `unsupported_format`, `unknown_column`,
-   * `unknown_filter`); `permission_denied` without `can.exportReports`, or for another role's
-   * report; `not_found` for an academy of `filters.academyIds` outside reach; `resource_exhausted`
+   * `unknown_filter`); `permission_denied` without `can.exportReports` (the contract summary's own
+   * surface is for whoever may read the plan), or for another role's report; `permission_denied`
+   * with reason `reauth_required` for a `sensitive` surface while the step-up is stale; `not_found` for an academy of `filters.academyIds` outside reach; `resource_exhausted`
    * (`too_many_exports`) past `MAX_OPEN_EXPORTS`. Replays on its key, writes the exports log line
    * and the audit line.
    */

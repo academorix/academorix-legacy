@@ -64,6 +64,8 @@ export interface StoredFile {
   scan: { state: "clean" } | { state: "rejected"; reason: UploadRefusal };
   /** Records that refer to the file (`brand:<authority>`, `appeal:<case>`, ...). */
   attachedTo: string[];
+  /** Officials (ids) other than the uploader who may read it: the one who opened a document the server holds. */
+  readers?: string[];
   deleted?: true;
 }
 

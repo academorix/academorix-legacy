@@ -4839,6 +4839,7 @@
   "oversight.report.staff_credentials.title": "مؤهلات العاملين",
   "oversight.report.training_coverage.description": "تدريب حماية الطفل حسب {Unit} وحجم الأكاديمية",
   "oversight.report.training_coverage.title": "تغطية التدريب",
+  "oversight.report.export_contract.title": "ملخص الخطة والعقد",
   "oversight.reportDoc.cell.days": "{count, plural, one {يوم} two {يومان} few {# أيام} other {# يومًا}}",
   "oversight.reportDoc.cell.hours": "{n} س",
   "oversight.reportDoc.cell.minutes": "{n} د",

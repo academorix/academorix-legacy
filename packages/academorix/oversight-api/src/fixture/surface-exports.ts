@@ -59,6 +59,8 @@ export const SURFACE_EXPORTS: readonly SurfaceExportSeed[] = [
   { id: "export_approvals", formats: CSV, childrenFigures: false },
   // The bands chart on the overview (an academy count, never a child).
   { id: "export_bands", formats: CSV, childrenFigures: false },
+  // The plan and contract summary of Settings (money and dates, no child, no person).
+  { id: "export_contract", formats: CSV, childrenFigures: false },
 ];
 
 export const surfaceExportOf = (id: string): SurfaceExportSeed | undefined =>

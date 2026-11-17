@@ -163,6 +163,12 @@ function readable(rt: FixtureRuntime, id: string): StoredFile {
   const f = filesOf(rt).files[id];
   if (!f || f.deleted) throw new ApiError("not_found", "Not found.");
   const mine = identitiesOf(rt).some((who) => sameUploader(who, f.uploader));
+  // A document the server holds is read by the official who opened it, and nobody else.
+  const opener = f.readers?.includes(rt.state.officialId ?? "") === true;
+  if (f.uploader.kind === "system" && f.readers) {
+    if (!opener) throw new ApiError("not_found", "Not found.");
+    return f;
+  }
   if (!mine && !staffMayRead(rt, f.purpose)) throw new ApiError("not_found", "Not found.");
   return f;
 }
@@ -206,7 +212,8 @@ export function attachFiles(rt: FixtureRuntime, owner: string, fileIds: readonly
 
 /**
  * A sample file the server itself made (the document an opening shows, the file of an export):
- * kept like any other, owned by the system, readable by the official who opened it.
+ * kept like any other, owned by the system. With `readers` (official ids) only those officials
+ * read it: the one who opened the document.
  */
 export function storeSystemFile(
   rt: FixtureRuntime,
@@ -214,6 +221,7 @@ export function storeSystemFile(
   name: string,
   contentType: string,
   bytes: Uint8Array,
+  readers?: readonly string[],
 ): StoredFile {
   const files = filesOf(rt);
   const f: StoredFile = {
@@ -228,6 +236,7 @@ export function storeSystemFile(
     scanAt: rt.now(),
     scan: { state: "clean" },
     attachedTo: [],
+    ...(readers ? { readers: [...readers] } : {}),
   };
   files.files[f.id] = f;
   objectStoreOf(rt).put(f.id, bytes);

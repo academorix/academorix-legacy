@@ -8,18 +8,18 @@
  * Places left are not known to the site: there is no public count yet, so `foundingPlacesLeft`
  * answers null and every "{left} places left" clause is left out (never guessed or counted down).
  */
+import { money } from "@academorix/domain";
 import {
   ACADEMY_PLANS,
   AI_TOKEN_CREDITS_PER_MONTH,
   ANNUAL_MONTHS_CHARGED,
   FOUNDING_OFFERS,
   TRIAL_DAYS,
-  money,
   offerPriceFor,
   priceBookVersionAt,
   quotableVersionAt,
   quotedMonthlyMinor,
-} from "@academorix/domain";
+} from "@/lib/marketing/plan-facts";
 
 import type { Locale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";

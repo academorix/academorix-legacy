@@ -5,7 +5,11 @@
  * period. Prices come from the pricing document (the price book, integer minor units) and are
  * formatted with the shared money formatter; allowances come from `@academorix/domain`.
  */
-import { ACADEMY_PLANS, AI_TOKEN_CREDITS_PER_MONTH, isAcademyPlanId } from "@academorix/domain";
+import {
+  ACADEMY_PLANS,
+  AI_TOKEN_CREDITS_PER_MONTH,
+  isAcademyPlanId,
+} from "@/lib/marketing/plan-facts";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 

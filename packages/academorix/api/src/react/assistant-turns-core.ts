@@ -121,6 +121,11 @@ export interface TurnsCore {
   regenerate(): boolean;
   /** Change one turn (a thumbs press, an undone UI action). */
   patch(turnId: number, change: (t: Turn) => Turn): void;
+  /**
+   * Add a turn built outside the socket (a quick draft's capability turn): `make` gets the next
+   * turn id, so ids stay unique; returns that id.
+   */
+  append(make: (id: number) => Turn): number;
   /** A saved conversation arrived: it replaces the turns. */
   load(turns: readonly Turn[], threadId: string, title: string | null): void;
   /** A new conversation: stop, forget the turns and the thread. */
@@ -295,6 +300,12 @@ export function createTurnsCore(deps: TurnsCoreDeps): TurnsCore {
       return true;
     },
     patch: update,
+    append(make) {
+      const id = ++seq;
+      turns = [...turns, { ...make(id), id }];
+      emit();
+      return id;
+    },
     load(next, id, title) {
       cancel();
       turns = next;

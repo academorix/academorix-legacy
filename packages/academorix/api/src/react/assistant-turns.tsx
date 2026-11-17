@@ -60,6 +60,8 @@ export interface AssistantTurnsApi {
   answer: TurnsCore["answer"];
   /** Change one turn (a thumbs press, an undone UI action). */
   patch: TurnsCore["patch"];
+  /** Add a turn built outside the socket (a quick draft's capability turn); returns its id. */
+  append: TurnsCore["append"];
   /** A new conversation: stop and forget the turns and the thread. */
   reset: () => void;
   /** The server-named conversation (null until `ai.threads` names one). */
@@ -128,6 +130,7 @@ export function useAssistantTurns(opts: UseAssistantTurnsOptions): AssistantTurn
     failure: state.failure,
     answer: core.answer,
     patch: core.patch,
+    append: core.append,
     reset: core.reset,
     conversation: { id: state.threadId, title: state.threadTitle },
   };

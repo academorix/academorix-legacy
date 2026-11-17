@@ -394,3 +394,27 @@ describe("conversation", () => {
     expect(seen).not.toHaveBeenCalled();
   });
 });
+
+describe("append", () => {
+  it("adds a turn built outside the socket with the next id, and the ids stay unique", () => {
+    const { core } = setup();
+    expect(core.startTurn("Who is training today?")).toBe(true);
+    const askedId = core.getState().turns[0]!.id;
+    core.cancel();
+    const id = core.append((next) => ({
+      ...newTurn(next, "Draft a note", {
+        about: { kind: null, label: null },
+        capability: "summarize_notes" as never,
+        subjectId: "x",
+      }),
+      status: "done",
+    }));
+    const turns = core.getState().turns;
+    expect(turns.map((t) => t.id)).toEqual([askedId, id]);
+    expect(id).toBeGreaterThan(askedId);
+    expect(turns[1]!.capability).toBe("summarize_notes");
+    // a question asked after it gets a later id still
+    expect(core.startTurn("And tomorrow?")).toBe(true);
+    expect(core.getState().turns.at(-1)!.id).toBeGreaterThan(id);
+  });
+});

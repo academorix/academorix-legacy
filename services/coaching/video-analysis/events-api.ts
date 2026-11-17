@@ -14,6 +14,7 @@ import { recordAudit } from "./audit-publish";
 import {
   VideoEventRow,
   VideoJobRow,
+  VideoMatchRow,
   VideoTrackIdentityRow,
   type VideoEvent,
   type VideoMatch,
@@ -97,6 +98,12 @@ async function checkTrack(em: Em, m: VideoMatch, trackId: unknown): Promise<stri
   return trackId;
 }
 
+/** Inside the write's transaction: still in review (an approval may have committed since the check). */
+async function stillInReview(em: Em, m: VideoMatch): Promise<void> {
+  const cur = await em.findOne(VideoMatchRow, { id: m.id as never });
+  if (!cur || cur.status !== "review") throw APIError.failedPrecondition(NOT_REVIEWABLE);
+}
+
 /** The match, for a coach, and only while it is in review. */
 async function reviewable(a: Caller, id: string) {
   const { m } = await coachedMatch(a, id);
@@ -165,8 +172,9 @@ export const addVideoEvent = api(
     guard(async () => {
       const a = await caller();
       const m = await reviewable(a, req.id);
-      return once(a, "addVideoEvent", req.idempotencyKey, async () => {
+      return once(a, `addVideoEvent:${m.id}`, req.idempotencyKey, async () => {
         const row = await withTenant(await getOrm(), a, async (em) => {
+          await stillInReview(em, m);
           const kind = checkKind(req.kind);
           const tMs = checkWhen(m, req.tMs);
           const xM = checkWhere(m, req.xM, "xM");
@@ -229,8 +237,9 @@ export const updateVideoEvent = api(
         req.yM === undefined
       )
         throw APIError.invalidArgument("Nothing to change");
-      return once(a, "updateVideoEvent", req.idempotencyKey, async () => {
+      return once(a, `updateVideoEvent:${m.id}`, req.idempotencyKey, async () => {
         const row = await withTenant(await getOrm(), a, async (em) => {
+          await stillInReview(em, m);
           const e = await em.findOne(VideoEventRow, {
             id: req.eventId as never,
             matchId: m.id as never,
@@ -266,8 +275,9 @@ export const removeVideoEvent = api(
       const a = await caller();
       const m = await reviewable(a, req.id);
       fromPublicId("videoEvent", req.eventId);
-      return once(a, "removeVideoEvent", req.idempotencyKey, async () => {
+      return once(a, `removeVideoEvent:${m.id}`, req.idempotencyKey, async () => {
         const gone = await withTenant(await getOrm(), a, async (em) => {
+          await stillInReview(em, m);
           const e = await em.findOne(VideoEventRow, {
             id: req.eventId as never,
             matchId: m.id as never,

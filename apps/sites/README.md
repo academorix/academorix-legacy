@@ -320,7 +320,10 @@ the academy, the member and one console origin; ended on sign-out, Publish and a
   - editor → preview `{ source: "academorix-editor", type: "select", sectionId: string | null }`
     (null clears) and `{ source: "academorix-editor", type: "reload" }` (after a save);
   - preview → editor `{ source: "academorix-preview", type: "ready" }` and
-    `{ source: "academorix-preview", type: "select", sectionId }` (a click in a section).
+    `{ source: "academorix-preview", type: "select", sectionId }` (a click in a section) and
+    `{ source: "academorix-preview", type: "academorix:escape" }` (an Escape press made inside the
+    frame, which the console never hears there; sent to the same one origin, nothing of the key rides
+    with it, and not when a menu or popover of the page already used the press).
 
   A section id is `^[a-z0-9_-]{2,24}$` (the domain's rule). Sections are found by comparing their
   `data-section` value with the id, never by building a selector. Selected is a solid outline; it
@@ -451,7 +454,16 @@ academy may reword in the Website editor).
 - App (`sections/app.tsx`, board EditorSectionAppDownload): a compact band, words and badges at the start,
   the QR card at the end on computers; the app's icon above the words on phones. The full page with what
   families do in the app is the generated `/app` page.
-- Download and social post are one link card each; a download with no file is not shown.
+- The Verified academy chip (header, phone menu, footer; `frame.tsx` `VerifiedChip`) is the summary of a
+  native `<details>` popover "What this means": the catalogue's words (`content.verifiedAcademy*`,
+  `verifiedMeans`, `verifiedHow`), the day it was last checked when the server sent one, and the link to how
+  academies are verified. Server-rendered, no third-party script; Escape, a click outside and the scrim
+  (phone sheet) close it and focus returns to the chip. No mark sent, no chip and no popover.
+- Download and social post are one link card each; a download with no file is not shown. The file route
+  (`app/site-download/[key]/route.ts`) caps the size twice: a declared length over the cap is a plain 404 before
+  any byte is read, and a body with no length is counted while it streams and stopped past the cap (the visitor's
+  download fails; nothing is buffered whole). The cap is 20 MB (the editor's limit); `SITES_DOWNLOAD_MAX_BYTES`
+  can only lower it.
 - Policy pages draw the safe subset (`lib/policy-text.ts`): `### heading`, `- list`, `**bold**`,
   `[words](https://… | mailto: | tel: | /page)`; never HTML.
 - A priced trial shows its price under the Book a trial heading and in the sticky bar; a free one says

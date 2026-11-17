@@ -42,10 +42,15 @@ opening the address: the person presses Allow.
 | `*.sites.academorix.online` | `https://api.academorix.online` (the UAE staging) |
 
 The WordPress plugin makes this choice in `academorix_widgets_api_origin_for_host()` (a PHP test pins each
-row). Only the UAE cell is live today: the plugin asks the default region's API. When a second region opens
-(ADR 0046, phase 1), the request code and the publishable key gain the region tag, and the plugin follows
-the key's tag to the region's own host (`api.<region>.academorix.com`); until then there is no region in
-the request. All bodies are JSON; all answers are JSON. No cookies, no
+row).
+
+**Default region.** Only the UAE cell is live today, so the table above is the whole of it: a site's host
+names the environment, and the API answers for the default region (the UAE). There is no region in the
+request and none in the answer, and a plugin or app must not send one or guess one. When a second region
+opens (ADR 0046, phase 1), the request code and the publishable key gain the region tag, and the plugin
+follows the key's tag to the region's own host (`api.<region>.academorix.com`); until then a key made
+through this contract belongs to the default region. (Do not confuse this with `requestRegion` below: that
+is a coarse country name the approval page shows to the admin, not a region of the platform.) All bodies are JSON; all answers are JSON. No cookies, no
 `Authorization`, no API key: these four are public on purpose (start, poll, left, and the existing
 `widget-access`).
 
@@ -115,16 +120,21 @@ Request `{ "code": "…", "poll": "…" }`, every 2 to 3 seconds, until `expires
   "shop": "https://www.elitesports.example",
   "academyName": "Elite Sports Academy",
   "siteHost": "elitesports.sites.academorix.com",
-  "approvedByName": "Mariam Saleh",
+  "approvedByName": "Mariam Saleh",   // only when the admin chose to show their name
   "approvedAt": "2026-11-14T07:20:00.000Z"
 }
 ```
 
-The plugin saves `key`, `shop`, `academyName`, `siteHost`, `approvedByName` and `approvedAt` the first time
-it sees `approved`, then forgets `code` and `poll`. The answer stays readable until `expiresAt`. The Connected
-card draws: status "Connected" and `academyName`; Key (the prefix, `…`, the last four); This site (`shop`
-host) with "On the key's allowed sites"; "Connected by `approvedByName` · `approvedAt`" (the shop's own
-timezone and language); "Manage widgets in Academorix"; Disconnect.
+`approvedByName` is **optional**: it is present only when the approving admin chose to show their name to
+the shop's side (`showApproverName`, below; the default is that it is not shown), and absent from the answer
+otherwise. A plugin must work without it.
+
+The plugin saves `key`, `shop`, `academyName`, `siteHost`, `approvedByName` (when present) and `approvedAt`
+the first time it sees `approved`, then forgets `code` and `poll`. The answer stays readable until
+`expiresAt`. The Connected card draws: status "Connected" and `academyName`; Key (the prefix, `…`, the last
+four); This site (`shop` host) with "On the key's allowed sites"; "Connected by `approvedByName` ·
+`approvedAt`" (the shop's own timezone and language) only when the name came; "Manage widgets in
+Academorix"; Disconnect.
 
 ### 3. Is it still connected? Use the existing `GET <api>/sites/widget-access?host=<siteHost>&key=<key>`
 
@@ -150,6 +160,21 @@ key at the same time. The console says exactly this: "<shop> left on <date>. Rem
 Disconnect in the console (an admin, in Academorix) removes the shop's address from the key's allowed sites
 and, when that leaves the key with no site, stops the key. The plugin finds out through address 3.
 
+## What the approval page reads and sends (console only, never a plugin)
+
+These two calls are the console's, made with the admin's own session; a plugin or app never calls them and
+sends no new field because of them.
+
+- **Read before Allow** (`GET /marketing/site/widget-connect?code=…`, the console's approval page). The answer
+  gains `requestRegion`: `string | null`, a coarse country name taken from the edge's country header
+  ("United Arab Emirates"), or `null` when the edge did not say. It is never the address, never a city and
+  never stored with the request. The page shows it as "Asked from <country>" so an admin can see a request
+  that does not come from where they expect; `null` shows no line.
+- **Allow** (`approveWidgetConnect`). The call takes `showApproverName`: `boolean`, default `false`. Only when
+  it is `true` does the poll's `approved` answer carry `approvedByName` (and so the plugin's "Connected by"
+  line); the console offers it as an unticked choice on the approval page. The audit log always records who
+  approved, whatever this choice is.
+
 ## Names the console writes
 
 The new key is named `WordPress site` (platform `wordpress`) or `Shop` (platform `shopify`), kind `live`,
@@ -164,11 +189,13 @@ same connection.
   Install steps say "search Academorix widgets" and carry no address of ours.
 - The loader (`data-key`, the elements, `/embed/v1/loader.js`) is unchanged: `apps/sites/public/embed/`.
 
-## Shopify: not built, by the owner's decision
+## Shopify
 
-The Shopify app is a theme extension with no server and no Connect step: the merchant pastes the site address
-and the publishable key into the block's settings. None of the endpoints above is called for Shopify, and no
-`app/uninstalled` webhook sends `/sites/connect/left`. The decision and its reasons are in
-[`shopify/academorix-widgets/README.md`](shopify/academorix-widgets/README.md) (the by-hand route is what the
-console's Shopify card shows). The EmbedShopify board draws "Connect: an admin says yes"; that screen is not
-built; the deviation from the board is listed for the lead to confirm.
+The theme extension (`shopify/academorix-widgets`) has no server and no Connect step: the merchant pastes the
+site address and the publishable key into the block's settings. That by-hand route is what the console's
+Shopify card shows and it stays as the fallback. A small embedded app beside it
+(`shopify/academorix-app`, its own README) is the one-click route: it follows this contract, uses only the
+public endpoints above (start, poll, left) and holds only the publishable key, and it sends
+`/sites/connect/left` when the app is uninstalled. It sends no new field because of the notes above. The
+EmbedShopify board's "Connect: an admin says yes" screen is the console's approval page, the same one the
+plugin uses.

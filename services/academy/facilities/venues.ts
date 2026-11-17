@@ -2,7 +2,7 @@ import { resourceAncestors, type Id, type SchedulingResource } from "@academorix
 import { withTenant } from "@academorix/db";
 import { checkVenue, parseVenueModel, type VenueModel } from "@academorix/venue";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Query } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -131,7 +131,7 @@ export async function publishedModelOf(
   return live?.model ?? null;
 }
 
-function statusOf(row: VenueModelRecord | null): VenueSummaryWire["status"] {
+export function statusOf(row: VenueModelRecord | null): VenueSummaryWire["status"] {
   if (!row) return "not_set_up";
   return row.publishedVersion == null ? "draft" : "published";
 }
@@ -143,79 +143,10 @@ const scheduleWire = (r: Resource): ScheduleSpaceWire => ({
   parentId: r.parentId,
 });
 
-// --- reads ------------------------------------------------------------------------------------
+// --- reads: venues, venueModel and venueVersions are generated (service.declaration.ts); their
+// handlers are in venue-reads.ts and use the views below ---------------------------------------------
 
-export const venues = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues" },
-  async (): Promise<{ venues: VenueSummaryWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const all = await resourcesOf();
-      const visible = all.filter(
-        (r) => r.kind === "venue" && can(a, "facilities.view", r.scopePath),
-      );
-      const orm = await getOrm();
-      const rows = await withTenant(orm, a, (em) => em.find(VenueModelRow, {}));
-      const versions = await withTenant(orm, a, (em) =>
-        em.find(VenueVersionRow, {}, { fields: ["venueId", "version", "model"] }),
-      );
-      return {
-        venues: visible.map((v) => {
-          const row = rows.find((x) => x.venueId === v.id) ?? null;
-          const live =
-            row?.publishedVersion != null
-              ? versions.find((x) => x.venueId === v.id && x.version === row.publishedVersion)
-              : undefined;
-          const model = live?.model ?? row?.draft ?? null;
-          const under = spacesUnder(all, v.id);
-          const linked = new Set((model?.spaces ?? []).map((s) => s.resourceId).filter(Boolean));
-          return {
-            venueId: v.id,
-            name: v.name,
-            status: statusOf(row),
-            publishedVersion: row?.publishedVersion ?? null,
-            draftVersion: row?.draftVersion ?? 0,
-            spaces: under.length,
-            placed: under.filter((r) => linked.has(r.id)).length,
-            canManage: can(a, "facilities.manage", v.scopePath),
-            updatedAt: row?.updatedAt.toISOString() ?? null,
-          };
-        }),
-      };
-    }),
-);
-
-export const venueModel = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/model" },
-  async (req: { venueId: string; draft?: Query<boolean> }): Promise<VenueModelWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const all = await resourcesOf();
-      const v = venueOr404(all, a, req.venueId);
-      const canManage = can(a, "facilities.manage", v.scopePath);
-      if (req.draft && !canManage) requirePermission(a, "facilities.manage", v.scopePath);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const row = await em.findOne(VenueModelRow, { venueId: v.id });
-        const live =
-          row?.publishedVersion != null
-            ? await em.findOne(VenueVersionRow, { venueId: v.id, version: row.publishedVersion })
-            : null;
-        const useDraft = Boolean(req.draft) && row != null;
-        const model = useDraft ? row!.draft : (live?.model ?? null);
-        return modelWire(
-          all,
-          v,
-          row,
-          model,
-          useDraft ? "draft" : live ? "published" : null,
-          canManage,
-        );
-      });
-    }),
-);
-
-function modelWire(
+export function modelWire(
   all: Resource[],
   v: Resource,
   row: VenueModelRecord | null,
@@ -244,37 +175,6 @@ function modelWire(
     updatedAt: row?.updatedAt.toISOString() ?? null,
   };
 }
-
-export const venueVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/versions" },
-  async (req: { venueId: string }): Promise<{ items: VenueVersionWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const all = await resourcesOf();
-      const v = venueOr404(all, a, req.venueId);
-      requirePermission(a, "facilities.manage", v.scopePath);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const row = await em.findOne(VenueModelRow, { venueId: v.id });
-        const list = await em.find(
-          VenueVersionRow,
-          { venueId: v.id },
-          { orderBy: { version: "desc" }, limit: 100 },
-        );
-        return {
-          items: list.map((x) => ({
-            version: x.version,
-            publishedAt: x.publishedAt.toISOString(),
-            publishedByUserId: x.publishedBy,
-            note: x.note ?? null,
-            restoredFrom: x.restoredFrom ?? null,
-            spaces: x.model.spaces.length,
-            live: row?.publishedVersion === x.version,
-          })),
-        };
-      });
-    }),
-);
 
 // --- writes -----------------------------------------------------------------------------------
 

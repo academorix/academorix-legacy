@@ -7,18 +7,18 @@
   "exposedWrites": 766,
   "exposedWritesByPermissionSource": {
    "check": 84,
-   "declared": 26,
+   "declared": 27,
    "dynamic": 3,
    "helper": 147,
-   "literal": 206,
+   "literal": 205,
    "none": 300
   },
   "exposedWritesWithPermission": 365,
   "exposedWritesWithGuardOnly": 138,
   "exposedWritesWithAudit": 496,
   "exposedWritesIdempotent": 670,
-  "withRisk": 597,
-  "withResource": 409,
+  "withRisk": 601,
+  "withResource": 438,
   "withApp": 19,
   "live": 234,
   "sensitive": 70,
@@ -25954,7 +25954,7 @@
     "type": "BlockResultWire",
     "hash": "bd9a9732685b"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/blocks.ts"
   },
   {
    "key": "facilities.attachBookingOrder",
@@ -25996,7 +25996,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/bookings.ts"
   },
   {
    "key": "facilities.bookFacility",
@@ -26049,7 +26049,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/bookings.ts"
   },
   {
    "key": "facilities.bookableFacilities",
@@ -26067,12 +26067,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireMember"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [],
    "resource": "facilities",
@@ -26143,7 +26143,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/bookings.ts"
   },
   {
    "key": "facilities.cancelFacilityHireSeries",
@@ -26243,7 +26243,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/bookings.ts"
   },
   {
    "key": "facilities.confirmBookingPayment",
@@ -26285,7 +26285,7 @@
     "type": null,
     "hash": "3d79b30718aa"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/bookings.ts"
   },
   {
    "key": "facilities.createFacilityBooking",
@@ -26337,7 +26337,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/bookings.ts"
   },
   {
    "key": "facilities.createFacilityHireSeries",
@@ -26501,7 +26501,7 @@
    "permission": [
     "facilities.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [
     "facilities.book",
     "facilities.manage"
@@ -26546,12 +26546,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireMember"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -26619,7 +26619,7 @@
     "type": null,
     "hash": "f86bf6e0fea9"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/bookings.ts"
   },
   {
    "key": "facilities.facilityDay",
@@ -26639,7 +26639,7 @@
    "permission": [
     "facilities.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L0",
@@ -26730,7 +26730,7 @@
    "permission": [
     "facilities.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L0",
@@ -26772,13 +26772,13 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "facilities.book",
     "facilities.manage"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "facilities",
@@ -26845,7 +26845,7 @@
     "type": null,
     "hash": "1e0ded4b00b8"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/bookings.ts"
   },
   {
    "key": "facilities.previewFacilityHireSeries",
@@ -27116,7 +27116,7 @@
     "type": null,
     "hash": "99631f8ebfac"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/blocks.ts"
   },
   {
    "key": "facilities.restoreVenueVersion",
@@ -27234,7 +27234,7 @@
    "permission": [
     "facilities.manage"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -27411,7 +27411,7 @@
     "type": null,
     "hash": "3eb2dcf378da"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/facility-writes.ts"
   },
   {
    "key": "facilities.updateFacility",
@@ -27459,7 +27459,7 @@
     "type": "FacilityViewWire",
     "hash": "3866f679c802"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/facility-writes.ts"
   },
   {
    "key": "facilities.venueLive",
@@ -27479,7 +27479,7 @@
    "permission": [
     "facilities.view"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L0",
@@ -27503,7 +27503,7 @@
     "type": "VenueLiveWire",
     "hash": "1d526c464dbb"
    },
-   "source": "services/academy/facilities/venue-live.ts"
+   "source": "services/academy/facilities/api.ts"
   },
   {
    "key": "facilities.venueModel",
@@ -27524,7 +27524,7 @@
     "facilities.manage",
     "facilities.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -27548,7 +27548,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/academy/facilities/api.ts"
   },
   {
    "key": "facilities.venueVersions",
@@ -27569,7 +27569,7 @@
     "facilities.manage",
     "facilities.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -27593,7 +27593,7 @@
     "type": null,
     "hash": "57fcda04ce50"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/academy/facilities/api.ts"
   },
   {
    "key": "facilities.venues",
@@ -27611,13 +27611,13 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "facilities.manage",
     "facilities.view"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "facilities",
@@ -27638,7 +27638,7 @@
     "type": null,
     "hash": "3631be8087cf"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/academy/facilities/api.ts"
   },
   {
    "key": "files.attachFiles",
@@ -33650,8 +33650,10 @@
    "audit": [
     "staff_invite.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staff",
+   "invalidates": [
+    "staff"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -34216,8 +34218,10 @@
    "audit": [
     "staff_invite.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staff",
+   "invalidates": [
+    "staff"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -34353,7 +34357,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "staff",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -42957,8 +42961,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43048,8 +43054,10 @@
    "audit": [
     "message.edited"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43134,8 +43142,10 @@
    "audit": [
     "message.hidden"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43398,8 +43408,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43440,8 +43452,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43699,8 +43713,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43748,8 +43764,10 @@
     "message_thread.created",
     "record.viewed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43795,8 +43813,10 @@
    "audit": [
     "message.reported"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43887,8 +43907,10 @@
     "message.sent",
     "message_thread.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43935,8 +43957,10 @@
     "message.sent",
     "record.viewed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43985,8 +44009,10 @@
     "message.sent",
     "message_thread.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -44033,8 +44059,10 @@
     "message.sent",
     "message_thread.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -65058,7 +65086,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -65469,7 +65497,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66079,7 +66107,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66265,7 +66293,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66312,7 +66340,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66359,7 +66387,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66452,7 +66480,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66545,7 +66573,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66639,7 +66667,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66821,7 +66849,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -76653,8 +76681,10 @@
     "staff_photo.approved",
     "staff_photo.rejected"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staff",
+   "invalidates": [
+    "staff"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -78358,8 +78388,10 @@
     "staff_photo.approved",
     "staff_photo.removed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staff",
+   "invalidates": [
+    "staff"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -79275,8 +79307,10 @@
     "staff_photo.submitted",
     "staff_photo.withdrawn"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staff",
+   "invalidates": [
+    "staff"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -79982,8 +80016,10 @@
    "audit": [
     "staff.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staff",
+   "invalidates": [
+    "staff"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,

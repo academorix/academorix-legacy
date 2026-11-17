@@ -1,13 +1,11 @@
 import type { Id, SchedulingResource } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
-import { api, type Query } from "encore.dev/api";
 import { scheduling } from "~encore/clients";
 
-import { tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
-import { blockOf, bookingOf } from "./api";
+import type { AuthData } from "../../lib/auth-data";
+import { coded } from "../../lib/errors";
+import type { ActionContext } from "../../lib/kit/action";
+import { blockOf, bookingOf } from "./context";
 import { BlockRow, BookingRow } from "./entities";
-import { getOrm } from "./orm";
 import {
   computeVenueLive,
   type VenueLiveSpaceWire,
@@ -55,81 +53,86 @@ function momentOf(at: string | undefined): number {
   return ms;
 }
 
-export const venueLive = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/live" },
-  async (req: { venueId: string; at?: Query<string> }): Promise<VenueLiveWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const at = momentOf(req.at);
-      const occ = await scheduling.occupancy({
-        from: new Date(at - HOUR).toISOString(),
-        to: new Date(at + AHEAD).toISOString(),
-      });
-      const resources: Resource[] = occ.resources.map((r) => ({
-        ...r,
-        id: r.id as Id<"resource">,
-        kind: r.kind as SchedulingResource["kind"],
-        branchScopeId: r.branchScopeId as Id<"scope">,
-        parentId: (r.parentId ?? null) as Id<"resource"> | null,
-        staffId: (r.staffId ?? null) as Id<"staff"> | null,
-        sportKeys: r.sportKeys as SchedulingResource["sportKeys"],
-      }));
-      const venue = venueOr404(resources, a, req.venueId);
-      const orm = await getOrm();
-      const { model, bookings, blocks } = await withTenant(orm, a, async (em) => ({
-        model: await publishedModelOf(em, venue.id),
-        bookings: (
-          await em.find(BookingRow, {
-            status: { $ne: "cancelled" },
-            startsAt: { $lt: new Date(at + AHEAD) },
-            endsAt: { $gt: new Date(at - HOUR) },
-          })
-        ).map(bookingOf),
-        blocks: (
-          await em.find(BlockRow, {
-            removedAt: null,
-            startsAt: { $lt: new Date(at + AHEAD) },
-            endsAt: { $gt: new Date(at - HOUR) },
-          })
-        ).map(blockOf),
-      }));
-      const base = {
-        venueId: venue.id,
-        at: new Date(at).toISOString(),
-        checkInsCounted: false,
-        timeZone: occ.timeZone,
-        updatedAt: new Date().toISOString(),
-      };
-      // A venue with no published shape has nothing to light: every space is free.
-      if (!model)
-        return {
-          ...base,
-          spaces: {},
-          lightsOn: [],
-          totals: { sessions: 0, hires: 0, clashes: 0, expected: 0, in: 0 },
-        };
+/**
+ * Step 1 of `venueLive` (the generated wrapper awaits it before it uses a connection): the moment,
+ * scheduling's calendar around it, and the venue, `not_found` when the caller cannot see it.
+ */
+export async function prepareVenueLive(a: AuthData, req: { venueId: string; at?: string }) {
+  const at = momentOf(req.at);
+  const occ = await scheduling.occupancy({
+    from: new Date(at - HOUR).toISOString(),
+    to: new Date(at + AHEAD).toISOString(),
+  });
+  const resources: Resource[] = occ.resources.map((r) => ({
+    ...r,
+    id: r.id as Id<"resource">,
+    kind: r.kind as SchedulingResource["kind"],
+    branchScopeId: r.branchScopeId as Id<"scope">,
+    parentId: (r.parentId ?? null) as Id<"resource"> | null,
+    staffId: (r.staffId ?? null) as Id<"staff"> | null,
+    sportKeys: r.sportKeys as SchedulingResource["sportKeys"],
+  }));
+  const venue = venueOr404(resources, a, req.venueId);
+  return { at, occ, resources, venue };
+}
 
-      const rosterSizes: Record<string, number> = {};
-      for (const s of occ.sessions) rosterSizes[s.teamId] = s.rosterSize;
-      const live = computeVenueLive({
-        at,
-        model,
-        resources,
-        sessions: occ.sessions.map((s) => ({
-          id: s.id,
-          title: s.title,
-          teamId: s.teamId,
-          start: s.start,
-          end: s.end,
-          resourceIds: s.resourceIds,
-          status: s.status,
-        })),
-        rosterSizes,
-        bookings,
-        blocks,
-        timeZone: occ.timeZone,
-        // No attendance read gives checked-in counts per session yet (open item): "in" stays 0.
-      });
-      return { ...base, ...live };
-    }),
-);
+/** Body of `venueLive`: what is on each drawn space of a venue at a moment. */
+export async function venueLiveHandler(
+  { em }: ActionContext,
+  _req: { venueId: string; at?: string },
+  { at, occ, resources, venue }: Awaited<ReturnType<typeof prepareVenueLive>>,
+): Promise<VenueLiveWire> {
+  const model = await publishedModelOf(em, venue.id);
+  const bookings = (
+    await em.find(BookingRow, {
+      status: { $ne: "cancelled" },
+      startsAt: { $lt: new Date(at + AHEAD) },
+      endsAt: { $gt: new Date(at - HOUR) },
+    })
+  ).map(bookingOf);
+  const blocks = (
+    await em.find(BlockRow, {
+      removedAt: null,
+      startsAt: { $lt: new Date(at + AHEAD) },
+      endsAt: { $gt: new Date(at - HOUR) },
+    })
+  ).map(blockOf);
+  const base = {
+    venueId: venue.id,
+    at: new Date(at).toISOString(),
+    checkInsCounted: false,
+    timeZone: occ.timeZone,
+    updatedAt: new Date().toISOString(),
+  };
+  // A venue with no published shape has nothing to light: every space is free.
+  if (!model)
+    return {
+      ...base,
+      spaces: {},
+      lightsOn: [],
+      totals: { sessions: 0, hires: 0, clashes: 0, expected: 0, in: 0 },
+    };
+
+  const rosterSizes: Record<string, number> = {};
+  for (const s of occ.sessions) rosterSizes[s.teamId] = s.rosterSize;
+  const live = computeVenueLive({
+    at,
+    model,
+    resources,
+    sessions: occ.sessions.map((s) => ({
+      id: s.id,
+      title: s.title,
+      teamId: s.teamId,
+      start: s.start,
+      end: s.end,
+      resourceIds: s.resourceIds,
+      status: s.status,
+    })),
+    rosterSizes,
+    bookings,
+    blocks,
+    timeZone: occ.timeZone,
+    // No attendance read gives checked-in counts per session yet (open item): "in" stays 0.
+  });
+  return { ...base, ...live };
+}

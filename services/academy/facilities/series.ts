@@ -29,12 +29,10 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
+import { afterCancel, afterCreate, cancelRow } from "./bookings";
 import {
-  afterCancel,
-  afterCreate,
   bookingView,
   branchNameOf,
-  cancelRow,
   checkDraftShape,
   facilityOr404,
   labelOf,
@@ -43,15 +41,13 @@ import {
   preview,
   publishOccupancy,
   resolveCustomer,
-  type BookingDraftWire,
-  type BookingViewWire,
   type Ctx,
-  type CustomerInput,
-} from "./api";
+} from "./context";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";
 import { getOrm } from "./orm";
+import type { BookingDraftWire, BookingViewWire, CustomerInput } from "./wire";
 
 // --- wire -------------------------------------------------------------------------------------
 

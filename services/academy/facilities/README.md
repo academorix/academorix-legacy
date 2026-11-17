@@ -78,3 +78,14 @@ is `pending` until paid, then `held`; an external hirer's is recorded as `held` 
 the hire ended or was cancelled): `release` refunds that line to the hirer's wallet through
 commerce (`releaseBookingDeposit`, internal) or `keep` with a reason the hirer sees. Table
 `facility_hire_series` (migration 2, RLS ENABLE + FORCE).
+
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, topics and
+eleven of the endpoints). `node tools/scripts/gen-service.mjs academy/facilities` turns it into `encore.service.ts`,
+`db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and `api.ts`; add `--check`
+to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated: edit the
+declaration, never them. The other endpoints stay by hand (the reason of each is in `handWritten`): the bookings in
+`bookings.ts`, blocks in `blocks.ts`, the two live-announcing console writes in `facility-writes.ts`, recurring hires
+and deposits in `series.ts`, venue writes in `venues.ts`, "describe it" in `venue-draft-ai.ts`. The wire types are in
+`wire.ts`; what handlers share is in `context.ts`.

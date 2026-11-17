@@ -1391,6 +1391,9 @@ importers:
       '@academorix/identity':
         specifier: workspace:^
         version: link:../../packages/figentra/identity
+      '@academorix/logic':
+        specifier: workspace:^
+        version: link:../../packages/figentra/logic
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming

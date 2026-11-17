@@ -2,23 +2,21 @@ import { useDeclineSignature, useSignatureRequest, useSignDocument } from "@acad
 import { validateSignature, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextField, useThemeColor } from "heroui-native";
-import { FileCheck2 } from "lucide-react-native";
+import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { useCallback, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
 
 import { useToast } from "@/lib/toast";
+import { DocumentSigned } from "@/components/care/document-signed";
+import { DocumentSignedCopy } from "@/components/care/document-signed-copy";
 import { SignaturePad } from "@/components/care/signature-pad";
 import { TemplateText } from "@/components/care/template-text";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CheckField } from "@/components/ui/check-field";
-import { Pill } from "@/components/ui/pill";
 import { QueryState } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { Eyebrow, Title } from "@/components/ui/typography";
-import { longDate } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
@@ -42,41 +40,14 @@ export default function SignForm() {
   const [tried, setTried] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const onDraw = useCallback((p: string) => setPath(p), []);
-  const ink = useThemeColor("foreground");
+  const [signedNow, setSignedNow] = useState<{ title: string; athlete: string } | null>(null);
 
   return (
     <QueryState query={q}>
       {(doc) => {
-        if (doc.signature)
-          return (
-            <ScrollView
-              {...verticalScrollProps()}
-              contentContainerClassName="gap-4 px-5 pb-10 pt-6"
-            >
-              <Title>{doc.templateTitle}</Title>
-              <Pill
-                label={t("mobile.documents.signForm.signedBy", {
-                  name: doc.signature.signerName,
-                })}
-                tone="success"
-                icon={FileCheck2}
-              />
-              <Card className="gap-2">
-                <Svg width="100%" height={90} viewBox="0 0 300 100">
-                  <Path d={doc.signature.drawnSvgPath} stroke={ink} strokeWidth={2.2} fill="none" />
-                </Svg>
-                <Text className="font-body text-sm text-muted">
-                  {doc.signature.typedName} · {longDate(doc.signature.signedAt)}
-                </Text>
-                <Text selectable className="font-body text-xs text-muted">
-                  {t("mobile.documents.signForm.fingerprint", {
-                    hash: doc.signature.documentHash.slice(0, 16),
-                  })}
-                </Text>
-              </Card>
-              <TemplateText text={doc.text} />
-            </ScrollView>
-          );
+        if (signedNow)
+          return <DocumentSigned title={signedNow.title} athlete={signedNow.athlete} />;
+        if (doc.signature) return <DocumentSignedCopy doc={doc} signature={doc.signature} />;
         const problem = doc.signerName
           ? validationMessage(
               t,
@@ -105,14 +76,16 @@ export default function SignForm() {
             });
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             toast.show({
+              variant: "success",
               label: t("mobile.documents.signForm.signed"),
               description: t("mobile.documents.signForm.signedDesc", {
                 title: doc.templateTitle,
                 athlete: doc.athleteName,
               }),
             });
-            router.back();
+            setSignedNow({ title: doc.templateTitle, athlete: doc.athleteName });
           } catch (e) {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
             setServerError(errorText(t, e));
           }
         };
@@ -124,6 +97,7 @@ export default function SignForm() {
             <ScrollView
               {...verticalScrollProps()}
               contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+              testID="documentSign.root"
               keyboardShouldPersistTaps="handled"
             >
               <View className="gap-1">
@@ -135,11 +109,15 @@ export default function SignForm() {
                   })}
                 </Text>
               </View>
-              <Card>
+              <Card className="rounded-lg">
                 <TemplateText text={doc.text} />
               </Card>
               {doc.signBlocked ? (
-                <Text className="px-1 font-body-semibold text-sm text-danger">
+                <Text
+                  testID="documentSign.blocked"
+                  accessibilityRole="alert"
+                  className="px-1 font-body-semibold text-sm text-danger"
+                >
                   {doc.signBlocked}
                 </Text>
               ) : (
@@ -147,6 +125,7 @@ export default function SignForm() {
                   <TextField isRequired>
                     <Label>{t("mobile.documents.signForm.fullName")}</Label>
                     <Input
+                      testID="documentSign.typedName"
                       value={typed}
                       onChangeText={setTyped}
                       autoCapitalize="words"
@@ -161,9 +140,12 @@ export default function SignForm() {
                   </TextField>
                   <View className="gap-2">
                     <Eyebrow className="px-1">{t("mobile.documents.signForm.signature")}</Eyebrow>
-                    <SignaturePad onChange={onDraw} />
+                    <View testID="documentSign.signaturePad">
+                      <SignaturePad onChange={onDraw} />
+                    </View>
                   </View>
                   <CheckField
+                    testID="documentSign.agree"
                     checked={agreed}
                     onCheckedChange={setAgreed}
                     accessibilityLabel={t("mobile.documents.signForm.agree", {
@@ -186,6 +168,7 @@ export default function SignForm() {
                     </TextField>
                   ) : null}
                   <Button
+                    testID="documentSign.sign"
                     size="lg"
                     isDisabled={sign.isPending}
                     onPress={() => void submit()}
@@ -197,7 +180,9 @@ export default function SignForm() {
                     </Button.Label>
                   </Button>
                   <Button
+                    testID="documentSign.decline"
                     variant="ghost"
+                    accessibilityLabel={t("mobile.documents.signForm.decline")}
                     isDisabled={decline.isPending}
                     onPress={() =>
                       void decline

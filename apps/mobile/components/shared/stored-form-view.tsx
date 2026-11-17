@@ -71,7 +71,12 @@ export function StoredFormView({
           </View>
         );
       })}
-      <Button size="lg" isDisabled={rhf.formState.isSubmitting} onPress={() => void send()}>
+      <Button
+        testID="form.submit"
+        size="lg"
+        isDisabled={rhf.formState.isSubmitting}
+        onPress={() => void send()}
+      >
         {rhf.formState.isSubmitting ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{submitLabel}</Button.Label>
       </Button>

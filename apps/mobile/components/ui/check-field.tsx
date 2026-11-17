@@ -23,6 +23,8 @@ export interface CheckFieldProps {
   disabledReason?: string;
   /** Row layout classes (padding, border, alignment). Default: a row, centred, gap 3. */
   className?: string;
+  /** Maestro selector for the row. */
+  testID?: string;
   /** The visible label and anything else on the row; the checkbox is drawn first (start edge). */
   children: ReactNode;
 }
@@ -34,10 +36,12 @@ export function CheckField({
   isDisabled = false,
   disabledReason,
   className,
+  testID,
   children,
 }: CheckFieldProps) {
   return (
     <ControlField
+      testID={testID}
       isSelected={checked}
       onSelectedChange={onCheckedChange}
       isDisabled={isDisabled}

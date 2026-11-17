@@ -140,6 +140,7 @@ export default function NewCase() {
         <TextField isRequired isInvalid={submitted && subject.trim().length < 4}>
           <Label>{t("mobile.cases.new.subject")}</Label>
           <Input
+            testID="caseNew.subject"
             value={subject}
             onChangeText={setSubject}
             placeholder={t("mobile.cases.new.subjectPlaceholder")}
@@ -150,6 +151,7 @@ export default function NewCase() {
         <TextField isRequired isInvalid={submitted && description.trim().length < 10}>
           <Label>{t("mobile.cases.new.whatHappened")}</Label>
           <TextArea
+            testID="caseNew.description"
             value={description}
             onChangeText={setDescription}
             placeholder={t("mobile.cases.new.whatHappenedPlaceholder")}
@@ -165,6 +167,7 @@ export default function NewCase() {
         ) : null}
 
         <Button
+          testID="caseNew.send"
           size="lg"
           isDisabled={open.isPending}
           onPress={() => void submit()}

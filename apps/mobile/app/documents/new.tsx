@@ -26,7 +26,7 @@ import { OcrRead } from "@/components/shared/ocr-read";
 import { PhotoField } from "@/components/shared/photo-field";
 import { discardLocal, rememberPendingUpload } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
-import { FilterChip } from "@/components/coach/filter-chip";
+import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -161,6 +161,7 @@ export default function NewDocument() {
     >
       <ScrollView
         {...verticalScrollProps()}
+        testID="documentNew.root"
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
@@ -179,8 +180,9 @@ export default function NewDocument() {
           </Text>
           <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
             {typeOptions.map((o) => (
-              <FilterChip
+              <ChoiceChip
                 key={o.type}
+                testID={`documentNew.type.${o.type}`}
                 label={t(o.labelKey)}
                 selected={type === o.type}
                 onPress={() => setType(o.type)}
@@ -193,6 +195,7 @@ export default function NewDocument() {
           <TextField isRequired>
             <Label>{t("mobile.documents.new.name")}</Label>
             <Input
+              testID="documentNew.name"
               value={label}
               onChangeText={setLabel}
               placeholder={t("mobile.documents.new.namePlaceholder")}
@@ -204,6 +207,7 @@ export default function NewDocument() {
         <TextField>
           <Label>{t("mobile.documents.new.number")}</Label>
           <Input
+            testID="documentNew.number"
             value={number}
             onChangeText={setNumber}
             placeholder={t("mobile.documents.new.optional")}
@@ -218,6 +222,7 @@ export default function NewDocument() {
           <TextField className="flex-1">
             <Label>{t("mobile.documents.new.issued")}</Label>
             <Input
+              testID="documentNew.issued"
               value={issuedOn}
               onChangeText={setIssuedOn}
               placeholder={t("mobile.documents.new.datePlaceholder")}
@@ -228,6 +233,7 @@ export default function NewDocument() {
           <TextField className="flex-1" isRequired={expires}>
             <Label>{t("mobile.documents.new.expires")}</Label>
             <Input
+              testID="documentNew.expires"
               value={expiresOn}
               onChangeText={setExpiresOn}
               placeholder={
@@ -247,16 +253,18 @@ export default function NewDocument() {
           </TextField>
         ) : null}
 
-        <PhotoField
-          purpose="document"
-          label={t("mobile.documents.new.photo")}
-          value={scan}
-          onChange={(uri) => {
-            setScan(uri);
-            setUploaded(null);
-          }}
-          hint={t("mobile.documents.new.photoHint")}
-        />
+        <View testID="documentNew.photo">
+          <PhotoField
+            purpose="document"
+            label={t("mobile.documents.new.photo")}
+            value={scan}
+            onChange={(uri) => {
+              setScan(uri);
+              setUploaded(null);
+            }}
+            hint={t("mobile.documents.new.photoHint")}
+          />
+        </View>
 
         {scan && ocrKind ? (
           <OcrRead
@@ -276,6 +284,7 @@ export default function NewDocument() {
         ) : null}
 
         <Button
+          testID="documentNew.save"
           size="lg"
           isDisabled={pending}
           onPress={() => void save()}

@@ -16,20 +16,21 @@ import {
   specialBadge,
   withSpecial,
   type CardHistorySource,
-  type PlayerCardView,
   type SpecialCardKind,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { Button } from "heroui-native";
-import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
+import { Button, Skeleton } from "heroui-native";
+import { Award, Camera, ImageIcon, RotateCw, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { router } from "expo-router";
 
 import { useToast } from "@/lib/toast";
 import { AiMark } from "@/components/ui/ai-mark";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useIsWide } from "@/components/ui/adaptive";
 import { pickCardPhoto } from "@/lib/card-photo";
 import { discardLocal, pickImage } from "@/lib/media";
@@ -39,10 +40,14 @@ import { useT } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 import { sportTheme } from "@/lib/sport-theme";
 
+import { CardBack } from "./card-back";
+import { backRows } from "./card-back-rows";
+import { FlipCard } from "./card-flip";
 import { CardHistory } from "./card-history";
 import { EvolvedMoment } from "./evolved-moment";
 import { PlayerCard, type ExtraBadge } from "./player-card";
 import { ShareCardButton } from "./share-card-button";
+import { TrophyShelf } from "./trophy-shelf";
 
 type EnrollmentOf<D extends AthleteDetail> = D["enrollments"][number];
 
@@ -71,27 +76,39 @@ export function EnrollmentCard({
   const t = useT();
   const extras = usePlayerCardExtras(detail.athlete.id);
   if (extras.data) return <Loaded detail={detail} enrollment={enrollment} x={extras.data} />;
-  return (
-    <View
-      accessible
-      accessibilityLabel={
-        extras.isError
-          ? t("mobile.playerCard.enrollment.unavailable")
-          : t("mobile.playerCard.enrollment.loading")
-      }
-      className="h-64 items-center justify-center rounded-md border border-border bg-surface-secondary"
-    >
-      {extras.isError ? (
-        <Pressable
-          accessibilityRole="button"
+  // The card is never drawn before the extras arrive (numbers could leak), so the wait and the
+  // failure are card-shaped: a placeholder of the card's own size, or a quiet panel with a retry.
+  if (extras.isError)
+    return (
+      <View
+        testID={`progress.card.${enrollment.id}.error`}
+        accessible
+        accessibilityLabel={t("mobile.playerCard.enrollment.unavailable")}
+        className="h-64 items-center justify-center gap-3 rounded-md border border-border bg-surface-secondary px-6"
+      >
+        <Text className="text-center font-body text-sm text-muted">
+          {t("mobile.playerCard.enrollment.unavailable")}
+        </Text>
+        <Button
+          variant="secondary"
+          size="sm"
+          testID={`progress.card.${enrollment.id}.retry`}
           accessibilityLabel={t("mobile.playerCard.enrollment.retry")}
           onPress={() => void extras.refetch()}
         >
-          <Text className="font-body-semibold text-sm text-foreground">
+          <Button.Label className="font-body-semibold">
             {t("mobile.playerCard.enrollment.retry")}
-          </Text>
-        </Pressable>
-      ) : null}
+          </Button.Label>
+        </Button>
+      </View>
+    );
+  return (
+    <View
+      testID={`progress.card.${enrollment.id}.loading`}
+      accessible
+      accessibilityLabel={t("mobile.playerCard.enrollment.loading")}
+    >
+      <Skeleton className="h-72 w-full rounded-md" />
     </View>
   );
 }
@@ -193,75 +210,124 @@ function Loaded({
   const awardsOn = useModuleOn("awards");
   const canAward = x.can.awardSpecial && awardsOn;
 
+  const rows = hide ? [] : backRows(card);
+  const backText = rows.length
+    ? rows.map((r) => `${r.label} ${r.display}`).join(", ")
+    : t("mobile.playerCard.back.nothingRated");
+
   return (
     <View testID={`progress.card.${enrollment.id}`} className="gap-3">
-      <View style={wide ? { maxWidth: 560, width: "100%", alignSelf: "center" } : undefined}>
-        <EvolvedMoment evolution={evolution} onDone={() => rememberTier(enrollment.id, base.tier)}>
-          <PlayerCard
+      {/* The quiet tone pool of the card's programme behind the card and the controls. */}
+      <ToneGlow programme={enrollment.sportKey} height={360} />
+      <Rise index={0}>
+        <View style={wide ? { maxWidth: 560, width: "100%", alignSelf: "center" } : undefined}>
+          <EvolvedMoment
+            evolution={evolution}
+            onDone={() => rememberTier(enrollment.id, base.tier)}
+          >
+            <FlipCard
+              testID={`playerCard.flip.${enrollment.id}`}
+              label={`${card.summary}. ${t("mobile.playerCard.flip.toBack")}`}
+              labelBack={t("mobile.playerCard.back.a11y", {
+                name: card.athleteName,
+                rows: backText,
+              })}
+              front={
+                <PlayerCard
+                  card={card}
+                  portrait={portrait}
+                  badges={badges}
+                  extraBadges={extraBadges}
+                  size={wide ? "large" : "regular"}
+                />
+              }
+              back={
+                <CardBack
+                  card={card}
+                  badges={badges}
+                  extraBadges={extraBadges}
+                  note={
+                    hide
+                      ? t("mobile.playerCard.enrollment.tierOnly", { age: x.hideNumbersUnderAge })
+                      : null
+                  }
+                  large={wide}
+                />
+              }
+            />
+          </EvolvedMoment>
+        </View>
+      </Rise>
+
+      <Rise index={1} className="gap-3">
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="flex-row items-center justify-center gap-1.5"
+        >
+          <Icon as={RotateCw} size={12} color="muted" />
+          <Text className="font-body text-xs text-muted">{t("mobile.playerCard.flip.hint")}</Text>
+        </View>
+
+        {hide ? (
+          <Text className="px-1 font-body text-xs text-muted">
+            {t("mobile.playerCard.enrollment.tierOnly", { age: x.hideNumbersUnderAge })}
+          </Text>
+        ) : null}
+
+        <View className="flex-row flex-wrap items-center justify-end gap-2">
+          {x.can.setPhoto ? <PhotoButton athleteId={a.id} x={x} /> : null}
+          {x.can.makeAvatar ? <AvatarButton x={x} name={a.firstName} /> : null}
+          {canAward ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              testID={`playerCard.award.${a.id}`}
+              onPress={() =>
+                router.push({
+                  pathname: "/player-card/award-special",
+                  params: { athleteId: a.id, sportKey: enrollment.sportKey },
+                })
+              }
+              accessibilityLabel={t("mobile.playerCard.enrollment.awardA11y", {
+                name: a.firstName,
+              })}
+            >
+              <Icon as={Award} size={16} />
+              <Button.Label className="font-body-semibold">
+                {t("mobile.playerCard.enrollment.award")}
+              </Button.Label>
+            </Button>
+          ) : null}
+          <ShareCardButton
             card={card}
             portrait={portrait}
-            badges={badges}
-            extraBadges={extraBadges}
-            size={wide ? "large" : "regular"}
+            sportKey={enrollment.sportKey}
+            athlete={{
+              id: a.id,
+              firstName: a.firstName,
+              lastName: a.lastName,
+              age: detail.age,
+              photoConsent: detail.consents.photo.granted,
+            }}
           />
-        </EvolvedMoment>
-      </View>
-
-      {hide ? (
-        <Text className="px-1 font-body text-xs text-muted">
-          {t("mobile.playerCard.enrollment.tierOnly", { age: x.hideNumbersUnderAge })}
-        </Text>
-      ) : null}
-
-      {specials.length ? (
-        <SpecialRail
-          specials={specials}
-          showing={showing}
-          onToggle={(k) => setShowing((s) => (s === k ? null : k))}
-          base={base}
-        />
-      ) : null}
-
-      <View className="flex-row flex-wrap items-center justify-end gap-2">
-        {x.can.setPhoto ? <PhotoButton athleteId={a.id} x={x} /> : null}
-        {x.can.makeAvatar ? <AvatarButton x={x} name={a.firstName} /> : null}
-        {canAward ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            testID={`playerCard.award.${a.id}`}
-            onPress={() =>
-              router.push({
-                pathname: "/player-card/award-special",
-                params: { athleteId: a.id, sportKey: enrollment.sportKey },
-              })
-            }
-            accessibilityLabel={t("mobile.playerCard.enrollment.awardA11y", { name: a.firstName })}
-          >
-            <Icon as={Award} size={16} />
-            <Button.Label className="font-body-semibold">
-              {t("mobile.playerCard.enrollment.award")}
-            </Button.Label>
-          </Button>
+        </View>
+        {!x.photoConsent && (x.can.awardSpecial || detail.can.editConsents) ? (
+          <Text className="px-1 text-end font-body text-xs text-muted">
+            {t("mobile.playerCard.enrollment.noPhotoConsent")}
+          </Text>
         ) : null}
-        <ShareCardButton
-          card={card}
-          portrait={portrait}
-          sportKey={enrollment.sportKey}
-          athlete={{
-            id: a.id,
-            firstName: a.firstName,
-            lastName: a.lastName,
-            age: detail.age,
-            photoConsent: detail.consents.photo.granted,
-          }}
+      </Rise>
+
+      <Rise index={2}>
+        <TrophyShelf
+          testIDPrefix={`playerCard.trophy.${enrollment.id}`}
+          specials={specials}
+          extras={extraBadges}
+          showing={showing}
+          onToggle={(k) => setShowing((cur) => (cur === k ? null : k))}
         />
-      </View>
-      {!x.photoConsent && (x.can.awardSpecial || detail.can.editConsents) ? (
-        <Text className="px-1 text-right font-body text-xs text-muted">
-          {t("mobile.playerCard.enrollment.noPhotoConsent")}
-        </Text>
-      ) : null}
+      </Rise>
 
       {Object.keys(enrollment.attributes).length === 0 ? (
         <View className="gap-0.5 px-1">
@@ -271,51 +337,9 @@ function Loaded({
           <Text className="font-body text-sm text-muted">{theme.empty.card.description}</Text>
         </View>
       ) : null}
-      <CardHistory entries={history} />
-    </View>
-  );
-}
-
-/** The special cards held, as small cards; tap one to dress the big card in it. */
-function SpecialRail({
-  specials,
-  showing,
-  onToggle,
-  base,
-}: {
-  specials: readonly PlayerCardExtras["specials"][number][];
-  showing: SpecialCardKind | null;
-  onToggle: (k: SpecialCardKind) => void;
-  base: PlayerCardView;
-}) {
-  const t = useT();
-  return (
-    <View className="gap-2">
-      <Text className="px-1 font-body-semibold text-xs uppercase tracking-wider text-muted">
-        {t("mobile.playerCard.enrollment.specialCards")}
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-3 px-1"
-      >
-        {specials.map((s) => (
-          <Pressable
-            key={s.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: showing === s.kind }}
-            accessibilityLabel={t("mobile.playerCard.enrollment.specialA11y", {
-              label: s.title ? `${s.label}, ${s.title}` : s.label,
-              by: s.awardedByName,
-              showing: showing === s.kind ? "yes" : "no",
-            })}
-            onPress={() => onToggle(s.kind)}
-            style={{ width: 200, opacity: showing && showing !== s.kind ? 0.6 : 1 }}
-          >
-            <PlayerCard card={withSpecial(base, specialBadge(s))} compact />
-          </Pressable>
-        ))}
-      </ScrollView>
+      <Rise index={3}>
+        <CardHistory entries={history} />
+      </Rise>
     </View>
   );
 }

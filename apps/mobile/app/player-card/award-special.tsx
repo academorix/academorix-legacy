@@ -12,13 +12,17 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { Button, Description, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";
+import { Check } from "lucide-react-native";
 import { Text, View } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 
 import { useToast } from "@/lib/toast";
-import { FilterChip } from "@/components/coach/filter-chip";
+import { SPECIAL_DESIGNS } from "@/components/player-card/special-designs";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { QueryPending } from "@/components/ui/screen";
+import { SheetHeader } from "@/components/ui/sheet-header";
 import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
@@ -97,13 +101,11 @@ function AwardSpecialForm({
   const name = firstName ?? "…";
 
   return (
-    <View className="gap-5 p-6 pb-8">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 font-heading-semibold text-xl text-foreground">
-          {t("mobile.ui.award.title")}
-        </Text>
-      </View>
-      <Text className="font-body text-sm text-muted">{t("mobile.ui.award.intro", { name })}</Text>
+    <View className="gap-5 p-4 pb-8">
+      <SheetHeader
+        title={t("mobile.ui.award.title")}
+        subtitle={t("mobile.ui.award.intro", { name })}
+      />
       <Form
         athleteId={athleteId}
         firstName={name}
@@ -164,19 +166,55 @@ function Form({
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-2">
-        {SPECIAL_CARD_KINDS.map((k) => (
-          <View key={k} testID={`award-special-kind-${k}`}>
-            <FilterChip
-              label={t(SPECIAL_CARD_KEY[k])}
-              selected={kind === k}
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t("mobile.ui.award.kindsA11y")}
+        className="flex-row flex-wrap gap-3"
+      >
+        {SPECIAL_CARD_KINDS.map((k) => {
+          const design = SPECIAL_DESIGNS[k];
+          const c = design.colors;
+          const on = kind === k;
+          return (
+            <PressableScale
+              key={k}
+              testID={`award-special-kind-${k}`}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on, checked: on }}
+              accessibilityLabel={t(SPECIAL_CARD_KEY[k])}
               onPress={() => {
+                if (kind !== k) void Haptics.selectionAsync().catch(() => undefined);
                 setKind(k);
                 setError(null);
               }}
-            />
-          </View>
-        ))}
+              className="min-h-16 flex-row items-center gap-2.5 rounded-md p-3"
+              style={{
+                width: "48%",
+                backgroundColor: c.ground,
+                borderColor: c.edge,
+                borderWidth: on ? 3 : 1,
+                borderStyle: design.edgeStyle,
+                borderCurve: "continuous",
+                opacity: on ? 1 : 0.8,
+              }}
+            >
+              <View
+                className="size-9 items-center justify-center rounded-full"
+                style={{ backgroundColor: c.edge }}
+              >
+                <Icon as={design.icon} size={18} rawColor={c.ground} />
+              </View>
+              <Text
+                numberOfLines={2}
+                className="flex-1 font-body-semibold text-sm"
+                style={{ color: c.ink }}
+              >
+                {t(SPECIAL_CARD_KEY[k])}
+              </Text>
+              {on ? <Icon as={Check} size={16} rawColor={c.ink} strokeWidth={2.5} /> : null}
+            </PressableScale>
+          );
+        })}
       </View>
       <TextField isRequired={rule.required}>
         <Label className="font-body-semibold">

@@ -25,6 +25,15 @@
     { "path": "/standards/score", "name": "score guide" },
     { "path": "/evidence", "name": "evidence" },
     { "path": "/inspections", "name": "inspections" },
+    { "path": "/inspections/route", "name": "inspection routes with lock states", "wait": 4500 },
+    {
+      "path": "/inspections?sheet=plan-inspection&academy=aca_karate",
+      "name": "plan sheet with the kinds, the pack and the conflict warnings"
+    },
+    {
+      "path": "/inspections/ins_today_3/checklist",
+      "name": "visit page with its kind and pack version"
+    },
     { "path": "/cases", "name": "cases" },
     { "path": "/requests", "name": "requests" },
     { "path": "/safeguarding", "name": "safeguarding" },

@@ -98,6 +98,7 @@ function groupByWeek(items: readonly InspectionRow[]) {
 
 function Visit({ visit }: { visit: InspectionRow }) {
   const { t, td, text } = useI18n();
+  const { n } = useFmt();
   const names = useNames();
   const findings = useFindingsText();
   return (
@@ -111,7 +112,10 @@ function Visit({ visit }: { visit: InspectionRow }) {
         </EntityLink>
         <span className="block text-xs text-muted">
           {[
-            td(`oversight.visit.kind.${visit.kind}`, visit.kind),
+            td(`oversight.visit.kind.${visit.visitKind ?? visit.kind}`, visit.kind),
+            visit.packVersion !== undefined
+              ? t("oversight.inspections.packVersion", { version: n(visit.packVersion) })
+              : "",
             text(visit.branch.name),
             names.area(visit.branch.areaId),
           ]
@@ -236,7 +240,7 @@ const visitId = (row: InspectionRow) => row.id;
 /** The month's visits as the list's columns (board CcInspections, the List view). */
 function useVisitColumns(): ResourceColumn<InspectionRow>[] {
   const { t, td, text } = useI18n();
-  const { date } = useFmt();
+  const { date, n } = useFmt();
   const names = useNames();
   const findings = useFindingsText();
   return [
@@ -250,7 +254,14 @@ function useVisitColumns(): ResourceColumn<InspectionRow>[] {
             <Code>{row.number}</Code>
           </EntityLink>
           <span className="block text-xs font-normal text-muted">
-            {td(`oversight.visit.kind.${row.kind}`, row.kind)}
+            {[
+              td(`oversight.visit.kind.${row.visitKind ?? row.kind}`, row.kind),
+              row.packVersion !== undefined
+                ? t("oversight.inspections.packVersion", { version: n(row.packVersion) })
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </span>
       ),

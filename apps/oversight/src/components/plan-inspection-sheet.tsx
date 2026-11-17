@@ -1,5 +1,9 @@
-import type { InspectionKind, InspectionPlanOptions } from "@academorix/oversight-api";
-import { isApiError } from "@academorix/oversight-api";
+import type {
+  InspectionPlanOptions,
+  PlannedInspection,
+  VisitKind,
+} from "@academorix/oversight-api";
+import { isApiError, VISIT_KIND_RULES } from "@academorix/oversight-api";
 import {
   useInspectionPlanOptions,
   useIntentKey,
@@ -14,6 +18,7 @@ import { BandChip, LicenceChip, Loading, LoadError } from "@/components/kit";
 import { useEditGuard } from "@/components/conflict-guard";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { PlanPack } from "@/components/plan-pack";
 import { SuccessState } from "@/components/success-state";
 import { AcademyPicker } from "@/components/academy-picker";
 import { Picker } from "@/components/picker";
@@ -21,18 +26,33 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { inspectorFlag, isBlocking, planConflicts, type PlanConflict } from "@/lib/plan-conflicts";
+import { academyIsTold, kindAsks, kindNotes, noticeToSend } from "@/lib/plan-kind";
+import { modulesInput, type PendingChange } from "@/lib/plan-pack";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
  * Plan an inspection (design canvas, board CcInspectionPlan): the academy, the branch, the kind
  * with what it means for the academy, the day and time, the inspector with their load, and the
- * checklist the visit takes. The server decides: a clash, an inspector on leave or a wrong field
- * comes back as a refusal and is shown beside its field. The tablet copy of a checklist holds
- * nothing about children.
+ * checklist pack the visit takes. The kind (one of the nine) says what is asked: whether the academy is told,
+ * and for a follow-up the findings it re-checks. The pack is proposed from the academy's facts and a supervisor
+ * may add or take out a module, each with a required reason. Conflicts (the same inspector too often in a row,
+ * a clash, leave, another area that day) are said before the press from what the plan options carry. The server
+ * decides: a clash, an inspector on leave or a wrong field comes back as a refusal and is shown beside its
+ * field. The tablet copy of a checklist holds nothing about children.
  */
 
-type Field = "branchId" | "kind" | "date" | "time" | "inspectorId";
-const FIELDS: readonly Field[] = ["branchId", "kind", "date", "time", "inspectorId"];
+type Field = "branchId" | "visitKind" | "notice" | "date" | "time" | "inspectorId";
+const FIELDS: readonly Field[] = ["branchId", "visitKind", "notice", "date", "time", "inspectorId"];
+
+/** The refusals of the pack's changes the server names: the words are `oversight.plan.pack.error.<reason>`. */
+const PACK_FIELDS = ["modules", "reason"] as const;
+
+/** What the last step says: the sentence, then what else the planner should know. */
+interface Planned {
+  sentence: string;
+  details: readonly string[];
+}
 
 const FORM_ID = "oversight-plan-inspection";
 
@@ -48,7 +68,7 @@ function Form({
   reload: () => Promise<string | undefined>;
   plan: ReturnType<typeof usePlanInspection>;
   /** The visit is planned: the sheet shows its last step, with this sentence as the heading. */
-  onDone: (sentence: string) => void;
+  onDone: (planned: Planned) => void;
   /** Tells the sheet whether closing now would lose something the official entered. */
   onDirty: (dirty: boolean) => void;
 }) {
@@ -65,7 +85,11 @@ function Form({
 
   const onlyBranch = options.branches.length === 1 ? options.branches[0]!.id : null;
   const [branchId, setBranchId] = useState<string | null>(onlyBranch);
-  const [kind, setKind] = useState<InspectionKind | null>(null);
+  const [kind, setKind] = useState<VisitKind | null>(null);
+  // The academy is told unless the planner says otherwise (only a kind whose rule is "either" asks).
+  const [notice, setNotice] = useState<"announced" | "unannounced">("announced");
+  const [changes, setChanges] = useState<PendingChange[]>([]);
+  const [packRefusal, setPackRefusal] = useState<string | null>(null);
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
   const [inspectorId, setInspectorId] = useState<string | null>(null);
@@ -73,19 +97,44 @@ function Form({
   const [refusal, setRefusal] = useState<string | null>(null);
 
   const dirty =
-    branchId !== onlyBranch || kind !== null || day !== "" || time !== "" || inspectorId !== null;
+    branchId !== onlyBranch ||
+    kind !== null ||
+    day !== "" ||
+    time !== "" ||
+    inspectorId !== null ||
+    changes.length > 0;
   useEffect(() => {
     onDirty(dirty);
     return () => onDirty(false);
   }, [dirty, onDirty]);
 
   const branch = options.branches.find((b) => b.id === branchId);
-  const chosenKind = options.kinds.find((k) => k.kind === kind);
+  const kinds = options.visitKinds ?? [];
+  const chosenKind = kinds.find((k) => k.kind === kind);
+  const asks = kind ? kindAsks(VISIT_KIND_RULES[kind]) : null;
+  const told = asks ? academyIsTold(asks, notice) : true;
   const inspector = options.inspectors.find((i) => i.inspector.id === inspectorId);
   const closed = branch?.closedOn.find((c) => c.date === day);
-  const leave = inspector?.leave.find((l) => day && l.from <= day && day <= l.to);
+  const conflicts: PlanConflict[] = inspector
+    ? planConflicts({
+        inspector,
+        day,
+        time,
+        visitMinutes: options.visitMinutes,
+        branch: branch ? { areaId: branch.areaId, officeId: branch.officeId } : undefined,
+        rotation: options.rotation,
+      })
+    : [];
+  const leave = conflicts.find((c) => c.code === "on_leave");
   const sameDay = inspector && day ? inspector.visits.filter((v) => v.date === day).length : 0;
   const standing = options.standing;
+  const notes =
+    kind && asks
+      ? kindNotes(kind, asks, {
+          openFindings: options.openFindings.reduce((sum, f) => sum + f.count, 0),
+          measureInForce: Boolean(standing.measure),
+        })
+      : [];
 
   // Nothing is checked here: the server answers what is missing or wrong, field by field.
   const submit = () => {
@@ -93,12 +142,16 @@ function Form({
     if (guard.changed) return;
     setFieldErrors({});
     setRefusal(null);
+    setPackRefusal(null);
+    const modules = modulesInput(changes);
     plan.mutate(
       {
         ...guard.field,
         academyId: options.academy.id,
         branchId: branchId ?? "",
-        kind: kind ?? ("" as InspectionKind),
+        visitKind: kind ?? ("" as VisitKind),
+        ...(modules ? { modules } : {}),
+        ...(asks ? { notice: noticeToSend(asks, notice) } : {}),
         date: day,
         time,
         inspectorId: inspectorId ?? "",
@@ -106,13 +159,14 @@ function Form({
       {
         intentKey: intent,
         onSuccess: (result) => {
-          onDone(
-            t("oversight.plan.done", {
+          onDone({
+            sentence: t("oversight.plan.done", {
               academy: text(options.academy.name),
               date: date(result.inspection.date),
               time: result.inspection.time,
             }),
-          );
+            details: plannedDetails(result),
+          });
         },
         onError: (error) => {
           if (guard.failed(error)) return;
@@ -123,6 +177,12 @@ function Form({
               if (field) next[field] = true;
             }
             setFieldErrors(next);
+            // A refusal of the pack's changes is said inside the pack, with its own words.
+            const packDetail = error.details.find((d) => PACK_FIELDS.some((f) => f === d.field));
+            if (packDetail)
+              setPackRefusal(
+                error.reason ?? (packDetail.field === "reason" ? "reason_invalid" : "generic"),
+              );
           } else if (isApiError(error, "failed_precondition") && error.reason) {
             setRefusal(error.reason);
           } else if (isApiError(error, "permission_denied")) {
@@ -134,7 +194,27 @@ function Form({
       },
     );
   };
-  const inspectorRefusal = refusal === "inspector_busy" || refusal === "inspector_on_leave";
+  const inspectorRefusal =
+    refusal === "inspector_busy" ||
+    refusal === "inspector_on_leave" ||
+    refusal === "conflict_of_interest" ||
+    refusal === "too_many_in_a_row";
+  const plannedDetails = (result: PlannedInspection): string[] => [
+    ...(result.academyToldOn
+      ? [t("oversight.plan.done.toldOn", { date: date(result.academyToldOn) })]
+      : result.noticeToAcademy
+        ? []
+        : [t("oversight.plan.done.notTold")]),
+    ...(result.pack
+      ? [
+          t("oversight.plan.done.pack", {
+            version: n(result.pack.version ?? 0),
+            changes: result.changedModules?.length ?? 0,
+          }),
+        ]
+      : []),
+    ...(result.warnings ?? []).map((w) => t(`oversight.plan.warning.${w}`)),
+  ];
 
   return (
     <form
@@ -201,13 +281,19 @@ function Form({
         label={t("oversight.drawer.inspection.branch")}
         options={options.branches.map((b) => ({ id: b.id, label: text(b.name) }))}
         value={branchId}
-        onChange={setBranchId}
+        onChange={(id) => {
+          setBranchId(id);
+          // The pack is proposed for a branch: a change made to another one no longer applies.
+          setChanges([]);
+          setPackRefusal(null);
+        }}
       />
 
       <div className="space-y-2">
         <ChoiceCards
+          columns={2}
           label={t("oversight.plan.kind")}
-          options={options.kinds.map((k) => ({
+          options={kinds.map((k) => ({
             id: k.kind,
             label: td(`oversight.visit.kind.${k.kind}`, k.kind),
             description: sentence("oversight.consequence.", {
@@ -216,19 +302,52 @@ function Form({
             }),
           }))}
           value={kind}
-          onChange={setKind}
+          onChange={(next) => {
+            setKind(next);
+            // The pack is proposed for a kind: the changes made to another kind's pack no longer apply.
+            setChanges([]);
+            setPackRefusal(null);
+            setNotice("announced");
+          }}
         />
-        {fieldErrors.kind ? (
+        {fieldErrors.visitKind ? (
           <p className="text-sm text-danger" role="alert">
             {t("oversight.plan.error.field.kind")}
           </p>
         ) : null}
-        {chosenKind && !chosenKind.noticeToAcademy ? (
+        {asks?.announce === "choose" ? (
+          <ChoiceCards
+            label={t("oversight.plan.notice.label")}
+            options={[
+              {
+                id: "announced" as const,
+                label: t("oversight.plan.notice.announced"),
+                description: t("oversight.plan.notice.announcedBody", { days: asks.days ?? 0 }),
+              },
+              {
+                id: "unannounced" as const,
+                label: t("oversight.plan.notice.unannounced"),
+                description: t("oversight.plan.notice.unannouncedBody"),
+              },
+            ]}
+            value={notice}
+            onChange={setNotice}
+          />
+        ) : null}
+        {fieldErrors.notice ? (
+          <p className="text-sm text-danger" role="alert">
+            {t("oversight.plan.error.field.notice")}
+          </p>
+        ) : null}
+        {chosenKind && !told ? (
           <Notice kind="info" role="note" title={t("oversight.plan.noNotice.title")}>
             {t("oversight.plan.noNotice.body")}
           </Notice>
         ) : null}
-        {kind === "follow_up" && options.openFindings.length ? (
+        {notes.map((note) => (
+          <Notice key={note} kind="info" role="note" title={t(`oversight.plan.note.${note}`)} />
+        ))}
+        {asks?.rechecks && options.openFindings.length ? (
           <div className="rounded-control bg-surface-secondary p-3 text-sm">
             <p className="font-semibold">{t("oversight.plan.recheck")}</p>
             <ul className="mt-1 space-y-0.5 text-muted">
@@ -295,42 +414,68 @@ function Form({
         }
         isInvalid={inspectorRefusal || Boolean(fieldErrors.inspectorId)}
         label={t("oversight.drawer.inspection.inspector")}
-        options={options.inspectors.map((i) => ({
-          id: i.inspector.id,
-          label: `${text(i.inspector.name)} · ${t("oversight.plan.loadMonth", { count: i.visitsThisMonth })}`,
-        }))}
+        options={options.inspectors.map((i) => {
+          const flag = inspectorFlag(i, options.rotation);
+          return {
+            id: i.inspector.id,
+            label: [
+              text(i.inspector.name),
+              t("oversight.plan.loadMonth", { count: i.visitsThisMonth }),
+              flag ? t(`oversight.plan.flag.${flag}`) : "",
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          };
+        })}
         value={inspectorId}
         onChange={(id) => {
           setInspectorId(id);
           if (inspectorRefusal) setRefusal(null);
         }}
       />
-      {inspector && leave ? (
-        <Notice
-          kind="warning"
-          role="status"
-          title={t("oversight.plan.onLeave", {
-            name: text(inspector.inspector.name),
-            from: date(leave.from),
-            to: date(leave.to),
+      {inspector && conflicts.length ? (
+        <div className="space-y-2">
+          {conflicts.map((c) => {
+            const key = c.code === "in_a_row" && c.enforced ? "in_a_row_enforced" : c.code;
+            const values = {
+              name: text(inspector.inspector.name),
+              from: c.code === "on_leave" ? date(c.from) : "",
+              to: c.code === "on_leave" ? date(c.to) : "",
+              time: c.code === "clash" ? c.time : "",
+              made: c.code === "in_a_row" ? n(c.made) : "",
+              max: c.code === "in_a_row" ? n(c.max) : "",
+              count: c.code === "other_area" ? c.count : 0,
+            };
+            return (
+              <Notice
+                key={c.code}
+                kind={isBlocking(c) ? "danger" : "warning"}
+                role="status"
+                title={t(`oversight.plan.conflict.${key}.title`, values)}
+              >
+                {t(`oversight.plan.conflict.${key}.body`, values)}
+              </Notice>
+            );
           })}
-        />
+        </div>
       ) : null}
 
-      <div className="rounded-control bg-surface-secondary p-3 text-sm">
-        <p className="font-semibold">
-          {t("oversight.plan.checklist", {
-            items: n(options.checklist.items),
-            onFile: n(options.checklist.onFile),
-          })}
-        </p>
-        <p className="mt-1 text-xs text-muted">
-          {t("oversight.plan.checklistNote", {
-            version: options.checklist.packVersion,
-            onSite: n(options.checklist.onSite),
-          })}
-        </p>
-      </div>
+      {kind && branchId ? (
+        <PlanPack
+          academyId={options.academy.id}
+          branchId={branchId}
+          changes={changes}
+          day={day}
+          kind={kind}
+          refusal={packRefusal}
+          onChanges={(next) => {
+            setChanges(next);
+            setPackRefusal(null);
+          }}
+        />
+      ) : (
+        <p className="text-sm text-muted">{t("oversight.plan.pack.choose")}</p>
+      )}
     </form>
   );
 }
@@ -356,7 +501,7 @@ export function PlanInspectionSheet({
   const [picked, setPicked] = useState<string | null>(null);
   const [formDirty, setFormDirty] = useState(false);
   // The last step: what was planned, as a sentence. Nothing is left to lose once it shows.
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<Planned | null>(null);
   const academyId = preset ?? picked;
   const options = useInspectionPlanOptions(academyId);
   const plan = usePlanInspection();
@@ -396,9 +541,17 @@ export function PlanInspectionSheet({
               ? `${t("oversight.plan.doneNext")} ${finishNote}`
               : t("oversight.plan.doneNext")
           }
-          title={done}
+          title={done.sentence}
           onFinish={onFinished ?? onClose}
-        />
+        >
+          {done.details.length ? (
+            <ul className="space-y-1 text-sm text-muted">
+              {done.details.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : null}
+        </SuccessState>
       ) : (
         <>
           {preset ? null : (

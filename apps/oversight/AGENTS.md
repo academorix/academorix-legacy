@@ -298,6 +298,32 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     - **Not available.** A page the official cannot open, or an address with no page, is `NotAvailableScreen`
       ("Not available", who to ask, the way back); only an unknown address in the beta preview keeps the beta words.
 
+18. **Planning a visit: the kind, the pack, the conflicts, the lock states** (inspection wave 2; contract section 12.8; the ten
+    owner answers are ASSUMED in `INSPECTION_ASSUMPTIONS`, so nothing here says one of them is final: the numbers come from the
+    server, such as `options.rotation`).
+    - **The kind** is one of the nine of `options.visitKinds`. `VISIT_KIND_RULES[kind]` decides what is asked
+      (`lib/plan-kind.ts`, tested): an announced kind says it tells the academy, an unannounced one says it does not, a kind
+      whose rule is `either` (a measure in force) asks "Is the academy told?" and sends `notice`; a follow-up lists the open
+      findings it re-checks, and a note (never a refusal) says when there is nothing to re-check or no measure in force.
+    - **The pack** (`components/plan-pack.tsx`) is `getVisitPackProposal` for the branch, the kind and the day of the visit: the
+      modules with why each is there (`oversight.visit.moduleWhy.*`) and its source, the version in force on that day and its
+      date, the items, those answered by records on file, those on site and the minutes. The day decides the version and the
+      visit keeps it; a newer version the day is before is named. A supervisor adds a module (searchable picker) or takes one
+      out (row menu) and the REASON is required, 10 to 500 characters, never a person (`MODULE_REASON`, `holdsAPerson`, said in
+      the form before the press; the server checks again and a refusal is shown in the pack). The change is shown in words from
+      two proposals the server made (`lib/plan-pack.ts`, `packDiff`): what comes in, what goes out, the items and minutes before
+      and after, each with its reason and an Undo. The contract asks no second person for a module change (`planInspection` is
+      not governed), so none is shown; the change is kept with who made it. If four eyes are asked later it is a governed method.
+    - **Conflicts** (`lib/plan-conflicts.ts`, tested) are said before the press from what `getInspectionPlanOptions` carries:
+      a declared conflict, leave, a clash (a visit within `options.visitMinutes`), the same inspector too many times in a row
+      (`options.rotation`: a warning, a refusal when `enforced`), another area the same day, an office that is not theirs.
+      The server still decides; its refusal is shown beside the inspector.
+    - **Lock states** (`RouteStop.lock`) are said on the routes page in words, with what the inspector may do in that state: not
+      today, locked until the place is confirmed, ready, started, paused, closed, reassigned (and when) and, after the close,
+      amended (how many, the last). The screen never works the state out; the visit's kind and pack version show on the
+      calendar, the list, the drawer, the routes page and the visit page (`InspectionRow.visitKind`, `packVersion`,
+      `ChecklistPackRef.version`).
+
 ## What the beta does and does not do
 
 Open work is never listed here: it is `REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the

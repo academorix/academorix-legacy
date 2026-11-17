@@ -359,13 +359,18 @@ function InspectionBody({ e }: { e: InspectionEntity }) {
         <div className="flex flex-wrap items-center gap-2">
           <VisitChip status={e.status} />
           <span className="text-sm">
-            {td(`oversight.visit.kind.${e.inspectionKind}`, e.inspectionKind)}
+            {td(`oversight.visit.kind.${e.visitKind ?? e.inspectionKind}`, e.inspectionKind)}
           </span>
         </div>
         <Facts>
           <Fact label={t("oversight.drawer.inspection.number")}>
             <Ltr>{e.number}</Ltr>
           </Fact>
+          {e.packVersion !== undefined ? (
+            <Fact label={t("oversight.drawer.inspection.pack")}>
+              {t("oversight.drawer.inspection.packVersion", { version: n(e.packVersion) })}
+            </Fact>
+          ) : null}
           <Fact label={t("oversight.drawer.academy.label")}>
             <EntityLink entity={{ kind: "academy", id: e.academy.id }}>
               {text(e.academy.name)}

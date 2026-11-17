@@ -3,14 +3,24 @@ import type {
   OversightSession,
   RouteLeg,
   RouteStop,
+  RouteStopLock,
 } from "@academorix/oversight-api";
 import { useInspectionRoute, useSendRouteToPhone } from "@academorix/oversight-api/react";
 import {
+  ArrowRightArrowLeft,
   Car,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
+  Clock,
+  Layers,
   ListCheck,
+  Lock,
+  LockOpen,
   MapPin as PlaceIcon,
+  Pause,
+  Pencil,
+  Play,
   Smartphone,
   TriangleExclamation,
 } from "@gravity-ui/icons";
@@ -85,6 +95,66 @@ function Leg({ leg, first }: { leg: RouteLeg; first: boolean }) {
   );
 }
 
+/** One word and one glyph per state of a stop; the sentence under it says what the inspector may do. */
+const LOCK_VIEW: Record<
+  RouteStopLock["state"],
+  { icon: typeof Lock; tone: "default" | "success" | "warning" | "accent" }
+> = {
+  not_today: { icon: Clock, tone: "default" },
+  locked: { icon: Lock, tone: "warning" },
+  ready: { icon: LockOpen, tone: "success" },
+  started: { icon: Play, tone: "accent" },
+  paused: { icon: Pause, tone: "warning" },
+  closed: { icon: CircleCheck, tone: "default" },
+  reassigned: { icon: ArrowRightArrowLeft, tone: "warning" },
+};
+
+/**
+ * Where a planned stop stands for its inspector, in words: not today, locked until the place is confirmed, ready,
+ * started, paused, closed, or taken from them; and, after the close, amended. The state is the server's reading
+ * (`RouteStop.lock`); the screen only says it, and what the inspector may do in that state.
+ */
+function LockLine({ stop }: { stop: RouteStop }) {
+  const { t } = useI18n();
+  const { n, date, time } = useFmt();
+  const lock = stop.lock;
+  if (!lock) return null;
+  const view = LOCK_VIEW[lock.state];
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <ToneChip
+          icon={view.icon}
+          label={t(`oversight.route.lock.${lock.state}.chip`)}
+          tone={view.tone}
+        />
+        {lock.amended ? (
+          <ToneChip
+            icon={Pencil}
+            label={t("oversight.route.lock.amended.chip", { count: n(lock.amended.count) })}
+            tone="default"
+          />
+        ) : null}
+      </div>
+      <p className="text-xs text-muted">
+        {t(`oversight.route.lock.${lock.state}.body`, {
+          time: stop.reassignedAt ? time(stop.reassignedAt) : "",
+          day: date(stop.inspection.date),
+        })}
+      </p>
+      {lock.amended ? (
+        <p className="text-xs text-muted">
+          {t("oversight.route.lock.amended.body", {
+            count: lock.amended.count,
+            date: date(lock.amended.lastAt.slice(0, 10)),
+            time: time(lock.amended.lastAt),
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Stop({ stop }: { stop: RouteStop }) {
   const { t, td, text } = useI18n();
   const { n, date } = useFmt();
@@ -128,9 +198,16 @@ function Stop({ stop }: { stop: RouteStop }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <ToneChip
             icon={ListCheck}
-            label={td(`oversight.visit.kind.${visit.kind}`, visit.kind)}
+            label={td(`oversight.visit.kind.${visit.visitKind ?? visit.kind}`, visit.kind)}
             tone="default"
           />
+          {visit.packVersion !== undefined ? (
+            <ToneChip
+              icon={Layers}
+              label={t("oversight.route.stop.pack", { version: n(visit.packVersion) })}
+              tone="default"
+            />
+          ) : null}
           {visit.status === "done" ? (
             <span className="text-xs text-muted">{findings(visit.findings)}</span>
           ) : null}
@@ -165,6 +242,7 @@ function Stop({ stop }: { stop: RouteStop }) {
         {!visit.noticeToAcademy && visit.status !== "done" ? (
           <p className="text-xs text-muted">{t("oversight.route.stop.unannounced")}</p>
         ) : null}
+        <LockLine stop={stop} />
         {stop.canOpenChecklist ? (
           <ActionLink
             href={`/inspections/${encodeURIComponent(visit.id)}/checklist`}

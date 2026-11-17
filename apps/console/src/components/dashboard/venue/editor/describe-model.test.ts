@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { VenueDraft } from "@academorix/api";
 import { downtown, emptyVenue, marina, type VenueModel } from "@academorix/venue";
 
-import { applyDraft, draftView } from "./describe-model.ts";
+import { applyDraft, draftReplacesDrawing, draftView } from "./describe-model.ts";
 
 const draftOf = (model: VenueModel, guessed: VenueDraft["guessed"] = []): VenueDraft => ({
   model,
@@ -66,4 +66,43 @@ test("draftView collects the failing checks", () => {
     { topic: "link", level: "info", spaceId: null, message: "not linked" },
   ];
   assert.deepEqual(draftView(d).failing, ["Padel 1 is too small"]);
+});
+
+test("applyDraft keeps the schedule link of a space the draft draws again (same name and kind)", () => {
+  const current: VenueModel = {
+    ...marina,
+    spaces: marina.spaces.map((s, i) => ({ ...s, resourceId: `res_${i}` })),
+  };
+  const draft: VenueModel = {
+    ...marina,
+    spaces: marina.spaces.map((s) => ({ ...s, id: `${s.id}-new`, resourceId: null })),
+  };
+  const next = applyDraft(current, draft);
+  assert.equal(next.spaces.length, draft.spaces.length);
+  next.spaces.forEach((s, i) => assert.equal(s.resourceId, `res_${i}`));
+  // each link is used once
+  assert.equal(new Set(next.spaces.map((s) => s.resourceId)).size, next.spaces.length);
+});
+
+test("applyDraft leaves a draft space with no match unlinked and never reuses a link the draft already holds", () => {
+  const current: VenueModel = {
+    ...marina,
+    spaces: marina.spaces.map((s, i) => ({ ...s, resourceId: `res_${i}` })),
+  };
+  const first = marina.spaces[0]!;
+  const draft: VenueModel = {
+    ...marina,
+    spaces: [
+      { ...first, id: "other", name: "A different name", resourceId: null },
+      { ...first, id: "same", resourceId: "res_9" },
+    ],
+  };
+  const next = applyDraft(current, draft);
+  assert.equal(next.spaces[0]!.resourceId, null);
+  assert.equal(next.spaces[1]!.resourceId, "res_9");
+});
+
+test("draftReplacesDrawing is true only when the venue already has spaces", () => {
+  assert.equal(draftReplacesDrawing(emptyVenue("V", [50, 40]), marina), false);
+  assert.equal(draftReplacesDrawing(marina, downtown), true);
 });

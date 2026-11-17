@@ -2,6 +2,7 @@ import {
   addBuilding,
   addGate,
   addPath,
+  bounds,
   corners,
   GRID,
   HANDLES,
@@ -30,6 +31,7 @@ import {
   type Vec2,
   type VenueModel,
 } from "@academorix/venue";
+import { clsx } from "clsx";
 import {
   useCallback,
   useEffect,
@@ -44,7 +46,22 @@ import {
   type Ref,
 } from "react";
 
+import { useI18n, useT } from "@/lib/i18n";
+
 import { marks } from "../venue-plan";
+import { plainName, useKindLabel } from "./kind-label";
+import type { PlanLayers } from "./layers";
+import { snapLevel, splitSpaces, type BuildingLevels } from "./level-view";
+import {
+  between,
+  cameraFor,
+  centredOn,
+  everythingBox,
+  keepInView,
+  plotBox,
+  type Camera,
+} from "./plan-bounds";
+import { ShapeCard } from "./shape-card";
 import type { CalibrationPoints, EditorTool, Selection, Underlay } from "./types";
 
 /*
@@ -55,18 +72,32 @@ import type { CalibrationPoints, EditorTool, Selection, Underlay } from "./types
  * place never mirrors in Arabic (W11), hence `dir="ltr"`: the physical directions in this file are the plan's
  * own (x right, y down). Every space is a button for the keyboard; the handles are pointer-only and the aside
  * carries the same numbers typed in metres.
+ *
+ * Every shape is a button (W9): spaces, buildings, gates and paths take the keyboard (Enter or Space chooses),
+ * glow and show a hover card with their name and size when the pointer or the keyboard is on them, and carry a
+ * solid ring when chosen. They arrive once per load, scaled in and staggered over 600 ms (not at all under
+ * reduced motion). Each building shows its own level (`levels`); outdoor spaces are always drawn.
  */
 
 export interface EditorPlanApi {
   zoomBy(factor: number): void;
+  /** "Fit the plot": the plot's outline fills the view (a plan has no position to locate, so this is its locate). */
   fit(): void;
+  /** "Fit everything": the plot, every shape and the tracing picture. */
+  fitAll(): void;
+  /** Fly to a plan point, keeping the zoom (no flight under reduced motion). */
+  panTo(at: Vec2): void;
   /** The plan point at the centre of what is on screen. */
   centre(): Vec2;
 }
 
 export interface EditorPlanProps {
   model: VenueModel;
-  level: number;
+  /** The level each building shows (a building not listed shows its ground level). */
+  levels: BuildingLevels;
+  layers: PlanLayers;
+  /** The shapes arrive once per page load for this key (the venue's id). */
+  arrivalKey: string;
   tool: EditorTool;
   onTool(tool: EditorTool): void;
   selection: Selection;
@@ -94,8 +125,27 @@ export const LIBRARY_DRAG_TYPE = "application/x-academorix-venue-kind";
 const MIN_PPM = 0.4;
 const MAX_PPM = 240;
 const DRAG_PX = 3;
+const LIMITS = { min: MIN_PPM, max: MAX_PPM };
+const FLIGHT_MS = 240;
+const ARRIVE_MS = 600;
+const ARRIVE_ONE_MS = 240;
 const f2 = (v: number) => Math.round(v * 100) / 100;
+const f1 = (v: number) => Math.round(v * 10) / 10;
 const clampPpm = (v: number) => Math.min(MAX_PPM, Math.max(MIN_PPM, v));
+const reducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The venues whose shapes have already arrived in this page load: they arrive once, never again on a pan or a remount. */
+const ARRIVED = new Set<string>();
+
+/** A shape the pointer or the keyboard is on (the hover card and the glow follow it). */
+type Hot = { type: "building" | "gate" | "path"; id: string } | null;
+
+/** Arrival scales a shape about its own middle. */
+const ARRIVE_STYLE = { transformBox: "fill-box", transformOrigin: "center" } as const;
+
+/** The look every non-space shape takes while the pointer or the keyboard is on it, or when it is chosen. */
+const HALO = "[filter:drop-shadow(0_0_3px_var(--focus))]";
 
 type Drag =
   | { type: "pan"; px: number; py: number; cx: number; cy: number }
@@ -155,6 +205,10 @@ export function EditorPlan(p: EditorPlanProps) {
   const [drawing, setDrawing] = useState<{ a: Vec2; b: Vec2 } | null>(null);
   const [pathPoints, setPathPoints] = useState<Vec2[]>([]);
   const [pointer, setPointer] = useState<Vec2 | null>(null);
+  const [hot, setHot] = useState<Hot>(null);
+  const t = useT();
+  const { dir: textDir } = useI18n();
+  const kindLabel = useKindLabel();
 
   const model = preview ?? p.model;
   const { ppm } = cam;
@@ -175,45 +229,77 @@ export function EditorPlan(p: EditorPlanProps) {
     return () => ro.disconnect();
   }, []);
 
-  const fit = useCallback(() => {
-    const o = p.model.plot.outline;
-    const xs = o.map((q) => q[0]);
-    const ys = o.map((q) => q[1]);
-    const x0 = Math.min(...xs);
-    const x1 = Math.max(...xs);
-    const y0 = Math.min(...ys);
-    const y1 = Math.max(...ys);
-    const s = sizeRef.current;
-    const ppmFit = clampPpm(Math.min(s.w / (x1 - x0 + 8), s.h / (y1 - y0 + 8)));
-    setCam({ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ppm: ppmFit });
-  }, [p.model.plot.outline]);
+  // --- the camera: set at once, or flown over 240 ms (never under reduced motion) ------------------------
+  const flight = useRef<number | null>(null);
+  const stopFlight = useCallback(() => {
+    if (flight.current !== null) cancelAnimationFrame(flight.current);
+    flight.current = null;
+  }, []);
+  useEffect(() => stopFlight, [stopFlight]);
+  const flyTo = useCallback(
+    (to: Camera) => {
+      stopFlight();
+      const from = camRef.current;
+      if (reducedMotion()) {
+        setCam(to);
+        return;
+      }
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / FLIGHT_MS);
+        const eased = 1 - Math.pow(1 - k, 3);
+        setCam(between(from, to, eased));
+        flight.current = k < 1 ? requestAnimationFrame(step) : null;
+      };
+      flight.current = requestAnimationFrame(step);
+    },
+    [stopFlight],
+  );
+
+  const fit = useCallback(
+    (animate = true) => {
+      const next = cameraFor(plotBox(p.model), sizeRef.current, LIMITS);
+      if (animate) flyTo(next);
+      else setCam(next);
+    },
+    [p.model, flyTo],
+  );
+  const fitAll = useCallback(() => {
+    flyTo(cameraFor(everythingBox(p.model, p.underlay), sizeRef.current, LIMITS));
+  }, [p.model, p.underlay, flyTo]);
 
   useLayoutEffect(() => {
     if (!ready || fitted.current) return;
     fitted.current = true;
-    fit();
+    fit(false);
   }, [ready, fit]);
 
-  const zoomAt = useCallback((factor: number, at?: { x: number; y: number }) => {
-    const c = camRef.current;
-    const s = sizeRef.current;
-    const next = clampPpm(c.ppm * factor);
-    const px = at?.x ?? s.w / 2;
-    const py = at?.y ?? s.h / 2;
-    // keep the plan point under (px, py) where it is
-    const planX = (px - s.w / 2) / c.ppm + c.cx;
-    const planY = (py - s.h / 2) / c.ppm + c.cy;
-    setCam({ cx: planX - (px - s.w / 2) / next, cy: planY - (py - s.h / 2) / next, ppm: next });
-  }, []);
+  const zoomAt = useCallback(
+    (factor: number, at?: { x: number; y: number }) => {
+      stopFlight();
+      const c = camRef.current;
+      const s = sizeRef.current;
+      const next = clampPpm(c.ppm * factor);
+      const px = at?.x ?? s.w / 2;
+      const py = at?.y ?? s.h / 2;
+      // keep the plan point under (px, py) where it is
+      const planX = (px - s.w / 2) / c.ppm + c.cx;
+      const planY = (py - s.h / 2) / c.ppm + c.cy;
+      setCam({ cx: planX - (px - s.w / 2) / next, cy: planY - (py - s.h / 2) / next, ppm: next });
+    },
+    [stopFlight],
+  );
 
   useImperativeHandle(
     p.api,
     () => ({
       zoomBy: (factor) => zoomAt(factor),
-      fit,
+      fit: () => fit(true),
+      fitAll,
+      panTo: (at) => flyTo(centredOn(camRef.current, at)),
       centre: () => [camRef.current.cx, camRef.current.cy],
     }),
-    [zoomAt, fit],
+    [zoomAt, fit, fitAll, flyTo],
   );
 
   // the wheel zooms without a modifier on a work surface (W8); a listener of our own so it can stop the page
@@ -247,31 +333,68 @@ export function EditorPlan(p: EditorPlanProps) {
   ];
 
   // --- what to draw ------------------------------------------------------------------------------
-  const active = useMemo(() => planDrawing(model, p.level), [model, p.level]);
-  const faint = useMemo(() => {
-    const count = Math.max(1, ...model.buildings.map((b) => b.levels.length));
-    const seen = new Set(active.spaces.map((s) => s.id));
-    const out = [] as typeof active.spaces;
-    for (let k = 0; k < count; k++) {
-      if (k === p.level) continue;
-      for (const s of planDrawing(model, k).spaces)
-        if (!seen.has(s.id)) {
-          seen.add(s.id);
-          out.push(s);
-        }
-    }
-    return out;
-  }, [model, p.level, active]);
+  // outline, paths, gates and buildings do not depend on a level; the spaces do, building by building
+  const base = useMemo(() => planDrawing(model, 0), [model]);
+  const { shown, faint: otherLevels } = useMemo(
+    () => splitSpaces(model, p.levels),
+    [model, p.levels],
+  );
+  const faint = p.layers.otherLevels ? otherLevels : [];
 
   const sel = p.selection;
   const selSpace = sel?.type === "space" ? model.spaces.find((s) => s.id === sel.id) : undefined;
   const selBuilding =
     sel?.type === "building" ? model.buildings.find((b) => b.id === sel.id) : undefined;
 
+  // W5: when a panel opens or closes the surface resizes; the same point stays under the centre (the camera is
+  // centre-based) and a chosen shape is kept in view
+  const selCentre: Vec2 | null = selSpace
+    ? [selSpace.rect[0] + selSpace.rect[2] / 2, selSpace.rect[1] + selSpace.rect[3] / 2]
+    : selBuilding
+      ? [
+          selBuilding.rect[0] + selBuilding.rect[2] / 2,
+          selBuilding.rect[1] + selBuilding.rect[3] / 2,
+        ]
+      : null;
+  const selCentreRef = useRef<Vec2 | null>(null);
+  useLayoutEffect(() => {
+    selCentreRef.current = selCentre;
+  });
+  useEffect(() => {
+    const at = selCentreRef.current;
+    if (!at) return;
+    setCam((cur) => keepInView(cur, size, at));
+  }, [size]);
+
+  // the shapes arrive once per page load: scaled in, staggered, 600 ms in all; none under reduced motion (W9)
+  useEffect(() => {
+    if (!ready || ARRIVED.has(p.arrivalKey)) return;
+    ARRIVED.add(p.arrivalKey);
+    if (reducedMotion()) return;
+    const els = svg.current?.querySelectorAll<SVGElement>("[data-arrive]");
+    if (!els?.length) return;
+    const step = els.length > 1 ? (ARRIVE_MS - ARRIVE_ONE_MS) / (els.length - 1) : 0;
+    els.forEach((el, i) => {
+      if (typeof el.animate !== "function") return;
+      el.animate(
+        [
+          { opacity: 0, transform: "scale(0.9)" },
+          { opacity: 1, transform: "scale(1)" },
+        ],
+        {
+          duration: ARRIVE_ONE_MS,
+          delay: i * step,
+          easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          fill: "backwards",
+        },
+      );
+    });
+  }, [ready, p.arrivalKey]);
+
   // --- the pointer -------------------------------------------------------------------------------
-  const snapOptions = (ignore: Iterable<string>, e: { altKey: boolean }) => ({
+  const snapOptions = (ignore: Iterable<string>, e: { altKey: boolean }, at: Vec2) => ({
     ignore,
-    level: p.level,
+    level: snapLevel(model, p.levels, ignore, at),
     grid: p.snap ? GRID : 0,
     off: !p.snap || e.altKey,
   });
@@ -294,6 +417,7 @@ export function EditorPlan(p: EditorPlanProps) {
 
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0 && e.button !== 1) return;
+    stopFlight();
     svg.current?.setPointerCapture(e.pointerId);
     svg.current?.focus({ preventScroll: true });
     const raw = toPlan(e.clientX, e.clientY);
@@ -312,7 +436,7 @@ export function EditorPlan(p: EditorPlanProps) {
       return;
     }
     if (p.tool === "building") {
-      const a = snapPoint(model, raw, snapOptions([], e)).point;
+      const a = snapPoint(model, raw, snapOptions([], e, raw)).point;
       drag.current = { type: "draw", a, b: a };
       setDrawing({ a, b: a });
       return;
@@ -331,7 +455,7 @@ export function EditorPlan(p: EditorPlanProps) {
       return;
     }
     if (p.tool === "path") {
-      const pt = snapPoint(model, raw, snapOptions([], e)).point;
+      const pt = snapPoint(model, raw, snapOptions([], e, raw)).point;
       setPathPoints((pts) => [...pts, pt]);
       return;
     }
@@ -398,7 +522,7 @@ export function EditorPlan(p: EditorPlanProps) {
       return;
     }
     if (d.type === "draw") {
-      const b = snapPoint(model, raw, snapOptions([], e));
+      const b = snapPoint(model, raw, snapOptions([], e, raw));
       d.b = b.point;
       setDrawing({ a: d.a, b: b.point });
       setGuides(b.guides);
@@ -418,7 +542,7 @@ export function EditorPlan(p: EditorPlanProps) {
           d.base,
           [s.rect[0] + dx, s.rect[1] + dy, s.rect[2], s.rect[3]],
           s.rotation,
-          snapOptions(withParts(d.base, d.id), e),
+          snapOptions(withParts(d.base, d.id), e, raw),
         );
         setGuides(r.guides);
         setPreview(moveSpace(d.base, d.id, [r.rect[0] - s.rect[0], r.rect[1] - s.rect[1]]));
@@ -430,7 +554,7 @@ export function EditorPlan(p: EditorPlanProps) {
           d.base,
           [b.rect[0] + dx, b.rect[1] + dy, b.rect[2], b.rect[3]],
           0,
-          snapOptions(inside, e),
+          snapOptions(inside, e, raw),
         );
         setGuides(r.guides);
         setPreview(moveBuilding(d.base, d.id, [r.rect[0] - b.rect[0], r.rect[1] - b.rect[1]]));
@@ -441,7 +565,7 @@ export function EditorPlan(p: EditorPlanProps) {
       if (d.what === "space") {
         const s = d.base.spaces.find((x) => x.id === d.id);
         if (!s) return;
-        const pt = snapPoint(d.base, raw, snapOptions(withParts(d.base, d.id), e));
+        const pt = snapPoint(d.base, raw, snapOptions(withParts(d.base, d.id), e, raw));
         setGuides(pt.guides);
         setPreview(
           setSpaceRect(d.base, d.id, resizeRectByHandle(s.rect, s.rotation, d.handle, pt.point)),
@@ -450,7 +574,7 @@ export function EditorPlan(p: EditorPlanProps) {
         const b = d.base.buildings.find((x) => x.id === d.id);
         if (!b) return;
         const inside = d.base.spaces.filter((s) => s.buildingId === d.id).map((s) => s.id);
-        const pt = snapPoint(d.base, raw, snapOptions(inside, e));
+        const pt = snapPoint(d.base, raw, snapOptions(inside, e, raw));
         setGuides(pt.guides);
         setPreview(
           setBuildingRect(d.base, d.id, resizeRectByHandle(b.rect, 0, d.handle, pt.point)),
@@ -582,6 +706,64 @@ export function EditorPlan(p: EditorPlanProps) {
   );
   const nearGate = p.tool === "gate" && pointer ? nearestEdge(model, pointer) : null;
 
+  // --- shapes are buttons (W9) -------------------------------------------------------------------
+  const sizeText = (w: number, d: number) =>
+    t("console.venueEditor.shape.size", { w: f1(w), d: f1(d) });
+  const detailOf = (kind: string, sizeWords: string) =>
+    t("console.venueEditor.shape.detail", { kind, size: sizeWords });
+  const spaceDetail = (kind: string, rect: Rect) =>
+    detailOf(plainName(kindLabel(kind)), sizeText(rect[2], rect[3]));
+  const buildingDetail = (rect: Rect) =>
+    detailOf(t("console.venueEditor.shape.building"), sizeText(rect[2], rect[3]));
+  const gateDetail = (a: Vec2, b: Vec2) =>
+    t("console.venueEditor.shape.gateDetail", { w: f1(Math.hypot(b[0] - a[0], b[1] - a[1])) });
+  const pathDetail = (width: number) => t("console.venueEditor.shape.pathDetail", { w: f1(width) });
+  const pathName = t("console.venueEditor.props.pathTitle");
+  /** Enter or Space chooses the shape the keyboard is on; while a tool draws, Enter belongs to the tool. */
+  const chooseKey = (choice: NonNullable<Selection>) => (e: KeyboardEvent<SVGGElement>) => {
+    if ((e.key !== "Enter" && e.key !== " ") || p.tool !== "select") return;
+    e.preventDefault();
+    e.stopPropagation();
+    p.onSelect(choice);
+  };
+  const hotProps = (type: "building" | "gate" | "path", id: string) => ({
+    onBlur: () => setHot(null),
+    onFocus: () => setHot({ type, id }),
+    onPointerEnter: () => setHot({ type, id }),
+    onPointerLeave: () => setHot(null),
+  });
+  const shapeClass = clsx("outline-none", p.tool === "select" && "cursor-pointer");
+
+  // the hover card: the space the pointer or keyboard is on (shared with the list and 3D), else another shape
+  let card: { at: Vec2; name: string; detail: string } | null = null;
+  if (p.tool === "select" && !preview) {
+    const space = p.hovered ? shown.find((s) => s.id === p.hovered) : undefined;
+    if (space) {
+      const [x0, y0, x1] = bounds(corners(space.rect, space.rotation));
+      card = {
+        at: toScreen([(x0 + x1) / 2, y0]),
+        name: p.labelOf(space.id),
+        detail: spaceDetail(space.kind, space.rect),
+      };
+    } else if (hot?.type === "building") {
+      const b = base.buildings.find((x) => x.id === hot.id);
+      if (b)
+        card = {
+          at: toScreen([b.rect[0] + b.rect[2] / 2, b.rect[1]]),
+          name: b.name,
+          detail: buildingDetail(b.rect),
+        };
+    } else if (hot?.type === "gate") {
+      const g = base.gates.find((x) => x.id === hot.id);
+      if (g) card = { at: toScreen(g.centre), name: g.name, detail: gateDetail(g.a, g.b) };
+    } else if (hot?.type === "path") {
+      const path = base.paths.find((x) => x.id === hot.id);
+      const mid = path ? path.points[Math.floor((path.points.length - 1) / 2)] : undefined;
+      if (path && mid) card = { at: toScreen(mid), name: pathName, detail: pathDetail(path.width) };
+    }
+  }
+  const dimOthers = sel?.type === "space";
+
   const handleSet = (rect: Rect, rotation: number, withTurn: boolean) => {
     const c: Vec2 = [rect[0] + rect[2] / 2, rect[1] + rect[3] / 2];
     const hw = rect[2] / 2;
@@ -664,48 +846,96 @@ export function EditorPlan(p: EditorPlanProps) {
 
           <polygon
             className="venue-plan__plot"
-            points={active.outline.map((q) => q.join(",")).join(" ")}
+            points={base.outline.map((q) => q.join(",")).join(" ")}
             style={{ fillOpacity: u?.visible ? 0.55 : 1 }}
           />
-          {active.paths.map((path) => (
-            <g key={path.id}>
-              {sel?.type === "path" && sel.id === path.id ? (
+          {base.paths.map((path) => {
+            const isSel = sel?.type === "path" && sel.id === path.id;
+            const isHot = hot?.type === "path" && hot.id === path.id;
+            const points = path.points.map((q) => q.join(",")).join(" ");
+            return (
+              <g
+                key={path.id}
+                aria-current={isSel ? "true" : undefined}
+                aria-label={t("console.venueEditor.shape.aria", {
+                  name: pathName,
+                  detail: pathDetail(path.width),
+                })}
+                className={shapeClass}
+                data-arrive=""
+                data-hit={`path:${path.id}`}
+                data-hot={isHot || undefined}
+                data-selected={isSel || undefined}
+                role="button"
+                style={ARRIVE_STYLE}
+                tabIndex={0}
+                onKeyDown={chooseKey({ type: "path", id: path.id })}
+                {...hotProps("path", path.id)}
+              >
+                {isSel || isHot ? (
+                  <polyline
+                    className={clsx(
+                      "fill-none stroke-mark",
+                      isHot && !isSel && `opacity-60 ${HALO}`,
+                    )}
+                    points={points}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={path.width + 0.8}
+                  />
+                ) : null}
+                <polyline className="venue-plan__path" points={points} strokeWidth={path.width} />
                 <polyline
-                  className="fill-none stroke-accent"
-                  points={path.points.map((q) => q.join(",")).join(" ")}
+                  className="fill-none stroke-transparent"
+                  points={points}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth={path.width + 0.8}
+                  strokeWidth={Math.max(path.width, 12 * px)}
                 />
-              ) : null}
-              <polyline
-                className="venue-plan__path"
-                points={path.points.map((q) => q.join(",")).join(" ")}
-                strokeWidth={path.width}
-              />
-              <polyline
-                className="cursor-pointer fill-none stroke-transparent"
-                data-hit={`path:${path.id}`}
-                points={path.points.map((q) => q.join(",")).join(" ")}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={Math.max(path.width, 12 * px)}
-              />
-            </g>
-          ))}
-          {active.buildings.map((b) => {
+              </g>
+            );
+          })}
+          {base.buildings.map((b) => {
             const isSel = sel?.type === "building" && sel.id === b.id;
+            const isHot = hot?.type === "building" && hot.id === b.id;
             return (
-              <rect
+              <g
                 key={b.id}
-                className={`venue-plan__building ${isSel ? "stroke-accent" : ""}`}
+                aria-current={isSel ? "true" : undefined}
+                aria-label={t("console.venueEditor.shape.aria", {
+                  name: b.name,
+                  detail: buildingDetail(b.rect),
+                })}
+                className={shapeClass}
+                data-arrive=""
                 data-hit={`building:${b.id}`}
-                height={b.rect[3]}
-                style={isSel ? { strokeOpacity: 1, strokeWidth: 2 } : undefined}
-                width={b.rect[2]}
-                x={b.rect[0]}
-                y={b.rect[1]}
-              />
+                data-hot={isHot || undefined}
+                data-selected={isSel || undefined}
+                role="button"
+                style={ARRIVE_STYLE}
+                tabIndex={0}
+                onKeyDown={chooseKey({ type: "building", id: b.id })}
+                {...hotProps("building", b.id)}
+              >
+                <rect
+                  className={clsx(
+                    "venue-plan__building transition-colors motion-reduce:transition-none",
+                    (isSel || isHot) && "stroke-mark",
+                    isHot && !isSel && HALO,
+                  )}
+                  height={b.rect[3]}
+                  style={
+                    isSel
+                      ? { strokeOpacity: 1, strokeWidth: 3 }
+                      : isHot
+                        ? { strokeOpacity: 1, strokeWidth: 2 }
+                        : undefined
+                  }
+                  width={b.rect[2]}
+                  x={b.rect[0]}
+                  y={b.rect[1]}
+                />
+              </g>
             );
           })}
 
@@ -723,15 +953,21 @@ export function EditorPlan(p: EditorPlanProps) {
             </g>
           ))}
 
-          {active.spaces.map((s) => {
+          {shown.map((s) => {
             const isSel = sel?.type === "space" && sel.id === s.id;
             const hov = p.hovered === s.id;
             return (
               <g
                 key={s.id}
                 aria-current={isSel ? "true" : undefined}
-                aria-label={p.labelOf(s.id)}
-                className="venue-plan__space"
+                aria-label={t("console.venueEditor.shape.aria", {
+                  name: p.labelOf(s.id),
+                  detail: spaceDetail(s.kind, s.rect),
+                })}
+                className={clsx(
+                  "venue-plan__space transition-opacity motion-reduce:transition-none",
+                  dimOthers && !isSel && "opacity-75",
+                )}
                 data-hit={`space:${s.id}`}
                 data-hovered={hov || undefined}
                 data-part={s.part || undefined}
@@ -742,32 +978,67 @@ export function EditorPlan(p: EditorPlanProps) {
                 transform={s.transform}
                 onBlur={() => p.onHover(null)}
                 onFocus={() => p.onHover(s.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    p.onSelect({ type: "space", id: s.id });
-                  }
-                }}
+                onKeyDown={chooseKey({ type: "space", id: s.id })}
                 onPointerEnter={() => p.onHover(s.id)}
                 onPointerLeave={() => p.onHover(null)}
               >
-                <rect
-                  className="venue-plan__ground"
-                  height={s.rect[3]}
-                  rx={0.6}
-                  style={{ fill: s.part ? "transparent" : s.tint }}
-                  width={s.rect[2]}
-                />
-                {marks(s.marks)}
-                <rect className="venue-plan__ring" height={s.rect[3]} rx={0.6} width={s.rect[2]} />
+                {/* the arrival scales this inner group: the outer one carries the shape's own transform */}
+                <g data-arrive="" style={ARRIVE_STYLE}>
+                  <rect
+                    className="venue-plan__ground"
+                    height={s.rect[3]}
+                    rx={0.6}
+                    style={{ fill: s.part ? "transparent" : s.tint }}
+                    width={s.rect[2]}
+                  />
+                  {marks(s.marks)}
+                  <rect
+                    className={clsx("venue-plan__ring", (hov || isSel) && "stroke-mark")}
+                    height={s.rect[3]}
+                    rx={0.6}
+                    width={s.rect[2]}
+                  />
+                </g>
               </g>
             );
           })}
 
-          {active.gates.map((g) => {
+          {base.gates.map((g) => {
             const isSel = sel?.type === "gate" && sel.id === g.id;
+            const isHot = hot?.type === "gate" && hot.id === g.id;
             return (
-              <g key={g.id}>
+              <g
+                key={g.id}
+                aria-current={isSel ? "true" : undefined}
+                aria-label={t("console.venueEditor.shape.aria", {
+                  name: g.name,
+                  detail: gateDetail(g.a, g.b),
+                })}
+                className={shapeClass}
+                data-arrive=""
+                data-hit={`gate:${g.id}`}
+                data-hot={isHot || undefined}
+                data-selected={isSel || undefined}
+                role="button"
+                style={ARRIVE_STYLE}
+                tabIndex={0}
+                onKeyDown={chooseKey({ type: "gate", id: g.id })}
+                {...hotProps("gate", g.id)}
+              >
+                {isSel || isHot ? (
+                  <line
+                    className={clsx(
+                      "stroke-mark [vector-effect:non-scaling-stroke]",
+                      isHot && !isSel && `opacity-60 ${HALO}`,
+                    )}
+                    strokeLinecap="round"
+                    strokeWidth={10}
+                    x1={g.a[0]}
+                    x2={g.b[0]}
+                    y1={g.a[1]}
+                    y2={g.b[1]}
+                  />
+                ) : null}
                 <line
                   className="venue-plan__gate"
                   style={isSel ? { strokeWidth: 7 } : undefined}
@@ -777,8 +1048,7 @@ export function EditorPlan(p: EditorPlanProps) {
                   y2={g.b[1]}
                 />
                 <line
-                  className="cursor-pointer stroke-transparent [vector-effect:non-scaling-stroke]"
-                  data-hit={`gate:${g.id}`}
+                  className="stroke-transparent [vector-effect:non-scaling-stroke]"
                   strokeWidth={16}
                   x1={g.a[0]}
                   x2={g.b[0]}
@@ -792,7 +1062,7 @@ export function EditorPlan(p: EditorPlanProps) {
           {/* selection outline of a turned space */}
           {selSpace ? (
             <polygon
-              className="pointer-events-none fill-none stroke-accent [vector-effect:non-scaling-stroke]"
+              className="pointer-events-none fill-none stroke-mark [vector-effect:non-scaling-stroke]"
               points={corners(selSpace.rect, selSpace.rotation)
                 .map((q) => q.join(","))
                 .join(" ")}
@@ -803,7 +1073,7 @@ export function EditorPlan(p: EditorPlanProps) {
           {/* what is being drawn */}
           {drawing ? (
             <rect
-              className="pointer-events-none fill-accent/15 stroke-accent [vector-effect:non-scaling-stroke]"
+              className="pointer-events-none fill-accent/15 stroke-mark [vector-effect:non-scaling-stroke]"
               height={normRect(drawing.a, drawing.b)[3]}
               strokeDasharray="6 4"
               strokeWidth={2}
@@ -814,7 +1084,7 @@ export function EditorPlan(p: EditorPlanProps) {
           ) : null}
           {pathPoints.length ? (
             <polyline
-              className="pointer-events-none fill-none stroke-accent [vector-effect:non-scaling-stroke]"
+              className="pointer-events-none fill-none stroke-mark [vector-effect:non-scaling-stroke]"
               points={[...pathPoints, ...(pointer ? [pointer] : [])]
                 .map((q) => q.join(","))
                 .join(" ")}
@@ -835,7 +1105,7 @@ export function EditorPlan(p: EditorPlanProps) {
           {guides.map((g, i) => (
             <line
               key={i}
-              className="pointer-events-none stroke-accent [vector-effect:non-scaling-stroke]"
+              className="pointer-events-none stroke-mark [vector-effect:non-scaling-stroke]"
               strokeDasharray="4 3"
               strokeWidth={1}
               x1={g.axis === "x" ? g.at : g.from}
@@ -850,7 +1120,7 @@ export function EditorPlan(p: EditorPlanProps) {
             <g className="pointer-events-none">
               {p.calibration.points.a && p.calibration.points.b ? (
                 <line
-                  className="stroke-accent [vector-effect:non-scaling-stroke]"
+                  className="stroke-mark [vector-effect:non-scaling-stroke]"
                   strokeWidth={2}
                   x1={p.calibration.points.a[0]}
                   x2={p.calibration.points.b[0]}
@@ -876,54 +1146,64 @@ export function EditorPlan(p: EditorPlanProps) {
 
         {/* screen space: the names, then the handles (pointer only) */}
         <g aria-hidden className="pointer-events-none">
-          {active.spaces
-            .filter((s) => !s.part && !s.group && Math.min(s.rect[2], s.rect[3]) * ppm > 36)
-            .map((s) => {
-              const c = toScreen(s.centre);
-              return (
-                <text
-                  key={s.id}
-                  className="fill-foreground type-caption"
-                  style={{
-                    paintOrder: "stroke",
-                    stroke: "var(--background)",
-                    strokeWidth: 3,
-                    strokeLinejoin: "round",
-                  }}
-                  textAnchor="middle"
-                  x={c[0]}
-                  y={c[1] + 4}
-                >
-                  {p.labelOf(s.id)}
-                </text>
-              );
-            })}
-          {active.buildings.map((b) => {
-            const c = toScreen([b.rect[0], b.rect[1]]);
-            return (
-              <text
-                key={b.id}
-                className="fill-muted type-caption"
-                style={{
-                  paintOrder: "stroke",
-                  stroke: "var(--background)",
-                  strokeWidth: 3,
-                  strokeLinejoin: "round",
-                }}
-                x={c[0] + 6}
-                y={c[1] + 16}
-              >
-                {p.buildingLabel(b.name, b.levels)}
-              </text>
-            );
-          })}
+          {p.layers.names
+            ? shown
+                .filter(
+                  (s) =>
+                    !s.part &&
+                    !s.group &&
+                    (Math.min(s.rect[2], s.rect[3]) * ppm > 36 ||
+                      (sel?.type === "space" && sel.id === s.id)),
+                )
+                .map((s) => {
+                  const c = toScreen(s.centre);
+                  return (
+                    <text
+                      key={s.id}
+                      className="fill-foreground type-caption"
+                      style={{
+                        paintOrder: "stroke",
+                        stroke: "var(--background)",
+                        strokeWidth: 3,
+                        strokeLinejoin: "round",
+                      }}
+                      textAnchor="middle"
+                      x={c[0]}
+                      y={c[1] + 4}
+                    >
+                      {p.labelOf(s.id)}
+                    </text>
+                  );
+                })
+            : null}
+          {p.layers.names
+            ? base.buildings.map((b) => {
+                const c = toScreen([b.rect[0], b.rect[1]]);
+                return (
+                  <text
+                    key={b.id}
+                    className="fill-muted type-caption"
+                    style={{
+                      paintOrder: "stroke",
+                      stroke: "var(--background)",
+                      strokeWidth: 3,
+                      strokeLinejoin: "round",
+                    }}
+                    x={c[0] + 6}
+                    y={c[1] + 16}
+                  >
+                    {p.buildingLabel(b.name, b.levels)}
+                  </text>
+                );
+              })
+            : null}
         </g>
         {handles ? (
           <g>
             {handles.turnAt ? (
               <g>
                 <line
-                  className="pointer-events-none stroke-accent"
+                  className="pointer-events-none stroke-mark"
                   strokeWidth={1.5}
                   x1={handles.turnTop[0]}
                   x2={handles.turnAt[0]}
@@ -931,7 +1211,7 @@ export function EditorPlan(p: EditorPlanProps) {
                   y2={handles.turnAt[1]}
                 />
                 <circle
-                  className="cursor-grab fill-surface stroke-accent"
+                  className="cursor-grab fill-surface stroke-mark"
                   cx={handles.turnAt[0]}
                   cy={handles.turnAt[1]}
                   data-hit="handle:rotate"
@@ -943,7 +1223,7 @@ export function EditorPlan(p: EditorPlanProps) {
             {handles.handles.map(({ h, at }) => (
               <rect
                 key={h}
-                className={`${CURSOR[h]} fill-surface stroke-accent`}
+                className={`${CURSOR[h]} fill-surface stroke-mark`}
                 data-hit={`handle:${h}`}
                 height={10}
                 strokeWidth={2}
@@ -955,6 +1235,16 @@ export function EditorPlan(p: EditorPlanProps) {
           </g>
         ) : null}
       </svg>
+      {card ? (
+        <ShapeCard
+          detail={card.detail}
+          dir={textDir === "rtl" ? "rtl" : "ltr"}
+          name={card.name}
+          width={size.w}
+          x={card.at[0]}
+          y={card.at[1]}
+        />
+      ) : null}
     </div>
   );
 }

@@ -50,7 +50,8 @@ export function placeKind(
     const proposed: Rect = [at[0] - w / 2, at[1] - d / 2, w, d];
     const snapped =
       ctx.snap && !ctx.free
-        ? snapRect(model, proposed, 0, { level: level ?? ctx.level })
+        ? // an outdoor drop snaps to outdoor neighbours whichever floor the editor shows
+          snapRect(model, proposed, 0, { level: level ?? 0, outdoor: building === null })
         : { rect: proposed };
     const centre: Vec2 = [snapped.rect[0] + w / 2, snapped.rect[1] + d / 2];
     return {

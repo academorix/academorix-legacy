@@ -10,14 +10,19 @@ import { MetreField } from "./fields";
 import type { CalibrationPoints, Underlay } from "./types";
 
 /*
- * The Underlay tab (E3): a site plan or floor plan picture (PNG, JPG) or a CAD drawing (DXF) to trace over. It
+ * The Underlay tab (E3): a site plan or floor plan picture (PNG, JPG, WebP) or a CAD drawing (DXF) to trace over. It
  * is read in this browser and never uploaded and never part of the venue's data. A picture needs its scale:
  * mark two points on it and type the real distance. A DXF that names its unit is drawn at that unit; one that
  * does not asks the same way. Then drag it into place. DWG is not read (export DXF or an image from the CAD
  * program); a PDF is saved as an image first.
  */
 
-type Problem = "dwg" | "pdf" | "type" | "empty" | "read";
+type Problem = "dwg" | "pdf" | "format" | "empty" | "read" | "imageTooBig" | "dxfTooBig";
+
+/** Size caps, checked before the file is read (a drawing is read into memory in this browser). */
+export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+export const MAX_DXF_BYTES = 10 * 1024 * 1024;
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 export function UnderlayPanel(p: {
   underlay: Underlay | null;
@@ -51,6 +56,7 @@ export function UnderlayPanel(p: {
     if (lower.endsWith(".pdf") || file.type === "application/pdf") return setProblem("pdf");
     try {
       if (lower.endsWith(".dxf")) {
+        if (file.size > MAX_DXF_BYTES) return setProblem("dxfTooBig");
         const d = underlayFromDxf(await file.text());
         if (!d.segments.length || !d.sizeUnits) return setProblem("empty");
         p.onChange({
@@ -68,7 +74,8 @@ export function UnderlayPanel(p: {
         });
         return;
       }
-      if (file.type === "image/png" || file.type === "image/jpeg") {
+      if (IMAGE_TYPES.includes(file.type)) {
+        if (file.size > MAX_IMAGE_BYTES) return setProblem("imageTooBig");
         const src = URL.createObjectURL(file);
         urls.current.push(src);
         const size = await new Promise<[number, number]>((ok, fail) => {
@@ -92,7 +99,7 @@ export function UnderlayPanel(p: {
         });
         return;
       }
-      setProblem("type");
+      setProblem("format");
     } catch {
       setProblem("read");
     }
@@ -112,11 +119,13 @@ export function UnderlayPanel(p: {
               <CloudArrowUpIn aria-hidden />
             </DropZone.Icon>
             <DropZone.Label>{t("console.venueEditor.underlay.drop")}</DropZone.Label>
-            <DropZone.Description>{t("console.venueEditor.underlay.formats")}</DropZone.Description>
+            <DropZone.Description>
+              {t("console.venueEditor.underlay.formatsAll")}
+            </DropZone.Description>
             <DropZone.Trigger>{t("console.venueEditor.underlay.choose")}</DropZone.Trigger>
           </DropZone.Area>
           <DropZone.Input
-            accept="image/png,image/jpeg,.dxf,.dwg,.pdf,application/pdf"
+            accept="image/png,image/jpeg,image/webp,.dxf,.dwg,.pdf,application/pdf"
             aria-label={t("console.venueEditor.underlay.drop")}
             onSelect={(list) => {
               const first = Array.from(list)[0];

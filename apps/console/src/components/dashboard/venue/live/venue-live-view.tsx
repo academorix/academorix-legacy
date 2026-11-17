@@ -27,8 +27,8 @@ import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { EmptyState } from "@/components/platform/empty-state";
+import { Notice as NoticeStrip } from "@/components/platform/notice";
 import { ErrorState } from "@/components/platform/error-state";
-import { Notice } from "@/components/platform/notice";
 import { useT } from "@/lib/i18n";
 
 import { VenuePlan } from "../venue-plan";
@@ -227,8 +227,11 @@ export function VenueLiveView() {
   const select = (id: string | null) => {
     setSpace(id);
     const sp = id ? model?.spaces.find((x) => x.id === id) : null;
-    if (sp && sp.level != null && levels.length && level !== null && level !== sp.level)
-      setLevel(sp.level);
+    // A floor shown alone follows the choice. The Plan draws one floor even on "All floors" (the ground), so there
+    // a space on another floor brings its floor up; the 3D shows every floor and keeps "All floors".
+    if (sp && sp.level != null && levels.length && level !== sp.level) {
+      if (level !== null || (mode === "plan" && sp.level !== 0)) setLevel(sp.level);
+    }
     if (id) {
       setTab("details");
       if (!asideOpen) openAside(true);
@@ -598,11 +601,7 @@ export function VenueLiveView() {
           </p>
         ) : null}
         {stale && data ? (
-          <Notice
-            kind="warning"
-            layout="banner"
-            data-testid="stale-banner"
-            role="status"
+          <NoticeStrip
             actions={
               online ? (
                 <Button size="sm" variant="secondary" onPress={() => void live.refetch()}>
@@ -611,11 +610,15 @@ export function VenueLiveView() {
                 </Button>
               ) : null
             }
+            data-testid="stale-banner"
+            kind="warning"
+            layout="banner"
+            role="status"
           >
             {offline && !live.isError
               ? t("console.venue.offline", { time: formatTime(data.updatedAt) })
               : t("console.venue.stale", { time: formatTime(data.updatedAt) })}
-          </Notice>
+          </NoticeStrip>
         ) : null}
         {live.isError && !data && model ? (
           <div className="border-b border-separator px-4">

@@ -17,6 +17,17 @@
   .home-chip:hover {
     background: var(--surface-secondary);
   }
+  /* pressed: one step further than hover, a little give (the selected rule below has the same
+     weight and comes later, so the selected chip keeps its fill and only gives) */
+  .home-chip:active {
+    background: var(--surface-tertiary);
+    scale: var(--press-scale, 0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-chip:active {
+      scale: none;
+    }
+  }
   .home-chip[aria-selected="true"] {
     border-color: var(--default);
     background: var(--default);

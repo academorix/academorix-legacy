@@ -403,6 +403,17 @@
       outline: 2px solid var(--focus);
       outline-offset: -2px;
     }
+    /* pressed: the label steps to full ink and gives a little; the underline does not move */
+    .kb-tab:active {
+      color: var(--foreground);
+      opacity: 0.8;
+      scale: var(--press-scale, 0.97);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .kb-tab:active {
+        scale: none;
+      }
+    }
     .kb-tab.is-on {
       border-block-end-color: var(--foreground);
       color: var(--foreground);

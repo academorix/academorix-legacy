@@ -204,7 +204,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "session",
-    note: "authority, profile, official, reach, `can`, environment, server clock, open counts for the rail (`null` where the official may not see the queue), and `auth`: the session's own id, how it was made (`method`), whether a second factor was used, `signedInAt`, `expiresAt` (absolute), `idleExpiresAt`, `serverNow`, the three lifetimes, `authLevel` / `stepUpUntil` and a `device` summary (7.8.1). `401` with reason `session_expired`, `session_idle` or `session_revoked` once it ended",
+    note: "authority, profile, official, reach, `can`, environment, server clock, open counts for the rail (`alerts`, `evidence`, `cases`, `requests` and `approvals`, the approvals waiting for this official's decision; `null` where the official may not see the queue), and `auth`: the session's own id, how it was made (`method`), whether a second factor was used, `signedInAt`, `expiresAt` (absolute), `idleExpiresAt`, `serverNow`, the three lifetimes, `authLevel` / `stepUpUntil` and a `device` summary (7.8.1). `401` with reason `session_expired`, `session_idle` or `session_revoked` once it ended",
   },
   startSignIn: {
     verb: "POST",

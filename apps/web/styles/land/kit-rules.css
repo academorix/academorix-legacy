@@ -258,6 +258,11 @@ a:is(:hover, :focus-visible) .ld-more svg {
     0 8px 16px -4px color-mix(in oklch, var(--ink) 8%, transparent),
     0 24px 48px -12px color-mix(in oklch, var(--ink) 14%, transparent);
 }
+/* A captured lifted element (a generated screen whose root is itself a lk-lift) sits in the Lift
+   component, which already has the ring and the shadow: one border only (owner, 16 Nov, H4). */
+.lk-lift .axl .lk-lift {
+  box-shadow: none;
+}
 .lk-lift .ld-phoneframe .ld-phonebody {
   padding: 0;
   border-radius: inherit;

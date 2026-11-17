@@ -251,7 +251,6 @@ test.describe("reduced motion", () => {
     await openLanding(page, "/ai");
     await declineConsent(page);
     await expect(page.getByRole("button", { name: /Pause the slides/ })).toHaveCount(0);
-    await expect(page.locator(".aj-prog > i:not(.aj-prog-done)")).toHaveCount(0);
     const sports = page.getByRole("tablist").first().getByRole("tab");
     await page.waitForTimeout(7_000);
     await expect(sports.first()).toHaveAttribute("aria-selected", "true");

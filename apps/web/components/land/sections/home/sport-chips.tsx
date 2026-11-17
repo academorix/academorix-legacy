@@ -1,12 +1,15 @@
 "use client";
 
-import { cn } from "@heroui/styles";
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Tabs } from "@heroui/react";
+import { useState, type ReactNode } from "react";
+
+import { SliderLocale } from "../pricing/slider-locale";
 
 /**
  * The sport switcher's row: the words with the sport chips on one side, the chosen sport's card on
  * the other. Words and cards are rendered on the server and passed in; this island keeps which
- * card is shown. ARIA tabs (arrows mirror in right-to-left; Home and End jump to the ends).
+ * card is shown. The library Tabs (arrows mirror in right-to-left; Home and End jump to the ends);
+ * every card stays in the page and the others are hidden.
  */
 export function SportChips({
   label,
@@ -24,68 +27,43 @@ export function SportChips({
   /** Under the chips: the link. */
   after?: ReactNode;
 }) {
-  const [index, setIndex] = useState(0);
-  const base = useId();
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const n = chips.length;
-    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
-    let next = index;
-    if (e.key === (rtl ? "ArrowLeft" : "ArrowRight") || e.key === "ArrowDown")
-      next = (index + 1) % n;
-    else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft") || e.key === "ArrowUp")
-      next = (index - 1 + n) % n;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = n - 1;
-    else return;
-    e.preventDefault();
-    setIndex(next);
-    refs.current[next]?.focus();
-  };
-
+  const [key, setKey] = useState(chips[0]?.key);
   return (
-    <div className="ld-frow">
-      <div className="ld-ftext">
-        {head}
-        <div aria-label={label} className="flex flex-wrap gap-2" role="tablist" onKeyDown={onKey}>
-          {chips.map((c, i) => (
-            <button
-              key={c.key}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              aria-controls={`${base}-card`}
-              aria-selected={i === index}
-              className="home-chip"
-              id={`${base}-chip-${i}`}
-              role="tab"
-              tabIndex={i === index ? 0 : -1}
-              type="button"
-              onClick={() => setIndex(i)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-        {after}
-      </div>
-      <div
-        aria-labelledby={`${base}-chip-${index}`}
-        className="home-sport-card"
-        id={`${base}-card`}
-        role="tabpanel"
-      >
-        {cards.map((card, i) => (
-          <div
-            key={chips[i]?.key ?? i}
-            className={cn(i !== index && "hidden")}
-            hidden={i !== index}
-          >
-            {card}
+    <SliderLocale>
+      <Tabs className="contents" selectedKey={key} onSelectionChange={(k) => setKey(String(k))}>
+        <div className="ld-frow">
+          <div className="ld-ftext">
+            {head}
+            <Tabs.ListContainer className="max-w-full min-w-0">
+              <Tabs.List aria-label={label}>
+                {chips.map((c) => (
+                  <Tabs.Tab key={c.key} id={c.key}>
+                    {c.label}
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs.ListContainer>
+            {after}
           </div>
-        ))}
-      </div>
-    </div>
+          <div>
+            {cards.map((card, i) => {
+              const id = chips[i]?.key ?? String(i);
+              return (
+                <Tabs.Panel
+                  key={id}
+                  shouldForceMount
+                  className="m-0 p-0"
+                  hidden={id !== key}
+                  id={id}
+                >
+                  {card}
+                </Tabs.Panel>
+              );
+            })}
+          </div>
+        </div>
+      </Tabs>
+    </SliderLocale>
   );
 }

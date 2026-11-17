@@ -1,7 +1,9 @@
 "use client";
 
-import { cn } from "@heroui/styles";
+import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+
+import { SliderLocale } from "../pricing/slider-locale";
 
 /** One step of the busiest hour: which card of the scene it lifts, its time and its word. */
 export type DaySceneStep = { key: "kiosk" | "console" | "phone"; time: string; label: string };
@@ -11,9 +13,9 @@ const HOLD_MS = 3500;
 
 /**
  * The time rail under "A day at the academy" scene (PAGE-TYPES 13): 16:58 Kiosk, 17:02 Register,
- * 18:05 Pickup. Every 3.5 s the next step lifts its card and marks the rail; it waits while the
- * scene is off screen or the tab is hidden, never starts under reduced motion, and stops for good
- * when the visitor presses a step. The scene itself (server markup) is passed in as `children` and
+ * 18:05 Pickup (the library Tabs). Every 3.5 s the next step lifts its card and marks the rail; it
+ * waits while the scene is off screen or the tab is hidden, never starts under reduced motion, and
+ * stops for good when the visitor presses a step. The scene itself (server markup) is passed in as `children` and
  * reads `data-step` on the wrapper (styles/land/home.css lifts the matching card).
  */
 export function DayScene({
@@ -31,7 +33,6 @@ export function DayScene({
   const [seen, setSeen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [reduced, setReduced] = useState(true);
-  const [lap, setLap] = useState(0);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -60,7 +61,6 @@ export function DayScene({
     if (!running) return;
     const t = window.setTimeout(() => {
       setActive((active + 1) % steps.length);
-      setLap((n) => n + 1);
     }, HOLD_MS);
     return () => window.clearTimeout(t);
   }, [running, active, steps.length]);
@@ -69,31 +69,27 @@ export function DayScene({
   return (
     <div className="hd-live" data-step={current?.key} ref={box}>
       {children}
-      <ol aria-label={label} className="hd-rail">
-        {steps.map((s, i) => (
-          <li key={s.key}>
-            <button
-              aria-pressed={i === active}
-              className={cn("hd-rail-b ld-press", i === active && "on")}
-              onClick={() => {
-                setAuto(false);
-                setActive(i);
-              }}
-              type="button"
-            >
-              <b dir="ltr">{s.time}</b>
-              <span>{s.label}</span>
-              {i === active ? (
-                <i
-                  aria-hidden="true"
-                  data-run={running ? "" : undefined}
-                  key={`${lap}-${running}`}
-                />
-              ) : null}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <SliderLocale>
+        <Tabs
+          selectedKey={(steps[Math.max(active, 0)] ?? steps[0])?.key}
+          onSelectionChange={(k) => {
+            setAuto(false);
+            setActive(steps.findIndex((s) => s.key === k));
+          }}
+        >
+          <Tabs.ListContainer className="max-w-full self-center">
+            <Tabs.List aria-label={label}>
+              {steps.map((s) => (
+                <Tabs.Tab key={s.key} className="gap-2.5" id={s.key}>
+                  <b dir="ltr">{s.time}</b>
+                  <span>{s.label}</span>
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
+      </SliderLocale>
     </div>
   );
 }

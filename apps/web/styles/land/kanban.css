@@ -133,9 +133,6 @@
     gap: 12px;
     min-width: 0;
   }
-  .kb-tabs {
-    display: none;
-  }
   .kb-cols {
     display: flex;
     gap: 16px;
@@ -372,56 +369,6 @@
     }
     .kb-s-cell:last-child {
       border-block-end: 0;
-    }
-    .kb-tabs {
-      display: flex;
-      gap: 18px;
-      padding-inline: 4px;
-      overflow-x: auto;
-      border-block-end: 1px solid var(--border);
-      scrollbar-width: none;
-    }
-    .kb-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex: none;
-      min-height: 40px;
-      margin-block-end: -1px;
-      border: 0;
-      border-block-end: 2px solid transparent;
-      background: none;
-      color: var(--muted);
-      font: 500 13px / 1 var(--font-sans);
-    }
-    @media (hover: hover) {
-      .kb-tab:not(.is-on):hover {
-        color: var(--foreground);
-      }
-    }
-    .kb-tab:focus-visible {
-      outline: 2px solid var(--focus);
-      outline-offset: -2px;
-    }
-    /* pressed: the label steps to full ink and gives a little; the underline does not move */
-    .kb-tab:active {
-      color: var(--foreground);
-      opacity: 0.8;
-      scale: var(--press-scale, 0.97);
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .kb-tab:active {
-        scale: none;
-      }
-    }
-    .kb-tab.is-on {
-      border-block-end-color: var(--foreground);
-      color: var(--foreground);
-      font-weight: 600;
-    }
-    .kb-tab-n {
-      font: 600 11px / 1 var(--font-sans);
-      font-variant-numeric: tabular-nums;
     }
     .kb-cols {
       gap: 12px;

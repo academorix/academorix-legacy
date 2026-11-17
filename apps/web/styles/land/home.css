@@ -1,42 +1,7 @@
 /* Styles of the "home" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
    bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
 @layer components {
-  /* ── the sport switcher: chips, and the card on a night stage ─────────────────────────────────── */
-  .home-chip {
-    display: inline-flex;
-    align-items: center;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 9999px;
-    border: 1px solid var(--field-border);
-    background: var(--field-background);
-    color: var(--foreground);
-    font: 500 13.5px/1 var(--font-sans);
-    white-space: nowrap;
-  }
-  .home-chip:hover {
-    background: var(--surface-secondary);
-  }
-  /* pressed: one step further than hover, a little give (the selected rule below has the same
-     weight and comes later, so the selected chip keeps its fill and only gives) */
-  .home-chip:active {
-    background: var(--surface-tertiary);
-    scale: var(--press-scale, 0.97);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .home-chip:active {
-      scale: none;
-    }
-  }
-  .home-chip[aria-selected="true"] {
-    border-color: var(--default);
-    background: var(--default);
-    color: var(--default-foreground);
-    font-weight: 600;
-  }
-  [lang="ar"] .home-chip {
-    font-family: var(--font-arabic);
-  }
+  /* ── the sport switcher: the card on a night stage ─────────────────────────────────── */
   .home-card {
     width: 100%;
     max-width: 460px;
@@ -153,11 +118,6 @@
     body:has(.home-sticky[data-show]) .ld-footer {
       padding-block-end: 96px;
     }
-  }
-
-  .home-chip:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
   }
 
   /* ══ persona cards (board LandPersonasRich) ═════════════════════════════════════════════════════ */
@@ -1129,78 +1089,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.hd-rail {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hd-rail-b {
-  position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 10px;
-  min-height: 44px;
-  padding: 12px 18px;
-  overflow: hidden;
-  border: 1px solid var(--separator);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--foreground);
-}
-.hd-rail-b:hover {
-  background: var(--surface-secondary);
-}
-.hd-rail-b:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.hd-rail-b.on {
-  border-color: var(--mark);
-  background: color-mix(in oklch, var(--accent) 16%, var(--surface));
-}
-.hd-rail-b b {
-  font: italic 800 20px/1 var(--font-display);
-}
-.hd-rail-b span {
-  font: 500 14px/1 var(--font-sans);
-}
-.hd-rail-b i {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--mark);
-  transform-origin: 0 50%;
-}
-[dir="rtl"] .hd-rail-b i {
-  transform-origin: 100% 50%;
-}
-@media (max-width: 767px) {
-  .hd-rail {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-  .hd-rail-b {
-    flex: 1 1 0;
-    min-width: 0;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 6px;
-  }
-}
-.hd-rail-b i[data-run] {
-  animation: home-run 3500ms linear forwards;
-}
-@keyframes home-run {
-  from {
-    transform: scaleX(0);
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   /* the step's card lifts out of the scene */

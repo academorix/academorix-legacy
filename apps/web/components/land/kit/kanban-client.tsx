@@ -12,8 +12,10 @@
  * and counts on. Only transform and opacity move (the cards under a closed gap glide up from their old place); the board has a fixed
  * height, so nothing shifts. A board plays once: a played board is never armed again.
  */
-import { cn } from "@heroui/styles";
+import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+
+import { SliderLocale } from "../sections/pricing/slider-locale";
 
 const PLAYED = new Set<string>();
 const WIDE = "(min-width: 768px)";
@@ -56,10 +58,13 @@ function closeGap(gap: HTMLElement) {
 
 export function KanbanFlow({
   tabs,
+  label,
   playKey,
   children,
 }: {
   tabs: KanbanTab[];
+  /** Names the phone's column tabs: the board's heading, when it has one. */
+  label?: string;
   playKey: string;
   children: ReactNode;
 }) {
@@ -224,20 +229,25 @@ export function KanbanFlow({
   return (
     <div className="kb-flow" data-kb="settled" ref={root}>
       {tabs.length > 1 ? (
-        <div className="kb-tabs">
-          {tabs.map((t, i) => (
-            <button
-              aria-current={i === active ? "true" : undefined}
-              className={cn("kb-tab", i === active && "is-on")}
-              key={t.id}
-              onClick={() => go(t.id)}
-              type="button"
-            >
-              {t.title}
-              <span className="kb-tab-n">{t.count}</span>
-            </button>
-          ))}
-        </div>
+        <SliderLocale>
+          <Tabs
+            className="md:hidden"
+            selectedKey={tabs[active]?.id}
+            onSelectionChange={(k) => go(String(k))}
+          >
+            <Tabs.ListContainer>
+              <Tabs.List aria-label={label}>
+                {tabs.map((t) => (
+                  <Tabs.Tab key={t.id} id={t.id}>
+                    {t.title}
+                    <span className="ms-1.5 text-[11px] tabular-nums">{t.count}</span>
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs.ListContainer>
+          </Tabs>
+        </SliderLocale>
       ) : null}
       <div className="kb-cols" ref={cols}>
         {children}

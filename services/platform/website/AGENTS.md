@@ -67,6 +67,11 @@ The owner signs in to Ops only. Rules the design rests on:
   says `live` (`staleOverrides()`; its test fails until you do).
   A provider's product status is read from the code (`INTEGRATIONS` or a status declared next to its proof);
   an operator edits only site fields.
+  Intercom is out of the stack: no entry in `provider-catalogue.ts`, no `website_providers` row (migration 6
+  deleted it; migrations 2, 3 and 5 still name it in comments, as history). Seeds: 76 status chips, 75 Live and
+  `/oversight` Beta by invitation, none Coming (migration 5 made the add-on, Shop, `/status` and staff chips Live,
+  migration 7 the ten `/sports/<sport>#ai-and-analysis` topics; each only where `changed_by IS NULL`). The list of
+  migrations, the provider catalogue and the chip table are in the README.
 
 ## PII
 

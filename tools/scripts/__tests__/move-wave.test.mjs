@@ -95,6 +95,11 @@ test("a type is found in the file that declares it, exported or not", () => {
       declaringFiles(dir, "SharedWire").map((f) => f.replace(dir, "")),
       ["/src/b.ts"],
     );
+    writeFileSync(join(dir, "a.test.ts"), "interface LocalRequest {\n}\n");
+    assert.deepEqual(
+      declaringFiles(dir, "LocalRequest").map((f) => f.replace(dir, "")),
+      ["/a.ts"],
+    ); // a test never declares a client type
     assert.deepEqual(declaringFiles(dir, "Missing"), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });

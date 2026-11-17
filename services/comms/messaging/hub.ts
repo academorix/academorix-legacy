@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: This instance's connections for messaging, grouped by tenant.
+// Boundary: what hub declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 /*
  * This instance's connections for messaging, grouped by tenant. Transport-free (the stream
  * handler passes a `send`; the relay is injected) so it is what the tests drive.

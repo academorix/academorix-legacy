@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: field classes, part of this unit.
+// Boundary: what field-classes declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineFieldClasses } from "@academorix/audit";
 
 /*

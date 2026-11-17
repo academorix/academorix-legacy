@@ -22,4 +22,14 @@ describe("error reporting host (GlitchTip-ready)", () => {
     expect(sdk).toContain("EXPO_PUBLIC_SENTRY_DSN");
     expect(sdk).toMatch(/sendDefaultPii:\s*false/);
   });
+
+  it("collects no personal data: no screenshot, no view hierarchy, no replay, no tracing (ADR 0008)", () => {
+    const init = read("./error-reporting.ts");
+    const options = init.slice(init.indexOf("Sentry.init({"));
+    expect(options).toMatch(/sendDefaultPii:\s*false/);
+    expect(options).toMatch(/attachScreenshot:\s*false/);
+    expect(options).toMatch(/attachViewHierarchy:\s*false/);
+    expect(options).not.toMatch(/replay/i);
+    expect(options).not.toMatch(/tracesSampleRate:\s*[1-9]|enableTracing:\s*true/);
+  });
 });

@@ -166,7 +166,8 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   {
     id: "facilities",
     what: "facilities",
-    paths: ["/academy/facilities"],
+    // /venue is the live venue page: its endpoint needs facilities.view like the rest of facilities.
+    paths: ["/academy/facilities", "/venue"],
     anyOf: ["facilities.view"],
   },
   {

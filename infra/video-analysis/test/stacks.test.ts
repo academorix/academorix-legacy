@@ -491,6 +491,19 @@ describe("the platform account rules (infra/platform bootstrap, PR #887)", () =>
   });
 });
 
+/** The default catalog of pnpm-workspace.yaml (the one version of each dependency): name -> version. */
+function catalogVersions(names: string[]): Record<string, string> {
+  const yaml = readFileSync(new URL("../../../pnpm-workspace.yaml", import.meta.url), "utf8");
+  const block = /^catalog:\n((?:[ #].*\n|\n)*)/m.exec(yaml)?.[1] ?? "";
+  const found: Record<string, string> = {};
+  for (const name of names) {
+    const m = new RegExp(`^  "?${name}"?: *"?([^"\\s#]+)"?`, "m").exec(block);
+    if (!m) throw new Error(`${name} is not in the pnpm workspace catalog`);
+    found[name] = m[1]!;
+  }
+  return found;
+}
+
 describe("the platform app's standard (infra/platform, ADR 0044)", () => {
   /** infra/platform/cdk.json's context at origin/feat/infra-platform cd772b26f (#887). */
   const PLATFORM_CONTEXT = {
@@ -513,23 +526,24 @@ describe("the platform app's standard (infra/platform, ADR 0044)", () => {
     expect(CDK_CONTEXT).toEqual(PLATFORM_CONTEXT);
   });
 
-  it("the same aws-cdk-lib, constructs and aws-cdk versions as the platform (one exact catalog entry each)", () => {
-    type Pkg = { dependencies: Record<string, string>; devDependencies: Record<string, string> };
-    const read = (path: string) =>
-      JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as Pkg;
+  it("the same aws-cdk-lib, constructs and aws-cdk versions as the platform", () => {
+    // Every version lives in the pnpm workspace catalog (pnpm-workspace.yaml): both infra packages say
+    // `catalog:`, so there is exactly one version of each, and the catalog pins it exactly.
+    const read = (rel: string) =>
+      JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8")) as {
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+      };
     const own = read("../package.json");
     const platform = read("../../platform/package.json");
-    // Every dependency is "catalog:" (repository rule), so both apps share the one version in pnpm-workspace.yaml.
     expect(own.dependencies).toEqual({ "aws-cdk-lib": "catalog:", constructs: "catalog:" });
     expect(own.devDependencies["aws-cdk"]).toBe("catalog:");
     expect(platform.dependencies["aws-cdk-lib"]).toBe("catalog:");
     expect(platform.dependencies.constructs).toBe("catalog:");
     expect(platform.devDependencies["aws-cdk"]).toBe("catalog:");
-    const catalog = readFileSync(new URL("../../../pnpm-workspace.yaml", import.meta.url), "utf8");
-    for (const name of ["aws-cdk-lib", "constructs", "aws-cdk"])
-      expect(catalog, `${name} is pinned to one exact version in the catalog`).toMatch(
-        new RegExp(`^ {2}"?${name}"?: \\d+\\.\\d+\\.\\d+\\s*$`, "m"),
-      );
+    const catalog = catalogVersions(["aws-cdk-lib", "constructs", "aws-cdk"]);
+    for (const [name, version] of Object.entries(catalog))
+      expect([name, /^\d+\.\d+\.\d+$/.test(version)]).toEqual([name, true]);
   });
 
   it("every stack is pinned to the KS account and its region, with termination protection", () => {

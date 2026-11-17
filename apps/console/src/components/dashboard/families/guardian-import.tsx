@@ -5,12 +5,16 @@ import {
   MAX_GUARDIAN_IMPORT_ROWS,
   REQUIRED_GUARDIAN_IMPORT_COLUMNS,
 } from "@academorix/domain";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { HoldInvitesOption } from "@/components/platform/hold-invites";
 import { HeldInvitesCard } from "@/components/dashboard/setup/held-invites-card";
-import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
-import { useT } from "@/lib/i18n";
+import {
+  ImportRoute,
+  type ImportResult,
+  type ImportSpec,
+} from "@/components/platform/import-route";
+import { checkHead, createdCounts, joinParts } from "@/components/platform/import-route-model";
 
 /*
  * /people/guardians/import (row 12.28) — the shared ImportDrawer over the guardian importer:
@@ -19,65 +23,35 @@ import { useT } from "@/lib/i18n";
  * the same invite as Link guardian. One idempotency key per import.
  */
 
+const SPEC: ImportSpec<ImportResult<typeof useImportGuardians>> = {
+  base: "console.guardians.import",
+  columns: GUARDIAN_IMPORT_COLUMNS,
+  required: REQUIRED_GUARDIAN_IMPORT_COLUMNS,
+  maxRows: MAX_GUARDIAN_IMPORT_ROWS,
+  template: { filename: "guardians-template", csv: GUARDIAN_IMPORT_TEMPLATE_CSV },
+  createdLabel: "console.guardians.import.countLinked",
+  check: (r) => ({
+    ...checkHead(r),
+    rows: r.rows.map((row) => ({
+      line: row.line,
+      label: joinParts([row.raw.first_name, row.raw.last_name], " "),
+      detail: joinParts([row.raw.email, row.raw.athlete], " · ") || undefined,
+      errors: row.errors,
+      warnings: row.warnings,
+    })),
+  }),
+  commit: createdCounts,
+};
+
 export function ImportGuardiansRoute() {
-  const t = useT();
   const { mutateAsync } = useImportGuardians();
   const [held, setHeld] = useState(false);
-
-  const fields = useMemo(
-    () =>
-      GUARDIAN_IMPORT_COLUMNS.map((key) => ({
-        key,
-        label: t(`console.guardians.import.field.${key}`),
-        required: REQUIRED_GUARDIAN_IMPORT_COLUMNS.includes(key),
-      })),
-    [t],
-  );
-
   return (
-    <ImportDrawer
-      check={async (csv): Promise<ImportCheck> => {
-        const r = await mutateAsync({ csv, dryRun: true });
-        return {
-          total: r.total,
-          valid: r.valid,
-          invalid: r.invalid,
-          fileErrors: r.fileErrors,
-          ignoredColumns: r.ignoredColumns,
-          rows: r.rows.map((row) => ({
-            line: row.line,
-            label: [row.raw.first_name, row.raw.last_name].filter(Boolean).join(" "),
-            detail: [row.raw.email, row.raw.athlete].filter(Boolean).join(" · ") || undefined,
-            errors: row.errors,
-            warnings: row.warnings,
-          })),
-        };
-      }}
-      commit={async (csv, idempotencyKey) => {
-        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey, holdInvites: held });
-        return {
-          created: r.created.length,
-          skipped: r.invalid,
-          failed: r.failed,
-          jobId: r.jobId,
-          queued: r.queued,
-        };
-      }}
+    <ImportRoute
       confirmExtra={<HoldInvitesOption held={held} onChange={setHeld} />}
-      copy={{
-        willCreate: (count) => t("console.guardians.import.willCreate", { count }),
-        willSkip: (count) => t("console.guardians.import.willSkip", { count }),
-        imported: (count) => t("console.guardians.import.imported", { count }),
-        confirmNote: t("console.guardians.import.confirmNote"),
-      }}
-      description={t("console.guardians.import.description")}
-      fields={fields}
-      next={t("console.guardians.import.next")}
       followUp={<HeldInvitesCard />}
-      createdLabel={t("console.guardians.import.countLinked")}
-      maxRows={MAX_GUARDIAN_IMPORT_ROWS}
-      template={{ filename: "guardians-template", csv: GUARDIAN_IMPORT_TEMPLATE_CSV }}
-      title={t("console.guardians.import.title")}
+      spec={SPEC}
+      write={(a) => mutateAsync(a.dryRun ? a : { ...a, holdInvites: held })}
     />
   );
 }

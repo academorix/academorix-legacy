@@ -10,6 +10,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthorAvatar } from "@/components/community/post-card";
+import { PressableScale } from "@/components/ui/press";
 import { RoleAvatar } from "@/components/ui/role-avatar";
 import { ClipPlayer } from "@/components/community/clip-player";
 import { CommentComposer, usePendingComments } from "@/components/community/comments";
@@ -41,7 +42,7 @@ function Rail({
   danger?: boolean;
 }) {
   return (
-    <Pressable
+    <PressableScale
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -52,7 +53,7 @@ function Rail({
       }`}
     >
       <Icon as={icon} size={22} rawColor="white" />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -224,7 +225,7 @@ export default function LiveSession() {
                     </Text>
                   </View>
                 </View>
-                <Pressable
+                <PressableScale
                   testID="community.live.close"
                   accessibilityRole="button"
                   accessibilityLabel={t("mobile.community.live.close")}
@@ -233,7 +234,7 @@ export default function LiveSession() {
                   className="size-10 items-center justify-center rounded-full bg-black/45"
                 >
                   <Icon as={X} size={22} rawColor="white" />
-                </Pressable>
+                </PressableScale>
               </View>
 
               {/*

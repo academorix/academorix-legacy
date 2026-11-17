@@ -4,13 +4,14 @@ import type { CommunityLive } from "@academorix/api";
 import { useCommunityHome, useLiveSessions } from "@academorix/api/react";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { MediaStage } from "@/components/ui/media-stage";
+import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
 import { StoryRing } from "@/components/ui/story-ring";
 import { RoleAvatar } from "@/components/ui/role-avatar";
@@ -180,7 +181,7 @@ function LiveCard({ s }: { s: CommunityLive }) {
         : t("mobile.community.live.state.ended")
       : s.audience.label;
   return (
-    <Pressable
+    <PressableScale
       testID={`community.live.${s.id}`}
       accessibilityRole="button"
       accessibilityLabel={`${s.title}. ${stateLabel(s)}. ${s.audience.label}`}
@@ -208,6 +209,6 @@ function LiveCard({ s }: { s: CommunityLive }) {
           {s.state === "ended" ? `${s.audience.label} · ${detail}` : detail}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }

@@ -1,7 +1,8 @@
 import { Check, Users } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 
@@ -32,7 +33,7 @@ export function AudiencePicker({
           const a = info(p);
           const on = value === p;
           return (
-            <Pressable
+            <PressableScale
               key={p}
               testID={`community.audience.${p}`}
               accessibilityRole="radio"
@@ -50,7 +51,7 @@ export function AudiencePicker({
                 {a.level ? <Text className="font-body text-xs text-muted">{a.level}</Text> : null}
               </View>
               {on ? <Icon as={Check} size={20} /> : null}
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>

@@ -1,10 +1,11 @@
 import type { CommunityAuthor, CommunityAudience } from "@academorix/api";
 import { useCommunityFollows, useSetFollow } from "@academorix/api/react";
 import { Check, Plus } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -41,7 +42,7 @@ export function FollowAvatar({
       <View className="rounded-full border-2 border-white/80">
         <AuthorAvatar author={author} className="size-11" />
       </View>
-      <Pressable
+      <PressableScale
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={
@@ -58,7 +59,7 @@ export function FollowAvatar({
         }`}
       >
         <Icon as={following ? Check : Plus} size={14} rawColor={following ? "white" : "black"} />
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }

@@ -12,7 +12,6 @@ import {
   AccessibilityInfo,
   FlatList,
   I18nManager,
-  Pressable,
   RefreshControl,
   Text,
   useWindowDimensions,
@@ -34,6 +33,7 @@ import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { LivePulse } from "@/components/ui/live-pulse";
+import { PressableScale } from "@/components/ui/press";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -129,7 +129,7 @@ export default function CommunityFeed() {
   const ink = immersive ? "text-white" : "text-foreground";
   const bar = (
     <View className="flex-row items-center gap-2 px-3 pt-2">
-      <Pressable
+      <PressableScale
         testID="community.live"
         accessibilityRole="button"
         accessibilityLabel={
@@ -145,13 +145,13 @@ export default function CommunityFeed() {
             <LivePulse size={10} testID="community.live.pulse" />
           </View>
         ) : null}
-      </Pressable>
+      </PressableScale>
       <View
         className="flex-1 flex-row items-center justify-center gap-5"
         accessibilityRole="tablist"
       >
         {TABS.map((k) => (
-          <Pressable
+          <PressableScale
             key={k}
             testID={`community.tab.${k}`}
             accessibilityRole="tab"
@@ -172,10 +172,10 @@ export default function CommunityFeed() {
             <View
               className={`h-0.5 w-6 rounded-full ${tab === k ? "bg-accent" : "bg-transparent"}`}
             />
-          </Pressable>
+          </PressableScale>
         ))}
       </View>
-      <Pressable
+      <PressableScale
         testID="community.viewToggle"
         accessibilityRole="button"
         accessibilityLabel={
@@ -195,7 +195,7 @@ export default function CommunityFeed() {
           size={22}
           {...(immersive ? { rawColor: "white" } : {})}
         />
-      </Pressable>
+      </PressableScale>
     </View>
   );
   const controls = (

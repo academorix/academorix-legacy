@@ -19,6 +19,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { formatNumber } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -179,7 +180,7 @@ export function ReactionSummary({
       params: { summary: JSON.stringify(top.length ? sortedAll(reactions) : []) },
     });
   return (
-    <Pressable
+    <PressableScale
       testID={`${testID}.summary`}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.community.reactions.summary", { count: total })}
@@ -209,7 +210,7 @@ export function ReactionSummary({
           countClass ?? `font-body-semibold text-xs ${onMedia ? "text-white" : "text-foreground"}`
         }
       />
-    </Pressable>
+    </PressableScale>
   );
 }
 

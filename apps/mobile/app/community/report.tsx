@@ -5,13 +5,14 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { ModerationContact } from "@/components/community/contact";
 import { REASON_HELP, REASON_TEXT } from "@/components/community/labels";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { Title } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
@@ -104,7 +105,7 @@ export default function ReportSheet() {
             {COMMUNITY_REPORT_REASONS.map((r, i) => {
               const on = reason === r;
               return (
-                <Pressable
+                <PressableScale
                   key={r}
                   testID={`community.report.reason.${r}`}
                   accessibilityRole="radio"
@@ -123,7 +124,7 @@ export default function ReportSheet() {
                     <Text className="font-body text-sm text-muted">{t(REASON_HELP[r])}</Text>
                   </View>
                   {on ? <Icon as={Check} size={20} /> : null}
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>

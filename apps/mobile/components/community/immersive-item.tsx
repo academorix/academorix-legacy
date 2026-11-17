@@ -2,13 +2,14 @@ import type { CommunityPostView } from "@academorix/api";
 import { router } from "expo-router";
 import { EllipsisVertical, MessageCircle, Share2, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChromeIconButton } from "@/components/story/chrome";
 import { AlwaysDark, useChalk } from "@/components/story/dark";
 import { ToneGround } from "@/components/ui/media-stage";
+import { PressableScale } from "@/components/ui/press";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
@@ -66,7 +67,7 @@ function Caption({ body, testID }: { body: string; testID: string }) {
     <View className="gap-0.5">
       {expanded ? <ScrollView style={{ maxHeight: 160 }}>{text}</ScrollView> : text}
       {long ? (
-        <Pressable
+        <PressableScale
           testID={`${testID}.more`}
           accessibilityRole="button"
           accessibilityLabel={
@@ -80,7 +81,7 @@ function Caption({ body, testID }: { body: string; testID: string }) {
           <Text className="font-body-semibold text-sm text-chalk/80">
             {expanded ? t("mobile.community.caption.less") : t("mobile.community.caption.more")}
           </Text>
-        </Pressable>
+        </PressableScale>
       ) : null}
     </View>
   );

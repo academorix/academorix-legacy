@@ -2,9 +2,10 @@ import { COMMUNITY_EMOJI_GROUPS, searchCommunityEmoji } from "@academorix/domain
 import { useSetReaction } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { errorText } from "@/components/safety/labels";
+import { PressableScale } from "@/components/ui/press";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
@@ -57,7 +58,7 @@ export default function EmojiPicker() {
   const grid = (list: readonly { emoji: string }[]) => (
     <View className="flex-row flex-wrap gap-1">
       {list.map((x) => (
-        <Pressable
+        <PressableScale
           key={x.emoji}
           testID={`community.emoji.${x.emoji}`}
           accessibilityRole="button"
@@ -73,7 +74,7 @@ export default function EmojiPicker() {
           }`}
         >
           <Text className="text-3xl">{x.emoji}</Text>
-        </Pressable>
+        </PressableScale>
       ))}
     </View>
   );

@@ -11,7 +11,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Switch } from "heroui-native";
 import { Clapperboard, ImagePlus, ShieldCheck, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { pickFile } from "@/components/care/pick-file";
 import { pickClip } from "@/components/community/pick-clip";
@@ -25,6 +25,7 @@ import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
 import { QueryState } from "@/components/ui/screen";
 import { Image } from "@/components/ui/styled";
 import { Eyebrow, Title } from "@/components/ui/typography";
@@ -299,7 +300,7 @@ export default function Compose() {
                           total: photos.length,
                         })}
                       />
-                      <Pressable
+                      <PressableScale
                         testID={`community.compose.photo.${i}.remove`}
                         accessibilityRole="button"
                         accessibilityLabel={t("mobile.community.compose.removePhoto", {
@@ -310,7 +311,7 @@ export default function Compose() {
                         className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
                       >
                         <Icon as={X} size={16} rawColor="white" />
-                      </Pressable>
+                      </PressableScale>
                     </View>
                   ))}
                   {clip ? (
@@ -322,7 +323,7 @@ export default function Compose() {
                       <Text className="px-1 font-body text-xs text-muted" numberOfLines={1}>
                         {t("mobile.community.compose.clipChosen")}
                       </Text>
-                      <Pressable
+                      <PressableScale
                         testID="community.compose.clip.remove"
                         accessibilityRole="button"
                         accessibilityLabel={t("mobile.community.compose.removeClip")}
@@ -331,11 +332,11 @@ export default function Compose() {
                         className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
                       >
                         <Icon as={X} size={16} rawColor="white" />
-                      </Pressable>
+                      </PressableScale>
                     </View>
                   ) : null}
                   {h.video && !clip ? (
-                    <Pressable
+                    <PressableScale
                       testID="community.compose.addClip"
                       accessibilityRole="button"
                       accessibilityLabel={t("mobile.community.compose.addClip", {
@@ -348,10 +349,10 @@ export default function Compose() {
                       <Text className="px-1 text-center font-body text-xs text-muted">
                         {t("mobile.community.compose.addClip", { seconds: h.limits.clipSeconds })}
                       </Text>
-                    </Pressable>
+                    </PressableScale>
                   ) : null}
                   {photos.length < maxPhotos && !clip ? (
-                    <Pressable
+                    <PressableScale
                       testID="community.compose.addPhoto"
                       accessibilityRole="button"
                       accessibilityLabel={t("mobile.community.compose.addPhoto")}
@@ -362,7 +363,7 @@ export default function Compose() {
                       <Text className="font-body text-xs text-muted">
                         {t("mobile.community.compose.addPhoto")}
                       </Text>
-                    </Pressable>
+                    </PressableScale>
                   ) : null}
                 </View>
               </View>
@@ -385,7 +386,7 @@ export default function Compose() {
                         {list.map((a, i) => {
                           const on = tagged.has(a.athleteId);
                           return (
-                            <Pressable
+                            <PressableScale
                               key={a.athleteId}
                               testID={`community.compose.tag.${a.athleteId}`}
                               accessibilityRole="checkbox"
@@ -414,7 +415,7 @@ export default function Compose() {
                                 accessibilityLabel={a.name}
                                 onSelectedChange={() => toggleTag(a.athleteId)}
                               />
-                            </Pressable>
+                            </PressableScale>
                           );
                         })}
                       </View>

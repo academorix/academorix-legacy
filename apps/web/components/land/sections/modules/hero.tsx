@@ -102,7 +102,9 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
                   href={c.href}
                   size="lg"
                   variant={
-                    c.variant === "tertiary" ? "ghost" : (c.variant ?? (i ? "outline" : "primary"))
+                    c.variant === "tertiary"
+                      ? "ghost"
+                      : (c.variant ?? (i ? "secondary" : "primary"))
                   }
                 >
                   {c.label}

@@ -209,7 +209,7 @@ function Enterprise({ section, doc }: SectionProps<PricingEnterpriseSection>) {
           <p className="ld-lead text-muted">{section.body}</p>
           <Checks items={section.points} />
           {!card ? (
-            <Cta href={section.cta.href} variant="outline">
+            <Cta href={section.cta.href} variant="secondary">
               {section.cta.label}
             </Cta>
           ) : null}
@@ -225,7 +225,7 @@ function Enterprise({ section, doc }: SectionProps<PricingEnterpriseSection>) {
             />
             <p className="ld-small text-muted">{card.note}</p>
             <Actions>
-              <Cta href={section.cta.href} variant="outline">
+              <Cta href={section.cta.href} variant="secondary">
                 {section.cta.label}
               </Cta>
               {card.link ? <More href={card.link.href}>{card.link.label}</More> : null}
@@ -485,7 +485,7 @@ async function Founding({ section, site }: SectionProps<PricingFoundingSection>)
               />
               {section.points?.length ? <Checks items={section.points} /> : null}
               <Actions>
-                <Cta href={section.apply.href} variant="outline">
+                <Cta href={section.apply.href} variant="secondary">
                   {section.apply.label}
                 </Cta>
                 {section.terms ? (

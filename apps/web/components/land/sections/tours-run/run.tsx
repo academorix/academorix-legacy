@@ -218,7 +218,9 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
                   href={c.href}
                   size="lg"
                   variant={
-                    c.variant === "tertiary" ? "ghost" : (c.variant ?? (i ? "outline" : "primary"))
+                    c.variant === "tertiary"
+                      ? "ghost"
+                      : (c.variant ?? (i ? "secondary" : "primary"))
                   }
                 >
                   {c.label}
@@ -448,9 +450,9 @@ export function RunList({ section, site }: SectionProps<RunListSection>) {
 /* -------------------------------------------------------------------------------- closing */
 
 /** A closing action's look: lime only where the document says `primary`. */
-const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "outline" | "ghost"> = {
+const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "secondary" | "ghost"> = {
   primary: "primary",
-  secondary: "outline",
+  secondary: "secondary",
   tertiary: "ghost",
 };
 

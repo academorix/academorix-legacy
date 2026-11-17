@@ -6,9 +6,15 @@ import { isExternal } from "../util/smart-link";
 
 /**
  * How a call to action looks. One `primary` (lime) per view: "Book a demo". Beside it sit
- * `outline` ("Start free trial" in the header), `secondary` (the grey fill) or `ghost` (quiet text).
+ * `secondary` (the flat button: "Start free trial" in the header) or `ghost` (quiet text).
+ * `outline` is gone from the design; the header, product bar, mobile menu, plan comparison and
+ * estimator still pass it until their owners change the word, and it draws as `secondary`.
  */
-export type CtaVariant = "primary" | "secondary" | "outline" | "ghost";
+export type CtaVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | /** @deprecated use `secondary` */ "outline";
 
 /**
  * A navigation link dressed as a HeroUI button (a link that looks like a button is still a link).
@@ -53,7 +59,15 @@ export function Cta({
   "aria-label"?: string;
 }) {
   const cls = String(
-    cn(buttonVariants({ variant, size, fullWidth: block }), "whitespace-nowrap", className) ?? "",
+    cn(
+      buttonVariants({
+        variant: variant === "outline" ? "secondary" : variant,
+        size,
+        fullWidth: block,
+      }),
+      "whitespace-nowrap",
+      className,
+    ) ?? "",
   );
   const props = {
     className: cls,

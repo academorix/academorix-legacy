@@ -238,7 +238,7 @@ export function EntHero({ section }: SectionProps<EntHeroSection>) {
                 href={secondary.href}
                 size="lg"
                 track="enterprise.hero.security"
-                variant="outline"
+                variant="secondary"
               >
                 {secondary.label}
               </Cta>

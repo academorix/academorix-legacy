@@ -36,7 +36,7 @@ export function SportPageHero({ section, site }: SectionProps<SportPageHeroSecti
               key={c.href + c.label}
               href={c.href}
               size="lg"
-              variant={i === 0 && c.variant !== "secondary" ? "primary" : "outline"}
+              variant={i === 0 && c.variant !== "secondary" ? "primary" : "secondary"}
             >
               {c.label}
             </Cta>

@@ -145,7 +145,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
                   key={c.href + c.label}
                   href={c.href}
                   size="lg"
-                  variant={c.variant === "primary" ? "primary" : "outline"}
+                  variant={c.variant === "primary" ? "primary" : "secondary"}
                 >
                   {c.label}
                 </Cta>

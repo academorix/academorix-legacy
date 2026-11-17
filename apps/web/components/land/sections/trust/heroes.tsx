@@ -34,11 +34,11 @@ const variantOf = (c: CtaRef, i: number) =>
   c.variant === "tertiary"
     ? "ghost"
     : c.variant === "secondary"
-      ? "outline"
+      ? "secondary"
       : c.variant === "primary"
         ? "primary"
         : i
-          ? "outline"
+          ? "secondary"
           : "primary";
 
 /** The label with its audience: "Security · For IT, procurement and data protection officers". */

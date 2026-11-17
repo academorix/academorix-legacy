@@ -110,7 +110,7 @@ export function shareRoute(fallback: Locale = DEFAULT_LOCALE) {
                 newTabLabel={settings.labels.library.opensInNewTab}
               />
               <Actions>
-                <Cta href={home} size="lg" track="share-learn-more" variant="outline">
+                <Cta href={home} size="lg" track="share-learn-more" variant="secondary">
                   {labels.learnMore}
                 </Cta>
               </Actions>

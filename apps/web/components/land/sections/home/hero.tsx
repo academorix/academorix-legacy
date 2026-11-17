@@ -70,7 +70,7 @@ export function HomeHero({ section, site }: SectionProps<HomeHeroSection>) {
                   href={section.secondary.href}
                   size="lg"
                   track="cta.home.hero.trial"
-                  variant="outline"
+                  variant="secondary"
                 >
                   {section.secondary.label}
                 </Cta>

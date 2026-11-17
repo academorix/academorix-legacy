@@ -159,7 +159,7 @@ function PlanCard({
           </>
         )}
       </div>
-      <Cta block href={plan.cta.href} track={`cta.pricing.plan.${plan.id}`} variant="outline">
+      <Cta block href={plan.cta.href} track={`cta.pricing.plan.${plan.id}`} variant="secondary">
         {plan.cta.label}
         <span className="sr-only">{fill(t.planCta, { plan: plan.name })}</span>
       </Cta>

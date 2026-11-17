@@ -246,7 +246,7 @@ export function payRoute() {
                   href={localePath(`/pay/${token}`, locale)}
                   size="md"
                   track="pay.back"
-                  variant="outline"
+                  variant="secondary"
                 >
                   {labels.back}
                 </Cta>

@@ -794,7 +794,7 @@ export function TrustNext({ section, doc, site }: SectionProps<TrustNextSection>
 
 const CLOSING_VARIANT = {
   primary: "primary",
-  secondary: "outline",
+  secondary: "secondary",
   tertiary: "ghost",
 } as const;
 

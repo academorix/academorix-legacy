@@ -192,7 +192,7 @@ export function ModuleGrid({ section, site }: SectionProps<ModuleGridSection>) {
     <Section
       headAside={
         section.link ? (
-          <Cta href={section.link.href} variant="outline">
+          <Cta href={section.link.href} variant="secondary">
             {section.link.label}
           </Cta>
         ) : null
@@ -231,7 +231,7 @@ export function ModuleGrid({ section, site }: SectionProps<ModuleGridSection>) {
 
 /**
  * `productBand` — a band for a product shown before it is on general sale. Its action is an
- * outline button: never the page's lime action.
+ * flat secondary button: never the page's lime action.
  */
 export function ProductBand({ section, site }: SectionProps<ProductBandSection>) {
   const id = section.anchor ?? section._key;
@@ -267,7 +267,7 @@ export function ProductBand({ section, site }: SectionProps<ProductBandSection>)
           ) : null}
           <div className="ld-actions">
             {section.cta ? (
-              <Cta href={section.cta.href} size="lg" variant="outline">
+              <Cta href={section.cta.href} size="lg" variant="secondary">
                 {section.cta.label}
               </Cta>
             ) : null}

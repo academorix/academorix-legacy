@@ -29,7 +29,7 @@ export function NotFoundPage() {
             href={localePath(notFound.secondary.href, locale)}
             size="lg"
             track="404.secondary"
-            variant="outline"
+            variant="secondary"
           >
             {notFound.secondary.label}
           </Cta>

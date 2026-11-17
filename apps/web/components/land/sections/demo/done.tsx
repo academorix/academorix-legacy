@@ -94,7 +94,7 @@ export function DemoDoneIntro({
         </ol>
       </div>
       <Actions>
-        <Cta href={done.primary.href} size="lg" track="demo.done.explore" variant="outline">
+        <Cta href={done.primary.href} size="lg" track="demo.done.explore" variant="secondary">
           {done.primary.label}
         </Cta>
         <More href={done.more.href} track="demo.done.setup">

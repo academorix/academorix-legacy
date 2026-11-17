@@ -54,7 +54,7 @@ export async function ModuleSiblings({ section, doc, site }: SectionProps<Module
 
 /**
  * A closing action's look. The first is the page's lime action unless it says otherwise; the second
- * is the outline button; "secondary" always means the outline one here, "tertiary" the quiet one.
+ * is the flat secondary button; "secondary" always means that one here, "tertiary" the quiet one.
  * ("Start free trial" is never lime: it is written as `secondary`.)
  */
 function closingVariant(
@@ -62,7 +62,7 @@ function closingVariant(
   fallback: CtaVariant,
 ): CtaVariant {
   if (variant === "primary") return "primary";
-  if (variant === "secondary") return "outline";
+  if (variant === "secondary") return "secondary";
   if (variant === "tertiary") return "ghost";
   return fallback;
 }
@@ -101,7 +101,7 @@ export function ModuleClosing({ section }: SectionProps<ModuleClosingSection>) {
               className={PRESS}
               href={section.secondary.href}
               size="lg"
-              variant={closingVariant(section.secondary.variant, "outline")}
+              variant={closingVariant(section.secondary.variant, "secondary")}
             >
               {section.secondary.label}
             </Cta>

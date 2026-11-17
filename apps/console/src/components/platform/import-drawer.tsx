@@ -25,6 +25,7 @@ import {
   ProgressTabs,
   ResourceDrawer,
   RouteDrawer,
+  useDrawerStep,
   useOverlayLayer,
   useRouteOverlay,
   type ProgressStatus,
@@ -131,6 +132,8 @@ export interface ImportDrawerProps {
   followUp?: ReactNode;
   /** The label of the created count when "Created" is the wrong word ("Invited", "Linked"). */
   createdLabel?: string;
+  /** Keep the step in the address as `?step=` (a refresh lands on the same step; no file, no step). */
+  stepInUrl?: boolean;
 }
 
 const STEPS = ["upload", "map", "validate", "confirm", "complete"] as const;
@@ -146,8 +149,12 @@ function Body(props: ImportDrawerProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const key = useRef(crypto.randomUUID());
 
-  const [step, setStep] = useState(0);
+  const [localStep, setLocalStep] = useState(0);
+  const [urlStep, setUrlStep] = useDrawerStep(STEPS.length);
   const [csv, setCsv] = useState("");
+  // In the address the step survives a refresh but the file does not: without a file, step one.
+  const step = props.stepInUrl ? (csv.trim() === "" ? 0 : urlStep) : localStep;
+  const setStep = props.stepInUrl ? setUrlStep : setLocalStep;
   const [fileName, setFileName] = useState("");
   const [reading, setReading] = useState(false);
   const [mapping, setMapping] = useState<ImportMapping>({});

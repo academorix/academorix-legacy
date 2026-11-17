@@ -14,6 +14,8 @@ import { useMemo } from "react";
 import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
 import { useT } from "@/lib/i18n";
 
+import { historyCheckRow } from "./history-import-model";
+
 /*
  * /schedule/calendar/import-sessions and /import-attendance (backlog J2) — a migrating academy's
  * past sessions, then the attendance marks of those sessions, through the shared ImportDrawer.
@@ -22,13 +24,6 @@ import { useT } from "@/lib/i18n";
  * attendance reports. Owners and admins only — the server answers every call; the entry buttons
  * are only hidden for everyone else.
  */
-
-type HistoryRows = readonly {
-  line: number;
-  raw: Readonly<Record<string, string>>;
-  errors: readonly { field: string; message: string }[];
-  exists: boolean;
-}[];
 
 export function ImportSessionHistoryRoute() {
   const t = useT();
@@ -43,18 +38,10 @@ export function ImportSessionHistoryRoute() {
       })),
     [t],
   );
-  const rowsOf = (rows: HistoryRows) =>
-    rows.map((row) => ({
-      line: row.line,
-      label: row.raw.title ?? row.raw.external_id ?? "",
-      detail: [row.raw.team, row.raw.start].filter(Boolean).join(" · ") || undefined,
-      errors: row.errors,
-      warnings: row.exists ? [t("console.schedule.history.exists")] : [],
-    }));
-
   return (
     <ImportDrawer
       allOrNothing
+      stepInUrl
       check={async (csv): Promise<ImportCheck> => {
         const r = await mutateAsync({ csv, dryRun: true });
         return {
@@ -63,7 +50,9 @@ export function ImportSessionHistoryRoute() {
           invalid: r.invalid,
           fileErrors: r.fileErrors,
           ignoredColumns: r.ignoredColumns,
-          rows: rowsOf(r.rows),
+          rows: r.rows.map((row) =>
+            historyCheckRow("sessions", row, t("console.schedule.history.exists")),
+          ),
         };
       }}
       commit={async (csv, idempotencyKey) => {
@@ -103,6 +92,7 @@ export function ImportAttendanceHistoryRoute() {
   return (
     <ImportDrawer
       allOrNothing
+      stepInUrl
       check={async (csv): Promise<ImportCheck> => {
         const r = await mutateAsync({ csv, dryRun: true });
         return {
@@ -111,13 +101,9 @@ export function ImportAttendanceHistoryRoute() {
           invalid: r.invalid,
           fileErrors: r.fileErrors,
           ignoredColumns: r.ignoredColumns,
-          rows: r.rows.map((row) => ({
-            line: row.line,
-            label: row.raw.athlete ?? "",
-            detail: [row.raw.external_id, row.raw.status].filter(Boolean).join(" · ") || undefined,
-            errors: row.errors,
-            warnings: row.exists ? [t("console.schedule.history.exists")] : [],
-          })),
+          rows: r.rows.map((row) =>
+            historyCheckRow("attendance", row, t("console.schedule.history.exists")),
+          ),
         };
       }}
       commit={async (csv, idempotencyKey) => {

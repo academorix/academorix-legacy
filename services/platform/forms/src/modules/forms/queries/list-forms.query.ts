@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The `GET /forms` query (key `form.list`). */
 export const listForms = defineQuery({
   key: "form.list",
   doc: null,

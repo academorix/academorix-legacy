@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** Throw the open draft away; the published versions (and their submissions) stay untouched. */
 export const discardDraft = defineAction({
   key: "draft.discard",
   doc: "Throw the open draft away; the published versions (and their submissions) stay untouched.",

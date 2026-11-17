@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PUT /forms/:key/draft` action (key `draft.save`). */
 export const saveDraft = defineAction({
   key: "draft.save",
   doc: null,

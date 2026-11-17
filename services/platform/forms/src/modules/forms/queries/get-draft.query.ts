@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The `GET /forms/:key/draft` query (key `draft.get`). */
 export const getDraft = defineQuery({
   key: "draft.get",
   doc: null,

@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PUT /forms/:key/publish` action (key `form.publish`). */
 export const publishForm = defineAction({
   key: "form.publish",
   doc: null,

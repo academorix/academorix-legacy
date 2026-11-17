@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** Choose which published form a target (registration, enrolment) asks, or none. */
 export const assignForm = defineAction({
   key: "form.assign",
   doc: "Choose which published form a target (registration, enrolment) asks, or none.",

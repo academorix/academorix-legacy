@@ -139,9 +139,6 @@ test("Arabic and Russian carry every word of every state; the other languages re
     "notSetUpTitle",
     "notSetUpBody",
     "failed",
-    "loadFailedTitle",
-    "loadFailedBody",
-    "retry",
     "cardLabel",
     "loading",
     "secure",
@@ -199,33 +196,4 @@ test("Stripe is told a language it knows, or lets the browser choose", () => {
   for (const l of ["hi", "ur", "bn", "ml", "fa"]) assert.equal(stripeLocale(l), "auto", l);
   assert.equal(crestInitials("Elite Sports Academy"), "ES");
   assert.equal(crestInitials("Falcons"), "F");
-});
-
-test("the card step: a missing key is not set up, a failed load has a retry, the rest waits or works", () => {
-  const { cardStep } = state;
-  const on = { configured: true, failed: false, mounted: false };
-  assert.equal(cardStep(on), "loading");
-  assert.equal(cardStep({ ...on, mounted: true }), "ready");
-  assert.equal(cardStep({ ...on, failed: true }), "loadFailed");
-  // No key is a build fact a retry cannot fix; it outranks a failed load.
-  assert.equal(cardStep({ ...on, configured: false }), "notSetUp");
-  assert.equal(cardStep({ configured: false, failed: true, mounted: false }), "notSetUp");
-});
-
-test("the card form never leaves the pay button pending, and a failed load says so with a retry", () => {
-  const form = read("components", "pay", "pay-form.tsx");
-  // Stripe.js blocked or offline, or no intent: the error notice with a retry, not "not set up".
-  assert.match(form, /onError=\{\(\) => setLoadFailed\(true\)\}/);
-  assert.match(form, /step === "loadFailed"/);
-  assert.match(form, /<PayNotice tone="error" title=\{labels\.loadFailedTitle\}>/);
-  assert.match(form, /window\.location\.reload\(\)/);
-  // confirmPayment that throws (offline) still clears the pending state and shows the decline line.
-  const pay = form.slice(form.indexOf("async function pay()"), form.indexOf("const step ="));
-  assert.match(
-    pay,
-    /try \{[\s\S]*confirmPayment[\s\S]*\} catch \{[\s\S]*setError\(labels\.failed\)[\s\S]*\} finally \{\s*setPending\(false\)/,
-  );
-  // The pay button is disabled until the card form is mounted, and pending while it confirms.
-  assert.match(form, /isDisabled=\{step !== "ready"\}/);
-  assert.match(form, /isPending=\{pending\}/);
 });

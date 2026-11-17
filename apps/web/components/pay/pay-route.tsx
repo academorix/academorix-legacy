@@ -79,6 +79,8 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
       notSetUpTitle: "Card payments aren't set up for this link yet.",
       notSetUpBody: "Please contact the academy.",
       failed: "The payment didn't go through. Check the card details and try again.",
+      confirmUnknown:
+        "We could not confirm the payment. Check your connection, then reload this page to see its status.",
       loadFailedTitle: "We couldn't load the card form.",
       loadFailedBody:
         "Check your connection and try again. If it keeps happening, contact the academy.",
@@ -109,6 +111,8 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
       notSetUpTitle: "الدفع بالبطاقة غير مُعدّ لهذا الرابط بعد.",
       notSetUpBody: "يرجى التواصل مع الأكاديمية.",
       failed: "لم تتم عملية الدفع. تحقّق من بيانات البطاقة وحاول مرة أخرى.",
+      confirmUnknown:
+        "تعذّر تأكيد الدفعة. تحقّق من اتصالك بالإنترنت، ثم أعد تحميل هذه الصفحة لمعرفة حالتها.",
       loadFailedTitle: "تعذّر تحميل نموذج البطاقة.",
       loadFailedBody: "تحقّق من اتصالك بالإنترنت وحاول مرة أخرى. وإن تكرّر ذلك فتواصل مع الأكاديمية.",
       retry: "حاول مرة أخرى",
@@ -139,6 +143,8 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
       notSetUpTitle: "Оплата картой по этой ссылке пока не настроена.",
       notSetUpBody: "Свяжитесь с академией.",
       failed: "Платёж не прошёл. Проверьте данные карты и попробуйте ещё раз.",
+      confirmUnknown:
+        "Не удалось подтвердить платёж. Проверьте подключение к интернету, затем перезагрузите страницу, чтобы увидеть его статус.",
       loadFailedTitle: "Не удалось загрузить форму карты.",
       loadFailedBody:
         "Проверьте подключение к интернету и попробуйте ещё раз. Если это повторяется, свяжитесь с академией.",

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Academorix file contract:
-// Purpose: adds the contract header to the hand-written source files that stay at the root of a kit service, as ONE reversible commit proved against the generator, the generated surface and the typed Encore client.
+// Purpose: adds the contract header to the hand-written source files that stay at the root of a kit service and to its per-action files, as ONE reversible commit proved against the generator, the generated surface and the typed Encore client.
 // Boundary: edits only the top of files in one service folder (a `//` header is not a doc comment, so no client type text changes); skips generated files, tests, declaration files and files that already have a header; resets its own change when a gate fails; never pushes or merges.
 // Runtime: node
 // Governing contract: Stackra ADR 0007 (every authored file opens with a contract header), our prefix `Academorix file contract:`
@@ -13,6 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HEADER_MARK, headerFor } from "./lib/move-engine.mjs";
 import { wrap } from "./move-wave.mjs";
+import { actionFiles, sentenceFor } from "./tsdoc-wave.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -53,6 +54,19 @@ export function filesNeedingHeader(unitDir) {
     });
 }
 
+/** Per-action files (relative to the unit) under src/modules that lack a header; their Purpose is the endpoint's own sentence. */
+export function actionFilesNeedingHeader(unitDir) {
+  return actionFiles(unitDir)
+    .map((f) => f.slice(unitDir.length + 1))
+    .filter((rel) => !readFileSync(join(unitDir, rel), "utf8").slice(0, 600).includes(HEADER_MARK));
+}
+
+/** The Purpose for a per-action file: the endpoint's doc sentence, else none (the default line). */
+export function actionPurpose(text) {
+  const kind = /define(Action|Query)\(/.exec(text)?.[1];
+  return kind ? sentenceFor(text, kind) : undefined;
+}
+
 /** The text of a file with the header added on top (after a shebang if there is one). */
 export function withHeader(text, rel, purpose) {
   const header = headerFor(rel, { purpose });
@@ -75,7 +89,9 @@ function main(service, kitless = false) {
     );
   if (run("git", ["status", "--porcelain", "--untracked-files=no"]).out.trim())
     throw new Error("the working tree has uncommitted changes");
-  const targets = filesNeedingHeader(unitDir);
+  const rootTargets = filesNeedingHeader(unitDir);
+  const actionTargets = hasKit ? actionFilesNeedingHeader(unitDir) : [];
+  const targets = [...rootTargets, ...actionTargets];
   if (!targets.length) {
     console.log(`${service}: every root file already has a header`);
     return;
@@ -102,7 +118,8 @@ function main(service, kitless = false) {
     for (const n of targets) {
       const file = join(unitDir, n);
       const text = readFileSync(file, "utf8");
-      writeFileSync(file, withHeader(text, n, leadingPurpose(text)));
+      const purpose = actionTargets.includes(n) ? actionPurpose(text) : leadingPurpose(text);
+      writeFileSync(file, withHeader(text, n, purpose));
     }
     run("pnpm", ["exec", "oxfmt", ...targets.map((n) => `${unit}/${n}`)]);
     if (hasKit && run("node", ["tools/scripts/gen-service.mjs", service, "--check"]).status)

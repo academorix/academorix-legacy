@@ -239,11 +239,14 @@ for (const adapter of ADAPTERS) {
         await t.signInAs("analyst");
         const session = await t.api.getSession();
         expect(session.can.sections).not.toContain("alerts");
+        // The analyst reads the approvals section (the sixth badge), so that count is a number; the four queues it cannot read are null.
+        expect(session.can.sections).toContain("approvals");
         expect(session.counts).toEqual({
           alerts: null,
           evidence: null,
           cases: null,
           requests: null,
+          approvals: expect.any(Number),
         });
       });
 

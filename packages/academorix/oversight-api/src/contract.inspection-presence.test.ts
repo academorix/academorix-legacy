@@ -423,6 +423,92 @@ describe.each(AUTHORITIES)("the proof of presence (%s)", (authorityId) => {
     expect(stamp).toMatchObject({ place: "by_code", startAllowed: true });
   });
 
+  /** The inspector asks, the head of licensing approves, the inspector is back: the code of the approval. */
+  async function approvedCode(t: World): Promise<string> {
+    await t.official("inspector", 1);
+    const ask = await t.api.requestSupervisorApproval({
+      inspectionId: NEXT,
+      reason: "The signal is weak and the place is hard to reach.",
+      idempotencyKey: key(),
+    });
+    await t.official("head_of_licensing");
+    const approval = await t.api.approveVisitStart({
+      exceptionId: ask.id,
+      reason: "Confirmed with the academy by telephone.",
+      idempotencyKey: key(),
+    });
+    await t.official("inspector", 1);
+    return approval.code;
+  }
+
+  it("a supervisor's code works for a start stamp only: an evidence or close stamp with it is refused and costs no try", async () => {
+    const t = make(authorityId);
+    const code = await approvedCode(t);
+    for (const [kind, seq] of [
+      ["evidence", 1],
+      ["close", 1],
+    ] as const) {
+      const refused = await failure(() =>
+        t.stamp(NEXT, kind, { method: "supervisor_code", supervisorCode: code, seq }, PHONE[1]),
+      );
+      expect(refused.code, kind).toBe("permission_denied");
+      expect(refused.reason, kind).toBe("code_invalid");
+    }
+    // The refused kinds neither used the code nor counted as wrong tries: the start still opens.
+    const start = await t.stamp(
+      NEXT,
+      "start",
+      { method: "supervisor_code", supervisorCode: code },
+      PHONE[1],
+    );
+    expect(start).toMatchObject({ place: "by_code", startAllowed: true });
+  });
+
+  it("a supervisor's code is used up by the first start stamp it passes", async () => {
+    const t = make(authorityId);
+    const code = await approvedCode(t);
+    const first = await t.stamp(
+      NEXT,
+      "start",
+      { method: "supervisor_code", supervisorCode: code },
+      PHONE[1],
+    );
+    expect(first).toMatchObject({ place: "by_code", startAllowed: true });
+    const second = await failure(() =>
+      t.stamp(NEXT, "start", { method: "supervisor_code", supervisorCode: code, seq: 2 }, PHONE[1]),
+    );
+    expect(second.code).toBe("permission_denied");
+    expect(second.reason).toBe("code_invalid");
+  });
+
+  it("five wrong supervisor codes lock the code: the next try, even with the right code, is failed_precondition code_attempts", async () => {
+    const t = make(authorityId);
+    const code = await approvedCode(t);
+    const wrong = code === "000000" ? "111111" : "000000";
+    for (let n = 1; n <= 5; n += 1) {
+      const refused = await failure(() =>
+        t.stamp(
+          NEXT,
+          "start",
+          { method: "supervisor_code", supervisorCode: wrong, seq: n },
+          PHONE[1],
+        ),
+      );
+      expect(refused.code, `try ${n}`).toBe("permission_denied");
+      expect(refused.reason, `try ${n}`).toBe("code_invalid");
+    }
+    const locked = await failure(() =>
+      t.stamp(NEXT, "start", { method: "supervisor_code", supervisorCode: code, seq: 6 }, PHONE[1]),
+    );
+    expect(locked.code).toBe("failed_precondition");
+    expect(locked.reason).toBe("code_attempts");
+    // Still locked on the next try.
+    const again = await failure(() =>
+      t.stamp(NEXT, "start", { method: "supervisor_code", supervisorCode: code, seq: 7 }, PHONE[1]),
+    );
+    expect(again.reason).toBe("code_attempts");
+  });
+
   it("proposes the right place from where the inspector stands, and the office decides", async () => {
     const t = make(authorityId);
     await t.official("inspector");
@@ -1018,6 +1104,33 @@ describe.each(AUTHORITIES)("visit mode, time and incidents (%s)", (authorityId) 
     expect(closed).not.toMatch(/"(athleteName|childName|firstName|lastName|dateOfBirth|dob)"/i);
   });
 
+  it("takes only a published group key (u and the age, mixed, adult) and refuses a word that could be a child's name", async () => {
+    const t = make(authorityId);
+    await t.official("inspector");
+    const base = {
+      inspectionId: ON_SITE,
+      kind: "injury",
+      actionTaken: ["first_aid_given"],
+      involved: ["athlete"],
+      at: t.iso(),
+      where: "pitch",
+    } as const;
+    for (const groupKey of ["ahmed", "sara2012", "Sara", "u", "u100", "u10x"]) {
+      const refused = await failure(() =>
+        t.api.reportIncident({ ...base, groupKey, idempotencyKey: key() }),
+      );
+      expect(refused.code, groupKey).toBe("invalid_argument");
+      expect(
+        refused.details.map((d) => d.field),
+        groupKey,
+      ).toEqual(["groupKey"]);
+    }
+    for (const groupKey of ["u10", "mixed", "adult"]) {
+      const record = await t.api.reportIncident({ ...base, groupKey, idempotencyKey: key() });
+      expect(record.kind, groupKey).toBe("injury");
+    }
+  });
+
   it("alerts the duty officer to an immediate danger: a measure for a fixed time, then a second person", async () => {
     const t = make(authorityId);
     await t.official("inspector");
@@ -1227,16 +1340,57 @@ describe.each(AUTHORITIES)("the handshake and the receipt (%s)", (authorityId) =
     const t = make(authorityId);
     await begin(t);
     await t.academy("aca_ace_tennis");
-    for (let n = 0; n < 10; n += 1)
+    for (let n = 0; n < 9; n += 1)
       expect(
         (await failure(() => t.api.lookupHandshake({ code: "000000", idempotencyKey: key() })))
           .code,
       ).toBe("not_found");
+    // The tenth wrong code shuts the lookup.
     const limited = await failure(() =>
       t.api.lookupHandshake({ code: "000000", idempotencyKey: key() }),
     );
     expect(limited.code).toBe("resource_exhausted");
     expect(limited.reason).toBe("too_many_attempts");
+  });
+
+  it("shuts the lookup ten minutes after ten wrong codes: a correct code is refused while it holds and works after", async () => {
+    const t = make(authorityId);
+    const { seed } = await begin(t);
+    await t.academy("aca_ace_tennis");
+    for (let n = 0; n < 10; n += 1)
+      await failure(() => t.api.lookupHandshake({ code: "000000", idempotencyKey: key() }));
+    const correct = () => handshakeCodeOf(seed.seed, t.clock.at);
+    const held = await failure(() =>
+      t.api.lookupHandshake({ code: correct(), idempotencyKey: key() }),
+    );
+    expect(held.code).toBe("resource_exhausted");
+    expect(held.reason).toBe("too_many_attempts");
+    // Nine minutes on: still shut. The academy's session may have ended meanwhile, so it signs in again.
+    t.advance(9 * 60_000);
+    await t.academy("aca_ace_tennis");
+    const stillHeld = await failure(() =>
+      t.api.lookupHandshake({ code: correct(), idempotencyKey: key() }),
+    );
+    expect(stillHeld.reason).toBe("too_many_attempts");
+    // Past the ten minutes: the correct code works again.
+    t.advance(61_000);
+    await t.academy("aca_ace_tennis");
+    const lookup = await t.api.lookupHandshake({ code: correct(), idempotencyKey: key() });
+    expect(lookup).toMatchObject({ phase: "start", kind: "follow_up" });
+  });
+
+  it("counts the tries of one academy apart from another's", async () => {
+    const t = make(authorityId);
+    const { seed } = await begin(t);
+    await t.academy("aca_karate");
+    for (let n = 0; n < 10; n += 1)
+      await failure(() => t.api.lookupHandshake({ code: "000000", idempotencyKey: key() }));
+    await t.academy("aca_ace_tennis");
+    const lookup = await t.api.lookupHandshake({
+      code: handshakeCodeOf(seed.seed, t.clock.at),
+      idempotencyKey: key(),
+    });
+    expect(lookup.phase).toBe("start");
   });
 
   it("records a refusal as obstruction, and the visit goes on", async () => {

@@ -835,8 +835,11 @@ describe.each(AUTHORITIES)("writes that take a file (%s)", (authorityId) => {
     await t.api.startVisit({ inspectionId: ON_SITE, idempotencyKey: key() }).catch(() => undefined);
     const place = await t.upload("visit_photo", "gate-court-4.jpg", "image/jpeg", bytesOf("gate"));
     const checklist = await t.api.getVisitChecklist({ inspectionId: ON_SITE });
-    const items = checklist.sections.flatMap((s) => s.items).filter((i) => i.answer === null);
-    const item = items[0]!;
+    const all = checklist.sections.flatMap((s) => s.items);
+    // The sample visit is on site with one item still to look at (the fence); the others are answered.
+    const item = all.find((i) => i.answer === null)!;
+    // A second item of the visit's own looking, answered already, for the finding at the end.
+    const other = all.find((i) => i.id !== item.id && i.source === "on_site" && !i.recheck)!;
     // A photo is kept only once the scan has answered.
     expect(
       await failure(() =>
@@ -899,7 +902,7 @@ describe.each(AUTHORITIES)("writes that take a file (%s)", (authorityId) => {
     // A finding keeps its photos the same way.
     const found = await t.api.recordFinding({
       inspectionId: ON_SITE,
-      itemId: items[1]!.id,
+      itemId: other.id,
       severity: "minor",
       what: "The gate does not latch.",
       photoFileIds: [place.fileId],

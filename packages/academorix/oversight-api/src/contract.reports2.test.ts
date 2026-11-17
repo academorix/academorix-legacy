@@ -707,7 +707,7 @@ for (const authorityId of AUTHORITIES) {
     });
 
     it("changes a sample schedule: a new revision, the new times and recipients, audited", async () => {
-      const { api, options } = await ready();
+      const { api, options, signInAs } = await ready();
       const before = (await api.listReports()).scheduled.find(
         (s) => s.id === "sch_licences_expiring",
       )!;
@@ -737,6 +737,11 @@ for (const authorityId of AUTHORITIES) {
       expect(line.lastSend).not.toBeNull();
       const listed = (await api.listReports()).scheduled.find((s) => s.id === before.id)!;
       expect(listed).toEqual(line);
+      // The audit log is the chairman's and the auditor's: the head of licensing who made the change cannot read it.
+      expect(await failure(() => api.listAuditEntries({ limit: 20 }))).toMatchObject({
+        code: "permission_denied",
+      });
+      await signInAs("chairman");
       const audit = await api.listAuditEntries({ limit: 20 });
       expect(audit.items.some((a) => a.what.key === "changed_report_schedule")).toBe(true);
     });

@@ -110,6 +110,8 @@ export function AnnouncementBarView({
       closedHere.add(bar.dismissKey);
     }
     window.dispatchEvent(new Event(CHANGED));
+    // The button leaves the page with the bar: focus moves to the header's first link, not to <body>.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".ld-header a[href]")?.focus());
   };
 
   return (

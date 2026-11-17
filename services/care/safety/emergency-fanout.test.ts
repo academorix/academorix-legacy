@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
@@ -38,7 +38,14 @@ beforeAll(async () => {
     },
     { authData: w.owner },
   );
-}, 120_000);
+  // Linking a guardian is about eight statements (guardian row, directory, pickup authorisation), so
+  // 1,200 of them are ~10,000 round trips: a minute on an idle box, over two on a loaded one. That is
+  // the set-up's real length, not a stall, so it gets the room instead of the product code a rewrite.
+}, 300_000);
+
+// A test that times out never reaches its `finally`; restoring here keeps its spy from leaking into the next
+// test (which would capture the spy as the "original" and recurse until the stack overflows).
+afterEach(() => vi.restoreAllMocks());
 
 /**
  * Emergency alerts delivered for one broadcast: in all, to distinct people, and to the 1,200
@@ -79,7 +86,7 @@ describe("an alert to more than 500 recipients", () => {
     expect(b.handoffCompletedAt).toBeNull();
     await vi.waitFor(
       async () => expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS }),
-      { timeout: 60_000, interval: 500 },
+      { timeout: 240_000, interval: 500 },
     );
     await vi.waitFor(
       async () =>
@@ -88,7 +95,9 @@ describe("an alert to more than 500 recipients", () => {
         ).not.toBeNull(),
       { timeout: 20_000, interval: 500 },
     );
-  }, 120_000);
+    // Notifications delivers one recipient at a time: 1,200 alerts are about a minute on an idle box and
+    // over three on a loaded one (the shard run), so the waits are long on purpose, not a stall.
+  }, 300_000);
 
   it("a job chunk fails once: the job is retried by itself and every recipient gets one alert (N1)", async () => {
     const req = alert(await soonSession(w, 45));
@@ -127,14 +136,14 @@ describe("an alert to more than 500 recipients", () => {
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner }))
               .handoffCompletedAt,
           ).not.toBeNull(),
-        { timeout: 90_000, interval: 1_000 },
+        { timeout: 270_000, interval: 1_000 },
       );
       expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS });
       expect(calls).toBeGreaterThanOrEqual(4);
     } finally {
       spy.mockRestore();
     }
-  }, 150_000);
+  }, 330_000);
 
   it("the job can't be staged: the answer says so and the alert keeps 'Sending' (L1)", async () => {
     const spy = vi

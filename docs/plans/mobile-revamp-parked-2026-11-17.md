@@ -1,3 +1,15 @@
+QUEUE: 7 ready steps
+## QUEUE (ready steps, in order; first item first; a check's findings go to the top)
+Check state: `8b49788` PASSED (4 notes: 1 fixed, 2 accepted, 3 build lane, 4 = step 1 below). No check request open.
+1. [lint] pay-split.tsx:114 set-state-in-effect warning: derive the wallet/method defaults without setting state in an effect (money screen: behaviour must stay identical).
+2. [tests] live-pulse-claim.test.ts: add claim 1,2,3, release 2 (owner stays 3), release 3 (owner 1); add a pure test for the register tile's status mapping (components/coach/register-tile: present/absent/late/excused toggles) and delete the unused components/coach/attendance-toggle.tsx + its test.
+3. [feature] coach assessment suggestions: list approved test-result suggestions again (status approved, `from` still equals the card value) with Apply, so closing the sheet without saving does not lose them (components/development/suggestion-queue.tsx).
+4. [privacy] story media (components/community/story-tray, community/story.tsx, immersive-item) through MediaStage/ImageSlot with noDiskCache (stories are ephemeral and show children); post card: close the reaction tray from the body too.
+5. [docs] a kit guide for what was built: docs/plans or apps/mobile docs: every kit piece (props, when to use, calm rules, motion rules), the calm-screens test, the add-strings script, the dev gallery /kit, the gated-pieces list (props-driven, unmounted) with the server contract each waits for.
+6. [feature] desk payment: look the payer up by id (verify a route-param payer against the payer search results) so a crafted link cannot show a made-up name.
+7. [tests] unit tests for pure logic added without one: components/ui press helpers, programme-tone edge cases, outcomeOfError (written), passFacts (written): run nothing, only write.
+Rules: never push or merge; two builder agents at a time max; commit by explicit path; update this queue after each step; at three steps without a check answer switch to own tests, type/lint, docs.
+
 # Mobile revamp: parked state (17 Nov 2026)
 
 Copy of the PARKED block of the lane hand-over (`.claude/worktrees/handover/mobile-revamp.md`, git-ignored and once reset on the box). Branch `claude/mobile-revamp-5a407b`.

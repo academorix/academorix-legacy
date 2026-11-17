@@ -2,8 +2,8 @@
 export const STRINGS: Record<string, string> = {
   "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.":
     "ربط حسابك في Stripe أو Unifonic أو Twilio أو Footbar لا يكلف شيئاً، وكذلك سيكون WhatsApp عند توفره.",
-  "WhatsApp, QuickBooks, Xero, Odoo, Intercom, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
-    "WhatsApp وQuickBooks وXero وOdoo وIntercom وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها، وكذلك ربط حسابك الخاص في Resend. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
+  "WhatsApp, QuickBooks, Xero, Odoo, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
+    "WhatsApp وQuickBooks وXero وOdoo وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها، وكذلك ربط حسابك الخاص في Resend. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
   "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
     "ابدأ التجربة، واربط Stripe وحساباتك للرسائل النصية، وأضف الباقي عند توفره.",
   "Message families on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
@@ -65,8 +65,6 @@ export const STRINGS: Record<string, string> = {
   "Reach families on TikTok from the same ads app.":
     "تواصل مع العائلات على TikTok من تطبيق الإعلانات نفسه.",
   "Let adults sign in with their UAE PASS.": "اسمح للبالغين بتسجيل الدخول عبر UAE PASS.",
-  "Answer families' questions from your academy's own Intercom inbox.":
-    "أجب عن أسئلة العائلات من صندوق Intercom الخاص بأكاديميتك.",
   "Turn families' questions into tickets in your academy's own Zendesk.":
     "حول أسئلة العائلات إلى تذاكر في Zendesk الخاص بأكاديميتك.",
   "Turn families' questions into tickets in your academy's own Freshdesk.":
@@ -147,8 +145,8 @@ export const STRINGS: Record<string, string> = {
   "Keys, a requests meter and private apps your academy builds. Included from Business, with 100,000 requests a month.":
     "مفاتيح وعداد للطلبات وتطبيقات خاصة تبنيها أكاديميتك. مضمنة من باقة Business، مع 100,000 طلب شهرياً.",
   "Tell us which tool": "أخبرنا بالأداة التي تحتاجها",
-  "QuickBooks, Xero, Odoo, Google Calendar, Intercom, Zendesk, Freshdesk and Tawk.to are on the way because academies asked. Write to hello@academorix.com with the tool you need.":
-    "QuickBooks وXero وOdoo وGoogle Calendar وIntercom وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
+  "QuickBooks, Xero, Odoo, Google Calendar, Zendesk, Freshdesk and Tawk.to are on the way because academies asked. Write to hello@academorix.com with the tool you need.":
+    "QuickBooks وXero وOdoo وGoogle Calendar وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
   "Suggest an integration": "اقترح تكاملاً",
   "Keep exploring the platform": "واصل استكشاف المنصة",
   "Your tools, connected.": "أدواتك، مترابطة.",
@@ -490,13 +488,7 @@ export const STRINGS: Record<string, string> = {
   "UAE PASS for Academorix": "UAE PASS مع Academorix",
   "The Emirates ID number is never kept": "رقم الهوية الإماراتية لا يحفظ أبداً",
   "All sign-in apps": "كل تطبيقات تسجيل الدخول",
-  "Intercom integration: Answer families from your own Intercom":
-    "تكامل Intercom: أجب العائلات من Intercom الخاص بك",
-  "Answer families' questions from your academy's own Intercom inbox. What it does with your data, what is coming, and the questions academies ask.":
-    "أجب عن أسئلة العائلات من صندوق Intercom الخاص بأكاديميتك. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Support desks · built by Academorix": "مكاتب الدعم · من تطوير Academorix",
-  "Answer families from your own Intercom": "أجب العائلات من Intercom الخاص بك",
-  "Intercom for Academorix": "Intercom مع Academorix",
   "All support desks apps": "كل تطبيقات مكاتب الدعم",
   "Keep exploring support desks integrations": "واصل استكشاف تكاملات مكاتب الدعم",
   "Tawk.to": "Tawk.to",
@@ -569,7 +561,6 @@ export const MARKS: Record<string, string> = {
   "Measured sessions, with a guardian's yes": "بموافقة ولي الأمر",
   "Find new families on Facebook and Instagram": "Facebook وInstagram",
   "Reach families on TikTok": "على TikTok",
-  "Answer families from your own Intercom": "Intercom الخاص بك",
   "Answer families from your own Zendesk": "Zendesk الخاص بك",
   "Answer families from your own Freshdesk": "Freshdesk الخاص بك",
   "Answer families from your own Tawk.to": "Tawk.to الخاص بك",

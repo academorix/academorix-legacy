@@ -100,6 +100,8 @@ const nextConfig = {
         ["/solutions/sports-authorities", "/oversight"],
         // 2026-11-16 (owner, D2): the Operations add-on is Workforce (tasks, checklists, duty rota).
         ["/pricing/add-ons/operations", "/pricing/add-ons/workforce"],
+        // 2026-11-17 (owner, 15 and 16 Nov): Intercom is out of the stack, so its integration page is gone.
+        ["/integrations/intercom", "/integrations"],
       ].flatMap(([from, to]) =>
         LOCALE_ROOTS.map((l) => ({
           source: `${l}${from}`,

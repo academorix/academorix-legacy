@@ -416,11 +416,8 @@ export const STRINGS: Record<string, string> = {
   "SMS messages (when an academy turns them on)": "SMS-сообщения (если академия их включила)",
   "Recipient phone number, message text": "Номер телефона получателя, текст сообщения",
   "Twilio, Unifonic": "Twilio, Unifonic",
-  "In-app support chat (academy staff), only if we use Intercom instead of our own chat in the UAE":
-    "Чат поддержки в приложении (сотрудники академии), только если мы используем Intercom вместо собственного чата в ОАЭ",
   "Staff user id, role, academy name and plan, conversation":
     "ID пользователя-сотрудника, роль, название и тариф академии, переписка",
-  Intercom: "Intercom",
   "Document reading (when an academy imports scanned documents)":
     "Чтение документов (когда академия импортирует отсканированные документы)",
   "The uploaded document": "Загруженный документ",

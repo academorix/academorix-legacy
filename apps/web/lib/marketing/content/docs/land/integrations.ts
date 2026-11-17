@@ -130,7 +130,6 @@ const BLURB: Record<string, string> = {
   meta: "Facebook and Instagram: audiences, lead forms and results from your console.",
   tiktok: "Reach families on TikTok from the same ads app.",
   "uae-pass": "Let adults sign in with their UAE PASS.",
-  intercom: "Answer families' questions from your academy's own Intercom inbox.",
   zendesk: "Turn families' questions into tickets in your academy's own Zendesk.",
   freshdesk: "Turn families' questions into tickets in your academy's own Freshdesk.",
   "tawk-to": "Answer website visitors in your academy's own Tawk.to chat.",
@@ -223,7 +222,7 @@ const directory: PageDoc = {
         { label: "Accounting", providers: ["quickbooks", "xero", "odoo"] },
         { label: "Calendar", providers: ["google-calendar"] },
         { label: "Ads and social", providers: ["meta", "tiktok"] },
-        { label: "Support desks", providers: ["intercom", "zendesk", "freshdesk", "tawk-to"] },
+        { label: "Support desks", providers: ["zendesk", "freshdesk", "tawk-to"] },
         { label: "Automation", providers: ["zapier"] },
       ],
       liveKey: "Live today: {count}",
@@ -731,7 +730,6 @@ function detailWords(e: IntegrationEntry): DetailWords {
         lead: "Let adults sign in with their UAE PASS. A verified identity fills empty name fields in English and Arabic.",
         never: ["The Emirates ID number is never kept"],
       };
-    case "intercom":
     case "zendesk":
     case "freshdesk":
     case "tawk-to":

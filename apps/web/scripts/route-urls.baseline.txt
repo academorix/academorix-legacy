@@ -34,8 +34,6 @@
 /ar/integrations/freshdesk/opengraph-image
 /ar/integrations/google-calendar
 /ar/integrations/google-calendar/opengraph-image
-/ar/integrations/intercom
-/ar/integrations/intercom/opengraph-image
 /ar/integrations/meta
 /ar/integrations/meta/opengraph-image
 /ar/integrations/odoo
@@ -268,8 +266,6 @@
 /integrations/freshdesk/opengraph-image
 /integrations/google-calendar
 /integrations/google-calendar/opengraph-image
-/integrations/intercom
-/integrations/intercom/opengraph-image
 /integrations/meta
 /integrations/meta/opengraph-image
 /integrations/odoo
@@ -449,8 +445,6 @@
 /ru/integrations/freshdesk/opengraph-image
 /ru/integrations/google-calendar
 /ru/integrations/google-calendar/opengraph-image
-/ru/integrations/intercom
-/ru/integrations/intercom/opengraph-image
 /ru/integrations/meta
 /ru/integrations/meta/opengraph-image
 /ru/integrations/odoo

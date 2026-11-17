@@ -25,9 +25,7 @@ import {
   useCreateVideoMatch,
   useFixture,
   useFlag,
-  useDeleteVideoMatch,
   useMatchIdentities,
-  useRetryMatchAnalysis,
   useSetTrackIdentity,
   useUploadMatchVideo,
   useVideoMatch,
@@ -43,12 +41,12 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
 import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers/select-field";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
 import { CalibrationPanel } from "./calibration";
 import { EventsTimelinePanel } from "./events-timeline";
+import { AnalysingPanel, FailedRetryPanel } from "./failed-retry";
 import { AskAboutMatch, StudioMomentPanel } from "./moment";
 import { PlayerStatsPanel } from "./player-stats";
 
@@ -153,7 +151,8 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
         <>
           <CalibrationPanel match={m} />
           {m.status === "awaiting_upload" ? <UploadPanel match={m} /> : null}
-          {m.status === "failed" ? <RetryPanel match={m} /> : null}
+          {m.status === "failed" ? <FailedRetryPanel match={m} /> : null}
+          {m.status === "processing" ? <AnalysingPanel match={m} /> : null}
           <StagesPanel match={m} />
           {m.status === "review" || m.status === "approved" ? <ReviewPanels match={m} /> : null}
           <EventsTimelinePanel match={m} />
@@ -312,59 +311,6 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
         <ShieldCheck aria-hidden className="size-3.5" />
         {t("console.video.privacyNote")}
       </p>
-    </Panel>
-  );
-}
-
-/** A failed analysis: say so in words and offer one more try while the raw video is still kept. */
-function RetryPanel({ match: m }: { match: VideoMatchView }) {
-  const t = useT();
-  const retry = useRetryMatchAnalysis();
-  const remove = useDeleteVideoMatch();
-  const [asking, setAsking] = useState(false);
-  const kept = m.videoState === "stored";
-  // The video is gone (30 days): the way on is to delete this analysis and start a new one.
-  const deleteIt = async () => {
-    try {
-      await remove.mutateAsync({ id: m.id });
-      setAsking(false);
-      notify.success(t("console.video.retry.deleted"));
-    } catch (e) {
-      notify.danger(isApiError(e) ? e.message : t("console.video.retry.deleteFailed"));
-    }
-  };
-  const again = async () => {
-    try {
-      await retry.mutateAsync({ id: m.id });
-      notify.success(t("console.video.retry.started"));
-    } catch (e) {
-      notify.danger(isApiError(e) ? e.message : t("console.video.retry.failed"));
-    }
-  };
-  return (
-    <Panel
-      description={kept ? t("console.video.retry.body") : t("console.video.retry.gone")}
-      title={t("console.video.retry.title")}
-    >
-      {kept ? (
-        <Button isPending={retry.isPending} variant="primary" onPress={() => void again()}>
-          {t("console.video.retry.action")}
-        </Button>
-      ) : (
-        <Button variant="secondary" onPress={() => setAsking(true)}>
-          {t("console.video.retry.delete")}
-        </Button>
-      )}
-      <ConfirmDialog
-        isOpen={asking}
-        spec={{
-          title: t("console.video.retry.confirmTitle"),
-          body: t("console.video.retry.confirmBody"),
-          confirmLabel: t("console.video.retry.delete"),
-        }}
-        onConfirm={() => deleteIt()}
-        onOpenChange={setAsking}
-      />
     </Panel>
   );
 }

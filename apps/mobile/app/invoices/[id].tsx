@@ -5,7 +5,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Wallet } from "lucide-react-native";
 import { Fragment } from "react";
-import { Platform, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { InvoicePdfButton } from "@/components/commerce/invoice-pdf-button";
 import { PayLinkButton } from "@/components/commerce/pay-link-button";
@@ -170,7 +170,7 @@ export default function InvoiceDetail() {
               </Rise>
 
               <Rise index={2} className="gap-6">
-                {!online && ((payable && isPayer) || Platform.OS === "ios") ? (
+                {!online && payable && isPayer ? (
                   <Text
                     testID="invoice.offline"
                     accessibilityLiveRegion="polite"

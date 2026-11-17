@@ -22,6 +22,7 @@ import { Rise } from "@/components/ui/rise";
 import { Card, Section } from "@/components/ui/section";
 import { AvatarGroup } from "@/components/ui/staff-avatar";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -220,15 +221,11 @@ export default function FamilyPayments() {
                       <Skeleton className="h-20 w-full rounded-md" />
                     </View>
                   ) : (
-                    <Empty
-                      compact
-                      testID="payments.history.error"
-                      icon={CloudOff}
+                    <HistoryFailed
                       title={t("mobile.payments.state.historyFailed")}
-                      description={t("mobile.queryState.error.network")}
-                      actionLabel={t("mobile.queryState.retry")}
-                      actionTestID="payments.history.retry"
-                      onAction={() => void history.refetch()}
+                      error={history.error}
+                      online={online}
+                      onRetry={() => void history.refetch()}
                     />
                   )}
                 </Section>
@@ -282,5 +279,37 @@ export default function FamilyPayments() {
         );
       }}
     </QueryState>
+  );
+}
+
+/** The History list's failure: the shared description for the kind of failure, Try again only when it can help. */
+function HistoryFailed({
+  title,
+  error,
+  online,
+  onRetry,
+}: {
+  title: string;
+  error: unknown;
+  online: boolean;
+  onRetry: () => void;
+}) {
+  const { t } = useI18n();
+  const copy = ERROR_COPY[errorKind(error, online)];
+  return (
+    <Empty
+      compact
+      testID="payments.history.error"
+      icon={CloudOff}
+      title={title}
+      description={t(copy.descriptionKey)}
+      {...(copy.action === "retry"
+        ? {
+            actionLabel: t("mobile.queryState.retry"),
+            actionTestID: "payments.history.retry",
+            onAction: onRetry,
+          }
+        : {})}
+    />
   );
 }

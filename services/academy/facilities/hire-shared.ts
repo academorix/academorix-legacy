@@ -263,7 +263,6 @@ export const quoteStale = () =>
 const invalid = (message: string) =>
   coded.invalidArgument("facilities_hire_quote_invalid", message);
 
-/** The hirer's details, trimmed and checked. Personal data: never logged, audited or put in an error message. */
 /** Control characters, line breaks and the Unicode line separators: never in a name, an address or a line's text (slice 4 puts them in email headers and HTML). */
 function hasControl(text: string): boolean {
   for (const ch of text) {
@@ -273,6 +272,7 @@ function hasControl(text: string): boolean {
   return false;
 }
 
+/** The hirer's details, trimmed and checked. Personal data: never logged, audited or put in an error message. */
 function cleanHirer(input: HireQuoteInput) {
   const name = typeof input.hirerName === "string" ? input.hirerName.trim() : "";
   if (!name || name.length > 120 || hasControl(name))

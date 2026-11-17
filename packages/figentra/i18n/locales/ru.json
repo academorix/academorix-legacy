@@ -24483,5 +24483,12 @@
   "settingsWindow.page.you.appearance": "Внешний вид",
   "settingsWindow.page.you.notifications": "Уведомления",
   "settingsWindow.page.you.apps": "Приложения и устройства",
-  "settingsWindow.page.you.privacy": "Параметры конфиденциальности"
+  "settingsWindow.page.you.privacy": "Параметры конфиденциальности",
+  "console.kpi.empty": "Пока нет данных",
+  "console.kpi.failed": "Не удалось загрузить показатель",
+  "console.kpi.noAccess": "У вас нет доступа к этому показателю",
+  "console.kpi.stale": "Данные могли устареть",
+  "console.kpi.offline": "Нет сети — показан последний результат",
+  "console.kpi.retry": "Повторить",
+  "console.kpi.retryNamed": "Повторить: {label}"
 }

@@ -24483,5 +24483,12 @@
   "settingsWindow.page.you.appearance": "Appearance",
   "settingsWindow.page.you.notifications": "Notifications",
   "settingsWindow.page.you.apps": "Apps and devices",
-  "settingsWindow.page.you.privacy": "Privacy choices"
+  "settingsWindow.page.you.privacy": "Privacy choices",
+  "console.kpi.empty": "No figure yet",
+  "console.kpi.failed": "Couldn't load this figure",
+  "console.kpi.noAccess": "You don't have access to this figure",
+  "console.kpi.stale": "May be out of date",
+  "console.kpi.offline": "Offline — showing the last figure",
+  "console.kpi.retry": "Try again",
+  "console.kpi.retryNamed": "Try again: {label}"
 }

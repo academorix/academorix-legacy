@@ -24483,5 +24483,12 @@
   "settingsWindow.page.you.appearance": "المظهر",
   "settingsWindow.page.you.notifications": "الإشعارات",
   "settingsWindow.page.you.apps": "التطبيقات والأجهزة",
-  "settingsWindow.page.you.privacy": "خيارات الخصوصية"
+  "settingsWindow.page.you.privacy": "خيارات الخصوصية",
+  "console.kpi.empty": "لا توجد أرقام بعد",
+  "console.kpi.failed": "تعذّر تحميل هذا الرقم",
+  "console.kpi.noAccess": "ليست لديك صلاحية الاطلاع على هذا الرقم",
+  "console.kpi.stale": "قد يكون قديمًا",
+  "console.kpi.offline": "غير متصل — يُعرض آخر رقم",
+  "console.kpi.retry": "حاول مرة أخرى",
+  "console.kpi.retryNamed": "حاول مرة أخرى: {label}"
 }

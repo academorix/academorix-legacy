@@ -11,7 +11,8 @@ import { ArrowUpRightFromSquare, Wallet } from "@gravity-ui/icons";
 import { Button, buttonVariants } from "@heroui/react";
 import { useLocation, useNavigate } from "react-router";
 
-import { Kpi, KpiGroup, Notice } from "@/components/platform";
+import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
+import { KpiGroup, Notice } from "@/components/platform";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
@@ -280,7 +281,7 @@ export function MerchantWalletRows({ figures = false }: { figures?: boolean }) {
         ? balances.map((b) => (
             <li key={b.currency} className="space-y-3 px-4 py-4 sm:px-5">
               <KpiGroup label={t("console.pay.balance.figures", { currency: b.currency })}>
-                <Kpi
+                <MetricKpi
                   currency={b.currency}
                   display={m(b.balanceMinor, b.currency)}
                   kind="money"
@@ -298,7 +299,7 @@ export function MerchantWalletRows({ figures = false }: { figures?: boolean }) {
                     ["console.pay.balance.paidOut", b.paidOutMinor],
                   ] as const
                 ).map(([key, minor]) => (
-                  <Kpi
+                  <MetricKpi
                     key={key}
                     currency={b.currency}
                     display={m(minor, b.currency)}

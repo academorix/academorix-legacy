@@ -22,7 +22,8 @@ export type ActionNeeds = "nothing" | "one" | "many";
  * What a mistake costs.
  * - `free`: nothing is lost, run it.
  * - `reversible`: it can be undone (or put back by another action), run it and say so.
- * - `people`: it reaches people (a message, a notice, a publish): confirm in place.
+ * - `people`: it reaches people (a message, a notice, a publish): the ConfirmDialog naming who is
+ *   reached (ui.md "Confirming": sends and publishes take the dialog; check BLOCK 4, 17 Nov).
  * - `money`: it moves money: a dialog naming the amount and the person.
  * - `irreversible`: it cannot be undone: type the name, then hold.
  */
@@ -118,7 +119,7 @@ const STRENGTH: readonly Confirmation[] = ["none", "in-place", "dialog", "money"
 const BY_COST: Readonly<Record<ActionCost, Confirmation>> = {
   free: "none",
   reversible: "none",
-  people: "in-place",
+  people: "dialog",
   money: "money",
   irreversible: "hold",
 };

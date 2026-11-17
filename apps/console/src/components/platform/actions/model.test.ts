@@ -120,7 +120,7 @@ describe("confirmation by cost", () => {
   it("maps each cost to its confirmation", () => {
     assert.equal(confirmationFor({ cost: "free" }), "none");
     assert.equal(confirmationFor({ cost: "reversible" }), "none");
-    assert.equal(confirmationFor({ cost: "people" }), "in-place");
+    assert.equal(confirmationFor({ cost: "people" }), "dialog");
     assert.equal(confirmationFor({ cost: "money" }), "money");
     assert.equal(confirmationFor({ cost: "irreversible" }), "hold");
   });

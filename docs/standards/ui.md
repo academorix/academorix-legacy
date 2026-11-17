@@ -831,12 +831,12 @@ If you cannot say what a mistake costs, it is not cheap: use the dialog. Never u
 anything the other tiers list, and never stack a dialog on a press-again.
 
 An action declared through the action system (`components/platform/actions`) names its cost, and the
-cost picks the confirmation. Two additions to the table above:
+cost picks the confirmation, inside the rule above (it never weakens a row of it):
 
 | The action's cost | Confirm with |
 | --- | --- |
 | **Free** or **reversible** (nothing lost, or put back by Undo or another action) | Nothing. Do it; offer Undo where there is one. An action that opens its own form (a reason dialog, a composer) lets that form be the confirmation and adds no dialog of its own |
-| **Reaches people** (a message, a notice, an invite, a publish) | **Confirm in place.** The button itself turns into the confirmation and says who is reached ("Confirm Message guardians · 12 people"); a second press runs it, Escape, blur or 8 seconds cancel. It is a confirmation, not a discard: it names the audience. Where there is no control to turn into (a menu item, a context-menu item, a command), the same words appear in the `ConfirmDialog` |
+| **Reaches people** (a message, a notice, an invite, a publish) | The `ConfirmDialog` of row 1 of the table above, whose title names the action and whose body says who is reached ("Message guardians · 12 people"). Never press-again (line above the table). An action that opens its own form (a composer, a review step that names the audience) lets that form be the confirmation |
 | **Money** (a refund, a charge, a payout) | `ConfirmDialog` whose title and body name the amount (through `formatMoney`) and the person |
 | **Cannot be undone** (delete for good, purge, revoke with no way back) | **Type the name, then hold.** The dialog asks for the name of the thing (the count for a selection); typing unlocks a danger button, and pressing and holding it (Space or Enter held works the same) fills it from the start edge before it runs. Letting go early empties it |
 

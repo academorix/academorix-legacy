@@ -138,11 +138,12 @@ export function hireQuoteLines(input: {
   for (const { extra, count } of input.extras) {
     const n = Math.max(1, Math.trunc(count ?? 1));
     if (extra.unit === "hour")
+      // hours times the count, so quantity x unit reads as the amount; rounded once on the line, never per hour
       lines.push({
         key: `extra:${extra.id}`,
-        quantity: q.minutes / 60,
+        quantity: (q.minutes / 60) * n,
         unitMinor: extra.priceMinor,
-        amountMinor: Math.round((extra.priceMinor * q.minutes) / 60) * n,
+        amountMinor: Math.round((extra.priceMinor * q.minutes * n) / 60),
       });
     else
       lines.push({

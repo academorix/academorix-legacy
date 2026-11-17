@@ -99,6 +99,25 @@ describe("extras by unit", () => {
     expect(byKey.map((l) => l.amountMinor)).toEqual([20_000, 4_000, 8_000]); // 2 h x 100.00, 40.00, 2 x 40.00
   });
 
+  it("an hourly extra with a count shows hours x count, and quantity x unit is its amount", () => {
+    const r = hireQuoteLines({
+      pricing: PADEL,
+      start: START,
+      end: at("2026-11-21T16:00:00.000Z"), // two hours
+      timeZone: TZ,
+      extras: [{ extra: LIGHTS, count: 2 }, { extra: REFEREE }],
+    });
+    const lights = r.lines.find((l) => l.key === "extra:lights")!;
+    expect(lights).toEqual({
+      key: "extra:lights",
+      quantity: 4,
+      unitMinor: 6_000,
+      amountMinor: 24_000,
+    });
+    for (const l of r.lines.filter((x) => x.key.startsWith("extra:")))
+      expect(l.quantity * l.unitMinor).toBe(l.amountMinor);
+  });
+
   it("splits a hire across the peak edge into two space lines", () => {
     // 16:00 to 18:00 Dubai: one off-peak hour, one peak hour
     const r = hireQuoteLines({

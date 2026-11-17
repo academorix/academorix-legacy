@@ -30,6 +30,7 @@ import { buildSite } from "./build-site";
 import { buildBasketball, buildFootball, buildPadel, buildSlab, buildTennis } from "./build-sport";
 import {
   disposeObject,
+  markShared,
   mrect,
   type Brand,
   rectRing,
@@ -108,7 +109,7 @@ export function sharedAssets(painter: Painter | null): Shared {
       { wrap: false, aniso: false },
     ),
   );
-  return {
+  const shared: Shared = {
     tex: {
       dash: tex(() => toTexture(dashCanvas(painter!, true), { repeat: [1 / 1.4, 1] })),
       dashFine: tex(() => toTexture(dashCanvas(painter!, true), { repeat: [1 / 0.7, 1] })),
@@ -174,6 +175,15 @@ export function sharedAssets(painter: Painter | null): Shared {
     },
     uniforms: { time: { value: 0 } },
   };
+  for (const t of Object.values(shared.tex)) if (t) markShared(t);
+  for (const m of Object.values(shared.mats)) markShared(m);
+  return shared;
+}
+
+/** Frees the shared assets (textures, their canvases, materials): once, by whoever made them. */
+export function disposeSharedAssets(shared: Shared) {
+  for (const t of Object.values(shared.tex)) t?.dispose();
+  for (const m of Object.values(shared.mats)) m.dispose();
 }
 
 export interface BuildOptions {
@@ -199,6 +209,9 @@ export function cleanBrand(b: BuildOptions["brand"]): Brand | null {
 
 export function buildVenueScene(model: VenueModel, opts: BuildOptions = {}): VenueScene {
   const painter = opts.painter ?? null;
+  // What this call made it frees with the scene; what the caller passed in stays the caller's.
+  const ownMaterials = !opts.materials;
+  const ownShared = !opts.shared;
   const M = opts.materials ?? createMaterials(painter);
   const shared = opts.shared ?? sharedAssets(painter);
   const brand = cleanBrand(opts.brand);
@@ -497,6 +510,8 @@ export function buildVenueScene(model: VenueModel, opts: BuildOptions = {}): Ven
       M.resetVenue();
       hitMat.dispose();
       root.parent?.remove(root);
+      if (ownMaterials) M.dispose();
+      if (ownShared) disposeSharedAssets(shared);
     },
   };
 }

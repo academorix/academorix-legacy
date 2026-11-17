@@ -337,9 +337,39 @@ export interface Brand {
   name?: string;
 }
 
+/** Marks an asset that outlives one venue (the shared assets, the material library): `disposeObject` leaves it alone. */
+export function markShared<T extends { userData: Record<string, unknown> }>(x: T): T {
+  x.userData.shared = true;
+  return x;
+}
+export const isShared = (x: { userData: Record<string, unknown> }) => x.userData.shared === true;
+
+/** Frees a material and the textures it holds, unless it (or the texture) is shared. */
+export function disposeMaterial(m: THREE.Material) {
+  if (isShared(m)) return;
+  for (const v of Object.values(m)) {
+    const t = v as THREE.Texture | null;
+    if (t && t.isTexture && !isShared(t)) t.dispose();
+  }
+  m.dispose();
+}
+
+/**
+ * Frees what an object tree holds on the GPU: geometries, instanced buffers, light shadow maps, and the
+ * materials and textures that are not shared (the shared assets and the material library are freed once, by
+ * their owners).
+ */
 export function disposeObject(o: THREE.Object3D) {
   o.traverse((c) => {
     const m = c as THREE.Mesh;
-    if (m.geometry) m.geometry.dispose();
+    m.geometry?.dispose();
+    if ((c as THREE.InstancedMesh).isInstancedMesh) (c as THREE.InstancedMesh).dispose();
+    if (m.material)
+      for (const x of Array.isArray(m.material) ? m.material : [m.material]) disposeMaterial(x);
+    const l = c as THREE.Light & { shadow?: THREE.LightShadow };
+    if (l.isLight) {
+      l.shadow?.map?.dispose();
+      l.dispose?.();
+    }
   });
 }

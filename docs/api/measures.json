@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1637,
-  "sourceLines": 327383,
+  "sourceFiles": 1641,
+  "sourceLines": 327793,
   "testFiles": 841,
   "testLines": 171562,
   "endpoints": 1969
@@ -619,7 +619,7 @@
    }
   },
   "documents": {
-   "sourceLines": 2347,
+   "sourceLines": 2439,
    "testLines": 2773,
    "casts": {
     "asAny": 0,
@@ -648,7 +648,7 @@
    }
   },
   "facilities": {
-   "sourceLines": 5041,
+   "sourceLines": 5066,
    "testLines": 2219,
    "casts": {
     "asAny": 0,
@@ -764,7 +764,7 @@
    }
   },
   "frontdesk": {
-   "sourceLines": 5034,
+   "sourceLines": 5187,
    "testLines": 3595,
    "casts": {
     "asAny": 0,
@@ -1518,7 +1518,7 @@
    }
   },
   "wearables": {
-   "sourceLines": 4015,
+   "sourceLines": 4109,
    "testLines": 1359,
    "casts": {
     "asAny": 0,
@@ -1547,7 +1547,7 @@
    }
   },
   "webhooks": {
-   "sourceLines": 1689,
+   "sourceLines": 1735,
    "testLines": 1414,
    "casts": {
     "asAny": 0,

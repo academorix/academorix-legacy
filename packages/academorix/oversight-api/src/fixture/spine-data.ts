@@ -257,7 +257,8 @@ export interface StoredIncident {
   involved: InvolvedRole[];
   ageBand?: AgeBand;
   groupKey?: string;
-  where: IncidentPlace;
+  /** Absent for a worry about a child: the fact and the time are all that is kept. */
+  where?: IncidentPlace;
   note?: string;
   statutoryReport?: { by: OfficialKey; at: IsoDateTime };
   exceptionId?: string;

@@ -306,6 +306,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getVisitTimeline: "inspections",
   getVisitTime: "inspections",
   getPackTimings: "inspections",
+  listVisitTimes: "inspections",
+  getInspectorTimes: "inspections",
   reportIncident: "inspections",
   getVisitRules: "settings",
   saveVisitRules: "settings",

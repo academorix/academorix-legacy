@@ -1,4 +1,5 @@
-import type { ReviewFlag, VisitEventKind } from "../contracts/visit-mode";
+import type { ReviewFlag, VisitEventKind, VisitTimeOutlier } from "../contracts/visit-mode";
+import { VISIT_TIME_OUTLIERS } from "../contracts/visit-mode";
 import { contentHashOf } from "./hash";
 
 /*
@@ -110,4 +111,21 @@ export function inRandomSample(visitId: string, pct: number): boolean {
   if (pct <= 0) return false;
   const n = Number.parseInt(contentHashOf(visitId).slice(0, 6), 16) % 100;
   return n < pct;
+}
+
+/**
+ * A visit's time on site over the usual time of its pack: 1 is as usual, `null` while nothing was on site. Never a
+ * person's pace: it is a visit against a pack.
+ */
+export function timeRatioOf(onSiteSeconds: number, packMinutes: number): number | null {
+  if (onSiteSeconds <= 0 || packMinutes <= 0) return null;
+  return Math.round((onSiteSeconds / (packMinutes * 60)) * 100) / 100;
+}
+
+/** An outlier to look at (never a verdict): well under or well over the pack's usual time. */
+export function timeOutlierOf(ratio: number | null): VisitTimeOutlier | undefined {
+  if (ratio === null) return undefined;
+  if (ratio < VISIT_TIME_OUTLIERS.short) return "short";
+  if (ratio > VISIT_TIME_OUTLIERS.long) return "long";
+  return undefined;
 }

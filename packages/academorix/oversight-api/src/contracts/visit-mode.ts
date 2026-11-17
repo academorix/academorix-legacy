@@ -3,12 +3,14 @@ import type {
   AgeBand,
   ClockTime,
   Idempotent,
+  IsoDate,
   IsoDateTime,
   OfficialRef,
   Page,
   PageQuery,
   Revisioned,
 } from "./common";
+import type { VisitAmendment } from "./checklist-packs";
 import type { DevicePlace, ProofStamp } from "./presence";
 import type { VisitKind } from "./visit-kinds";
 
@@ -69,10 +71,17 @@ export type PauseReason = "incident" | "break" | "office_call" | "other";
 export interface PauseVisitInput extends Idempotent {
   inspectionId: string;
   reason: PauseReason;
+  /**
+   * The device's own time of the press, for a pause that waited on the phone for a connection (the outbox sends it
+   * later). Absent: the server's time. A time in the future or more than a day old is `invalid_argument`.
+   */
+  at?: IsoDateTime;
 }
 
 export interface ResumeVisitInput extends Idempotent {
   inspectionId: string;
+  /** The device's own time of the press, as for `PauseVisitInput.at`. */
+  at?: IsoDateTime;
 }
 
 export interface VisitModeState {
@@ -118,6 +127,25 @@ export interface TimelineEntry {
   ref?: string;
 }
 
+/** A visit's incident as the supervisor reads it: kind, when, where and what was done, by role. Never a name; a worry about a child is only that it was reported. */
+export interface TimelineIncident {
+  incidentId: string;
+  kind: IncidentKind;
+  at: IsoDateTime;
+  /** Absent for `child_safety_worry`: the authority holds the fact and the time, no more. */
+  where?: IncidentPlace;
+  actionTaken: readonly IncidentAction[];
+  involved: readonly InvolvedRole[];
+  ageBand?: AgeBand;
+  groupKey?: string;
+  /** The inspector's note (up to 300 characters, never a person). Never for a worry about a child. */
+  note?: string;
+  /** An immediate danger: where the measure stands. */
+  measure?: ImmediateMeasure;
+  /** `child_safety_worry`: the report the law asks for was made (the fact and the time only). */
+  statutoryReport?: { recorded: boolean; at?: IsoDateTime };
+}
+
 export interface VisitTimeline {
   inspectionId: string;
   academy: AcademyRef;
@@ -125,6 +153,15 @@ export interface VisitTimeline {
   visitKind: VisitKind;
   entries: readonly TimelineEntry[];
   stamps: readonly ProofStamp[];
+  /** The handshake with the academy at the start and at the close. */
+  handshake: {
+    start: "not_started" | "confirmed" | "skipped" | "refused";
+    close: "not_started" | "confirmed" | "skipped" | "refused";
+  };
+  /** Corrections made after the close, each with its reason and author. */
+  amendments: readonly VisitAmendment[];
+  /** What was reported during the visit, structured (no names). */
+  incidents: readonly TimelineIncident[];
   pauses: readonly { from: IsoDateTime; to?: IsoDateTime; reason: PauseReason }[];
   outOfApp: readonly { from: IsoDateTime; to?: IsoDateTime; seconds: number }[];
   analysis: {
@@ -145,6 +182,11 @@ export interface VisitTime {
   endedAt?: ClockTime;
   onSiteSeconds: number;
   paused: boolean;
+  /** Where the visit stands: the chip of visit mode. */
+  mode: VisitModeState["mode"];
+  /** Why the visit is paused, and since when (only while `paused`). */
+  pauseReason?: PauseReason;
+  since?: IsoDateTime;
   /** The inspector is told what is kept and for how long (owner question 10, assumed: twelve months). */
   timeAccounting: { retentionMonths: number; keptForReview: true };
 }
@@ -197,8 +239,13 @@ export type IncidentPlace =
 export interface ReportIncidentInput extends Idempotent {
   inspectionId: string;
   kind: IncidentKind;
-  actionTaken: readonly IncidentAction[];
-  involved: readonly InvolvedRole[];
+  /**
+   * What was done at once (at least one). Not for `child_safety_worry`: that kind asks only whether the report the law
+   * asks for was made, and `actionTaken`, `involved`, `ageBand`, `groupKey`, `where` and `note` are left out.
+   */
+  actionTaken?: readonly IncidentAction[];
+  /** Who was involved, by role (at least one). Not for `child_safety_worry`. */
+  involved?: readonly InvolvedRole[];
   /** Only with an `athlete`. */
   ageBand?: AgeBand;
   /**
@@ -207,7 +254,8 @@ export interface ReportIncidentInput extends Idempotent {
    */
   groupKey?: string;
   at: IsoDateTime;
-  where: IncidentPlace;
+  /** Where it happened. Not for `child_safety_worry`. */
+  where?: IncidentPlace;
   /** Up to 300 characters, never a person; **not accepted** for `child_safety_worry`. */
   note?: string;
   /** `child_safety_worry`: the report the law asks for was made (the fact only). */
@@ -278,6 +326,73 @@ export interface SaveVisitRulesInput extends Idempotent, Revisioned {
   reportDays?: number;
 }
 
+/* ------------------------------------------------------------------ time accounting (the office) */
+
+/**
+ * How a visit's time on site compares with the usual time of its pack. The thresholds are one constant, so the screen
+ * and the server say the same: under `short` of the usual time or over `long` times it is an outlier to look at, never
+ * a person's movements and never a stopwatch to hurry anyone.
+ */
+export const VISIT_TIME_OUTLIERS = { short: 0.4, long: 2 } as const;
+
+export type VisitTimeOutlier = "short" | "long";
+
+export interface VisitTimeRow {
+  inspectionId: string;
+  academy: AcademyRef;
+  inspector: OfficialRef;
+  visitKind: VisitKind;
+  /** The day of the visit (`YYYY-MM-DD`). */
+  date: IsoDate;
+  /** The visit is still on site, or closed. */
+  state: "on_site" | "closed";
+  /** The pack's usual minutes (`PackTiming.usualMinutes`). */
+  packMinutes: number;
+  /** On-site seconds, not counting a pause. */
+  onSiteSeconds: number;
+  pausedSeconds: number;
+  /** Seconds with the app closed or in the background (counted as events, never where the person was). */
+  outOfAppSeconds: number;
+  /** On site over the pack's usual time (1 is as usual); `null` while nothing was on site yet. */
+  ratio: number | null;
+  outlier?: VisitTimeOutlier;
+}
+
+export interface ListVisitTimesQuery extends PageQuery {
+  /** A day (`YYYY-MM-DD`): visits from this day on. */
+  from?: IsoDate;
+  /** A day: visits up to and including this day. */
+  to?: IsoDate;
+  inspectorId?: string;
+  outlier?: VisitTimeOutlier;
+}
+
+export interface InspectorTimeRow {
+  inspector: OfficialRef;
+  visits: number;
+  onSiteSeconds: number;
+  /** The usual time of the packs of those visits, in seconds. */
+  packSeconds: number;
+  /** On site over the packs' usual time: 1 is as usual. */
+  ratio: number | null;
+  outliers: { short: number; long: number };
+}
+
+export interface InspectorTimesQuery {
+  from?: IsoDate;
+  to?: IsoDate;
+}
+
+export interface InspectorTimes {
+  from?: IsoDate;
+  to?: IsoDate;
+  visits: number;
+  outliers: number;
+  /** Months the detail is kept (`VisitRules.timeAccountingMonths`). */
+  retentionMonths: number;
+  inspectors: readonly InspectorTimeRow[];
+}
+
 /* ------------------------------------------------------------------ review of visits */
 
 export type VisitReviewState = "waiting" | "decided";
@@ -328,6 +443,13 @@ export interface VisitModeApi {
   getVisitTime(query: { inspectionId: string }): Promise<VisitTime>;
   /** The usual time of each pack, which makes the day's routes realistic. */
   getPackTimings(): Promise<PackTimings>;
+  /**
+   * The time on site of closed and running visits against the usual time of their pack, outliers flagged, a cursor page
+   * at a time, over the caller's reach. Needs `can.reviewVisits`. Never a person's movements.
+   */
+  listVisitTimes(query?: ListVisitTimesQuery): Promise<Page<VisitTimeRow>>;
+  /** The same by inspector, over a period. Needs `can.reviewVisits`. */
+  getInspectorTimes(query?: InspectorTimesQuery): Promise<InspectorTimes>;
   /**
    * Something that happens during the visit. Structured: no name, no picture. An immediate danger
    * alerts the duty officer; a worry about a child stores the fact and the time of the report.

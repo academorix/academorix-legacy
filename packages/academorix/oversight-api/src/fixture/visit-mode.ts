@@ -7,8 +7,12 @@ import type {
   IncidentPlace,
   IncidentRecord,
   InvolvedRole,
+  InspectorTimeRow,
+  InspectorTimes,
   PackTimings,
   PauseReason,
+  TimelineIncident,
+  VisitTimeRow,
   RecordVisitEventsResult,
   ReviewFlag,
   VisitEventKind,
@@ -24,6 +28,8 @@ import {
   analyseEvents,
   inRandomSample,
   reviewFlagsOf,
+  timeOutlierOf,
+  timeRatioOf,
   visitKindOf,
   type TimedEvent,
 } from "../checklist";
@@ -50,6 +56,7 @@ import {
   nextId,
   nowIso,
   peekSpine,
+  isDate,
   precondition,
   reviewer,
   rulesOf,
@@ -119,6 +126,24 @@ const GROUP_KEY = /^(?:u\d{1,2}|mixed|adult)$/;
 const minutesOfDay = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 const isIso = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
+
+/** A pause or resume made on the phone carries the device's time: not in the future (a minute of skew) and not older than a day. */
+const SKEW_MS = 60_000;
+const DAY_MS = 86_400_000;
+function pressTime(
+  rt: FixtureRuntime,
+  at: unknown,
+  notBeforeMs?: number,
+): { ms: number; iso: string } {
+  if (at === undefined) return { ms: rt.nowMs(), iso: new Date(rt.nowMs()).toISOString() };
+  if (!isIso(at)) invalid("at", "The device's time of the press is expected.");
+  const ms = Date.parse(at);
+  if (ms > rt.nowMs() + SKEW_MS || ms < rt.nowMs() - DAY_MS)
+    invalid("at", "The time of the press is not in the future or more than a day old.");
+  // A press cannot come before the one it follows.
+  const at_ = notBeforeMs !== undefined ? Math.max(ms, notBeforeMs) : ms;
+  return { ms: at_, iso: new Date(at_).toISOString() };
+}
 
 /** The time a visit has been on site, and its mode, from the older record and the pauses. */
 function modeOf(rt: FixtureRuntime, visit: InspectionRecord): VisitModeState {
@@ -221,6 +246,108 @@ function reviewRows(rt: FixtureRuntime, caller: Caller): VisitReview[] {
     );
 }
 
+/** An incident as the supervisor reads it. A worry about a child shows only that it was reported, and when. */
+function incidentRow(
+  rt: FixtureRuntime,
+  x: FixtureRuntime["state"]["spine"]["incidents"][number],
+): TimelineIncident {
+  const measure = x.exceptionId
+    ? rt.state.spine.exceptions.find((e) => e.id === x.exceptionId)?.measure
+    : undefined;
+  if (x.kind === "child_safety_worry")
+    return {
+      incidentId: x.id,
+      kind: x.kind,
+      at: x.at,
+      actionTaken: [],
+      involved: [],
+      statutoryReport: {
+        recorded: Boolean(x.statutoryReport),
+        ...(x.statutoryReport ? { at: x.statutoryReport.at } : {}),
+      },
+    };
+  return {
+    incidentId: x.id,
+    kind: x.kind,
+    at: x.at,
+    ...(x.where ? { where: x.where } : {}),
+    actionTaken: x.actionTaken,
+    involved: x.involved,
+    ...(x.ageBand ? { ageBand: x.ageBand } : {}),
+    ...(x.groupKey ? { groupKey: x.groupKey } : {}),
+    ...(x.note ? { note: x.note } : {}),
+    ...(measure
+      ? {
+          measure: {
+            state: measure.state,
+            ...(measure.endsAt ? { endsAt: measure.endsAt } : {}),
+            ...(measure.secondPersonDueBy ? { secondPersonDueBy: measure.secondPersonDueBy } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+/** The pack a visit of this kind is made with, for its usual minutes (the first base pack of the kind, else the default). */
+function packMinutesOf(kind: VisitKind): number {
+  const pack = BASE_PACKS.find((p) => p.visitKind === kind);
+  return pack ? minutesOf(itemsOfVersion(pack.versions[0]!)) : VISIT_MINUTES;
+}
+
+const secondsOfPauses = (rt: FixtureRuntime, visit: InspectionRecord): number =>
+  Math.round(
+    (peekSpine(rt, visit.id)?.pauses ?? []).reduce(
+      (n, p) => n + Math.max(0, ((p.toMs ?? rt.nowMs()) - p.fromMs) / 1000),
+      0,
+    ),
+  );
+
+/** The visits of the caller's reach that were on site, with their time against the pack's usual time. */
+function timeRows(
+  rt: FixtureRuntime,
+  caller: Caller,
+  query: { from?: string; to?: string; inspectorId?: string },
+): VisitTimeRow[] {
+  const from = query.from ?? addDays(LOCAL_TODAY, -45);
+  const to = query.to ?? LOCAL_TODAY;
+  return allInspections(rt.state)
+    .filter(
+      (i) =>
+        (i.status === "done" || i.status === "on_site") &&
+        i.date >= from &&
+        i.date <= to &&
+        caller.official.leaves.includes(inspectionLeaf(i)) &&
+        (!query.inspectorId || caller.world.officialRef(i.inspector).id === query.inspectorId),
+    )
+    .flatMap((i): VisitTimeRow[] => {
+      const v = fieldVisit(rt.state, i);
+      if (!v.startedAt) return [];
+      const mode = modeOf(rt, i);
+      const kind = i.visitKind ?? visitKindOf(i.kind);
+      const packMinutes = packMinutesOf(kind);
+      const ratio = timeRatioOf(mode.onSiteSeconds, packMinutes);
+      const outlier = timeOutlierOf(ratio);
+      const events = peekSpine(rt, i.id)?.events ?? [];
+      return [
+        {
+          inspectionId: i.id,
+          academy: caller.world.academyRef(i.academy),
+          inspector: caller.world.officialRef(i.inspector),
+          visitKind: kind,
+          date: i.date,
+          state: v.closed ? "closed" : "on_site",
+          packMinutes,
+          onSiteSeconds: mode.onSiteSeconds,
+          pausedSeconds: secondsOfPauses(rt, i),
+          outOfAppSeconds: analyseEvents(timed(events), undefined, undefined).outOfAppSeconds,
+          ratio,
+          ...(outlier ? { outlier } : {}),
+        },
+      ];
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || a.inspectionId.localeCompare(b.inspectionId));
+}
+
 export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
   const started = (visit: InspectionRecord) => {
     const v = fieldVisit(rt.state, visit);
@@ -314,7 +441,8 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
         const s = spineOf(rt, visit.id);
         if (s.pauses.some((p) => p.to === undefined))
           throw precondition("already_paused", "The visit is already paused.");
-        s.pauses = [...s.pauses, { from: nowIso(rt), reason: input.reason, fromMs: rt.nowMs() }];
+        const press = pressTime(rt, input.at);
+        s.pauses = [...s.pauses, { from: press.iso, reason: input.reason, fromMs: press.ms }];
         return modeOf(rt, visit);
       }),
 
@@ -325,8 +453,9 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
         const s = spineOf(rt, visit.id);
         const paused = s.pauses.find((p) => p.to === undefined);
         if (!paused) throw precondition("not_paused", "The visit is not paused.");
-        paused.to = nowIso(rt);
-        paused.toMs = rt.nowMs();
+        const press = pressTime(rt, input.at, paused.fromMs);
+        paused.to = press.iso;
+        paused.toMs = press.ms;
         return modeOf(rt, visit);
       }),
 
@@ -382,6 +511,14 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
               ...(e.ref ? { ref: e.ref } : {}),
             })),
           stamps: sp?.stamps ?? [],
+          handshake: {
+            start: sp?.handshake.start ?? "not_started",
+            close: sp?.handshake.close ?? "not_started",
+          },
+          amendments: sp?.amendments ?? [],
+          incidents: (rt.state.spine.incidents ?? [])
+            .filter((x) => x.inspectionId === visit.id)
+            .map((x): TimelineIncident => incidentRow(rt, x)),
           pauses: (sp?.pauses ?? []).map(({ from, to, reason }) => ({
             from,
             ...(to ? { to } : {}),
@@ -414,6 +551,9 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
           ...(v.closed ? { endedAt: v.closed.at } : {}),
           onSiteSeconds: mode.onSiteSeconds,
           paused: mode.mode === "paused",
+          mode: mode.mode,
+          ...(mode.pauseReason ? { pauseReason: mode.pauseReason } : {}),
+          ...(mode.since ? { since: mode.since } : {}),
           timeAccounting: {
             retentionMonths: rulesOf(rt).timeAccountingMonths,
             keptForReview: true,
@@ -445,39 +585,118 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
         };
       }),
 
+    listVisitTimes: (query = {}) =>
+      rt.read("listVisitTimes", (): Page<VisitTimeRow> => {
+        const caller = reviewer(rt);
+        for (const field of ["from", "to"] as const)
+          if (query[field] !== undefined && !isDate(query[field]))
+            invalid(field, "A day (YYYY-MM-DD) is expected.");
+        if (query.outlier !== undefined && query.outlier !== "short" && query.outlier !== "long")
+          invalid("outlier", "Choose short or long.");
+        const rows = timeRows(rt, caller, query).filter(
+          (r) => !query.outlier || r.outlier === query.outlier,
+        );
+        const limit = Math.min(100, Math.max(1, query.limit ?? 25));
+        const offset = decodeCursor(query.cursor, rows.length);
+        return {
+          items: rows.slice(offset, offset + limit),
+          ...(offset + limit < rows.length ? { nextCursor: encodeCursor(offset + limit) } : {}),
+          total: rows.length,
+        };
+      }),
+
+    getInspectorTimes: (query = {}) =>
+      rt.read("getInspectorTimes", (): InspectorTimes => {
+        const caller = reviewer(rt);
+        for (const field of ["from", "to"] as const)
+          if (query[field] !== undefined && !isDate(query[field]))
+            invalid(field, "A day (YYYY-MM-DD) is expected.");
+        const rows = timeRows(rt, caller, query);
+        const byInspector = new Map<string, InspectorTimeRow>();
+        for (const r of rows) {
+          const row = byInspector.get(r.inspector.id) ?? {
+            inspector: r.inspector,
+            visits: 0,
+            onSiteSeconds: 0,
+            packSeconds: 0,
+            ratio: null,
+            outliers: { short: 0, long: 0 },
+          };
+          row.visits += 1;
+          row.onSiteSeconds += r.onSiteSeconds;
+          row.packSeconds += r.packMinutes * 60;
+          if (r.outlier) row.outliers[r.outlier] += 1;
+          byInspector.set(r.inspector.id, row);
+        }
+        const inspectors = [...byInspector.values()]
+          .map((r) => ({ ...r, ratio: timeRatioOf(r.onSiteSeconds, r.packSeconds / 60) }))
+          .sort(
+            (a, b) =>
+              b.outliers.short + b.outliers.long - (a.outliers.short + a.outliers.long) ||
+              b.visits - a.visits,
+          );
+        return {
+          ...(query.from ? { from: query.from } : {}),
+          ...(query.to ? { to: query.to } : {}),
+          visits: rows.length,
+          outliers: rows.filter((r) => r.outlier).length,
+          retentionMonths: rulesOf(rt).timeAccountingMonths,
+          inspectors,
+        };
+      }),
+
     reportIncident: (input) =>
       rt.write("reportIncident", input.idempotencyKey, (): IncidentRecord => {
         const { caller, visit } = myVisit(rt, input.inspectionId);
         open(visit);
         if (!INCIDENT_KINDS.includes(input.kind)) invalid("kind", "Choose what happened.");
-        const list = (v: unknown, from: readonly string[], field: string, max: number) => {
-          if (
-            !Array.isArray(v) ||
-            v.length === 0 ||
-            v.length > max ||
-            !v.every((x) => from.includes(x))
-          )
-            invalid(field, "Choose from the list.");
-        };
-        list(input.actionTaken, ACTIONS, "actionTaken", ACTIONS.length);
-        list(input.involved, ROLES, "involved", 6);
-        if (input.ageBand !== undefined) {
-          if (!AGE_BANDS.includes(input.ageBand)) invalid("ageBand", "Choose an age band.");
-          if (!input.involved.includes("athlete"))
-            invalid("ageBand", "An age band goes with an athlete.");
-        }
-        if (input.groupKey !== undefined && !GROUP_KEY.test(input.groupKey))
-          invalid("groupKey", "Choose one of the academy's groups (such as u10, mixed or adult).");
         if (!isIso(input.at)) invalid("at", "When it happened is expected.");
-        if (!PLACES.includes(input.where)) invalid("where", "Choose where it happened.");
-        if (input.note !== undefined) {
-          if (input.kind === "child_safety_worry")
+        const worry = input.kind === "child_safety_worry";
+        if (worry) {
+          // Only the fact and the time of the report are kept: no detail of any kind is accepted.
+          if (input.note !== undefined)
             invalid("note", "A worry about a child is not described here.", "text_not_accepted");
-          const note = String(input.note).trim();
-          if (note.length > 300) invalid("note", "At most 300 characters.");
-          refuseAPerson("note", note);
+          for (const field of ["actionTaken", "involved", "ageBand", "groupKey", "where"] as const)
+            if (
+              input[field] !== undefined &&
+              !(Array.isArray(input[field]) && input[field].length === 0)
+            )
+              invalid(
+                field,
+                "A worry about a child takes no detail: say only whether the report was made.",
+                "detail_not_accepted",
+              );
+        } else {
+          const list = (v: unknown, from: readonly string[], field: string, max: number) => {
+            if (
+              !Array.isArray(v) ||
+              v.length === 0 ||
+              v.length > max ||
+              !v.every((x) => from.includes(x))
+            )
+              invalid(field, "Choose from the list.");
+          };
+          list(input.actionTaken, ACTIONS, "actionTaken", ACTIONS.length);
+          list(input.involved, ROLES, "involved", 6);
+          if (input.ageBand !== undefined) {
+            if (!AGE_BANDS.includes(input.ageBand)) invalid("ageBand", "Choose an age band.");
+            if (!input.involved!.includes("athlete"))
+              invalid("ageBand", "An age band goes with an athlete.");
+          }
+          if (input.groupKey !== undefined && !GROUP_KEY.test(input.groupKey))
+            invalid(
+              "groupKey",
+              "Choose one of the academy's groups (such as u10, mixed or adult).",
+            );
+          if (input.where === undefined || !PLACES.includes(input.where))
+            invalid("where", "Choose where it happened.");
+          if (input.note !== undefined) {
+            const note = String(input.note).trim();
+            if (note.length > 300) invalid("note", "At most 300 characters.");
+            refuseAPerson("note", note);
+          }
         }
-        if (input.statutoryReportMade !== undefined && input.kind !== "child_safety_worry")
+        if (input.statutoryReportMade !== undefined && !worry)
           invalid("statutoryReportMade", "This is only for a worry about a child.");
         const at = nowIso(rt);
         const alerts = input.kind === "immediate_danger" || input.kind === "threat_to_inspector";
@@ -495,11 +714,11 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
           kind: input.kind,
           official: caller.official.key,
           at: input.at,
-          actionTaken: [...input.actionTaken] as IncidentAction[],
-          involved: [...input.involved] as InvolvedRole[],
+          actionTaken: [...(input.actionTaken ?? [])] as IncidentAction[],
+          involved: [...(input.involved ?? [])] as InvolvedRole[],
           ...(input.ageBand ? { ageBand: input.ageBand } : {}),
           ...(input.groupKey ? { groupKey: input.groupKey } : {}),
-          where: input.where,
+          ...(input.where ? { where: input.where } : {}),
           ...(input.note ? { note: String(input.note).trim() } : {}),
           ...(input.statutoryReportMade && statutory ? { statutoryReport: statutory } : {}),
           ...(e ? { exceptionId: e.id } : {}),

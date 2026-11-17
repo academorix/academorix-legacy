@@ -10,7 +10,11 @@ import type {
   ListVisitExceptionsQuery,
   VisitExceptionCountsQuery,
 } from "../contracts/presence";
-import type { ListVisitReviewsQuery } from "../contracts/visit-mode";
+import type {
+  ListVisitReviewsQuery,
+  ListVisitTimesQuery,
+  InspectorTimesQuery,
+} from "../contracts/visit-mode";
 import { useOversightInfiniteList, useOversightRead, useOversightWrite } from "./hooks";
 
 /*
@@ -145,6 +149,14 @@ export const useVisitTime = (inspectionId: string | null, refetchInterval?: numb
   );
 
 export const usePackTimings = () => useOversightRead("inspections", "getPackTimings");
+
+/** The office's review of time on site: visits against the usual time of their pack, a cursor page at a time. */
+export const useVisitTimes = (query: Omit<ListVisitTimesQuery, "cursor"> = {}) =>
+  useOversightInfiniteList("inspections", "listVisitTimes", query);
+
+/** The same by inspector over a period. */
+export const useInspectorTimes = (query: InspectorTimesQuery = {}, enabled = true) =>
+  useOversightRead("inspections", "getInspectorTimes", query, { enabled });
 
 /* ---- Rules, reviews ------------------------------------------------------------------------- */
 

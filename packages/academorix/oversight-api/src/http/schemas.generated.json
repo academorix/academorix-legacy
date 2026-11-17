@@ -6414,6 +6414,7 @@
    "inputFields": {
     "inspectionId": true,
     "reason": true,
+    "at": false,
     "idempotencyKey": true
    },
    "input": {
@@ -6428,6 +6429,7 @@
    "inputOptional": false,
    "inputFields": {
     "inspectionId": true,
+    "at": false,
     "idempotencyKey": true
    },
    "input": {
@@ -6505,18 +6507,50 @@
     "$ref": "#/$defs/PackTimings"
    }
   },
+  "listVisitTimes": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "from": false,
+    "to": false,
+    "inspectorId": false,
+    "outlier": false,
+    "cursor": false,
+    "limit": false
+   },
+   "input": {
+    "$ref": "#/$defs/ListVisitTimesQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/Page_VisitTimeRow"
+   }
+  },
+  "getInspectorTimes": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "from": false,
+    "to": false
+   },
+   "input": {
+    "$ref": "#/$defs/InspectorTimesQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/InspectorTimes"
+   }
+  },
   "reportIncident": {
    "deprecated": false,
    "inputOptional": false,
    "inputFields": {
     "inspectionId": true,
     "kind": true,
-    "actionTaken": true,
-    "involved": true,
+    "actionTaken": false,
+    "involved": false,
     "ageBand": false,
     "groupKey": false,
     "at": true,
-    "where": true,
+    "where": false,
     "note": false,
     "statutoryReportMade": false,
     "idempotencyKey": true
@@ -30565,18 +30599,6 @@
     "threat_to_inspector"
    ]
   },
-  "IncidentPlace": {
-   "type": "string",
-   "enum": [
-    "other",
-    "pool",
-    "pitch",
-    "hall",
-    "changing_area",
-    "entrance",
-    "car_park"
-   ]
-  },
   "IncidentRecord": {
    "type": "object",
    "properties": {
@@ -31731,6 +31753,106 @@
     "stops",
     "canSendToPhone"
    ],
+   "additionalProperties": false
+  },
+  "InspectorTimeRow": {
+   "type": "object",
+   "properties": {
+    "inspector": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "visits": {
+     "type": "number"
+    },
+    "onSiteSeconds": {
+     "type": "number"
+    },
+    "packSeconds": {
+     "type": "number",
+     "description": "The usual time of the packs of those visits, in seconds."
+    },
+    "ratio": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "On site over the packs' usual time: 1 is as usual."
+    },
+    "outliers": {
+     "type": "object",
+     "properties": {
+      "short": {
+       "type": "number"
+      },
+      "long": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "short",
+      "long"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "inspector",
+    "visits",
+    "onSiteSeconds",
+    "packSeconds",
+    "ratio",
+    "outliers"
+   ],
+   "additionalProperties": false
+  },
+  "InspectorTimes": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    },
+    "visits": {
+     "type": "number"
+    },
+    "outliers": {
+     "type": "number"
+    },
+    "retentionMonths": {
+     "type": "number",
+     "description": "Months the detail is kept (`VisitRules.timeAccountingMonths`)."
+    },
+    "inspectors": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/InspectorTimeRow"
+     }
+    }
+   },
+   "required": [
+    "visits",
+    "outliers",
+    "retentionMonths",
+    "inspectors"
+   ],
+   "additionalProperties": false
+  },
+  "InspectorTimesQuery": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    }
+   },
    "additionalProperties": false
   },
   "IntegrityLine": {
@@ -33146,6 +33268,37 @@
       "tamper_signal",
       "long_out_of_app",
       "random_sample"
+     ]
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "number",
+     "description": "1 to 100; the server's default is 25."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ListVisitTimesQuery": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string",
+     "description": "A day (`YYYY-MM-DD`): visits from this day on."
+    },
+    "to": {
+     "type": "string",
+     "description": "A day: visits up to and including this day."
+    },
+    "inspectorId": {
+     "type": "string"
+    },
+    "outlier": {
+     "type": "string",
+     "enum": [
+      "short",
+      "long"
      ]
     },
     "cursor": {
@@ -37869,6 +38022,31 @@
    "additionalProperties": false,
    "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
   },
+  "Page_VisitTimeRow": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/VisitTimeRow"
+     }
+    },
+    "nextCursor": {
+     "type": "string",
+     "description": "Opaque. Absent on the last page."
+    },
+    "total": {
+     "type": "number",
+     "description": "Rows matching the query across all pages."
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "additionalProperties": false,
+   "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
+  },
   "ParticipationFilters": {
    "type": "object",
    "properties": {
@@ -39299,6 +39477,10 @@
     },
     "reason": {
      "$ref": "#/$defs/PauseReason"
+    },
+    "at": {
+     "type": "string",
+     "description": "The device's own time of the press, for a pause that waited on the phone for a connection (the outbox sends it\nlater). Absent: the server's time. A time in the future or more than a day old is `invalid_argument`."
     },
     "idempotencyKey": {
      "type": "string"
@@ -46092,13 +46274,15 @@
      "type": "array",
      "items": {
       "$ref": "#/$defs/IncidentAction"
-     }
+     },
+     "description": "What was done at once (at least one). Not for `child_safety_worry`: that kind asks only whether the report the law\nasks for was made, and `actionTaken`, `involved`, `ageBand`, `groupKey`, `where` and `note` are left out."
     },
     "involved": {
      "type": "array",
      "items": {
       "$ref": "#/$defs/InvolvedRole"
-     }
+     },
+     "description": "Who was involved, by role (at least one). Not for `child_safety_worry`."
     },
     "ageBand": {
      "type": "string",
@@ -46118,7 +46302,17 @@
      "type": "string"
     },
     "where": {
-     "$ref": "#/$defs/IncidentPlace"
+     "type": "string",
+     "enum": [
+      "other",
+      "pool",
+      "pitch",
+      "hall",
+      "changing_area",
+      "entrance",
+      "car_park"
+     ],
+     "description": "Where it happened. Not for `child_safety_worry`."
     },
     "note": {
      "type": "string",
@@ -46135,10 +46329,7 @@
    "required": [
     "inspectionId",
     "kind",
-    "actionTaken",
-    "involved",
     "at",
-    "where",
     "idempotencyKey"
    ],
    "additionalProperties": false
@@ -48634,6 +48825,10 @@
    "properties": {
     "inspectionId": {
      "type": "string"
+    },
+    "at": {
+     "type": "string",
+     "description": "The device's own time of the press, as for `PauseVisitInput.at`."
     },
     "idempotencyKey": {
      "type": "string"
@@ -56844,6 +57039,89 @@
    ],
    "additionalProperties": false
   },
+  "TimelineIncident": {
+   "type": "object",
+   "properties": {
+    "incidentId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/IncidentKind"
+    },
+    "at": {
+     "type": "string"
+    },
+    "where": {
+     "type": "string",
+     "enum": [
+      "other",
+      "pool",
+      "pitch",
+      "hall",
+      "changing_area",
+      "entrance",
+      "car_park"
+     ],
+     "description": "Absent for `child_safety_worry`: the authority holds the fact and the time, no more."
+    },
+    "actionTaken": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/IncidentAction"
+     }
+    },
+    "involved": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/InvolvedRole"
+     }
+    },
+    "ageBand": {
+     "type": "string",
+     "enum": [
+      "u8",
+      "8_11",
+      "12_15",
+      "16_17"
+     ]
+    },
+    "groupKey": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string",
+     "description": "The inspector's note (up to 300 characters, never a person). Never for a worry about a child."
+    },
+    "measure": {
+     "$ref": "#/$defs/ImmediateMeasure"
+    },
+    "statutoryReport": {
+     "type": "object",
+     "properties": {
+      "recorded": {
+       "type": "boolean"
+      },
+      "at": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "recorded"
+     ],
+     "additionalProperties": false,
+     "description": "`child_safety_worry`: the report the law asks for was made (the fact and the time only)."
+    }
+   },
+   "required": [
+    "incidentId",
+    "kind",
+    "at",
+    "actionTaken",
+    "involved"
+   ],
+   "additionalProperties": false,
+   "description": "A visit's incident as the supervisor reads it: kind, when, where and what was done, by role. Never a name; a worry about a child is only that it was reported."
+  },
   "TriageOverdue": {
    "type": "object",
    "properties": {
@@ -59016,6 +59294,29 @@
     "paused": {
      "type": "boolean"
     },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "not_started",
+      "paused",
+      "closed",
+      "active"
+     ],
+     "description": "Where the visit stands: the chip of visit mode."
+    },
+    "pauseReason": {
+     "type": "string",
+     "enum": [
+      "other",
+      "incident",
+      "break",
+      "office_call"
+     ],
+     "description": "Why the visit is paused, and since when (only while `paused`)."
+    },
+    "since": {
+     "type": "string"
+    },
     "timeAccounting": {
      "type": "object",
      "properties": {
@@ -59038,10 +59339,98 @@
     "inspectionId",
     "onSiteSeconds",
     "paused",
+    "mode",
     "timeAccounting"
    ],
    "additionalProperties": false,
    "description": "What the inspector reads about their own visit: the time on site, and what the app keeps, in words."
+  },
+  "VisitTimeRow": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "academy": {
+     "$ref": "#/$defs/AcademyRef"
+    },
+    "inspector": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "routine",
+      "first_licence",
+      "complaint",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "date": {
+     "type": "string",
+     "description": "The day of the visit (`YYYY-MM-DD`)."
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "on_site",
+      "closed"
+     ],
+     "description": "The visit is still on site, or closed."
+    },
+    "packMinutes": {
+     "type": "number",
+     "description": "The pack's usual minutes (`PackTiming.usualMinutes`)."
+    },
+    "onSiteSeconds": {
+     "type": "number",
+     "description": "On-site seconds, not counting a pause."
+    },
+    "pausedSeconds": {
+     "type": "number"
+    },
+    "outOfAppSeconds": {
+     "type": "number",
+     "description": "Seconds with the app closed or in the background (counted as events, never where the person was)."
+    },
+    "ratio": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "On site over the pack's usual time (1 is as usual); `null` while nothing was on site yet."
+    },
+    "outlier": {
+     "type": "string",
+     "enum": [
+      "short",
+      "long"
+     ]
+    }
+   },
+   "required": [
+    "inspectionId",
+    "academy",
+    "inspector",
+    "visitKind",
+    "date",
+    "state",
+    "packMinutes",
+    "onSiteSeconds",
+    "pausedSeconds",
+    "outOfAppSeconds",
+    "ratio"
+   ],
+   "additionalProperties": false
   },
   "VisitTimeline": {
    "type": "object",
@@ -59080,6 +59469,49 @@
      "items": {
       "$ref": "#/$defs/ProofStamp"
      }
+    },
+    "handshake": {
+     "type": "object",
+     "properties": {
+      "start": {
+       "type": "string",
+       "enum": [
+        "not_started",
+        "refused",
+        "confirmed",
+        "skipped"
+       ]
+      },
+      "close": {
+       "type": "string",
+       "enum": [
+        "not_started",
+        "refused",
+        "confirmed",
+        "skipped"
+       ]
+      }
+     },
+     "required": [
+      "start",
+      "close"
+     ],
+     "additionalProperties": false,
+     "description": "The handshake with the academy at the start and at the close."
+    },
+    "amendments": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/VisitAmendment"
+     },
+     "description": "Corrections made after the close, each with its reason and author."
+    },
+    "incidents": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/TimelineIncident"
+     },
+     "description": "What was reported during the visit, structured (no names)."
     },
     "pauses": {
      "type": "array",
@@ -59175,6 +59607,9 @@
     "visitKind",
     "entries",
     "stamps",
+    "handshake",
+    "amendments",
+    "incidents",
     "pauses",
     "outOfApp",
     "analysis",

@@ -53,6 +53,8 @@ export {
   inRandomSample,
   LONG_OUT_OF_APP_SECONDS,
   reviewFlagsOf,
+  timeOutlierOf,
+  timeRatioOf,
   type FlagInput,
   type TimedEvent,
   type TimelineAnalysis,

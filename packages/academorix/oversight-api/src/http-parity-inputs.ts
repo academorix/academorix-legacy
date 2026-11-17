@@ -2053,6 +2053,8 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   },
   getVisitTimeline: { as: HEAD, input: () => ({ inspectionId: SPINE.onSite }) },
   getVisitTime: { as: INSPECTOR_B, input: () => ({ inspectionId: SPINE.onSite }) },
+  listVisitTimes: { as: HEAD },
+  getInspectorTimes: { as: HEAD },
   reportIncident: {
     as: INSPECTOR_B,
     input: (w, key) => ({

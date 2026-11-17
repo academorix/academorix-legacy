@@ -36,7 +36,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
 | ACADEMIES (registration applications, compare and the score guide are in this domain) | 18 | 5 |
-| INSPECTIONS (the field app and the corrective actions are in this domain) | 62 | 37 |
+| INSPECTIONS (the field app and the corrective actions are in this domain) | 64 | 37 |
 | CASES (appeals and the ladder are in this domain) | 13 | 7 |
 | SAFEGUARDING (the referral hand-off is in this domain) | 5 | 2 |
 | REPORTS (schedules, runs and deliveries are in this domain) | 13 | 7 |
@@ -58,7 +58,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **354** | **186** |
+| **All** | **356** | **186** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -2839,13 +2839,15 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
 | Method | Route | Level | Who | Write | Wire | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | `recordVisitEvents({ inspectionId, deviceId?, events })` | `POST /oversight/inspections/:inspectionId/events` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `deviceId`, `events`; `X-Oversight-Request`, `Idempotency-Key` | events of visit mode in a batch (1 to 200), deduplicated by `(device, seq)`: duplicates are counted, not refused. A reference is a key, never words. `failed_precondition` `not_started` |
-| `pauseVisit({ inspectionId, reason })` | `POST /oversight/inspections/:inspectionId/pause` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `reason`; `X-Oversight-Request`, `Idempotency-Key` | pauses the visit with a reason (`incident`, `break`, `office_call`, `other`); the on-site clock stops. `already_paused` |
-| `resumeVisit({ inspectionId })` | `POST /oversight/inspections/:inspectionId/resume` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | resumes a paused visit. `failed_precondition` `not_paused` |
+| `pauseVisit({ inspectionId, reason, at? })` | `POST /oversight/inspections/:inspectionId/pause` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `reason`, `at`; `X-Oversight-Request`, `Idempotency-Key` | pauses the visit with a reason (`incident`, `break`, `office_call`, `other`); the on-site clock stops. `at` is the device's time of the press for a pause that waited on the phone. `already_paused` |
+| `resumeVisit({ inspectionId, at? })` | `POST /oversight/inspections/:inspectionId/resume` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `at`; `X-Oversight-Request`, `Idempotency-Key` | resumes a paused visit. `at` is the device's time of the press, as for `pauseVisit`. `failed_precondition` `not_paused` |
 | `requestHelp({ inspectionId, place? })` | `POST /oversight/inspections/:inspectionId/help` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `place`; `X-Oversight-Request`, `Idempotency-Key` | "I need help": the supervisor is told and sees the place at that moment, and the visit stops with the reason |
-| `getVisitTimeline({ inspectionId })` | `GET /oversight/inspections/:inspectionId/timeline` | B | `can.reviewVisits` | no | 200; session official | the visit's events, stamps, pauses and time out of the app, the analysis (answers, fast answers, median seconds, out-of-app and on-site seconds) and the review flags. Never the academy; kept `timeAccountingMonths` months |
-| `getVisitTime({ inspectionId })` | `GET /oversight/inspections/:inspectionId/time` | B | `can.conductInspections`, the visit's own inspector | no | 200; session official | the inspector reads only the time on site, and what is kept and for how long, in words (`timeAccounting`) |
+| `getVisitTimeline({ inspectionId })` | `GET /oversight/inspections/:inspectionId/timeline` | B | `can.reviewVisits` | no | 200; session official | the visit's events, stamps, pauses and time out of the app, the handshake's state, the amendments and the incidents (no names), the analysis (answers, fast answers, median seconds, out-of-app and on-site seconds) and the review flags. Never the academy; kept `timeAccountingMonths` months |
+| `getVisitTime({ inspectionId })` | `GET /oversight/inspections/:inspectionId/time` | B | `can.conductInspections`, the visit's own inspector | no | 200; session official | the inspector reads only the time on site, where the visit stands (the mode, and why it is paused) and what is kept and for how long, in words (`timeAccounting`) |
 | `getPackTimings()` | `GET /oversight/pack-timings` | B | `inspections` section | no | 200; session official | the usual minutes visits of each pack take, which makes the day's routes realistic, and the default for a pack with no timing yet |
-| `reportIncident({ inspectionId, kind, actionTaken, involved, ageBand?, groupKey?, at, where, note?, statutoryReportMade? })` | `POST /oversight/inspections/:inspectionId/incidents` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`, `actionTaken`, `involved`, `ageBand`, `groupKey`, `at`, `where`, `note`, `statutoryReportMade`; `X-Oversight-Request`, `Idempotency-Key` | something that happens during the visit, structured: kind, what was done, who by role, an age band, a group key, when and where. An immediate danger alerts the duty officer (an exceptions row waiting for a measure); a worry about a child's safety stores only that the report was made, by whom and when, and takes no text (`text_not_accepted`). No name, no picture |
+| `listVisitTimes({ from?, to?, inspectorId?, outlier?, cursor?, limit? })` | `GET /oversight/visit-times` | B | `can.reviewVisits` | no | 200; session official; query `from`, `to`, `inspectorId`, `outlier`, `cursor`, `limit` | the time on site of closed and running visits against the usual time of their pack over the caller's reach, outliers flagged (under 40% or over 200% of the pack's usual time), paged by cursor. Time taken by the app, never typed; never a person's movements; kept `timeAccountingMonths` months |
+| `getInspectorTimes({ from?, to? })` | `GET /oversight/visit-times/inspectors` | B | `can.reviewVisits` | no | 200; session official; query `from`, `to` | the same by inspector over a period (visits, time on site against the packs, outliers short and long) for the officials in the caller's reach: planning and review, never a stopwatch |
+| `reportIncident({ inspectionId, kind, actionTaken?, involved?, ageBand?, groupKey?, at, where?, note?, statutoryReportMade? })` | `POST /oversight/inspections/:inspectionId/incidents` | B | `can.conductInspections`, the visit's own inspector | yes | 201; session official; body `kind`, `actionTaken`, `involved`, `ageBand`, `groupKey`, `at`, `where`, `note`, `statutoryReportMade`; `X-Oversight-Request`, `Idempotency-Key` | something that happens during the visit, structured: kind, what was done, who by role, an age band, a group key, when and where. An immediate danger alerts the duty officer (an exceptions row waiting for a measure); a worry about a child's safety asks only whether the report the law asks for was made: it stores that, by whom and when, and takes no text and no detail (`text_not_accepted`). No name, no picture |
 <!-- gen:routes:end -->
 
 <!-- gen:routes:start settings-visits -->

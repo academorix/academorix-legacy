@@ -239,10 +239,24 @@ test("a service with a hyphen is called by its Encore namespace", () => {
   assert.ok(routes.includes("c.enc.demo_two.count()"));
 });
 
-test("a positional argument that is not a path parameter is refused", () => {
+test("a path parameter without a positional argument is refused", () => {
   const table = clone(TABLE);
   table.methods[1].input = [{ name: "other", type: "string" }];
-  assert.throws(() => build(table, inputs()), /not a path parameter/);
+  assert.throws(() => build(table, inputs()), /path parameter id has no argument/);
+});
+
+test("a positional argument that is not a path parameter is sent as the query object", () => {
+  const table = clone(TABLE);
+  table.methods[1].input = [
+    { name: "id", type: 'Id<"athlete">' },
+    { name: "variant", type: "string", optional: true },
+  ];
+  const routes = build(table, inputs()).files[1].text;
+  assert.ok(
+    routes.includes(
+      "    impl: (c) => async (id, variant) => wire((await c.enc.demo.one(id, { variant })).item),",
+    ),
+  );
 });
 
 // ---- the checks (report-only findings and refusals) -------------------------------------------
@@ -316,4 +330,253 @@ test("every committed table is in step with the files it generates", () => {
       );
     }
   }
+});
+
+// ---- the wider shapes (F16b: held invites, skills, video, trial video, stories) -----------------
+const WIDE_CATALOGUE = {
+  actions: [
+    ...CATALOGUE.actions,
+    row("demo.create", "POST", "/demo", {
+      idempotency: "required",
+      input: {
+        type: '{ idempotencyKey: Header<"Idempotency-Key">; teamId: string; kind: string; note?: string | null; points: string[] }',
+      },
+    }),
+    row("demo.close", "POST", "/demo/:id/close", {
+      idempotency: "required",
+      input: { type: '{ idempotencyKey: Header<"Idempotency-Key">; id: string }' },
+    }),
+    row("demo.search", "GET", "/demo/search", {
+      input: { type: "{ /** open | all */ status?: string; teamId?: string }" },
+    }),
+    row("demo.find", "GET", "/demo/find", {
+      input: { type: "{ candidateId?: string; registrationId?: string }" },
+    }),
+    row("demo.make", "POST", "/demo/make", {
+      idempotency: "required",
+      input: { type: "MakeRequest" },
+    }),
+  ],
+};
+
+const WIDE = () => {
+  const table = clone(TABLE);
+  table.part.imports = [
+    'import type { Id } from "@academorix/domain";',
+    "",
+    'import type { Idempotent } from "./idempotency";',
+  ];
+  table.part.idempotentType = "Idempotent";
+  table.declarations = [
+    { alias: "DemoId", doc: ["First line.", "Second line."], type: "`dem_${string}`" },
+    {
+      interface: "MakeInput",
+      extends: "Idempotent",
+      doc: "Make one.",
+      fields: [
+        { name: "teamId", type: "string" },
+        { name: "kind", type: ["", '  | "a"', '  | "b"'] },
+        {
+          name: "tags",
+          type: "readonly string[]",
+          optional: true,
+          spread: "truthy",
+          expr: "[...i.tags]",
+        },
+        { name: "note", type: "string | null", optional: true, spread: "defined" },
+      ],
+    },
+  ];
+  table.methods = [
+    {
+      name: "createDemo",
+      key: "demo.create",
+      summary: "create one.",
+      input: [
+        { name: "teamId", type: "string" },
+        { name: "kind", type: "string" },
+        { name: "note", type: "string | null", optional: true, expr: "i.note ?? null" },
+        { name: "points", type: "readonly string[]", expr: "i.points.map((p) => p.trim())" },
+      ],
+      output: "DemoId",
+    },
+    {
+      name: "closeDemo",
+      key: "demo.close",
+      input: [{ name: "id", type: 'Id<"athlete">' }],
+      output: "{ ok: boolean }",
+    },
+    {
+      name: "searchDemos",
+      key: "demo.search",
+      style: "query",
+      param: "q",
+      paramOptional: true,
+      input: [
+        {
+          name: "status",
+          type: '"open" | "all"',
+          optional: true,
+          spread: "truthy",
+          expr: "q.status",
+        },
+        { name: "teamId", type: "string", optional: true, spread: "truthy", expr: "q.teamId" },
+      ],
+      output: "DemoId[]",
+    },
+    {
+      name: "findDemo",
+      key: "demo.find",
+      inputUnion: [
+        [{ name: "candidateId", type: "string" }],
+        [{ name: "registrationId", type: "string" }],
+      ],
+      output: "DemoId",
+    },
+    { name: "makeDemo", key: "demo.make", inputType: "MakeInput", output: "DemoId" },
+  ];
+  return table;
+};
+
+const wide = (table = WIDE(), over = {}) =>
+  build(table, inputs({ catalogue: WIDE_CATALOGUE, ...over }));
+
+test("imports, a block doc, an alias and an interface that extends are written", () => {
+  const part = wide().files[0].text;
+  assert.ok(
+    part.includes(
+      'import type { Id } from "@academorix/domain";\n\nimport type { Idempotent } from "./idempotency";\n\n/*',
+    ),
+  );
+  assert.ok(
+    part.includes(
+      "/**\n * First line.\n * Second line.\n */\nexport type DemoId = `dem_${string}`;",
+    ),
+  );
+  assert.ok(part.includes("/** Make one. */\nexport interface MakeInput extends Idempotent {"));
+  // A type that starts on the next line keeps its break.
+  assert.ok(part.includes('  kind:\n    | "a"\n    | "b";'));
+  assert.ok(part.includes("  tags?: readonly string[];"));
+});
+
+test("a method with no summary documents only its endpoint", () => {
+  const part = wide().files[0].text;
+  assert.ok(part.includes("  /** `POST /demo/:id/close` */\n  closeDemo("));
+});
+
+test("the idempotent alias is written in the three layouts a formatter would choose", () => {
+  const table = WIDE();
+  table.methods = [table.methods[1]];
+  assert.ok(
+    wide(table).files[0].text.includes(
+      '  closeDemo(input: Idempotent & { id: Id<"athlete"> }): Promise<{ ok: boolean }>;',
+    ),
+  );
+  table.methods[0].name = "closeTheDemoWithAVeryLongNameIndeed";
+  table.methods[0].output = "{ ok: boolean; other: string }";
+  assert.ok(
+    wide(table).files[0].text.includes(
+      [
+        "  closeTheDemoWithAVeryLongNameIndeed(",
+        '    input: Idempotent & { id: Id<"athlete"> },',
+        "  ): Promise<{ ok: boolean; other: string }>;",
+      ].join("\n"),
+    ),
+  );
+  table.methods[0].input = [
+    { name: "id", type: 'Id<"athlete">' },
+    { name: "aVeryLongFieldNameToPushThePastTheLimit", type: "string" },
+    { name: "anotherVeryLongFieldNameForGoodMeasure", type: "string | null" },
+  ];
+  assert.ok(
+    wide(table).files[0].text.includes(
+      [
+        "  closeTheDemoWithAVeryLongNameIndeed(",
+        "    input: Idempotent & {",
+        '      id: Id<"athlete">;',
+        "      aVeryLongFieldNameToPushThePastTheLimit: string;",
+        "      anotherVeryLongFieldNameForGoodMeasure: string | null;",
+        "    },",
+        "  ): Promise<{ ok: boolean; other: string }>;",
+      ].join("\n"),
+    ),
+  );
+});
+
+test("a query object, a union input and a named input type are written", () => {
+  const part = wide().files[0].text;
+  assert.ok(
+    part.includes(
+      '  searchDemos(q?: { status?: "open" | "all"; teamId?: string }): Promise<DemoId[]>;',
+    ),
+  );
+  assert.ok(
+    part.includes(
+      "  findDemo(input: { candidateId: string } | { registrationId: string }): Promise<DemoId>;",
+    ),
+  );
+  assert.ok(part.includes("  makeDemo(input: MakeInput): Promise<DemoId>;"));
+});
+
+test("a field sent through its own expression, and a wide call expanded one member to a line", () => {
+  const routes = wide().files[1].text;
+  assert.ok(
+    routes.includes("        idempotencyKey: i.idempotencyKey,\n        teamId: i.teamId,"),
+  );
+  assert.ok(
+    routes.includes(
+      "        note: i.note ?? null,\n        points: i.points.map((p) => p.trim()),",
+    ),
+  );
+  assert.ok(routes.includes("      wire(\n        c.enc.demo.create({"));
+});
+
+test("a conditional spread sends a field only when it is set", () => {
+  const routes = wide().files[1].text;
+  assert.ok(routes.includes("    impl: (c) => (q) =>\n      wire(\n        c.enc.demo.search({"));
+  assert.ok(routes.includes("...(q?.status ? { status: q.status } : {}),"));
+  assert.ok(routes.includes("...(q?.teamId ? { teamId: q.teamId } : {}),"));
+  // The fields of a named input type come from its interface; null and undefined both skip.
+  assert.ok(routes.includes("...(i.tags ? { tags: [...i.tags] } : {}),"));
+  assert.ok(routes.includes("...(i.note != null ? { note: i.note } : {}),"));
+});
+
+test("a union input is sent by the field it carries", () => {
+  const routes = wide().files[1].text;
+  assert.ok(
+    routes.includes(
+      '"candidateId" in i ? { candidateId: i.candidateId } : { registrationId: i.registrationId }',
+    ),
+  );
+});
+
+test("a conditional spread too wide for one line is written as a ternary", () => {
+  const table = WIDE();
+  table.declarations[1].fields[2].expr =
+    "i.tags.map((t) => ({ name: t.name, colour: t.colour, size: t.size }))";
+  const routes = wide(table).files[1].text;
+  assert.ok(routes.includes("          ...(i.tags\n            ? { tags: i.tags.map("));
+  assert.ok(routes.includes("            : {}),"));
+});
+
+test("a named input type that is not in the table stops the build", () => {
+  const table = WIDE();
+  table.methods[4].inputType = "Nope";
+  assert.throws(() => wide(table), /inputType Nope is not an interface/);
+});
+
+test("a named catalogue input is not compared field by field", () => {
+  const { findings } = wide();
+  assert.ok(!findings.some((f) => f.message.includes("makeDemo")));
+});
+
+test("inputFieldNames ignores doc comments", () => {
+  assert.deepEqual(inputFieldNames("{ /** open | all */ status?: string; teamId?: string }"), [
+    "status",
+    "teamId",
+  ]);
+});
+
+test("a wide table builds the same bytes twice", () => {
+  assert.deepEqual(wide().files, wide().files);
 });

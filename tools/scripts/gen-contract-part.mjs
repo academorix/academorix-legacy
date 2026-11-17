@@ -25,6 +25,19 @@
 // Outputs (committed; do not hand-edit):
 //   the part file and the route table the domain's table names
 //
+// What the table can say (F16b widened it; every field is optional unless noted):
+//   part.imports, part.idempotentType   the import lines, and `Idempotent` for `Idempotent & { ... }`
+//   declarations                        { union }, { alias }, { interface, extends, doc } with fields
+//                                       whose `type` is a string or the lines of a multi-line type
+//                                       (a first line of "" puts the type on the next line)
+//   methods: style                      "object" (default), "positional" (an argument that is not a
+//                                       path parameter goes in the query object), or "query" (one
+//                                       optional object argument, sent as conditional spreads)
+//   methods: inputType, inputUnion      a named input interface of the table, or two shapes told
+//                                       apart by their first field
+//   fields: expr, spread                the expression a field is sent as; "truthy" or "defined"
+//                                       sends it only when it is set
+//
 // The output is deterministic: no date, no duration, the order of the table. Differences between
 // the table and the catalogue (a field the endpoint does not have, a wire name that moved) are
 // reported as findings (check id "contract-part"); they never fail the run. A catalogue row that
@@ -75,8 +88,9 @@ export function readStringList(text, name) {
 }
 
 /** The top-level field names of a catalogue input type such as `{ a: string; b?: number }`. */
-export function inputFieldNames(type) {
-  if (typeof type !== "string") return [];
+export function inputFieldNames(source) {
+  if (typeof source !== "string") return [];
+  const type = source.replace(/\/\*[\s\S]*?\*\//g, "");
   const names = [];
   let depth = 0;
   let start = 0;
@@ -108,7 +122,18 @@ const header = (table, what) =>
     "",
   ].join("\n");
 
-const doc = (text, indent = "") => (text ? [`${indent}/** ${text} */`] : []);
+/** A doc comment: a string is one line, an array is a block with one line per member. */
+const doc = (text, indent = "") => {
+  if (!text || (Array.isArray(text) && text.length === 0)) return [];
+  if (Array.isArray(text)) {
+    return [`${indent}/**`, ...text.map((l) => `${indent} * ${l}`.trimEnd()), `${indent} */`];
+  }
+  return [`${indent}/** ${text} */`];
+};
+
+/** A type written on several lines is stored as an array: the first line follows the name. */
+const typeLines = (type) => (Array.isArray(type) ? type : [type]);
+const typeText = (type) => typeLines(type).join("\n");
 
 function union(decl) {
   const values = decl.values.map((v) => JSON.stringify(v));
@@ -133,12 +158,29 @@ function union(decl) {
 }
 
 function iface(decl) {
-  const lines = [`export interface ${decl.interface} {`];
+  const lines = [
+    ...doc(decl.doc),
+    `export interface ${decl.interface}${decl.extends ? ` extends ${decl.extends}` : ""} {`,
+  ];
   for (const f of decl.fields) {
-    lines.push(...doc(f.doc, "  "), `  ${f.name}${f.optional ? "?" : ""}: ${f.type};`);
+    const [first, ...rest] = typeLines(f.type);
+    lines.push(
+      ...doc(f.doc, "  "),
+      `  ${f.name}${f.optional ? "?" : ""}:${first === "" ? "" : ` ${first}`}${rest.length ? "" : ";"}`,
+      ...rest.map((l, i) => `  ${l}${i === rest.length - 1 ? ";" : ""}`),
+    );
   }
   lines.push("}");
   return lines.join("\n");
+}
+
+function alias(decl) {
+  const [first, ...rest] = typeLines(decl.type);
+  return [
+    ...doc(decl.doc),
+    `export type ${decl.alias} = ${first}${rest.length ? "" : ";"}`,
+    ...rest.map((l, i) => `${l}${i === rest.length - 1 ? ";" : ""}`),
+  ].join("\n");
 }
 
 /** What a method's catalogue row says about its wire call. */
@@ -148,91 +190,217 @@ function wireFacts(method, row) {
   return { keyedOnWire, keyedInContract };
 }
 
-function methodSignature(method, row) {
+const field = (f) => `${f.name}${f.optional ? "?" : ""}: ${typeText(f.type)}`;
+
+/** The members of a method's `input` object, the idempotency key first. */
+function inputMembers(method, keyedInContract, keyInline) {
+  return [
+    ...(keyedInContract && keyInline ? ["idempotencyKey: string"] : []),
+    ...(method.input ?? []).map(field),
+  ];
+}
+
+/** `name(params): returns;` on one line when it fits, else one parameter to a line. */
+function signature(name, params, returns) {
+  const one = `  ${name}(${params.join(", ")}): ${returns};`;
+  if (one.length <= WIDTH) return [one];
+  for (const p of params) {
+    if (`    ${p},`.length > WIDTH) fail(`${name}: the parameter "${p}" is too wide to write`);
+  }
+  return [`  ${name}(`, ...params.map((p) => `    ${p},`), `  ): ${returns};`];
+}
+
+function methodSignature(method, row, part) {
   const { keyedInContract } = wireFacts(method, row);
   const style = method.style ?? "object";
   const fields = method.input ?? [];
-  const returns = `Promise<${method.output}>`;
+  const returns = `Promise<${typeText(method.output)}>`;
   const lines = [
-    ...doc(`\`${row.endpoint.method} ${row.endpoint.path}\` - ${method.summary}`, "  "),
+    ...doc(
+      `\`${row.endpoint.method} ${row.endpoint.path}\`${method.summary ? ` - ${method.summary}` : ""}`,
+      "  ",
+    ),
   ];
-  if (style === "positional") {
-    if (keyedInContract)
-      fail(`${method.name}: a positional method cannot carry an idempotency key`);
-    const params = fields.map((f) => `${f.name}: ${f.type}`).join(", ");
-    lines.push(`  ${method.name}(${params}): ${returns};`);
-    return lines;
+  if (method.inputType) {
+    return [...lines, ...signature(method.name, [`input: ${method.inputType}`], returns)];
   }
-  const members = [
-    ...(keyedInContract ? [{ name: "idempotencyKey", type: "string" }] : []),
-    ...fields,
-  ].map((f) => `${f.name}${f.optional ? "?" : ""}: ${f.type}`);
-  if (members.length === 0) {
-    lines.push(`  ${method.name}(): ${returns};`);
-    return lines;
-  }
-  const one = `  ${method.name}(input: { ${members.join("; ")} }): ${returns};`;
-  if (one.length <= WIDTH) lines.push(one);
-  else {
-    lines.push(
-      `  ${method.name}(input: {`,
+  if (style === "query") {
+    const q = method.param ?? "q";
+    const members = fields.map(field);
+    const mark = method.paramOptional ? "?" : "";
+    const one = `  ${method.name}(${q}${mark}: { ${members.join("; ")} }): ${returns};`;
+    if (one.length <= WIDTH) return [...lines, one];
+    return [
+      ...lines,
+      `  ${method.name}(${q}${mark}: {`,
       ...members.map((m) => `    ${m};`),
       `  }): ${returns};`,
-    );
+    ];
   }
-  return lines;
+  if (method.inputUnion) {
+    if (keyedInContract) fail(`${method.name}: a union input cannot carry an idempotency key`);
+    const branches = method.inputUnion.map((b) => `{ ${b.map(field).join("; ")} }`);
+    return [...lines, ...signature(method.name, [`input: ${branches.join(" | ")}`], returns)];
+  }
+  if (style === "positional") {
+    if (keyedInContract) {
+      fail(`${method.name}: a positional method cannot carry an idempotency key`);
+    }
+    return [...lines, ...signature(method.name, fields.map(field), returns)];
+  }
+  const aliased = part.idempotentType && keyedInContract;
+  const members = inputMembers(method, keyedInContract, !aliased);
+  if (members.length === 0) {
+    return [
+      ...lines,
+      aliased
+        ? `  ${method.name}(input: ${part.idempotentType}): ${returns};`
+        : `  ${method.name}(): ${returns};`,
+    ];
+  }
+  const lead = aliased ? `${part.idempotentType} & ` : "";
+  const one = `  ${method.name}(input: ${lead}{ ${members.join("; ")} }): ${returns};`;
+  if (one.length <= WIDTH) return [...lines, one];
+  if (aliased) {
+    const inline = `    input: ${lead}{ ${members.join("; ")} },`;
+    if (inline.length <= WIDTH) {
+      return [...lines, `  ${method.name}(`, inline, `  ): ${returns};`];
+    }
+    return [
+      ...lines,
+      `  ${method.name}(`,
+      `    input: ${lead}{`,
+      ...members.map((m) => `      ${m};`),
+      "    },",
+      `  ): ${returns};`,
+    ];
+  }
+  return [
+    ...lines,
+    `  ${method.name}(input: {`,
+    ...members.map((m) => `    ${m};`),
+    `  }): ${returns};`,
+  ];
 }
 
 function renderPart(table, rows) {
   const out = [header(table, "The contract part: wire types and the narrowed method signatures.")];
+  if (table.part.imports?.length) out.push(...table.part.imports, "");
   if (table.part.doc?.length) {
-    out.push("/*", ...table.part.doc.map((l) => ` * ${l}`), " */", "");
+    out.push("/*", ...table.part.doc.map((l) => ` * ${l}`.trimEnd()), " */", "");
   }
   for (const decl of table.declarations) {
-    out.push(decl.union ? union(decl) : iface(decl), "");
+    out.push(decl.union ? union(decl) : decl.alias ? alias(decl) : iface(decl), "");
   }
   out.push(`export interface ${table.part.interface} {`);
-  for (const method of table.methods) out.push(...methodSignature(method, rows.get(method.key)));
+  for (const method of table.methods) {
+    out.push(...methodSignature(method, rows.get(method.key), table.part));
+  }
   out.push("}", "");
   return out.join("\n");
 }
 
-function routeEntry(method, row) {
+/** The value a field is sent as: `i.name`, or the table's own expression. */
+const sent = (f, acc = "i") => f.expr ?? `${acc}.${f.name}`;
+
+/** `{ a: i.a, b: i.b }` where the key and the value agree, `{ a, b }` for a positional name. */
+const entry = (name, value) => (name === value ? name : `${name}: ${value}`);
+
+/**
+ * One member of the object sent to Encore: a plain `name: value`, or a conditional spread
+ * (`spread: "truthy"` sends the field when it is set, `"defined"` when it is not null or undefined).
+ * `acc` is how the argument is reached (`i`, `q`); an optional argument tests through `q?.`.
+ */
+function member(f, acc, optionalArg) {
+  const value = sent(f, acc);
+  if (!f.spread) return { flat: entry(f.name, value) };
+  const reach = optionalArg ? `${acc}?.${f.name}` : `${acc}.${f.name}`;
+  const test = f.spread === "defined" ? `${reach} != null` : reach;
+  const obj = `{ ${entry(f.name, value)} }`;
+  return {
+    flat: `...(${test} ? ${obj} : {})`,
+    wrap: (ind) => [`${ind}...(${test}`, `${ind}  ? ${obj}`, `${ind}  : {}),`],
+  };
+}
+
+/** A member as the lines of an expanded object at `indent`; each ends in a comma. */
+function memberLines(m, indent) {
+  const one = `${indent}${m.flat},`;
+  if (one.length <= WIDTH || !m.wrap) return [one];
+  const wrapped = m.wrap(indent);
+  if (wrapped.some((l) => l.length > WIDTH)) fail(`"${m.flat}" is too wide to write`);
+  return wrapped;
+}
+
+/** The call on one line, however wide. */
+const flatCall = (callee, leading, entries) =>
+  `${callee}(${[...leading, ...(entries.length ? [`{ ${entries.map((e) => e.flat).join(", ")} }`] : [])].join(", ")})`;
+
+/** The call `c.enc.<service>.<name>(...)`, as one line or with the last object argument expanded. */
+function callLines(callee, leading, entries, indent, tail) {
+  const flat = flatCall(callee, leading, entries);
+  if (`${indent}${flat}${tail}`.length <= WIDTH) return [`${indent}${flat}${tail}`];
+  if (entries.length === 0) return null;
+  const head = `${indent}${callee}(${[...leading, "{"].join(", ")}`;
+  return [head, ...entries.flatMap((e) => memberLines(e, `${indent}  `)), `${indent}})${tail}`];
+}
+
+/** The fields of the interface a method takes as its whole input (`inputType`). */
+function inputFields(table, method) {
+  const decl = table.declarations.find((d) => d.interface === method.inputType);
+  if (!decl) fail(`${method.name}: inputType ${method.inputType} is not an interface of the table`);
+  return decl.fields;
+}
+
+function routeEntry(method, row, table) {
   const style = method.style ?? "object";
   const { keyedOnWire } = wireFacts(method, row);
   const ns = row.service.replace(/-/g, "_");
   const params = pathParams(row.endpoint.path);
-  const fields = (method.input ?? []).map((f) => f.name);
+  const fields = method.input ?? [];
   const callee = `c.enc.${ns}.${row.name}`;
 
-  let args;
   let callback;
-  if (style === "positional") {
-    for (const f of fields) {
-      if (!params.includes(f)) {
-        fail(
-          `${method.name}: positional argument ${f} is not a path parameter of ${row.endpoint.path}`,
-        );
-      }
+  let leading;
+  let entries;
+  let unionArg = null;
+  if (method.inputUnion) {
+    if (params.length) fail(`${method.name}: a union input cannot have path parameters`);
+    callback = "(i)";
+    leading = [];
+    entries = [];
+    const [a, b] = method.inputUnion;
+    const one = (branch) => `{ ${branch.map((f) => entry(f.name, sent(f))).join(", ")} }`;
+    unionArg = { test: `${JSON.stringify(a[0].name)} in i`, yes: one(a), no: one(b) };
+  } else if (style === "positional") {
+    for (const p of params) {
+      if (!fields.some((f) => f.name === p))
+        fail(`${method.name}: path parameter ${p} has no argument`);
     }
-    callback = `(${fields.join(", ")})`;
-    args = params.map((p) => {
-      if (!fields.includes(p)) fail(`${method.name}: path parameter ${p} has no argument`);
-      return p;
-    });
+    callback = `(${fields.map((f) => f.name).join(", ")})`;
+    leading = params;
+    entries = fields
+      .filter((f) => !params.includes(f.name))
+      .map((f) => member({ ...f, expr: f.expr ?? f.name }, "i", false));
+  } else if (style === "query") {
+    const q = method.param ?? "q";
+    callback = `(${q})`;
+    leading = [];
+    entries = fields.map((f) => member(f, q, method.paramOptional === true));
   } else {
-    callback = fields.length || keyedOnWire || method.contractKey ? "(i)" : "()";
-    args = params.map((p) => {
-      if (!fields.includes(p)) fail(`${method.name}: path parameter ${p} is not an input field`);
+    const wireFields = method.inputType ? inputFields(table, method) : fields;
+    callback = wireFields.length || keyedOnWire || method.contractKey ? "(i)" : "()";
+    leading = params.map((p) => {
+      if (!wireFields.some((f) => f.name === p)) {
+        fail(`${method.name}: path parameter ${p} is not an input field`);
+      }
       return `i.${p}`;
     });
-    const body = [
-      ...(keyedOnWire ? ["idempotencyKey"] : []),
-      ...fields.filter((f) => !params.includes(f)),
+    entries = [
+      ...(keyedOnWire ? [{ flat: "idempotencyKey: i.idempotencyKey" }] : []),
+      ...wireFields.filter((f) => !params.includes(f.name)).map((f) => member(f, "i", false)),
     ];
-    if (body.length) args.push(`{ ${body.map((b) => `${b}: i.${b}`).join(", ")} }`);
   }
-  const call = `${callee}(${args.join(", ")})`;
   const asyncKw = method.unwrap || method.output === "void" ? "async " : "";
   const stem = `    impl: (c) => ${asyncKw}${callback}`;
   const head = `${stem} =>`;
@@ -242,15 +410,54 @@ function routeEntry(method, row) {
     `    endpoint: ${JSON.stringify(`${row.endpoint.method} ${row.endpoint.path}`)},`,
   ];
   if (method.output === "void") {
-    lines.push(`${stem} => {`, `      await ${call};`, "    },");
-  } else {
-    const inner = method.unwrap ? `(await ${call}).${method.unwrap}` : call;
-    const expr = `wire(${inner})`;
+    const call = callLines(callee, leading, entries, "      await ", ";");
+    if (!call || call.length !== 1 || unionArg) {
+      fail(`${method.name}: the route is too wide to write; keep it in a hand-written table`);
+    }
+    lines.push(`${stem} => {`, call[0], "    },");
+  } else if (unionArg) {
+    const callOne = `${callee}(${unionArg.test} ? ${unionArg.yes} : ${unionArg.no})`;
+    const expr = `wire(${callOne})`;
     if (`${head} ${expr},`.length <= WIDTH) lines.push(`${head} ${expr},`);
     else if (`      ${expr},`.length <= WIDTH) lines.push(head, `      ${expr},`);
-    else if (`        ${inner},`.length <= WIDTH) {
-      lines.push(head, "      wire(", `        ${inner},`, "      ),");
-    } else fail(`${method.name}: the route is too wide to write; keep it in a hand-written table`);
+    else if (`        ${callOne},`.length <= WIDTH)
+      lines.push(head, "      wire(", `        ${callOne},`, "      ),");
+    else {
+      lines.push(
+        head,
+        "      wire(",
+        `        ${callee}(`,
+        `          ${unionArg.test}`,
+        `            ? ${unionArg.yes}`,
+        `            : ${unionArg.no},`,
+        "        ),",
+        "      ),",
+      );
+    }
+  } else {
+    const flat = flatCall(callee, leading, entries);
+    const withFlat = (call) =>
+      method.unwrap ? `wire((await ${call}).${method.unwrap})` : `wire(${call})`;
+    if (flat && `${head} ${withFlat(flat)},`.length <= WIDTH)
+      lines.push(`${head} ${withFlat(flat)},`);
+    else if (flat && `      ${withFlat(flat)},`.length <= WIDTH)
+      lines.push(head, `      ${withFlat(flat)},`);
+    else if (flat && `        ${flat},`.length <= WIDTH) {
+      lines.push(
+        head,
+        method.unwrap ? `      wire(` : "      wire(",
+        `        ${method.unwrap ? `(await ${flat}).${method.unwrap}` : flat},`,
+        "      ),",
+      );
+    } else {
+      if (method.unwrap)
+        fail(`${method.name}: the route is too wide to write; keep it in a hand-written table`);
+      const expanded = callLines(callee, leading, entries, "        ", ",");
+      if (!expanded || expanded.length === 1) {
+        fail(`${method.name}: the route is too wide to write; keep it in a hand-written table`);
+      }
+      lines.push(head, "      wire(", ...expanded, "      ),");
+    }
   }
   lines.push("  },");
   return lines;
@@ -265,7 +472,7 @@ function renderRoutes(table, rows) {
     "",
     `export const ${table.routes.const}: HttpRoutes = {`,
   ];
-  for (const method of table.methods) out.push(...routeEntry(method, rows.get(method.key)));
+  for (const method of table.methods) out.push(...routeEntry(method, rows.get(method.key), table));
   out.push("};", "");
   return out.join("\n");
 }
@@ -315,9 +522,17 @@ function checkTable(table, rows, idKinds, readSource) {
         "Update wireOutput after checking the contract type still fits.",
       );
     }
+    // A named catalogue input (`CreateStoryRequest`) has no fields to read here.
+    if (typeof row.input?.type === "string" && !/^\s*\{/.test(row.input.type)) continue;
     const wireFields = new Set(inputFieldNames(row.input?.type));
     wireFields.delete("idempotencyKey");
-    const mine = new Set((method.input ?? []).map((f) => f.name));
+    const mine = new Set(
+      [
+        ...(method.input ?? []),
+        ...(method.inputUnion ?? []).flat(),
+        ...(method.inputType ? inputFields(table, method) : []),
+      ].map((f) => f.name),
+    );
     for (const name of mine) {
       if (!wireFields.has(name)) {
         add(
@@ -338,9 +553,14 @@ function checkTable(table, rows, idKinds, readSource) {
     }
   }
   const types = [
-    ...table.declarations.flatMap((d) => (d.fields ?? []).map((f) => f.type)),
-    ...table.methods.flatMap((m) => (m.input ?? []).map((f) => f.type)),
-  ];
+    ...table.declarations.flatMap((d) =>
+      d.alias ? [d.type] : (d.fields ?? []).map((f) => f.type),
+    ),
+    ...table.methods.flatMap((m) => [
+      ...(m.input ?? []).map((f) => f.type),
+      ...(m.inputUnion ?? []).flat().map((f) => f.type),
+    ]),
+  ].map(typeText);
   for (const type of types) {
     for (const m of type.matchAll(/\bId<"(\w+)">/g)) {
       if (!idKinds.has(m[1])) fail(`the table uses Id<"${m[1]}">, which is not in ${IDS_PATH}`);
@@ -360,7 +580,7 @@ function checkShape(table, rows) {
     if (!rows.has(method.key)) {
       fail(`${method.name}: the catalogue (${CATALOGUE_PATH}) has no row ${method.key}`);
     }
-    if (!method.summary || !method.output) fail(`${method.name}: summary and output are required`);
+    if (!method.output) fail(`${method.name}: output is required`);
   }
 }
 

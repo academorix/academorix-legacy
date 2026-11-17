@@ -1,0 +1,517 @@
+{
+  "domain": "trial-video",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue.",
+  "part": {
+    "path": "packages/academorix/api/src/trial-video.ts",
+    "interface": "TrialVideoApi",
+    "imports": [
+      "import type { Iso, RegistrationId } from \"@academorix/domain\";",
+      "",
+      "import type { TrialCandidateId, TrialSlotId } from \"./trials\";",
+      "import type { VideoUploadStart } from \"./video\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";"
+    ],
+    "doc": [
+      "Trial-day assessment from video (AI scope wave 2; services/coaching/video-analysis trial-day*.ts).",
+      "Every endpoint answers not_found while `video.trialDay` (or `video.analysis`) is off, and for",
+      "anyone without `registrations.review` at the trial's team. A trialist without a valid video",
+      "consent on the trial registration appears with `consent: \"missing\"` and nothing else: they are",
+      "blurred and get no clips or stats. Never a frame, a face or a lasting URL: `playTrialClip` signs",
+      "one clip for five minutes per press."
+    ],
+    "idempotentType": "Idempotent"
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-trial-video.ts",
+    "const": "TRIAL_VIDEO_ROUTES"
+  },
+  "declarations": [
+    {
+      "alias": "TrialVideoSessionId",
+      "type": "`vts_${string}`"
+    },
+    {
+      "alias": "TrialClipId",
+      "type": "`vtc_${string}`"
+    },
+    {
+      "union": "TrialVideoSessionStatus",
+      "values": ["awaiting_upload", "analysing", "review", "failed"]
+    },
+    {
+      "union": "TrialVideoState",
+      "values": ["none", "stored", "purged"]
+    },
+    {
+      "union": "TrialVideoOutcome",
+      "values": ["open", "joined", "closed"]
+    },
+    {
+      "interface": "TrialVideoStat",
+      "fields": [
+        {
+          "name": "metric",
+          "type": "string",
+          "doc": "The video metric catalogue key (distance_m, top_speed_mps, sprints …)."
+        },
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "confidence",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "TrialClipView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "TrialClipId"
+        },
+        {
+          "name": "ord",
+          "type": "number"
+        },
+        {
+          "name": "kind",
+          "type": "\"goal\" | \"save\" | \"shot\" | \"touch\" | \"run\""
+        },
+        {
+          "name": "eventTMs",
+          "type": "number"
+        },
+        {
+          "name": "startMs",
+          "type": "number"
+        },
+        {
+          "name": "endMs",
+          "type": "number"
+        },
+        {
+          "name": "blurredTracks",
+          "type": "number",
+          "doc": "People blurred in the clip: everyone but the trialist."
+        },
+        {
+          "name": "untrackedBlurred",
+          "type": "number"
+        },
+        {
+          "name": "wholeBlurs",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "TrialistVideo",
+      "fields": [
+        {
+          "name": "candidateId",
+          "type": "TrialCandidateId"
+        },
+        {
+          "name": "firstName",
+          "type": "string"
+        },
+        {
+          "name": "lastName",
+          "type": "string"
+        },
+        {
+          "name": "outcome",
+          "type": "TrialVideoOutcome"
+        },
+        {
+          "name": "consent",
+          "type": "\"valid\" | \"missing\"",
+          "doc": "valid: the footage may be used; missing: blurred, no clips or stats."
+        },
+        {
+          "name": "trackId",
+          "type": "string | null"
+        },
+        {
+          "name": "bibNumber",
+          "type": "number | null"
+        },
+        {
+          "name": "assessment",
+          "type": [
+            "{",
+            "  id: string;",
+            "  status: \"cutting\" | \"ready\" | \"failed\";",
+            "  clipCount: number;",
+            "  blurredTracks: number;",
+            "  /** When these clips and stats are deleted (the trial's retention). */",
+            "  purgeAt: Iso;",
+            "} | null"
+          ]
+        },
+        {
+          "name": "stats",
+          "type": "readonly TrialVideoStat[]"
+        },
+        {
+          "name": "clips",
+          "type": "readonly TrialClipView[]"
+        }
+      ]
+    },
+    {
+      "interface": "TrialVideoTrack",
+      "fields": [
+        {
+          "name": "trackId",
+          "type": "string"
+        },
+        {
+          "name": "role",
+          "type": "\"player\" | \"goalkeeper\" | \"referee\""
+        },
+        {
+          "name": "bibNumber",
+          "type": "number | null"
+        },
+        {
+          "name": "numberConfidence",
+          "type": "number"
+        },
+        {
+          "name": "candidateId",
+          "type": "TrialCandidateId | null"
+        }
+      ]
+    },
+    {
+      "interface": "TrialVideoSession",
+      "fields": [
+        {
+          "name": "id",
+          "type": "TrialVideoSessionId"
+        },
+        {
+          "name": "slotId",
+          "type": "TrialSlotId"
+        },
+        {
+          "name": "status",
+          "type": "TrialVideoSessionStatus"
+        },
+        {
+          "name": "videoState",
+          "type": "TrialVideoState"
+        },
+        {
+          "name": "durationS",
+          "type": "number | null"
+        },
+        {
+          "name": "uploadedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "retentionUntil",
+          "type": "Iso | null",
+          "doc": "The raw video is purged on this date (30 days after upload)."
+        },
+        {
+          "name": "runner",
+          "type": "string | null"
+        },
+        {
+          "name": "gpuSeconds",
+          "type": "number"
+        },
+        {
+          "name": "credits",
+          "type": "number"
+        },
+        {
+          "name": "errorCode",
+          "type": "string | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "TrialVideoSlot",
+      "fields": [
+        {
+          "name": "slotId",
+          "type": "TrialSlotId"
+        },
+        {
+          "name": "teamName",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "string"
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "session",
+          "type": "TrialVideoSession | null"
+        },
+        {
+          "name": "tracks",
+          "type": "readonly TrialVideoTrack[]"
+        },
+        {
+          "name": "trialists",
+          "type": "readonly TrialistVideo[]"
+        },
+        {
+          "name": "withoutConsent",
+          "type": "number"
+        },
+        {
+          "name": "retentionDays",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "TrialistLookup",
+      "fields": [
+        {
+          "name": "slotId",
+          "type": "TrialSlotId"
+        },
+        {
+          "name": "sessionId",
+          "type": "TrialVideoSessionId | null"
+        },
+        {
+          "name": "trialist",
+          "type": "TrialistVideo"
+        }
+      ]
+    },
+    {
+      "interface": "TrialAssessCut",
+      "fields": [
+        {
+          "name": "sessionId",
+          "type": "TrialVideoSessionId"
+        },
+        {
+          "name": "created",
+          "type": "number"
+        },
+        {
+          "name": "withoutMoments",
+          "type": "number"
+        },
+        {
+          "name": "failed",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "TrialClipPlay",
+      "fields": [
+        {
+          "name": "url",
+          "type": "string"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "TrialVideoSettings",
+      "fields": [
+        {
+          "name": "retentionDays",
+          "type": "number"
+        },
+        {
+          "name": "defaultDays",
+          "type": "number"
+        },
+        {
+          "name": "minDays",
+          "type": "number"
+        },
+        {
+          "name": "maxDays",
+          "type": "number"
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean",
+          "doc": "The server's answer: may the caller change the retention."
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "trialVideoSlot",
+      "key": "video-analysis.trialVideoSlot",
+      "summary": "A trial session's video page (registrations.review at the team).",
+      "output": "TrialVideoSlot",
+      "style": "positional",
+      "input": [
+        {
+          "name": "slotId",
+          "type": "TrialSlotId"
+        }
+      ]
+    },
+    {
+      "name": "createTrialVideo",
+      "key": "video-analysis.createTrialVideo",
+      "summary": "Start the trial session's video (one per trial session).",
+      "output": "TrialVideoSession",
+      "input": [
+        {
+          "name": "slotId",
+          "type": "TrialSlotId"
+        }
+      ]
+    },
+    {
+      "name": "requestTrialVideoUpload",
+      "key": "video-analysis.requestTrialVideoUpload",
+      "output": "VideoUploadStart",
+      "input": [
+        {
+          "name": "id",
+          "type": "TrialVideoSessionId"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "mime",
+          "type": "string"
+        },
+        {
+          "name": "sizeBytes",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "trialVideoUploaded",
+      "key": "video-analysis.trialVideoUploaded",
+      "summary": "Every part is up: stored 30 days and analysed.",
+      "output": "TrialVideoSession",
+      "input": [
+        {
+          "name": "id",
+          "type": "TrialVideoSessionId"
+        }
+      ]
+    },
+    {
+      "name": "setTrialTrack",
+      "key": "video-analysis.setTrialTrack",
+      "summary": "Link a track to a consented trialist (or clear it with null).",
+      "output": "TrialVideoSlot",
+      "input": [
+        {
+          "name": "id",
+          "type": "TrialVideoSessionId"
+        },
+        {
+          "name": "trackId",
+          "type": "string"
+        },
+        {
+          "name": "candidateId",
+          "type": "TrialCandidateId | null"
+        }
+      ]
+    },
+    {
+      "name": "assessTrialVideo",
+      "key": "video-analysis.assessTrialVideo",
+      "summary": "Cut every linked, consented trialist's clips (each keeps only themself visible).",
+      "output": "TrialAssessCut",
+      "input": [
+        {
+          "name": "id",
+          "type": "TrialVideoSessionId"
+        }
+      ]
+    },
+    {
+      "name": "deleteTrialVideo",
+      "key": "video-analysis.deleteTrialVideo",
+      "output": "{ ok: boolean }",
+      "input": [
+        {
+          "name": "id",
+          "type": "TrialVideoSessionId"
+        }
+      ]
+    },
+    {
+      "name": "trialistVideo",
+      "key": "video-analysis.trialistVideo",
+      "summary": "One trialist's clips and stats, by trial candidate or registration id.",
+      "output": "TrialistLookup",
+      "inputUnion": [
+        [
+          {
+            "name": "candidateId",
+            "type": "TrialCandidateId"
+          }
+        ],
+        [
+          {
+            "name": "registrationId",
+            "type": "RegistrationId"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "playTrialClip",
+      "key": "video-analysis.playTrialClipLink",
+      "summary": "A five-minute signed link to one clip.",
+      "output": "TrialClipPlay",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "TrialClipId"
+        }
+      ]
+    },
+    {
+      "name": "trialVideoSettings",
+      "key": "video-analysis.trialVideoSettings",
+      "output": "TrialVideoSettings"
+    },
+    {
+      "name": "saveTrialVideoSettings",
+      "key": "video-analysis.saveTrialVideoSettings",
+      "output": "TrialVideoSettings",
+      "input": [
+        {
+          "name": "retentionDays",
+          "type": "number"
+        }
+      ]
+    }
+  ]
+}

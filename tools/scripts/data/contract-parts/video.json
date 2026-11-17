@@ -1,0 +1,724 @@
+{
+  "domain": "video",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue.",
+  "part": {
+    "path": "packages/academorix/api/src/video.ts",
+    "interface": "VideoAnalysisApi",
+    "imports": [
+      "import type { Id, Iso } from \"@academorix/domain\";",
+      "import type { ActivityJob } from \"./assistant\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";"
+    ],
+    "doc": [
+      "Video analysis (phase 5a, ADR 0041; services/coaching/video-analysis). Every endpoint answers",
+      "not_found while `video.analysis` is off. Numbers come with their confidence; families see only",
+      "approved numbers of their own child at or above `confidenceThreshold`. Never a frame, a face or",
+      "a URL to the raw video."
+    ],
+    "idempotentType": "Idempotent"
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-video.ts",
+    "const": "VIDEO_ROUTES"
+  },
+  "declarations": [
+    {
+      "union": "VideoMatchStatus",
+      "values": ["awaiting_upload", "processing", "review", "approved", "failed"]
+    },
+    {
+      "union": "VideoState",
+      "values": ["none", "stored", "purged"]
+    },
+    {
+      "interface": "VideoJobView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"videoJob\">"
+        },
+        {
+          "name": "stage",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "\"queued\" | \"running\" | \"succeeded\" | \"failed\""
+        },
+        {
+          "name": "attempts",
+          "type": "number"
+        },
+        {
+          "name": "runner",
+          "type": "string"
+        },
+        {
+          "name": "gpuSeconds",
+          "type": "number"
+        },
+        {
+          "name": "credits",
+          "type": "number"
+        },
+        {
+          "name": "errorCode",
+          "type": "string | null"
+        },
+        {
+          "name": "finishedAt",
+          "type": "Iso | null"
+        }
+      ]
+    },
+    {
+      "interface": "VideoMatchView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "fixtureId",
+          "type": "Id<\"fixture\">"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "sportKey",
+          "type": "string"
+        },
+        {
+          "name": "teamSide",
+          "type": "\"home\" | \"away\""
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "status",
+          "type": "VideoMatchStatus"
+        },
+        {
+          "name": "videoState",
+          "type": "VideoState"
+        },
+        {
+          "name": "durationS",
+          "type": "number | null"
+        },
+        {
+          "name": "uploadedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "retentionUntil",
+          "type": "Iso | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "approvedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "job",
+          "type": "VideoJobView | null"
+        },
+        {
+          "name": "creditsPerMatchMinute",
+          "type": "number | null",
+          "doc": "AI credits per match minute (one decimal); null before a job ran."
+        },
+        {
+          "name": "counts",
+          "type": "{ tracks: number; identified: number; toConfirm: number }"
+        },
+        {
+          "name": "confidenceThreshold",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "VideoMetricView",
+      "fields": [
+        {
+          "name": "metric",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "confidence",
+          "type": "number"
+        },
+        {
+          "name": "confident",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "VideoIdentityView",
+      "fields": [
+        {
+          "name": "trackId",
+          "type": "string"
+        },
+        {
+          "name": "teamSide",
+          "type": "\"home\" | \"away\" | \"unknown\""
+        },
+        {
+          "name": "role",
+          "type": "\"player\" | \"goalkeeper\" | \"referee\""
+        },
+        {
+          "name": "shirtNumber",
+          "type": "number | null"
+        },
+        {
+          "name": "numberConfidence",
+          "type": "number"
+        },
+        {
+          "name": "avgXM",
+          "type": "number"
+        },
+        {
+          "name": "avgYM",
+          "type": "number"
+        },
+        {
+          "name": "ours",
+          "type": "boolean"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\"> | null"
+        },
+        {
+          "name": "athleteName",
+          "type": "string | null"
+        },
+        {
+          "name": "suggestedAthleteId",
+          "type": "Id<\"athlete\"> | null"
+        },
+        {
+          "name": "suggestedName",
+          "type": "string | null"
+        },
+        {
+          "name": "confirmed",
+          "type": "boolean"
+        },
+        {
+          "name": "metrics",
+          "type": "readonly VideoMetricView[]"
+        },
+        {
+          "name": "heatmap",
+          "type": "VideoHeatmapView | null",
+          "doc": "Where the track spent its time (player stats on): per-mille cells, row-major; else null."
+        }
+      ]
+    },
+    {
+      "interface": "VideoHeatmapView",
+      "doc": "A `cols` x `rows` grid over the pitch (x along the length), each cell 0..1000 per mille.",
+      "fields": [
+        {
+          "name": "cols",
+          "type": "number"
+        },
+        {
+          "name": "rows",
+          "type": "number"
+        },
+        {
+          "name": "cells",
+          "type": "readonly number[]"
+        }
+      ]
+    },
+    {
+      "interface": "VideoIdentities",
+      "fields": [
+        {
+          "name": "matchId",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "teamSide",
+          "type": "\"home\" | \"away\""
+        },
+        {
+          "name": "pitch",
+          "type": "{ lengthM: number; widthM: number } | null"
+        },
+        {
+          "name": "identities",
+          "type": "readonly VideoIdentityView[]"
+        },
+        {
+          "name": "roster",
+          "type": [
+            "readonly {",
+            "  athleteId: Id<\"athlete\">;",
+            "  name: string;",
+            "  shirtNumber: number | null;",
+            "  consented: boolean;",
+            "}[]"
+          ]
+        },
+        {
+          "name": "notConsented",
+          "type": "number"
+        },
+        {
+          "name": "playerStats",
+          "type": "boolean",
+          "doc": "`video.analysis.playerStats` is on: minutes, involvements and heat maps are included."
+        }
+      ]
+    },
+    {
+      "interface": "VideoCalibrationPoint",
+      "doc": "One marked landmark: where it sits in the video, as shares of the frame (0..1).",
+      "fields": [
+        {
+          "name": "landmark",
+          "type": "string"
+        },
+        {
+          "name": "u",
+          "type": "number"
+        },
+        {
+          "name": "v",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "VideoCalibration",
+      "doc": "A venue's pitch calibration (`video.analysis.calibration`), kept once per venue and sport.",
+      "fields": [
+        {
+          "name": "matchId",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "venue",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "string"
+        },
+        {
+          "name": "pitch",
+          "type": "{ lengthM: number; widthM: number }"
+        },
+        {
+          "name": "landmarks",
+          "type": "readonly { key: string; xM: number; yM: number }[]",
+          "doc": "The landmarks a coach can mark for this sport, in metres on that pitch."
+        },
+        {
+          "name": "calibration",
+          "type": [
+            "{",
+            "  points: readonly VideoCalibrationPoint[];",
+            "  setAt: Iso;",
+            "  setByMe: boolean;",
+            "} | null"
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "VideoUploadStart",
+      "fields": [
+        {
+          "name": "fileId",
+          "type": "Id<\"file\">"
+        },
+        {
+          "name": "uploadId",
+          "type": "string"
+        },
+        {
+          "name": "partSize",
+          "type": "number"
+        },
+        {
+          "name": "parts",
+          "type": "readonly { partNumber: number; url: string; sizeBytes: number }[]",
+          "doc": "Single-use signed part URLs (PUT the bytes with the declared content type)."
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "VideoSummary",
+      "fields": [
+        {
+          "name": "fixtureId",
+          "type": "Id<\"fixture\">"
+        },
+        {
+          "name": "matches",
+          "type": [
+            "readonly {",
+            "  matchId: Id<\"videoMatch\">;",
+            "  sportKey: string;",
+            "  approvedAt: Iso;",
+            "  athletes: readonly {",
+            "    athleteId: Id<\"athlete\">;",
+            "    firstName: string;",
+            "    metrics: readonly VideoMetricView[];",
+            "  }[];",
+            "}[]"
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "VideoMomentPlacement",
+      "doc": "One token at a match moment: our player, an opponent or the ball (pitch metres).",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "\"player\" | \"opponent\" | \"ball\""
+        },
+        {
+          "name": "trackId",
+          "type": "string"
+        },
+        {
+          "name": "xM",
+          "type": "number"
+        },
+        {
+          "name": "yM",
+          "type": "number"
+        },
+        {
+          "name": "number",
+          "type": "number | null"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\"> | null",
+          "doc": "Only a coach-confirmed, consented athlete of our roster."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "doc": "That athlete's short name; empty for everyone else."
+        }
+      ]
+    },
+    {
+      "interface": "VideoMoment",
+      "doc": "Who is where at a moment (`video.studioMoment`; not_found while it is off).",
+      "fields": [
+        {
+          "name": "matchId",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "tMs",
+          "type": "number"
+        },
+        {
+          "name": "durationS",
+          "type": "number"
+        },
+        {
+          "name": "sportKey",
+          "type": "string"
+        },
+        {
+          "name": "pitch",
+          "type": "{ lengthM: number; widthM: number }"
+        },
+        {
+          "name": "surfaceId",
+          "type": "string | null",
+          "doc": "The Coach Studio surface the board uses; null when the sport has no field board."
+        },
+        {
+          "name": "placements",
+          "type": "readonly VideoMomentPlacement[]"
+        },
+        {
+          "name": "leftOut",
+          "type": "number",
+          "doc": "Players not seen near that moment (or beyond the board's 60 tokens)."
+        },
+        {
+          "name": "keyMoments",
+          "type": "readonly { tMs: number; kind: string }[]",
+          "doc": "Shots, as quick picks for a moment."
+        }
+      ]
+    },
+    {
+      "interface": "VideoMomentBoard",
+      "fields": [
+        {
+          "name": "boardId",
+          "type": "Id<\"board\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "placed",
+          "type": "number"
+        },
+        {
+          "name": "leftOut",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "myVideoJobs",
+      "key": "video-analysis.myVideoJobs",
+      "summary": "The video work the caller started (match analyses, highlight reel builds, skills attempts), newest first, at most 50 (the Activity panel's \"Jobs\" tab). not_found while video is off.",
+      "output": "{ jobs: readonly ActivityJob[] }"
+    },
+    {
+      "name": "createVideoMatch",
+      "key": "video-analysis.createVideoMatch",
+      "summary": "The coach of the fixture's team starts the analysis (one per fixture and team).",
+      "output": "VideoMatchView",
+      "input": [
+        {
+          "name": "fixtureId",
+          "type": "Id<\"fixture\">"
+        }
+      ]
+    },
+    {
+      "name": "videoMatches",
+      "key": "video-analysis.videoMatches",
+      "output": "readonly VideoMatchView[]",
+      "unwrap": "matches",
+      "style": "positional",
+      "input": [
+        {
+          "name": "fixtureId",
+          "type": "Id<\"fixture\">"
+        }
+      ]
+    },
+    {
+      "name": "videoMatch",
+      "key": "video-analysis.videoMatch",
+      "output": "VideoMatchView",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        }
+      ]
+    },
+    {
+      "name": "requestMatchUpload",
+      "key": "video-analysis.requestMatchUpload",
+      "output": "VideoUploadStart",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "mime",
+          "type": "string"
+        },
+        {
+          "name": "sizeBytes",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "matchUploaded",
+      "key": "video-analysis.matchUploaded",
+      "summary": "Every part is up: the analysis starts (the local fake runner before the video DPIA).",
+      "output": "VideoMatchView",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        }
+      ]
+    },
+    {
+      "name": "matchIdentities",
+      "key": "video-analysis.matchIdentities",
+      "output": "VideoIdentities",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        }
+      ]
+    },
+    {
+      "name": "setTrackIdentity",
+      "key": "video-analysis.setTrackIdentity",
+      "output": "VideoIdentityView",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "trackId",
+          "type": "string"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\"> | null"
+        }
+      ]
+    },
+    {
+      "name": "approveMatch",
+      "key": "video-analysis.approveMatch",
+      "summary": "\"Review and share\": confident numbers of consented, confirmed players reach development.",
+      "output": "VideoMatchView",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        }
+      ]
+    },
+    {
+      "name": "deleteVideoMatch",
+      "key": "video-analysis.deleteVideoMatch",
+      "output": "{ ok: boolean }",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        }
+      ]
+    },
+    {
+      "name": "videoSummary",
+      "key": "video-analysis.videoSummary",
+      "summary": "Approved numbers for the caller's persona (own child; adult athlete self; the coach's team).",
+      "output": "VideoSummary",
+      "style": "positional",
+      "input": [
+        {
+          "name": "fixtureId",
+          "type": "Id<\"fixture\">"
+        }
+      ]
+    },
+    {
+      "name": "matchCalibration",
+      "key": "video-analysis.matchCalibration",
+      "summary": "The match venue's calibration and landmarks (not_found while `video.analysis.calibration` is off).",
+      "output": "VideoCalibration",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        }
+      ]
+    },
+    {
+      "name": "setMatchCalibration",
+      "key": "video-analysis.setMatchCalibration",
+      "summary": "Save the venue's calibration: four or more landmarks marked on the video (no frame is sent).",
+      "output": "VideoCalibration",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "points",
+          "type": "readonly VideoCalibrationPoint[]",
+          "expr": "i.points.map((p) => ({ landmark: p.landmark, u: p.u, v: p.v }))"
+        },
+        {
+          "name": "pitch",
+          "type": "{ lengthM: number; widthM: number } | null",
+          "optional": true,
+          "expr": "i.pitch ?? null"
+        }
+      ]
+    },
+    {
+      "name": "matchMoment",
+      "key": "video-analysis.matchMoment",
+      "summary": "Who is where at `tMs` of the match (the team's coach; `video.studioMoment`).",
+      "output": "VideoMoment",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "tMs",
+          "type": "number",
+          "expr": "Math.round(i.tMs)"
+        }
+      ]
+    },
+    {
+      "name": "openMomentInStudio",
+      "key": "video-analysis.openMomentInStudio",
+      "summary": "A new Coach Studio board for the team with everyone at that moment (`title`: the app's words).",
+      "output": "VideoMomentBoard",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"videoMatch\">"
+        },
+        {
+          "name": "tMs",
+          "type": "number",
+          "expr": "Math.round(i.tMs)"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        }
+      ]
+    }
+  ]
+}

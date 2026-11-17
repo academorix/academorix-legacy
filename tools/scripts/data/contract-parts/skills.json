@@ -1,0 +1,454 @@
+{
+  "domain": "skills",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue.",
+  "part": {
+    "path": "packages/academorix/api/src/skills.ts",
+    "interface": "SkillsApi",
+    "imports": [
+      "import type { Id, Iso, SkillAttemptStatus, SkillResultFlag } from \"@academorix/domain\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";"
+    ],
+    "doc": [
+      "Skills challenges counted from a phone video (AI scope wave 2; services/coaching/video-analysis",
+      "`skills-*.ts`). Every endpoint answers not_found while `video.skillsChallenges` is off. The",
+      "server applies the leaderboard privacy rule: a family sees their own child and anonymous ranks",
+      "(a first name only when the academy shows names AND that child has consent); coaches see the",
+      "whole team. Never a frame, a keypoint, a face or a URL to the clip."
+    ],
+    "idempotentType": "Idempotent"
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-skills.ts",
+    "const": "SKILLS_ROUTES"
+  },
+  "declarations": [
+    {
+      "interface": "SkillOwnAthlete",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "firstName",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "SkillTeamView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "sportKey",
+          "type": "string"
+        },
+        {
+          "name": "coach",
+          "type": "boolean"
+        },
+        {
+          "name": "own",
+          "type": "readonly SkillOwnAthlete[]"
+        },
+        {
+          "name": "openChallenges",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "SkillChallengeView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"skillChallenge\">"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "sportKey",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "doc": "A `SKILL_CHALLENGE_KINDS` key; label it with `skillLabelKey(sportKey, kind)`."
+        },
+        {
+          "name": "unit",
+          "type": "\"count\" | \"s\""
+        },
+        {
+          "name": "better",
+          "type": "\"higher\" | \"lower\""
+        },
+        {
+          "name": "windowS",
+          "type": "number | null"
+        },
+        {
+          "name": "note",
+          "type": "string | null"
+        },
+        {
+          "name": "status",
+          "type": "\"open\" | \"closed\""
+        },
+        {
+          "name": "closesAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "attempts",
+          "type": "number"
+        },
+        {
+          "name": "ranked",
+          "type": "number"
+        },
+        {
+          "name": "toReview",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "SkillAttemptView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"skillAttempt\">"
+        },
+        {
+          "name": "challengeId",
+          "type": "Id<\"skillChallenge\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "SkillAttemptStatus"
+        },
+        {
+          "name": "clipState",
+          "type": "\"none\" | \"stored\" | \"purged\""
+        },
+        {
+          "name": "value",
+          "type": "number | null"
+        },
+        {
+          "name": "confidence",
+          "type": "number | null"
+        },
+        {
+          "name": "flags",
+          "type": "readonly SkillResultFlag[]"
+        },
+        {
+          "name": "durationS",
+          "type": "number | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "scoredAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "retentionUntil",
+          "type": "Iso | null"
+        },
+        {
+          "name": "canDelete",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "SkillBoardRow",
+      "fields": [
+        {
+          "name": "rank",
+          "type": "number"
+        },
+        {
+          "name": "value",
+          "type": "number"
+        },
+        {
+          "name": "at",
+          "type": "Iso"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\"> | null"
+        },
+        {
+          "name": "name",
+          "type": "string | null"
+        },
+        {
+          "name": "own",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "SkillChallengeDetail",
+      "fields": [
+        {
+          "name": "challenge",
+          "type": "SkillChallengeView"
+        },
+        {
+          "name": "team",
+          "type": "{ id: Id<\"team\">; name: string; sportKey: string }"
+        },
+        {
+          "name": "coach",
+          "type": "boolean"
+        },
+        {
+          "name": "showNames",
+          "type": "boolean"
+        },
+        {
+          "name": "leaderboard",
+          "type": "readonly SkillBoardRow[]"
+        },
+        {
+          "name": "attempts",
+          "type": "readonly SkillAttemptView[]"
+        },
+        {
+          "name": "recorders",
+          "type": "readonly { athleteId: Id<\"athlete\">; firstName: string; consented: boolean }[]"
+        }
+      ]
+    },
+    {
+      "interface": "SkillTeamChallenges",
+      "fields": [
+        {
+          "name": "team",
+          "type": "{ id: Id<\"team\">; name: string; sportKey: string }"
+        },
+        {
+          "name": "coach",
+          "type": "boolean"
+        },
+        {
+          "name": "catalogue",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "challenges",
+          "type": "readonly SkillChallengeView[]"
+        }
+      ]
+    },
+    {
+      "interface": "SkillUploadStart",
+      "fields": [
+        {
+          "name": "fileId",
+          "type": "Id<\"file\">"
+        },
+        {
+          "name": "uploadId",
+          "type": "string"
+        },
+        {
+          "name": "partSize",
+          "type": "number"
+        },
+        {
+          "name": "parts",
+          "type": "readonly { partNumber: number; url: string; sizeBytes: number }[]"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "skillTeams",
+      "key": "video-analysis.skillTeams",
+      "summary": "The teams the caller coaches and the teams their own athletes play on.",
+      "output": "readonly SkillTeamView[]",
+      "unwrap": "teams"
+    },
+    {
+      "name": "teamSkillChallenges",
+      "key": "video-analysis.teamSkillChallenges",
+      "output": "SkillTeamChallenges",
+      "style": "positional",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        }
+      ]
+    },
+    {
+      "name": "createSkillChallenge",
+      "key": "video-analysis.createSkillChallenge",
+      "summary": "The team's coach sets a challenge (a kind the team's sport offers).",
+      "output": "SkillChallengeView",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string | null",
+          "optional": true,
+          "expr": "i.note ?? null"
+        },
+        {
+          "name": "closesAt",
+          "type": "Iso | null",
+          "optional": true,
+          "expr": "i.closesAt ?? null"
+        }
+      ]
+    },
+    {
+      "name": "closeSkillChallenge",
+      "key": "video-analysis.closeSkillChallenge",
+      "output": "SkillChallengeView",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"skillChallenge\">"
+        }
+      ]
+    },
+    {
+      "name": "skillChallenge",
+      "key": "video-analysis.skillChallenge",
+      "output": "SkillChallengeDetail",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"skillChallenge\">"
+        }
+      ]
+    },
+    {
+      "name": "startSkillAttempt",
+      "key": "video-analysis.startSkillAttempt",
+      "summary": "A guardian (their child) or an adult athlete (themself) starts an attempt.",
+      "output": "SkillAttemptView",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"skillChallenge\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        }
+      ]
+    },
+    {
+      "name": "requestSkillUpload",
+      "key": "video-analysis.requestSkillUpload",
+      "output": "SkillUploadStart",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"skillAttempt\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "mime",
+          "type": "string"
+        },
+        {
+          "name": "sizeBytes",
+          "type": "number"
+        },
+        {
+          "name": "durationS",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "skillUploaded",
+      "key": "video-analysis.skillUploaded",
+      "summary": "Every part is up: the clip is scored (the local fake runner before the video DPIA).",
+      "output": "SkillAttemptView",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"skillAttempt\">"
+        }
+      ]
+    },
+    {
+      "name": "reviewSkillAttempt",
+      "key": "video-analysis.reviewSkillAttempt",
+      "summary": "The coach accepts an uncertain attempt or rejects one.",
+      "output": "SkillAttemptView",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"skillAttempt\">"
+        },
+        {
+          "name": "decision",
+          "type": "\"accept\" | \"reject\""
+        }
+      ]
+    },
+    {
+      "name": "deleteSkillAttempt",
+      "key": "video-analysis.deleteSkillAttempt",
+      "output": "{ ok: boolean }",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"skillAttempt\">"
+        }
+      ]
+    }
+  ]
+}

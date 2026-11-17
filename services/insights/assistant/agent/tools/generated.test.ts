@@ -69,6 +69,7 @@ const ROW: GeneratedToolRow = {
   write: false,
   sensitive: false,
   actors: ["user"],
+  guards: [],
   source: "services/demo/things/api.ts",
   input: [
     {
@@ -222,6 +223,7 @@ interface CatalogueRow {
   risk: ActionRisk | null;
   actors: string[];
   write: boolean;
+  guards: string[];
   tool: { name: string; default: boolean };
 }
 const catalogue = readJson("docs/api/actions.json").actions as CatalogueRow[];
@@ -233,6 +235,7 @@ const flat = (r: CatalogueRow): DenyInput => ({
   risk: r.risk,
   actors: r.actors,
   write: r.write,
+  guards: r.guards,
 });
 
 describe("the denylist, over the action catalogue", () => {
@@ -255,6 +258,14 @@ describe("the denylist, over the action catalogue", () => {
   it("and the rules would refuse each of them even if one did", () => {
     for (const r of [...medical, ...safety, ...messaging, ...pickup, ...sensitive])
       expect(denyReason(flat(r)), r.key).not.toBeNull();
+  });
+
+  it("every row with a guard helper is refused, and a row without one is not refused for that", () => {
+    const guarded = catalogue.filter((r) => r.guards.length > 0);
+    expect(guarded.length).toBeGreaterThan(0);
+    for (const r of guarded) expect(denyReason(flat(r)), r.key).toContain("guard helper");
+    expect(denyReason({ ...flat(guarded[0]!), guards: [] }) ?? "").not.toContain("guard helper");
+    expect(generatedToolRefusal(ROW)).toBeNull();
   });
 
   it("every row above L2 or with no level is refused", () => {
@@ -326,6 +337,11 @@ describe("refusing a row", () => {
     ["messaging service", row({ source: "services/comms/messaging/api.ts" }), "messages"],
     ["pickup path", row({ path: "/x/pickup-people" }), "pickup"],
     ["a write", row({ write: true }), "write"],
+    [
+      "an access rule in a guard helper",
+      row({ guards: ["requireMember"] }),
+      "guard helper (requireMember) that a generated tool cannot state",
+    ],
     ["an operator endpoint", row({ actors: ["operator"] }), "signed-in user"],
     ["a service endpoint", row({ actors: ["service"] }), "signed-in user"],
     ["no allow-list", row({ output: [] }), "allow-list"],

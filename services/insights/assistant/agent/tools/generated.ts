@@ -27,6 +27,8 @@ import { GENERATED_TOOL_TABLE } from "./generated-table";
  *   - its risk level is above L2 or unknown (`generatedToolAllowed`, ADR 0054)
  *   - it is on the denylist (`denyReason`: medical, the care safety service, messaging, anything
  *     about pickup or safeguarding, every row the catalogue marks sensitive)
+ *   - its access rule lives in a guard helper (the catalogue's `guards` list is not empty): the
+ *     permission list alone would read as an open read
  *   - it is a write (a write needs the approval card and the single-use confirmation: hand-written)
  *   - it is not an endpoint for a signed-in user, or its AI permission is missing or not a read
  *
@@ -86,6 +88,8 @@ export interface GeneratedToolRow {
   write: boolean;
   sensitive: boolean;
   actors: readonly string[];
+  /** The guard helpers the endpoint's access rule lives in (catalogue `guards`); a row with any is refused. */
+  guards: readonly string[];
   source: string;
   input: readonly GeneratedToolField[];
   /** The output allow-list: dotted response paths, leaves only. The model sees nothing else. */
@@ -113,6 +117,8 @@ export interface DenyInput {
   risk: ActionRisk | null;
   actors: readonly string[];
   write: boolean;
+  /** The catalogue row's `guards`: helpers a prepare step calls to state who may use the endpoint. */
+  guards: readonly string[];
 }
 
 /** Why a catalogue row may never be a generated tool, or null. The same words as the script's. */
@@ -127,6 +133,8 @@ export function denyReason(row: DenyInput): string | null {
   if (DENIED_WORDS.test(`${row.key} ${row.path}`))
     return "it is about pickup, safeguarding, medical records or messages";
   if (row.sensitive) return "the catalogue marks it sensitive";
+  if (row.guards.length > 0)
+    return `its access rule lives in a guard helper (${row.guards.join(", ")}) that a generated tool cannot state`;
   if (row.actors.length !== 1 || row.actors[0] !== "user")
     return "it is not an endpoint for a signed-in user";
   if (row.write) return "it is a write; writes need the approval card of a hand-written tool";

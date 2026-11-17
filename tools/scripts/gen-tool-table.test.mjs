@@ -73,6 +73,7 @@ const action = (over = {}) => ({
   endpoint: { method: "GET", path: "/demo/things", kind: "typed", expose: true, auth: true },
   write: false,
   actors: ["user"],
+  guards: [],
   permission: ["demo.view"],
   risk: "L1",
   sensitive: false,
@@ -147,6 +148,14 @@ test("denyReason: the rules, one by one", () => {
   assert.match(denyReason(action({ actors: ["operator"] })), /signed-in user/);
   assert.match(denyReason(action({ actors: ["anonymous"] })), /signed-in user/);
   assert.match(denyReason(action({ write: true })), /write/);
+  assert.match(
+    denyReason(action({ guards: ["requireMember"] })),
+    /guard helper \(requireMember\) that a generated tool cannot state/,
+  );
+  assert.equal(denyReason(action({ guards: [] })), null);
+  const noGuards = action();
+  delete noGuards.guards;
+  assert.equal(denyReason(noGuards), null);
 });
 
 test("over the real catalogue: no medical, safety, messaging, pickup or sensitive row declares a tool, and each is refused", () => {
@@ -181,6 +190,7 @@ test("a declared, allowed row becomes one table row with sorted allow-list and n
   );
   assert.equal(row.write, false);
   assert.equal(row.risk, "L1");
+  assert.deepEqual(row.guards, []);
 });
 
 test("a row that declares a tool but is refused is left out and reported", () => {
@@ -190,6 +200,7 @@ test("a row that declares a tool but is refused is left out and reported", () =>
     { source: "services/care/medical/api.ts" },
     { sensitive: true },
     { write: true },
+    { guards: ["requireMember"] },
   ]) {
     const r = build([action(over)]);
     assert.equal(r.rows.length, 0, JSON.stringify(over));

@@ -22,6 +22,8 @@
 //   - risk above L2, or no risk level (ADR 0054: `generatedToolAllowed` in @academorix/domain)
 //   - the denylist: care/medical, care/safety, comms/messaging, anything about pickup, safeguarding,
 //     medical or messages, and every row the catalogue marks `sensitive`
+//   - its access rule lives in a guard helper (the row's `guards` list is not empty): the
+//     permission list alone would read as an open read
 //   - not a signed-in user endpoint, or a write (a write needs the approval card: hand-written)
 //   - no declaration, an empty allow-list, an allow-list entry that is not a leaf of the response,
 //     or one that names a field classed special or secret
@@ -62,7 +64,7 @@ export const GENERATED_KINDS = ["read"];
 
 /**
  * Why a catalogue row may never be a generated tool, or null. Works on a catalogue row, or on the
- * flat shape `{ key, source, path, sensitive, risk, actors, write }`.
+ * flat shape `{ key, source, path, sensitive, risk, actors, write, guards }`.
  */
 export function denyReason(row) {
   const flat = {
@@ -73,6 +75,7 @@ export function denyReason(row) {
     risk: row.risk ?? null,
     actors: row.actors ?? [],
     write: Boolean(row.write),
+    guards: Array.isArray(row.guards) ? row.guards : [],
   };
   if (flat.risk === null) return "it has no risk level";
   if (!RISK_LEVELS.includes(flat.risk)) return `its risk level ${flat.risk} is unknown`;
@@ -84,6 +87,8 @@ export function denyReason(row) {
   if (DENIED_WORDS.test(`${flat.key} ${flat.path}`))
     return "it is about pickup, safeguarding, medical records or messages";
   if (flat.sensitive) return "the catalogue marks it sensitive";
+  if (flat.guards.length > 0)
+    return `its access rule lives in a guard helper (${flat.guards.join(", ")}) that a generated tool cannot state`;
   if (flat.actors.length !== 1 || flat.actors[0] !== "user")
     return "it is not an endpoint for a signed-in user";
   if (flat.write) return "it is a write; writes need the approval card of a hand-written tool";
@@ -213,6 +218,7 @@ export function buildTable({ catalogue, inventory, declarations, fieldClasses })
       write: false,
       sensitive: false,
       actors: [...a.actors],
+      guards: [...(a.guards ?? [])].sort(byCodePoint),
       source: a.source,
       input: ep.fields
         .filter((f) => MODEL_FIELD_IN.has(f.in))

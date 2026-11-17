@@ -8,14 +8,14 @@
   "apps/sites": 1,
   "apps/studio": 5,
   "apps/web": 108,
-  "infra/platform": 37,
+  "infra/platform": 36,
   "infra/video-analysis": 7,
   "packages/academorix/api": 24,
   "packages/academorix/brand": 0,
-  "packages/academorix/domain": 68,
+  "packages/academorix/domain": 67,
   "packages/academorix/emails": 2,
   "packages/academorix/footbar": 1,
-  "packages/academorix/oversight-api": 157,
+  "packages/academorix/oversight-api": 153,
   "packages/academorix/venue": 0,
   "packages/figentra/analytics": 1,
   "packages/figentra/audit": 0,
@@ -31,6 +31,6 @@
   "packages/figentra/tenancy": 0,
   "packages/figentra/theming": 3,
   "packages/figentra/workflows": 8,
-  "services": 330,
-  "tests/e2e": 9
+  "services": 317,
+  "tests/e2e": 8
 }

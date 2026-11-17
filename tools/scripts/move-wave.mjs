@@ -200,7 +200,7 @@ function main(argv) {
     const paths = run("git", ["status", "--porcelain", "--untracked-files=no"])
       .out.split("\n")
       .filter(Boolean)
-      .flatMap((l) => l.slice(3).split(" -> "));
+      .map((l) => l.slice(3).split(" -> ").pop()); // a rename lists old and new: the old path no longer exists, so only the new one is staged
     execFileSync("git", ["add", "--", ...new Set(paths), relative(repo, mapFile)], { cwd: repo });
     const message = [
       `refactor(${service.split("/")[1]}): move to src/modules per the reviewed map`,

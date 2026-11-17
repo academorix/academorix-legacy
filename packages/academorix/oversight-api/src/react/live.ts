@@ -12,13 +12,32 @@ import { oversightReadOptions, refreshOversight, useOversightRead } from "./hook
  * only run them.
  */
 
-/** Polls the surfaces' freshness, by the server's hint (30 s). Pass `enabled: false` to pause (a hidden tab). */
-export const useLiveStatus = (options: { enabled?: boolean } = {}) =>
-  useOversightRead("live", "getLiveStatus", undefined, {
+/**
+ * How long to wait before reading the surfaces' status again: the server's hint (`retryAfterSeconds`), never
+ * under five seconds (it is a freshness read, not the feed) and never over five minutes. 30 seconds until the
+ * first answer. Pure.
+ */
+export function liveStatusPaceMs(retryAfterSeconds: number | undefined): number {
+  if (retryAfterSeconds === undefined || !Number.isFinite(retryAfterSeconds)) return 30_000;
+  return Math.min(300_000, Math.max(5_000, Math.round(retryAfterSeconds * 1000)));
+}
+
+/**
+ * Polls the surfaces' freshness at the pace the last answer asked for (`retryAfterSeconds`, held by
+ * `liveStatusPaceMs`; 30 seconds until the first answer). Pass `enabled: false` to pause (a hidden tab).
+ */
+export const useLiveStatus = (options: { enabled?: boolean } = {}) => {
+  const [pace, setPace] = useState(30_000);
+  const status = useOversightRead("live", "getLiveStatus", undefined, {
     enabled: options.enabled,
-    refetchInterval: 30_000,
-    staleTime: 10_000,
+    refetchInterval: pace,
+    staleTime: Math.min(10_000, pace),
   });
+  // The pace follows the server's hint (set while rendering, once per change of the answer).
+  const hint = status.data ? liveStatusPaceMs(status.data.retryAfterSeconds) : undefined;
+  if (hint !== undefined && hint !== pace) setPace(hint);
+  return status;
+};
 
 /** What one answer of the feed asks of a screen. Pure. */
 export interface ChangeFeedStep {

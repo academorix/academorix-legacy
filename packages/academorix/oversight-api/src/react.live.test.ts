@@ -5,6 +5,7 @@ import {
   changeFeedBackoffMs,
   changeFeedDelayMs,
   changeFeedStep,
+  liveStatusPaceMs,
   surfaceIsStale,
   worstConnection,
 } from "./react/live";
@@ -121,5 +122,20 @@ describe("the wait after the feed could not be asked", () => {
     expect(changeFeedBackoffMs(5000, 3)).toBe(40_000);
     expect(changeFeedBackoffMs(5000, 4)).toBe(60_000);
     expect(changeFeedBackoffMs(5000, 40)).toBe(60_000);
+  });
+});
+
+describe("the pace of the status poll", () => {
+  it("follows the server's hint, within five seconds and five minutes", () => {
+    expect(liveStatusPaceMs(30)).toBe(30_000);
+    expect(liveStatusPaceMs(45)).toBe(45_000);
+    expect(liveStatusPaceMs(1)).toBe(5_000);
+    expect(liveStatusPaceMs(0)).toBe(5_000);
+    expect(liveStatusPaceMs(3600)).toBe(300_000);
+  });
+
+  it("waits half a minute until the server has said", () => {
+    expect(liveStatusPaceMs(undefined)).toBe(30_000);
+    expect(liveStatusPaceMs(Number.NaN)).toBe(30_000);
   });
 });

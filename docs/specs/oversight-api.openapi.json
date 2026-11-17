@@ -9001,7 +9001,7 @@
      "calls"
     ],
     "summary": "The desk (section 4, CALLS): the agent's availability, the queue, the call in hand or none, and the provider's status.",
-    "description": "the desk (section 10.1): the provider's status (`up`, `degraded`, `down`), the agent's availability, the queue of ringing calls, the agent's own call or none, the last five finished, `retryAfterSeconds` (poll hint), and the operator, the relations and topics, the authority's emergency numbers and child protection line, what this official logged, `can.log`. `call` is deprecated (the old always-open call): read `session`\n\nContract: The desk (section 4, CALLS): the agent's availability, the queue, the call in hand or none, and the provider's status. A read the screen polls every `retryAfterSeconds`; it moves by the server's clock (a call rings, is missed after a while, a wrap-up closes by itself).\n\nWho: `calls` section. Levels: A.",
+    "description": "the desk (section 10.1): the provider's status (`up`, `degraded`, `down`), the agent's availability, the queue of ringing calls, `waiting { count, oldestWaitSeconds }` (the queue as the server counts it, for an agent on a call: how many ring and how long the oldest has rung), the agent's own call or none, the last five finished, `retryAfterSeconds` (poll hint), and the operator, the relations and topics, the authority's emergency numbers and child protection line, what this official logged, `can.log`. `call` is deprecated (the old always-open call): read `session`\n\nContract: The desk (section 4, CALLS): the agent's availability, the queue, the call in hand or none, and the provider's status. A read the screen polls every `retryAfterSeconds`; it moves by the server's clock (a call rings, is missed after a while, a wrap-up closes by itself).\n\nWho: `calls` section. Levels: A.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -9247,7 +9247,7 @@
      "calls"
     ],
     "summary": "Sets whether this agent is offered calls.",
-    "description": "`available`, `away`, `offline` (an agent who is not available is offered no calls); `busy` is the server's. Answers the desk\n\nContract: Sets whether this agent is offered calls.\n\nWho: `can.logCalls`. Levels: B.",
+    "description": "`available`, `away` (a short break) or `offline` (off the desk): an agent who is not available is offered no calls; `busy` is the server's, answered while on a call whatever was set (the choice is kept for after it). Answers the desk (with `waiting`)\n\nContract: Sets whether this agent is offered calls.\n\nWho: `can.logCalls`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -38521,6 +38521,30 @@
       },
       "description": "Calls ringing in this queue now (not yet answered), oldest first."
      },
+     "waiting": {
+      "type": "object",
+      "properties": {
+       "count": {
+        "type": "number"
+       },
+       "oldestWaitSeconds": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "count",
+       "oldestWaitSeconds"
+      ],
+      "additionalProperties": false,
+      "description": "The queue as the server counts it, for an agent on a call (who is not offered the rows' Answer):\nhow many calls ring now, and how many seconds the oldest has rung (`null` when none does).\n`queue` may list fewer calls than `count`; the number is the server's, never worked out from the list."
+     },
      "session": {
       "anyOf": [
        {
@@ -38556,6 +38580,7 @@
      "provider",
      "agent",
      "queue",
+     "waiting",
      "session",
      "recent",
      "retryAfterSeconds"
@@ -38605,6 +38630,30 @@
       },
       "description": "Calls ringing in this queue now (not yet answered), oldest first."
      },
+     "waiting": {
+      "type": "object",
+      "properties": {
+       "count": {
+        "type": "number"
+       },
+       "oldestWaitSeconds": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "count",
+       "oldestWaitSeconds"
+      ],
+      "additionalProperties": false,
+      "description": "The queue as the server counts it, for an agent on a call (who is not offered the rows' Answer):\nhow many calls ring now, and how many seconds the oldest has rung (`null` when none does).\n`queue` may list fewer calls than `count`; the number is the server's, never worked out from the list."
+     },
      "session": {
       "anyOf": [
        {
@@ -38632,6 +38681,7 @@
      "provider",
      "agent",
      "queue",
+     "waiting",
      "session",
      "recent",
      "retryAfterSeconds"
@@ -66752,7 +66802,7 @@
        "away",
        "offline"
       ],
-      "description": "`busy` is the server's, never set. An agent who goes `away` or `offline` is offered no calls."
+      "description": "`available`, `away` (a short break: still on the desk) or `offline` (off the desk). `busy` is the\nserver's, never set. An agent who goes `away` or `offline` is offered no calls. While the agent is\non a call the desk answers `busy` whatever was set; the choice is kept for after the call."
      },
      "idempotencyKey": {
       "type": "string"

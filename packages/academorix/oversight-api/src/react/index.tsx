@@ -365,6 +365,7 @@ export {
   changeFeedBackoffMs,
   changeFeedDelayMs,
   changeFeedStep,
+  liveStatusPaceMs,
   surfaceIsStale,
   useChanges,
   useLiveStatus,

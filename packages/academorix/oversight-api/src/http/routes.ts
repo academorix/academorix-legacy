@@ -1977,7 +1977,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "calls",
-    note: "the desk (section 10.1): the provider's status (`up`, `degraded`, `down`), the agent's availability, the queue of ringing calls, the agent's own call or none, the last five finished, `retryAfterSeconds` (poll hint), and the operator, the relations and topics, the authority's emergency numbers and child protection line, what this official logged, `can.log`. `call` is deprecated (the old always-open call): read `session`",
+    note: "the desk (section 10.1): the provider's status (`up`, `degraded`, `down`), the agent's availability, the queue of ringing calls, `waiting { count, oldestWaitSeconds }` (the queue as the server counts it, for an agent on a call: how many ring and how long the oldest has rung), the agent's own call or none, the last five finished, `retryAfterSeconds` (poll hint), and the operator, the relations and topics, the authority's emergency numbers and child protection line, what this official logged, `can.log`. `call` is deprecated (the old always-open call): read `session`",
   },
   answerCall: {
     verb: "POST",
@@ -2031,7 +2031,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "calls",
-    note: "`available`, `away`, `offline` (an agent who is not available is offered no calls); `busy` is the server's. Answers the desk",
+    note: "`available`, `away` (a short break) or `offline` (off the desk): an agent who is not available is offered no calls; `busy` is the server's, answered while on a call whatever was set (the choice is kept for after it). Answers the desk (with `waiting`)",
   },
   lookupCallAcademy: {
     verb: "GET",

@@ -263,6 +263,60 @@ describe.each(AUTHORITIES)("the call desk (%s)", (authorityId) => {
     expect((busy as { reason?: string }).reason).toBe("agent_busy");
   });
 
+  it("counts the queue behind an open call as the server does, with the wait of the oldest", async () => {
+    const t = make(authorityId);
+    await t.signInAs("call_centre");
+    const quiet = await t.api.getCallDesk();
+    expect(quiet.waiting).toEqual({ count: 0, oldestWaitSeconds: null });
+    t.tick(10);
+    const [call] = (await t.api.getCallDesk()).queue;
+    const ringing = await t.api.getCallDesk();
+    expect(ringing.waiting.count).toBe(ringing.queue.length);
+    expect(ringing.waiting.oldestWaitSeconds).toBe(ringing.queue[0]!.elapsedSeconds);
+    await t.api.answerCall({ callId: call!.callId, idempotencyKey: key() });
+    // The next scripted call rings while the agent is on this one: it waits behind it.
+    t.tick(130);
+    const behind = await t.api.getCallDesk();
+    expect(behind.session?.state).toBe("open");
+    expect(behind.waiting.count).toBe(1);
+    expect(behind.waiting.oldestWaitSeconds).toBe(behind.queue[0]!.elapsedSeconds);
+    // The wait grows with the clock, and the same figure comes with a change of availability.
+    t.tick(7);
+    const later = await t.api.setAgentAvailability({
+      availability: "offline",
+      idempotencyKey: key(),
+    });
+    expect(later.waiting.oldestWaitSeconds).toBeGreaterThanOrEqual(
+      behind.waiting.oldestWaitSeconds!,
+    );
+  });
+
+  it("lets the agent go offline as well as away: offered nothing either way, back to available", async () => {
+    const t = make(authorityId);
+    await t.signInAs("call_centre");
+    await t.api.getCallDesk();
+    t.tick(10);
+    const [call] = (await t.api.getCallDesk()).queue;
+    const offline = await t.api.setAgentAvailability({
+      availability: "offline",
+      idempotencyKey: key(),
+    });
+    expect(offline.agent.availability).toBe("offline");
+    expect(
+      (
+        (await failure(() =>
+          t.api.answerCall({ callId: call!.callId, idempotencyKey: key() }),
+        )) as { reason?: string }
+      ).reason,
+    ).toBe("agent_unavailable");
+    expect((await t.api.getCallDesk()).agent.availability).toBe("offline");
+    const back = await t.api.setAgentAvailability({
+      availability: "available",
+      idempotencyKey: key(),
+    });
+    expect(back.agent.availability).toBe("available");
+  });
+
   it("shows the provider down: nothing new comes and a call cannot be answered", async () => {
     const t = make(authorityId);
     await t.signInAs("call_centre");

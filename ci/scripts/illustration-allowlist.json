@@ -52,7 +52,6 @@
   "apps/web/components/land/sections/trust/map-drawing.tsx": "the residency map: a diagram of where academy data is stored and processed (dotted land, arcs from data), allowed by the standard",
   "apps/web/components/land/brand/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/web/components/land/brand/pictogram.tsx": "renderer of the brand pictograms",
-  "apps/web/components/land/util/preferences/flag.tsx": "country flags from country-flag-icons",
   "apps/web/components/land/brand/sport-pattern.tsx": "renderer of the brand sport patterns",
   "apps/web/components/land/brand/wordmark.tsx": "the brand wordmark",
   "apps/oversight/src/components/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",

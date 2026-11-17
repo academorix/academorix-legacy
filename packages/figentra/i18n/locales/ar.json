@@ -24322,5 +24322,11 @@
   "console.settings.organization.region": "منطقة البيانات",
   "console.settings.organization.allRegions": "كل المناطق",
   "ops.tenants.col.region": "منطقة البيانات",
-  "ops.tenants.allRegions": "كل المناطق"
+  "ops.tenants.allRegions": "كل المناطق",
+  "setting.appearance.navigation": "التنقل",
+  "setting.appearance.navigation.description": "طريقة عرض أقسام لوحة التحكم في الشريط: مجمّعة تحت ثلاثة عناوين، أو على مستويين، أو مساحة عمل مع صفحاتك المثبّتة.",
+  "setting.option.navigation.grouped": "مجمّعة",
+  "setting.option.navigation.twoLevel": "مستويان",
+  "setting.option.navigation.workspace": "مساحة عمل",
+  "setting.appearance.pinned": "الصفحات المثبّتة"
 }

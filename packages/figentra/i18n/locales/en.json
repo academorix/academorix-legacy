@@ -24322,5 +24322,11 @@
   "console.settings.organization.region": "Data region",
   "console.settings.organization.allRegions": "All regions",
   "ops.tenants.col.region": "Data region",
-  "ops.tenants.allRegions": "All regions"
+  "ops.tenants.allRegions": "All regions",
+  "setting.appearance.navigation": "Navigation",
+  "setting.appearance.navigation.description": "How the rail shows the console's sections: grouped under three labels, two levels, or a workspace with your pinned pages.",
+  "setting.option.navigation.grouped": "Grouped",
+  "setting.option.navigation.twoLevel": "Two-level",
+  "setting.option.navigation.workspace": "Workspace",
+  "setting.appearance.pinned": "Pinned pages"
 }

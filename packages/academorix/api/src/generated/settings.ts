@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "kjahci";
+export const SETTINGS_REGISTRY_FINGERPRINT = "7sruja";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -28,6 +28,8 @@ export type SettingKey =
   | "appearance.haptics"
   | "appearance.locale"
   | "appearance.mode"
+  | "appearance.navigation"
+  | "appearance.pinned"
   | "appearance.preset"
   | "appearance.reduceMotion"
   | "appearance.sidebar"
@@ -338,6 +340,8 @@ export interface SettingValues {
   "appearance.haptics": boolean;
   "appearance.locale": "en" | "ar" | "ru";
   "appearance.mode": string;
+  "appearance.navigation": "grouped" | "two-level" | "workspace";
+  "appearance.pinned": unknown;
   "appearance.preset": string;
   "appearance.reduceMotion": "system" | "reduce" | "full";
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
@@ -1439,6 +1443,88 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "surfaces": [
       "console",
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.navigation": {
+    "key": "appearance.navigation",
+    "module": "identity",
+    "type": "enum",
+    "default": "grouped",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.navigation",
+    "description": "setting.appearance.navigation.description",
+    "keywords": [
+      "navigation",
+      "rail",
+      "sidebar",
+      "menu",
+      "layout"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 3,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "grouped",
+        "i18n": "setting.option.navigation.grouped"
+      },
+      {
+        "id": "two-level",
+        "i18n": "setting.option.navigation.twoLevel"
+      },
+      {
+        "id": "workspace",
+        "i18n": "setting.option.navigation.workspace"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.pinned": {
+    "key": "appearance.pinned",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "ids": []
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.pinned",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "layout",
+    "order": 4,
+    "control": "custom",
+    "customPage": "rail",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -12426,7 +12512,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.density",
           "appearance.sidebar",
+          "appearance.navigation",
           "console.autoClose",
+          "appearance.pinned",
           "console.singleKeyShortcuts"
         ]
       },
@@ -13380,6 +13468,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.locale.description",
   "setting.appearance.mode",
   "setting.appearance.mode.description",
+  "setting.appearance.navigation",
+  "setting.appearance.navigation.description",
+  "setting.appearance.pinned",
   "setting.appearance.preset",
   "setting.appearance.preset.description",
   "setting.appearance.reduceMotion",
@@ -13754,6 +13845,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.membershipCancelEffective.periodEnd",
   "setting.option.membershipUpgradeEffective.immediate",
   "setting.option.membershipUpgradeEffective.nextPeriod",
+  "setting.option.navigation.grouped",
+  "setting.option.navigation.twoLevel",
+  "setting.option.navigation.workspace",
   "setting.option.noShowFee.full",
   "setting.option.noShowFee.none",
   "setting.option.notifications.delivery.digest",

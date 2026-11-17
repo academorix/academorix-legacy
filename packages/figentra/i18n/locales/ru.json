@@ -24322,5 +24322,11 @@
   "console.settings.organization.region": "Регион данных",
   "console.settings.organization.allRegions": "Все регионы",
   "ops.tenants.col.region": "Регион данных",
-  "ops.tenants.allRegions": "Все регионы"
+  "ops.tenants.allRegions": "Все регионы",
+  "setting.appearance.navigation": "Навигация",
+  "setting.appearance.navigation.description": "Как панель показывает разделы консоли: по трём группам, в два уровня или как рабочее пространство с закреплёнными страницами.",
+  "setting.option.navigation.grouped": "По группам",
+  "setting.option.navigation.twoLevel": "Два уровня",
+  "setting.option.navigation.workspace": "Рабочее пространство",
+  "setting.appearance.pinned": "Закреплённые страницы"
 }

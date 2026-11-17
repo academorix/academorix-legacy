@@ -1320,6 +1320,20 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
+   * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
+   * Off in production, on in development and staging, overridable per academy and per person, until
+   * the gate (R1-16) turns it on and the old shell is removed. The Ops console uses no flag.
+   */
+  "console.shell.v2": {
+    label: "Console: the new shell",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: true,
+    userOverridable: true,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

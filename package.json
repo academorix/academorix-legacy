@@ -87,6 +87,8 @@
     "ai-deps:check": "node ci/scripts/check-ai-deps.mjs",
     "ai-deps:test": "node --test ci/scripts/check-ai-deps.test.mjs",
     "hooks:test": "node --test tools/scripts/hooks-config.test.mjs",
+    "tidy": "node tools/scripts/tidy.mjs",
+    "tidy:test": "node --test tools/scripts/tidy.test.mjs",
     "structure:inventory": "node tools/scripts/structure-inventory.mjs",
     "new:package": "node tools/scripts/new-package.mjs",
     "ci:gate": "bash tools/ci/gate-local.sh",

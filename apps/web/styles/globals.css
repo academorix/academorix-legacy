@@ -293,6 +293,27 @@ body {
   }
 }
 
+/* The one keyboard focus ring (C-25.04). Every focusable element shows a 2px ring in `--focus`
+   (5.7:1 on the light ground, 16:1 on Night, ink on a lime band: all above the 3:1 of WCAG 2.2
+   focus appearance) when the browser says the focus came from the keyboard (`:focus-visible`,
+   never a mouse click). It sits in the base layer at zero specificity (`:where`), so every
+   deliberate state (the kit buttons, HeroUI components, a `.xx:focus-visible` rule, a `focus-visible:`
+   utility) still wins; it only fills the gaps. The offset is 2px and the ring is drawn outside
+   the box, so a parent with `overflow: hidden` is the one thing that can clip it: such a card
+   takes the second rule, which draws the ring on the card itself, inside its edge. */
+@layer base {
+  :where(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* A card with a link (or a stretched link) inside and a clipping edge: the ring goes on the
+     card, inset, while the link inside keeps its own. Opt in with `data-card-focus` on the card. */
+  :where([data-card-focus]):has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+
 /* Cursors (docs/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
    own on every component (and a disabled HeroUI control takes no pointer events, so it never
    shows the hand). Tailwind v4's preflight leaves a plain <button>, <summary> or role-only control

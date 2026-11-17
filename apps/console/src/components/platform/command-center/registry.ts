@@ -34,11 +34,16 @@ export interface Command {
   shortcut?: CommandShortcut;
   /** Right-hand hint (a scope level, a module). */
   hint?: string;
+  /** Set when the command is a registered action (R1-11): what it costs, so the assistant can ask first. */
+  cost?: "free" | "reversible" | "people" | "money" | "irreversible";
   run(): void;
 }
 
 /** What an assistant may read: no functions, no nodes. */
-export type CommandManifestEntry = Pick<Command, "id" | "title" | "description" | "group"> & {
+export type CommandManifestEntry = Pick<
+  Command,
+  "id" | "title" | "description" | "group" | "cost"
+> & {
   keywords: readonly string[];
   shortcut?: string;
 };
@@ -49,6 +54,7 @@ export function commandManifest(commands: readonly Command[]): CommandManifestEn
     title: c.title,
     description: c.description,
     group: c.group,
+    cost: c.cost,
     keywords: c.keywords ?? [],
     shortcut: c.shortcut
       ? `${c.shortcut.mod ? "Mod+" : ""}${c.shortcut.shift ? "Shift+" : ""}${c.shortcut.key}`

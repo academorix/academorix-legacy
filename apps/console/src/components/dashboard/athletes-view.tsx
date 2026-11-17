@@ -22,12 +22,21 @@ import {
   ArrowUpFromLine,
   ChevronLeft,
   ChevronRight,
-  Ellipsis,
   Envelope,
   Funnel,
   PersonPlus,
 } from "@gravity-ui/icons";
-import { Button, Card, Checkbox, Dropdown, Label } from "@heroui/react";
+import { Button, Card, Checkbox } from "@heroui/react";
+import {
+  ActionButton,
+  ActionMenu,
+  placeActions,
+  toBulkActions,
+  useActionRunner,
+  useDeclareActions,
+  type ActionDef,
+} from "@/components/platform/actions";
+import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
@@ -68,10 +77,8 @@ import {
   toCsv,
   useIsDesktopTable,
   withDisplayIdColumn,
-  type BulkAction,
   type ResourceColumn,
   FilterBar,
-  ShortcutButton,
 } from "./crud";
 import {
   deleteView,
@@ -504,14 +511,6 @@ export function AthletesView() {
     }
   };
 
-  const statusBulk: BulkAction<AdminAthleteRow>[] = canStatus
-    ? (["suspend", "reactivate", "archive"] as const).map((action) => ({
-        id: action,
-        label: t(STATUS_ACTION_LABEL[action]),
-        tone: action === "archive" ? ("danger" as const) : undefined,
-        onAction: (list: readonly AdminAthleteRow[]) => askStatus(action, list),
-      }))
-    : [];
   // One private thread per athlete with their guardians (never one thread across families).
   const startThread = useStartThread();
   const canMessage = useAllowed("messages", "list");
@@ -536,20 +535,6 @@ export function AthletesView() {
       })),
     );
   };
-  const bulkActions: BulkAction<AdminAthleteRow>[] = [
-    ...statusBulk,
-    ...(canMessage
-      ? [
-          {
-            id: "message",
-            label: t("console.athletes.list.messageGuardians"),
-            icon: <Envelope aria-hidden className="size-4" />,
-            onAction: messageGuardians,
-          },
-        ]
-      : []),
-  ];
-
   const exportAll = async () => {
     try {
       const all = await fetchAll(2000);
@@ -565,6 +550,106 @@ export function AthletesView() {
   ).length;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const open = (r: AdminAthleteRow) => void navigate(`${r.athlete.id}${profileTab}`);
+
+  // --- the action system (R1-11): declared once, placed in page, view, row and bulk ---------
+  const runner = useActionRunner();
+  const statusDef = (action: AthleteStatusAction): ActionDef<AdminAthleteRow> => ({
+    id: action,
+    label: t(STATUS_ACTION_LABEL[action]),
+    needs: "many",
+    // Reversible: an archived or suspended athlete is put back by Reactivate.
+    cost: "reversible",
+    spots: ["row", "bulk"],
+    tone: action === "archive" ? "danger" : undefined,
+    allowed: canStatus,
+    appliesTo: (r) => ATHLETE_STATUS_ACTIONS[r.athlete.status].includes(action),
+    // The reason dialog is the confirmation; the runner adds none on top.
+    collects: true,
+    subject: (list) =>
+      list.length === 1
+        ? fullName(list[0]!.athlete)
+        : t("console.athletes.list.athletesCount", { count: list.length }),
+    run: (list) => askStatus(action, list),
+  });
+  const actionDefs: ActionDef<AdminAthleteRow>[] = [
+    {
+      id: "register",
+      label: t("console.athletes.register.title"),
+      needs: "nothing",
+      cost: "free",
+      allowed: canCreate,
+      shortcut: SHORTCUTS.pageCreate,
+      run: () => void navigate("new"),
+    },
+    {
+      id: "quick-add",
+      label: t("console.athletes.quickAdd.title"),
+      icon: <PersonPlus aria-hidden className="size-4" />,
+      needs: "nothing",
+      cost: "free",
+      allowed: canCreate,
+      run: () => void navigate("quick-add"),
+    },
+    {
+      id: "import",
+      label: t("console.athletes.list.importCsv"),
+      icon: <ArrowUpFromLine aria-hidden className="size-4" />,
+      needs: "nothing",
+      cost: "free",
+      allowed: canImport,
+      shortcut: SHORTCUTS.pageImport,
+      run: () => void navigate("import"),
+    },
+    {
+      id: "export",
+      label: t("console.athletes.list.exportCsv"),
+      icon: <ArrowDownToLine aria-hidden className="size-4" />,
+      needs: "nothing",
+      cost: "free",
+      spots: ["view"],
+      shortcut: SHORTCUTS.pageExport,
+      notNow: () => (total === 0 ? t("console.athletes.list.nothingToExport") : null),
+      run: () => exportAll(),
+    },
+    {
+      id: "open",
+      label: t("console.athletes.list.openProfile"),
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([r]) => open(r!),
+    },
+    statusDef("suspend"),
+    statusDef("reactivate"),
+    statusDef("archive"),
+    {
+      id: "message",
+      label: t("console.athletes.list.messageGuardians"),
+      icon: <Envelope aria-hidden className="size-4" />,
+      needs: "many",
+      // Reaches families: confirmed in place, naming how many people are reached.
+      cost: "people",
+      spots: ["bulk"],
+      allowed: canMessage,
+      collects: true,
+      audience: (list) => list.reduce((n, r) => n + r.guardians.length, 0),
+      notNow: (list) =>
+        list.some((r) => r.guardians.length > 0) ? null : t("console.athletes.list.noGuardiansAny"),
+      run: messageGuardians,
+    },
+  ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
+  const pageActions = placeActions(actionDefs, "page");
+  const registerAction = pageActions.find((p) => p.id === "register");
+  const secondaryActions = pageActions.filter((p) => p.id !== "register");
+  const exportAction = placeActions(actionDefs, "view").find((p) => p.id === "export");
+  const selectedRows = [...selected.values()];
+  const bulkActions = toBulkActions(
+    placeActions(actionDefs, "bulk", selectedRows),
+    runner,
+    t,
+    selectedRows,
+  );
 
   // The desktop toolbar draws these as "+ Filter" and chips (#44); the phone sheet as selects.
   const filterDefs: readonly {
@@ -726,14 +811,7 @@ export function AthletesView() {
       width: 56,
       minWidth: 56,
       align: "end",
-      cell: (row) => (
-        <RowMenu
-          canStatus={canStatus}
-          row={row}
-          onOpen={() => open(row)}
-          onStatus={(a) => void askStatus(a, [row])}
-        />
-      ),
+      cell: (row) => <RowMenu defs={actionDefs} row={row} runner={runner} />,
     });
     body = (
       <DataGrid<AdminAthleteRow>
@@ -789,12 +867,12 @@ export function AthletesView() {
           {rows.map((r) => (
             <AthleteCard
               key={r.athlete.id}
-              canStatus={canStatus}
+              defs={actionDefs}
               isSelected={selected.has(r.athlete.id)}
               row={r}
+              runner={runner}
               onOpen={() => open(r)}
               onSelect={(on) => toggle([r], on)}
-              onStatus={(a) => void askStatus(a, [r])}
             />
           ))}
         </ul>
@@ -812,39 +890,28 @@ export function AthletesView() {
         description={t("console.athletes.list.description")}
         module="M2"
         primary={
-          canCreate
+          registerAction
             ? {
-                label: t("console.athletes.register.title"),
+                label: registerAction.label,
                 module: "M2",
                 guideId: "athletes.new",
-                onPress: () => void navigate("new"),
+                onPress: () => void runner.run(registerAction, [], { spot: "page" }),
               }
             : undefined
         }
         secondary={
-          canCreate || canImport ? (
+          secondaryActions.length ? (
             <>
-              {canCreate ? (
-                <Button
+              {secondaryActions.map((p) => (
+                <ActionButton
+                  key={p.id}
                   className="max-sm:flex-1"
+                  placed={p}
+                  runner={runner}
+                  spot="page"
                   variant="secondary"
-                  onPress={() => void navigate("quick-add")}
-                >
-                  <PersonPlus aria-hidden className="size-4" />
-                  {t("console.athletes.quickAdd.title")}
-                </Button>
-              ) : null}
-              {canImport ? (
-                <ShortcutButton
-                  shortcut="pageImport"
-                  className="max-sm:flex-1"
-                  variant="secondary"
-                  onPress={() => void navigate("import")}
-                >
-                  <ArrowUpFromLine aria-hidden className="size-4" />
-                  {t("console.athletes.list.importCsv")}
-                </ShortcutButton>
-              ) : null}
+                />
+              ))}
             </>
           ) : undefined
         }
@@ -912,16 +979,15 @@ export function AthletesView() {
                 {activeCount ? ` · ${activeCount}` : ""}
               </Button>
             )}
-            <ShortcutButton
-              isDisabled={total === 0}
-              shortcut="pageExport"
-              size="sm"
-              variant="ghost"
-              onPress={() => void exportAll()}
-            >
-              <ArrowDownToLine aria-hidden className="size-4" />
-              {t("console.athletes.list.exportCsv")}
-            </ShortcutButton>
+            {exportAction ? (
+              <ActionButton
+                placed={exportAction}
+                runner={runner}
+                size="sm"
+                spot="view"
+                variant="ghost"
+              />
+            ) : null}
           </div>
           {desktop ? (
             <div className="w-full">
@@ -972,7 +1038,7 @@ export function AthletesView() {
           actions={bulkActions}
           noun={t("console.athletes.list.noun")}
           plural={t("console.athletes.list.nounPlural")}
-          rows={[...selected.values()]}
+          rows={selectedRows}
           total={Math.min(total, BULK_MAX)}
           onClear={() => setSelected(new Map())}
           onExport={() =>
@@ -1013,6 +1079,7 @@ export function AthletesView() {
         </ResourceDrawer>
       </OverlaySheet>
 
+      {runner.host}
       <BulkMessageSheet
         note={t("console.athletes.list.messageNote")}
         subtitle={t("console.athletes.list.messageThreads", { count: messaging?.length ?? 0 })}
@@ -1047,71 +1114,38 @@ export function AthletesView() {
 
 function RowMenu({
   row,
-  canStatus,
-  onOpen,
-  onStatus,
+  defs,
+  runner,
 }: {
   row: AdminAthleteRow;
-  canStatus: boolean;
-  onOpen: () => void;
-  onStatus: (a: AthleteStatusAction) => void;
+  defs: readonly ActionDef<AdminAthleteRow>[];
+  runner: ReturnType<typeof useActionRunner>;
 }) {
   const t = useT();
-  const name = fullName(row.athlete);
-  const actions = canStatus ? ATHLETE_STATUS_ACTIONS[row.athlete.status] : [];
   return (
-    <Dropdown>
-      <Button
-        isIconOnly
-        aria-label={t("console.athletes.list.actionsFor", { name })}
-        size="sm"
-        variant="ghost"
-      >
-        <Ellipsis aria-hidden className="size-4" />
-      </Button>
-      <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
-        <Dropdown.Menu
-          aria-label={t("console.athletes.list.actionsFor", { name })}
-          onAction={(key) => {
-            if (key === "open") onOpen();
-            else onStatus(key as AthleteStatusAction);
-          }}
-        >
-          {[
-            <Dropdown.Item key="open" id="open" textValue={t("console.athletes.list.openProfile")}>
-              <Label>{t("console.athletes.list.openProfile")}</Label>
-            </Dropdown.Item>,
-            ...actions.map((a) => (
-              <Dropdown.Item
-                key={a}
-                id={a}
-                textValue={t(STATUS_ACTION_LABEL[a])}
-                variant={a === "archive" ? "danger" : undefined}
-              >
-                <Label>{t(STATUS_ACTION_LABEL[a])}…</Label>
-              </Dropdown.Item>
-            )),
-          ]}
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+    <ActionMenu
+      label={t("console.athletes.list.actionsFor", { name: fullName(row.athlete) })}
+      placed={placeActions(defs, "row", [row])}
+      records={[row]}
+      runner={runner}
+    />
   );
 }
 
 function AthleteCard({
   row,
   isSelected,
-  canStatus,
+  defs,
+  runner,
   onSelect,
   onOpen,
-  onStatus,
 }: {
   row: AdminAthleteRow;
   isSelected: boolean;
-  canStatus: boolean;
+  defs: readonly ActionDef<AdminAthleteRow>[];
+  runner: ReturnType<typeof useActionRunner>;
   onSelect: (on: boolean) => void;
   onOpen: () => void;
-  onStatus: (a: AthleteStatusAction) => void;
 }) {
   const t = useT();
   const name = fullName(row.athlete);
@@ -1168,7 +1202,7 @@ function AthleteCard({
       </button>
       <div className="flex shrink-0 flex-col items-end gap-2">
         <AthleteStatusChip status={row.athlete.status} />
-        <RowMenu canStatus={canStatus} row={row} onOpen={onOpen} onStatus={onStatus} />
+        <RowMenu defs={defs} row={row} runner={runner} />
       </div>
     </li>
   );

@@ -1,6 +1,9 @@
 import type { ScopeNode } from "@academorix/domain";
 import type { ReactNode } from "react";
 
+import type { ActionCost, ActionState } from "@/components/platform/actions/model";
+import type { CommandShortcut } from "@/components/platform/command-center/registry";
+
 import type { FieldHelpRef } from "../help/registry";
 import type { TeamPickerTeam } from "../pickers/team-combobox";
 
@@ -62,8 +65,24 @@ export interface ConfirmSpec {
   waitingLabel?: string;
 }
 
+/**
+ * What the action system (R1-11) adds to a row or bulk action: what it costs, why it cannot run
+ * now, where it is in its six states. Absent on a hand-placed action, which then behaves as it
+ * always did (`confirm` asks first, nothing else changes).
+ */
+export interface ActionExtras {
+  cost?: ActionCost;
+  /** Not now: the reason. The action shows disabled and says why in a tooltip. */
+  notNow?: string | null;
+  state?: ActionState;
+  /** Shown in menus and tooltips, never on the button. */
+  shortcut?: CommandShortcut;
+  /** Reaches people: the button turns into its own confirmation with these words. */
+  inPlace?: { armedLabel: string; announce: string };
+}
+
 /** A per-row action. An action without a handler is not shown. */
-export interface RowAction<T> {
+export interface RowAction<T> extends ActionExtras {
   id: string;
   label: string;
   icon?: ReactNode;
@@ -75,13 +94,22 @@ export interface RowAction<T> {
   isAvailable?: (row: T) => boolean;
 }
 
+/** How a bulk action was pressed: from a button (can confirm in place) or a menu item, and what to do once it ran. */
+export interface BulkActionCall {
+  anchor?: "button" | "menu";
+  /** The in-place confirmation was already given. */
+  confirmed?: boolean;
+  /** Called after the action ran (the bar clears the selection). */
+  done?: () => void;
+}
+
 /** A bulk action on the selection. An action without a handler is not shown. */
-export interface BulkAction<T> {
+export interface BulkAction<T> extends ActionExtras {
   id: string;
   label: string;
   icon?: ReactNode;
   tone?: "danger";
-  onAction: (rows: readonly T[]) => void | Promise<unknown>;
+  onAction: (rows: readonly T[], call?: BulkActionCall) => void | Promise<unknown>;
   confirm?: (rows: readonly T[]) => ConfirmSpec;
 }
 

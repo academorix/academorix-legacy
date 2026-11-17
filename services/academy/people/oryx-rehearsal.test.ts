@@ -213,6 +213,16 @@ async function syncTeamsToPeople(a: Academy) {
   }
 }
 
+/**
+ * A file above 25 rows is a background job; people's worker is a subscription that this test
+ * runtime does not deliver, so the test calls the worker's endpoint as the starter does
+ * (`import-jobs.test.ts` does the same).
+ */
+async function runQueued(result: { queued: boolean; jobId: string | null }) {
+  if (result.queued && result.jobId)
+    await people.runPeopleJob({ jobId: result.jobId }, { authData: A.owner });
+}
+
 const countRows = async (tenantId: string) =>
   withTenant(await getOrm(), { tenantID: tenantId }, async (em) => ({
     guardians: await em.count(GuardianRow, {}),
@@ -336,6 +346,7 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
       { idempotencyKey: key, csv, dryRun: false },
       { authData: A.owner },
     );
+    await runQueued(run);
     // 40 rows are a background job: wait for the athletes to appear.
     const list = await until(
       () => people.listAthletes({ status: "all" }, { authData: A.owner }),
@@ -392,9 +403,11 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
       { authData: A.owner },
     );
     expect(dry).toMatchObject({ total: 44, valid: 44, invalid: 0 });
-    await people.importGuardians(
-      { idempotencyKey: idem(), csv, dryRun: false },
-      { authData: A.owner },
+    await runQueued(
+      await people.importGuardians(
+        { idempotencyKey: idem(), csv, dryRun: false },
+        { authData: A.owner },
+      ),
     );
     const c = await until(
       () => countRows(A.tenantId),
@@ -429,6 +442,7 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
       { idempotencyKey: idem(), csv, dryRun: false },
       { authData: A.owner },
     );
+    await runQueued(run);
     expect(run.created).toHaveLength(2);
     expect((await people.listAthletes({ status: "all" }, { authData: A.owner })).total).toBe(
       PLAYERS + 2,

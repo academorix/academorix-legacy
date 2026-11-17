@@ -24351,6 +24351,11 @@
   "console.parts.code.valid": "Code accepted.",
   "console.parts.code.verifying": "Checking the code…",
   "console.parts.external.newTab": "(opens in a new tab)",
+  "console.prefs.followLanguageValue": "Follow my language · {value}",
+  "theming.mode.systemNow": "Match device · {mode} now",
+  "console.prefs.timezoneAcademyNow": "The academy's · {zone}",
+  "console.prefs.timezoneDeviceNow": "My device's · {zone}",
+  "console.prefs.badge.locked": "Locked by your academy",
   "console.shell.back": "Back",
   "console.shell.backTo": "Back to {page}",
   "console.shell.forward": "Forward",
@@ -24387,5 +24392,6 @@
   "nav.section.marketing": "Marketing",
   "nav.section.analytics": "Analytics",
   "nav.section.reports": "Reports",
-  "nav.section.settings": "Settings"
+  "nav.section.settings": "Settings",
+  "console.prefs.followAcademyValue": "Follow my academy · {value}"
 }

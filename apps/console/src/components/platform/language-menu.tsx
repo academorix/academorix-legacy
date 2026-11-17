@@ -1,109 +1,194 @@
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
-import { Globe } from "@gravity-ui/icons";
-import { Autocomplete, Chip, Header, ListBox, SearchField, type Key } from "@heroui/react";
+import { ChevronDown, Globe } from "@gravity-ui/icons";
+import {
+  Button,
+  Chip,
+  Description,
+  Dropdown,
+  Label,
+  ListBox,
+  Modal,
+  SearchField,
+  type Key,
+} from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { SHOW_QA_LOCALES, useI18n } from "@/lib/i18n";
 
-import { filterLanguages, languageRows } from "./language-rows";
+import {
+  filterLanguages,
+  languageRows,
+  LANGUAGE_MENU_MAX,
+  type LanguageRow,
+} from "./language-rows";
 
 /*
- * The language control (spec 051 D5): a header combobox, never inside the account menu.
- * Choosing a language sets `lang` + `dir` on <html> (I18nProvider syncDocument).
+ * The one language control (ui.md language rule; R1-23): a globe, the current language in its own
+ * name, a small arrow. It sits in the shell header, on the sign-in frame and in Preferences.
  *
- * Each language is written in its own script with its English name under it and the current one
- * ticked. No flags: a flag is a country, and a language (Arabic) is spoken in many. The list is a
- * searchable combobox (native name, English name or code), so it keeps working when more languages
- * are added.
+ * Up to seven languages it opens a menu; above seven a searchable dialog (native name, English
+ * name or code), so it keeps working as the catalogue grows to fifteen. Each language is written
+ * in its own script with the English name as secondary text. No flags: a flag is a country, and a
+ * language (Arabic) is spoken in many. Choosing sets `lang` + `dir` on <html> (I18nProvider).
  */
+
+const sameLang = (l: LanguageRow) => (l.pseudo ? undefined : l.id);
+
+function Beta({ label }: { label: string }) {
+  return (
+    <Chip size="sm" variant="soft">
+      <Chip.Label>{label}</Chip.Label>
+    </Chip>
+  );
+}
 
 export function LanguageMenu({
   className,
-  compact = true,
+  variant = "ghost",
+  isDisabled,
 }: {
   className?: string;
-  /** Icon only (header tiers below 1024px and phones); wide shows the current language too. */
-  compact?: boolean;
+  /** `secondary` gives the trigger a field look (Preferences); `ghost` suits a header or frame. */
+  variant?: "ghost" | "secondary";
+  isDisabled?: boolean;
 }) {
   const { t, locale, setLocale } = useI18n();
   const languages = ACADEMORIX_LOCALES.list({ includeQa: SHOW_QA_LOCALES });
   const rows = useMemo(() => languageRows(languages), [languages]);
-  const [query, setQuery] = useState("");
-  const visible = useMemo(() => filterLanguages(rows, query), [rows, query]);
   const current = rows.find((r) => r.id === locale);
   const name = t("console.shell.languageOf", { language: current?.label ?? locale });
-  return (
-    <Autocomplete<object, "single">
-      allowsEmptyCollection
-      aria-label={name}
-      className={className ?? (compact ? "w-auto" : "w-40")}
-      data-testid="language-menu"
-      selectionMode="single"
-      value={locale}
-      variant="secondary"
-      onChange={(k: Key | null) => {
-        const next = k === null ? null : String(k);
-        if (next && ACADEMORIX_LOCALES.isLocale(next)) setLocale(next as AcademorixLocale);
-      }}
-      onOpenChange={(open) => {
-        if (open) setQuery("");
-      }}
-    >
-      <Autocomplete.Trigger
-        aria-label={name}
-        className={compact ? "size-11 justify-center p-0 sm:size-9" : undefined}
-      >
-        <Globe aria-hidden className="size-4 shrink-0" />
-        <Autocomplete.Value className={compact ? "sr-only" : undefined}>
-          {() => <span lang={current?.pseudo ? undefined : locale}>{current?.label}</span>}
-        </Autocomplete.Value>
-        {compact ? null : <Autocomplete.Indicator />}
-      </Autocomplete.Trigger>
-      <Autocomplete.Popover className="min-w-72" placement="bottom end">
-        <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
-          <SearchField autoFocus aria-label={t("console.language.search")} variant="secondary">
-            <SearchField.Group>
-              <SearchField.SearchIcon />
-              <SearchField.Input placeholder={t("console.language.search")} />
-              <SearchField.ClearButton />
-            </SearchField.Group>
-          </SearchField>
-          <ListBox
+  const choose = (key: Key | null) => {
+    const next = key === null ? null : String(key);
+    if (next && ACADEMORIX_LOCALES.isLocale(next)) setLocale(next as AcademorixLocale);
+  };
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const visible = useMemo(() => filterLanguages(rows, query), [rows, query]);
+  const asDialog = rows.length > LANGUAGE_MENU_MAX;
+
+  const face = (
+    <>
+      <Globe aria-hidden className="size-4 shrink-0" />
+      <span className="truncate" lang={current?.pseudo ? undefined : locale}>
+        {current?.label ?? locale}
+      </span>
+      <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted" />
+    </>
+  );
+  const triggerClass = className ?? "min-h-11 gap-2 sm:min-h-9";
+
+  if (!asDialog) {
+    return (
+      <Dropdown>
+        <Button
+          aria-label={name}
+          className={triggerClass}
+          data-testid="language-menu"
+          isDisabled={isDisabled}
+          size="sm"
+          variant={variant}
+        >
+          {face}
+        </Button>
+        <Dropdown.Popover className="min-w-56" placement="bottom end">
+          <Dropdown.Menu
             aria-label={t("console.shell.language")}
-            className="max-h-80 overflow-y-auto"
-            renderEmptyState={() => (
-              <p className="type-small px-3 py-2 text-muted" role="status">
-                {t("console.picker.noMatches")}
-              </p>
-            )}
+            selectedKeys={new Set([locale])}
+            selectionMode="single"
+            onAction={choose}
           >
-            <ListBox.Section>
-              <Header>{t("console.shell.language")}</Header>
-              {visible.map((l) => (
-                <ListBox.Item key={l.id} id={l.id} textValue={`${l.label} ${l.description}`}>
-                  <span className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className="flex min-w-0 flex-col">
-                      <span
-                        className="type-body truncate font-medium"
-                        lang={l.pseudo ? undefined : l.id}
-                      >
-                        {l.label}
+            {rows.map((l) => (
+              <Dropdown.Item key={l.id} id={l.id} textValue={`${l.label} ${l.description}`}>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Label className="truncate font-medium" lang={sameLang(l)}>
+                    {l.label}
+                  </Label>
+                  <Description className="truncate">{l.description}</Description>
+                </div>
+                {l.beta ? <Beta label={t("common.languageBeta")} /> : null}
+                <Dropdown.ItemIndicator />
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+    );
+  }
+
+  return (
+    <>
+      <Button
+        aria-haspopup="dialog"
+        aria-label={name}
+        className={triggerClass}
+        data-testid="language-menu"
+        isDisabled={isDisabled}
+        size="sm"
+        variant={variant}
+        onPress={() => {
+          setQuery("");
+          setOpen(true);
+        }}
+      >
+        {face}
+      </Button>
+      <Modal.Backdrop isOpen={open} onOpenChange={setOpen}>
+        <Modal.Container size="sm">
+          <Modal.Dialog aria-label={t("console.shell.language")} data-testid="language-dialog">
+            <Modal.CloseTrigger />
+            <Modal.Header>
+              <Modal.Heading>{t("console.shell.language")}</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="space-y-3">
+              <SearchField
+                autoFocus
+                aria-label={t("console.language.search")}
+                value={query}
+                variant="secondary"
+                onChange={setQuery}
+              >
+                <SearchField.Group>
+                  <SearchField.SearchIcon />
+                  <SearchField.Input placeholder={t("console.language.search")} />
+                  <SearchField.ClearButton />
+                </SearchField.Group>
+              </SearchField>
+              <ListBox
+                aria-label={t("console.shell.language")}
+                className="max-h-80 overflow-y-auto"
+                renderEmptyState={() => (
+                  <p className="type-small px-3 py-2 text-muted" role="status">
+                    {t("console.picker.noMatches")}
+                  </p>
+                )}
+                selectedKeys={new Set([locale])}
+                selectionMode="single"
+                onSelectionChange={(keys) => {
+                  const first = keys === "all" ? null : [...keys][0];
+                  if (first === undefined) return;
+                  choose(first);
+                  setOpen(false);
+                }}
+              >
+                {visible.map((l) => (
+                  <ListBox.Item key={l.id} id={l.id} textValue={`${l.label} ${l.description}`}>
+                    <span className="flex min-w-0 flex-1 items-center gap-3">
+                      <span className="flex min-w-0 flex-col">
+                        <span className="type-body truncate font-medium" lang={sameLang(l)}>
+                          {l.label}
+                        </span>
+                        <span className="type-small truncate text-muted">{l.description}</span>
                       </span>
-                      <span className="type-small truncate text-muted">{l.description}</span>
+                      {l.beta ? <Beta label={t("common.languageBeta")} /> : null}
                     </span>
-                    {l.beta ? (
-                      <Chip size="sm" variant="soft">
-                        {t("common.languageBeta")}
-                      </Chip>
-                    ) : null}
-                  </span>
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox.Section>
-          </ListBox>
-        </Autocomplete.Filter>
-      </Autocomplete.Popover>
-    </Autocomplete>
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Modal.Body>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </>
   );
 }

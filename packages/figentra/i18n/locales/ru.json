@@ -24351,6 +24351,11 @@
   "console.parts.code.valid": "Код принят.",
   "console.parts.code.verifying": "Проверяем код…",
   "console.parts.external.newTab": "(откроется в новой вкладке)",
+  "console.prefs.followLanguageValue": "Как в моём языке · {value}",
+  "theming.mode.systemNow": "Как на устройстве · сейчас {mode}",
+  "console.prefs.timezoneAcademyNow": "Пояс академии · {zone}",
+  "console.prefs.timezoneDeviceNow": "Пояс моего устройства · {zone}",
+  "console.prefs.badge.locked": "Заблокировано вашей академией",
   "console.shell.back": "Назад",
   "console.shell.backTo": "Назад: {page}",
   "console.shell.forward": "Вперёд",
@@ -24387,5 +24392,6 @@
   "nav.section.marketing": "Маркетинг",
   "nav.section.analytics": "Аналитика",
   "nav.section.reports": "Отчёты",
-  "nav.section.settings": "Настройки"
+  "nav.section.settings": "Настройки",
+  "console.prefs.followAcademyValue": "Как в академии · {value}"
 }

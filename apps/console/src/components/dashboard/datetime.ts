@@ -1,7 +1,10 @@
 /*
- * Date and time formatting for the console, driven by the person's preference (spec 051 D4).
- * No imports: `scripts/*.test.mjs` runs it directly. Re-exported from `./format`.
+ * Date, time and number formatting for the console, driven by the person's preference
+ * (spec 051 D4; R1-117). Only pure relative imports: `scripts/*.test.mjs` runs it directly.
+ * Re-exported from `./format`. These are display formatters: CSV and other exports must not use
+ * `formatNumber` / `formatDate` for their cells (they keep a plain decimal point and ISO dates).
  */
+import { numberLocaleFor, type NumberStyle } from "../../lib/number-format.ts";
 
 /**
  * The person's date / time / zone preference (spec 051 D4), set by `PreferencesProvider`.
@@ -9,18 +12,37 @@
  * calendar date (YYYY-MM-DD) is never shifted by the zone; only timestamps are.
  */
 export interface FormatOptions {
-  dateFormat: "locale" | "dmy" | "mdy" | "ymd";
+  dateFormat: "locale" | "dmy-text" | "dmy" | "mdy" | "ymd";
   timeFormat: "locale" | "h12" | "h24";
-  /** "academy" (the academy's own zone, `setAcademyZone`) or an IANA zone. */
+  /** "academy" (the academy's own zone, `setAcademyZone`), "device" (this device's) or an IANA zone. */
   timezone: string;
+  /** How numbers are written for this person; `locale` follows the language (and Digits). */
+  numberFormat: NumberStyle;
 }
 
-let options: FormatOptions = { dateFormat: "locale", timeFormat: "locale", timezone: "academy" };
+let options: FormatOptions = {
+  dateFormat: "locale",
+  timeFormat: "locale",
+  timezone: "academy",
+  numberFormat: "locale",
+};
 // The academy's zone from the Member Config (its first region's); null until it is known, and
 // then "academy" falls back to the device's zone.
 let academyZone: string | null = null;
+/** This device's zone, read locally; it is never sent anywhere. */
+export const deviceZone = (): string => {
+  try {
+    return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return "UTC";
+  }
+};
 const zoneOf = (o: FormatOptions) =>
-  o.timezone === "academy" ? (academyZone ?? undefined) : o.timezone;
+  o.timezone === "academy"
+    ? (academyZone ?? undefined)
+    : o.timezone === "device"
+      ? deviceZone()
+      : o.timezone;
 
 // The UI's format locale (language + region + digits), set by `ConsoleI18n`.
 let locale = "en";
@@ -55,12 +77,37 @@ function build(o: FormatOptions) {
       hour12: o.timeFormat === "h12",
       timeZone,
     }),
+    // "14 Nov 2026": day, month as a word, year, in the language's own month name.
+    dmyText: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }),
+    dmyTextTz: new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone,
+    }),
     month: new Intl.DateTimeFormat(locale, { month: "short" }),
     monthYear: new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }),
   };
 }
 
 let fmt = build(options);
+
+/** The academy's zone when known, else null. */
+export const getAcademyZone = (): string | null => academyZone;
+
+/** "(GMT+02:00) Cairo": a zone with its current offset, in the UI language. */
+export function zoneLabel(zone: string, uiLocale: string): string {
+  const city = (zone.split("/").pop() ?? zone).replaceAll("_", " ");
+  try {
+    const off =
+      new Intl.DateTimeFormat(uiLocale, { timeZone: zone, timeZoneName: "longOffset" })
+        .formatToParts(new Date())
+        .find((p) => p.type === "timeZoneName")?.value ?? "";
+    return off ? `(${off}) ${city}` : city;
+  } catch {
+    return city;
+  }
+}
 
 /** Called by `MemberConfigSync` with the academy's zone (null = not known: the device's). */
 export function setAcademyZone(zone: string | null): void {
@@ -77,12 +124,18 @@ export function setFormatLocale(next: string): void {
   numbers.clear();
 }
 
+/** The `Intl` tag numbers use now: the language's, or the person's chosen style. */
+const numberTag = () => numberLocaleFor(options.numberFormat, locale);
+
 const numbers = new Map<string, Intl.NumberFormat>();
-/** A number in the UI locale (digits, grouping, decimal mark) — never `toLocaleString("en")`. */
+/**
+ * A number for display (digits, grouping, decimal mark): the person's number style, else the UI
+ * locale — never `toLocaleString("en")`. Not for CSV: exports use `plainNumber`.
+ */
 export function formatNumber(n: number, o: Intl.NumberFormatOptions = {}): string {
   const key = JSON.stringify(o);
   let f = numbers.get(key);
-  if (!f) numbers.set(key, (f = new Intl.NumberFormat(locale, o)));
+  if (!f) numbers.set(key, (f = new Intl.NumberFormat(numberTag(), o)));
   return f.format(n);
 }
 /** Basis points as a percentage: 1250 -> "12.5%". */
@@ -101,15 +154,18 @@ export function configureFormats(next: FormatOptions): void {
   if (
     next.dateFormat === options.dateFormat &&
     next.timeFormat === options.timeFormat &&
-    next.timezone === options.timezone
+    next.timezone === options.timezone &&
+    next.numberFormat === options.numberFormat
   )
     return;
   options = {
     dateFormat: next.dateFormat,
     timeFormat: next.timeFormat,
     timezone: next.timezone,
+    numberFormat: next.numberFormat,
   };
   fmt = build(options);
+  numbers.clear();
 }
 
 /** `IsoDate` (YYYY-MM-DD) as a calendar date (time-zone safe); a full ISO timestamp as-is. */
@@ -122,15 +178,43 @@ function numericDate(f: Intl.DateTimeFormat, date: Date, order: "dmy" | "mdy" | 
   return order === "dmy" ? `${p.day}/${p.month}/${p.year}` : `${p.month}/${p.day}/${p.year}`;
 }
 
+/** "14 Nov 2026" from a text-month formatter's parts (day, month word, year). */
+function dmyText(f: Intl.DateTimeFormat, date: Date) {
+  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.year}`;
+}
+
 export const formatDate = (d: string) => {
   const timestamp = d.length > 10;
   const date = fromIsoDate(d);
+  if (options.dateFormat === "dmy-text")
+    return dmyText(timestamp ? fmt.dmyTextTz : fmt.dmyText, date);
   if (options.dateFormat === "locale") return (timestamp ? fmt.dateTz : fmt.date).format(date);
   return numericDate(timestamp ? fmt.numericTz : fmt.numeric, date, options.dateFormat);
 };
 export const formatShortDate = (d: string) => fmt.shortDate.format(fromIsoDate(d));
 export const formatWeekday = (d: Date) => fmt.weekday.format(d);
 export const formatTime = (iso: string) => fmt.time.format(new Date(iso));
+/** The date as `formatDate` writes it for the given choice, for the preview labels. */
+export function previewDate(
+  iso: string,
+  style: FormatOptions["dateFormat"],
+  uiLocale: string,
+): string {
+  const date = fromIsoDate(iso);
+  if (style === "locale")
+    return new Intl.DateTimeFormat(uiLocale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(date);
+  const parts = {
+    day: new Intl.DateTimeFormat(uiLocale, { day: "2-digit", month: "2-digit", year: "numeric" }),
+    text: new Intl.DateTimeFormat(uiLocale, { day: "numeric", month: "short", year: "numeric" }),
+  };
+  return style === "dmy-text" ? dmyText(parts.text, date) : numericDate(parts.day, date, style);
+}
+
 export const formatTimeRange = (from: string, to: string) =>
   `${formatTime(from)}–${formatTime(to)}`;
 /** `YYYY-MM` → "Sep". */

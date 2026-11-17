@@ -1,6 +1,6 @@
-import { useFlag } from "@academorix/api/react";
+import type { EffectiveSettingEntry } from "@academorix/api";
+import { useEffectiveSettings, useFlag } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import {
   Calendar,
   Clock,
@@ -8,13 +8,14 @@ import {
   Globe,
   Hashtag,
   Keyboard,
+  Lock,
   LayoutRows,
   LayoutSideContentLeft,
   Palette,
   Stopwatch,
   Sun,
 } from "@gravity-ui/icons";
-import { Button, Description, Label, Switch } from "@heroui/react";
+import { Button, Chip, Description, Label, Switch } from "@heroui/react";
 import {
   lazy,
   Suspense,
@@ -26,27 +27,39 @@ import {
 } from "react";
 
 import { AppearanceDialog } from "@/components/appearance/appearance-editor";
+import {
+  deviceZone,
+  getAcademyZone,
+  previewDate,
+  zoneLabel,
+} from "@/components/dashboard/datetime";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useCanOpen } from "@/lib/access";
-import { SHOW_QA_LOCALES, useDigitsPreference, useI18n } from "@/lib/i18n";
+import { useDigitsPreference, useI18n } from "@/lib/i18n";
+import { numberExample, NUMBER_STYLES } from "@/lib/number-format";
 import { useTheme } from "@/lib/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { AudienceNote } from "./audience-note";
 import { ChoiceCards, DensityPreview, ModePreview, SidebarPreview } from "./choice-cards";
+import { LanguageMenu } from "./language-menu";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
 
 import {
   AUTO_CLOSE_OPTIONS,
+  resolveWeekStart,
   usePreferences,
+  WEEK_STARTS,
   type AutoClose,
   type DateFormat,
   type Density,
+  type NumberFormat,
   type SidebarMode,
   type TimeFormat,
+  type WeekStart,
 } from "./preferences";
 import { isDesktop } from "@/lib/desktop-env";
 
@@ -67,10 +80,13 @@ function Row({
   label,
   hint,
   icon: Icon,
+  badges,
   children,
 }: {
   label: string;
   hint?: string;
+  /** The academy's default and lock for this key (inherited / overridden / locked). */
+  badges?: ReactNode;
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
   children: ReactNode;
 }) {
@@ -84,10 +100,39 @@ function Row({
           <Label>{label}</Label>
           {hint ? <Description>{hint}</Description> : null}
         </div>
+        {badges}
       </div>
       <div className="max-w-full">{children}</div>
     </div>
   );
+}
+
+/** Academy default / override / lock badges for one personal key (same chips as Settings). */
+function KeyBadges({ entry }: { entry: EffectiveSettingEntry | undefined }) {
+  const { t } = useI18n();
+  if (!entry) return null;
+  if (entry.locked)
+    return (
+      <Chip className="ms-auto shrink-0" color="warning" size="sm" variant="soft">
+        <Lock aria-hidden className="size-3" />
+        <Chip.Label>{t("console.prefs.badge.locked")}</Chip.Label>
+      </Chip>
+    );
+  if (entry.overridden)
+    return (
+      <Chip className="ms-auto shrink-0" color="accent" size="sm" variant="soft">
+        <Chip.Label>{t("settings.fw.badge.overridden")}</Chip.Label>
+      </Chip>
+    );
+  if (entry.source === "tenant" || entry.source === "node")
+    return (
+      <Chip className="ms-auto shrink-0" size="sm" variant="soft">
+        <Chip.Label>
+          {t("settings.fw.badge.inherited", { source: t("settings.fw.scope.academy") })}
+        </Chip.Label>
+      </Chip>
+    );
+  return null;
 }
 
 const zones = (): string[] => {
@@ -107,24 +152,43 @@ export function PreferencesView({
   onOpenDefaults?: (to: string) => void;
 } = {}) {
   const canOpen = useCanOpen();
-  const { t, locale, setLocale } = useI18n();
+  const { t, formatLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
+  const userSettings = useEffectiveSettings("user");
+  const entryOf = (key: string) => userSettings.data?.entries.find((e) => e.key === key);
+  const isLocked = (key: string) => Boolean(entryOf(key)?.locked);
+  // The academy's week start (the value the person would inherit), for the "auto" label.
+  const academyWeekStart = entryOf("locale.weekStart")?.inherited;
   const { prefs, setPreference } = usePreferences();
-  const { setAppearance, modeLocked, output } = useTheme();
+  const { setAppearance, modeLocked, output, theme } = useTheme();
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const toursOn = useFlag("walkthroughs");
   const tours = useConsoleTours();
   const track = useTrack();
   const [resetOpen, setResetOpen] = useState(false);
   const opt = (key: string, fallback: string) => t.dynamic(key, fallback);
+  // Every "follow" option names what it resolves to now, in its own label (P6).
+  const follow = (value: string) => t("console.prefs.followLanguageValue", { value });
+  const [sample] = useState(() => new Date());
+  const sampleIso = sample.toISOString();
   const zoneOptions = useMemo(
     () => [
-      { id: "academy", label: t("console.prefs.timezoneAcademy") },
+      {
+        id: "academy",
+        label: t("console.prefs.timezoneAcademyNow", {
+          zone: (getAcademyZone() ?? deviceZone()).replaceAll("_", " "),
+        }),
+      },
+      {
+        id: "device",
+        label: t("console.prefs.timezoneDeviceNow", {
+          zone: zoneLabel(deviceZone(), formatLocale),
+        }),
+      },
       ...zones().map((z) => ({ id: z, label: z.replaceAll("_", " ") })),
     ],
-    [t],
+    [t, formatLocale],
   );
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: SHOW_QA_LOCALES });
 
   return (
     <>
@@ -170,7 +234,10 @@ export function PreferencesView({
             isDisabled={modeLocked}
             options={(["light", "dark", "system"] as const).map((id) => ({
               id,
-              label: t(`theming.mode.${id}`),
+              label:
+                id === "system"
+                  ? t("theming.mode.systemNow", { mode: t(`theming.mode.${theme}`) })
+                  : t(`theming.mode.${id}`),
               preview: <ModePreview mode={id} />,
             }))}
             value={output.mode}
@@ -217,17 +284,7 @@ export function PreferencesView({
           />
         </Row>
         <Row icon={Globe} label={t("setting.appearance.locale")}>
-          <EnumCombobox
-            className="w-full"
-            hideLabel
-            label={t("setting.appearance.locale")}
-            options={languages.map((l) => ({
-              id: l.code,
-              label: l.beta ? `${l.nativeLabel} · ${t("common.languageBeta")}` : l.nativeLabel,
-            }))}
-            value={locale}
-            onChange={(id) => id && setLocale(id as AcademorixLocale)}
-          />
+          <LanguageMenu className="w-full justify-between" variant="secondary" />
         </Row>
         <Row icon={Hashtag} label={t("setting.appearance.digits")}>
           <ViewSegment<"latn" | "arab">
@@ -241,25 +298,69 @@ export function PreferencesView({
             onChange={(v) => setDigits(v)}
           />
         </Row>
-        <Row icon={Calendar} label={t("setting.locale.dateFormat")}>
+        <Row
+          badges={<KeyBadges entry={entryOf("locale.numberFormat")} />}
+          hint={t("setting.locale.numberFormat.description")}
+          icon={Hashtag}
+          label={t("setting.locale.numberFormat")}
+        >
           <EnumCombobox
             className="w-full"
             hideLabel
-            label={t("setting.locale.dateFormat")}
-            options={(["locale", "dmy", "mdy", "ymd"] as const).map((id) => ({
+            isDisabled={isLocked("locale.numberFormat")}
+            label={t("setting.locale.numberFormat")}
+            options={NUMBER_STYLES.map((id) => ({
               id,
-              label: opt(`setting.option.dateFormat.${id}`, id),
+              label:
+                id === "locale"
+                  ? follow(numberExample("locale", formatLocale))
+                  : numberExample(id, formatLocale),
+            }))}
+            value={prefs.numberFormat}
+            onChange={(v) => setPreference("numberFormat", (v ?? "locale") as NumberFormat)}
+          />
+        </Row>
+        <Row
+          badges={<KeyBadges entry={entryOf("locale.dateFormat")} />}
+          icon={Calendar}
+          label={t("setting.locale.dateFormat")}
+        >
+          <EnumCombobox
+            className="w-full"
+            hideLabel
+            isDisabled={isLocked("locale.dateFormat")}
+            label={t("setting.locale.dateFormat")}
+            options={(["locale", "dmy-text", "dmy", "mdy", "ymd"] as const).map((id) => ({
+              id,
+              label:
+                id === "locale"
+                  ? follow(previewDate(sampleIso, "locale", formatLocale))
+                  : previewDate(sampleIso, id, formatLocale),
             }))}
             value={prefs.dateFormat}
             onChange={(v) => setPreference("dateFormat", (v ?? "locale") as DateFormat)}
           />
         </Row>
-        <Row icon={Clock} label={t("setting.locale.timeFormat")}>
+        <Row
+          badges={<KeyBadges entry={entryOf("locale.timeFormat")} />}
+          icon={Clock}
+          label={t("setting.locale.timeFormat")}
+        >
           <ViewSegment<TimeFormat>
             ariaLabel={t("setting.locale.timeFormat")}
             options={(["locale", "h12", "h24"] as const).map((id) => ({
               id,
-              label: opt(`setting.option.timeFormat.${id}`, id),
+              isDisabled: isLocked("locale.timeFormat"),
+              label:
+                id === "locale"
+                  ? follow(
+                      new Intl.DateTimeFormat(formatLocale, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      }).format(sample),
+                    )
+                  : opt(`setting.option.timeFormat.${id}`, id),
             }))}
             size="sm"
             value={prefs.timeFormat}
@@ -267,6 +368,7 @@ export function PreferencesView({
           />
         </Row>
         <Row
+          badges={<KeyBadges entry={entryOf("locale.timezone")} />}
           hint={t("setting.locale.timezone.description")}
           icon={Compass}
           label={t("setting.locale.timezone")}
@@ -274,10 +376,40 @@ export function PreferencesView({
           <EnumCombobox
             className="w-full"
             hideLabel
+            isDisabled={isLocked("locale.timezone")}
             label={t("setting.locale.timezone")}
             options={zoneOptions}
             value={prefs.timezone}
             onChange={(id) => setPreference("timezone", id ?? "academy")}
+          />
+        </Row>
+        <Row
+          badges={<KeyBadges entry={entryOf("locale.weekStart")} />}
+          hint={t("setting.locale.weekStart.description")}
+          icon={Calendar}
+          label={t("setting.locale.weekStart")}
+        >
+          <ViewSegment<WeekStart>
+            ariaLabel={t("setting.locale.weekStart")}
+            options={WEEK_STARTS.map((id) => {
+              // "auto" names the academy's day when it has chosen one (P6); its country otherwise.
+              const academyDay = resolveWeekStart("auto", academyWeekStart);
+              return {
+                id,
+                isDisabled: isLocked("locale.weekStart"),
+                label:
+                  id === "auto"
+                    ? academyDay
+                      ? t("console.prefs.followAcademyValue", {
+                          value: opt(`setting.option.weekStart.${academyDay}`, academyDay),
+                        })
+                      : opt("setting.option.weekStart.auto", id)
+                    : opt(`setting.option.weekStart.${id}`, id),
+              };
+            })}
+            size="sm"
+            value={prefs.weekStart}
+            onChange={(v) => setPreference("weekStart", v)}
           />
         </Row>
         <Row

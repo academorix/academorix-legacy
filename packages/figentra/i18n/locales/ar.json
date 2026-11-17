@@ -24351,6 +24351,11 @@
   "console.parts.code.valid": "تم قبول الرمز.",
   "console.parts.code.verifying": "جارٍ التحقق من الرمز…",
   "console.parts.external.newTab": "(يفتح في علامة تبويب جديدة)",
+  "console.prefs.followLanguageValue": "حسب لغتي · {value}",
+  "theming.mode.systemNow": "مطابقة الجهاز · {mode} الآن",
+  "console.prefs.timezoneAcademyNow": "توقيت الأكاديمية · {zone}",
+  "console.prefs.timezoneDeviceNow": "توقيت جهازي · {zone}",
+  "console.prefs.badge.locked": "مقفل من أكاديميتك",
   "console.shell.back": "رجوع",
   "console.shell.backTo": "رجوع إلى {page}",
   "console.shell.forward": "تقدّم",
@@ -24387,5 +24392,6 @@
   "nav.section.marketing": "التسويق",
   "nav.section.analytics": "التحليلات",
   "nav.section.reports": "التقارير",
-  "nav.section.settings": "الإعدادات"
+  "nav.section.settings": "الإعدادات",
+  "console.prefs.followAcademyValue": "حسب أكاديميتي · {value}"
 }

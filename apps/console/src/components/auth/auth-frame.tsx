@@ -1,8 +1,8 @@
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { readTenantTheme } from "@academorix/theming";
 import { clsx } from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { LanguageMenu } from "@/components/platform/language-menu";
 import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
@@ -109,7 +109,7 @@ export function AuthFrame({
             ) : (
               <Wordmark className="h-7 text-[28px]" />
             )}
-            <LanguageSwitch />
+            <LanguageMenu />
           </header>
           <div
             className={clsx(
@@ -260,44 +260,5 @@ function PoweredBy() {
       {t("auth.frame.poweredBy")}
       <Wordmark className="h-3.5 text-[14px]" />
     </p>
-  );
-}
-
-/** English ⇄ العربية (the console's own locale; sets lang + dir on <html>). */
-export function LanguageSwitch() {
-  const { t, locale, setLocale } = useI18n();
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: false });
-  return (
-    <div
-      aria-label={t("console.shell.language")}
-      className="flex shrink-0 items-center gap-1 rounded-full bg-surface-secondary p-0.5"
-      role="group"
-    >
-      {languages.map((l) => {
-        const active = locale === l.code;
-        return (
-          <button
-            key={l.code}
-            aria-pressed={active}
-            className={clsx(
-              "min-h-8 rounded-full px-2.5 type-caption sm:px-3 font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
-              active
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted hover:text-foreground",
-            )}
-            lang={l.code}
-            type="button"
-            onClick={() => setLocale(l.code as AcademorixLocale)}
-          >
-            {/* The short code on a phone keeps three languages inside 375 px; the name stays
-                the accessible name either way. */}
-            <span aria-hidden className="sm:hidden">
-              {l.code.toUpperCase()}
-            </span>
-            <span className="max-sm:sr-only">{l.nativeLabel}</span>
-          </button>
-        );
-      })}
-    </div>
   );
 }

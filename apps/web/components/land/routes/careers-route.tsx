@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import { getSiteSettings } from "@/lib/marketing/content";
 
-import { pageRoute } from "./page-route";
+import { pageRoute } from "../page-route";
 
 type Params = { params: Promise<{ locale: string }> };
 

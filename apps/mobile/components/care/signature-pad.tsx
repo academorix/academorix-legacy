@@ -79,7 +79,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
           setPath("");
           onChange("");
         }}
-        className="self-end"
+        className="self-end active:opacity-70"
       >
         <Text className="font-body-semibold text-sm text-link">
           {t("settings.fw.secret.clear")}

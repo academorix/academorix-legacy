@@ -96,7 +96,7 @@ export function QrScanner({
           accessibilityLabel={t("mobile.safety.qr.close")}
           hitSlop={12}
           style={{ top: insets.top + 12 }}
-          className="absolute end-5 size-11 items-center justify-center rounded-full bg-black/60"
+          className="absolute end-5 size-11 items-center justify-center rounded-full bg-black/60 active:opacity-70"
         >
           <Icon as={X} size={22} rawColor="#FFFFFF" />
         </Pressable>

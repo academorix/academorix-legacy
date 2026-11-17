@@ -373,7 +373,7 @@ function FilterRow({
       accessibilityState={{ selected }}
       accessibilityLabel={label}
       onPress={onPress}
-      className={`flex-row items-center gap-3 px-4 py-3 ${selected ? "bg-surface-secondary" : ""}`}
+      className={`flex-row items-center gap-3 px-4 py-3 active:opacity-70 ${selected ? "bg-surface-secondary" : ""}`}
     >
       <View
         className={`size-5 items-center justify-center rounded-full border-2 ${selected ? "border-foreground" : "border-border"}`}

@@ -103,7 +103,7 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
                 phone: c.phone,
               })}
               onPress={() => void Linking.openURL(`tel:${c.phone.replace(/[^\d+]/g, "")}`)}
-              className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
+              className={`flex-row items-center gap-3 px-4 py-3 active:opacity-70 ${i ? "border-t border-border" : ""}`}
             >
               <View className="flex-1">
                 <Text className="font-body-semibold text-base text-foreground">{c.name}</Text>

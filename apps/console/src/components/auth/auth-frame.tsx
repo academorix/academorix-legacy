@@ -13,7 +13,7 @@ import { useTheme } from "@/lib/theme";
 import { BRAND_RESET_EVENT } from "@/lib/theme-reset";
 
 import { Carousel } from "./carousel";
-import { SLIDES, type AuthContextKind } from "./slides";
+import { useSignInSlides, type AuthContextKind } from "./slides";
 import { TipLine } from "./tip-line";
 
 /*
@@ -71,7 +71,7 @@ export function AuthFrame({
       }),
     });
   }, [academy, feed, resets]);
-  const slides = SLIDES[context === "signup" ? "signup" : "signin"];
+  const slides = useSignInSlides(context === "signup" ? "signup" : "signin");
   const [interacted, setInteracted] = useState(false);
   // Focus inside the form holds the carousel (it resumes when focus leaves the form).
   const [formFocused, setFormFocused] = useState(false);
@@ -156,14 +156,20 @@ function BrandPanel({
   held: boolean;
 }) {
   const { t } = useI18n();
+  const slides = useSignInSlides(context);
   return (
     <aside
       aria-label={t("auth.frame.panel")}
-      className="sticky top-0 hidden h-dvh min-h-[40rem] min-w-0 self-start p-3 ps-0 lg:block"
+      className="sticky top-0 hidden h-dvh min-h-[40rem] min-w-0 self-start p-3 lg:block"
       data-testid="auth-brand-panel"
     >
-      {/* The stage: inset, rounded, lit; the aside is sticky so a long form scrolls past it. */}
-      <div className="auth-stage flex h-full overflow-hidden rounded-surface text-foreground ring-1 ring-foreground/5">
+      {/* The stage: an inset card, 12 px from the edge (the aside's padding), 6 px corners (the
+          surface radius), Night in both themes (the dark theme scope, so the words on it follow);
+          the aside is sticky so a long form scrolls past it. */}
+      <div
+        className="dark auth-stage flex h-full overflow-hidden rounded-surface text-foreground ring-1 ring-foreground/5"
+        data-theme="dark"
+      >
         <div
           aria-hidden
           className="brand-pattern-slash-field pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_60%_50%_at_88%_0%,black,transparent_80%)] rtl:[mask-image:radial-gradient(ellipse_60%_50%_at_12%_0%,black,transparent_80%)]"
@@ -177,7 +183,7 @@ function BrandPanel({
                 <Mark className="block h-4 w-1.5 -skew-x-12 bg-accent" />
                 {t("auth.panel.kicker")}
               </p>
-              <Carousel context={context} held={held} slides={SLIDES[context]} />
+              <Carousel context={context} held={held} slides={slides} />
             </>
           )}
         </div>

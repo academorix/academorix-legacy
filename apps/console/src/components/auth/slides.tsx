@@ -3,9 +3,15 @@ import { Check, Clock, CreditCard, Persons, ShieldCheck, Xmark } from "@gravity-
 import { Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useI18n } from "@/lib/i18n";
+import {
+  isKnownScene,
+  readSignInSlides,
+  type SignInContext,
+  type SignInScene,
+} from "@/lib/sign-in-slides";
 
 /*
  * The Slide Registry (spec 044, Requirement 3): what the brand panel's carousel and the narrow
@@ -20,58 +26,42 @@ import { useI18n } from "@/lib/i18n";
  * they render the end state straight away.
  */
 
-export type AuthContextKind = "signin" | "signup";
+export type AuthContextKind = SignInContext;
 
 export interface Slide {
   /** Stable id: the analytics `slide_id`. */
   id: string;
-  title: AcademorixMessageKey;
-  body: AcademorixMessageKey;
+  /** Already worded in the person's language (`lib/sign-in-slides.ts`). */
+  title: string;
+  body: string;
   Visual: () => ReactNode;
 }
 
-export const SLIDES: Record<AuthContextKind, readonly Slide[]> = {
-  signin: [
-    {
-      id: "coach",
-      title: "auth.slide.coach.title",
-      body: "auth.slide.coach.body",
-      Visual: RegisterSnippet,
-    },
-    {
-      id: "family",
-      title: "auth.slide.family.title",
-      body: "auth.slide.family.body",
-      Visual: FamilySnippet,
-    },
-    {
-      id: "front_desk",
-      title: "auth.slide.frontDesk.title",
-      body: "auth.slide.frontDesk.body",
-      Visual: PickupSnippet,
-    },
-    {
-      id: "owner",
-      title: "auth.slide.owner.title",
-      body: "auth.slide.owner.body",
-      Visual: OwnerSnippet,
-    },
-  ],
-  signup: [
-    {
-      id: "trial",
-      title: "auth.slide.trial.title",
-      body: "auth.slide.trial.body",
-      Visual: TrialOffer,
-    },
-    {
-      id: "founding",
-      title: "auth.slide.founding.title",
-      body: "auth.slide.founding.body",
-      Visual: FoundingOffer,
-    },
-  ],
+/** The scenes the panel can draw; `lib/sign-in-slides.ts` decides which of them show. */
+const SCENES: Record<SignInScene, () => ReactNode> = {
+  coach: RegisterSnippet,
+  family: FamilySnippet,
+  front_desk: PickupSnippet,
+  owner: OwnerSnippet,
+  trial: TrialOffer,
+  founding: FoundingOffer,
 };
+
+/** The slides of a context in the current language: built-in content through the one reader. */
+export function useSignInSlides(context: AuthContextKind): readonly Slide[] {
+  const { t, locale } = useI18n();
+  return useMemo(
+    () =>
+      readSignInSlides(
+        context,
+        (key) => t.dynamic(key, key),
+        new Date().toISOString(),
+      ).slides.flatMap((s) => (isKnownScene(s.scene) ? [{ ...s, Visual: SCENES[s.scene] }] : [])),
+    // `t` changes with the language; the reader is pure.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [context, locale],
+  );
+}
 
 /** Counts 0 → `to`, one step per `everyMs` after `delayMs`; jumps to `to` under reduced motion. */
 function useBeat(to: number, everyMs: number, delayMs = 450): number {

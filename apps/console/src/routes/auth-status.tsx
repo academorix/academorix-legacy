@@ -159,6 +159,12 @@ export function InviteAcceptPage() {
             {error}
           </p>
         ) : null}
+        {error ? (
+          // A dead end always has a way out.
+          <Button fullWidth variant="secondary" onPress={() => window.location.assign("/")}>
+            {t("auth.customHost.goToApp")}
+          </Button>
+        ) : null}
         {verifyPending ? null : signedIn ? (
           <Button fullWidth isPending={accept.isPending || enter.isPending} onPress={onAccept}>
             {t("auth.invite.accept")}

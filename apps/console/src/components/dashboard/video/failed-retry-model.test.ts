@@ -7,16 +7,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { failedChoice, footageWords, MAX_RUNS } from "./failed-retry-model.ts";
+import { failedChoice, footageParts, MAX_RUNS } from "./failed-retry-model.ts";
 
-describe("footageWords", () => {
-  it("says hours and minutes, or minutes, or nothing when unknown", () => {
-    assert.equal(footageWords(3720), "1 h 02 min");
-    assert.equal(footageWords(2880), "48 min");
-    assert.equal(footageWords(7200), "2 h");
-    assert.equal(footageWords(20), "1 min");
-    assert.equal(footageWords(null), null);
-    assert.equal(footageWords(0), null);
+describe("footageParts", () => {
+  it("is whole hours and minutes, at least a minute, or nothing when unknown", () => {
+    assert.deepEqual(footageParts(3720), { hours: 1, minutes: 2 });
+    assert.deepEqual(footageParts(2880), { hours: 0, minutes: 48 });
+    assert.deepEqual(footageParts(7200), { hours: 2, minutes: 0 });
+    assert.deepEqual(footageParts(20), { hours: 0, minutes: 1 });
+    assert.equal(footageParts(null), null);
+    assert.equal(footageParts(0), null);
   });
 });
 

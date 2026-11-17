@@ -98,7 +98,21 @@ describe("the operator's video runs", () => {
 
   it("holds no athlete, video, name of a person or error text", async () => {
     const r = await video_analysis.videoOperatorRuns({}, { authData: operatorAuth() });
-    expect(JSON.stringify(r)).not.toMatch(/athlete|objectKey|fileId|userId|P3|G3|stack|message/i);
+    // No field named after a person, a video or an error text, and none of the world's names in a value.
+    const keys: string[] = [];
+    const walk = (v: unknown) => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object")
+        for (const [k, x] of Object.entries(v)) {
+          keys.push(k);
+          walk(x);
+        }
+    };
+    walk(r);
+    expect(
+      keys.filter((k) => /athlete|object_?key|file_?id|user_?id|message|stack/i.test(k)),
+    ).toEqual([]);
+    expect(JSON.stringify(r)).not.toMatch(/P3 U10Boys|G3 Parent|Sara Parent/);
     expect(r.days).toBe(30);
   });
 

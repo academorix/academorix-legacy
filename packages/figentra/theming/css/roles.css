@@ -16,6 +16,31 @@
   --field-background: var(--surface);
 }
 
+:root,
+.light,
+[data-theme="light"] {
+  --programme-team-tag-border: transparent;
+  --programme-aquatic-tag-border: transparent;
+  --programme-individual-tag-border: var(--foreground);
+  --programme-academic-tag-border: transparent;
+  --programme-combat-tag-border: transparent;
+  --programme-youth-tag-border: transparent;
+  --programme-elite-tag-border: transparent;
+  --programme-community-tag-border: transparent;
+}
+
+.dark,
+[data-theme="dark"] {
+  --programme-team-tag-border: transparent;
+  --programme-aquatic-tag-border: transparent;
+  --programme-individual-tag-border: transparent;
+  --programme-academic-tag-border: var(--foreground);
+  --programme-combat-tag-border: var(--foreground);
+  --programme-youth-tag-border: transparent;
+  --programme-elite-tag-border: var(--foreground);
+  --programme-community-tag-border: transparent;
+}
+
 @theme inline {
   --radius-control: var(--radius);
   --radius-surface: var(--radius-surface-size);
@@ -27,6 +52,7 @@
   --radius-2xl: var(--radius-surface-size);
   --radius-3xl: var(--radius-surface-size);
   --radius-4xl: var(--radius-surface-size);
+  --color-warning-text: var(--warning-text);
 }
 
 @layer components {
@@ -748,6 +774,64 @@
   }
   .sidebar__provider:has(.sidebar--inset) .sidebar__main {
     border-radius: var(--radius-surface-size);
+  }
+
+  /* Counts (data-count) and programme tags (data-programme-tag): colour is never the only signal. */
+  [data-count] {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.375rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [data-count="for-you"] {
+    background-color: var(--accent);
+    border-color: var(--keyline);
+    color: var(--accent-foreground);
+  }
+  [data-count="overdue"] {
+    background-color: transparent;
+    border-color: var(--warning);
+    color: var(--warning-text);
+  }
+  .sidebar__menu-item .sidebar__menu-chip[data-count="for-you"] {
+    color: var(--accent-foreground);
+  }
+  .sidebar__menu-item .sidebar__menu-chip[data-count="overdue"] {
+    color: var(--warning-text);
+  }
+  [data-programme-tag="team"] {
+    box-shadow: inset 0 0 0 1px var(--programme-team-tag-border);
+  }
+  [data-programme-tag="aquatic"] {
+    box-shadow: inset 0 0 0 1px var(--programme-aquatic-tag-border);
+  }
+  [data-programme-tag="individual"] {
+    box-shadow: inset 0 0 0 1px var(--programme-individual-tag-border);
+  }
+  [data-programme-tag="academic"] {
+    box-shadow: inset 0 0 0 1px var(--programme-academic-tag-border);
+  }
+  [data-programme-tag="combat"] {
+    box-shadow: inset 0 0 0 1px var(--programme-combat-tag-border);
+  }
+  [data-programme-tag="youth"] {
+    box-shadow: inset 0 0 0 1px var(--programme-youth-tag-border);
+  }
+  [data-programme-tag="elite"] {
+    box-shadow: inset 0 0 0 1px var(--programme-elite-tag-border);
+  }
+  [data-programme-tag="community"] {
+    box-shadow: inset 0 0 0 1px var(--programme-community-tag-border);
   }
 
   /* The field edge: border box, and the edge comes out of the block padding so a field keeps the height of a button beside it. */

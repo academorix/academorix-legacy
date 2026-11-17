@@ -61,6 +61,8 @@ export const TOKEN_GROUPS = {
     "warning-foreground",
     "warning-soft",
     "warning-soft-foreground",
+    /** Amber that may be text, an icon or digits: deep amber in light, the warning colour in dark. */
+    "warning-text",
     "danger",
     "danger-foreground",
     "danger-soft",

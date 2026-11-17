@@ -23,5 +23,6 @@ export * from "./core/palette";
 export { NATIVE_COLOR_ROLES } from "./core/baseline";
 export * from "./core/semantic";
 export * from "./core/status";
+export * from "./core/programmes";
 export * from "./fonts";
 export * from "./presets";

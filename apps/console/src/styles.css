@@ -517,21 +517,12 @@ body {
 /*
  * Colour audit guard (2026-11). On light surfaces Volt (--accent) is 1.2:1 and --warning is 3.4:1,
  * so neither can be text, an icon or an edge. `--mark` is the brand's readable accent (the
- * academy accent, AA-gated) and `--warning-text` the readable amber. Shared components use
+ * academy accent, AA-gated) and `--warning-text` the readable amber (a theme variable now:
+ * packages/figentra/theming, with its `text-warning-text` utility in roles.css). Shared components use
  * `text-mark` / `border-mark` / `text-warning-text`; this net maps the same intent for screens
  * that still spell `text-accent`, `border-accent`, `ring-accent` or `text-warning`, in light mode
  * only (dark already passes). Fills (`bg-accent`) are untouched: they carry `accent-foreground`.
  */
-:root {
-  --warning-text: var(--warning-soft-foreground);
-}
-.dark,
-[data-theme="dark"] {
-  --warning-text: var(--warning);
-}
-@theme inline {
-  --color-warning-text: var(--warning-text);
-}
 :root:not(.dark):not([data-theme="dark"]) {
   .text-accent {
     color: var(--mark);

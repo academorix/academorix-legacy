@@ -117,6 +117,9 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "warning-foreground": P.graphite,
     "warning-soft": "oklch(0.95 0.042 65)",
     "warning-soft-foreground": "oklch(0.43 0.119 65)",
+    // Amber as text, an icon or a count's digits on Paper: warning itself is 3.4:1 there, so light
+    // takes the deep amber (the soft foreground). R1-22; docs/standards/theming.md section 4.
+    "warning-text": "oklch(0.43 0.119 65)",
     danger: "oklch(0.53 0.2 25)",
     "danger-foreground": P.white,
     "danger-soft": "oklch(0.95 0.045 25)",
@@ -170,6 +173,8 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "warning-foreground": P.ink,
     "warning-soft": "oklch(0.3 0.05 70)",
     "warning-soft-foreground": P.chalk,
+    // On a dark ground the warning colour itself reads (6:1 or better).
+    "warning-text": "oklch(0.82 0.13 70)",
     danger: "oklch(0.7 0.19 25)",
     "danger-foreground": P.ink,
     "danger-soft": "oklch(0.3 0.05 25)",

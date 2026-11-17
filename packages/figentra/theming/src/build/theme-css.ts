@@ -22,6 +22,7 @@ import {
   FIELD_LOOK,
   RADIUS_ROLES,
 } from "../core/semantic";
+import { needsKeyline, PROGRAMME_NAMES } from "../core/programmes";
 import { TOKEN_NAMES, type ColorMode } from "../core/tokens";
 import {
   HEROUI_PRO_RADIUS_RULES,
@@ -140,6 +141,61 @@ const FIELD_PARTS = [
 const PADDED_FIELD_PARTS = [".input", ".textarea", ".select__trigger", ".autocomplete__trigger"];
 
 /**
+ * The two looks of a count on navigation and tabs (R1-22; ui.md, "A count for you is filled, an
+ * overdue count is an outline"; colour is never the only signal). Any element carrying
+ * `data-count="for-you"` or `data-count="overdue"`: the Pro sidebar's `.sidebar__menu-chip`, a
+ * HeroUI `Badge`, a tab's count. The caller keeps the accessible name (the digits alone are not one).
+ *   for-you  a filled pill in the accent, its digits in the accent foreground, edged with the
+ *            `keyline` (graphite on Paper, where a Volt fill alone has no edge; invisible on Night)
+ *   overdue  no fill: a warning outline with the warning-text digits
+ */
+const COUNT_RULES = `  [data-count] {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.375rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [data-count="for-you"] {
+    background-color: var(--accent);
+    border-color: var(--keyline);
+    color: var(--accent-foreground);
+  }
+  [data-count="overdue"] {
+    background-color: transparent;
+    border-color: var(--warning);
+    color: var(--warning-text);
+  }
+  .sidebar__menu-item .sidebar__menu-chip[data-count="for-you"] {
+    color: var(--accent-foreground);
+  }
+  .sidebar__menu-item .sidebar__menu-chip[data-count="overdue"] {
+    color: var(--warning-text);
+  }`;
+
+/** A programme tag (SportTag, TeamAvatar: `data-programme-tag`): the keyline its token draws, inset so nothing moves. */
+const TAG_RULES = PROGRAMME_NAMES.map(
+  (p) =>
+    `  [data-programme-tag="${p}"] {\n    box-shadow: inset 0 0 0 1px var(--programme-${p}-tag-border);\n  }`,
+).join("\n");
+
+/** `--programme-<p>-tag-border` for a mode: the foreground where the programme colour is under 3:1 on the surface. */
+const tagBorders = (mode: ColorMode) =>
+  PROGRAMME_NAMES.map(
+    (p) =>
+      `  --programme-${p}-tag-border: ${needsKeyline(p, mode) ? "var(--foreground)" : "transparent"};`,
+  );
+
+/**
  * css/roles.css: for the console and Ops, three blocks in this order.
  *   1. Tokens: the corner roles, the field edge width and the field fill, which is the card's own
  *      colour (`var(--surface)`, so an academy's field follows its own surface). The edge colours
@@ -161,6 +217,14 @@ export function renderWebRolesCss(): string {
     `  --radius-pill: ${RADIUS_ROLES.pill};`,
     ...Object.entries(FIELD_LOOK).map(([k, v]) => `  --${k}: ${v};`),
     `}`,
+    ``,
+    `${WEB_SELECTORS.light} {`,
+    ...tagBorders("light"),
+    `}`,
+    ``,
+    `${WEB_SELECTORS.dark} {`,
+    ...tagBorders("dark"),
+    `}`,
   ].join("\n");
 
   const scale = `@theme inline {
@@ -174,6 +238,7 @@ export function renderWebRolesCss(): string {
   --radius-2xl: var(--radius-surface-size);
   --radius-3xl: var(--radius-surface-size);
   --radius-4xl: var(--radius-surface-size);
+  --color-warning-text: var(--warning-text);
 }`;
 
   const structure = [
@@ -186,6 +251,10 @@ ${componentRules(HEROUI_RADIUS_RULES).join("\n")}
 
   /* HeroUI Pro (@heroui-pro/react 1.0.0-beta.10) */
 ${componentRules(HEROUI_PRO_RADIUS_RULES).join("\n")}
+
+  /* Counts (data-count) and programme tags (data-programme-tag): colour is never the only signal. */
+${COUNT_RULES}
+${TAG_RULES}
 
   /* The field edge: border box, and the edge comes out of the block padding so a field keeps the height of a button beside it. */
 ${structure.join("\n")}

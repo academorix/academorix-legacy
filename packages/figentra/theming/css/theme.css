@@ -53,6 +53,7 @@
   --warning-foreground: oklch(0.2 0.012 120);
   --warning-soft: oklch(0.95 0.042 65);
   --warning-soft-foreground: oklch(0.43 0.119 65);
+  --warning-text: oklch(0.43 0.119 65);
   --danger: oklch(0.53 0.2 25);
   --danger-foreground: oklch(1 0 0);
   --danger-soft: oklch(0.95 0.045 25);
@@ -114,6 +115,7 @@
   --warning-foreground: oklch(0.135 0.006 125);
   --warning-soft: oklch(0.3 0.05 70);
   --warning-soft-foreground: oklch(0.97 0.002 125);
+  --warning-text: oklch(0.82 0.13 70);
   --danger: oklch(0.7 0.19 25);
   --danger-foreground: oklch(0.135 0.006 125);
   --danger-soft: oklch(0.3 0.05 25);

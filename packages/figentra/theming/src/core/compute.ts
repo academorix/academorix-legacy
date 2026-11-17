@@ -186,6 +186,9 @@ export function computeTheme(
     separateFieldFill(out[mode], mode);
     for (const n of SEMANTIC_TOKENS) out[mode][n] = BASELINE[mode][n];
     Object.assign(out[mode], status.tokens[mode]);
+    // Amber text follows the warning colour when a brand pushes it to another hue.
+    out[mode]["warning-text"] =
+      mode === "light" ? out[mode]["warning-soft-foreground"] : out[mode].warning;
     findings.push(...gate(out[mode], BASELINE[mode], mode, LOCKED));
     // The gate may have moved `focus`: the edge on focus is the focus colour that came out.
     followFocusAndForeground(out[mode]);

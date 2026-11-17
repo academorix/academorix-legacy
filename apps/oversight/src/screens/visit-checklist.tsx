@@ -1,6 +1,6 @@
 import type { OversightSession, VisitChecklist } from "@academorix/oversight-api";
 import { useIntentKey } from "@academorix/oversight-api/react";
-import { ListCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
+import { Layers, ListCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
@@ -96,8 +96,8 @@ function DevicePanel({ view }: { view: VisitView }) {
 
 /** The academy's head on the visit: its tile, licence, band and where the visit is. */
 function VisitHead({ checklist }: { checklist: VisitChecklist }) {
-  const { text } = useI18n();
-  const { date } = useFmt();
+  const { t, text } = useI18n();
+  const { date, n } = useFmt();
   const names = useNames();
   const words = useFieldWords();
   const visit = checklist.inspection;
@@ -112,7 +112,18 @@ function VisitHead({ checklist }: { checklist: VisitChecklist }) {
             <span className="text-xs text-muted">{date(licence.validTo)}</span>
           ) : null}
           <BandChip band={checklist.academy.band} score={checklist.academy.score} />
-          <ToneChip icon={ListCheck} label={words.kind(visit.kind)} tone="default" />
+          <ToneChip
+            icon={ListCheck}
+            label={words.kind(checklist.visitKind ?? visit.visitKind ?? visit.kind)}
+            tone="default"
+          />
+          {checklist.pack?.version !== undefined ? (
+            <ToneChip
+              icon={Layers}
+              label={t("oversight.visit.packVersion", { version: n(checklist.pack.version) })}
+              tone="default"
+            />
+          ) : null}
         </div>
         <p className="text-sm text-muted">
           {[text(visit.branch.name), names.area(visit.branch.areaId)].filter(Boolean).join(" · ")}
@@ -324,7 +335,7 @@ function DuringVisit({
         <div className="min-w-0 space-y-2">
           <p className="text-sm text-muted">
             {t("oversight.field.startedLine", {
-              kind: words.kind(visit.kind),
+              kind: words.kind(checklist.visitKind ?? visit.visitKind ?? visit.kind),
               time: checklist.startedAt ?? visit.time,
               name: text(visit.inspector.name),
             })}

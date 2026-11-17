@@ -210,6 +210,10 @@ runner flag `video.analysis.runner` (`docs/runbooks/video-worker.md`).
   match and file (name, size, date); choosing the same file again continues with the missing parts.
   Another browser or a cleared one starts the upload again (the old pending upload is replaced).
 - A part link is signed with its exact `Content-Length`, so S3 refuses a body of another size.
+- With a real bucket configured and the provider still on `fake`, deleting also sweeps the real bucket, so
+  replacing a pending upload, a purge and a removal depend on S3 being reachable (fail closed on purpose).
+- The saved resume key (browser `localStorage`) is per match, size and date of the file, never its name; it is
+  forgotten after success, a refusal, or a server answer that resuming cannot fix.
 - The storage's calls (S3 round trips) run after the pending row is committed, never inside the
   database transaction; if they fail, the pending row is removed again. A closed storage refuses
   before any row changes.

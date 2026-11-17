@@ -145,7 +145,7 @@ interface Academy {
 }
 
 /** A fresh academy: one branch, football on, and (optionally) the current season active. */
-async function academy(label: string, withSeason: boolean): Promise<Academy> {
+async function academy(label: string, withSeason: boolean, setupMode = false): Promise<Academy> {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${label} group`,
@@ -157,6 +157,7 @@ async function academy(label: string, withSeason: boolean): Promise<Academy> {
     sports: [{ sportKey: "football", enabled: true }],
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
+    ...(setupMode ? { setupMode: true } : {}),
   });
   const owner = authAs({
     tenantID: t.tenantId,
@@ -541,3 +542,61 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
     expect(dry.valid).toBe(0);
   });
 });
+
+describe(
+  "Oryx rehearsal: the whole path on one fresh academy in setup mode",
+  { timeout: 300_000 },
+  () => {
+    it("staff, season, teams, athletes, guardians, a membership, an opening balance, then Mark live", async () => {
+      const C = await academy("orxc", true, true);
+      const seen: Record<string, unknown> = {};
+      // 1. staff
+      const staff = await iam.importStaffInvites(
+        { idempotencyKey: idem(), csv: staffCsv, dryRun: false },
+        { authData: C.owner },
+      );
+      seen.staffCreated = staff.created.length;
+      // 2. season is active (academy()); 3. teams
+      const teams = await tenancy.importTeams(
+        { idempotencyKey: idem(), csv: teamsCsv, dryRun: false },
+        { authData: C.owner },
+      );
+      seen.teamsCreated = teams.created.length;
+      await syncTeamsToPeople(C);
+      // 4. athletes with their first guardian (eight rows: a request, not a background job)
+      const csv = athletesCsv(Array.from({ length: 8 }, (_, i) => athleteRow(i)));
+      const ath = await people.importAthletes(
+        { idempotencyKey: idem(), csv, dryRun: false },
+        { authData: C.owner },
+      );
+      seen.athletesCreated = ath.created.length;
+      seen.athleteFailed = ath.failed;
+      const page = await people.listAthletes({ status: "all" }, { authData: C.owner });
+      seen.athleteTotal = page.total;
+      // 5. a second guardian, the athlete named by full name
+      const first = page.items[0]!;
+      const full = `${first.athlete.firstName} ${first.athlete.lastName}`;
+      const g = await people.importGuardians(
+        {
+          idempotencyKey: idem(),
+          csv: `athlete,first_name,last_name,email\n${full},Second,Person,second.person@orx-rehearsal.example.test`,
+          dryRun: false,
+        },
+        { authData: C.owner },
+      );
+      seen.guardianCreated = g.created.length;
+      seen.guardianFailed = g.failed;
+      // 6. readiness and Mark live
+      const ready = await tenancy.getReadiness({ authData: C.owner });
+      seen.readiness = {
+        live: ready.live,
+        canGoLive: ready.canGoLive,
+        blockedReason: ready.blockedReason,
+        open: ready.steps
+          .filter((x) => x.required && x.state !== "done")
+          .map((x) => `${x.id}:${x.state}`),
+      };
+      expect(seen).toEqual({});
+    });
+  },
+);

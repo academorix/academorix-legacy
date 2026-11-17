@@ -25,7 +25,9 @@ import { KpiTile, KpiTiles } from "@/components/kpi";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
+import { ExportLogDownload, ExportLogState } from "@/components/export-log-row";
 import { ReportScheduleSheet } from "@/components/report-schedule-sheet";
+import { ScheduledRuns } from "@/components/scheduled-runs";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
@@ -36,6 +38,7 @@ import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { isBuilt } from "@/lib/nav";
 import { notify } from "@/lib/notify";
+import { deliveryCounts } from "@/lib/deliveries";
 import { matchesQuery } from "@/lib/picker";
 
 // The shared words moved to `components/report-words.ts`; the minister's report still reads them here.
@@ -167,11 +170,14 @@ function Scheduled({
   rows,
   cards,
   onRemove,
+  onSends,
 }: {
   rows: readonly ScheduledReport[];
   /** The catalogue the caller sees: where a report opens is what the server sent on its card. */
   cards: readonly ReportCard[];
   onRemove: (row: ScheduledReport) => void;
+  /** Opens the sends of one schedule (what became of each message). */
+  onSends: (row: ScheduledReport) => void;
 }) {
   const navigate = useNavigate();
   // A schedule opens its report where the card says; a report for another role (locked) or one
@@ -253,6 +259,24 @@ function Scheduled({
       cell: (r) => {
         if (!r.lastSend) return t("oversight.reports.scheduled.notSent");
         const retried = r.lastSend.retried;
+        const counts = deliveryCounts(r.lastSend.deliveries ?? []);
+        const notDelivered = counts.failed + counts.bounced;
+        if (notDelivered > 0)
+          return (
+            <span className="flex max-w-72 flex-col items-start gap-1">
+              <ToneChip
+                icon={TriangleExclamation}
+                label={t("oversight.reports.scheduled.notDelivered", { count: notDelivered })}
+                tone="warning"
+              />
+              <span className="text-xs text-muted">
+                {t("oversight.reports.scheduled.sentOn", {
+                  date: day(r.lastSend.at),
+                  time: time(r.lastSend.at),
+                })}
+              </span>
+            </span>
+          );
         return retried ? (
           <span className="flex max-w-72 flex-col items-start gap-1">
             <ToneChip
@@ -287,7 +311,7 @@ function Scheduled({
       cell: (r) => {
         const title = words.title(r.titleKey);
         const open = reportTarget(r.reportId);
-        return open || r.canRemove ? (
+        return (
           <MenuButton
             label={t("oversight.reports.scheduled.more", { title })}
             renderTrigger={(trigger) => (
@@ -300,9 +324,13 @@ function Scheduled({
             )}
             onAction={(key) => {
               if (key === "open" && open) void navigate(open);
+              if (key === "sends") onSends(r);
               if (key === "remove") onRemove(r);
             }}
           >
+            <Dropdown.Item id="sends" textValue={t("oversight.reports.scheduled.sends")}>
+              <Label>{t("oversight.reports.scheduled.sends")}</Label>
+            </Dropdown.Item>
             {open ? (
               <Dropdown.Item id="open" textValue={t("oversight.reports.scheduled.open")}>
                 <Label>{t("oversight.reports.scheduled.open")}</Label>
@@ -318,7 +346,7 @@ function Scheduled({
               </Dropdown.Item>
             ) : null}
           </MenuButton>
-        ) : null;
+        );
       },
     },
   ];
@@ -357,16 +385,18 @@ const GROUPS: readonly ReportGroupKey[] = [
   "inspections_cases",
 ];
 
-type View = "catalogue" | "exports";
+type View = "catalogue" | "exports" | "runs";
 
 function Catalogue({
   data,
   session,
   onRemove,
+  onSends,
 }: {
   data: ReportsCatalogue;
   session: OversightSession;
   onRemove: (row: ScheduledReport) => void;
+  onSends: (row: ScheduledReport) => void;
 }) {
   const { t } = useI18n();
   const { n } = useFmt();
@@ -452,7 +482,12 @@ function Catalogue({
         </>
       )}
 
-      <Scheduled cards={[...data.composed, ...grouped]} rows={data.scheduled} onRemove={onRemove} />
+      <Scheduled
+        cards={[...data.composed, ...grouped]}
+        rows={data.scheduled}
+        onRemove={onRemove}
+        onSends={onSends}
+      />
       {foot}
     </>
   );
@@ -509,6 +544,17 @@ function Exports() {
       header: t("oversight.reports.exports.col.format"),
       cell: (r) => r.format.toUpperCase(),
     },
+    {
+      id: "state",
+      header: t("oversight.reports.exports.col.state"),
+      cell: (r) => <ExportLogState row={r} />,
+    },
+    {
+      id: "file",
+      header: t("oversight.reports.exports.col.file"),
+      align: "end",
+      cell: (r) => <ExportLogDownload row={r} />,
+    },
   ];
   return (
     <QueryState query={exports} rows={6}>
@@ -531,7 +577,7 @@ function Exports() {
               caption={t("oversight.reports.exports.title")}
               columns={columns}
               getRowId={(r) => r.id}
-              minWidth={760}
+              minWidth={960}
               paging={paging}
               rows={rows}
             />
@@ -548,7 +594,14 @@ function Exports() {
 export function ReportsScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
-  const view: View = params.get("view") === "exports" ? "exports" : "catalogue";
+  const view: View =
+    params.get("view") === "exports"
+      ? "exports"
+      : params.get("view") === "runs"
+        ? "runs"
+        : "catalogue";
+  // The sends of one schedule, when the page was opened from its row.
+  const scheduleFilter = params.get("schedule") ?? undefined;
   const reports = useReports();
   const remove = useRemoveReportSchedule();
   const routeSheet = useRouteSheet();
@@ -557,12 +610,24 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
   const words = useReportWords();
   return (
     <PageShell variant="list">
-      {view === "exports" ? (
-        <SubPageHeader fallback="/reports" title={t("oversight.reports.view.exports")} />
+      {view === "exports" || view === "runs" ? (
+        <SubPageHeader
+          fallback="/reports"
+          title={t(
+            view === "runs" ? "oversight.reports.view.runs" : "oversight.reports.view.exports",
+          )}
+        />
       ) : (
         <PageHeader
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => setParams({ view: "runs" }, { replace: false })}
+              >
+                {t("oversight.reports.view.runs")}
+              </Button>
               <Button
                 size="sm"
                 variant="ghost"
@@ -592,9 +657,32 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
       )}
       {view === "exports" ? (
         <Exports />
+      ) : view === "runs" ? (
+        <>
+          {scheduleFilter ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
+              {t("oversight.reports.runs.one")}
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => setParams({ view: "runs" }, { replace: true })}
+              >
+                {t("oversight.reports.runs.all")}
+              </Button>
+            </div>
+          ) : null}
+          <ScheduledRuns scheduleId={scheduleFilter} session={session} />
+        </>
       ) : (
         <QueryState query={reports} rows={8}>
-          {(d) => <Catalogue data={d} session={session} onRemove={setRemoving} />}
+          {(d) => (
+            <Catalogue
+              data={d}
+              session={session}
+              onRemove={setRemoving}
+              onSends={(row) => setParams({ view: "runs", schedule: row.id }, { replace: false })}
+            />
+          )}
         </QueryState>
       )}
       {scheduling ? (

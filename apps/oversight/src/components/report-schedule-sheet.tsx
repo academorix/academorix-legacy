@@ -5,7 +5,11 @@ import type {
   ReportScheduleOptions,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useReportScheduleOptions, useScheduleReport } from "@academorix/oversight-api/react";
+import {
+  useIntentKey,
+  useReportScheduleOptions,
+  useScheduleReport,
+} from "@academorix/oversight-api/react";
 import { Button, Checkbox } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -14,6 +18,7 @@ import { Loading, LoadError, PersonAvatar } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
+import { SwitchRow } from "@/components/settings/switch-row";
 import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -26,7 +31,9 @@ import { useEditionNames, useReportWords } from "@/components/report-words";
  * to which officials, in which format and with which language editions. A schedule is sent as a link
  * that needs sign-in to Oversight, so the recipients are officials who may open reports. The server
  * decides what is wrong (a field named by the refusal is marked beside it) and refuses a schedule
- * that is the same as one that exists; the first send's time is the server's answer.
+ * that is the same as one that exists; the first send's time is the server's answer. "Send the first copy
+ * now" asks for a copy at once as well as at the schedule's times; what became of each message is under
+ * "Sent reports". The form has one intent key, so a retry after a lost answer never schedules it twice.
  */
 
 type Field = "reportId" | "schedule" | "recipientIds" | "format" | "editions";
@@ -49,12 +56,13 @@ function Form({
   preset: string | null;
   mutation: ReturnType<typeof useScheduleReport>;
   onDirty: (dirty: boolean) => void;
-  onDone: (sentence: string, firstSend: string) => void;
+  onDone: (sentence: string, firstSend: string, sentNow: boolean) => void;
 }) {
   const { t, td, text } = useI18n();
   const { n, day, time } = useFmt();
   const words = useReportWords();
   const editionName = useEditionNames();
+  const intent = useIntentKey();
 
   const first = options.reports.find((r) => r.id === preset) ?? null;
   const [reportId, setReportId] = useState<string | null>(first?.id ?? null);
@@ -67,6 +75,7 @@ function Form({
   );
   const [format, setFormat] = useState<ReportFormat | null>(null);
   const [editions, setEditions] = useState<readonly string[]>(options.editions.slice(0, 1));
+  const [sendNow, setSendNow] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, true>>>({});
   const [refusal, setRefusal] = useState<string | null>(null);
 
@@ -84,7 +93,8 @@ function Form({
     clock !== "07:00" ||
     chosenFormat !== null ||
     recipients.length !== 1 ||
-    editions.length !== 1;
+    editions.length !== 1 ||
+    sendNow;
   useEffect(() => {
     onDirty(dirty);
     return () => onDirty(false);
@@ -108,12 +118,15 @@ function Form({
         recipientIds: recipients,
         format: chosenFormat ?? ("" as ReportFormat),
         editions,
+        ...(sendNow ? { sendNow: true } : {}),
       },
       {
+        intentKey: intent,
         onSuccess: (line) =>
           onDone(
             t("oversight.reportSchedule.done", { report: words.title(line.reportId) }),
             t("oversight.reports.when", { date: day(line.nextSend), time: time(line.nextSend) }),
+            sendNow,
           ),
         onError: (error) => {
           if (isApiError(error, "invalid_argument") && error.details.length) {
@@ -305,6 +318,13 @@ function Form({
         </fieldset>
       ) : null}
 
+      <SwitchRow
+        hint={t("oversight.reportSchedule.sendNow.hint")}
+        isSelected={sendNow}
+        label={t("oversight.reportSchedule.sendNow")}
+        onChange={setSendNow}
+      />
+
       <p className="text-xs text-muted">{t("oversight.reportSchedule.note")}</p>
     </form>
   );
@@ -325,7 +345,11 @@ export function ReportScheduleSheet({
   const mutation = useScheduleReport();
   const [formDirty, setFormDirty] = useState(false);
   // The last step: what was scheduled, as a sentence, and when the first send is.
-  const [done, setDone] = useState<{ sentence: string; firstSend: string } | null>(null);
+  const [done, setDone] = useState<{
+    sentence: string;
+    firstSend: string;
+    sentNow: boolean;
+  } | null>(null);
 
   return (
     <OverlaySheet
@@ -356,8 +380,18 @@ export function ReportScheduleSheet({
     >
       {done !== null ? (
         <SuccessState
-          links={[{ label: t("oversight.reportSchedule.seeList"), href: "/reports" }]}
-          next={t("oversight.reportSchedule.doneNext", { when: done.firstSend })}
+          links={[
+            { label: t("oversight.reportSchedule.seeList"), href: "/reports" },
+            ...(done.sentNow
+              ? [{ label: t("oversight.reportSchedule.seeSends"), href: "/reports?view=runs" }]
+              : []),
+          ]}
+          next={t(
+            done.sentNow
+              ? "oversight.reportSchedule.doneNextNow"
+              : "oversight.reportSchedule.doneNext",
+            { when: done.firstSend },
+          )}
           title={done.sentence}
           onFinish={onClose}
         />
@@ -368,7 +402,7 @@ export function ReportScheduleSheet({
           session={session}
           mutation={mutation}
           onDirty={setFormDirty}
-          onDone={(sentence, firstSend) => setDone({ sentence, firstSend })}
+          onDone={(sentence, firstSend, sentNow) => setDone({ sentence, firstSend, sentNow })}
         />
       ) : options.isError ? (
         <LoadError onRetry={() => void options.refetch()} />

@@ -192,8 +192,52 @@ describe("the admin's yes (console)", () => {
       approvedAt: c.approvedAt,
     });
     expect(answer.siteHost).toBe(A.host);
-    expect(answer.approvedByName).toBe(c.approvedByName);
+    // The approver's name stays with the academy unless they chose to show it (finding 48).
+    expect(answer).not.toHaveProperty("approvedByName");
+    // No edge header in a test call: the region is not known, and the preview says so.
+    expect(preview.requestRegion).toBeNull();
     await revokeAll(A);
+  });
+
+  it("shows the approver's name to the shop's side only when Allow asked for it", async () => {
+    await revokeAll(A);
+    const r = await ask("https://names.elitesports.example");
+    const c = await marketing.approveWidgetConnect(
+      { idempotencyKey: idem(), code: r.code, showApproverName: true },
+      as(A.owner),
+    );
+    expect(c.approvedByName).toBeTruthy();
+    expect((await poll(r)).approvedByName).toBe(c.approvedByName);
+    // The default, spelled out, keeps it back.
+    const q = await ask("https://quiet.elitesports.example");
+    await marketing.approveWidgetConnect(
+      { idempotencyKey: idem(), code: q.code, showApproverName: false },
+      as(A.owner),
+    );
+    expect((await poll(q)).approvedByName).toBeUndefined();
+    await revokeAll(A);
+  });
+
+  it("the approval page reads the coarse region stored when the shop asked, never an address", async () => {
+    const r = await ask("https://region.elitesports.example");
+    const { createHash } = await import("node:crypto");
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(`UPDATE site_connect_requests SET request_region = ? WHERE code_hash = ?`, [
+        "United Arab Emirates",
+        createHash("sha256").update(r.code).digest("hex"),
+      ]),
+    );
+    const preview = await marketing.previewWidgetConnect({ code: r.code }, as(A.owner));
+    expect(preview.requestRegion).toBe("United Arab Emirates");
+    // The row holds a country name and nothing address-like.
+    const rows = await withGlobal(await getOrm(), (em) =>
+      em.execute<Record<string, unknown>[]>(
+        `SELECT * FROM site_connect_requests WHERE code_hash = ?`,
+        [createHash("sha256").update(r.code).digest("hex")],
+      ),
+    );
+    expect(Object.keys(rows[0]!).filter((k) => /ip|addr/i.test(k))).toEqual([]);
+    await marketing.declineWidgetConnect({ idempotencyKey: idem(), code: r.code }, as(A.owner));
   });
 
   it("is single use: a second Allow is the same connection, never a second key", async () => {

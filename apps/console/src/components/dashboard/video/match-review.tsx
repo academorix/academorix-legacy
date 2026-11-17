@@ -4,6 +4,7 @@ import {
   planVsActual,
   sidePlayers,
   VIDEO_STAGES,
+  VIDEO_MAX_UPLOAD_BYTES,
   VIDEO_UPLOAD_MIMES,
   videoMetricDisplay,
   type Id,
@@ -11,10 +12,13 @@ import {
 } from "@academorix/domain";
 import {
   isApiError,
+  isVideoUploadRefusal,
+  newIdempotencyKey,
   type VideoIdentities,
   type VideoIdentityView,
   type VideoMatchView,
   type VideoMetricView,
+  type VideoUploadStatus,
 } from "@academorix/api";
 import {
   useApproveMatch,
@@ -154,23 +158,65 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
   );
 }
 
+/** "3.2 GB" / "850 MB", in the member's number format. */
+const sizeWords = (bytes: number) =>
+  bytes >= 1024 ** 3
+    ? formatNumber(bytes / 1024 ** 3, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 })
+    : formatNumber(bytes / 1024 ** 2, {
+        style: "unit",
+        unit: "megabyte",
+        maximumFractionDigits: 0,
+      });
+
 function UploadPanel({ match: m }: { match: VideoMatchView }) {
   const t = useT();
   const upload = useUploadMatchVideo();
   const input = useRef<HTMLInputElement>(null);
+  // One key per file selection: "Try again" resumes the same upload instead of starting over.
+  const [attempt, setAttempt] = useState<{ file: File; key: string } | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
+  const [status, setStatus] = useState<VideoUploadStatus | null>(null);
+  const [failed, setFailed] = useState(false);
+  const run = async (file: File, key: string) => {
+    setAttempt({ file, key });
+    setFailed(false);
     setProgress(0);
     try {
-      await upload.mutateAsync({ id: m.id, file, onProgress: setProgress });
+      await upload.mutateAsync({
+        id: m.id,
+        file,
+        idempotencyKey: key,
+        onProgress: setProgress,
+        onStatus: setStatus,
+      });
+      setAttempt(null);
       notify.success(t("console.video.uploaded"));
     } catch (e) {
-      notify.danger(isApiError(e) ? e.message : t("console.video.uploadFailed"));
+      if (isVideoUploadRefusal(e)) {
+        setAttempt(null);
+        notify.danger(
+          t(`console.video.upload.refused.${e.reason}`, {
+            limit: sizeWords(VIDEO_MAX_UPLOAD_BYTES),
+          }),
+        );
+      } else {
+        setFailed(true);
+        notify.danger(isApiError(e) ? e.message : t("console.video.uploadFailed"));
+      }
     } finally {
       setProgress(null);
+      setStatus(null);
     }
   };
+  const pick = (file: File | undefined) => {
+    if (!file) return;
+    void run(file, newIdempotencyKey());
+  };
+  const again = () => {
+    if (attempt) void run(attempt.file, attempt.key);
+  };
+  const file = attempt?.file;
+  const busy = upload.isPending;
   return (
     <Panel description={t("console.video.uploadHelp")} title={t("console.video.uploadTitle")}>
       <input
@@ -179,16 +225,20 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
         aria-label={t("console.video.uploadPick")}
         className="sr-only"
         type="file"
-        onChange={(e) => void pick(e.target.files?.[0])}
+        onChange={(e) => {
+          pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          isPending={upload.isPending}
-          variant="secondary"
-          onPress={() => input.current?.click()}
-        >
+        <Button isDisabled={busy} variant="secondary" onPress={() => input.current?.click()}>
           {t("console.video.uploadPick")}
         </Button>
+        {failed && file ? (
+          <Button isDisabled={busy} variant="primary" onPress={again}>
+            {t("console.video.upload.resume")}
+          </Button>
+        ) : null}
         {progress !== null ? (
           <ProgressBar
             aria-label={t("console.video.uploadProgress")}
@@ -201,6 +251,23 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
           </ProgressBar>
         ) : null}
       </div>
+      {file && (busy || failed) ? (
+        <p aria-live="polite" className="type-small mt-3 text-muted">
+          {failed
+            ? t("console.video.upload.stopped", { name: file.name })
+            : status?.renewing
+              ? t("console.video.upload.renewing")
+              : status?.retrying
+                ? t("console.video.upload.retrying")
+                : t("console.video.upload.parts", {
+                    name: file.name,
+                    size: sizeWords(file.size),
+                    done: status?.partsDone ?? 0,
+                    total: status?.partsTotal ?? 0,
+                    percent: Math.round((progress ?? 0) * 100),
+                  })}
+        </p>
+      ) : null}
       <p className="type-small mt-3 flex items-center gap-1.5 text-muted">
         <ShieldCheck aria-hidden className="size-3.5" />
         {t("console.video.privacyNote")}

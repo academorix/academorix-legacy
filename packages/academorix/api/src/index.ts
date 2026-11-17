@@ -64,6 +64,7 @@ export * from "./messaging";
 export * from "./community";
 export * from "./documents";
 export * from "./files";
+export * from "./video-upload";
 export * from "./search";
 export * from "./medical";
 export * from "./player-card";

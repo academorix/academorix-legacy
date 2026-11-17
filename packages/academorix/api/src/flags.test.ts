@@ -432,6 +432,30 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     );
     expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
   });
+
+  it("video storage is the local fake and the video privacy switch is off in every environment, both global only", () => {
+    for (const env of ENVS) {
+      expect(defaultFlags(env)["video.storage.provider"]).toBe("fake");
+      expect(defaultFlags(env)["video.privacy.assessmentSigned"]).toBe(false);
+    }
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "tenant", "s3")).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "user", "s3")).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "global", "s3")).toBeNull();
+    for (const layer of ["tenant", "user"] as const)
+      expect(overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", layer, true)).toBe(
+        "not_overridable",
+      );
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", "global", true),
+    ).toBeNull();
+    expect(FLAG_CATALOGUE["video.privacy.assessmentSigned"].label).toContain(
+      "dpia-video-analysis.md",
+    );
+  });
 });
 
 describe("AI allowances flags (owner decision 2026-11-12, lane allowances)", () => {

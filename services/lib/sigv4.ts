@@ -46,8 +46,93 @@ export function signV4(opts: {
   ].join("\n");
   const scope = `${day}/${opts.region}/${service}/aws4_request`;
   const toSign = ["AWS4-HMAC-SHA256", amz, scope, sha256Hex(canonical)].join("\n");
-  let key: Buffer = hmac(`AWS4${opts.secretAccessKey}`, day);
-  for (const part of [opts.region, service, "aws4_request"]) key = hmac(key, part);
-  const signature = createHmac("sha256", key).update(toSign).digest("hex");
+  const signature = createHmac(
+    "sha256",
+    signingKey(opts.secretAccessKey, day, opts.region, service),
+  )
+    .update(toSign)
+    .digest("hex");
   return `AWS4-HMAC-SHA256 Credential=${opts.accessKeyId}/${scope},SignedHeaders=${names.join(";")},Signature=${signature}`;
+}
+
+/** The SigV4 signing key for one day, region and service. */
+function signingKey(secretAccessKey: string, day: string, region: string, service: string): Buffer {
+  let key: Buffer = hmac(`AWS4${secretAccessKey}`, day);
+  for (const part of [region, service, "aws4_request"]) key = hmac(key, part);
+  return key;
+}
+
+/** RFC 3986 percent-encoding as SigV4 wants it (`!'()*` encoded too; `/` encoded). */
+export const encodeRfc3986 = (s: string) =>
+  encodeURIComponent(s).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+/**
+ * The canonical query string: every name and value percent-encoded, sorted by encoded name (then
+ * value). Pass the result as `query` to `signV4`, and use it as the URL's query.
+ */
+export function canonicalQuery(params: Record<string, string>): string {
+  return Object.entries(params)
+    .map(([k, v]) => [encodeRfc3986(k), encodeRfc3986(v)] as const)
+    .sort(([ak, av], [bk, bv]) => (ak < bk ? -1 : ak > bk ? 1 : av < bv ? -1 : av > bv ? 1 : 0))
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
+}
+
+/**
+ * A presigned URL's query string (SigV4 query-string signing; pure, exported for the AWS example
+ * vector). `path` is the already-encoded canonical path; `host` is the only signed header and
+ * the payload is `UNSIGNED-PAYLOAD` (what S3 expects for a presigned request). The result is the
+ * full query (the caller's `query` parameters, the `X-Amz-*` ones and `X-Amz-Signature`): put it
+ * after `https://<host><path>?`. The secret key is used here and appears nowhere in the result.
+ * `amz` is the request time as `20130524T000000Z`; the link works for `expiresSeconds` from it
+ * (S3 allows at most 7 days).
+ */
+export function presignV4(opts: {
+  method: string;
+  host: string;
+  path: string;
+  query?: Record<string, string>;
+  amz: string;
+  expiresSeconds: number;
+  region: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  service?: string;
+}): string {
+  const service = opts.service ?? "s3";
+  if (
+    !Number.isInteger(opts.expiresSeconds) ||
+    opts.expiresSeconds < 1 ||
+    opts.expiresSeconds > 604800
+  )
+    throw new Error("presign: expiresSeconds must be a whole number from 1 to 604800");
+  const day = opts.amz.slice(0, 8);
+  const scope = `${day}/${opts.region}/${service}/aws4_request`;
+  const query = canonicalQuery({
+    ...opts.query,
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": `${opts.accessKeyId}/${scope}`,
+    "X-Amz-Date": opts.amz,
+    "X-Amz-Expires": String(opts.expiresSeconds),
+    "X-Amz-SignedHeaders": "host",
+  });
+  const canonical = [
+    opts.method,
+    opts.path,
+    query,
+    `host:${opts.host}\n`,
+    "host",
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+  const toSign = ["AWS4-HMAC-SHA256", opts.amz, scope, sha256Hex(canonical)].join("\n");
+  const signature = createHmac(
+    "sha256",
+    signingKey(opts.secretAccessKey, day, opts.region, service),
+  )
+    .update(toSign)
+    .digest("hex");
+  return `${query}&X-Amz-Signature=${signature}`;
 }

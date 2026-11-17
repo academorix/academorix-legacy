@@ -4,20 +4,52 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { appMeta } from "encore.dev";
+import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { config } from "~encore/clients";
 
 import { careFiles } from "./bucket";
 import { uploadSlots } from "./cache";
 import { coded } from "../../lib/errors";
+import {
+  abortMultipartUpload,
+  completeMultipartUpload,
+  createMultipartUpload,
+  deleteObject,
+  deletePrefix,
+  headObject,
+  listMultipartUploads,
+  listParts,
+  presignGetObject,
+  presignUploadPart,
+  S3Error,
+  type FetchLike,
+  type S3Env,
+} from "./s3-multipart";
+import type { S3Target } from "./s3";
+import { videoTarget } from "./video-bucket";
 
 /*
- * Storage seam for the `match_video` file slot (video analysis phase 5a, ADR 0041; endpoints in
- * video-upload.ts). `LocalFakeVideoStorage` is the only implementation that runs: one single-use
- * part URL per part on our own API (`PUT /file-uploads/:token`, the same 15-minute token scheme as
- * every other upload), parts kept under `<object key>/p/<n>` in the private `care-files` bucket.
- * `S3MultipartVideoStorage` is the seam for the real bucket in me-central-1 (S3
- * CreateMultipartUpload + presigned UploadPart URLs, credentials through `readAppSecret`); it
- * refuses until the video DPIA is signed and the bucket exists.
+ * Storage seam for the `match_video` and `skill_clip` file slots (video analysis phase 5a,
+ * ADR 0041; endpoints in video-upload.ts and skill-clip.ts). Two implementations:
+ *
+ *  - `LocalFakeVideoStorage`, the one that runs everywhere today: one single-use part URL per part
+ *    on our own API (`PUT /file-uploads/:token`, the same 15-minute token scheme as every other
+ *    upload), parts kept under `<object key>/p/<n>` in the private `care-files` bucket.
+ *  - `S3MultipartVideoStorage`, the real private bucket in me-central-1 for 3 GB browser uploads:
+ *    S3 multipart upload with presigned UploadPart links (60 minutes), resumable without a database
+ *    column (the in-flight upload is found by its object key; only the missing parts get fresh
+ *    links), the browser never needs an ETag (the server completes the upload with the ETags it
+ *    lists). Built over lib/sigv4.ts and s3-multipart.ts: no SDK.
+ *
+ * `videoStorage()` picks one from the global flag `video.storage.provider` ("fake" in every
+ * environment). The real bucket stays CLOSED: every method of `S3MultipartVideoStorage` refuses
+ * with `files_video_storage_not_configured` unless ALL of these hold: the platform flag
+ * `video.privacy.assessmentSigned` is on (an operator sets it only after the owner has signed the
+ * video privacy assessment, docs/policies/dpia-video-analysis.md; off in every environment), the
+ * environment has its bucket (video-bucket.ts, empty until infrastructure fills it) and both bucket
+ * secrets exist. A provider of "s3" with the flag off refuses; it never falls back to the fake.
+ * Nothing here is deployed or switched on by the code (docs/runbooks/video-storage.md).
  */
 
 export const MATCH_VIDEO_PURPOSE = "match_video";
@@ -25,6 +57,24 @@ export const MATCH_VIDEO_PURPOSE = "match_video";
 export const FAKE_PART_BYTES = 8 * 1024 * 1024;
 export const VIDEO_STORAGE_NOT_CONFIGURED =
   "Match video storage is not configured until the video DPIA is signed";
+
+/** The global flags behind the selection (named constants: the catalogue coverage scan reads them). */
+export const VIDEO_PROVIDER_FLAG = "video.storage.provider";
+export const VIDEO_PRIVACY_FLAG = "video.privacy.assessmentSigned";
+
+const MIB = 1024 * 1024;
+/** S3 limits: 5 MiB minimum part (but the last), 10 000 parts, 5 GiB a part. */
+const S3_MAX_PART_BYTES = 5 * 1024 * MIB;
+/** The real bucket's part size: 64 MiB, or more so a file never needs over 9000 parts. */
+export const s3PartSizeFor = (sizeBytes: number): number =>
+  Math.min(
+    S3_MAX_PART_BYTES,
+    Math.ceil(Math.max(64 * MIB, Math.ceil(sizeBytes / 9000)) / MIB) * MIB,
+  );
+/** How long a presigned UploadPart link works (a slow home connection needs the time). */
+export const S3_PART_URL_TTL_S = 60 * 60;
+/** How long a local fake part link works (the `uploadSlots` token's lifetime). */
+export const FAKE_PART_URL_TTL_S = 15 * 60;
 
 export interface VideoUploadPart {
   partNumber: number;
@@ -34,6 +84,12 @@ export interface VideoUploadPart {
 
 export interface MatchVideoStorage {
   readonly name: "fake" | "s3";
+  /** The part size this storage cuts a file of that size into (pure, never refuses). */
+  partSizeFor(sizeBytes: number): number;
+  /**
+   * Start (or, for S3, resume) an upload. `parts` are the parts still to upload, each with a
+   * link; `ttlSeconds` is how long those links work (the caller's `expiresAt`).
+   */
   createUpload(slot: {
     objectKey: string;
     mime: string;
@@ -41,22 +97,42 @@ export interface MatchVideoStorage {
     /** The pending file row and its academy: a part is refused once the row is not pending. */
     fileId?: string;
     tenantId?: string;
-  }): Promise<{ uploadId: string; partSize: number; parts: VideoUploadPart[] }>;
-  /** The stored size once every part is there, or null while a part is missing. */
+  }): Promise<{ uploadId: string; partSize: number; parts: VideoUploadPart[]; ttlSeconds: number }>;
+  /** The stored size once every part is there, or null while a part is missing or the wrong size. */
   completedSize(objectKey: string, sizeBytes: number, partSize: number): Promise<number | null>;
   remove(objectKey: string, sizeBytes: number, partSize: number): Promise<void>;
   /**
    * Join the stored parts into one private local file (mode 0600) for the local video worker
-   * (runner "rfdetr", a developer machine only); returns its path. The caller deletes it.
+   * (runner "rfdetr", a developer machine only); returns its path. The caller deletes it. Only
+   * the local fake does this.
    */
   stageLocal(objectKey: string, sizeBytes: number, partSize: number, ext: string): Promise<string>;
+  /** Short-lived GET links of a stored video for the GPU worker (ADR 0045): it never holds credentials. */
+  readUrls(
+    objectKey: string,
+    sizeBytes: number,
+    partSize: number,
+    ttlSeconds: number,
+  ): Promise<VideoUploadPart[]>;
+  /**
+   * Remove every video object of one academy (`<tenant uuid>/video/` and `<tenant uuid>/skills/`):
+   * tenant erasure. The local fake removes its parts row by row elsewhere and does nothing here.
+   * Returns how many objects and in-flight uploads went.
+   */
+  removeTenantObjects(tenantUuid: string): Promise<number>;
 }
 
 const partCount = (sizeBytes: number, partSize: number) => Math.ceil(sizeBytes / partSize);
 const partKey = (objectKey: string, n: number) => `${objectKey}/p/${n}`;
+const partBytes = (sizeBytes: number, partSize: number, n: number) =>
+  n < partCount(sizeBytes, partSize) ? partSize : sizeBytes - partSize * (n - 1);
 
 export class LocalFakeVideoStorage implements MatchVideoStorage {
   readonly name = "fake" as const;
+
+  partSizeFor(): number {
+    return FAKE_PART_BYTES;
+  }
 
   async createUpload(slot: {
     objectKey: string;
@@ -85,7 +161,12 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
         sizeBytes: size,
       });
     }
-    return { uploadId: `fake-${randomBytes(8).toString("hex")}`, partSize: FAKE_PART_BYTES, parts };
+    return {
+      uploadId: `fake-${randomBytes(8).toString("hex")}`,
+      partSize: FAKE_PART_BYTES,
+      parts,
+      ttlSeconds: FAKE_PART_URL_TTL_S,
+    };
   }
 
   async completedSize(objectKey: string, sizeBytes: number, partSize: number) {
@@ -117,36 +198,221 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
         .remove(partKey(objectKey, i))
         .catch((e) => warn("files: video part remove failed", { error: String(e) }));
   }
+
+  async readUrls(objectKey: string, sizeBytes: number, partSize: number, ttlSeconds: number) {
+    const sign = async (key: string) =>
+      (await careFiles.signedDownloadUrl(key, { ttl: ttlSeconds })).url;
+    const parts: VideoUploadPart[] = [];
+    if (await careFiles.exists(objectKey)) {
+      // One object.
+      parts.push({ partNumber: 1, url: await sign(objectKey), sizeBytes });
+    } else {
+      // The part layout of the local storage (`<object key>/p/<n>`).
+      const n = partCount(sizeBytes, partSize);
+      for (let i = 1; i <= n; i++)
+        parts.push({
+          partNumber: i,
+          url: await sign(partKey(objectKey, i)),
+          sizeBytes: partBytes(sizeBytes, partSize, i),
+        });
+    }
+    return parts;
+  }
+
+  /** The fake's parts are removed row by row (`remove`); there is no academy prefix to sweep. */
+  async removeTenantObjects(): Promise<number> {
+    return 0;
+  }
 }
 
-/** The real bucket's seam: refuses until the video DPIA is signed (no provider before it). */
+const refusal = () =>
+  coded.failedPrecondition("files_video_storage_not_configured", VIDEO_STORAGE_NOT_CONFIGURED);
+
+/** True for the real bucket's "not configured" refusal (and only that: a network error is not). */
+export function isVideoStorageRefusal(e: unknown): boolean {
+  if (!(e instanceof APIError)) return false;
+  const fields = (e.details as { fields?: { message?: string }[] } | undefined)?.fields;
+  return !!fields?.some((f) => f.message === "files_video_storage_not_configured");
+}
+
+/**
+ * What the real storage needs before it answers anything (`S3MultipartVideoStorage` takes it from
+ * a function, so tests inject a made-up bucket, fake keys and a fake S3 `fetch`).
+ */
+export interface VideoS3Source {
+  /** `video.privacy.assessmentSigned`. */
+  privacySigned: boolean;
+  /** The bucket and keys (video-bucket.ts `videoTarget`); null while either is missing. */
+  target: S3Target | null;
+  fetch?: FetchLike;
+  now?: () => Date;
+}
+
+/** `video.privacy.assessmentSigned` from the flag store; false when it can't be read. */
+async function privacyAssessmentSigned(): Promise<boolean> {
+  try {
+    const f = await config.platformCapabilityFlag({ key: VIDEO_PRIVACY_FLAG });
+    return f.on && f.source === "store";
+  } catch {
+    return false;
+  }
+}
+
+const defaultSource = async (): Promise<VideoS3Source> => ({
+  privacySigned: await privacyAssessmentSigned(),
+  target: videoTarget(),
+});
+
+const VIDEO_PREFIXES = ["video", "skills"] as const;
+const TENANT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * The real bucket's storage. Refuses EVERY call with `files_video_storage_not_configured` until
+ * the video privacy assessment is signed, the environment has its bucket and both secrets exist
+ * (see the header). Resumable by object key: no database column.
+ */
 export class S3MultipartVideoStorage implements MatchVideoStorage {
   readonly name = "s3" as const;
-  createUpload(): never {
+
+  constructor(private readonly source: () => Promise<VideoS3Source> = defaultSource) {}
+
+  /** The S3 environment, or the one refusal (the same answer whichever condition is missing). */
+  private async env(): Promise<S3Env> {
+    let s: VideoS3Source;
+    try {
+      s = await this.source();
+    } catch {
+      throw refusal();
+    }
+    if (s.privacySigned !== true || !s.target) throw refusal();
+    return {
+      target: s.target,
+      ...(s.fetch ? { fetch: s.fetch } : {}),
+      ...(s.now ? { now: s.now } : {}),
+    };
+  }
+
+  partSizeFor(sizeBytes: number): number {
+    return s3PartSizeFor(sizeBytes);
+  }
+
+  /** The newest in-flight upload of exactly this key, or null. */
+  private async inFlight(env: S3Env, objectKey: string) {
+    const mine = (await listMultipartUploads(env, objectKey)).filter((u) => u.key === objectKey);
+    mine.sort((a, b) => (a.initiated < b.initiated ? 1 : a.initiated > b.initiated ? -1 : 0));
+    return mine[0] ?? null;
+  }
+
+  async createUpload(slot: { objectKey: string; mime: string; sizeBytes: number }) {
+    const env = await this.env();
+    const partSize = this.partSizeFor(slot.sizeBytes);
+    const n = partCount(slot.sizeBytes, partSize);
+    let upload = await this.inFlight(env, slot.objectKey);
+    if (!upload) {
+      // Nothing in flight: either the object is already complete (a retry after the join), or new.
+      const done = await headObject(env, slot.objectKey);
+      if (done?.size === slot.sizeBytes)
+        return { uploadId: "s3-complete", partSize, parts: [], ttlSeconds: S3_PART_URL_TTL_S };
+      const uploadId = await createMultipartUpload(env, slot.objectKey, slot.mime);
+      upload = { key: slot.objectKey, uploadId, initiated: "" };
+    }
+    const have = new Map(
+      (await listParts(env, slot.objectKey, upload.uploadId)).map((p) => [p.partNumber, p.size]),
+    );
+    const parts: VideoUploadPart[] = [];
+    for (let i = 1; i <= n; i++) {
+      const size = partBytes(slot.sizeBytes, partSize, i);
+      if (have.get(i) === size) continue;
+      parts.push({
+        partNumber: i,
+        url: presignUploadPart(env, slot.objectKey, upload.uploadId, i, S3_PART_URL_TTL_S),
+        sizeBytes: size,
+      });
+    }
+    return { uploadId: upload.uploadId, partSize, parts, ttlSeconds: S3_PART_URL_TTL_S };
+  }
+
+  async completedSize(objectKey: string, sizeBytes: number, partSize: number) {
+    const env = await this.env();
+    const upload = await this.inFlight(env, objectKey);
+    if (!upload) return (await headObject(env, objectKey))?.size ?? null;
+    const n = partCount(sizeBytes, partSize);
+    const have = new Map(
+      (await listParts(env, objectKey, upload.uploadId)).map((p) => [p.partNumber, p]),
+    );
+    const joined: { partNumber: number; etag: string }[] = [];
+    for (let i = 1; i <= n; i++) {
+      const p = have.get(i);
+      if (!p || p.size !== partBytes(sizeBytes, partSize, i)) return null;
+      joined.push({ partNumber: i, etag: p.etag });
+    }
+    try {
+      await completeMultipartUpload(env, objectKey, upload.uploadId, joined);
+    } catch (e) {
+      // A second request joined it first: the object is there, so answer as a repeat would.
+      if (!(e instanceof S3Error && e.s3Code === "NoSuchUpload")) throw e;
+    }
+    return (await headObject(env, objectKey))?.size ?? null;
+  }
+
+  async remove(objectKey: string, _sizeBytes?: number, _partSize?: number) {
+    const env = await this.env();
+    for (const u of await listMultipartUploads(env, objectKey))
+      if (u.key === objectKey) await abortMultipartUpload(env, u.key, u.uploadId);
+    await deleteObject(env, objectKey);
+  }
+
+  async stageLocal(
+    _objectKey?: string,
+    _sizeBytes?: number,
+    _partSize?: number,
+    _ext?: string,
+  ): Promise<string> {
+    await this.env();
     throw coded.failedPrecondition(
-      "files_video_storage_not_configured",
-      VIDEO_STORAGE_NOT_CONFIGURED,
+      "files_local_video_staging_runs_on_developer_machine",
+      "Local video staging runs on a developer machine only",
     );
   }
-  completedSize(): never {
-    throw coded.failedPrecondition(
-      "files_video_storage_not_configured",
-      VIDEO_STORAGE_NOT_CONFIGURED,
-    );
+
+  async readUrls(objectKey: string, sizeBytes: number, _partSize: number, ttlSeconds: number) {
+    const env = await this.env();
+    return [{ partNumber: 1, url: presignGetObject(env, objectKey, ttlSeconds), sizeBytes }];
   }
-  remove(): never {
-    throw coded.failedPrecondition(
-      "files_video_storage_not_configured",
-      VIDEO_STORAGE_NOT_CONFIGURED,
-    );
-  }
-  stageLocal(): never {
-    throw coded.failedPrecondition(
-      "files_video_storage_not_configured",
-      VIDEO_STORAGE_NOT_CONFIGURED,
-    );
+
+  async removeTenantObjects(tenantUuid: string) {
+    const env = await this.env();
+    // Never an empty or partial prefix: it would sweep other academies' video.
+    if (!TENANT_UUID.test(tenantUuid)) throw new Error("removeTenantObjects needs a tenant uuid");
+    let removed = 0;
+    for (const p of VIDEO_PREFIXES) removed += await deletePrefix(env, `${tenantUuid}/${p}/`);
+    return removed;
   }
 }
 
-/** The storage in use: the local fake (the only one before the video DPIA is signed). */
-export const videoStorage = (): MatchVideoStorage => new LocalFakeVideoStorage();
+let testStorage: MatchVideoStorage | null = null;
+
+/** Tests only: the storage `videoStorage()` returns (e.g. the real class over a fake S3), or null. */
+export function setVideoStorageForTests(s: MatchVideoStorage | null): void {
+  if (appMeta().environment.type !== "test")
+    throw new Error("setVideoStorageForTests is for tests only");
+  testStorage = s;
+}
+
+let fake: LocalFakeVideoStorage | null = null;
+let s3: S3MultipartVideoStorage | null = null;
+
+/**
+ * The storage in use, from the global flag `video.storage.provider`: the local fake ("fake", the
+ * default everywhere) or the real bucket's class ("s3", which still refuses until it may run). When
+ * the flag store can't be read the answer is a refusal, never a guess: a wrong guess would leave
+ * real video in the bucket undeleted.
+ */
+export async function videoStorage(): Promise<MatchVideoStorage> {
+  if (testStorage) return testStorage;
+  const p = await config.platformCapabilityText({ key: VIDEO_PROVIDER_FLAG });
+  if (p.source !== "store") throw refusal();
+  if (p.value === "fake") return (fake ??= new LocalFakeVideoStorage());
+  if (p.value === "s3") return (s3 ??= new S3MultipartVideoStorage());
+  throw refusal();
+}

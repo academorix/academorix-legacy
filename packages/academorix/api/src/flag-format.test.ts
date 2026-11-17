@@ -70,6 +70,9 @@ describe("flagValueProblem", () => {
     const runner = def("video.analysis.runner");
     for (const ok of ["fake", "rfdetr", "batch"]) expect(flagValueProblem(runner, ok)).toBeNull();
     expect(flagValueProblem(runner, "gpu")).not.toBeNull();
+    const storage = def("video.storage.provider");
+    for (const ok of ["fake", "s3"]) expect(flagValueProblem(storage, ok)).toBeNull();
+    expect(flagValueProblem(storage, "gcs")).not.toBeNull();
 
     const by = def("ai.provider.byCapability");
     expect(flagValueProblem(by, "")).toBeNull();

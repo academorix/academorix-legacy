@@ -253,9 +253,13 @@ describe("match video slot", () => {
     ).toBe("invalid_argument");
   });
 
-  it("the real S3 seam refuses until the video DPIA is signed", () => {
-    expect(() => new S3MultipartVideoStorage().createUpload()).toThrow(
-      VIDEO_STORAGE_NOT_CONFIGURED,
-    );
+  it("the real S3 seam refuses until the video DPIA is signed (video-storage.test.ts has the full set)", async () => {
+    await expect(
+      new S3MultipartVideoStorage().createUpload({
+        objectKey: "k",
+        mime: "video/mp4",
+        sizeBytes: 10,
+      }),
+    ).rejects.toThrow(VIDEO_STORAGE_NOT_CONFIGURED);
   });
 });

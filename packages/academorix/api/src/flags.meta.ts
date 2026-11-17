@@ -612,6 +612,17 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "configuration value, not a rollout",
   },
+  "video.storage.provider": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
+  "video.privacy.assessmentSigned": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "waits for the owner's signature on the video privacy assessment",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
   "ai.video.summaries": {
     owner: "ai",
     expires: "2027-03-31",

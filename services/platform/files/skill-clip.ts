@@ -12,7 +12,7 @@ import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { removePending } from "./video-upload";
-import { FAKE_PART_BYTES, videoStorage, type VideoUploadPart } from "./video-storage";
+import { videoStorage, type VideoUploadPart } from "./video-storage";
 
 /*
  * The `skill_clip` file slot (skills challenges, AI scope wave 2; flag `video.skillsChallenges`):
@@ -26,7 +26,6 @@ import { FAKE_PART_BYTES, videoStorage, type VideoUploadPart } from "./video-sto
  */
 
 export { SKILL_CLIP_PURPOSE };
-const UPLOAD_TTL_S = 15 * 60;
 
 async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
@@ -76,15 +75,15 @@ export const requestSkillClipUpload = api(
           "The clip is too large: record up to 60 seconds",
         );
       const name = (req.name ?? "").trim().slice(0, 200) || "skills clip";
-      const storage = videoStorage();
+      const storage = await videoStorage();
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/skills/${fromPublicId("file", id)}`;
-      const f = await withTenant(await getOrm(), a, async (em) => {
+      const { f, up } = await withTenant(await getOrm(), a, async (em) => {
         // A pending clip for the same attempt is replaced, its uploaded parts with it.
         await removePending(em, req.ownerId, SKILL_CLIP_PURPOSE);
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
-        return em.create(FileRow, {
+        const row = em.create(FileRow, {
           id: id as never,
           tenantId: a.tenantID as never,
           purpose: SKILL_CLIP_PURPOSE,
@@ -103,20 +102,22 @@ export const requestSkillClipUpload = api(
           uploadedAt: null,
           scannedAt: null,
         });
-      });
-      const up = await storage.createUpload({
-        objectKey,
-        mime: req.mime,
-        sizeBytes: req.sizeBytes,
-        fileId: f.id as string,
-        tenantId: a.tenantID,
+        // Inside the transaction: a refusing storage rolls the pending row back with it.
+        const links = await storage.createUpload({
+          objectKey,
+          mime: req.mime,
+          sizeBytes: req.sizeBytes,
+          fileId: id,
+          tenantId: a.tenantID,
+        });
+        return { f: row, up: links };
       });
       return {
         file: fileWire(f),
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
-        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),
 );
@@ -137,7 +138,7 @@ export const completeSkillClipUpload = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
-      const storage = videoStorage();
+      const storage = await videoStorage();
       return withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, {
           id: req.fileId as never,
@@ -146,7 +147,11 @@ export const completeSkillClipUpload = api(
         });
         if (!f) throw coded.notFound("files_file_not_found", "file not found");
         if (f.status === "pending") {
-          const size = await storage.completedSize(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+          const size = await storage.completedSize(
+            f.objectKey,
+            f.sizeBytes,
+            storage.partSizeFor(f.sizeBytes),
+          );
           if (size === null)
             throw coded.failedPrecondition(
               "files_clip_hasnt_been_uploaded_yet",
@@ -178,8 +183,11 @@ export const purgeSkillClip = api(
       fromPublicId("skillAttempt", req.ownerId);
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: SKILL_CLIP_PURPOSE });
-        for (const f of rows)
-          await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+        if (rows.length) {
+          const storage = await videoStorage();
+          for (const f of rows)
+            await storage.remove(f.objectKey, f.sizeBytes, storage.partSizeFor(f.sizeBytes));
+        }
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
         return { removed: rows.length };
       });

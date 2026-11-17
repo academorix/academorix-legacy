@@ -20,6 +20,9 @@ export interface MirrorStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  /** The browser's Storage has these two; a fake without them cannot be purged. */
+  readonly length?: number;
+  key?(index: number): string | null;
 }
 
 /** What parses a stored model (the venue package's `parseVenueModel`, passed in so this file loads nothing heavy). */
@@ -27,8 +30,20 @@ export type ParseModel = (
   input: unknown,
 ) => { ok: true; model: VenueModel } | { ok: false; problems: string[] };
 
-export const mirrorKeyOf = (tenantId: string | null | undefined, venueId: string): string | null =>
-  tenantId ? `${MIRROR_PREFIX}.${tenantId}.${venueId}` : null;
+/** The part of the key that says whose drafts these are: the academy and the person. */
+export const mirrorOwnerOf = (
+  tenantId: string | null | undefined,
+  userId: string | null | undefined,
+): string | null => (tenantId && userId ? `${MIRROR_PREFIX}.${tenantId}.${userId}.` : null);
+
+export const mirrorKeyOf = (
+  tenantId: string | null | undefined,
+  userId: string | null | undefined,
+  venueId: string,
+): string | null => {
+  const owner = mirrorOwnerOf(tenantId, userId);
+  return owner ? `${owner}${venueId}` : null;
+};
 
 export function browserStore(): MirrorStore | null {
   try {
@@ -93,4 +108,26 @@ export function offersMirror(
   if (!mirror) return false;
   const same = serverModel != null && JSON.stringify(mirror.model) === JSON.stringify(serverModel);
   return !same && mirror.base >= serverDraftVersion;
+}
+
+/**
+ * Removes the mirrored drafts that are not `owner`'s (a sign-out, another person on this browser, an older key without
+ * a person); with no owner it removes them all. Returns how many were removed.
+ */
+export function mirrorPurge(
+  owner: string | null,
+  store: MirrorStore | null = browserStore(),
+): number {
+  if (!store || typeof store.length !== "number" || !store.key) return 0;
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k && k.startsWith(`${MIRROR_PREFIX}.`) && !(owner && k.startsWith(owner))) doomed.push(k);
+    }
+    for (const k of doomed) store.removeItem(k);
+    return doomed.length;
+  } catch {
+    return 0;
+  }
 }

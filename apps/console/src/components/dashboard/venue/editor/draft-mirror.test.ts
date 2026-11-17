@@ -6,6 +6,8 @@ import type { VenueModel } from "@academorix/venue";
 import {
   mirrorClear,
   mirrorKeyOf,
+  mirrorOwnerOf,
+  mirrorPurge,
   mirrorRead,
   mirrorWrite,
   offersMirror,
@@ -21,6 +23,10 @@ function fakeStore(): MirrorStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return {
     data,
+    get length() {
+      return data.size;
+    },
+    key: (i: number) => [...data.keys()][i] ?? null,
     getItem: (k) => data.get(k) ?? null,
     setItem: (k, v) => void data.set(k, v),
     removeItem: (k) => void data.delete(k),
@@ -38,10 +44,10 @@ const brokenStore: MirrorStore = {
   },
 };
 
-test("the key carries the academy and the venue, and there is none without an academy", () => {
-  assert.equal(mirrorKeyOf("ten_1", "res_9"), "academorix.venue-draft.ten_1.res_9");
-  assert.equal(mirrorKeyOf(null, "res_9"), null);
-  assert.equal(mirrorKeyOf(undefined, "res_9"), null);
+test("the key carries the academy, the person and the venue, and there is none without both", () => {
+  assert.equal(mirrorKeyOf("ten_1", "usr_2", "res_9"), "academorix.venue-draft.ten_1.usr_2.res_9");
+  assert.equal(mirrorKeyOf(null, "usr_2", "res_9"), null);
+  assert.equal(mirrorKeyOf("ten_1", undefined, "res_9"), null);
 });
 
 test("what is written reads back with its base version", () => {
@@ -100,4 +106,32 @@ test("a mirror equal to the server's draft, on an older version, or absent is no
   assert.equal(offersMirror(mirrorOf("Same", 5), model("Same"), 5), false);
   assert.equal(offersMirror(mirrorOf("Mine", 4), model("Theirs"), 5), false);
   assert.equal(offersMirror(null, model("Theirs"), 5), false);
+});
+
+test("purging keeps this person's drafts and removes everybody else's, and old keys with no person", () => {
+  const s = fakeStore();
+  const mine = mirrorOwnerOf("ten_1", "usr_2");
+  s.data.set("academorix.venue-draft.ten_1.usr_2.res_1", "mine");
+  s.data.set("academorix.venue-draft.ten_1.usr_9.res_1", "theirs");
+  s.data.set("academorix.venue-draft.ten_1.res_1", "an older key");
+  s.data.set("academorix.other.thing", "not ours");
+  assert.equal(mirrorPurge(mine, s), 2);
+  assert.deepEqual([...s.data.keys()].sort(), [
+    "academorix.other.thing",
+    "academorix.venue-draft.ten_1.usr_2.res_1",
+  ]);
+});
+
+test("purging with no owner removes every mirrored draft and nothing else", () => {
+  const s = fakeStore();
+  s.data.set("academorix.venue-draft.ten_1.usr_2.res_1", "a");
+  s.data.set("academorix.venue-draft.ten_2.usr_3.res_4", "b");
+  s.data.set("academorix.venue.view", "kept");
+  assert.equal(mirrorPurge(null, s), 2);
+  assert.deepEqual([...s.data.keys()], ["academorix.venue.view"]);
+});
+
+test("a store that cannot list its keys, or throws, purges nothing and never throws", () => {
+  assert.equal(mirrorPurge(null, null), 0);
+  assert.equal(mirrorPurge(null, brokenStore), 0);
 });

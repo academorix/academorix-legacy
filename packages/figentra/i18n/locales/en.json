@@ -12437,6 +12437,7 @@
   "console.venueEditor.underlay.kept": "Kept on this computer only. It is not saved with the venue.",
   "console.venueEditor.underlay.keepFailed": "This could not be kept on this computer, so it stays only until you close or reload this page.",
   "console.venueBench.edit": "Edit this venue",
+  "console.venueBench.copyFailed": "The browser did not allow copying.",
   "console.venue.spacesCount": "{n, plural, one {# space} other {# spaces}}",
   "console.venue.group.clash": "Clashes",
   "console.venue.group.live": "Live now",

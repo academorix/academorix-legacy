@@ -10,8 +10,8 @@ import { useT } from "@/lib/i18n";
  * the plan fills the screen. The sheet has three heights: a peek (one docked bar under the surface with the
  * count, so the controls above it stay clear of its edge), half, and full. Half and full are a HeroUI Drawer
  * from the bottom (HeroUI Pro's Sheet is not installed on this build); Details replace the list in the same
- * sheet when something is chosen, and a segment switches between the two. The Drawer is modal: while it is up the
- * plan is not touchable, and closing it returns to the peek.
+ * sheet when something is chosen, and a segment switches between the two. The Drawer is modal and dims the page (the
+ * standard scrim): while it is up the plan is not touchable, and closing it returns to the peek.
  */
 
 export type SheetState = "peek" | "half" | "full";
@@ -48,7 +48,6 @@ export function PhoneSheet(p: {
       </div>
       <Drawer.Backdrop
         isOpen={open}
-        variant="transparent"
         onOpenChange={(o) => {
           if (!o) p.onState("peek");
         }}

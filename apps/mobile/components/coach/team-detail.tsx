@@ -75,7 +75,12 @@ export function TeamDetailList({
       }
       empty={
         d.canManage ? (
-          <Empty compact pictogram="athlete" title={t("mobile.coach.team.noAthletes")} />
+          <Empty
+            compact
+            pictogram="athlete"
+            title={t("mobile.coach.team.noAthletes")}
+            description={t("mobile.coach.state.noAthletesBody")}
+          />
         ) : null
       }
       footer={
@@ -90,7 +95,12 @@ export function TeamDetailList({
                 ))}
               </View>
             ) : (
-              <Empty compact pictogram="session" title={t("mobile.coach.team.nothingScheduled")} />
+              <Empty
+                compact
+                pictogram="session"
+                title={t("mobile.coach.team.nothingScheduled")}
+                description={t("mobile.coach.state.nothingScheduledBody")}
+              />
             )}
           </Section>
         </>
@@ -101,8 +111,13 @@ export function TeamDetailList({
 
 /** A self-loading team detail for a tablet detail pane (no route, its own list). */
 export function TeamDetailPane({ id }: { id: Id<"team"> }) {
+  const t = useT();
   const q = useTeam(id);
-  return <QueryState query={q}>{(d) => <TeamDetailList d={d} onRefresh={q.refetch} />}</QueryState>;
+  return (
+    <QueryState query={q} title={t("mobile.queryState.title.team")}>
+      {(d) => <TeamDetailList d={d} onRefresh={q.refetch} />}
+    </QueryState>
+  );
 }
 
 /** Places taken against the team's capacity, for staff only (the server's `canManage`). */

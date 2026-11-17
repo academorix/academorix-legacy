@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { sessionRowSpoken } from "@/components/coach/session-row-model";
 import { ConflictBanner } from "@/components/schedule/conflict-banner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -65,17 +66,24 @@ export function CoachSessionRow({
       subtitle={`${team.name} · ${when} · ${event.venue}`}
       subtitleLines={2}
       selected={selected}
-      accessibilityLabel={[
-        kindLabel,
-        event.title,
-        team.name,
-        cfg.name,
+      accessibilityLabel={sessionRowSpoken({
+        kind: kindLabel,
+        title: event.title,
+        team: team.name,
+        sport: cfg.name,
         when,
-        event.venue,
-        cancelled ? t("mobile.event.detail.cancelled") : null,
-      ]
-        .filter(Boolean)
-        .join(", ")}
+        venue: event.venue,
+        cancelled: cancelled ? t("mobile.event.detail.cancelled") : null,
+        result: result
+          ? t("mobile.event.detail.resultA11y", {
+              outcome: t(OUTCOME[result.outcome]),
+              ours: result.ours,
+              theirs: result.theirs,
+              hasOpponent: event.opponent ? "yes" : "no",
+              opponent: event.opponent ?? "",
+            })
+          : null,
+      })}
       accessibilityHint={t("mobile.schedule.row.openHint")}
       onPress={
         onPress ?? (() => router.push({ pathname: "/events/[id]", params: { id: event.id } }))

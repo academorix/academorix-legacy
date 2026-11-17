@@ -5,9 +5,12 @@ import { Button } from "heroui-native";
 import { Check, X } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import { timeRange } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -23,13 +26,53 @@ const sameDay = (iso: string, now: Date) => new Date(iso).toDateString() === now
  */
 export function TrialSessions({ now }: { now: Date }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const q = useTrialBoard();
   const slots = (q.data?.slots ?? []).filter((s) => sameDay(s.startsAt, now));
+  // A failed load must not read as "no trials today". Not allowed or gone stays quiet: a coach with
+  // no trials in reach is a normal state (the server scopes the board), not a fault.
+  if (q.isError && !q.data) {
+    const copy = ERROR_COPY[errorKind(q.error, online)];
+    if (copy.action !== "retry") return null;
+    return (
+      <Section title={t("mobile.coach.today.trials")} pictogram="session">
+        <Notice
+          tone="warning"
+          title={t("mobile.coach.state.trialsFailed")}
+          testID="today.trials.error"
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              className="min-h-11 self-start"
+              testID="today.trials.retry"
+              accessibilityLabel={t("mobile.queryState.retry")}
+              onPress={() => void q.refetch()}
+            >
+              <Button.Label>{t("mobile.queryState.retry")}</Button.Label>
+            </Button>
+          }
+        >
+          {t(copy.descriptionKey)}
+        </Notice>
+      </Section>
+    );
+  }
   if (!slots.length) return null;
   const candidates = q.data?.candidates ?? [];
+  const canAttend = candidates.some((c) => c.can.attend);
   return (
     <Section title={t("mobile.coach.today.trials")} pictogram="session">
       <View className="gap-3">
+        {!online && canAttend ? (
+          <Text
+            testID="today.trials.offline"
+            accessibilityLiveRegion="polite"
+            className="font-body text-xs text-muted"
+          >
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
         {slots.map((s) => (
           <SlotCard key={s.id} slot={s} candidates={candidates.filter((c) => c.slotId === s.id)} />
         ))}
@@ -67,6 +110,7 @@ function CandidateRow({ c }: { c: TrialCandidateView }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const attend = useRecordTrialAttendance();
+  const online = useIsOnline();
   const name = `${c.child.firstName} ${c.child.lastName}`;
   const mark = (attended: boolean) =>
     attend.mutate(
@@ -99,8 +143,8 @@ function CandidateRow({ c }: { c: TrialCandidateView }) {
           <Button
             testID={`today.trial.attended.${c.id}`}
             size="sm"
-            className="flex-1"
-            isDisabled={attend.isPending}
+            className="min-h-11 flex-1"
+            isDisabled={attend.isPending || !online}
             onPress={() => mark(true)}
             accessibilityLabel={t("mobile.coach.today.trialMarkAttendedFor", { name })}
           >
@@ -113,8 +157,8 @@ function CandidateRow({ c }: { c: TrialCandidateView }) {
             testID={`today.trial.noShow.${c.id}`}
             size="sm"
             variant="secondary"
-            className="flex-1"
-            isDisabled={attend.isPending}
+            className="min-h-11 flex-1"
+            isDisabled={attend.isPending || !online}
             onPress={() => mark(false)}
             accessibilityLabel={t("mobile.coach.today.trialMarkNoShowFor", { name })}
           >

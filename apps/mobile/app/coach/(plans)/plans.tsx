@@ -2,7 +2,8 @@ import { useStudioBoards, useStudioLineups, useStudioPlans } from "@academorix/a
 import { formation, surface } from "@academorix/domain";
 import { router, Stack } from "expo-router";
 import { ChevronRight, SearchX } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import type { SearchBarCommands } from "react-native-screens";
 import { View } from "react-native";
 
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
@@ -19,6 +20,7 @@ import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 
 type PlanId = NonNullable<ReturnType<typeof useStudioPlans>["data"]>[number]["id"];
@@ -48,7 +50,7 @@ function Row({
     <StripeRow
       testID={testID}
       programme={programmeOf(sportKey)}
-      title={title}
+      title={memberText(title)}
       subtitle={detail}
       subtitleLines={2}
       selected={selected}
@@ -88,6 +90,8 @@ export default function CoachPlans() {
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId | null>(null);
   const shownPlanId = selectedPlanId ?? plans.data?.[0]?.id ?? null;
   const [query, setQuery] = useState("");
+  // The native search field keeps its own text: "Clear search" goes through it.
+  const searchRef = useRef<SearchBarCommands>(null);
   const needle = query.trim().toLowerCase();
   const matches = <T extends { title: string }>(rows: readonly T[] | undefined): T[] =>
     (rows ?? []).filter((r) => !needle || r.title.toLowerCase().includes(needle));
@@ -113,8 +117,28 @@ export default function CoachPlans() {
       <Rise index={0}>
         <ProductLockup product="studio" align="start" testID="plans.lockup" />
       </Rise>
-      {loading ? <QueryPending query={[boards, plans, lineups]} rows={4} /> : null}
-      {noMatch ? <Empty compact icon={SearchX} title={t("mobile.coach.plans.noMatch")} /> : null}
+      {loading ? (
+        <QueryPending
+          query={[boards, plans, lineups]}
+          rows={4}
+          title={t("mobile.queryState.title.plans")}
+        />
+      ) : null}
+      {noMatch ? (
+        <Empty
+          compact
+          icon={SearchX}
+          testID="plans.noMatch"
+          actionTestID="plans.noMatch.clear"
+          title={t("mobile.coach.plans.noMatch")}
+          description={t("mobile.coach.state.plansNoMatchBody")}
+          actionLabel={t("mobile.coach.state.clearSearch")}
+          onAction={() => {
+            searchRef.current?.clearText();
+            setQuery("");
+          }}
+        />
+      ) : null}
       {shownLineups.length ? (
         <Rise index={1}>
           <Section title={t("mobile.coach.plans.lineups")} pictogram="programme-team">
@@ -219,6 +243,7 @@ export default function CoachPlans() {
     <>
       {/* Native header search under the large title, as on the roster (row 4.24). */}
       <Stack.SearchBar
+        ref={searchRef}
         placeholder={t("mobile.coach.plans.search")}
         onChangeText={(e) => setQuery(e.nativeEvent.text)}
         onCancelButtonPress={() => setQuery("")}

@@ -24,6 +24,7 @@ import { PressableScale } from "@/components/ui/press";
 import { QueryPending } from "@/components/ui/screen";
 import { SheetHeader } from "@/components/ui/sheet-header";
 import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/lib/domain-labels";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
 import { FormField } from "@/components/ui/form-field";
@@ -97,7 +98,8 @@ function AwardSpecialForm({
   const firstName = q.data?.athlete.firstName;
 
   // The athlete must exist (server re-checks)
-  if (!q.data) return <QueryPending query={q} rows={3} />;
+  if (!q.data)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.player")} />;
 
   const name = firstName ?? "…";
 
@@ -134,6 +136,7 @@ function Form({
   toast: ReturnType<typeof useToast>["toast"];
   t: ReturnType<typeof useI18n>["t"];
 }) {
+  const online = useIsOnline();
   const [kind, setKind] = useState<SpecialCardKind>("player_of_match");
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -239,9 +242,18 @@ function Form({
           {error}
         </Text>
       ) : null}
+      {!online ? (
+        <Text
+          testID="award-special-offline"
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <Button
         onPress={save}
-        isDisabled={award.isPending}
+        isDisabled={award.isPending || !online}
         testID="award-special-save"
         accessibilityLabel={t("mobile.ui.award.submit", { card: t(SPECIAL_CARD_KEY[kind]) })}
       >

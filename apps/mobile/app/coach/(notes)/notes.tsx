@@ -1,7 +1,7 @@
 import { useCoachNotes, useMyTeams } from "@academorix/api/react";
 import { View } from "react-native";
 
-import { NoteCard } from "@/components/coach-notes/coach-notes";
+import { NoteCard, NotesOfflineLine } from "@/components/coach-notes/coach-notes";
 import { NotesHeader } from "@/components/coach-notes/notes-header";
 import { Empty } from "@/components/ui/empty";
 import { Rise } from "@/components/ui/rise";
@@ -21,7 +21,7 @@ export default function CoachNotes() {
   const teams = useMyTeams();
   const sportOf = new Map((teams.data ?? []).map((s) => [s.team.id, s.team.sportKey]));
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.notes")}>
       {(d) =>
         d.items.length ? (
           <Screen onRefresh={q.refetch}>
@@ -29,6 +29,7 @@ export default function CoachNotes() {
             <Rise index={0}>
               <NotesHeader notes={d.items} />
             </Rise>
+            <NotesOfflineLine notes={d.items} />
             <View className="gap-3">
               {d.items.map((n, i) => (
                 <Rise key={n.id} index={i + 1}>

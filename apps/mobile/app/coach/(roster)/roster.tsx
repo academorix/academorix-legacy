@@ -2,7 +2,8 @@ import type { TeamSummary } from "@academorix/api";
 import { useMyTeams } from "@academorix/api/react";
 import { Stack } from "expo-router";
 import { SearchX } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import type { SearchBarCommands } from "react-native-screens";
 
 import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
 import { RosterPoster } from "@/components/coach/roster-poster";
@@ -27,6 +28,8 @@ export default function CoachRoster() {
   const wide = useIsWide();
   const [selectedId, setSelectedId] = useState<TeamSummary["team"]["id"] | null>(null);
   const [query, setQuery] = useState("");
+  // The native search field keeps its own text: clearing it from "No teams match" goes through it.
+  const searchRef = useRef<SearchBarCommands>(null);
   const needle = query.trim().toLowerCase();
   // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): which teams to list.
   const [show, setShow] = useState<TeamFilter>("all");
@@ -45,6 +48,7 @@ export default function CoachRoster() {
       })}
       {/* Native header search under the large title, as in Messages and Athletes (row 4.24). */}
       <Stack.SearchBar
+        ref={searchRef}
         placeholder={t("mobile.coach.roster.search")}
         onChangeText={(e) => setQuery(e.nativeEvent.text)}
         onCancelButtonPress={() => setQuery("")}
@@ -57,6 +61,11 @@ export default function CoachRoster() {
         wide={wide}
         selectedId={selectedId}
         onSelect={setSelectedId}
+        onShowAll={() => {
+          searchRef.current?.clearText();
+          setQuery("");
+          setShow("all");
+        }}
       />
     </>
   );
@@ -70,6 +79,7 @@ function RosterBody({
   wide,
   selectedId,
   onSelect,
+  onShowAll,
 }: {
   q: ReturnType<typeof useMyTeams>;
   needle: string;
@@ -79,10 +89,12 @@ function RosterBody({
   wide: boolean;
   selectedId: TeamSummary["team"]["id"] | null;
   onSelect: (id: TeamSummary["team"]["id"]) => void;
+  /** Clears the search and the filter, so every team shows again. */
+  onShowAll: () => void;
 }) {
   const { t } = useI18n();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.roster")}>
       {(all) => {
         const teams = all.filter(
           (s) =>
@@ -101,7 +113,16 @@ function RosterBody({
           return (
             <>
               {filter}
-              <Empty compact icon={SearchX} title={t("mobile.coach.roster.noMatch")} />
+              <Empty
+                compact
+                icon={SearchX}
+                testID="roster.noMatch"
+                actionTestID="roster.noMatch.clear"
+                title={t("mobile.coach.roster.noMatch")}
+                description={t("mobile.coach.state.rosterNoMatchBody")}
+                actionLabel={t("mobile.coach.state.rosterShowAll")}
+                onAction={onShowAll}
+              />
             </>
           );
         const shownId = selectedId ?? teams[0]!.team.id;

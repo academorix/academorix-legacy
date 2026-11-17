@@ -26,9 +26,10 @@ export default function AssessRoute() {
 }
 
 function Assess({ athleteId, enrollmentId }: { athleteId: Id<"athlete">; enrollmentId: string }) {
+  const { t } = useI18n();
   const q = useAthlete(athleteId);
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.player")}>
       {(d) => {
         const en = d.enrollments.find((e) => e.id === enrollmentId);
         if (!en) return <BadLink />;

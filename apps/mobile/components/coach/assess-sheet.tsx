@@ -25,6 +25,7 @@ import { Icon } from "@/components/ui/icon";
 import { Rise } from "@/components/ui/rise";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Section } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
@@ -60,6 +61,7 @@ export function AssessEditor({
     return cfg.attributeSet.attributes.filter((a) => on.has(a.key));
   }, [cfg, overlay]);
   const update = useUpdateAttributes();
+  const online = useIsOnline();
   const { toast } = useToast();
   const [draft, setDraft] = useState<Draft>(() => ({ ...enrollment.attributes }));
   const [text, setText] = useState<Record<string, string>>(() =>
@@ -151,11 +153,20 @@ export function AssessEditor({
               <Text className="flex-1 font-body text-sm text-danger">{error}</Text>
             </View>
           ) : null}
+          {!online && changeCount > 0 ? (
+            <Text
+              testID="coach.assess.offline"
+              accessibilityLiveRegion="polite"
+              className="text-center font-body text-xs text-muted"
+            >
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
           <Button
             testID="coach.assess.save"
             size="lg"
             onPress={save}
-            isDisabled={update.isPending}
+            isDisabled={update.isPending || (!online && changeCount > 0)}
             accessibilityLabel={
               changeCount
                 ? t("mobile.coach.assess.saveChanges", { count: changeCount })
@@ -300,7 +311,7 @@ function Field({
             onChangeText={onText}
             keyboardType="decimal-pad"
             placeholder="—"
-            className="w-28 rounded-lg border border-field-border bg-field-background px-3 py-2.5 text-right font-body-semibold text-base text-field-foreground"
+            className="w-28 rounded-lg border border-field-border bg-field-background px-3 py-2.5 text-end font-body-semibold text-base text-field-foreground"
             placeholderTextColorClassName="accent-muted"
           />
         </View>

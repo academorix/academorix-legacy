@@ -441,11 +441,21 @@ export default function CoachToday() {
                   ))}
                 </View>
               ) : (
-                <Text className="px-1 font-body text-muted">
-                  {m.todayEmpty === "nothingElse"
-                    ? t("mobile.coach.today.nothingElseToday")
-                    : t("mobile.coach.today.nothingScheduledToday")}
-                </Text>
+                <Empty
+                  compact
+                  testID="today.empty"
+                  pictogram="session"
+                  title={
+                    m.todayEmpty === "nothingElse"
+                      ? t("mobile.coach.state.todayDoneTitle")
+                      : t("mobile.coach.state.todayNoneTitle")
+                  }
+                  description={
+                    m.todayEmpty === "nothingElse"
+                      ? t("mobile.coach.state.todayDoneBody")
+                      : t("mobile.coach.state.todayNoneBody")
+                  }
+                />
               )}
             </Section>
 

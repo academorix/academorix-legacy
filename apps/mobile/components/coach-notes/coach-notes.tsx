@@ -11,13 +11,18 @@ import { Text, View } from "react-native";
 import { FormatBar, useKeyboardBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ChoiceChip } from "@/components/ui/choice-chip";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
+import { queryView } from "@/components/ui/query-view";
 import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { Face } from "@/components/ui/staff-avatar";
+import { useIsOnline } from "@/lib/connectivity";
 import { dayLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
 import { FormField } from "@/components/ui/form-field";
@@ -55,6 +60,7 @@ export function NoteCard({
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useSetCoachNoteVisibility();
+  const online = useIsOnline();
   const shared = note.visibility === "family";
   const next: CoachNoteVisibility = shared ? "coach_only" : "family";
   const toggle = () =>
@@ -85,7 +91,7 @@ export function NoteCard({
   const name = splitName(note.athleteName);
   const content = (
     <>
-      <Text className="font-body text-base text-foreground">{note.body}</Text>
+      <Text className="font-body text-base text-foreground">{memberText(note.body)}</Text>
       <View className="flex-row flex-wrap items-center gap-2">
         <Pill
           rowHeight
@@ -103,7 +109,7 @@ export function NoteCard({
             size="sm"
             testID={`note.share.${note.id}`}
             className="ms-auto min-h-11"
-            isDisabled={m.isPending}
+            isDisabled={m.isPending || !online}
             onPress={toggle}
             accessibilityLabel={t(shared ? "mobile.coachNotes.unshare" : "mobile.coachNotes.share")}
           >
@@ -181,6 +187,7 @@ function NoteComposer({
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useAddCoachNote();
+  const online = useIsOnline();
   const [body, setBody] = useState("");
   const [teamId, setTeamId] = useState<Id<"team"> | null>(teams[0]?.id ?? null);
   const [visibility, setVisibility] = useState<CoachNoteVisibility>("coach_only");
@@ -265,13 +272,22 @@ function NoteComposer({
           {problem}
         </Text>
       ) : null}
+      {!online ? (
+        <Text
+          testID="note.add.offline"
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <Button
         variant="primary"
         testID="note.add"
-        isDisabled={m.isPending}
+        isDisabled={m.isPending || !online}
         onPress={submit}
         accessibilityLabel={t("mobile.coachNotes.add")}
-        className="self-start"
+        className="min-h-11 self-start"
       >
         {m.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t("mobile.coachNotes.add")}</Button.Label>
@@ -281,8 +297,68 @@ function NoteComposer({
 }
 
 /**
+ * The one line that says why the share buttons are off: the share is never queued, so offline it
+ * waits for a connection. Shown once above a list of notes, only when a note can be shared.
+ */
+export function NotesOfflineLine({ notes }: { notes: readonly CoachNote[] }) {
+  const { t } = useI18n();
+  const online = useIsOnline();
+  if (online || !notes.some((n) => n.canShare)) return null;
+  return (
+    <Text
+      testID="notes.share.offline"
+      accessibilityLiveRegion="polite"
+      className="font-body text-xs text-muted"
+    >
+      {t("mobile.offline.needsConnection")}
+    </Text>
+  );
+}
+
+/**
+ * A notes load that did not finish: the title says what did not load, the shared description says
+ * why (no connection, or the server), and Try again is there when trying again can help.
+ */
+function NotesFailed({
+  error,
+  online,
+  onRetry,
+}: {
+  error: unknown;
+  online: boolean;
+  onRetry: () => void;
+}) {
+  const { t } = useI18n();
+  const copy = ERROR_COPY[errorKind(error, online)];
+  return (
+    <Notice
+      tone="warning"
+      title={t("mobile.queryState.title.notes")}
+      testID="notes.error"
+      action={
+        copy.action === "retry" ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="min-h-11 self-start"
+            testID="notes.retry"
+            accessibilityLabel={t("mobile.queryState.retry")}
+            onPress={onRetry}
+          >
+            <Button.Label>{t("mobile.queryState.retry")}</Button.Label>
+          </Button>
+        ) : undefined
+      }
+    >
+      {t(copy.descriptionKey)}
+    </Notice>
+  );
+}
+
+/**
  * The athlete profile's notes: staff see every note on their teams and may add one; the family
- * sees only what the coach shared. Hidden when there is nothing to show and nothing to add.
+ * sees only what the coach shared. Hidden when there is nothing to show and nothing to add. A load
+ * that failed or is paused offline says so (with Try again); it never reads as "no notes".
  */
 export function AthleteNotesSection({
   athleteId,
@@ -292,20 +368,30 @@ export function AthleteNotesSection({
   teams: readonly { id: Id<"team">; name: string }[];
 }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const q = useAthleteNotes(athleteId);
-  if (q.isError) return null;
-  if (!q.data)
+  if (!q.data) {
+    const view = queryView(q, online);
+    // Switched off, not allowed or gone: a fact about this viewer, not a fault.
+    if (view === "notAvailable" || view === "notFound") return null;
+    if (view === "error" && errorKind(q.error, online) === "forbidden") return null;
     return (
       <Section title={t("mobile.coachNotes.title")}>
-        <Skeleton className="h-20 w-full rounded-md" />
+        {view === "loading" ? (
+          <Skeleton testID="state.loading" className="h-20 w-full rounded-md" />
+        ) : (
+          <NotesFailed error={q.error} online={online} onRetry={() => void q.refetch()} />
+        )}
       </Section>
     );
+  }
   const { items, canAdd } = q.data;
   if (!items.length && !canAdd) return null;
   return (
     <Section title={t("mobile.coachNotes.title")}>
       <View className="gap-3">
         {canAdd ? <NoteComposer athleteId={athleteId} teams={teams} /> : null}
+        <NotesOfflineLine notes={items} />
         {items.map((n) => (
           <NoteCard key={n.id} note={n} />
         ))}

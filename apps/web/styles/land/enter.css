@@ -225,7 +225,7 @@
    at the bottom (a stage's bottom edge is a design cut), so nothing is cut that should not be and
    no layout box changes. `.ld-page` clips the sideways overflow of the page itself. */
 :root {
-  --ld-shadow-safe: 48px;
+  --ld-shadow-safe: 80px;
 }
 [data-ld-frame],
 .mod-hero-scene,
@@ -240,4 +240,35 @@
 .mod-sec {
   overflow-x: clip;
   overflow-y: visible;
+}
+
+/* A plain split (`.mod-split-s.is-plain`: lifted cards on the page ground, "their own shadows are the
+   frame") has no tray, so nothing may cut those shadows: not the column, not the frame box (open at the
+   bottom too: a card near the foot throws its shadow below the screen) and not the screen's own root
+   (`.axl`, generated, clips at its box). The frame's clip-path is the one clip left, and it is open by
+   the safe space on every side. Measured with scripts in landing-revamp-assets/m/cutdiff.mjs. */
+.mod-split-s.is-plain {
+  overflow: visible;
+}
+.mod-split-s.is-plain [data-ld-frame] {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+.mod-split-s.is-plain [data-ld-frame] > .axl {
+  overflow: visible;
+}
+/* A phone stage in a hero (`.axl.ld-phone`: floating cards that sit flush with the screen's edge) lets
+   its cards' shadows out the same way: the frame is open on every side and the screen does not clip.
+   A composition that bleeds cards off its own edge on purpose (`.lm-bleed`) keeps that cut. */
+.mod-hero-scene [data-ld-frame]:has(> .axl.ld-phone) {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* the scene's own clip opens at the foot only where the phone stage is the one showing (a desktop
+   window in the same scene is cropped at the foot on purpose) */
+@media (max-width: 767px) {
+  .mod-hero-scene:has([data-ld-frame] > .axl.ld-phone) {
+    clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+  }
+}
+.mod-hero-scene [data-ld-frame] > .axl.ld-phone {
+  overflow: visible;
 }

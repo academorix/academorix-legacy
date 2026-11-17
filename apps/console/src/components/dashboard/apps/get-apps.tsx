@@ -186,25 +186,32 @@ const standalone = (): boolean =>
   (window.matchMedia?.("(display-mode: standalone)").matches === true ||
     (navigator as { standalone?: boolean }).standalone === true);
 
+/** Whether the phone-app tip is due: a phone's browser, not the installed app, not dismissed lately. */
+export function appTipDue(): boolean {
+  if (!isPhoneBrowser() || isDesktop() || standalone()) return false;
+  const at = readAppBannerDismissal();
+  return at !== undefined && appBannerDue(at, Date.now());
+}
+
 /**
  * A slim banner when the console is opened in a phone's browser: the native app, one tap to its
  * store. It lives in the signed-in shell, so the sign-in pages never show it; onboarding is left
  * alone too. Dismissed, it stays away for 30 days on this browser.
  */
-export function AppBanner(): ReactNode {
+export function AppBanner({ inCard = false }: { inCard?: boolean } = {}): ReactNode {
   const { t } = useI18n();
   const track = useTrack();
   const { pathname } = useLocation();
-  const [due, setDue] = useState(() => {
-    if (!isPhoneBrowser() || isDesktop() || standalone()) return false;
-    const at = readAppBannerDismissal();
-    return at !== undefined && appBannerDue(at, Date.now());
-  });
+  const [due, setDue] = useState(appTipDue);
   if (!due || pathname.startsWith("/onboarding")) return null;
   return (
     <aside
       aria-label={t("console.apps.banner.label")}
-      className="flex items-center gap-2 border-b border-separator bg-surface-secondary py-1.5 ps-4 pe-2"
+      className={
+        inCard
+          ? "flex items-center gap-2 rounded-surface border border-separator bg-surface-secondary py-1.5 ps-3 pe-1"
+          : "flex items-center gap-2 border-b border-separator bg-surface-secondary py-1.5 ps-4 pe-2"
+      }
       data-testid="app-banner"
     >
       <Smartphone aria-hidden className="size-4 shrink-0 text-muted" />

@@ -28,6 +28,38 @@ export interface InlineHelpContent {
   extra?: ReactNode;
 }
 
+/**
+ * The one "i" button (the only place the info icon is drawn): the trigger of InlineHelp and of
+ * the page info card. Put it straight inside a Popover; the popover opens from it.
+ */
+export function InfoButton({
+  label,
+  className,
+  testId,
+}: {
+  /** What the help is about: names the button ("About <label>"). */
+  label: string;
+  className?: string;
+  testId?: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <Button
+      isIconOnly
+      aria-label={t("platform.help.about", { label })}
+      className={clsx(
+        "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
+        className,
+      )}
+      data-testid={testId}
+      size="sm"
+      variant="ghost"
+    >
+      <CircleInfo aria-hidden className="size-4" />
+    </Button>
+  );
+}
+
 export function InlineHelp({
   label,
   className,
@@ -47,19 +79,7 @@ export function InlineHelp({
   const [isOpen, setOpen] = useState(false);
   return (
     <Popover isOpen={isOpen} onOpenChange={setOpen}>
-      <Button
-        isIconOnly
-        aria-label={t("platform.help.about", { label })}
-        className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
-          className,
-        )}
-        data-testid={testId}
-        size="sm"
-        variant="ghost"
-      >
-        <CircleInfo aria-hidden className="size-4" />
-      </Button>
+      <InfoButton className={className} label={label} testId={testId} />
       <Popover.Content
         className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
         placement="top"

@@ -2,22 +2,16 @@ import { AppLayout } from "@heroui-pro/react/app-layout";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { AcademyNotice } from "@/components/help/academy-notice";
-import { SampleBanner } from "@/components/onboarding/sample-banner";
 import { AvatarDefs } from "@/components/dashboard/role-avatar";
 import { useAssistant } from "@/components/dashboard/assistant";
 import { DesktopMenuSync } from "@/components/dashboard/desktop-menu-lazy";
-import { AppBanner } from "@/components/dashboard/apps/get-apps";
-import { OpenInApp } from "@/components/dashboard/apps/open-in-app";
 import {
   ShellLayoutProvider,
   useShellLayoutState,
 } from "@/components/dashboard/layout/shell-layout";
 import { currentNavItem } from "@/components/dashboard/nav";
 import { SuspendedGate } from "@/components/dashboard/plan/academy-suspended";
-import { SandboxBanner } from "@/components/dashboard/sandbox/sandbox-banner";
 import { FactorGate } from "@/components/dashboard/security/factor-gate";
-import { SetupBanner } from "@/components/dashboard/setup/setup-banner";
 import { rememberRoute } from "@/components/dashboard/settings/last-route";
 import { useConsoleSession } from "@/lib/console-session";
 import { TenantLabels } from "@/lib/i18n";
@@ -35,6 +29,8 @@ import { ActivityRegistrar } from "../activity";
 import { PanelSlot, PanelSlotProvider, usePanelSlot } from "./panel-slot";
 import { ShellRail } from "./rail";
 import { StripHost } from "./strip-host";
+import { ShellV2Provider } from "../page-info/shell-v2";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { TopBar } from "./top-bar";
 
 // The assistant's own panel loads on first open (bundle budget), as in the old shell, until it
@@ -44,9 +40,6 @@ const AssistantPanel = lazy(() =>
     default: m.AssistantPanel,
   })),
 );
-const VatBanner = lazy(() =>
-  import("@/components/dashboard/settings/vat-status").then((m) => ({ default: m.VatBanner })),
-);
 
 /**
  * The new console frame (R1-04, R1-05), chosen in app/root.tsx by the `console.shell.v2` flag and
@@ -55,9 +48,11 @@ const VatBanner = lazy(() =>
  */
 export default function ConsoleShellV2({ children }: { children: ReactNode }) {
   return (
-    <PanelSlotProvider>
-      <Frame>{children}</Frame>
-    </PanelSlotProvider>
+    <ShellV2Provider value>
+      <PanelSlotProvider>
+        <Frame>{children}</Frame>
+      </PanelSlotProvider>
+    </ShellV2Provider>
   );
 }
 
@@ -138,16 +133,7 @@ function Frame({ children }: { children: ReactNode }) {
               toggleShortcut={false}
             >
               <div className={`flex flex-col ${canvas ? "h-full min-h-0" : "min-h-full"}`}>
-                <SandboxBanner />
                 <NotifyNavigateBridge />
-                <Suspense fallback={null}>
-                  <VatBanner />
-                </Suspense>
-                <SetupBanner />
-                <SampleBanner />
-                <AcademyNotice />
-                <AppBanner />
-                <OpenInApp />
                 <DesktopMenuSync actions={{ assistant: assistant.toggle }} />
                 {inSettings ? (
                   <SuspendedGate>
@@ -172,6 +158,8 @@ function Frame({ children }: { children: ReactNode }) {
                   </div>
                 )}
               </div>
+              {/* The tour, with its one set of controls (Back, Skip, Next), from the first visit. */}
+              <WelcomeTour />
               <CommandCenter isOpen={paletteOpen} onOpenChange={setPaletteOpen} />
               {assistantMounted ? (
                 <Suspense fallback={null}>

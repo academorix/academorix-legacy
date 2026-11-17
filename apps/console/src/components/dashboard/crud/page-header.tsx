@@ -11,6 +11,9 @@ import {
 } from "@/components/platform/command-center/shortcut-kbd";
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
+import { PageInfoCard } from "@/components/platform/page-info/page-info-card";
+import { SetupChip } from "@/components/platform/page-info/setup-chip";
+import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 
 import { PageActionsSlot, useShellChrome } from "../layout/shell-layout";
 
@@ -79,6 +82,7 @@ export function ResourcePageHeader({
   children?: ReactNode;
 }) {
   useShellChrome("list");
+  const v2 = useShellV2();
   const { pathname } = useLocation();
   const phone = useMediaQuery("(max-width: 639px)");
   // ⌘↵ / Ctrl+↵ = the page's Add, only while nothing is open over the page (a drawer's own
@@ -113,7 +117,15 @@ export function ResourcePageHeader({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="type-title text-[26px] leading-none italic sm:text-[28px]">{title}</h1>
-            <RouteHelpButton className="-ms-1" help={help} />
+            {/* New shell: one "i" info card (R1-10) and the Setup chip; old shell: the help drawer button. */}
+            {v2 ? (
+              <>
+                <PageInfoCard help={help} title={title} />
+                <SetupChip />
+              </>
+            ) : (
+              <RouteHelpButton className="-ms-1" help={help} />
+            )}
             {count !== undefined && count !== null ? (
               <span className="type-data rounded-control bg-surface-secondary px-1.5 py-0.5 type-small text-muted">
                 {count}

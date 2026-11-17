@@ -26,37 +26,41 @@ const STORY_ICONS: readonly IconKey[] = ["persons", "calendar", "shield", "card"
 export function AboutStory({ section }: SectionProps<AboutStorySection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="ld-sec" id={id}>
-      <div className="ld-wrap ld-frow items-stretch!">
-        <div className="ld-ftext justify-center">
-          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          <Title id={`${id}-heading`} mark={section.titleMark}>
-            {section.title}
-          </Title>
-          {section.paragraphs.map((p) => (
-            <p key={p} className="ld-body">
-              {p}
-            </p>
-          ))}
-        </div>
-        {section.quote ? (
-          <figure className="ld-co-pull dark">
-            <Bars className="abs end-6 top-8 max-[639px]:hidden sm:end-10 sm:top-12" size="lg" />
-            <span aria-hidden="true" className="flex flex-wrap gap-3">
-              {STORY_ICONS.map((i) => (
-                <Picto key={i} icon={i} size="lg" />
-              ))}
-            </span>
-            <blockquote className="m-0">
-              <q>{section.quote}</q>
-            </blockquote>
-            {section.caption ? (
-              <figcaption className="ld-small text-muted">{section.caption}</figcaption>
-            ) : null}
-          </figure>
-        ) : null}
+    <Section
+      bare
+      head={false}
+      id={id}
+      labelledBy={`${id}-heading`}
+      wrapClassName="ld-frow items-stretch!"
+    >
+      <div className="ld-ftext justify-center">
+        {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+        <Title id={`${id}-heading`} mark={section.titleMark}>
+          {section.title}
+        </Title>
+        {section.paragraphs.map((p) => (
+          <p key={p} className="ld-body">
+            {p}
+          </p>
+        ))}
       </div>
-    </section>
+      {section.quote ? (
+        <figure className="ld-co-pull dark">
+          <Bars className="abs end-6 top-8 max-[639px]:hidden sm:end-10 sm:top-12" size="lg" />
+          <span aria-hidden="true" className="flex flex-wrap gap-3">
+            {STORY_ICONS.map((i) => (
+              <Picto key={i} icon={i} size="lg" />
+            ))}
+          </span>
+          <blockquote className="m-0">
+            <q>{section.quote}</q>
+          </blockquote>
+          {section.caption ? (
+            <figcaption className="ld-small text-muted">{section.caption}</figcaption>
+          ) : null}
+        </figure>
+      ) : null}
+    </Section>
   );
 }
 

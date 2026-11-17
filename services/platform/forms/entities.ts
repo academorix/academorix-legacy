@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: entities, part of this unit.
+// Boundary: what entities declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 import type { StoredForm } from "@academorix/forms/stored";

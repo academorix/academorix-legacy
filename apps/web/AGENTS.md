@@ -112,8 +112,8 @@ scripts/                  generators, guards and node tests (see Tests)
 11. **Native elements.** Pressables are HeroUI, a kit part, or a real `a` / `button` / `summary`: never a clickable
     `div`, `span` or `li`, no `cursor-pointer` (`check-cursors`). A native `<dialog>` with `showModal()` and the
     `.ld-scrim` is allowed for overlays (ADR 0050). A select is the searchable picker, not a raw `<select>`: more than
-    eight options is a HeroUI `ComboBox` (`sections/integrations/category-picker.tsx` is the pattern: type to filter,
-    arrows, Enter, Escape); a HeroUI `Select` is allowed for eight options or fewer, and only in a file named with a
+    seven options is a HeroUI `ComboBox` (`sections/integrations/category-picker.tsx` is the pattern: type to filter,
+    arrows, Enter, Escape); a HeroUI `Select` is allowed for seven options or fewer, and only in a file named with a
     reason in `scripts/check-pickers-allow.json`; a native `<select>` never. `check-pickers` enforces it in `lint`.
     A language is shown in its own script with no flag or globe; a flag appears only on a currency row
     (`util/preferences/flag.tsx`). The footer and menu language and currency pickers open as a bottom sheet on a phone
@@ -409,11 +409,13 @@ marketing stylesheets (`styles/land.css`, `styles/land/*.css`): a class counts w
 focus-visible. A deliberate exception, or a link styled by a descendant rule, takes a comment on the line above:
 `// states: <reason>` (in JSX, `{/* states: <reason> */}`).
 
-`check-pickers` (`scripts/check-pickers.mjs`, in `lint`, test `scripts/check-pickers.test.mjs`) keeps rule 11 true: a native
-`<select>` never passes, a HeroUI `Select` passes only for a file listed in `scripts/check-pickers-allow.json` with a
-reason and `maxOptions` of eight or fewer (or `exception: true`, today the footer language and currency pill only), and a
+`check-pickers` (`scripts/check-pickers.mjs`, in `lint`, test `scripts/check-pickers.test.mjs`) keeps rule 11 true. The threshold is seven options (ui.md: more than seven gets
+the search field) and the script reads the files with the TypeScript parser, as `check-words` does, so a word in a string
+or comment is never a finding and a scan of no files fails. A native `<select>` never passes, a HeroUI `Select` passes
+only for a file listed in `scripts/check-pickers-allow.json` with a reason and `maxOptions` of seven or fewer (options
+written in the file are counted and must fit; or `exception: true`, today the footer language and currency pill only), and a
 listed file that no longer imports `Select` fails as stale. Adding a `Select` means adding its entry with the reason;
-a longer list is a `ComboBox`. The findings it was built from are in `docs/plans/landing-states-pickers-2026-11-17.md`.
+a longer list is a `ComboBox` (`sections/integrations/category-match.ts` holds its pure search, tested by `scripts/category-picker.test.mjs`). The findings it was built from are in `docs/plans/landing-states-pickers-2026-11-17.md`.
 The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0050 sets the goal).

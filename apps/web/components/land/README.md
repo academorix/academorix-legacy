@@ -157,7 +157,7 @@ ADR 0050. For the website that means, beyond the rules above:
   bar), never covering it; a select opens 4px below its field; a tooltip 6px above. At phone width
   nothing floats: small menus and selects are bottom sheets (the footer and menu language and currency
   pickers, `util/preferences/picker.tsx`, do this below 768 px).
-- Pickers: a list of eight options or fewer may be a HeroUI `Select` (only in a file named in
+- Pickers: a list of seven options or fewer may be a HeroUI `Select` (only in a file named in
   `scripts/check-pickers-allow.json`); a longer list is a searchable `ComboBox`
   (`sections/integrations/category-picker.tsx`); never a native `<select>`. `check-pickers` is in `lint`.
   A language row shows its own script with no flag or globe; only a currency row may carry a flag.

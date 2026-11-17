@@ -1,8 +1,8 @@
 [
   {
     "file": "components/land/sections/apps/beta-form.tsx",
-    "maxOptions": 4,
-    "reason": "Platform choice in the beta request: four fixed options (read 17 Nov)."
+    "maxOptions": 5,
+    "reason": "Role field in the beta request (who you are): five fixed options (read 17 Nov)."
   },
   {
     "file": "components/land/sections/company/contact-form.tsx",
@@ -11,13 +11,13 @@
   },
   {
     "file": "components/land/sections/orgs/contact-form.tsx",
-    "maxOptions": 4,
-    "reason": "How many academies, in the enterprise form: four fixed options (read 17 Nov)."
+    "maxOptions": 5,
+    "reason": "Role field in the enterprise form: five fixed options (read 17 Nov)."
   },
   {
     "file": "components/land/sections/oversight/briefing-form.tsx",
-    "maxOptions": 3,
-    "reason": "How many offices, in the briefing form: three fixed options (read 17 Nov)."
+    "maxOptions": 5,
+    "reason": "Role field in the briefing form: five fixed options (read 17 Nov)."
   },
   {
     "file": "components/land/sections/trust/dpa-form.tsx",

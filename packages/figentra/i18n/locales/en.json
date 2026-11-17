@@ -7679,6 +7679,7 @@
   "console.video.retry.started": "The analysis has started again.",
   "console.video.retry.title": "The analysis didn't finish",
   "console.assistant.video.jumpTo": "Jump the video to {time}",
+  "console.assistant.video.hint": "Click a time to jump the video there.",
   "console.video.events.add": "Add event",
   "console.video.events.addAction": "Add an event",
   "console.video.events.added": "Event added.",

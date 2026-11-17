@@ -7679,6 +7679,7 @@
   "console.video.retry.started": "Анализ запущен снова.",
   "console.video.retry.title": "Анализ не завершён",
   "console.assistant.video.jumpTo": "Перейти в видео к {time}",
+  "console.assistant.video.hint": "Нажмите на время, чтобы перейти к нему в видео.",
   "console.video.events.add": "Добавить событие",
   "console.video.events.addAction": "Добавить событие",
   "console.video.events.added": "Событие добавлено.",

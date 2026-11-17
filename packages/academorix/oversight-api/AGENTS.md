@@ -60,7 +60,8 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
 7b. **Bytes never travel in a call.** A file is sent to a signed URL (`createUpload`, `uploadBytes`,
    `completeUpload`) and every other write names it by `fileId`; a download is a signed URL that works five
    minutes (`createDownload`, `fetchDownload`, recorded); a brand image to draw (logo, tab icon) is `createPreview`: a minute,
-   not recorded as a download, other purposes `not_previewable`, withheld like every signed link; a server-made export is a job (`requestExport`, polled, then
+   not recorded as a download, other purposes `not_previewable`, withheld like every signed link; a visit's photos are
+   read as `photoList` objects (`name`, `fileId?`, `state`), the upload's scan is the person check (no `checkVisitPhoto`); a server-made export is a job (`requestExport`, polled, then
    `createExportDownload`). A call that logs an opening (`open*`) is a write of the registry, never a GET.
    A delivery state moves on the server's clock; `retryDelivery` asks again for a failed one (`docs/specs/oversight-api.md` section 8).
 7c. **A governed write may be held for approval.** `issueCaseStep`, `approveRequest`, `saveStandardChange` and

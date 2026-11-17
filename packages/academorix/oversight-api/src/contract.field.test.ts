@@ -79,7 +79,6 @@ describe.each(AUTHORITIES)("inspections in the field (%s)", (authorityId) => {
       "sendRouteToPhone",
       "startVisit",
       "answerChecklistItem",
-      "checkVisitPhoto",
       "recordFinding",
       "closeVisit",
       "setInspectorDeviceOffline",
@@ -283,21 +282,9 @@ describe.each(AUTHORITIES)("inspections in the field (%s)", (authorityId) => {
       expect(isApiError(bad, "invalid_argument")).toBe(true);
     });
 
-    it("keeps a photo only when no person may be in it", async () => {
+    it("keeps no photo a person may be in", async () => {
       const { api, signInAs } = make(authorityId);
       await signInAs("inspector");
-      const kept = await api.checkVisitPhoto({
-        inspectionId: ON_SITE,
-        fileName: "fence-court-4.jpg",
-        idempotencyKey: key(),
-      });
-      expect(kept.result).toBe("kept");
-      const deleted = await api.checkVisitPhoto({
-        inspectionId: ON_SITE,
-        fileName: "group-on-court.jpg",
-        idempotencyKey: key(),
-      });
-      expect(deleted.result).toBe("person_possible");
       const refused = await failure(() =>
         api.recordFinding({
           inspectionId: ON_SITE,

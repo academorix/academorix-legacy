@@ -1496,41 +1496,6 @@
     "$ref": "#/$defs/VisitChecklist"
    }
   },
-  "checkVisitPhoto": {
-   "deprecated": false,
-   "inputOptional": false,
-   "inputFields": {
-    "inspectionId": true,
-    "fileName": false,
-    "fileId": false,
-    "idempotencyKey": true
-   },
-   "input": {
-    "type": "object",
-    "properties": {
-     "inspectionId": {
-      "type": "string"
-     },
-     "fileName": {
-      "type": "string"
-     },
-     "fileId": {
-      "type": "string"
-     },
-     "idempotencyKey": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "inspectionId",
-     "idempotencyKey"
-    ],
-    "additionalProperties": false
-   },
-   "output": {
-    "$ref": "#/$defs/PhotoCheck"
-   }
-  },
   "recordFinding": {
    "deprecated": false,
    "inputOptional": false,
@@ -5490,22 +5455,6 @@
    },
    "output": {
     "$ref": "#/$defs/AcademyFinding"
-   }
-  },
-  "checkFindingPhoto": {
-   "deprecated": false,
-   "inputOptional": false,
-   "inputFields": {
-    "findingId": true,
-    "fileName": false,
-    "fileId": false,
-    "idempotencyKey": true
-   },
-   "input": {
-    "$ref": "#/$defs/CheckFindingPhotoInput"
-   },
-   "output": {
-    "$ref": "#/$defs/FindingPhotoCheck"
    }
   },
   "replyToFinding": {
@@ -12446,7 +12395,8 @@
      "type": "array",
      "items": {
       "type": "string"
-     }
+     },
+     "description": "The photos the item holds after this answer, replacing the list: names with no file here, the\nuploaded ones in `photoFileIds`. Leave both out to keep the photos as they are."
     },
     "photoFileIds": {
      "type": "array",
@@ -17320,8 +17270,8 @@
      "enum": [
       "declined",
       "ended",
-      "accepted",
-      "pending"
+      "pending",
+      "accepted"
      ]
     },
     "authority": {
@@ -17619,9 +17569,9 @@
     "status": {
      "type": "string",
      "enum": [
+      "rejected",
       "ready",
-      "needs_you",
-      "rejected"
+      "needs_you"
      ]
     },
     "rejected": {
@@ -20353,29 +20303,6 @@
     "count.changed"
    ]
   },
-  "CheckFindingPhotoInput": {
-   "type": "object",
-   "properties": {
-    "findingId": {
-     "type": "string"
-    },
-    "fileName": {
-     "type": "string",
-     "description": "Deprecated: send `fileId` (an upload of purpose `visit_photo`); the name check stays for old callers."
-    },
-    "fileId": {
-     "type": "string"
-    },
-    "idempotencyKey": {
-     "type": "string"
-    }
-   },
-   "required": [
-    "findingId",
-    "idempotencyKey"
-   ],
-   "additionalProperties": false
-  },
   "ChecklistAnswer": {
    "type": "string",
    "enum": [
@@ -20432,19 +20359,12 @@
      "type": "string",
      "description": "The inspector's own note. Never a child's name: the app says so beside the field."
     },
-    "photos": {
+    "photoList": {
      "type": "array",
      "items": {
-      "type": "string"
+      "$ref": "#/$defs/VisitPhoto"
      },
-     "description": "File names of photos of facilities. Never a picture of a person."
-    },
-    "photoFileIds": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     },
-     "description": "The uploaded files behind `photos` (open one with `createDownload`). Their names are the last\nentries of `photos`, in this order; the names before them have no file behind them."
+     "description": "The photos of facilities on this item, one object each: never a picture of a person. A write\nsends them back by `photoFileIds` (the ones with a file) and `photos` (a name with none), so\nnothing depends on their order."
     },
     "recheck": {
      "$ref": "#/$defs/RecheckFinding"
@@ -20464,7 +20384,7 @@
     "source",
     "fromRecords",
     "answer",
-    "photos",
+    "photoList",
     "pending"
    ],
    "additionalProperties": false
@@ -25161,9 +25081,9 @@
    "type": "string",
    "enum": [
     "approved",
+    "rejected",
     "waiting",
     "asked_again",
-    "rejected",
     "escalated",
     "returned_unread"
    ]
@@ -25939,29 +25859,6 @@
     "sha256",
     "scanState",
     "purpose"
-   ],
-   "additionalProperties": false
-  },
-  "FindingPhotoCheck": {
-   "type": "object",
-   "properties": {
-    "fileId": {
-     "type": "string",
-     "description": "The file that was checked, when it was an upload."
-    },
-    "accepted": {
-     "type": "boolean"
-    },
-    "reason": {
-     "type": "string",
-     "enum": [
-      "person_in_photo"
-     ],
-     "description": "`person_in_photo`: a photo with a person in it is never added."
-    }
-   },
-   "required": [
-    "accepted"
    ],
    "additionalProperties": false
   },
@@ -28421,18 +28318,12 @@
         "type": "string",
         "description": "A key of the pack's standards (`OVERSIGHT_TEXT_KEYS.standard`)."
        },
-       "photos": {
+       "photoList": {
         "type": "array",
         "items": {
-         "type": "string"
-        }
-       },
-       "photoFileIds": {
-        "type": "array",
-        "items": {
-         "type": "string"
+         "$ref": "#/$defs/VisitPhoto"
         },
-        "description": "The uploaded files behind `photos`."
+        "description": "The photos of the place, as for `ChecklistItem.photoList`."
        },
        "pending": {
         "type": "boolean"
@@ -28456,7 +28347,7 @@
        "what",
        "replyBy",
        "standardKey",
-       "photos",
+       "photoList",
        "pending",
        "inspectionId",
        "academy"
@@ -35260,32 +35151,6 @@
    ],
    "additionalProperties": false,
    "description": "A step that waits for its approvers. It is not in the timeline, the ladder, the public register\nor the fine: those change only when the approval is applied."
-  },
-  "PhotoCheck": {
-   "type": "object",
-   "properties": {
-    "fileName": {
-     "type": "string"
-    },
-    "fileId": {
-     "type": "string",
-     "description": "The file that was checked, when it was an upload."
-    },
-    "result": {
-     "type": "string",
-     "enum": [
-      "kept",
-      "person_possible"
-     ],
-     "description": "`person_possible`: the photo was deleted on the device and nothing of it left it."
-    }
-   },
-   "required": [
-    "fileName",
-    "result"
-   ],
-   "additionalProperties": false,
-   "description": "The device's check of a photo before it is kept."
   },
   "PillarScore": {
    "type": "object",
@@ -45066,8 +44931,8 @@
    "type": "string",
    "enum": [
     "pending",
-    "rejected",
-    "clean"
+    "clean",
+    "rejected"
    ]
   },
   "ScheduleHearingInput": {
@@ -51700,18 +51565,12 @@
      "type": "string",
      "description": "A key of the pack's standards (`OVERSIGHT_TEXT_KEYS.standard`)."
     },
-    "photos": {
+    "photoList": {
      "type": "array",
      "items": {
-      "type": "string"
-     }
-    },
-    "photoFileIds": {
-     "type": "array",
-     "items": {
-      "type": "string"
+      "$ref": "#/$defs/VisitPhoto"
      },
-     "description": "The uploaded files behind `photos`."
+     "description": "The photos of the place, as for `ChecklistItem.photoList`."
     },
     "pending": {
      "type": "boolean"
@@ -51729,10 +51588,30 @@
     "what",
     "replyBy",
     "standardKey",
-    "photos",
+    "photoList",
     "pending"
    ],
    "additionalProperties": false
+  },
+  "VisitPhoto": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "fileId": {
+     "type": "string"
+    },
+    "state": {
+     "$ref": "#/$defs/ScanState"
+    }
+   },
+   "required": [
+    "name",
+    "state"
+   ],
+   "additionalProperties": false,
+   "description": "One photo kept on an item or a finding. `fileId` is the uploaded file (open it with `createDownload`)\nand is absent for a name a device recorded with no file. `state` is the scan of that file: a photo\nis kept only once `clean`, so it reads `pending` or `rejected` only when the server scans it again\nlater (a file found unsafe after the visit is shown as removed); a name with no file is `clean`."
   },
   "VisitReport": {
    "type": "object",

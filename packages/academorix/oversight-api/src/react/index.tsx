@@ -124,7 +124,6 @@ export { useQuickNotes, useSaveQuickNote } from "./quicknote";
 export {
   useAddCorrectiveActionToCase,
   useAnswerChecklistItem,
-  useCheckVisitPhoto,
   useCloseVisit,
   useCorrectiveAction,
   useCorrectiveActions,
@@ -178,7 +177,6 @@ export {
   useAskRequestQuestion,
   useAskToMoveVisit,
   useAuthorityLinks,
-  useCheckFindingPhoto,
   useConfirmVisit,
   useDeclineAuthorityLink,
   useRefuseRequest,

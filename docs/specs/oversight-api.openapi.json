@@ -5773,7 +5773,7 @@
      "inspections"
     ],
     "summary": "A visit's checklist.",
-    "description": "the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photos` as file names, `recheck` for an open finding with the academy's reply, `findingId`, `pending`), totals, the findings recorded in the visit, the severity rules, the device, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one\n\nContract: A visit's checklist.\n\nWho: `inspections` section, visit in reach. Levels: B.",
+    "description": "the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`, `pending`), totals, the findings recorded in the visit, the severity rules, the device, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one\n\nContract: A visit's checklist.\n\nWho: `inspections` section, visit in reach. Levels: B.",
     "parameters": [
      {
       "name": "inspectionId",
@@ -5924,7 +5924,7 @@
      "inspections"
     ],
     "summary": "`failed_precondition` with reason `not_started` or `visit_closed`.",
-    "description": "`met`, `not_met`, `not_seen`, `not_applicable`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding\n\nContract: `failed_precondition` with reason `not_started` or `visit_closed`.\n\nWho: the visit's own inspector. Levels: B.",
+    "description": "`met`, `not_met`, `not_seen`, `not_applicable`. `photos` (names with no file) and `photoFileIds` (uploaded, `clean`) are the item's photos after this answer and replace its list; leave both out to keep them. A file the scan refused is `invalid_argument` (`photo_refused`) at `photoFileIds`, one still being scanned `failed_precondition` `scan_pending`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding\n\nContract: `failed_precondition` with reason `not_started` or `visit_closed`.\n\nWho: the visit's own inspector. Levels: B.",
     "parameters": [
      {
       "name": "inspectionId",
@@ -6043,109 +6043,6 @@
     }
    }
   },
-  "/oversight/inspections/{inspectionId}/photos/check": {
-   "post": {
-    "operationId": "checkVisitPhoto",
-    "tags": [
-     "inspections"
-    ],
-    "summary": "The device's check of a photo: only a photo with no person in it is kept.",
-    "description": "`kept` or `person_possible` (deleted on the device, nothing leaves it)\n\nContract: The device's check of a photo: only a photo with no person in it is kept.\n\nWho: the visit's own inspector. Levels: B.",
-    "parameters": [
-     {
-      "name": "inspectionId",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "$ref": "#/components/parameters/OversightRequest"
-     },
-     {
-      "$ref": "#/components/parameters/IdempotencyKey"
-     },
-     {
-      "$ref": "#/components/parameters/RequestId"
-     },
-     {
-      "$ref": "#/components/parameters/AcceptLanguage"
-     }
-    ],
-    "requestBody": {
-     "required": false,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "fileName": {
-          "type": "string"
-         },
-         "fileId": {
-          "type": "string"
-         }
-        },
-        "additionalProperties": false
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The call's result, no envelope.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/PhotoCheck"
-        }
-       }
-      },
-      "headers": {
-       "Idempotency-Replayed": {
-        "$ref": "#/components/headers/IdempotencyReplayed"
-       }
-      }
-     },
-     "400": {
-      "$ref": "#/components/responses/Error400"
-     },
-     "401": {
-      "$ref": "#/components/responses/Error401"
-     },
-     "403": {
-      "$ref": "#/components/responses/Error403"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error404"
-     },
-     "409": {
-      "$ref": "#/components/responses/Error409"
-     },
-     "429": {
-      "$ref": "#/components/responses/Error429"
-     },
-     "5XX": {
-      "$ref": "#/components/responses/Error5XX"
-     }
-    },
-    "security": [
-     {
-      "officialSession": []
-     }
-    ],
-    "x-oversight": {
-     "level": "B",
-     "levels": "B",
-     "who": "the visit's own inspector",
-     "session": "official",
-     "idempotent": true,
-     "stepUp": null,
-     "service": "oversight"
-    }
-   }
-  },
   "/oversight/inspections/{inspectionId}/findings": {
    "post": {
     "operationId": "recordFinding",
@@ -6153,7 +6050,7 @@
      "inspections"
     ],
     "summary": "Records a finding on an item and answers it \"not met\".",
-    "description": "one finding per item; answers the item `not_met`; `replyBy` from the pack's severity rule. A photo that may show a person is refused (`invalid_argument`)\n\nContract: Records a finding on an item and answers it \"not met\".\n\nWho: the visit's own inspector. Levels: B.",
+    "description": "one finding per item; answers the item `not_met`; `replyBy` from the pack's severity rule; the finding's `photoList` is read as the item's. A photo that may show a person is refused (`invalid_argument`, `photo_refused` for an uploaded file: the scan decides, there is no separate check call)\n\nContract: Records a finding on an item and answers it \"not met\".\n\nWho: the visit's own inspector. Levels: B.",
     "parameters": [
      {
       "name": "inspectionId",
@@ -24186,109 +24083,6 @@
     }
    }
   },
-  "/academy/findings/{findingId}/photos/check": {
-   "post": {
-    "operationId": "checkFindingPhoto",
-    "tags": [
-     "academySide"
-    ],
-    "summary": "A photo with a person in it is never added: `accepted: false`, reason `person_in_photo`.",
-    "description": "a photo with a person in it is `accepted: false`, reason `person_in_photo`, and is never added\n\nContract: A photo with a person in it is never added: `accepted: false`, reason `person_in_photo`.\n\nWho: owner, admin. Levels: B.",
-    "parameters": [
-     {
-      "name": "findingId",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "$ref": "#/components/parameters/OversightRequest"
-     },
-     {
-      "$ref": "#/components/parameters/IdempotencyKey"
-     },
-     {
-      "$ref": "#/components/parameters/RequestId"
-     },
-     {
-      "$ref": "#/components/parameters/AcceptLanguage"
-     }
-    ],
-    "requestBody": {
-     "required": false,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "fileName": {
-          "type": "string"
-         },
-         "fileId": {
-          "type": "string"
-         }
-        },
-        "additionalProperties": false
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The call's result, no envelope.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/FindingPhotoCheck"
-        }
-       }
-      },
-      "headers": {
-       "Idempotency-Replayed": {
-        "$ref": "#/components/headers/IdempotencyReplayed"
-       }
-      }
-     },
-     "400": {
-      "$ref": "#/components/responses/Error400"
-     },
-     "401": {
-      "$ref": "#/components/responses/Error401"
-     },
-     "403": {
-      "$ref": "#/components/responses/Error403"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error404"
-     },
-     "409": {
-      "$ref": "#/components/responses/Error409"
-     },
-     "429": {
-      "$ref": "#/components/responses/Error429"
-     },
-     "5XX": {
-      "$ref": "#/components/responses/Error5XX"
-     }
-    },
-    "security": [
-     {
-      "portalSession": []
-     }
-    ],
-    "x-oversight": {
-     "level": "B",
-     "levels": "B",
-     "who": "owner, admin",
-     "session": "portal",
-     "idempotent": true,
-     "stepUp": null,
-     "service": "oversight"
-    }
-   }
-  },
   "/academy/findings/{findingId}/reply": {
    "post": {
     "operationId": "replyToFinding",
@@ -33072,7 +32866,8 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "description": "The photos the item holds after this answer, replacing the list: names with no file here, the\nuploaded ones in `photoFileIds`. Leave both out to keep the photos as they are."
      },
      "photoFileIds": {
       "type": "array",
@@ -37946,8 +37741,8 @@
       "enum": [
        "declined",
        "ended",
-       "accepted",
-       "pending"
+       "pending",
+       "accepted"
       ]
      },
      "authority": {
@@ -38245,9 +38040,9 @@
      "status": {
       "type": "string",
       "enum": [
+       "rejected",
        "ready",
-       "needs_you",
-       "rejected"
+       "needs_you"
       ]
      },
      "rejected": {
@@ -40979,29 +40774,6 @@
      "count.changed"
     ]
    },
-   "CheckFindingPhotoInput": {
-    "type": "object",
-    "properties": {
-     "findingId": {
-      "type": "string"
-     },
-     "fileName": {
-      "type": "string",
-      "description": "Deprecated: send `fileId` (an upload of purpose `visit_photo`); the name check stays for old callers."
-     },
-     "fileId": {
-      "type": "string"
-     },
-     "idempotencyKey": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "findingId",
-     "idempotencyKey"
-    ],
-    "additionalProperties": false
-   },
    "ChecklistAnswer": {
     "type": "string",
     "enum": [
@@ -41058,19 +40830,12 @@
       "type": "string",
       "description": "The inspector's own note. Never a child's name: the app says so beside the field."
      },
-     "photos": {
+     "photoList": {
       "type": "array",
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/VisitPhoto"
       },
-      "description": "File names of photos of facilities. Never a picture of a person."
-     },
-     "photoFileIds": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "The uploaded files behind `photos` (open one with `createDownload`). Their names are the last\nentries of `photos`, in this order; the names before them have no file behind them."
+      "description": "The photos of facilities on this item, one object each: never a picture of a person. A write\nsends them back by `photoFileIds` (the ones with a file) and `photos` (a name with none), so\nnothing depends on their order."
      },
      "recheck": {
       "$ref": "#/components/schemas/RecheckFinding"
@@ -41090,7 +40855,7 @@
      "source",
      "fromRecords",
      "answer",
-     "photos",
+     "photoList",
      "pending"
     ],
     "additionalProperties": false
@@ -45787,9 +45552,9 @@
     "type": "string",
     "enum": [
      "approved",
+     "rejected",
      "waiting",
      "asked_again",
-     "rejected",
      "escalated",
      "returned_unread"
     ]
@@ -46565,29 +46330,6 @@
      "sha256",
      "scanState",
      "purpose"
-    ],
-    "additionalProperties": false
-   },
-   "FindingPhotoCheck": {
-    "type": "object",
-    "properties": {
-     "fileId": {
-      "type": "string",
-      "description": "The file that was checked, when it was an upload."
-     },
-     "accepted": {
-      "type": "boolean"
-     },
-     "reason": {
-      "type": "string",
-      "enum": [
-       "person_in_photo"
-      ],
-      "description": "`person_in_photo`: a photo with a person in it is never added."
-     }
-    },
-    "required": [
-     "accepted"
     ],
     "additionalProperties": false
    },
@@ -49047,18 +48789,12 @@
          "type": "string",
          "description": "A key of the pack's standards (`OVERSIGHT_TEXT_KEYS.standard`)."
         },
-        "photos": {
+        "photoList": {
          "type": "array",
          "items": {
-          "type": "string"
-         }
-        },
-        "photoFileIds": {
-         "type": "array",
-         "items": {
-          "type": "string"
+          "$ref": "#/components/schemas/VisitPhoto"
          },
-         "description": "The uploaded files behind `photos`."
+         "description": "The photos of the place, as for `ChecklistItem.photoList`."
         },
         "pending": {
          "type": "boolean"
@@ -49082,7 +48818,7 @@
         "what",
         "replyBy",
         "standardKey",
-        "photos",
+        "photoList",
         "pending",
         "inspectionId",
         "academy"
@@ -55886,32 +55622,6 @@
     ],
     "additionalProperties": false,
     "description": "A step that waits for its approvers. It is not in the timeline, the ladder, the public register\nor the fine: those change only when the approval is applied."
-   },
-   "PhotoCheck": {
-    "type": "object",
-    "properties": {
-     "fileName": {
-      "type": "string"
-     },
-     "fileId": {
-      "type": "string",
-      "description": "The file that was checked, when it was an upload."
-     },
-     "result": {
-      "type": "string",
-      "enum": [
-       "kept",
-       "person_possible"
-      ],
-      "description": "`person_possible`: the photo was deleted on the device and nothing of it left it."
-     }
-    },
-    "required": [
-     "fileName",
-     "result"
-    ],
-    "additionalProperties": false,
-    "description": "The device's check of a photo before it is kept."
    },
    "PillarScore": {
     "type": "object",
@@ -65692,8 +65402,8 @@
     "type": "string",
     "enum": [
      "pending",
-     "rejected",
-     "clean"
+     "clean",
+     "rejected"
     ]
    },
    "ScheduleHearingInput": {
@@ -72326,18 +72036,12 @@
       "type": "string",
       "description": "A key of the pack's standards (`OVERSIGHT_TEXT_KEYS.standard`)."
      },
-     "photos": {
+     "photoList": {
       "type": "array",
       "items": {
-       "type": "string"
-      }
-     },
-     "photoFileIds": {
-      "type": "array",
-      "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/VisitPhoto"
       },
-      "description": "The uploaded files behind `photos`."
+      "description": "The photos of the place, as for `ChecklistItem.photoList`."
      },
      "pending": {
       "type": "boolean"
@@ -72355,10 +72059,30 @@
      "what",
      "replyBy",
      "standardKey",
-     "photos",
+     "photoList",
      "pending"
     ],
     "additionalProperties": false
+   },
+   "VisitPhoto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "fileId": {
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/ScanState"
+     }
+    },
+    "required": [
+     "name",
+     "state"
+    ],
+    "additionalProperties": false,
+    "description": "One photo kept on an item or a finding. `fileId` is the uploaded file (open it with `createDownload`)\nand is absent for a name a device recorded with no file. `state` is the scan of that file: a photo\nis kept only once `clean`, so it reads `pending` or `rejected` only when the server scans it again\nlater (a file found unsafe after the visit is shown as removed); a name with no file is `clean`."
    },
    "VisitReport": {
     "type": "object",

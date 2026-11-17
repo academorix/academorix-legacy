@@ -427,14 +427,6 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       idempotencyKey: key,
     }),
   },
-  checkVisitPhoto: {
-    as: [{ kind: "official", role: "inspector" }],
-    input: async (w, key) => ({
-      inspectionId: "ins_today_3",
-      fileName: "entrance-hall.jpg",
-      idempotencyKey: key,
-    }),
-  },
   recordFinding: {
     as: [{ kind: "official", role: "inspector" }],
     input: async (w, key) => ({
@@ -1604,13 +1596,6 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       const f = (await w.api.getAcademyFindings()).findings[0];
       if (!f) throw new Error("this academy has no finding");
       return { findingId: f.id };
-    },
-  },
-  checkFindingPhoto: {
-    input: async (w, key) => {
-      const f = (await w.api.getAcademyFindings()).findings[0];
-      if (!f) throw new Error("this academy has no finding");
-      return { findingId: f.id, fileName: "fixed-door.jpg", idempotencyKey: key };
     },
   },
   replyToFinding: {

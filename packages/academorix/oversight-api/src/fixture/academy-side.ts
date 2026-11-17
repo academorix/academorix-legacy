@@ -61,8 +61,7 @@ import {
   type CorrectiveStanding,
   type StoredCorrectiveEvent,
 } from "./field-data";
-import { attachFiles, claimFile, fileRef } from "./files";
-import { filesOf } from "./files-data";
+import { attachFiles, claimFile } from "./files";
 import { inspectionNumber } from "./inspections";
 import {
   allInspections,
@@ -1775,35 +1774,6 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
       rt.read("getAcademyFinding", () => {
         const ctx = c();
         return findingDetail(ctx, findingOf(ctx, findingId));
-      }),
-    checkFindingPhoto: ({ findingId, fileName, fileId, idempotencyKey }) =>
-      rt.write("checkFindingPhoto", idempotencyKey, () => {
-        const ctx = c();
-        findingOf(ctx, findingId);
-        if (fileId !== undefined) {
-          // The server's check of an uploaded photo: the scan has already decided.
-          const f = filesOf(rt).files[fileId];
-          if (!f || f.deleted || f.uploader.kind !== "academy" || f.uploader.key !== ctx.key)
-            throw notFound();
-          if (f.purpose !== "visit_photo")
-            throw field("fileId", "This file was sent for something else.", "wrong_purpose");
-          const ref = fileRef(rt, f);
-          if (ref.scanState === "pending")
-            throw new ApiError(
-              "failed_precondition",
-              "The photo is still being checked.",
-              [],
-              "scan_pending",
-            );
-          if (ref.scanState === "rejected" && ref.reason !== "photo_refused")
-            throw field("fileId", "This file was refused.", ref.reason);
-          return ref.scanState === "rejected"
-            ? { fileId, accepted: false, reason: "person_in_photo" as const }
-            : { fileId, accepted: true };
-        }
-        return PERSON_IN_PHOTO.test(String(fileName ?? ""))
-          ? { accepted: false, reason: "person_in_photo" as const }
-          : { accepted: true };
       }),
     replyToFinding: (input) =>
       rt.write("replyToFinding", input.idempotencyKey, () => {

@@ -440,19 +440,6 @@ export interface AcademyFindings {
   } | null;
 }
 
-export interface CheckFindingPhotoInput extends Idempotent {
-  findingId: string;
-  /** Deprecated: send `fileId` (an upload of purpose `visit_photo`); the name check stays for old callers. */
-  fileName?: string;
-  fileId?: string;
-}
-export interface FindingPhotoCheck {
-  /** The file that was checked, when it was an upload. */
-  fileId?: string;
-  accepted: boolean;
-  /** `person_in_photo`: a photo with a person in it is never added. */
-  reason?: "person_in_photo";
-}
 export interface ReplyToFindingInput extends Idempotent {
   findingId: string;
   /** 1 to `maxLength` characters. */
@@ -628,8 +615,6 @@ export interface AcademySideApi {
 
   getAcademyFindings(): Promise<AcademyFindings>;
   getAcademyFinding(input: { findingId: string }): Promise<AcademyFinding>;
-  /** A photo with a person in it is never added: `accepted: false`, reason `person_in_photo`. */
-  checkFindingPhoto(input: CheckFindingPhotoInput): Promise<FindingPhotoCheck>;
   /**
    * Sends the academy's reply. The officials' corrective action moves to `replied` with the
    * words and the files' kinds. `failed_precondition` `already_replied`.

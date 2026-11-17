@@ -12,6 +12,7 @@ import type {
   PersonPicture,
   TextRef,
 } from "./common";
+import type { ScanState } from "./files";
 import type { InspectionRow } from "./inspections";
 
 /*
@@ -21,7 +22,7 @@ import type { InspectionRow } from "./inspections";
  * - A stop is a branch an academy published: a place, never a home.
  * - The checklist holds facilities, documents and staff statuses. Nothing about a child is on it
  *   and none of its fields can hold one: a count on site is a `TextRef` value the server already
- *   suppressed, a photo is a file name of a place.
+ *   suppressed, a photo is a file of a place (`VisitPhoto`).
  * - Answering, recording a finding and closing need `can.conductInspections` and the caller to
  *   be the visit's own inspector (`permission_denied` otherwise). A visit outside reach is
  *   `not_found`.
@@ -101,6 +102,18 @@ export interface RecheckFinding {
   correctiveActionId: string;
 }
 
+/**
+ * One photo kept on an item or a finding. `fileId` is the uploaded file (open it with `createDownload`)
+ * and is absent for a name a device recorded with no file. `state` is the scan of that file: a photo
+ * is kept only once `clean`, so it reads `pending` or `rejected` only when the server scans it again
+ * later (a file found unsafe after the visit is shown as removed); a name with no file is `clean`.
+ */
+export interface VisitPhoto {
+  name: string;
+  fileId?: string;
+  state: ScanState;
+}
+
 export interface ChecklistItem {
   id: string;
   /** The item's words: a key under the app's `oversight.field.item.` messages. */
@@ -115,13 +128,12 @@ export interface ChecklistItem {
   answer: ChecklistAnswer | null;
   /** The inspector's own note. Never a child's name: the app says so beside the field. */
   note?: string;
-  /** File names of photos of facilities. Never a picture of a person. */
-  photos: readonly string[];
   /**
-   * The uploaded files behind `photos` (open one with `createDownload`). Their names are the last
-   * entries of `photos`, in this order; the names before them have no file behind them.
+   * The photos of facilities on this item, one object each: never a picture of a person. A write
+   * sends them back by `photoFileIds` (the ones with a file) and `photos` (a name with none), so
+   * nothing depends on their order.
    */
-  photoFileIds?: readonly string[];
+  photoList: readonly VisitPhoto[];
   recheck?: RecheckFinding;
   /** The finding recorded on this item during this visit. */
   findingId?: string;
@@ -139,9 +151,8 @@ export interface VisitFinding {
   replyBy: IsoDate;
   /** A key of the pack's standards (`OVERSIGHT_TEXT_KEYS.standard`). */
   standardKey: string;
-  photos: readonly string[];
-  /** The uploaded files behind `photos`. */
-  photoFileIds?: readonly string[];
+  /** The photos of the place, as for `ChecklistItem.photoList`. */
+  photoList: readonly VisitPhoto[];
   pending: boolean;
   /** The corrective action it became, once the report was sent. */
   correctiveActionId?: string;
@@ -216,6 +227,10 @@ export interface AnswerChecklistItemInput extends Idempotent {
   itemId: string;
   answer: ChecklistAnswer;
   note?: string;
+  /**
+   * The photos the item holds after this answer, replacing the list: names with no file here, the
+   * uploaded ones in `photoFileIds`. Leave both out to keep the photos as they are.
+   */
   photos?: readonly string[];
   /**
    * Uploaded photos (purpose `visit_photo`, at most 6 with `photos`, each `clean`). A photo the
@@ -238,15 +253,6 @@ export interface CloseVisitInput extends Idempotent {
   inspectionId: string;
   signature: "signed" | "declined";
   representativeNote?: string;
-}
-
-/** The device's check of a photo before it is kept. */
-export interface PhotoCheck {
-  fileName: string;
-  /** The file that was checked, when it was an upload. */
-  fileId?: string;
-  /** `person_possible`: the photo was deleted on the device and nothing of it left it. */
-  result: "kept" | "person_possible";
 }
 
 /** The inspector app: the caller's own day and what waits on their device. */
@@ -412,10 +418,6 @@ export interface FieldApi {
   startVisit(input: { inspectionId: string } & Idempotent): Promise<VisitChecklist>;
   /** `failed_precondition` with reason `not_started` or `visit_closed`. */
   answerChecklistItem(input: AnswerChecklistItemInput): Promise<VisitChecklist>;
-  /** The device's check of a photo: only a photo with no person in it is kept. */
-  checkVisitPhoto(
-    input: { inspectionId: string; fileName?: string; fileId?: string } & Idempotent,
-  ): Promise<PhotoCheck>;
   /** Records a finding on an item and answers it "not met". */
   recordFinding(input: RecordFindingInput): Promise<VisitChecklist>;
   /** Closes the visit. `failed_precondition` with reason `items_unanswered`. */

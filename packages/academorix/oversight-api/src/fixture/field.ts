@@ -17,6 +17,7 @@ import type {
   RouteView,
   VisitChecklist,
   VisitFinding,
+  VisitPhoto,
 } from "../contracts/field";
 import { ApiError } from "../core/errors";
 import { decodeCursor, encodeCursor } from "./paging";
@@ -218,7 +219,28 @@ export function device(caller: Caller, rt: FixtureRuntime, of?: InspectionRecord
   };
 }
 
-function findingsOf(i: InspectionRecord, v: StoredFieldVisit): VisitFinding[] {
+/**
+ * The photos of an item or a finding as objects. The demo keeps the names (the uploaded files' own
+ * names last) and the file ids; each id becomes `{ name, fileId, state }` with the scan as it is now,
+ * the other names are photos the device recorded with no file (`clean`, no `fileId`).
+ */
+function photoListOf(
+  rt: FixtureRuntime,
+  names: readonly string[] | undefined,
+  fileIds: readonly string[] | undefined,
+): VisitPhoto[] {
+  const ids = fileIds ?? [];
+  const all = names ?? [];
+  const plain = all.slice(0, Math.max(0, all.length - ids.length));
+  const files = ids.flatMap((fileId) => {
+    const f = filesOf(rt).files[fileId];
+    if (!f || f.deleted) return [];
+    return [{ name: f.name, fileId, state: fileRef(rt, f).scanState }];
+  });
+  return [...plain.map((name) => ({ name, state: "clean" as const })), ...files];
+}
+
+function findingsOf(rt: FixtureRuntime, i: InspectionRecord, v: StoredFieldVisit): VisitFinding[] {
   const items = visitItems(i);
   return v.findings.flatMap((f) => {
     const it = items.find((x) => x.id === f.itemId);
@@ -232,8 +254,7 @@ function findingsOf(i: InspectionRecord, v: StoredFieldVisit): VisitFinding[] {
         what: f.what,
         replyBy: addDays(LOCAL_TODAY, REPLY_DAYS[f.severity]),
         standardKey: it.standard,
-        photos: f.photos,
-        ...(f.photoFileIds?.length ? { photoFileIds: f.photoFileIds } : {}),
+        photoList: photoListOf(rt, f.photos, f.photoFileIds),
         pending: Boolean(f.pending),
         correctiveActionId: reportSent(v) ? `ca_${f.id}` : undefined,
       },
@@ -278,8 +299,7 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
       ask: answer === "not_seen" ? ASKS[i.id]?.[it.key] : undefined,
       answer,
       note: stored?.note,
-      photos: stored?.photos ?? [],
-      ...(stored?.photoFileIds?.length ? { photoFileIds: stored.photoFileIds } : {}),
+      photoList: photoListOf(rt, stored?.photos, stored?.photoFileIds),
       recheck: it.recheck
         ? {
             severity: it.recheck.severity,
@@ -339,7 +359,7 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
       fromRecords: view.filter((x) => x.fromRecords).length,
       openFindings: view.filter((x) => x.recheck).length,
     },
-    findings: findingsOf(i, v),
+    findings: findingsOf(rt, i, v),
     severityRules: SEVERITY_RULES,
     device: device(caller, rt, i),
     canAnswer,
@@ -788,7 +808,7 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
             });
           if (pending.answers) entry("answers", pending.answers);
           if (pending.photos) entry("photo", pending.photos);
-          for (const f of findingsOf(i, v)) {
+          for (const f of findingsOf(rt, i, v)) {
             findings.push({ ...f, inspectionId: i.id, academy });
             if (f.pending) entry("finding", 1, { severity: f.severity, textKey: f.textKey });
           }
@@ -874,45 +894,6 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
         if (input.answer !== "not_met")
           mine.findings = mine.findings.filter((f) => f.itemId !== it!.id);
         return checklist(caller, rt, visit);
-      }),
-
-    checkVisitPhoto: (input) =>
-      rt.write("checkVisitPhoto", input.idempotencyKey, () => {
-        const { caller } = myVisit(input.inspectionId);
-        if (input.fileId !== undefined) {
-          // The server's check of an uploaded photo: the scan has already decided.
-          const f = filesOf(rt).files[input.fileId];
-          check(
-            Boolean(f) &&
-              !f!.deleted &&
-              f!.uploader.kind === "official" &&
-              f!.uploader.id === caller.official.id,
-            "fileId",
-            "Choose a photo you sent.",
-          );
-          check(f!.purpose === "visit_photo", "fileId", "This file was sent for something else.");
-          const ref = fileRef(rt, f!);
-          if (ref.scanState === "pending")
-            throw precondition("scan_pending", "The photo is still being checked.");
-          if (ref.scanState === "rejected" && ref.reason !== "photo_refused")
-            throw new ApiError(
-              "invalid_argument",
-              "This file was refused.",
-              [{ field: "fileId", message: "This file was refused." }],
-              ref.reason,
-            );
-          return {
-            fileName: f!.name,
-            fileId: f!.id,
-            result: ref.scanState === "rejected" ? ("person_possible" as const) : ("kept" as const),
-          };
-        }
-        const fileName = text(input.fileName, "fileName", 120);
-        check(fileName.length > 0, "fileName", "A file name is required.");
-        return {
-          fileName,
-          result: PERSON_IN_PHOTO.test(fileName) ? ("person_possible" as const) : ("kept" as const),
-        };
       }),
 
     recordFinding: (input) =>

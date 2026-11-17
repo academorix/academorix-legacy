@@ -35,7 +35,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
 | ACADEMIES (registration applications, compare and the score guide are in this domain) | 18 | 5 |
-| INSPECTIONS (the field app and the corrective actions are in this domain) | 20 | 11 |
+| INSPECTIONS (the field app and the corrective actions are in this domain) | 19 | 10 |
 | CASES (appeals and the ladder are in this domain) | 13 | 7 |
 | SAFEGUARDING (the referral hand-off is in this domain) | 5 | 2 |
 | REPORTS (schedules, runs and deliveries are in this domain) | 13 | 7 |
@@ -51,13 +51,13 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | EVIDENCE | 6 | 3 |
 | ALERTS (the rules and their editing are in this domain) | 7 | 4 |
 | ONBOARDING (beta gate, request, invitation, sign-in help, pilot set-up, plan and quote) | 15 | 10 |
-| ACADEMY SIDE | 26 | 15 |
+| ACADEMY SIDE | 25 | 14 |
 | ACADEMY RECORD (licence, documents, facilities, what an academy shares) | 6 | 3 |
 | PARTICIPATION (the pathway view) | 2 | 0 |
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **297** | **149** |
+| **All** | **295** | **147** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -499,11 +499,10 @@ CcCorrective. Contract `src/contracts/field.ts` (`FieldApi`), same switch as INS
 | `getInspectionRoute({ date, scope?, inspectorId? })` | `GET /oversight/inspections/routes` | A, B | `inspections` section | no | 200; session official; query `date`, `scope`, `inspectorId` | a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule |
 | `sendRouteToPhone({ date, inspectorId })` | `POST /oversight/inspections/routes/send` | B | `can.planInspections` | yes | 200; session official; body `date`, `inspectorId`; `X-Oversight-Request`, `Idempotency-Key` | `not_found` for an inspector with no visit in reach that day. Audited |
 | `getInspectorHome()` | `GET /oversight/inspector/home` | B | `can.conductInspections` | no | 200; session official | the caller's own day: today's stops, the next visits, the device (`offline`, `pending`, what it holds), the outbox (answers, photos, findings, reports kept on the device), what was sent today, the findings recorded today |
-| `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:inspectionId/checklist` | B | `inspections` section, visit in reach | no | 200; session official | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photos` as file names, `recheck` for an open finding with the academy's reply, `findingId`, `pending`), totals, the findings recorded in the visit, the severity rules, the device, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
+| `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:inspectionId/checklist` | B | `inspections` section, visit in reach | no | 200; session official | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`, `pending`), totals, the findings recorded in the visit, the severity rules, the device, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
 | `startVisit({ inspectionId })` | `POST /oversight/inspections/:inspectionId/start` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | records the arrival; the academy sees it at once. `failed_precondition`: `not_today`, `already_started` |
-| `answerChecklistItem({ inspectionId, itemId, answer, note?, photos?, photoFileIds? })` | `PUT /oversight/inspections/:inspectionId/checklist/:itemId` | B | the visit's own inspector | yes | 200; session official; body `answer`, `note`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | `met`, `not_met`, `not_seen`, `not_applicable`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding |
-| `checkVisitPhoto({ inspectionId, fileName?, fileId? })` | `POST /oversight/inspections/:inspectionId/photos/check` | B | the visit's own inspector | yes | 200; session official; body `fileName`, `fileId`; `X-Oversight-Request`, `Idempotency-Key` | `kept` or `person_possible` (deleted on the device, nothing leaves it) |
-| `recordFinding({ inspectionId, itemId, severity, what, photos?, photoFileIds? })` | `POST /oversight/inspections/:inspectionId/findings` | B | the visit's own inspector | yes | 201; session official; body `itemId`, `severity`, `what`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | one finding per item; answers the item `not_met`; `replyBy` from the pack's severity rule. A photo that may show a person is refused (`invalid_argument`) |
+| `answerChecklistItem({ inspectionId, itemId, answer, note?, photos?, photoFileIds? })` | `PUT /oversight/inspections/:inspectionId/checklist/:itemId` | B | the visit's own inspector | yes | 200; session official; body `answer`, `note`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | `met`, `not_met`, `not_seen`, `not_applicable`. `photos` (names with no file) and `photoFileIds` (uploaded, `clean`) are the item's photos after this answer and replace its list; leave both out to keep them. A file the scan refused is `invalid_argument` (`photo_refused`) at `photoFileIds`, one still being scanned `failed_precondition` `scan_pending`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding |
+| `recordFinding({ inspectionId, itemId, severity, what, photos?, photoFileIds? })` | `POST /oversight/inspections/:inspectionId/findings` | B | the visit's own inspector | yes | 201; session official; body `itemId`, `severity`, `what`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | one finding per item; answers the item `not_met`; `replyBy` from the pack's severity rule; the finding's `photoList` is read as the item's. A photo that may show a person is refused (`invalid_argument`, `photo_refused` for an uploaded file: the scan decides, there is no separate check call) |
 | `closeVisit({ inspectionId, signature, representativeNote? })` | `POST /oversight/inspections/:inspectionId/close` | B | the visit's own inspector | yes | 200; session official; body `signature`, `representativeNote`; `X-Oversight-Request`, `Idempotency-Key` | `failed_precondition` `items_unanswered`. Once the report has left the device: the visit is done with its findings by severity, it is the academy's last inspection, each finding is a corrective action waiting for a reply, and each open finding the visit found met is closed. Audited |
 | `setInspectorDeviceOffline({ offline })` | `PUT /oversight/inspector/device/offline` | B | `can.conductInspections` | yes | 200; session official; body `offline`; `X-Oversight-Request`, `Idempotency-Key`; deprecated; demo only | demo stand-in for the device losing and finding its connection; back online answers how many kept entries were sent |
 | `getQuickNotes()` | `GET /oversight/inspector/notes` | B | `can.conductInspections` | no | 200; session official | board CcInspectorPhone. `targets`: the caller's own visits a note can go on (today's by time, then the next two; the one on site is marked `onSite`), `notes`: the caller's notes newest first (`text`, `photo` file name, `academy`, `savedAt`, `pending`), the device |
@@ -1152,7 +1151,6 @@ as `names`), never wording.
 | `setVisitTask({ visitId, taskId, done, revision? })` | `PUT /academy/visits/:visitId/tasks/:taskId` | B | owner, admin | yes | 200; session portal; body `done`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match` | a task of 3 to 200 characters for a person of the team; ticking one off |
 | `getAcademyFindings()` | `GET /academy/findings` | B | owner, admin | no | 200; session portal | the academy's corrective actions (needs a reply, overdue, reply sent, closed) with days left, and the last report as counts of items met, not met and not seen |
 | `getAcademyFinding({ findingId })` | `GET /academy/findings/:findingId` | B | owner, admin | no | 200; session portal | what the inspector saw (a place, never a person), the reply window, the reply sent, the limit (1,000 characters). Another academy's finding is `not_found` |
-| `checkFindingPhoto({ findingId, fileName?, fileId? })` | `POST /academy/findings/:findingId/photos/check` | B | owner, admin | yes | 200; session portal; body `fileName`, `fileId`; `X-Oversight-Request`, `Idempotency-Key` | a photo with a person in it is `accepted: false`, reason `person_in_photo`, and is never added |
 | `replyToFinding({ findingId, text, files })` | `POST /academy/findings/:findingId/reply` | B | owner | yes | 200; session portal; body `text`, `files`; `X-Oversight-Request`, `Idempotency-Key` | words (1 to 1,000 characters) and the kind of each file. The officials' corrective action moves to `replied` with the words and attachments. `failed_precondition` reason `already_replied`; `invalid_argument` (fields `text`, `files`; reason `person_in_photo`) |
 | `getAcademyRequests()` | `GET /academy/requests` | D (references only) | owner, admin | no | 200; session portal | the named record requests the authority asked and an approver approved (one the second official has not approved or declined is not the academy's to see): who asked, who approved, the scope and reason as the officials' requests carry them, the legal basis, the records the request names (and the ones it does not, which cannot be chosen) with a preview where the athletes are references |
 | `getAcademyRequest({ requestId })` | `GET /academy/requests/:requestId` | D (references only) | owner, admin | no | 200; session portal | the named record requests the authority asked and an approver approved (one the second official has not approved or declined is not the academy's to see): who asked, who approved, the scope and reason as the officials' requests carry them, the legal basis, the records the request names (and the ones it does not, which cannot be chosen) with a preview where the athletes are references |
@@ -2153,10 +2151,16 @@ not the caller's, `invalid_argument` with reason `wrong_purpose` or the scan's r
 
 **Writes that take a file** (all additive; the name fields stay and are deprecated): `saveBrandDraft`
 (`logo.<slot>.fileId`), `inspectBoundaryFile` and `importBoundaries` (`fileId`), `fileAppeal`
-(`documentFileIds`), `checkVisitPhoto` (`fileId`; the server check: `result: "person_possible"` for a refused
-photo), `answerChecklistItem` and `recordFinding` (`photoFileIds`), `saveQuickNote` (`photoFileId`),
-`sendAcademyRequirement` (`fileId`), `checkFindingPhoto` (`fileId`), `replyToFinding` (`files[].fileId`),
-`submitPortalReport` (`importFileId`).
+(`documentFileIds`), `answerChecklistItem` and `recordFinding` (`photoFileIds`), `saveQuickNote` (`photoFileId`),
+`sendAcademyRequirement` (`fileId`), `replyToFinding` (`files[].fileId`), `submitPortalReport` (`importFileId`).
+
+**Photos of a visit.** The scan of the upload is the check that no person is in a photo (`photo_refused`): the
+separate name-only calls `checkVisitPhoto` and `checkFindingPhoto` were removed (nothing used them; the app never
+called them). A visit's reads give one object per photo, `ChecklistItem.photoList` and `VisitFinding.photoList`
+(`{ name, fileId?, state }`, `state` the scan of the file: `clean`, or `pending` / `rejected` when the server scans it
+again later; a name a device recorded with no file is `clean` with no `fileId`). The old reads `photos` (names, the
+files' last, by position) and `photoFileIds` were removed with them, so a client sends a photo back by id
+(`photoFileIds`) or name (`photos`) from the object, never by the order of two lists.
 
 **What the fixture fakes.** The object store is in memory (`fixture-object:` URLs, reached by `uploadBytes`
 without a network); after a page reload a file's record stays and its bytes are gone. The scan is

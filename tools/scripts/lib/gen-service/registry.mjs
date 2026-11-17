@@ -57,13 +57,31 @@ export const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 export const OP_PLACEHOLDER = /\{(a\.userID|a\.tenantID|req\.[A-Za-z_]\w*)\}/g;
 
 /** Words the generated wrapper uses as local names; a scope helper may not be called one of them. */
-export const WRAPPER_LOCALS = new Set(["a", "req", "orm", "em", "scope", "prepared", "done"]);
+export const WRAPPER_LOCALS = new Set([
+  "a",
+  "req",
+  "orm",
+  "em",
+  "scope",
+  "prepared",
+  "early",
+  "done",
+  "out",
+]);
 
-/** The only `http` keys; `tags`, `sensitive`, `bodyLimit` ... are refused until a service needs them (G4). */
-export const HTTP_KEYS = ["method", "path", "expose", "auth"];
+/** The only `http` keys; `sensitive`, `bodyLimit` ... are refused until a service needs them (G4). */
+export const HTTP_KEYS = ["method", "path", "expose", "auth", "tags"];
+
+/**
+ * The only values of `http.tags`: the owner-reviewed words of lib/read-only.ts (`SAFETY_ALWAYS`,
+ * `SAFETY_READ`) and lib/support-access.ts (`FINANCIAL_TAG`). A tag decides who may call the endpoint
+ * while an academy is read-only or suspended, or inside a support session, so a misspelt or a new
+ * one is refused instead of written; another known tag is added here when a service needs it.
+ */
+export const HTTP_TAGS = ["safety-always", "safety-read", "financial"];
 
 /** The only keys of an endpoint's `permission`, `idempotency` and `audit` objects. */
-export const PERMISSION_KEYS = ["key", "scope"];
+export const PERMISSION_KEYS = ["key", "scope", "or"];
 export const IDEMPOTENCY_KEYS = ["op"];
 export const AUDIT_KEYS = ["action"];
 
@@ -109,6 +127,7 @@ export const TOP_KEYS = [
   "endpoints",
   "handWritten",
   "gate",
+  "edgeProof",
 ];
 export const QUERY_KEYS = [
   "kind",
@@ -117,6 +136,8 @@ export const QUERY_KEYS = [
   "http",
   "permission",
   "prepare",
+  "finish",
+  "db",
   "request",
   "response",
   "typeImports",
@@ -131,6 +152,8 @@ export const ACTION_KEYS = [
   "idempotency",
   "audit",
   "prepare",
+  "before",
+  "afterCommit",
   "finish",
   "request",
   "response",
@@ -138,9 +161,22 @@ export const ACTION_KEYS = [
   "handler",
 ];
 
-/** The keys of an endpoint's `prepare`: the function, and when it runs (absent = after the permission). */
-export const PREPARE_KEYS = ["file", "export", "phase"];
+/**
+ * The keys of an endpoint's `prepare`: the function, when it runs (absent = after the permission),
+ * whether it takes the session's AuthData first (`caller`) and whether the wrapper awaits it (`async`).
+ */
+export const PREPARE_KEYS = ["file", "export", "phase", "caller", "async"];
 export const PREPARE_PHASES = ["beforePermission"];
+
+/** The keys of an action's `before` (inside the replay, ahead of the database) and `afterCommit`. */
+export const BEFORE_KEYS = ["file", "export"];
+export const AFTER_COMMIT_KEYS = ["file", "export"];
+
+/** The keys of an endpoint's `finish`: the function, and the extra arguments it takes after `out`. */
+export const FINISH_KEYS = ["file", "export", "caller", "request"];
+
+/** The keys of the `erasure` object; `name` is the word reported to tenancy when it is not the service name. */
+export const ERASURE_KEYS = ["mode", "summary", "name"];
 
 /** The only value of `permission.scope` besides `null` and `{ from }`: held on ANY granted path. */
 export const SCOPE_ANY_GRANTED = "anyGranted";
@@ -148,8 +184,11 @@ export const SCOPE_ANY_GRANTED = "anyGranted";
 /** The only `database.access` value: no tenant is set, the tables carry no RLS (`withGlobal`). */
 export const DATABASE_ACCESS = ["global"];
 
-/** The keys of a generated subscription's `retryPolicy`. */
-export const RETRY_POLICY_KEYS = ["maxRetries"];
+/** The keys of a generated subscription's `retryPolicy`; they are written in this order. */
+export const RETRY_POLICY_KEYS = ["minBackoff", "maxBackoff", "maxRetries"];
+
+/** A backoff is an Encore duration of one unit: `500ms`, `30s`, `10m`, `1h`. */
+export const DURATION = /^[1-9]\d*(ms|s|m|h)$/;
 
 /** Relative path from a service folder to `services/<rest>` (`academy/structure` -> `../../`). */
 export function servicesPrefix(serviceId) {

@@ -1,6 +1,7 @@
 // The templates: one function per generated file. Each returns the text without its header; the
 // caller adds the two header lines and runs the repository's formatter, so the files are what the
 // pre-commit hook would leave. Nothing here reads the clock or a random value.
+import { emittedMeta } from "./declaration.mjs";
 import {
   FILES,
   IMPERSONATION_TOKEN,
@@ -232,6 +233,24 @@ export function api(d, id) {
     if (e.afterCommit) im.add(e.afterCommit.file, e.afterCommit.export);
     const scope = scopeOf(e);
     if (scope) im.add(scope.file, scope.export);
+    // `meta`: only what asks writes an import (`app`, `input`, and on a write `live`)
+    const meta = emittedMeta(e);
+    if (meta?.app) {
+      im.add(`${lib}app-gate`, "assertApp");
+      im.add("~encore/clients", "tenancy");
+    }
+    if (meta?.input) {
+      im.add(`${lib}kit/validate-input`, "validateInput");
+      im.add(meta.input.file, meta.input.export);
+    }
+    if (meta?.live) {
+      im.add(`${lib}realtime/changes`, "announce");
+      im.add(`${lib}realtime/changes`, "recordChange");
+      im.add(
+        id === "platform/live" ? "./events" : `${servicesPrefix(id)}platform/live/events`,
+        "recordChanged",
+      );
+    }
     for (const t of e.typeImports) for (const n of t.names) im.add(t.from, n, { type: true });
   }
   const alias = idemAlias ? `type Idem = { idempotencyKey: Header<"Idempotency-Key"> };` : null;
@@ -290,6 +309,11 @@ function endpoint(e, d) {
     lines.push(`requirePermission(a, ${q(e.permission.key)}, ${scope ? "scope" : "null"});`);
   // the handler's extra arguments, in this order, each only when declared: prepare, then before
   const extra = `${e.prepare ? ", prepared" : ""}${e.before ? ", early" : ""}`;
+  // `meta`, only when it asks: the app gate, then the input check, both after the permission and
+  // before `prepare` and the replay. The plan is read through the service's own `tenancy` client.
+  const meta = emittedMeta(e);
+  if (meta?.app) lines.push(`await assertApp(${q(meta.app)}, () => tenancy.academyPlan());`);
+  if (meta?.input) lines.push(`validateInput(${meta.input.export}, req);`);
   if (e.prepare && !preparedFirst) lines.push(`const prepared = ${prepareCall};`);
   const tx = (call) =>
     isGlobal(d) ? `withGlobal(orm, (em) => ${call})` : `withTenant(orm, a, (em) => ${call})`;
@@ -334,6 +358,12 @@ function endpoint(e, d) {
         ...done.audit,
         idempotencyKey: req.idempotencyKey,
       });`,
+        // `meta.live`: one record-changed notice per entry the handler listed, after the audit line
+        ...(meta?.live
+          ? [
+              `for (const c of done.live ?? []) await announce(recordChanged.publish(recordChange(a.tenantID, c.scopePath, ${q(meta.live.resource)}, c.id, c.op)));`,
+            ]
+          : []),
         `return ${e.finish ? fin("done.out") : "done.out"};`,
       );
     lines.push(`return idempotent(

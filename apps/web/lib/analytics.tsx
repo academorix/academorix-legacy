@@ -28,7 +28,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LandConsent } from "@/components/land/states/consent";
 import { useSiteCopy } from "@/components/site/site-copy";
 import { localePath } from "@/lib/i18n/locale";
-import { maskPrivatePath } from "@/lib/recognition/private-path";
+import { maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
 
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
@@ -100,10 +100,13 @@ function CtaClicks() {
       const el = (e.target as Element | null)?.closest?.<HTMLElement>("[data-cta]");
       if (!el) return;
       const href = el.getAttribute("href");
+      // An internal address only, through the same masking as the page path: a pay link or a join
+      // link is a credential in the path (and `?redirect_status=` a query we never send).
+      const sentHref = maskClickHref(href);
       analytics.track("click", {
         target: el.dataset.cta || "cta",
         area: el.closest<HTMLElement>("[data-cta-area]")?.dataset.ctaArea ?? "page",
-        ...(href && href.startsWith("/") ? { href } : {}),
+        ...(sentHref ? { href: sentHref } : {}),
       });
       if (href && isSignupHref(href))
         analytics.track("funnel_step", { step: "sign_up_started", surface: "landing" });

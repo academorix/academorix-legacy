@@ -33,7 +33,7 @@ const PKG = resolve(WEB, "../../packages/figentra/analytics/src");
 
 const analytics = await import("@academorix/analytics");
 const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
-const { maskPrivatePath } = await import("../lib/recognition/private-path.ts");
+const { maskPrivatePath, maskClickHref } = await import("../lib/recognition/private-path.ts");
 
 /* ------------------------------------------------------------------------------------ sources */
 
@@ -267,6 +267,29 @@ describe("analytics only after consent", () => {
   it("a certificate number and a QR token never reach analytics as a path", () => {
     assert.equal(maskPrivatePath("/c/AbC123xyz"), "/c/:token");
     assert.equal(maskPrivatePath("/ar/check/ELT-2026-0481"), "/ar/check/:number");
+  });
+
+  it("a pay link token, a join token and a signing id never reach analytics as a path", () => {
+    assert.equal(maskPrivatePath("/pay/Xk3_aB9-LmN0"), "/pay/:token");
+    assert.equal(maskPrivatePath("/ar/join/abc123"), "/ar/join/:token");
+    assert.equal(maskPrivatePath("/documents/sign/doc_123"), "/documents/sign/:id");
+    assert.equal(maskPrivatePath("/s/abc123"), "/s/:token");
+  });
+
+  it("the click event masks the href it sends, through the same rule", () => {
+    const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+    assert.match(src, /maskClickHref\(href\)/);
+    assert.match(src, /\.\.\.\(sentHref \? \{ href: sentHref \} : \{\}\)/);
+    assert.equal(/\{ href \}/.test(src), false, "the raw href is never sent");
+    assert.equal(maskClickHref("/pay/Xk3_aB9-LmN0"), "/pay/:token");
+    assert.equal(maskClickHref("/ar/pay/Xk3_aB9?redirect_status=succeeded#x"), "/ar/pay/:token");
+    assert.equal(maskClickHref("/join/abc?email=a%40b.c"), "/join/:token");
+    assert.equal(maskClickHref("/c/AbC123xyz"), "/c/:token");
+    assert.equal(maskClickHref("/pricing"), "/pricing");
+    assert.equal(maskClickHref("https://example.com/pay/abc"), undefined);
+    assert.equal(maskClickHref("//example.com/pay/abc"), undefined);
+    assert.equal(maskClickHref(null), undefined);
+    assert.equal(maskClickHref(""), undefined);
   });
 });
 

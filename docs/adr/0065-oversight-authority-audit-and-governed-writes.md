@@ -23,7 +23,7 @@ read it), and an academy must still see who opened its records.
 
 **Governed writes.** Enforcement steps, named-record approvals and standards changes should not take effect
 when one official asks. The engine (spec section 9) exists in the fixture (`fixture/approvals.ts`, contract
-`contracts/approvals.ts`), with 7 days of expiry and a state machine. It is not an exported pure module.
+`contracts/approvals.ts`), with 7 days of expiry and a state machine. The state machine is an exported pure module (`@academorix/oversight-api/approvals`, 17 Nov); the fixture keeps the store.
 
 ## Decision
 
@@ -69,8 +69,8 @@ when one official asks. The engine (spec section 9) exists in the fixture (`fixt
 7. **Audit lines of the engine:** `approval_requested`, `approval_step_approved`, `approval_applied`,
    `approval_not_applied`, `approval_declined`, `approval_withdrawn`, `approval_expired`, with the approval id
    as reference and the governed action as a parameter, and no name, reason or case words.
-8. **Where the code lives.** The state machine moves out of the fixture into a pure module the fixture and
-   the service both import, as `./privacy` did (ADR 0061, ADR 0010), before the service is written.
+8. **Where the code lives.** The state machine is a pure module, `@academorix/oversight-api/approvals`, that the fixture
+   and the service both import, as `./privacy` is (ADR 0061, ADR 0010); done on 17 Nov.
 
 ## Consequences
 
@@ -79,8 +79,8 @@ when one official asks. The engine (spec section 9) exists in the fixture (`fixt
 - The mirror lines in academies need a system-context publisher and an allow-listed purpose; its design is
   part of row 21.7 and needs the audit and safety owners' review.
 - Erasing an official keeps their audit lines' ids; whether the name in a line is cleared is a DPIA question.
-- Governed writes cannot be tested against the real engine until point 8 is done; until then the service
-  would re-write it.
+- The service imports the engine instead of re-writing it (point 8); the real store and the apply of each governed action
+  are the service's to build.
 
 ## Alternatives considered
 

@@ -63,7 +63,7 @@ fixture, `services/oversight` and the figures job would each re-write them.
    is `invalid_argument` with the stable code `oversight_person_in_text`; the portal's report is refused whole.
    A name cannot be recognised by a rule, so the field's hint and the writer's duty stay.
 9. **Withheld results.** A call whose answer holds a named record, a secret or a signed link (`WITHHELD_CALLS`,
-   18 calls) is kept out of react-query's mutation cache (`gcTime: 0`); the answer reaches the screen only
+   21 calls) is kept out of react-query's mutation cache (`gcTime: 0`); the answer reaches the screen only
    through `mutate`'s callbacks, the promise or the hook's `data`. `useRequestView` has `gcTime: 0`.
 10. **Exports carry the same cut.** A file is built from the rows the screen shows, after the same reach and
     suppression; a cut count is the words "Fewer than N", never a number. The guard `assertExportable` fails the
@@ -76,8 +76,8 @@ fixture, `services/oversight` and the figures job would each re-write them.
 ## Consequences
 
 - One implementation of the rules, tested once, run by the fixture, the service and the figures job.
-- `assertExportable` (point 10) is in `fixture/exports-table.ts` today, not in `./privacy`; it moves before the
-  service is built, or the service re-writes it.
+- `assertExportable` (point 10) is in `./privacy` (`src/privacy/exportable.ts`), so the service imports it; the fixture's
+  `exports-table.ts` calls it.
 - Pattern refusal gives false positives and cannot see a name; accepted, with the field hints.
 - Suppression hides real signal in small places; the floor is the authority's to raise, never to lower below 6.
 
@@ -98,4 +98,4 @@ The DPO's answers on banding and on legal basis; a second authority requiring a 
 
 1. At which level does banding start, are the bands 0 / 1 to 5 / 6+, and do incident counts need banding?
 2. Legal basis for the aggregate use of incident data (study 02, section 7).
-3. Move `assertExportable` into `./privacy` now? (Recommended: yes.)
+3. ~~Move `assertExportable` into `./privacy` now?~~ Done (17 Nov).

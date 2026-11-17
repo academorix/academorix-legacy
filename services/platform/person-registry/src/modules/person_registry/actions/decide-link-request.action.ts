@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The family approves (a subset) or declines. */
 export const decideLinkRequest = defineAction({
   key: "link_request.decide",
   doc: "The family approves (a subset) or declines. Only the home academy's deciders can.",

@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The family revokes, or the requesting academy withdraws / ends. */
 export const endLinkRequest = defineAction({
   key: "link_request.end",
   doc: "The family revokes, or the requesting academy withdraws / ends.",

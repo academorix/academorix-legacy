@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The caller's academy's requests (requester side). */
 export const sentLinks = defineQuery({
   key: "sent_links.get",
   doc: "The caller's academy's requests (requester side).",

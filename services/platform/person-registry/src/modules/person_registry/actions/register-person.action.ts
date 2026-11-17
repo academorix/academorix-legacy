@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The home academy issues an ID for one of its athletes (idempotent per athlete). */
 export const registerPerson = defineAction({
   key: "person.register",
   doc: "The home academy issues an ID for one of its athletes (idempotent per athlete).",

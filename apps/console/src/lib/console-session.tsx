@@ -167,6 +167,16 @@ export async function desktopSessionSettled(): Promise<boolean> {
   return !isDesktop() || (await resumePendingEnd(desktopEnd)) !== "pending";
 }
 
+/**
+ * What the Venue editor keeps in this browser (a tracing picture, unsaved drafts: never uploaded) ends with the session,
+ * like the academy's brand. Loaded only now, so the editor's code is not part of the first load.
+ */
+const forgetVenueLocalData = (): void => {
+  void import("@/components/dashboard/venue/editor/local-data-core")
+    .then((m) => m.clearVenueLocalData())
+    .catch(() => undefined);
+};
+
 const SessionContext = createContext<ConsoleSession | null>(null);
 
 export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
@@ -194,7 +204,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }).then((v) => {
       if (!live) return;
       // A session that ended while the browser was closed leaves the last academy's stored theme.
-      if (!v) clearAcademyBrand({ keepLive: false });
+      if (!v) {
+        clearAcademyBrand({ keepLive: false });
+        forgetVenueLocalData();
+      }
       setSignedIn(v);
     });
     return () => {
@@ -249,6 +262,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }
     // The academy's brand does not outlive its session: the sign-in page that follows is neutral.
     clearAcademyBrand();
+    forgetVenueLocalData();
     clear();
   }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
 
@@ -390,6 +404,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     } finally {
       setEnded("signed_out");
       clearAcademyBrand();
+      forgetVenueLocalData();
       clear();
       // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
       clearMemberCaches();

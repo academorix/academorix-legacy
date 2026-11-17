@@ -317,3 +317,14 @@
   > .axl {
   overflow: visible;
 }
+
+/* Shadow fixes, group A ──────────────────────────────────────────────────────────────────────────────
+   A stage shot's wrapper (`.ld-stagebox`, kit/shot.tsx) clips at its rounded corners, which cut the
+   shadows of the windows and cards a captured scene holds. Where the page flattens the corners anyway
+   (the sports hero scene and crops: `border-radius: 0` in sports.css) the wrapper has nothing to
+   round, so it clips open by the safe space like every other frame. */
+.sp-stage .ld-stagebox,
+.sp-crop .ld-stagebox {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}

@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The `GET /ocr/jobs/:id` query (key `job.get`). */
 export const getJob = defineQuery({
   key: "job.get",
   doc: null,

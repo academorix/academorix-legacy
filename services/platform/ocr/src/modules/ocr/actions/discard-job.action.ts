@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PUT /ocr/jobs/:id/discard` action (key `job.discard`). */
 export const discardJob = defineAction({
   key: "job.discard",
   doc: null,

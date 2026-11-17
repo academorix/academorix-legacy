@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PATCH /ocr/jobs/:id/fields/:key` action (key `field.edit`). */
 export const editField = defineAction({
   key: "field.edit",
   doc: null,

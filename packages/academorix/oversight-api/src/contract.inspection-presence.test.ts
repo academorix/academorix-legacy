@@ -1583,6 +1583,8 @@ describe.each(AUTHORITIES)("the mystery visit (%s)", (authorityId) => {
     const visit = await planned(t);
     await stampBoth(t, visit.id);
     t.advance(31 * 60_000);
+    // The inspector's session ended with the wait: sign in again, as the same inspector.
+    await t.official("inspector");
     expect((await t.api.listMysteryVisits())[0]!.state).toBe("window_closed");
     const late = await failure(() =>
       t.api.submitMysteryChecklist({

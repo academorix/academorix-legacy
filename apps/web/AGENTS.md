@@ -396,6 +396,8 @@ design decision, listed in `docs/plans/landing-states-pickers-2026-11-17.md`. Th
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0050 sets the goal).
 
+Every landing form posts through `lib/forms/post.ts` (`sendForm` is the one request, `postForm` reads the answer into `sent`, `already`, `invalid`, `limit` or `failed`); `submitForm`, `submitLeadForm`, `submitDemo` and `submitApplication` are thin adapters that keep their own failure names, and `scripts/post-form.test.mjs` proves each against its old code row by row (HIGH RISK, forms): change none of them without a new oracle row.
+
 ### Proof tools (no product code)
 
 Two scripts prove that a refactor moved nothing; both have a `node:test` file in `test`.

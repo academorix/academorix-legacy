@@ -372,8 +372,10 @@ export function parseVenueModel(
 }
 
 /**
- * The strict parse for a write (a draft saved or a version restored): the same as `parseVenueModel`, and a
- * spec key its kind does not declare is a problem instead of being dropped quietly.
+ * The strict parse: the same as `parseVenueModel`, and a spec key its kind does not declare is a problem instead of
+ * being dropped quietly. The facilities service does NOT use it on purpose: a stray key in a stored or drafted model
+ * is dropped by `parseVenueModel` (D7 still holds: nothing foreign is kept), and a core write must not fail on it.
+ * It is here for a caller that wants to tell the person (the editor's import, a test).
  */
 export function validateForWrite(
   input: unknown,

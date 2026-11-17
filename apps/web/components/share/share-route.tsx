@@ -22,6 +22,7 @@ import {
   DEFAULT_LOCALE,
   LOCALE_META,
   copyLocale,
+  isLocale,
   localePath,
   type Locale,
 } from "@/lib/i18n/locale";
@@ -32,7 +33,8 @@ import { SHARE_LABELS } from "@/lib/share/labels";
 import { sharePreviewText } from "@/lib/share/preview";
 import { resolveShare } from "@/lib/share/resolve";
 
-type Params = { params: Promise<{ token: string }> };
+// The route sits under `[locale]`; the argument of `shareRoute` is only the fallback.
+type Params = { params: Promise<{ locale?: string; token: string }> };
 
 /** "12 September 2026" / "١٢ سبتمبر ٢٠٢٦" in the snapshot's language. */
 function formatDay(iso: string, locale: Locale): string {
@@ -46,11 +48,14 @@ function formatDay(iso: string, locale: Locale): string {
   });
 }
 
-export function shareRoute(locale: Locale = DEFAULT_LOCALE) {
-  const labels = SHARE_LABELS[copyLocale(locale)];
+export function shareRoute(fallback: Locale = DEFAULT_LOCALE) {
+  /** The page's language from its address (`/ar/s/<token>`), else the fallback. */
+  const localeOf = (raw: string | undefined): Locale => (raw && isLocale(raw) ? raw : fallback);
   return {
     async generateMetadata({ params }: Params): Promise<Metadata> {
-      const { token } = await params;
+      const { token, locale: raw } = await params;
+      const locale = localeOf(raw);
+      const labels = SHARE_LABELS[copyLocale(locale)];
       const { title, description } = sharePreviewText(await resolveShare(token), labels);
       return {
         title,
@@ -59,7 +64,9 @@ export function shareRoute(locale: Locale = DEFAULT_LOCALE) {
     },
 
     async Page({ params }: Params) {
-      const { token } = await params;
+      const { token, locale: raw } = await params;
+      const locale = localeOf(raw);
+      const labels = SHARE_LABELS[copyLocale(locale)];
       const [snap, settings] = await Promise.all([resolveShare(token), getSiteSettings(locale)]);
       const home = localePath("/", locale);
       const eyebrow = snap

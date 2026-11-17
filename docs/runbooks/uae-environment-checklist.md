@@ -443,18 +443,30 @@ Nobody deploys stacks by hand: this step starts the `infra-platform` workflow, w
 stack. Before it runs, tell upload-scan discovery that `prod-aws` has no buckets yet, or the run fails
 (`scripts/discover-encore-buckets.sh` refuses an unscanned production bucket).
 
+Before you start: the CI role fix (`fix(infra-platform): let the CI roles read the Docker Hub credential's
+metadata`) must be on `main` and deployed by step 2's bootstrap. Without it every job stops in
+`ci-context.sh` (Gaps, G22).
+
+Any `infra-platform` run that the merge to `main` started has failed (no CI roles, no pin yet). Ignore it and
+start a new one with the block below.
+
+**A. Start**
+
 ```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ssm put-parameter --region me-central-1 \
   --name /academorix/infra/production/encore-upload-buckets --type String --value none --overwrite
 gh workflow run infra-platform.yml --repo academorix/academorix-legacy --ref main -f action=deploy
 gh run list --repo academorix/academorix-legacy --workflow infra-platform.yml --limit 3
-# When the "Approve production: infra-platform …" issue opens, read it and comment exactly: /approve
+```
+
+When the issue "Approve production: infra-platform `<sha>` …" opens, read it and comment exactly `/approve`.
+
+**B. After the run is green**
+
+```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation describe-stacks --region me-central-1 \
   --stack-name AcademorixSecurity --query 'Stacks[0].StackStatus' --output text
 ```
-
-If the merge that put `infra/platform` on `main` already started an `infra-platform` run, skip the
-`gh workflow run` line and use that run (one run per commit; a second one waits).
 
 **What you should see**
 
@@ -472,6 +484,8 @@ If the merge that put `infra/platform` on `main` already started an `infra-platf
 **If it fails**
 
 - "Configure AWS credentials" fails: step 3. Compare the job's "OIDC subject" output with the roles' trust.
+- `::error::secrets-ready: ecr-pullthroughcache/docker-hub … AccessDenied`: stop, the CI role fix must land
+  first (Gaps, G22). Then run step 2 again (it redeploys `AcademorixInfraCi`) and start a new run.
 - "no Encore prod-aws bucket for 'care-files'": the SSM pin is missing or misspelled; run the first command
   again.
 - A stack says "already exists": a leftover from step 1.
@@ -1346,3 +1360,8 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   after a delete is not documented.
 - **G21. Nothing re-stops a stopped database.** AWS starts a stopped RDS instance after 7 days; the repository
   has no schedule for it, so the owner repeats the stop each week.
+- **G22. The CI roles could not read the Docker Hub credential's metadata.** `scripts/ci-context.sh` runs
+  `secrets-ready.sh` on `ecr-pullthroughcache/docker-hub`, but the roles' `SecretMetadataOnly` statement
+  (`src/ci-stack.ts`) covered only `academorix/*`, so every job that builds the context (deploys, PR diff,
+  drift) stopped with AccessDenied. Fixed on this branch in a separate commit (the ARN added, with a stack
+  test); it must land on `main` and be deployed by step 2 before step 4.

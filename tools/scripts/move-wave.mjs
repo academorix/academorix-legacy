@@ -22,7 +22,10 @@ import { checkMap } from "./check-maps.mjs";
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const MAX_ROUNDS = 6;
 
-/** The services this lane may not edit until the product move window (the lead's list of fourteen, 17 Nov). */
+/**
+ * The services this lane may not edit FURTHER until the product move window (the lead's list of fourteen, 17 Nov). Four of them (structure, attendance,
+ * front-desk, documents) were moved by this lane BEFORE the limit was given (commits a2dcb2ce2, e1559d463, 5042a87c0, 498ef82ef); the list stops any further edit to them.
+ */
 export const CARVE_OUT = [
   "platform/tenancy",
   "platform/identity",

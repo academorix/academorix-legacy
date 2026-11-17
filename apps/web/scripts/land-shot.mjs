@@ -202,14 +202,14 @@ if (cmd === "list") {
   const hide = opt("--hide", "");
   await page.addStyleTag({ content: HIDE });
   // Lifted cards and captions that overlap the frame without being part of it, and --hide.
-  const hidden = await el.evaluate((target, extra) => {
+  const hidden = await el.evaluate((frame, extra) => {
     let n = 0;
     const off = (e) => {
       e.style.setProperty("visibility", "hidden", "important");
       n++;
     };
     for (const e of document.querySelectorAll(".lk-lift, .fr-cap"))
-      if (!target.contains(e) && !e.contains(target)) off(e);
+      if (!frame.contains(e) && !e.contains(frame)) off(e);
     if (extra) for (const e of document.querySelectorAll(extra)) off(e);
     return n;
   }, hide || null);

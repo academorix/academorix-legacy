@@ -599,13 +599,13 @@ function addSheet(text, source) {
           walk(n.nodes, [...ctx, { name, params: n.params.replace(/\s+/g, " ").trim() }]);
         } else if (name.endsWith("keyframes")) {
           const prev = keyframes.get(n.params);
-          const text = n.nodes
+          const kfText = n.nodes
             .map((x) => x.toString())
             .join("")
             .replace(/\s+/g, " ");
-          if (prev && prev !== text)
+          if (prev && prev !== kfText)
             warn(`@keyframes ${n.params} differs between sources; the first is used`);
-          if (!prev) keyframes.set(n.params, text);
+          if (!prev) keyframes.set(n.params, kfText);
         } else if (name === "font-face" || name === "import" || name === "charset") {
           // fonts come from the site; imports are not followed
         } else warn(`${source}: @${name} ${n.params} not carried over`);
@@ -806,7 +806,16 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
 await browser.close();
 
 /** Runs in the board page: the frame's markup, its size and which test selectors match it. */
-function extract({ selector, nth, index, tests, prefix, hideVisibility, hideDisplay, inherited }) {
+function extract({
+  selector,
+  nth,
+  index,
+  tests: matchTests,
+  prefix,
+  hideVisibility,
+  hideDisplay,
+  inherited,
+}) {
   const warnings = [];
   const el = selector
     ? document.querySelectorAll(selector)[nth]
@@ -853,12 +862,12 @@ function extract({ selector, nth, index, tests, prefix, hideVisibility, hideDisp
   // which selectors match: the frame and everything in it (full rules), the board root (full),
   // the ancestors in between (inherited values only)
   const chain = [];
-  for (let a = el.parentElement; a && a !== axRoot && el !== axRoot; a = a.parentElement)
-    chain.push(a);
+  if (el !== axRoot)
+    for (let a = el.parentElement; a && a !== axRoot; a = a.parentElement) chain.push(a);
   const full = [];
   const chainOnly = [];
   const bad = [];
-  tests.forEach((t, i) => {
+  matchTests.forEach((t, i) => {
     try {
       if (el.matches(t) || el.querySelector(t) || axRoot.matches(t)) full.push(i);
       else if (chain.some((a) => a.matches(t))) chainOnly.push(i);
@@ -1046,7 +1055,7 @@ function extract({ selector, nth, index, tests, prefix, hideVisibility, hideDisp
     rootStyle,
     full,
     chainOnly,
-    bad: bad.map((i) => tests[i]),
+    bad: bad.map((i) => matchTests[i]),
     warnings,
   };
 }
@@ -1070,7 +1079,7 @@ const usedKeyframes = new Set();
 const KF_PROPS = /^(-webkit-)?animation(-name)?$/;
 for (const r of [...rules.values()].sort((a, b) => a.order - b.order)) {
   // a viewport query is decided at each board's width: the rule then holds for those boards only
-  let ctx = [];
+  const ctx = [];
   let onBoards = null;
   for (const a of r.ctx) {
     if (a.name === "media" && VIEWPORT_MEDIA.test(a.params)) {

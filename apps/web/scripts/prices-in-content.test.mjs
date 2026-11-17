@@ -407,9 +407,9 @@ test("the twelve on-demand dictionaries (public/i18n) carry the English tokens a
   const dir = join(WEB, "public/i18n");
   assert.ok(existsSync(dir));
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-    const { strings } = JSON.parse(readFileSync(join(dir, file), "utf8"));
-    checkDictionary(file, Object.entries(strings));
-    const stray = Object.keys(strings).filter((k) => literalOutsideSamples(k).length);
+    const { strings: dict } = JSON.parse(readFileSync(join(dir, file), "utf8"));
+    checkDictionary(file, Object.entries(dict));
+    const stray = Object.keys(dict).filter((k) => literalOutsideSamples(k).length);
     assert.deepEqual(stray, [], `${file}: a key types an amount that no document has as a sample`);
   }
 });

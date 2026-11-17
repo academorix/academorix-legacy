@@ -13,13 +13,7 @@ import type { Metadata } from "next";
 
 import { FlowHero } from "@/components/land/sections/flows/flow-hero";
 import { OpenInApp } from "@/components/land/sections/flows/store-badges";
-import {
-  DEFAULT_LOCALE,
-  copyLocale,
-  isLocale,
-  type CopyLocale,
-  type Locale,
-} from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, copyLocale, isLocale, type CopyLocale } from "@/lib/i18n/locale";
 
 interface MagicLabels {
   eyebrow: string;

@@ -20,7 +20,7 @@ import { ChevronLeft } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
-import type { AoHeroBase } from "@/lib/marketing/content";
+import type { AoHeroBase, IconKey } from "@/lib/marketing/content";
 
 import { Chip, More, Picto, Status } from "../../../kit/base";
 import { Cta } from "../../../kit/cta";
@@ -30,7 +30,6 @@ import type { SiteContext } from "../../types";
 import { AoMarked } from "./marked";
 import { AddOnNotify } from "./notify";
 import { AddOnSubnav } from "./subnav";
-import type { IconKey } from "@/lib/marketing/content";
 
 /** The tile icon of each add-on (decorative; the name beside it carries the meaning). */
 const TILE: Record<string, IconKey> = {

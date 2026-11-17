@@ -113,7 +113,6 @@ export function Picker({
   onChange,
   onBlur,
   error,
-  isRequired,
   isDisabled,
   field,
   closeLabel,

@@ -11,7 +11,7 @@
  * editor, the key list, the gate, the credentials table). Fictional cast only; every reference
  * and key is masked.
  */
-import type { AoHeroBase, Section } from "../../schema";
+import type { AoCredCell, AoHeroBase, Section } from "../../schema";
 
 /** What `addons-build.ts` hands a page: the shared hero words, capsule and status. */
 export type AoHeroWords = Omit<AoHeroBase, "_key">;
@@ -548,7 +548,7 @@ function adsConnector(base: AoHeroWords): Section[] {
 /* ─── background-check ────────────────────────────────────────────────────────────────────── */
 
 function backgroundCheck(base: AoHeroWords): Section[] {
-  const valid = (note: string, action?: string): import("../../schema").AoCredCell => ({
+  const valid = (note: string, action?: string): AoCredCell => ({
     text: "Valid",
     tone: "ok",
     note,

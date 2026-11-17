@@ -46,6 +46,7 @@ import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
+import { photoNames, photoWrite } from "@/lib/visit-photos";
 
 /*
  * Inspections in the field (design canvas, boards CcTabletChecklist, CcTabletFindingP1 / P2 and
@@ -367,7 +368,7 @@ export function ItemCard({
         itemId: item.id,
         answer: next,
         note: withNote ?? item.note,
-        photos: item.photos,
+        ...photoWrite(item.photoList),
       },
       {
         onSuccess: () => setNoting(false),
@@ -459,9 +460,14 @@ export function ItemCard({
         </p>
       ) : null}
       {item.note && !noting ? <p className="text-sm">{item.note}</p> : null}
-      <PhotoList label={t("oversight.field.photo.list", { item: name })} photos={item.photos} />
-      {item.photos.length ? (
-        <p className="sr-only">{t("oversight.field.photo.count", { count: item.photos.length })}</p>
+      <PhotoList
+        label={t("oversight.field.photo.list", { item: name })}
+        photos={photoNames(item.photoList)}
+      />
+      {item.photoList.length ? (
+        <p className="sr-only">
+          {t("oversight.field.photo.count", { count: photoNames(item.photoList).length })}
+        </p>
       ) : null}
 
       {canAnswer && item.answer !== null && noting ? (
@@ -535,8 +541,8 @@ export function ItemCard({
 
 /**
  * Keeps a photo on an item: the answer is sent again with the uploaded file added. The item's photos
- * that are files come last in `photos`, in the order of `photoFileIds` (their names are the files' own),
- * so what is sent as `photos` is only the names that have no file behind them.
+ * are read one by one (`photoList`): each goes back by its file id, or by its name when it has no file
+ * (`photoWrite`), so nothing depends on the order of the list.
  */
 export function useAddItemPhoto(inspectionId: string) {
   const { t } = useI18n();
@@ -545,15 +551,13 @@ export function useAddItemPhoto(inspectionId: string) {
   const intent = useIntentKey();
   return (item: ChecklistItem, file: FileRef, onDone: () => void) => {
     if (item.answer === null) return onDone();
-    const held = item.photoFileIds ?? [];
     answer.mutate(
       {
         inspectionId,
         itemId: item.id,
         answer: item.answer,
         note: item.note,
-        photos: item.photos.slice(0, Math.max(0, item.photos.length - held.length)),
-        photoFileIds: [...held, file.fileId],
+        ...photoWrite(item.photoList, [file.fileId]),
       },
       {
         intentKey: intent,
@@ -850,10 +854,12 @@ export function CloseForm({
               </p>
               <p>{f.what}</p>
               <p className="text-xs text-muted">
-                {f.photos.length
+                {photoNames(f.photoList).length
                   ? t("oversight.field.close.finding.replyByPhotos", {
                       date: date(f.replyBy),
-                      photos: t("oversight.field.photo.count", { count: f.photos.length }),
+                      photos: t("oversight.field.photo.count", {
+                        count: photoNames(f.photoList).length,
+                      }),
                     })
                   : t("oversight.field.close.finding.replyBy", { date: date(f.replyBy) })}
               </p>
@@ -994,7 +1000,7 @@ export function ClosedReport({ checklist }: { checklist: VisitChecklist }) {
               </p>
               <PhotoList
                 label={t("oversight.field.photo.list", { item: words.item(f.textKey) })}
-                photos={f.photos}
+                photos={photoNames(f.photoList)}
               />
             </li>
           ))}

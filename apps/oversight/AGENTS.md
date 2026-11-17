@@ -355,7 +355,8 @@ beta behaves today, so a reader is not surprised.
   `reading`, findings by shape with the shapes as rows, name column and projection, repair, apply on the job's revision, discard
   asks first; the old sample-file button is gone because a job needs a real file), an academy's requirement document, an
   appeal's documents (up to five), the inspector's visit photos and quick-note photo (`PhotoStep`, camera first, the board's
-  "Photo deleted" panel on `photo_refused`), the academy's finding reply (photos of the place and documents) and the portal's
+  "Photo deleted" panel on `photo_refused`; an item's and a finding's photos are read as `photoList` objects and sent back by id or
+  name with `photoWrite` in `lib/visit-photos.ts`, never by the order of two lists), the academy's finding reply (photos of the place and documents) and the portal's
   CSV (`lib/portal-import.ts`: typed field errors with row and column, a column that could hold a person never echoed back).
   An evidence or academy document opens through its opening's `fileId`: `OpenFileButton` / `useSignedLink`
   (`components/signed-link.tsx`, `lib/signed-link.ts`) asks `createDownload` on the press and opens a new tab with `noopener`; the

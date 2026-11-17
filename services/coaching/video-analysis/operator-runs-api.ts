@@ -64,32 +64,59 @@ export const videoOperatorRuns = api(
       const failures = new Map<string, number>();
       const recent: VideoRunWire[] = [];
       for (const tenantId of await knownTenants()) {
-        const jobs = await inTenant(tenantId, (em) =>
-          em.find(VideoJobRow, { createdAt: { $gte: since } }, { orderBy: { createdAt: "desc" } }),
-        );
-        if (!jobs.length) continue;
-        const row: VideoRunsAcademyWire = {
+        // Counted in SQL (RLS scopes it to this academy), so a busy academy is never loaded whole;
+        // only its newest runs come back as rows.
+        const { groups, latest } = await inTenant(tenantId, async (em) => ({
+          groups: await em.execute<
+            {
+              status: string;
+              runner: string;
+              error_code: string | null;
+              runs: string;
+              gpu_seconds: string;
+              credits: string;
+            }[]
+          >(
+            `SELECT status, runner, error_code, COUNT(*)::text AS runs,
+                    COALESCE(SUM(gpu_seconds), 0)::text AS gpu_seconds,
+                    COALESCE(SUM(credits), 0)::text AS credits
+               FROM video_jobs WHERE created_at >= ? GROUP BY status, runner, error_code`,
+            [since],
+          ),
+          latest: await em.find(
+            VideoJobRow,
+            { createdAt: { $gte: since } },
+            { orderBy: { createdAt: "desc" }, limit: RECENT_RUNS },
+          ),
+        }));
+        const total = (
+          pick: (g: (typeof groups)[number]) => boolean,
+          field: "runs" | "gpu_seconds" | "credits" = "runs",
+        ) => groups.filter(pick).reduce((n, g) => n + Number(g[field]), 0);
+        const runs = total(() => true);
+        if (!runs) continue;
+        const open = (g: (typeof groups)[number]) =>
+          g.status === "queued" || g.status === "running";
+        academies.push({
           tenantId,
           name: "",
-          runs: jobs.length,
-          succeeded: jobs.filter((j) => j.status === "succeeded").length,
-          failed: jobs.filter((j) => j.status === "failed").length,
-          open: jobs.filter((j) => j.status === "queued" || j.status === "running").length,
-          gpuSeconds: jobs.reduce((n, j) => n + (j.gpuSeconds ?? 0), 0),
-          credits: jobs.reduce((n, j) => n + (j.credits ?? 0), 0),
+          runs,
+          succeeded: total((g) => g.status === "succeeded"),
+          failed: total((g) => g.status === "failed"),
+          open: total(open),
+          gpuSeconds: total(() => true, "gpu_seconds"),
+          credits: total(() => true, "credits"),
           // The fake runner is never metered (allowance.ts `allowanceFor`).
-          videosUsed: jobs.filter((j) => j.runner !== "fake" && j.status === "succeeded").length,
-          videosHeld: jobs.filter(
-            (j) => j.runner !== "fake" && (j.status === "queued" || j.status === "running"),
-          ).length,
-        };
-        academies.push(row);
-        for (const j of jobs) {
-          if (j.status === "failed")
+          videosUsed: total((g) => g.runner !== "fake" && g.status === "succeeded"),
+          videosHeld: total((g) => g.runner !== "fake" && open(g)),
+        });
+        for (const g of groups)
+          if (g.status === "failed")
             failures.set(
-              j.errorCode ?? "unknown",
-              (failures.get(j.errorCode ?? "unknown") ?? 0) + 1,
+              g.error_code ?? "unknown",
+              (failures.get(g.error_code ?? "unknown") ?? 0) + Number(g.runs),
             );
+        for (const j of latest)
           recent.push({
             jobId: j.id as string,
             tenantId,
@@ -102,7 +129,6 @@ export const videoOperatorRuns = api(
             createdAt: j.createdAt.toISOString(),
             finishedAt: j.finishedAt?.toISOString() ?? null,
           });
-        }
       }
       recent.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       const top = recent.slice(0, RECENT_RUNS);

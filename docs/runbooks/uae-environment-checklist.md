@@ -783,7 +783,7 @@ here):
 | Where | Name | Kind | Value / note |
 | --- | --- | --- | --- |
 | Environment `staging` | `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` | secrets | the Encore OAuth client (Infisical `/ci`, staging) |
-| Environment `staging` | deployment branches | rule | `main` (and `integrate/launch` only if dev shares it) |
+| Environment `staging` | deployment branches | rule | `main` |
 | Environment `production` | `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` | secrets | the same OAuth client, production copy |
 | Environment `production` | deployment branches | rule | `main` only |
 | Repository | `PRODUCTION_APPROVERS` | variable | your GitHub login (step 3) |

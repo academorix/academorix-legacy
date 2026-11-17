@@ -7,7 +7,7 @@ import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hook
 import { endpointSpecs } from "../query-keys";
 
 /*
- * tenancy: hooks for 7 registry endpoint(s). Tenant and scope are never parameters
+ * tenancy: hooks for 11 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  * No hook for identity.switchTenant: react/tenancy.tsx's useSwitchTenant resets every academy read (not an invalidation: nothing from the previous academy may show while the next one loads) and writes the new snapshot.
  * No hook for tenancy.setScopeLevels: react/tenancy.tsx's useSetScopeLevels refreshes the structure only when the change was applied (a dry run changes nothing).
@@ -15,6 +15,10 @@ import { endpointSpecs } from "../query-keys";
 
 type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: infer A) => unknown ? A : never;
 const E = endpointSpecs.tenancy;
+
+/** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff); the idempotency key is added here. Refreshes: staffAssignments, admin. */
+export const useAssignStaffMutation = () =>
+  useEndpointMutation(E.assignStaff, (api, input: In<"assignStaff">) => api.assignStaff(input));
 
 /** `POST /tenancy/close/cancel` (tenancy.cancelClosing); the idempotency key is added here. Refreshes: academyClosure. */
 export const useCancelAcademyClosureMutation = () =>
@@ -32,6 +36,14 @@ export const useAcademyClosure = (enabled = true) =>
 export const useTenancy = (enabled = true) =>
   useEndpointQuery(E.tenancy, {}, (api) => api.tenancy(), { enabled, staleTime: 300000 });
 
+/** `PUT /tenancy/staff-transfers/:transferId/decision` (tenancy.decideStaffTransfer); the idempotency key is added here. Refreshes: staffAssignments, admin. */
+export const useDecideStaffTransferMutation = () =>
+  useEndpointMutation(E.decideStaffTransfer, (api, input: In<"decideStaffTransfer">) => api.decideStaffTransfer(input));
+
+/** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer); the idempotency key is added here. Refreshes: staffAssignments, admin. */
+export const useRequestStaffTransferMutation = () =>
+  useEndpointMutation(E.requestStaffTransfer, (api, input: In<"requestStaffTransfer">) => api.requestStaffTransfer(input));
+
 /** `POST /tenancy/scopes` (tenancy.saveScopeNode); the idempotency key is added here. Refreshes: tenancy, admin, tenant, data. */
 export const useSaveScopeNodeMutation = () =>
   useEndpointMutation(E.saveScopeNode, (api, input: In<"saveScopeNode">) => api.saveScopeNode(input));
@@ -39,3 +51,7 @@ export const useSaveScopeNodeMutation = () =>
 /** `POST /tenancy/scopes` (tenancy.saveScopeNode); the idempotency key is added here. Refreshes: tenancy, regions, data, admin, audit. */
 export const useSaveRegionMutation = () =>
   useEndpointMutation(E.saveRegion, (api, input: In<"saveRegion">) => api.saveRegion(input));
+
+/** `GET /tenancy/staff/:staffId/assignments` (tenancy.staffAssignments). Pass null (or undefined) until ready. */
+export const useStaffAssignments = (staffId: In<"staffAssignments"> | null | undefined) =>
+  useEndpointQuery(E.staffAssignments, { staffId }, (api) => api.staffAssignments(staffId as In<"staffAssignments">), { enabled: staffId != null });

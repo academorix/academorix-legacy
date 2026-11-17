@@ -49,7 +49,7 @@ interface AssignData {
 
 function useAssignData(staffId: Id<"staff"> | null) {
   const structure = useAdminStructure();
-  const assignments = useStaffAssignments(staffId);
+  const assignments = useStaffAssignments(staffId ? { staffId } : null);
   const data: AssignData | undefined = useMemo(
     () =>
       structure.data && assignments.data

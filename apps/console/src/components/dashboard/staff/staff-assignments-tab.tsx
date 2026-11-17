@@ -42,7 +42,7 @@ export function StaffAssignmentsTab({
 }) {
   const t = useT();
   const l = useStaffLabels();
-  const q = useStaffAssignments(staffId);
+  const q = useStaffAssignments(staffId ? { staffId } : null);
   const decide = useDecideStaffTransfer();
   const navigate = useNavigate();
   const { search } = useLocation();

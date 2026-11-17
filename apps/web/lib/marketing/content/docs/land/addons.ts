@@ -836,6 +836,7 @@ export const WORDS: readonly AddOnWords[] = [
           people: 14,
           peopleWord: "people",
           net: "AED 73,733.33",
+          netWord: "net",
           bankLine: "AE07 •••• 3456",
           payslip: "Mariam Saleh · AED 4,200.00",
         },

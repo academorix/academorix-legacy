@@ -164,7 +164,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 3. **Sentry (ADR 0008).** DSN is config, not a secret. For source-map upload add `SENTRY_AUTH_TOKEN`
    (EAS secret, sensitive), `SENTRY_ORG`, `SENTRY_PROJECT` to the EAS environments; `app.config.ts`
    adds the plugin only when the token exists. `TODO(verify)` whether these three are set.
-4. **GitHub link.** expo.dev, project, GitHub, Expo GitHub app, repo `figentra/academorix` (canonical
+4. **GitHub link.** expo.dev, project, GitHub, Expo GitHub app, repo `academorix/academorix-legacy` (canonical
    since 2026-10-10), base directory
    `apps/mobile`. `TODO(verify)` linked. Workflows run by hand regardless.
 5. **EAS Update.** `updates.url` and channels are configured. Build pins its channel at build time.

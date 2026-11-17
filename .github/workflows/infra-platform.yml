@@ -32,7 +32,8 @@
 # filled each secret (metadata only). Repository variables: OPS_APPS_STAGING=true also runs the
 # staging ops apps; INFRA_PROFILE=enterprise switches off the lean cost profile; INFRA_OPS_PRODUCTION=true
 # (or the `ops` input) adds the production ops apps and INFRA_BEDROCK=true (or the `bedrock` input) adds
-# AcademorixBedrockAccess to the production deploy: both are left out by default.
+# AcademorixBedrockAccess to the production deploy: both are left out by default. A one-off `ops=true` or
+# `bedrock=true` dispatch is not sticky (the next push deploy leaves the stack out again); set the variable to keep it.
 name: infra-platform
 
 on:
@@ -374,13 +375,18 @@ jobs:
           else gh issue create --title "$title" --label infra-drift --body-file issue.md; fi
       - name: Does main differ from what is deployed?
         id: pending
+        env:
+          # The default-off stacks count as pending only when the owner switched them on (the same variables the deploy uses).
+          WITH_OPS: ${{ vars.INFRA_OPS_PRODUCTION == 'true' && 'true' || 'false' }}
+          WITH_BEDROCK: ${{ vars.INFRA_BEDROCK == 'true' && 'true' || 'false' }}
         run: |
           set -euo pipefail
           infra/platform/scripts/ci-context.sh > ctx.txt
           mapfile -t CTX < ctx.txt
-          stacks=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets AcademorixBedrockAccess AcademorixRegistry
-                  AcademorixUploadScan-staging AcademorixUploadScan-production
-                  AcademorixOpsData-production AcademorixOpsApps-production AcademorixStatus AcademorixCiCache)
+          stacks=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets AcademorixRegistry
+                  AcademorixUploadScan-staging AcademorixUploadScan-production AcademorixStatus AcademorixCiCache)
+          if [ "$WITH_BEDROCK" = "true" ]; then stacks+=(AcademorixBedrockAccess); fi
+          if [ "$WITH_OPS" = "true" ]; then stacks+=(AcademorixOpsData-production AcademorixOpsApps-production); fi
           if [ "$OPS_APPS_STAGING" = "true" ]; then stacks+=(AcademorixOpsData-staging AcademorixOpsApps-staging); fi
           # Without --fail, cdk diff exits non-zero only on an ERROR; differences are read from its summary.
           if ! pnpm --filter "$PKG" exec cdk diff "${stacks[@]}" "${CTX[@]}" --no-change-set > pending.txt 2>&1; then

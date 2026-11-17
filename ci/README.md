@@ -57,7 +57,7 @@ Connect API key, Play service account) are uploaded to EAS by a human, not kept 
 2. Cloudflare API token from the `Academorix` account (Workers + DNS edit) and `CLOUDFLARE_ACCOUNT_ID`
    into Infisical `/ci` (`staging` and `prod`). The Workers (`academorix-web`, `academorix-web-staging`,
    `academorix-console`, `academorix-console-staging`) are created by the first deploy.
-3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:figentra/academorix:*`),
+3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:academorix@298895523/academorix-legacy@1394036842:*`),
    read access to `/ci`; set the repo variables `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG` (and `TURBO_TEAM`).
 4. GitHub environments: `production` (**required reviewer** — gates every production deploy) and
    `mobile-production` (**required reviewers** — the EAS Build approval gate). `staging` needs none.

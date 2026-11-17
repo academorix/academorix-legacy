@@ -164,12 +164,16 @@ deploy while one for the same commit is waiting.
 **Optional repository variables** (**Settings** → **Secrets and variables** → **Actions** → **Variables**):
 `OPS_APPS_STAGING=true` runs a staging copy of the ops apps (~US$200 a month); `INFRA_PROFILE=enterprise`
 switches production to Multi-AZ and the other redundancy (~US$480 a month). Leave both unset at launch.
+`INFRA_OPS_PRODUCTION=true` (or the `ops` input of *Run workflow*) adds the production ops apps (Chatwoot, Twenty,
+GlitchTip: `AcademorixOpsData-production` and `AcademorixOpsApps-production`, about US$127 a month idle) to the
+production deploy and to the nightly check; `INFRA_BEDROCK=true` (or the `bedrock` input) adds `AcademorixBedrockAccess`.
+Both are left out by default, and a one-off input is not sticky: set the variable to keep the stack.
 
 **First run** (the workflow does it on merge to `main`): `AcademorixUploadScan-staging`, then after approval
 `AcademorixInfraCi` → `AcademorixSecurity` (owns the alerts topic) → `AcademorixBudgets` →
-`AcademorixBedrockAccess` → `AcademorixRegistry` → `AcademorixUploadScan-production` →
-`AcademorixOpsData-production` → `AcademorixOpsApps-production` → `AcademorixStatus` → `AcademorixCiCache`.
-A failing stack doesn't stop the others; the run summary lists each result. The apps, status page and CI cache
+[`AcademorixBedrockAccess`, only with the `bedrock` switch] → `AcademorixRegistry` → `AcademorixUploadScan-production` →
+[`AcademorixOpsData-production` → `AcademorixOpsApps-production`, only with the `ops` switch] → `AcademorixStatus` → `AcademorixCiCache`.
+A failing stack doesn't stop the others; the run summary lists each result. If the ops switch is on, the apps, status page and CI cache
 are created **with zero tasks** until §4 and §5 are done; the nightly job then queues a deploy for your
 approval (or **Actions** → *infra-platform* → **Run workflow** → `deploy`).
 

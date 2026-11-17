@@ -802,10 +802,12 @@ describe("CI roles (bootstrap stack)", () => {
     expect(sub("academorix-infra-deploy-production")).toEqual([
       `${P}:environment:production:${wf}refs/heads/main`,
     ]);
-    for (const r of Object.values(roles) as { AssumeRolePolicyDocument: unknown }[])
+    for (const r of Object.values(roles) as { AssumeRolePolicyDocument: unknown }[]) {
       expect(JSON.stringify(r.AssumeRolePolicyDocument)).not.toContain(
         "repo:academorix/academorix-legacy",
       );
+      expect(JSON.stringify(r.AssumeRolePolicyDocument)).not.toContain("figentra");
+    }
     const other = synth({ githubSubPrefix: "repo:acme@1/other@2" });
     const otherRoles = resources(other.t(other.ci), "AWS::IAM::Role").map(([, r]) =>
       JSON.stringify(r.Properties.AssumeRolePolicyDocument),

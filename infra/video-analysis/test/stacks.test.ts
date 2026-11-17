@@ -378,6 +378,7 @@ describe("CI stack (GitHub OIDC)", () => {
     // No wildcard subject, and never the old mutable form (it matches nothing in this repository).
     expect(JSON.stringify(c.toJSON())).not.toContain("StringLike");
     expect(JSON.stringify(c.toJSON())).not.toContain("repo:academorix/academorix-legacy:");
+    expect(JSON.stringify(c.toJSON())).not.toContain("figentra");
   });
 
   it("creates only the stages it is told to: a production-only account never gets a staging role", () => {

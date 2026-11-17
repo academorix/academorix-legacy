@@ -3,13 +3,14 @@ import { useRequestPasswordReset } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, TextField } from "heroui-native";
-import { MailCheck } from "lucide-react-native";
 import { useState } from "react";
 import { AccessibilityInfo, ScrollView, Text, View } from "react-native";
 
 import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
 import { AUTH_TABLET_MAX_WIDTH } from "@/lib/layout";
@@ -22,6 +23,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * language; the server answers the same for every address, so the confirmation never says
  * whether an account exists. The link opens the console's /reset-password page in the
  * browser, where the new password is chosen; the person then signs in here.
+ *
+ * The look (mobile revamp B2, frame 13): the accent tone pool behind the top of the sheet, blocks
+ * arriving in order once, and a success tick that draws itself once when the link has been sent.
  */
 export default function ForgotPassword() {
   const { t, locale } = useI18n();
@@ -59,79 +63,98 @@ export default function ForgotPassword() {
 
   if (sent)
     return (
+      <View className="flex-1 bg-background">
+        <ToneGlow testID="forgotPassword.glow" height={240} />
+        <ScrollView
+          {...verticalScrollProps()}
+          contentContainerStyle={SHEET_CONTENT}
+          contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+          testID="forgotPassword.sent"
+        >
+          <Rise index={0} className="gap-3">
+            <View accessibilityLiveRegion="polite" className="gap-3">
+              <SuccessTick size={48} label={t("mobile.forgotPassword.sentTitle")} />
+              <Title>{t("mobile.forgotPassword.sentTitle")}</Title>
+              <Text className="font-body text-base leading-6 text-foreground">
+                {t("mobile.forgotPassword.sent")}
+              </Text>
+              <Text className="font-body text-sm text-muted">
+                {t("mobile.forgotPassword.sentNext")}
+              </Text>
+            </View>
+          </Rise>
+          <Rise index={1}>
+            <Button
+              size="lg"
+              testID="forgotPassword.done"
+              onPress={() => router.back()}
+              accessibilityLabel={t("mobile.forgotPassword.done")}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.forgotPassword.done")}
+              </Button.Label>
+            </Button>
+          </Rise>
+        </ScrollView>
+      </View>
+    );
+
+  return (
+    <View className="flex-1 bg-background">
+      <ToneGlow testID="forgotPassword.glow" height={240} />
       <ScrollView
         {...verticalScrollProps()}
         contentContainerStyle={SHEET_CONTENT}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        keyboardShouldPersistTaps="handled"
+        testID="forgotPassword.screen"
       >
-        <View className="gap-3" accessibilityLiveRegion="polite">
-          <Icon as={MailCheck} size={32} color="accent" />
-          <Title>{t("mobile.forgotPassword.sentTitle")}</Title>
-          <Text className="font-body text-base leading-6 text-foreground">
-            {t("mobile.forgotPassword.sent")}
-          </Text>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.forgotPassword.sentNext")}
-          </Text>
-        </View>
-        <Button
-          size="lg"
-          onPress={() => router.back()}
-          accessibilityLabel={t("mobile.forgotPassword.done")}
-        >
-          <Button.Label className="font-body-semibold">
-            {t("mobile.forgotPassword.done")}
-          </Button.Label>
-        </Button>
+        <Rise index={0} className="gap-1">
+          <Title>{t("mobile.forgotPassword.title")}</Title>
+          <Text className="font-body text-sm text-muted">{t("mobile.forgotPassword.body")}</Text>
+        </Rise>
+
+        <Rise index={1}>
+          <TextField isInvalid={!!error} isRequired>
+            <Label className="font-body-semibold">{t("mobile.forgotPassword.email")}</Label>
+            <Input
+              testID="forgotPassword.email"
+              value={email}
+              onChangeText={(v) => {
+                setEmail(v);
+                setError(null);
+              }}
+              autoFocus={!email}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              style={LTR_INPUT}
+              returnKeyType="send"
+              onSubmitEditing={() => void submit()}
+              className="font-body"
+            />
+            {error ? <FieldError>{error}</FieldError> : null}
+          </TextField>
+        </Rise>
+
+        <Rise index={2}>
+          <Button
+            size="lg"
+            testID="forgotPassword.submit"
+            isDisabled={!email.trim() || request.isPending}
+            onPress={() => void submit()}
+            accessibilityLabel={t("mobile.forgotPassword.submit")}
+          >
+            {request.isPending ? <ButtonSpinner /> : null}
+            <Button.Label className="font-body-semibold">
+              {request.isPending
+                ? t("mobile.forgotPassword.sending")
+                : t("mobile.forgotPassword.submit")}
+            </Button.Label>
+          </Button>
+        </Rise>
       </ScrollView>
-    );
-
-  return (
-    <ScrollView
-      {...verticalScrollProps()}
-      contentContainerStyle={SHEET_CONTENT}
-      contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-      keyboardShouldPersistTaps="handled"
-    >
-      <View className="gap-1">
-        <Title>{t("mobile.forgotPassword.title")}</Title>
-        <Text className="font-body text-sm text-muted">{t("mobile.forgotPassword.body")}</Text>
-      </View>
-
-      <TextField isInvalid={!!error} isRequired>
-        <Label className="font-body-semibold">{t("mobile.forgotPassword.email")}</Label>
-        <Input
-          value={email}
-          onChangeText={(v) => {
-            setEmail(v);
-            setError(null);
-          }}
-          autoFocus={!email}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          style={LTR_INPUT}
-          returnKeyType="send"
-          onSubmitEditing={() => void submit()}
-          className="font-body"
-        />
-        {error ? <FieldError>{error}</FieldError> : null}
-      </TextField>
-
-      <Button
-        size="lg"
-        isDisabled={!email.trim() || request.isPending}
-        onPress={() => void submit()}
-        accessibilityLabel={t("mobile.forgotPassword.submit")}
-      >
-        {request.isPending ? <ButtonSpinner /> : null}
-        <Button.Label className="font-body-semibold">
-          {request.isPending
-            ? t("mobile.forgotPassword.sending")
-            : t("mobile.forgotPassword.submit")}
-        </Button.Label>
-      </Button>
-    </ScrollView>
+    </View>
   );
 }

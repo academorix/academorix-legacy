@@ -8,10 +8,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
 import { ChevronLeft, ChevronRight, KeyRound, Mail } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Pressable, Text, View } from "react-native";
+import { AccessibilityInfo, Text, View } from "react-native";
 
 import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame, useAuthLayout } from "@/components/auth/auth-frame";
+import { AuthOfflineNotice } from "@/components/auth/offline-notice";
 import { SocialButtons } from "@/components/auth/social-buttons";
 import { TipLine } from "@/components/auth/tip-line";
 import { TwoFactorStep } from "@/components/auth/two-factor-step";
@@ -22,6 +23,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { PasswordField } from "@/components/ui/password-field";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { Eyebrow } from "@/components/ui/typography";
 import { academyLogoFor, academyLogoTile } from "@/lib/academy-address";
 import { useAcademyHint } from "@/components/auth/academy-hint";
@@ -48,6 +51,11 @@ import { useAppTheme } from "@/lib/theme-runtime";
  *
  * Errors come from the server's codes, worded from the catalog, under the field; haptics mark
  * success and failure. In local development the dev seed's accounts are listed under the form.
+ *
+ * The look (mobile revamp B2, `MobileArrivalSignIn` frames 7, 8 and 16): the accent tone pool behind
+ * the top (in `AuthFrame`), the header, the tip and the form arriving in order once (`Rise`), the
+ * offline notice while there is no connection, the errors under the field as before. Only the
+ * presentation changed: what each step sends, and when, is exactly as it was.
  */
 type Step = "email" | "methods" | "sent";
 
@@ -161,15 +169,22 @@ export default function SignIn() {
 
   return (
     <AuthFrame held={touched}>
-      <Hero
-        academyLogo={workspace ? workspace.logoUrl : academyLogoFor(found, output.mode)}
-        academyLogoTile={workspace ? null : academyLogoTile(found, output.mode)}
-        academyName={workspace?.name ?? found?.name ?? null}
-      />
-      {split || step !== "email" ? null : <TipLine stopped={touched} />}
+      <Rise index={0}>
+        <Hero
+          academyLogo={workspace ? workspace.logoUrl : academyLogoFor(found, output.mode)}
+          academyLogoTile={workspace ? null : academyLogoTile(found, output.mode)}
+          academyName={workspace?.name ?? found?.name ?? null}
+        />
+      </Rise>
+      <AuthOfflineNotice />
+      {split || step !== "email" ? null : (
+        <Rise index={1}>
+          <TipLine stopped={touched} />
+        </Rise>
+      )}
 
       {step === "email" ? (
-        <View className="gap-3" testID="signIn.screen">
+        <Rise key="email" index={2} className="gap-3" testID="signIn.screen">
           <TextField isInvalid={!!error}>
             <Label className="font-body-semibold">{t("mobile.auth.email")}</Label>
             <Input
@@ -233,9 +248,9 @@ export default function SignIn() {
           </Button>
           <OrRule />
           <SocialButtons disabled={!!pending} onToken={social} onError={(e) => fail(e, "social")} />
-        </View>
+        </Rise>
       ) : step === "methods" ? (
-        <View className="gap-3" testID="signIn.methods">
+        <Rise key="methods" index={0} className="gap-3" testID="signIn.methods">
           <EmailChip email={email} onChange={() => setStep("email")} />
           {methods.includes("password") ? (
             <>
@@ -258,7 +273,8 @@ export default function SignIn() {
                 {error ? <FieldError>{error}</FieldError> : null}
               </PasswordField>
               {/* The reset link is emailed; it opens the console's reset page in the browser. */}
-              <Pressable
+              <PressableScale
+                testID="signIn.forgotPassword"
                 accessibilityRole="button"
                 accessibilityLabel={t("mobile.forgotPassword.link")}
                 accessibilityHint={t("mobile.forgotPassword.linkHint")}
@@ -271,7 +287,7 @@ export default function SignIn() {
                 <Text className="font-body-semibold text-sm text-link">
                   {t("mobile.forgotPassword.link")}
                 </Text>
-              </Pressable>
+              </PressableScale>
               <Button
                 testID="signIn.submit"
                 size="lg"
@@ -318,7 +334,7 @@ export default function SignIn() {
               <Button.Label className="font-body-semibold">{t("mobile.auth.passkey")}</Button.Label>
             </Button>
           ) : null}
-        </View>
+        </Rise>
       ) : (
         <MagicLinkSent
           email={email}
@@ -453,7 +469,7 @@ function OrRule() {
 function EmailChip({ email, onChange }: { email: string; onChange: () => void }) {
   const t = useT();
   return (
-    <Pressable
+    <PressableScale
       testID="signIn.changeEmail"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.auth.changeEmail", { email })}
@@ -465,7 +481,7 @@ function EmailChip({ email, onChange }: { email: string; onChange: () => void })
       <Text className="font-body-semibold text-sm text-foreground" style={LTR_INPUT}>
         {email}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -491,7 +507,7 @@ function MagicLinkSent({
     return () => clearTimeout(id);
   }, [wait]);
   return (
-    <View className="gap-4" testID="signIn.magicSent">
+    <Rise index={0} className="gap-4" testID="signIn.magicSent">
       <Illustration name="empty-inbox" width={120} />
       <Text accessibilityRole="header" className="font-display text-3xl uppercase text-foreground">
         {t("mobile.auth.magicSent.title")}
@@ -524,6 +540,6 @@ function MagicLinkSent({
       <Button testID="signIn.magicBack" size="lg" variant="ghost" onPress={onBack}>
         <Button.Label className="font-body-semibold">{t("mobile.auth.otherWay")}</Button.Label>
       </Button>
-    </View>
+    </Rise>
   );
 }

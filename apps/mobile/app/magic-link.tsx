@@ -8,6 +8,7 @@ import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { TwoFactorStep } from "@/components/auth/two-factor-step";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Rise } from "@/components/ui/rise";
 import { authErrorKey } from "@/lib/auth-errors";
 import { identity } from "@/lib/identity";
 import { useT } from "@/lib/i18n";
@@ -18,6 +19,9 @@ import { useSession } from "@/lib/session";
  * and lives 15 minutes; it is spent exactly once here (a ref guards a re-render) and never logged.
  * Signed in: the stack swaps to the app. Two-step on: the code step. Used or expired: say so and
  * offer the sign-in screen. Already signed in (an old link): straight home, the token untouched.
+ *
+ * The look (mobile revamp B2, frame 12): on the Auth Frame's tone pool, the signing-in spinner or the
+ * "link didn't work" drawing, words and button arriving in order once. Presentation only.
  */
 export default function MagicLink() {
   const t = useT();
@@ -54,16 +58,14 @@ export default function MagicLink() {
   return (
     <AuthFrame>
       {shown === "working" ? (
-        <View
-          className="items-center gap-4 pt-24"
-          testID="magicLink.working"
-          accessibilityLiveRegion="polite"
-        >
-          <ButtonSpinner />
-          <Text className="font-body text-base text-muted">{t("mobile.auth.magic.working")}</Text>
-        </View>
+        <Rise index={0} className="items-center gap-4 pt-24" testID="magicLink.working">
+          <View accessibilityLiveRegion="polite" className="items-center gap-4">
+            <ButtonSpinner />
+            <Text className="font-body text-base text-muted">{t("mobile.auth.magic.working")}</Text>
+          </View>
+        </Rise>
       ) : (
-        <View className="gap-4 pt-10" testID="magicLink.error">
+        <Rise index={0} className="gap-4 pt-10" testID="magicLink.error">
           <Illustration name="error" width={120} />
           <Text
             accessibilityRole="header"
@@ -79,7 +81,7 @@ export default function MagicLink() {
               {t("mobile.auth.magic.back")}
             </Button.Label>
           </Button>
-        </View>
+        </Rise>
       )}
     </AuthFrame>
   );

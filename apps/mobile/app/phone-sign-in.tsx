@@ -2,11 +2,14 @@ import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { TwoFactorStep } from "@/components/auth/two-factor-step";
+import { AuthOfflineNotice } from "@/components/auth/offline-notice";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CodeField } from "@/components/ui/code-field";
+import { Rise } from "@/components/ui/rise";
 import { authErrorKey } from "@/lib/auth-errors";
 import { identity } from "@/lib/identity";
 import { LTR_INPUT, useT } from "@/lib/i18n";
@@ -20,7 +23,15 @@ const E164 = /^\+[1-9]\d{7,14}$/;
  * (WhatsApp first, SMS fallback). The server answers the same for unknown numbers, so this screen
  * never says whether one has an account; limits and single use are the server's. Staff accounts
  * still need their second factor, which the code step hands over to.
+ *
+ * The look (mobile revamp B2, `MobileArrivalSignIn` frames 9 to 11): on the Auth Frame's tone pool,
+ * the words and the form arriving in order once; the number in a left-to-right field in any
+ * language (Arabic reads right to left around it); the one-time code in the kit's `CodeField`,
+ * six cells that shake once with an icon and words when the server says the code is wrong. The
+ * button still sends it; nothing is submitted on its own.
  */
+const CODE_LENGTH = 6;
+
 export default function PhoneSignIn() {
   const t = useT();
   const { signInWith } = useSession();
@@ -78,8 +89,9 @@ export default function PhoneSignIn() {
   if (twoFactor) return <TwoFactorStep onBack={() => router.replace("/sign-in")} />;
 
   return (
-    <AuthFrame>
-      <View className="gap-4 pt-10" testID="phoneSignIn.screen">
+    <AuthFrame held={sent}>
+      <AuthOfflineNotice />
+      <Rise index={0} className="gap-4 pt-10" testID="phoneSignIn.screen">
         <Text
           accessibilityRole="header"
           className="font-display text-3xl uppercase text-foreground"
@@ -89,31 +101,45 @@ export default function PhoneSignIn() {
         <Text className="font-body text-base leading-6 text-muted">
           {sent ? t("mobile.auth.phone.codeBody", { phone }) : t("mobile.auth.phone.body")}
         </Text>
-        <TextField isInvalid={!!error}>
-          <Label className="font-body-semibold">
-            {sent ? t("mobile.auth.phone.code") : t("mobile.auth.phone.number")}
-          </Label>
-          <Input
-            testID={sent ? "phoneSignIn.code" : "phoneSignIn.number"}
-            value={sent ? code : phone}
-            onChangeText={(v) => {
+        {sent ? (
+          <CodeField
+            testID="phoneSignIn.code"
+            length={CODE_LENGTH}
+            value={code}
+            onChange={(next) => {
               setError(null);
-              if (sent) setCode(v);
-              else setPhone(v);
+              setCode(next);
             }}
-            placeholder={sent ? "123456" : "+971501234567"} // i18n-ignore: example values, not copy
-            keyboardType={sent ? "number-pad" : "phone-pad"}
-            autoComplete={sent ? "sms-otp" : "tel"}
-            textContentType={sent ? "oneTimeCode" : "telephoneNumber"}
-            style={LTR_INPUT}
-            className="font-body"
+            status={error ? "error" : "idle"}
+            {...(error ? { errorMessage: error } : {})}
+            label={t("mobile.auth.phone.code")}
+            autoFocus
+            disabled={pending}
           />
-          {error ? <FieldError>{error}</FieldError> : null}
-        </TextField>
+        ) : (
+          <TextField isInvalid={!!error}>
+            <Label className="font-body-semibold">{t("mobile.auth.phone.number")}</Label>
+            <Input
+              testID="phoneSignIn.number"
+              value={phone}
+              onChangeText={(v) => {
+                setError(null);
+                setPhone(v);
+              }}
+              placeholder="+971501234567" // i18n-ignore: example value, not copy
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              style={LTR_INPUT}
+              className="font-body"
+            />
+            {error ? <FieldError>{error}</FieldError> : null}
+          </TextField>
+        )}
         <Button
           testID="phoneSignIn.submit"
           size="lg"
-          isDisabled={pending || !(sent ? code.trim() : phone.trim())}
+          isDisabled={pending || !(sent ? code.length === CODE_LENGTH : phone.trim())}
           onPress={() => void (sent ? verify() : send())}
         >
           {pending ? (
@@ -129,7 +155,7 @@ export default function PhoneSignIn() {
             {sent ? t("mobile.auth.phone.back") : t("mobile.auth.magic.back")}
           </Button.Label>
         </Button>
-      </View>
+      </Rise>
     </AuthFrame>
   );
 }

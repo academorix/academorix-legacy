@@ -5,7 +5,6 @@ import {
   useMyVerificationChecks,
 } from "@academorix/api/react";
 import { DATA_REGION_HELP_URL, dataRegion, dataRegionName } from "@academorix/domain";
-import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import { useTenant } from "@academorix/tenancy";
 import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,7 +21,7 @@ import { DataExportRow } from "@/components/settings/data-export-row";
 import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
 import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-settings";
-import { Pill } from "@/components/ui/pill";
+import { LanguageList } from "@/components/onboarding/language-picker";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow, Heading } from "@/components/ui/typography";
@@ -49,7 +48,7 @@ export default function Settings() {
   // 7.7: staff see the academy's branding read-only (it is edited in the console).
   const staff = !!me?.consoleRole || persona === "coach";
   const payer = persona === "family" || persona === "athlete";
-  const { t, locale, setLocale } = useI18n();
+  const { t, locale } = useI18n();
   // ADR 0046: the academy's home data region, read-only, in the reader's locale.
   const regionId = useTenant().tenant?.dataRegion;
   const regionEntry = regionId ? dataRegion(regionId) : undefined;
@@ -61,8 +60,6 @@ export default function Settings() {
     Platform.OS === "ios"
       ? Constants.expoConfig?.ios?.buildNumber
       : Constants.expoConfig?.android?.versionCode?.toString();
-  // QA pseudo-locales (accented / RTL English) only in development builds.
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: __DEV__ });
   const factors = useMySecurity().data;
   const identityChecks = useMyVerificationChecks().data?.items.length ?? 0;
   const { prefs, kind } = useBiometrics();
@@ -229,45 +226,7 @@ export default function Settings() {
             <>
               <View className="gap-3">
                 <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
-                <ListGroup className="rounded-md">
-                  {languages.map((l) => {
-                    const current = l.code === locale;
-                    return (
-                      <ListGroup.Item
-                        key={l.code}
-                        testID={`settings.language.${l.code}`}
-                        accessibilityRole="radio"
-                        accessibilityLabel={t("mobile.settings.languageRow", {
-                          language: l.nativeLabel,
-                          state: current ? "current" : "other",
-                        })}
-                        accessibilityState={{ selected: current }}
-                        onPress={() => {
-                          if (current) return;
-                          void Haptics.selectionAsync();
-                          setLocale(l.code);
-                        }}
-                      >
-                        <ListGroup.ItemContent>
-                          <ListGroup.ItemTitle className="font-body-semibold">
-                            {l.nativeLabel}
-                          </ListGroup.ItemTitle>
-                          {l.nativeLabel !== l.label ? (
-                            <ListGroup.ItemDescription className="font-body">
-                              {l.label}
-                            </ListGroup.ItemDescription>
-                          ) : null}
-                        </ListGroup.ItemContent>
-                        <ListGroup.ItemSuffix>
-                          {l.beta ? <Pill label={t("common.languageBeta")} icon={null} /> : null}
-                          {current ? (
-                            <Pill label={t("common.languageCurrent")} tone="success" />
-                          ) : null}
-                        </ListGroup.ItemSuffix>
-                      </ListGroup.Item>
-                    );
-                  })}
-                </ListGroup>
+                <LanguageList testIDPrefix="settings.language" />
               </View>
 
               <View className="gap-3">

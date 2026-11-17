@@ -8,6 +8,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Illustration, type SpotName } from "@/components/brand/illustration";
 import { Wordmark } from "@/components/brand/wordmark";
+import { LanguageButton } from "@/components/onboarding/language-picker";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useT } from "@/lib/i18n";
 import { markWelcomeSeen } from "@/lib/welcome-store";
@@ -25,6 +28,10 @@ const viewable = { itemVisiblePercentThreshold: 60 };
  * Tours with `?replay=1`, signed in). The list is direction-agnostic: the page index comes from
  * viewability and moves with `scrollToIndex`, never a raw x offset, so RTL (page 1 at the right)
  * needs no special case. Programmatic scrolls do not animate with Reduce Motion on.
+ *
+ * The look (mobile revamp B1, `MobileArrivalSignIn` frames 1 and 2): the accent tone pool behind the
+ * top (no academy is known yet, so no programme tone), each page's drawing, heading and words arriving
+ * in order once (`Rise`), and a language chip beside Skip that opens the language sheet.
  */
 export default function Welcome() {
   const t = useT();
@@ -78,17 +85,21 @@ export default function Welcome() {
       className="flex-1 bg-background"
       style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 16) }}
     >
-      <View className="flex-row items-center justify-between px-6 pt-2">
+      <ToneGlow testID="welcome.glow" height={360} />
+      <View className="flex-row items-center justify-between gap-2 px-6 pt-2">
         <Wordmark height={28} />
-        <Button
-          variant="ghost"
-          size="sm"
-          testID="welcome.skip"
-          accessibilityLabel={t("mobile.welcome.skip")}
-          onPress={leave}
-        >
-          <Button.Label className="font-body-semibold">{t("mobile.welcome.skip")}</Button.Label>
-        </Button>
+        <View className="flex-row items-center gap-1">
+          {replaying ? null : <LanguageButton testID="welcome.language" />}
+          <Button
+            variant="ghost"
+            size="sm"
+            testID="welcome.skip"
+            accessibilityLabel={t("mobile.welcome.skip")}
+            onPress={leave}
+          >
+            <Button.Label className="font-body-semibold">{t("mobile.welcome.skip")}</Button.Label>
+          </Button>
+        </View>
       </View>
 
       <FlatList
@@ -116,15 +127,21 @@ export default function Welcome() {
                 accessibilityLabel={`${heading}. ${body}`}
                 className="items-center gap-6"
               >
-                <Illustration name={item.art} width={Math.min(width - 48, 280)} />
+                <Rise index={0}>
+                  <Illustration name={item.art} width={Math.min(width - 48, 280)} />
+                </Rise>
                 <View className="gap-3 self-stretch">
-                  <Text
-                    accessibilityRole="header"
-                    className="font-display text-4xl uppercase leading-9 text-foreground"
-                  >
-                    {heading}
-                  </Text>
-                  <Text className="font-body text-base leading-6 text-muted">{body}</Text>
+                  <Rise index={1}>
+                    <Text
+                      accessibilityRole="header"
+                      className="font-display text-4xl uppercase leading-9 text-foreground"
+                    >
+                      {heading}
+                    </Text>
+                  </Rise>
+                  <Rise index={2}>
+                    <Text className="font-body text-base leading-6 text-muted">{body}</Text>
+                  </Rise>
                 </View>
               </View>
             </ScrollView>

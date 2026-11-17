@@ -24641,6 +24641,7 @@
   "console.assistant.ui.step.switch_academy": "فتح مبدّل الأكاديمية",
   "console.assistant.ui.step.switch_scope": "فتح مبدّل العرض",
   "console.assistant.ui.step.start_device_sign_in": "فتح تسجيل الدخول على جهاز آخر",
+  "console.assistant.video.hint": "انقر على وقت للانتقال بالفيديو إليه.",
   "console.assistant.video.jumpTo": "انتقل بالفيديو إلى {time}",
   "console.guides.loading": "جارٍ تجهيز الخطوة التالية",
   "console.guides.goTo": "انتقل إلى {place}",

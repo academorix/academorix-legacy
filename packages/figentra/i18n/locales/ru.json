@@ -24641,6 +24641,7 @@
   "console.assistant.ui.step.switch_academy": "Открыл выбор академии",
   "console.assistant.ui.step.switch_scope": "Открыл выбор вида",
   "console.assistant.ui.step.start_device_sign_in": "Открыл вход на другом устройстве",
+  "console.assistant.video.hint": "Нажмите на время, чтобы перейти к нему в видео.",
   "console.assistant.video.jumpTo": "Перейти в видео к {time}",
   "console.guides.loading": "Готовим следующий шаг",
   "console.guides.goTo": "Перейдите в раздел «{place}»",

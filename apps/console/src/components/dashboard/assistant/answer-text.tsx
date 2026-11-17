@@ -1,11 +1,11 @@
 import { answerTextBlocks } from "@academorix/api";
-import { splitClockTimes } from "@academorix/domain";
-import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { Fragment, type ReactNode } from "react";
 
-import { useHasVideoPlayer, seekVideo } from "@/lib/video-seek";
-import { useT } from "@/lib/i18n";
+import { useHasVideoPlayer } from "@/lib/video-seek";
+
+import { textHasVideoTimes } from "./video-times";
+import { ClockText, VideoJumpHint } from "./video-times-view";
 
 /*
  * The answer's text (docs/standards/ui.md "Assistant answers"). The model writes plain text with
@@ -14,37 +14,7 @@ import { useT } from "@/lib/i18n";
  * stays plain text). HeroUI Pro `Markdown` replaces it once its peers are approved for the bundle.
  */
 
-/**
- * Match-video times in an answer ("12:34", "20:05–20:15") become buttons that jump the match
- * page's player, only while such a player is on the page. The text is the model's, the jump is a
- * time in milliseconds and nothing else (no link, no address).
- */
-function Times({ text, jump }: { text: string; jump: boolean }) {
-  const t = useT();
-  if (!jump) return text;
-  return (
-    <>
-      {splitClockTimes(text).map((p, i) =>
-        p.kind === "text" ? (
-          <Fragment key={i}>{p.text}</Fragment>
-        ) : (
-          <Button
-            key={i}
-            aria-label={t("console.assistant.video.jumpTo", { time: p.text })}
-            className="inline-flex h-auto min-h-0 px-1 py-0 align-baseline tabular-nums"
-            size="sm"
-            variant="tertiary"
-            onPress={() => seekVideo(p.fromMs)}
-          >
-            {p.text}
-          </Button>
-        ),
-      )}
-    </>
-  );
-}
-
-/** `**bold**` as <strong>; everything else is text (with jump buttons for video times). */
+/** `**bold**` as <strong>; everything else is text (with jump buttons for video times: ClockText). */
 function inline(text: string, jump: boolean): ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) =>
@@ -53,7 +23,7 @@ function inline(text: string, jump: boolean): ReactNode {
         {p.slice(2, -2)}
       </strong>
     ) : (
-      <Times key={i} jump={jump} text={p} />
+      <ClockText key={i} jump={jump} text={p} />
     ),
   );
 }
@@ -96,6 +66,7 @@ export function AnswerText({ text, className }: { text: string; className?: stri
           </List>
         );
       })}
+      <VideoJumpHint present={textHasVideoTimes(text)} />
     </div>
   );
 }

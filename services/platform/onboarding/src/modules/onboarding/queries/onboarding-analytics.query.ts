@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** Counts only, never who: the academy's owner / admin sees where members stop. */
 export const onboardingAnalytics = defineQuery({
   key: "onboarding_analytics.get",
   doc: "Counts only, never who: the academy's owner / admin sees where members stop.",

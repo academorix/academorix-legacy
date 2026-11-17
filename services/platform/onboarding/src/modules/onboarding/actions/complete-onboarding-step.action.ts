@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PUT /onboarding/runs/:runId/steps/:stepId/complete` action (key `onboarding_step.complete`). */
 export const completeOnboardingStep = defineAction({
   key: "onboarding_step.complete",
   doc: null,

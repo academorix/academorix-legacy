@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PATCH /onboarding/runs/:runId/draft` action (key `onboarding_draft.save`). */
 export const saveOnboardingDraft = defineAction({
   key: "onboarding_draft.save",
   doc: null,

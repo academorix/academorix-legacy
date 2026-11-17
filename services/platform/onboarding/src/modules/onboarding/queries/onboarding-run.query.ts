@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The `GET /onboarding/runs/:runId` query (key `onboarding_run.get`). */
 export const onboardingRun = defineQuery({
   key: "onboarding_run.get",
   doc: null,

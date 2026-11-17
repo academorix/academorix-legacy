@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PUT /onboarding/runs/:runId/steps/:stepId/skip` action (key `onboarding_step.skip`). */
 export const skipOnboardingStep = defineAction({
   key: "onboarding_step.skip",
   doc: null,

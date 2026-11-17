@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** Resume on the step left: records \ */
 export const saveOnboardingPosition = defineAction({
   key: "onboarding_position.save",
   doc: `Resume on the step left: records \`lastStep\` only. The run's status, steps, answers and draft

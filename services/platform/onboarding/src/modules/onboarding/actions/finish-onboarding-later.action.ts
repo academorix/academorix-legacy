@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PUT /onboarding/runs/:runId/finish-later` action (key `onboarding_run.finish_later`). */
 export const finishOnboardingLater = defineAction({
   key: "onboarding_run.finish_later",
   doc: null,

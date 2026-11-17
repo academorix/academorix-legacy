@@ -43,7 +43,33 @@ or block change is published so scheduling sees it in return.
 | `publishVenue`        | POST   | `/facilities/venues/:venueId/publish`                 | `facilities.manage` | refused while the model's own checks fail                |
 | `restoreVenueVersion` | POST   | `/facilities/venues/:venueId/versions/:version/restore` | `facilities.manage` | publishes the old version again as a new one             |
 
-Audit: `venue.draft_saved`, `venue.published`, `venue.restored` (versions and counts only).
+Audit: `venue.draft_saved`, `venue.published`, `venue.restored` (versions and counts only). Autosave runs about every
+1.5 s, so a `venue.draft_saved` record is written at most once per person and venue per 10 minutes (and at once for a
+new row, another person's save, or any save inside a support session); publish and restore always record. Inside an
+Impersonation Session the actor is the operator and the record's reason names the support session and grant ids.
+
+Write rules (`venues.ts`):
+
+- **Draft version in the UPDATE.** Save, publish and restore update the row `WHERE draft_version = <the version the
+  person edited on>`; zero rows is the same `aborted` "this venue changed while you were editing". Two saves on one
+  version cannot both win.
+- **Restore never drops unpublished work silently.** With `draftVersion` in the request it must be the current one;
+  without it, restore is refused unless the draft equals the live published model.
+- **Publish re-checks links.** `checkVenue` runs with the venue's current schedule spaces; a shape linked to a space
+  that is archived or moved out blocks the publish ("not placed yet" never does).
+- **Version note** (publish): trimmed, 160 characters, refused when it holds an email address or a phone number.
+
+Live state (`venue-live.ts`, `venue-live-state.ts`, pure): `venueLive` (`GET /facilities/venues/:venueId/live`,
+`facilities.view`) answers what is on each drawn space at a moment. **L2: a free-text title never reaches the wire.** A
+session's `line` is its team's name (or "Session"), a staff hold's is "Held", a hire's is "Hired"; the wire has no
+person, no title and no hirer. Check-in counts stay off (`checkInsCounted: false`) until attendance offers an internal
+read of athletes checked in per session. `draftVenueFromText` (`venue-draft-ai.ts`, E5) drafts a model from a
+description through the AI engine; nothing is saved by it.
+
+Crossings out of Venue (PRODUCT-BOUNDARIES: Venue should need nothing from the Academy; today it reads it):
+`scheduling.occupancy` (sessions, teams, resources under the venue: `venues.ts`, `venue-live.ts`), `scheduling.teamsInfo`
+(team names for lines; returns whole rosters, to be replaced by a `teamName` on the occupancy slot), `ai.generate`
+(`venue-draft-ai.ts`, the kernel). The `@academorix/venue` package imports no other workspace package.
 
 Every write takes an `Idempotency-Key` (24 h, per tenant) and publishes `audit-recorded`
 (`facility.*`, `facility_booking.*`).

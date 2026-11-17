@@ -19,7 +19,8 @@ import { publishedModelOf, venueOr404, type Resource } from "./venues";
  * Venue in 3D, the live page (L1 to L3; VENUE-3D-REQUIREMENTS S1): what is on each drawn space of a venue at
  * a moment, read from scheduling's calendar and this service's bookings and blocks. `facilities.view` at the
  * venue's scope; tenant and scope come from the session; a venue the caller cannot see is `not_found`.
- * Counts only: no field of the answer is a person (a hire reads "Hired", whoever hires).
+ * Counts only: no field of the answer is a person (a hire reads "Hired", whoever hires). A line is a team's
+ * name or a fixed word, never a session's or a hold's free-text title (L2).
  */
 
 const MINUTE = 60_000;
@@ -44,6 +45,21 @@ export interface VenueLiveWire {
   timeZone: string;
   /** When the server computed this (for "Updated 17:02"). */
   updatedAt: string;
+}
+
+/**
+ * Team / group names for the sessions' teams, from scheduling (already this service's dependency). Names only:
+ * the roster that comes with them is dropped here. Failing to read them is not an error: lines read "Session".
+ */
+async function teamNamesOf(teamIds: readonly string[]): Promise<Record<string, string>> {
+  const ids = [...new Set(teamIds)];
+  if (!ids.length) return {};
+  try {
+    const { teams } = await scheduling.teamsInfo({ teamIds: ids });
+    return Object.fromEntries(teams.map((t) => [t.id, t.name]));
+  } catch {
+    return {};
+  }
 }
 
 /** `at` is an ISO 8601 moment; absent means now. */
@@ -96,6 +112,8 @@ export const venueLive = api(
       const base = {
         venueId: venue.id,
         at: new Date(at).toISOString(),
+        // Missing contract: attendance exposes no internal "athletes checked in per session" read
+        // (services/academy/attendance has none), so "in" stays 0 and this stays false (L1 open item).
         checkInsCounted: false,
         timeZone: occ.timeZone,
         updatedAt: new Date().toISOString(),
@@ -115,9 +133,9 @@ export const venueLive = api(
         at,
         model,
         resources,
+        teamNames: await teamNamesOf(occ.sessions.map((s) => s.teamId)),
         sessions: occ.sessions.map((s) => ({
           id: s.id,
-          title: s.title,
           teamId: s.teamId,
           start: s.start,
           end: s.end,
@@ -128,7 +146,7 @@ export const venueLive = api(
         bookings,
         blocks,
         timeZone: occ.timeZone,
-        // No attendance read gives checked-in counts per session yet (open item): "in" stays 0.
+        // `checkedIn` is not passed: no attendance contract gives checked-in counts per session yet.
       });
       return { ...base, ...live };
     }),

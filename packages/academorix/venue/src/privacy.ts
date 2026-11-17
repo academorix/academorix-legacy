@@ -13,23 +13,31 @@ export const PHONE_DIGITS = 7;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 /** A link with a user (and maybe a password) in front of the host: `https://name:secret@host`. */
 const URL_WITH_CREDENTIALS = /[a-z][a-z0-9+.-]*:\/\/[^\s/@]+@/i;
-/** ISO dates ("2026-11-17") are not numbers to ring. */
-const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
-/** Digits, optionally split by single spaces, dashes, dots or brackets, as people write a number. */
-const DIGIT_RUN = /\+?\d(?:[\s().-]?\d)+/g;
+/** Dates are not numbers to ring: 2026-11-17, 2026/11/17, 17.11.2026 (any of - / . between the parts). */
+const DATES = /\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{4}\b/g;
+/** Digits, optionally split by spaces, brackets, dots, dashes, slashes or underscores, as people write a number. */
+const DIGIT_RUN = /\+?\d(?:[\s().\-/_]*\d)+/g;
+/** Invisible format characters (zero-width spaces and joiners, soft hyphens, direction marks): people hide digits with them. */
+const INVISIBLE = /[\p{Cf}\u00ad]/gu;
 
-/** Arabic-Indic, Persian and full-width digits written as the ASCII digits they mean. */
+/**
+ * Every Unicode decimal digit (Arabic-Indic, Persian, Devanagari, Bengali, full-width, mathematical…) as the ASCII digit
+ * it means. Decimal digits come in blocks of ten: the value is the place in its block.
+ */
 const toAsciiDigits = (text: string): string =>
-  text.replace(/[\u0660-\u0669\u06f0-\u06f9\uff10-\uff19]/g, (c) => {
-    const n = c.charCodeAt(0);
-    return String(n >= 0xff10 ? n - 0xff10 : n >= 0x06f0 ? n - 0x06f0 : n - 0x0660);
+  text.replace(/\p{Nd}/gu, (c) => {
+    let cp = c.codePointAt(0)!;
+    if (cp >= 0x30 && cp <= 0x39) return c;
+    const at = cp;
+    while (/\p{Nd}/u.test(String.fromCodePoint(cp - 1))) cp--;
+    return String((at - cp) % 10);
   });
 
 /** Does this free text hold an email address, a link with credentials or a phone-number-like run of digits? */
 export function holdsContact(input: string): boolean {
-  const text = toAsciiDigits(input);
+  const text = toAsciiDigits(input.replace(INVISIBLE, ""));
   if (EMAIL.test(text) || URL_WITH_CREDENTIALS.test(text)) return true;
-  const runs = text.replace(ISO_DATE, " ").match(DIGIT_RUN) ?? [];
+  const runs = text.replace(DATES, " ").match(DIGIT_RUN) ?? [];
   return runs.some((run) => run.replace(/\D/g, "").length >= PHONE_DIGITS);
 }
 

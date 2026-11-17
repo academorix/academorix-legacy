@@ -72,6 +72,9 @@ describe("holdsContact (D7)", () => {
       "123456",
       "ملعب ٢",
       "قاعة ١٢ - الطابق ٢",
+      "Training 2026/11/17",
+      "Opens 17.11.2026",
+      "Level 2 / 3",
     ])
       expect(holdsContact(name), name).toBe(false);
   });
@@ -89,6 +92,13 @@ describe("holdsContact (D7)", () => {
       "اتصل ٠٥٠ ١٢٣ ٤٥٦٧",
       "۰۵۰۱۲۳۴۵۶۷",
       "０５０１２３４５６７",
+      "०५० १२३ ४५६७", // Devanagari
+      "০৫০ ১২৩ ৪৫৬৭", // Bengali
+      "0\u200b5\u200b0\u200b1\u200b2\u200b3\u200b4\u200b5\u200b6\u200b7", // zero-width spaces between digits
+      "050  123  4567", // doubled spaces
+      "050/123/4567",
+      "050_123_4567",
+      "050 - 123 - 4567",
     ])
       expect(holdsContact(text), text).toBe(true);
   });

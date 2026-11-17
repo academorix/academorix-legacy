@@ -10,6 +10,7 @@ import {
   dayOfYear,
   DEFAULT_PIN,
   flag,
+  holdsContact,
   specOf,
   sunPosition,
   type VenueLiveStatus,
@@ -45,8 +46,8 @@ const LINE_MAX = 60;
 /** A group name is shown only if it cannot be a way to reach a person (no address, no phone number). */
 export function groupLine(name: string | null | undefined): string {
   const t = (name ?? "").replace(/\s+/g, " ").trim();
-  if (!t || t.length > LINE_MAX || /[@<>]/.test(t) || (t.match(/\d/g) ?? []).length >= 7)
-    return LINE_SESSION;
+  // the venue package's one rule (an email, a link with credentials, a phone number in any digits) plus markup
+  if (!t || t.length > LINE_MAX || /[<>]/.test(t) || holdsContact(t)) return LINE_SESSION;
   return t;
 }
 

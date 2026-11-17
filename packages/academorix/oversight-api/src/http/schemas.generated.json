@@ -38,31 +38,23 @@
    "deprecated": false,
    "inputOptional": true,
    "inputFields": {
-    "limit": false
+    "limit": false,
+    "cursor": false
    },
    "input": {
     "type": "object",
     "properties": {
      "limit": {
       "type": "number"
+     },
+     "cursor": {
+      "type": "string"
      }
     },
     "additionalProperties": false
    },
    "output": {
-    "type": "object",
-    "properties": {
-     "items": {
-      "type": "array",
-      "items": {
-       "$ref": "#/$defs/SecurityEvent"
-      }
-     }
-    },
-    "required": [
-     "items"
-    ],
-    "additionalProperties": false
+    "$ref": "#/$defs/Page_SecurityEvent"
    }
   },
   "getSession": {
@@ -4276,6 +4268,20 @@
    },
    "input": {
     "$ref": "#/$defs/TestConnectionInput"
+   },
+   "output": {
+    "$ref": "#/$defs/CustomConnection"
+   }
+  },
+  "reconnectConnection": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "id": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ReconnectConnectionInput"
    },
    "output": {
     "$ref": "#/$defs/CustomConnection"
@@ -23311,6 +23317,10 @@
     },
     "by": {
      "$ref": "#/$defs/OfficialRef"
+    },
+    "fileId": {
+     "type": "string",
+     "description": "The stored file behind the opening, readable by the opener only: `createDownload({ fileId })`\nanswers the signed link (5 minutes, a new one per press, never cached)."
     }
    },
    "required": [
@@ -23837,6 +23847,10 @@
       "sizeKb"
      ],
      "additionalProperties": false
+    },
+    "fileId": {
+     "type": "string",
+     "description": "The stored file behind the opening, for the opener only. The app asks `createDownload` for a\nsigned link with it (never cached, opened in a new tab, a new link per press) and shows\n`page` meanwhile. Absent when the server keeps no file for the item."
     },
     "page": {
      "type": "object",
@@ -33058,6 +33072,31 @@
    "additionalProperties": false,
    "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
   },
+  "Page_SecurityEvent": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/SecurityEvent"
+     }
+    },
+    "nextCursor": {
+     "type": "string",
+     "description": "Opaque. Absent on the last page."
+    },
+    "total": {
+     "type": "number",
+     "description": "Rows matching the query across all pages."
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "additionalProperties": false,
+   "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
+  },
   "ParticipationFilters": {
    "type": "object",
    "properties": {
@@ -38463,6 +38502,22 @@
    "additionalProperties": false,
    "description": "An open finding the visit re-checks, with what the academy replied."
   },
+  "ReconnectConnectionInput": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "RecordAdult": {
    "type": "object",
    "properties": {
@@ -43867,11 +43922,10 @@
      },
      "required": [
       "entityId",
-      "signInUrl",
-      "certificate"
+      "signInUrl"
      ],
      "additionalProperties": false,
-     "description": "For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public certificate (PEM)."
+     "description": "For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public\ncertificate (PEM text, read from a chosen file on the device and never uploaded as a file). `certificate`\nmay be left out to keep the saved one (like `oidc.clientSecret`); the first save of a SAML connection needs one."
     },
     "oidc": {
      "type": "object",
@@ -45748,6 +45802,9 @@
       "type": "number"
      },
      "description": "Counts of what it did (`{ joiners: 1 }`), never a value."
+    },
+    "device": {
+     "$ref": "#/$defs/SessionDevice"
     }
    },
    "required": [

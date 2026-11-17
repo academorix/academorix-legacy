@@ -812,6 +812,7 @@ export const OVERSIGHT_TEXT_KEYS = {
     "saved_directory_connection",
     "ran_provisioning_sync",
     "tested_connection",
+    "reconnected_connection",
     "applied_boundary_import",
     "discarded_boundary_import",
     "started_registration",

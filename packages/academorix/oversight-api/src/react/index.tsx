@@ -338,7 +338,7 @@ export {
   useSaveDirectoryConnection,
   useSetProvisioning,
 } from "./directory";
-export { useTestConnection } from "./customadmin";
+export { useReconnectConnection, useTestConnection } from "./customadmin";
 export {
   useApplyBoundaryImport,
   useBoundaryImport,

@@ -1500,6 +1500,7 @@
   "oversight.audit.text.waiting_for_approver": "بانتظار المعتمِد",
   "oversight.audit.text.warning_corrective": "{theWarning}، مهلة تصحيحية",
   "oversight.audit.text.withdrew_invitation": "سحب دعوة",
+  "oversight.audit.text.reconnected_connection": "طُلب تجديد الاتصال: {name}",
   "oversight.auditor.access.day": "اليوم {day}",
   "oversight.auditor.access.ends": "تنتهي من تلقاء نفسها عند 23:59.",
   "oversight.auditor.access.grantedBy": "منحها",

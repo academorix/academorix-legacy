@@ -16,6 +16,7 @@
  * The three device calls are answered by the host's Worker in the contract's own shapes
  * (`apps/oversight/worker/sessions.ts`), because the API's lists carry every session's bearer.
  */
+import type { Page } from "../contracts/common";
 import type {
   InvitationLookup,
   SecurityAction,
@@ -136,30 +137,30 @@ export function principalFromWire(body: unknown): AuthorityPrincipalView {
 }
 
 /** `GET /authority/security-events`. */
-export function securityEventsFromWire(body: unknown): { items: readonly SecurityEvent[] } {
+export function securityEventsFromWire(body: unknown): Page<SecurityEvent> {
   const events = isRecord(body) && Array.isArray(body["events"]) ? body["events"] : [];
-  return {
-    items: events.flatMap((e, i) => {
-      if (!isRecord(e) || typeof e["action"] !== "string" || typeof e["at"] !== "string") return [];
-      const details = isRecord(e["details"]) ? e["details"] : {};
-      const reason = details["reason"];
-      const counts = Object.fromEntries(
-        Object.entries(details).filter(([, v]) => typeof v === "number"),
-      ) as Record<string, number>;
-      const actorId = str(e["actorId"]);
-      return [
-        {
-          // The wire has no id: the time, the action and the position are stable for one answer.
-          id: `${e["at"]}:${e["action"]}:${i}`,
-          at: e["at"],
-          action: e["action"] as SecurityAction,
-          actor: actorId ? { id: actorId } : null,
-          ...(reason === "idle" || reason === "absolute" || reason === "method" ? { reason } : {}),
-          ...(Object.keys(counts).length ? { counts } : {}),
-        },
-      ];
-    }),
-  };
+  const items = events.flatMap((e, i): SecurityEvent[] => {
+    if (!isRecord(e) || typeof e["action"] !== "string" || typeof e["at"] !== "string") return [];
+    const details = isRecord(e["details"]) ? e["details"] : {};
+    const reason = details["reason"];
+    const counts = Object.fromEntries(
+      Object.entries(details).filter(([, v]) => typeof v === "number"),
+    ) as Record<string, number>;
+    const actorId = str(e["actorId"]);
+    return [
+      {
+        // The wire has no id: the time, the action and the position are stable for one answer.
+        id: `${e["at"]}:${e["action"]}:${i}`,
+        at: e["at"],
+        action: e["action"] as SecurityAction,
+        actor: actorId ? { id: actorId } : null,
+        ...(reason === "idle" || reason === "absolute" || reason === "method" ? { reason } : {}),
+        ...(Object.keys(counts).length ? { counts } : {}),
+      },
+    ];
+  });
+  // The wire does not page yet: one page, its length is the total, and no cursor is made up.
+  return { items, total: items.length };
 }
 
 /**

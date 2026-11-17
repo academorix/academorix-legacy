@@ -13,6 +13,7 @@ import type { Idempotent, IsoDate, IsoDateTime, OfficialRef } from "./common";
  *
  *   not_connected --addConnection--> asked --other system answers--> connected | failing | expired
  *   connected | failing | expired --testConnection--> testing --result--> connected | failing | expired
+ *   expired --reconnectConnection--> asked --other system answers--> connected | failing | expired
  *
  * (`not_connected` is only what a connection added before the states existed reads as, never a
  * state a new one has.) `expired`: the other system's agreement ran out; a test cannot make it
@@ -71,6 +72,10 @@ export interface TestConnectionInput extends Idempotent {
   id: string;
 }
 
+export interface ReconnectConnectionInput extends Idempotent {
+  id: string;
+}
+
 export interface CustomConnectionsApi {
   /** The connections the authority added. Needs the settings section. */
   listCustomConnections(): Promise<CustomConnectionsView>;
@@ -88,4 +93,12 @@ export interface CustomConnectionsApi {
    * `already_testing`, `not_connected`. A line of the audit log.
    */
   testConnection(input: TestConnectionInput): Promise<CustomConnection>;
+  /**
+   * Asks the other system to renew an `expired` connection: it is `asked` again until the other system
+   * answers (the server's clock), then `connected`, `failing` or `expired`. Nothing is called until it
+   * answers. Needs `can.manageSettings`. `not_found` for an id that is not an added connection;
+   * `failed_precondition` with reason `not_expired` for a connection in any other state. A line of the
+   * audit log.
+   */
+  reconnectConnection(input: ReconnectConnectionInput): Promise<CustomConnection>;
 }

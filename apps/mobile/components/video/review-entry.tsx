@@ -35,26 +35,27 @@ export function VideoReviewEntry({ fixtureId }: { fixtureId: Id<"fixture"> }) {
 
   if (m.status === "review" || m.status === "approved") {
     const ready = m.status === "review";
+    const toConfirm = m.counts.toConfirm;
+    // The board's list row: "Ready for your review", "New, N to confirm" and a Review action.
+    const subtitle = ready
+      ? toConfirm > 0
+        ? t("mobile.video.entry.toConfirm", { count: toConfirm })
+        : t("mobile.video.entry.readyBody")
+      : t("mobile.video.entry.approvedBody");
     return (
       <StripeRow
         testID="match.video.entry"
         programme={programme}
         title={t(ready ? "mobile.video.entry.readyTitle" : "mobile.video.entry.approvedTitle")}
-        subtitle={t(ready ? "mobile.video.entry.readyBody" : "mobile.video.entry.approvedBody")}
+        subtitle={subtitle}
         subtitleLines={2}
         onPress={open}
-        accessibilityLabel={t(
+        accessibilityLabel={`${t(
           ready ? "mobile.video.entry.readyTitle" : "mobile.video.entry.approvedTitle",
-        )}
+        )}. ${subtitle}`}
         leading={<Icon as={Check} size={20} color={ready ? "accent" : "success"} />}
         trailing={
-          ready && m.counts.toConfirm > 0 ? (
-            <Pill
-              rowHeight
-              tone="warning"
-              label={t("mobile.video.entry.toConfirm", { count: m.counts.toConfirm })}
-            />
-          ) : null
+          ready ? <Pill rowHeight tone="accent" label={t("mobile.video.entry.review")} /> : null
         }
       />
     );

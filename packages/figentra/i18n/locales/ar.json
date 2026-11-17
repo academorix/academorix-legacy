@@ -24490,5 +24490,8 @@
   "console.kpi.stale": "قد يكون قديمًا",
   "console.kpi.offline": "غير متصل — يُعرض آخر رقم",
   "console.kpi.retry": "حاول مرة أخرى",
-  "console.kpi.retryNamed": "حاول مرة أخرى: {label}"
+  "console.kpi.retryNamed": "حاول مرة أخرى: {label}",
+  "console.drawer.preview": "معاينة مباشرة",
+  "console.drawer.resize": "تغيير حجم اللوحة",
+  "console.records.pageTitle": "السجل"
 }

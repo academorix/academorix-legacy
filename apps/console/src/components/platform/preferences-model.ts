@@ -17,6 +17,8 @@ export const NAVIGATION_STYLES = [
   "workspace",
 ] as const satisfies readonly NavigationStyle[];
 export type DateFormat = "locale" | "dmy-text" | "dmy" | "mdy" | "ymd";
+/** Where a record opens from a list (R1-116): beside the list, or as a page with Back. */
+export type RecordsOpenIn = "panel" | "page";
 export type NumberFormat = NumberStyle;
 export type TimeFormat = "locale" | "h12" | "h24";
 /** The first column of a calendar (P5): the academy's day ("auto") or the person's own. */
@@ -34,6 +36,7 @@ export interface Preferences {
   density: Density;
   sidebar: SidebarMode;
   navigation: NavigationStyle;
+  recordsOpenIn: RecordsOpenIn;
   dateFormat: DateFormat;
   timeFormat: TimeFormat;
   /** "academy", "device" or an IANA zone. */
@@ -52,6 +55,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   density: "comfortable",
   sidebar: "auto",
   navigation: "grouped",
+  recordsOpenIn: "panel",
   dateFormat: "locale",
   timeFormat: "locale",
   timezone: "academy",
@@ -70,6 +74,7 @@ export const PREFERENCE_KEYS: Readonly<Partial<Record<keyof Preferences, Setting
   density: "appearance.density",
   sidebar: "appearance.sidebar",
   navigation: "appearance.navigation",
+  recordsOpenIn: "appearance.recordsOpenIn",
   dateFormat: "locale.dateFormat",
   timeFormat: "locale.timeFormat",
   timezone: "locale.timezone",
@@ -88,6 +93,7 @@ const ALLOWED: { [K in keyof Preferences]?: readonly string[] } = {
   density: ["comfortable", "compact", "dense"],
   sidebar: ["auto", "expanded", "collapsed"],
   navigation: NAVIGATION_STYLES,
+  recordsOpenIn: ["panel", "page"],
   dateFormat: ["locale", "dmy-text", "dmy", "mdy", "ymd"],
   numberFormat: NUMBER_STYLES,
   timeFormat: ["locale", "h12", "h24"],

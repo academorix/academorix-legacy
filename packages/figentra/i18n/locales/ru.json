@@ -24490,5 +24490,8 @@
   "console.kpi.stale": "Данные могли устареть",
   "console.kpi.offline": "Нет сети — показан последний результат",
   "console.kpi.retry": "Повторить",
-  "console.kpi.retryNamed": "Повторить: {label}"
+  "console.kpi.retryNamed": "Повторить: {label}",
+  "console.drawer.preview": "Предпросмотр",
+  "console.drawer.resize": "Изменить ширину панели",
+  "console.records.pageTitle": "Запись"
 }

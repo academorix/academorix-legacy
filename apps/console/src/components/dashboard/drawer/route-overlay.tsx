@@ -8,11 +8,21 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useNavigate, type To } from "react-router";
+import { useLocation, useNavigate, useResolvedPath, useSearchParams, type To } from "react-router";
 
+import { usePreferences } from "@/components/platform/preferences";
+import { SubPageHeader } from "@/components/platform/sub-page-header";
+import { useT } from "@/lib/i18n";
+import {
+  inferLayout,
+  presentsAsPage,
+  VIEW_PARAM,
+  wantsPageView,
+  type RouteLayout,
+} from "./drawer-model";
 import { useOverlayLayer } from "./layer";
 import { OverlaySheet } from "./overlay-sheet";
-import type { OverlaySize } from "./sizes";
+import { useOverlayPlacement, type OverlaySize } from "./sizes";
 
 /*
  * Route-bound overlays, the Medusa way in React Router: the overlay is a child route
@@ -27,6 +37,13 @@ import type { OverlaySize } from "./sizes";
  * animation, THEN navigates to `prev` (default: the parent route) with `replace`, so
  * Back doesn't reopen what was just dismissed. A route overlay inside another route
  * overlay (branch → edit) nests as a stacked sheet automatically.
+ *
+ * Records open in (R1-116, setting `appearance.recordsOpenIn`): "A side panel" (default) is the
+ * drawer above; "A full page" draws the SAME route as a page with Back (`SubPageHeader`). The
+ * address is the same either way, and `?view=page` (what "Open in a new tab" links to) forces the
+ * page. Routes that are not records keep their own layout: pass `layout` ("workSurface",
+ * "wizard", "create"); a create / import route is recognised by its last path segment; focus
+ * sheets are always full screen. Phones always get the full-height sheet.
  */
 
 interface RouteOverlayState {
@@ -74,18 +91,50 @@ function SuccessBridge({
   return <RouteOverlayContext.Provider value={value}>{children}</RouteOverlayContext.Provider>;
 }
 
+interface RouteOverlayProps {
+  prev?: To;
+  size: OverlaySize;
+  ariaLabel?: string;
+  /** The drawer's kind ("athlete"): its resized width is remembered under it. */
+  kind?: string;
+  /** What the route is; only "drawer" (a record) can be drawn as a page. */
+  layout?: RouteLayout;
+  /** A live preview pane beside the drawer (≥ 1024px; the drawer pushes it, no scrim between). */
+  preview?: ReactNode;
+  previewWidth?: number;
+  children: ReactNode;
+}
+
+function PageBar({ title, prev }: { title: string; prev: To }) {
+  const parent = useResolvedPath(prev);
+  return <SubPageHeader className="shrink-0 px-4 pt-3" fallback={parent.pathname} title={title} />;
+}
+
 function RouteOverlay({
   prev = "..",
   size,
   ariaLabel,
+  kind,
+  layout,
+  preview,
+  previewWidth,
   children,
-}: {
-  prev?: To;
-  size: OverlaySize;
-  ariaLabel?: string;
-  children: ReactNode;
-}) {
+}: RouteOverlayProps) {
+  const t = useT();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const { prefs } = usePreferences();
+  const phone = useOverlayPlacement() === "bottom";
+  const asPage =
+    !phone &&
+    presentsAsPage(
+      prefs.recordsOpenIn,
+      layout ?? inferLayout(pathname),
+      size,
+      1,
+      wantsPageView(params.get(VIEW_PARAM)),
+    );
   const [open, setOpen] = useState(false);
   const target = useRef<{ to: To; success: boolean }>({ to: prev, success: false });
 
@@ -108,6 +157,10 @@ function RouteOverlay({
     <OverlaySheet
       ariaLabel={ariaLabel}
       isOpen={open}
+      kind={kind}
+      presentation={asPage ? "page" : "overlay"}
+      preview={preview}
+      previewWidth={previewWidth}
       size={size}
       onExited={onExited}
       onOpenChange={(o) => {
@@ -115,26 +168,24 @@ function RouteOverlay({
       }}
     >
       <SuccessBridge prev={prev} setTarget={setTarget}>
+        {asPage ? (
+          <PageBar prev={prev} title={ariaLabel ?? t("console.records.pageTitle")} />
+        ) : null}
         {children}
       </SuccessBridge>
     </OverlaySheet>
   );
 }
 
-/** A drawer bound to a route. `size`: sm 400 · md 560 (default) · lg 760 · xl 1040. */
+/** A drawer bound to a route. `size`: md 560 (default) · lg 760 · xl 1040 (sm = md). */
 export function RouteDrawer({
   size = "md",
   ...rest
-}: {
-  prev?: To;
-  size?: Exclude<OverlaySize, "full">;
-  ariaLabel?: string;
-  children: ReactNode;
-}) {
+}: Omit<RouteOverlayProps, "size"> & { size?: Exclude<OverlaySize, "full"> }) {
   return <RouteOverlay size={size} {...rest} />;
 }
 
 /** A full-screen focus sheet bound to a route — the home of stepped creates. */
-export function RouteFocusSheet(props: { prev?: To; ariaLabel?: string; children: ReactNode }) {
-  return <RouteOverlay size="full" {...props} />;
+export function RouteFocusSheet(props: Pick<RouteOverlayProps, "prev" | "ariaLabel" | "children">) {
+  return <RouteOverlay layout="wizard" size="full" {...props} />;
 }

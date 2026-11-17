@@ -11,11 +11,16 @@ import {
   type ReactNode,
 } from "react";
 
+import { useT } from "@/lib/i18n";
+import { useMediaQuery } from "../crud/use-media-query";
+import { layerSize } from "./drawer-model";
 import { shouldAskOnEscape } from "./escape-model";
 import { LayerProvider, useLayerController, useOptionalOverlayLayer } from "./layer";
+import { ResizeHandle } from "./resize-handle";
 import { BOTTOM_SNAP_POINTS, OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
 import { StackedOverlayProvider } from "./stacked-context";
 import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
+import { useDrawerWidth } from "./use-drawer-width";
 
 /*
  * The one overlay primitive every drawer in the console is built from — a HeroUI Pro
@@ -29,8 +34,23 @@ import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
  *     Esc — those ask first),
  *   - sequencing: its enter/exit animation holds the transition gate, and `onExited`
  *     fires only after the exit animation,
- *   - focus: returns to whatever opened it.
+ *   - focus: returns to whatever opened it,
+ *   - the scrim (R1-39, "overlays dim the page"): 55% dark with a 6px blur, solid under reduced
+ *     transparency; ONE scrim for the whole stack (a stacked layer has a transparent backdrop and
+ *     the lower layer steps back); the page behind is inert and Escape / close / scrim close,
+ *   - the stack rule: three layers at most, two visible, the third opens as a full page,
+ *   - resize + memory: a side drawer is dragged between snaps (560 / 760 / 1040), remembered per
+ *     `kind`,
+ *   - the live preview pane (`preview`): a second panel on the page side of the drawer, no scrim
+ *     between the two, so the page's dimmed backdrop starts after the pair,
+ *   - the page presentation (`presentation="page"`, R1-116): the same route drawn as a page.
  */
+
+/** The page colour at 55% with a 6 px blur; solid under reduced transparency (ui.md "overlays dim the page"). */
+const SCRIM =
+  "bg-background/55 backdrop-blur-[6px] " +
+  "[@media(prefers-reduced-transparency:reduce)]:bg-background " +
+  "[@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none";
 
 /** The Sheet's transition (TRANSITIONS.DURATION = 0.5s) plus a frame. */
 const EXIT_MS = 520;
@@ -68,6 +88,14 @@ export interface OverlaySheetProps {
   size?: OverlaySize;
   /** Accessible name when the content has no Sheet.Heading. */
   ariaLabel?: string;
+  /** What this drawer is ("athlete"): its resized width is remembered under it. */
+  kind?: string;
+  /** A live preview beside the drawer (side placement only; phones do not show it). */
+  preview?: ReactNode;
+  /** Width of the preview pane in px. */
+  previewWidth?: number;
+  /** "page": the same content drawn as a page (no scrim, not resizable). */
+  presentation?: "overlay" | "page";
   children: ReactNode;
 }
 
@@ -75,8 +103,12 @@ export function OverlaySheet({
   isOpen,
   onOpenChange,
   onExited,
-  size = "md",
+  size: askedSize = "md",
   ariaLabel,
+  kind,
+  preview,
+  previewWidth = 480,
+  presentation = "overlay",
   children,
 }: OverlaySheetProps) {
   const id = useId();
@@ -85,7 +117,15 @@ export function OverlaySheet({
   const depth = (nested ? parent.depth : 0) + 1;
   const placement = useOverlayPlacement();
   const bottom = placement === "bottom";
+  const page = presentation === "page";
+  // The third layer opens as a full page; a page is as wide as the window.
+  const size = page ? "full" : layerSize(depth, askedSize);
   const full = size === "full";
+  const resizable = !bottom && !full && !page;
+  const drawerWidth = useDrawerWidth(kind, size === "full" ? "md" : size);
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const t = useT();
+  const showPreview = Boolean(preview) && wide && !bottom && !full && !page;
 
   const sheetClose = useRef<(() => void) | undefined>(undefined);
   const captureClose = useCallback((fn: (() => void) | undefined) => {
@@ -103,7 +143,7 @@ export function OverlaySheet({
   const { layer, promptElement, promptOpen, reset } = useLayerController({
     id,
     depth,
-    presentation: "overlay",
+    presentation,
     size,
     placement,
     close,
@@ -201,18 +241,19 @@ export function OverlaySheet({
   }, [escapeAsks, requestClose]);
 
   const Root = nested ? Sheet.NestedRoot : Sheet;
-  const width = full ? undefined : OVERLAY_WIDTH[size];
+  const width = full ? undefined : resizable ? drawerWidth.width : OVERLAY_WIDTH[size];
+  const total = (width ?? 0) + (showPreview ? previewWidth : 0);
   // Lower levels peek out ~24px per level behind a stacked layer.
   const peek = 24 * depth;
 
   return (
     <Root
-      isDismissable={!layer.isDirty}
+      isDismissable={!layer.isDirty && !page}
       // Floating panel (≈ HeroUI v2 `sm:data-[placement=right]:m-2 rounded-medium`): every
       // side placement is detached — 8px (0.5rem) inset from the viewport edges and the
       // brand radius (`--radius` × 2) on all corners. Bottom sheets stay full-width with
       // rounded top corners. Stacked layers keep their per-depth peek offset (width below).
-      isDetached={!bottom}
+      isDetached={!bottom && !page}
       isOpen={isOpen}
       placement={placement}
       {...(bottom
@@ -229,32 +270,66 @@ export function OverlaySheet({
         onOpenChange(false);
       }}
     >
-      <Sheet.Backdrop variant={nested ? "transparent" : "opaque"}>
+      <Sheet.Backdrop
+        className={page ? "bg-background" : nested ? undefined : SCRIM}
+        variant={nested ? "transparent" : "opaque"}
+      >
         <Sheet.Content
-          className={clsx(bottom ? "w-full" : "h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)]")}
-          data-overlay-floating={bottom ? undefined : ""}
+          className={clsx(
+            bottom
+              ? "w-full"
+              : page
+                ? "h-dvh w-screen max-w-none"
+                : "h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)]",
+          )}
+          data-overlay-floating={bottom || page ? undefined : ""}
           style={
             bottom
               ? undefined
-              : {
-                  width: full
-                    ? "calc(100vw - 1rem)"
-                    : `min(${width}px, calc(100vw - ${peek}px - 1rem))`,
-                }
+              : page
+                ? undefined
+                : {
+                    width: full
+                      ? "calc(100vw - 1rem)"
+                      : `min(${total}px, calc(100vw - ${peek}px - 1rem))`,
+                  }
           }
         >
           <Sheet.Dialog
             aria-label={ariaLabel}
             className={clsx(
-              "flex h-full flex-col shadow-overlay transition-[filter,opacity] duration-500",
+              "flex h-full flex-row shadow-overlay transition-[filter,opacity] duration-500",
+              page && "shadow-none",
               // A layer below the active one: dimmed, not interactive (spec 056 §10).
               stackedOpen && "pointer-events-none opacity-70 brightness-[.86] saturate-[.8]",
             )}
             inert={stackedOpen || undefined}
             data-overlay-depth={depth}
             data-overlay-size={size}
+            data-overlay-presentation={presentation}
           >
-            <div className="relative flex min-h-0 flex-1 flex-col">
+            {showPreview ? (
+              <aside
+                aria-label={t("console.drawer.preview")}
+                className="flex min-w-0 flex-1 flex-col overflow-y-auto border-e border-separator bg-surface-secondary"
+                data-slot="drawer-preview"
+              >
+                {preview}
+              </aside>
+            ) : null}
+            <div
+              className={clsx("relative flex min-h-0 min-w-0 flex-col", !showPreview && "flex-1")}
+              style={showPreview ? { width: `${width}px`, flexShrink: 0 } : undefined}
+            >
+              {resizable ? (
+                <ResizeHandle
+                  fallback={drawerWidth.fallback}
+                  side={placement === "left" ? "left" : "right"}
+                  width={drawerWidth.width}
+                  onCommit={drawerWidth.commit}
+                  onPreview={drawerWidth.preview}
+                />
+              ) : null}
               {/* The content goes inert behind the in-drawer confirmation (E19). */}
               <div
                 className="flex min-h-0 flex-1 flex-col"

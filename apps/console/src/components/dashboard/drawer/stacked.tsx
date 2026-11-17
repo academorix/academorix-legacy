@@ -1,7 +1,8 @@
 import { useEffect, type ReactNode } from "react";
 
 import { OverlaySheet } from "./overlay-sheet";
-import { MAX_OVERLAY_DEPTH, type OverlaySize } from "./sizes";
+import { canOpenLayer, MAX_STACK_DEPTH } from "./drawer-model";
+import type { OverlaySize } from "./sizes";
 import { useStackedOverlay } from "./stacked-context";
 
 /*
@@ -9,7 +10,9 @@ import { useStackedOverlay } from "./stacked-context";
  * drawer or focus sheet, opened by id through `useStackedOverlay().setIsOpen(id, true)`,
  * rendered as `Sheet.NestedRoot` so the host recedes. The host keeps its own state — a
  * half-filled parent form is untouched while a stacked "Add guardian" is open.
- * Max depth 3 (route layer + two stacked); a fourth is refused.
+ * Max depth 3 (route layer + two stacked) with two visible: the third opens as a full page
+ * (OverlaySheet applies it); a fourth is refused. Each open layer has an address (`?layer=`,
+ * see stacked-context).
  */
 
 interface StackedProps {
@@ -34,9 +37,9 @@ function Stacked({
     return () => unregister(id);
   }, [id, register, unregister]);
 
-  if (depth + 1 > MAX_OVERLAY_DEPTH) {
+  if (!canOpenLayer(depth + 1)) {
     if (import.meta.env.DEV)
-      console.error(`StackedDrawer "${id}": overlays stack at most ${MAX_OVERLAY_DEPTH} deep.`);
+      console.error(`StackedDrawer "${id}": overlays stack at most ${MAX_STACK_DEPTH} deep.`);
     return null;
   }
   return (

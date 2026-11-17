@@ -24490,5 +24490,8 @@
   "console.kpi.stale": "May be out of date",
   "console.kpi.offline": "Offline — showing the last figure",
   "console.kpi.retry": "Try again",
-  "console.kpi.retryNamed": "Try again: {label}"
+  "console.kpi.retryNamed": "Try again: {label}",
+  "console.drawer.preview": "Live preview",
+  "console.drawer.resize": "Resize panel",
+  "console.records.pageTitle": "Record"
 }

@@ -192,15 +192,18 @@ export interface StatementRow {
   minor: number;
 }
 
+/** Minus a figure, with zero staying zero (never "-AED 0.00"). */
+const minus = (n: number): number => (n === 0 ? 0 : -n);
+
 /** The statement as rows that add up: opening, then each movement signed, then closing. */
 export function statementRows(s: StatementLike): StatementRow[] {
   return [
     { id: "opening", minor: s.openingMinor },
     { id: "collected", minor: s.collectedMinor },
-    { id: "fees", minor: -s.feesMinor },
-    { id: "stripeFees", minor: -s.stripeFeesMinor },
-    { id: "refunded", minor: -s.refundedMinor },
-    { id: "paidOut", minor: -s.paidOutMinor },
+    { id: "fees", minor: minus(s.feesMinor) },
+    { id: "stripeFees", minor: minus(s.stripeFeesMinor) },
+    { id: "refunded", minor: minus(s.refundedMinor) },
+    { id: "paidOut", minor: minus(s.paidOutMinor) },
     { id: "other", minor: s.otherMinor },
     { id: "closing", minor: s.closingMinor },
   ];

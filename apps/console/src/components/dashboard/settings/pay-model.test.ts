@@ -71,6 +71,13 @@ describe("statement", () => {
       ["opening", "collected", "fees", "stripeFees", "refunded", "paidOut", "other", "closing"],
     );
     assert.equal(rows.find((r) => r.id === "fees")?.minor, -300);
+    // A zero movement stays zero, never minus zero.
+    assert.ok(
+      Object.is(
+        statementRows({ ...statement, feesMinor: 0 }).find((r) => r.id === "fees")?.minor,
+        0,
+      ),
+    );
     assert.equal(rows.find((r) => r.id === "paidOut")?.minor, -9_000);
     assert.equal(rows.at(-1)?.minor, 9_000);
   });

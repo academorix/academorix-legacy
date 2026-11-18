@@ -49,9 +49,14 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "go",
   "oauth",
   "ops",
-  // Internal sites behind Access on the staging apex (360.academorix.online, pitch.academorix.online).
+  // Internal sites behind Access on the staging apex (360.academorix.online, pitch.academorix.online,
+  // and the internal Worker's design., brand. and hub. hosts): never an academy, so never a host
+  // that may sign in (lead F45, services/platform/identity/sign-in-hosts.ts).
   "360",
   "pitch",
+  "design",
+  "brand",
+  "hub",
   // Self-hosted support, CRM and error tracking hosts (ADR 0044).
   "crm",
   "errors",

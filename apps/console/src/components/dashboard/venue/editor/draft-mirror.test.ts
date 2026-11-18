@@ -13,6 +13,7 @@ import {
   mirrorRead,
   mirrorWrite,
   offersMirror,
+  planConflictChoice,
   type MirrorStore,
   type ParseModel,
 } from "./draft-mirror.ts";
@@ -166,4 +167,62 @@ test("purging others with no person removes every mirrored draft, and a broken s
   assert.equal(mirrorPurgeOthers(null, s), 1);
   assert.equal(mirrorPurgeOthers("usr_2", null), 0);
   assert.equal(mirrorPurgeOthers("usr_2", brokenStore), 0);
+});
+
+test("planConflictChoice: keep-mine rebases on the version the conflict named, saves, and reads nothing from the server", () => {
+  assert.deepEqual(planConflictChoice("keep-mine", { serverDraftVersion: 7 }), {
+    choice: "keep-mine",
+    version: 7,
+    saved: null,
+    save: true,
+  });
+  // even if a server answer is at hand it is ignored: the person's edits win
+  assert.equal(
+    (
+      planConflictChoice(
+        "keep-mine",
+        { serverDraftVersion: 7 },
+        {
+          model: model("server"),
+          draftVersion: 9,
+        },
+      ) as { version: number }
+    ).version,
+    7,
+  );
+});
+
+test("planConflictChoice: use-server takes the server's draft and version, starts a fresh history and clears the mirror and the failed save", () => {
+  const server = model("server");
+  assert.deepEqual(
+    planConflictChoice("use-server", { serverDraftVersion: 7 }, { model: server, draftVersion: 9 }),
+    {
+      choice: "use-server",
+      version: 9,
+      saved: server,
+      working: server,
+      clearMirror: true,
+      clearFailed: true,
+    },
+  );
+  // a venue with no draft on the server: nothing to draw on, the saved model is empty too
+  assert.deepEqual(
+    planConflictChoice("use-server", { serverDraftVersion: 7 }, { model: null, draftVersion: 9 }),
+    {
+      choice: "use-server",
+      version: 9,
+      saved: null,
+      working: null,
+      clearMirror: true,
+      clearFailed: true,
+    },
+  );
+});
+
+test("planConflictChoice: use-server without a server answer changes nothing and asks for an error", () => {
+  for (const none of [undefined, null])
+    assert.deepEqual(planConflictChoice("use-server", { serverDraftVersion: 7 }, none), {
+      choice: "use-server",
+      error: true,
+    });
 });

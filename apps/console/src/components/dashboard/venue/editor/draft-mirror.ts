@@ -117,6 +117,62 @@ export function offersMirror(
   return !same && mirror.base >= serverDraftVersion;
 }
 
+/** Keep my edits: rebase on the server's draft version and save, even if the model equals the last save. */
+export interface KeepMinePlan {
+  choice: "keep-mine";
+  version: number;
+  saved: null;
+  save: true;
+}
+/** Use the server's draft: it becomes the saved model and the start of a fresh history; the browser's mirror goes. */
+export interface UseServerPlan {
+  choice: "use-server";
+  version: number;
+  saved: VenueModel | null;
+  /** The model to start the new history on; null when the venue has no draft. */
+  working: VenueModel | null;
+  clearMirror: true;
+  clearFailed: true;
+}
+/** The server gave no answer: nothing changes and an error is shown. */
+export interface UseServerFailed {
+  choice: "use-server";
+  error: true;
+}
+export type ConflictPlan = KeepMinePlan | UseServerPlan | UseServerFailed;
+
+/**
+ * The conflict's two outcomes, pure. "keep-mine" never reads the server again (the version it saw in the conflict is
+ * the one to rebase on); "use-server" needs the server's answer, and without one nothing changes (an error is shown).
+ */
+export function planConflictChoice(
+  choice: "keep-mine",
+  conflict: { serverDraftVersion: number },
+  server?: { model: VenueModel | null; draftVersion: number } | null,
+): KeepMinePlan;
+export function planConflictChoice(
+  choice: "use-server",
+  conflict: { serverDraftVersion: number },
+  server?: { model: VenueModel | null; draftVersion: number } | null,
+): UseServerPlan | UseServerFailed;
+export function planConflictChoice(
+  choice: "keep-mine" | "use-server",
+  conflict: { serverDraftVersion: number },
+  server?: { model: VenueModel | null; draftVersion: number } | null,
+): ConflictPlan {
+  if (choice === "keep-mine")
+    return { choice, version: conflict.serverDraftVersion, saved: null, save: true };
+  if (!server) return { choice, error: true };
+  return {
+    choice,
+    version: server.draftVersion,
+    saved: server.model,
+    working: server.model,
+    clearMirror: true,
+    clearFailed: true,
+  };
+}
+
 /**
  * Removes the mirrored drafts that are not `owner`'s (a sign-out, another person on this browser, an older key without
  * a person); with no owner it removes them all. Returns how many were removed.

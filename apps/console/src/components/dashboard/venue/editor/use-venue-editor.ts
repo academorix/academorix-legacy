@@ -15,7 +15,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { mirrorClear, mirrorKeyOf, mirrorRead, mirrorWrite, offersMirror } from "./draft-mirror";
+import {
+  mirrorClear,
+  mirrorKeyOf,
+  mirrorRead,
+  mirrorWrite,
+  offersMirror,
+  planConflictChoice,
+} from "./draft-mirror";
 import { useVenueLocalDataHygiene } from "./local-data";
 import { createFlusher } from "./save-flush";
 
@@ -257,26 +264,27 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
       const c = conflictRef.current;
       if (!c) return;
       if (choice === "keep-mine") {
+        const plan = planConflictChoice(choice, c);
         // rebase on the server's draft version so this save wins, and save even if the model equals the last save
-        versionRef.current = c.serverDraftVersion;
-        savedRef.current = null;
-        setSaved(null);
+        versionRef.current = plan.version;
+        savedRef.current = plan.saved;
+        setSaved(plan.saved);
         setConflictBoth(null);
         last.current = null;
         await flush();
         return;
       }
       const r = await shape.refetch();
-      const d = r.data;
-      if (!d) {
+      const plan = planConflictChoice(choice, c, r.data);
+      if ("error" in plan) {
         notify.apiError(r.error);
         return;
       }
-      versionRef.current = d.draftVersion;
-      savedRef.current = d.model;
-      setSaved(d.model);
+      versionRef.current = plan.version;
+      savedRef.current = plan.saved;
+      setSaved(plan.saved);
       last.current = null;
-      setBoth(d.model ? createHistory(d.model) : null);
+      setBoth(plan.working ? createHistory(plan.working) : null);
       setFailedBoth(null);
       setConflictBoth(null);
       mirrorClear(mirrorKey);

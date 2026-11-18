@@ -46,7 +46,7 @@ runs:
     # GitHub-hosted runners (one job per VM): as before, cached per version, installed under runner.temp.
     - if: runner.environment == 'github-hosted'
       id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ runner.temp }}/encore
         key: encore-cli-${{ runner.environment }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.version }}

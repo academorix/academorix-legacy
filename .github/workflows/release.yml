@@ -45,7 +45,7 @@ jobs:
     outputs:
       hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -85,7 +85,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: guard
         run: |
           if [ -n "${EXPO_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -96,7 +96,7 @@ jobs:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.guard.outputs.ok == 'true'
-        uses: expo/expo-github-action@v8
+        uses: expo/expo-github-action@v9
         with:
           eas-version: latest
           token: ${{ env.EXPO_TOKEN }} # exported by the vault step

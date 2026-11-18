@@ -42,7 +42,7 @@ jobs:
       # without a terminal in CI.
       npm_config_confirm_modules_purge: "false"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # No licence tokens here: the backend needs neither Pro package, and without a token the
       # installers skip (tools/scripts/heroui-pro-install.mjs), so this job spends no licence downloads.
       - uses: ./.github/actions/setup
@@ -70,7 +70,7 @@ jobs:
           if [ -f tests/e2e/api/report/FINDINGS.md ]; then
             head -c 60000 tests/e2e/api/report/FINDINGS.md >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: api-e2e-report

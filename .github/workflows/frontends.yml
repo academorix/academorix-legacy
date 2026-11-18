@@ -130,7 +130,7 @@ jobs:
             sleep 10
           done
           echo "::error::ci.yml verify did not finish on $GITHUB_SHA within 40 minutes"; exit 1
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: guard
         run: |
           if [ "$DEPLOY_TARGET" = dev ]; then

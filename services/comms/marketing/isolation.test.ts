@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,6 +38,32 @@ const TENANT_TABLES = [
   "site_live_documents",
   "referral_codes",
   "referrals",
+  // the website tables of the sites revamp (all carry tenant_id, RLS enabled + forced)
+  "site_images",
+  "site_image_consents",
+  "site_versions",
+  "site_form_settings",
+  "site_form_requests",
+  "site_assistant_drafts",
+  "site_publish_schedules",
+  "site_news_posts",
+  "site_widget_keys",
+  "site_widget_counts",
+  "site_widgets",
+  "site_coach_asks",
+  "site_coach_profiles",
+  "site_quote_asks",
+  "site_downloads",
+  "site_branded_apps",
+  "site_demo_marks",
+  "site_staff_declarations",
+  "site_policy_versions",
+  "site_post_checks",
+  "site_team_staged",
+  "site_team_switches",
+  "site_template_uses",
+  "site_trial_terms",
+  "site_word_overrides",
 ];
 
 const code = async (p: Promise<unknown>) => {
@@ -261,6 +288,286 @@ describe("marketing isolation", () => {
   });
 });
 
+/*
+ * The website tables of the sites revamp, one real round trip each (F4). Academy A inserts a row and
+ * reads it; academy B reads none, and its UPDATE and DELETE touch zero rows (counted from RETURNING,
+ * so a count that is never read cannot hide a leak); a row written from B's transaction that names A
+ * is refused by the policy's WITH CHECK itself (a key of its own, tried before A has a row, so no
+ * unique key answers first); B's own row is accepted and invisible to A. The SQL is what the service
+ * runs, through `withTenant` (RLS on).
+ */
+describe("marketing isolation, the revamp's website tables", () => {
+  const user = fromPublicId("user", "usr_01m7d83xkseyprz5gv30ym0v24");
+  const hex = (n: number) => randomUUID().replaceAll("-", "").slice(0, n);
+  type Row = { table: string; insert: (t: string) => [string, unknown[]]; touch: string };
+  const rows: Row[] = [
+    {
+      table: "site_images",
+      insert: (t) => [
+        `INSERT INTO site_images (tenant_id, key, file_id, people, created_by, created_at)
+         VALUES (?::uuid, ?, ?, 'none', ?::uuid, now())`,
+        [t, `img-${hex(8)}`, `file-${hex(8)}`, user],
+      ],
+      touch: `UPDATE site_images SET height = 5 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_image_consents",
+      insert: (t) => [
+        `INSERT INTO site_image_consents (tenant_id, athlete_id, allowed, checked_at)
+         VALUES (?::uuid, ?, true, now())`,
+        [t, `ath_${hex(8)}`],
+      ],
+      touch: `UPDATE site_image_consents SET allowed = false RETURNING 1 AS x`,
+    },
+    {
+      table: "site_versions",
+      insert: (t) => [
+        `INSERT INTO site_versions (tenant_id, id, seq, document, draft_version, published_by, published_at)
+         VALUES (?::uuid, ?, 1, '{}'::jsonb, 1, ?::uuid, now())`,
+        [t, `ver-${hex(8)}`, user],
+      ],
+      touch: `UPDATE site_versions SET draft_version = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_form_settings",
+      insert: (t) => [
+        `INSERT INTO site_form_settings (tenant_id, settings, updated_by, updated_at)
+         VALUES (?::uuid, '{}'::jsonb, ?::uuid, now())`,
+        [t, user],
+      ],
+      touch: `UPDATE site_form_settings SET settings = '{"x":1}'::jsonb RETURNING 1 AS x`,
+    },
+    {
+      table: "site_form_requests",
+      insert: (t) => [
+        `INSERT INTO site_form_requests (tenant_id, id, kind, status, locale, channel, choice,
+           contact_masks, idem_hash, handle_hash, created_at, expires_at)
+         VALUES (?::uuid, ?::uuid, 'trial', 'pending', 'en', 'email', '{}'::jsonb, '{}'::jsonb,
+                 ?, ?, now(), now() + interval '1 day')`,
+        [t, randomUUID(), hex(16), hex(16)],
+      ],
+      touch: `UPDATE site_form_requests SET tries = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_assistant_drafts",
+      insert: (t) => [
+        `INSERT INTO site_assistant_drafts (tenant_id, id, kind, status, page_id, locale, created_by)
+         VALUES (?::uuid, ?, 'translation', 'open', 'home', 'en', ?::uuid)`,
+        [t, `drf-${hex(8)}`, user],
+      ],
+      touch: `UPDATE site_assistant_drafts SET credits = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_publish_schedules",
+      insert: (t) => [
+        `INSERT INTO site_publish_schedules (tenant_id, id, status, run_at, document, draft_version, set_by)
+         VALUES (?::uuid, ?, 'scheduled', now(), '{}'::jsonb, 1, ?::uuid)`,
+        [t, `sch-${hex(8)}`, user],
+      ],
+      touch: `UPDATE site_publish_schedules SET changes = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_news_posts",
+      insert: (t) => [
+        `INSERT INTO site_news_posts (tenant_id, id, slug, status, topic, created_by, updated_by)
+         VALUES (?::uuid, ?, ?, 'draft', 'academy', ?::uuid, ?::uuid)`,
+        [t, `pst-${hex(8)}`, `post-${hex(8)}`, user, user],
+      ],
+      touch: `UPDATE site_news_posts SET version = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_widget_keys",
+      insert: (t) => [
+        `INSERT INTO site_widget_keys (tenant_id, id, name, kind, key, created_by)
+         VALUES (?::uuid, ?, 'Key', 'live', ?, ?::uuid)`,
+        [t, `key-${hex(8)}`, `pk_live_ae1_${hex(32)}`, user],
+      ],
+      touch: `UPDATE site_widget_keys SET name = 'Hijacked' RETURNING 1 AS x`,
+    },
+    {
+      table: "site_widget_counts",
+      insert: (t) => [
+        `INSERT INTO site_widget_counts (tenant_id, day, key_id, origin, widget, listed, event)
+         VALUES (?::uuid, current_date, ?, 'https://x.example', 'trial', true, 'view')`,
+        [t, `key-${hex(8)}`],
+      ],
+      touch: `UPDATE site_widget_counts SET n = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_widgets",
+      insert: (t) => [
+        `INSERT INTO site_widgets (tenant_id, id, name, widget, created_by, updated_by)
+         VALUES (?::uuid, ?, 'Widget', 'trial', ?::uuid, ?::uuid)`,
+        [t, `wdg-${hex(8)}`, user, user],
+      ],
+      touch: `UPDATE site_widgets SET name = 'Hijacked' RETURNING 1 AS x`,
+    },
+    {
+      table: "site_quote_asks",
+      insert: (t) => [
+        `INSERT INTO site_quote_asks (tenant_id, id, guardian_id, quote, asked_by)
+         VALUES (?::uuid, ?, ?::uuid, 'A quote', ?::uuid)`,
+        [t, `qas_${hex(12)}`, user, user],
+      ],
+      touch: `UPDATE site_quote_asks SET quote = 'Hijacked' RETURNING 1 AS x`,
+    },
+    {
+      table: "site_downloads",
+      insert: (t) => [
+        `INSERT INTO site_downloads (tenant_id, key, file_id, name, created_by, created_at)
+         VALUES (?::uuid, ?, ?, 'Price list.pdf', ?::uuid, now())`,
+        [t, `dl-${hex(8)}`, `file-${hex(8)}`, user],
+      ],
+      touch: `UPDATE site_downloads SET bytes = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_coach_asks",
+      insert: (t) => [
+        `INSERT INTO site_coach_asks (tenant_id, user_id, staff_ref, asked_by)
+         VALUES (?::uuid, ?::uuid, ?, ?::uuid)`,
+        [t, user, `stf_${hex(8)}`, user],
+      ],
+      touch: `UPDATE site_coach_asks SET times = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_coach_profiles",
+      insert: (t) => [
+        `INSERT INTO site_coach_profiles (tenant_id, user_id, bio) VALUES (?::uuid, ?::uuid, 'A bio')`,
+        [t, user],
+      ],
+      touch: `UPDATE site_coach_profiles SET bio = 'Hijacked' RETURNING 1 AS x`,
+    },
+    {
+      table: "site_staff_declarations",
+      insert: (t) => [
+        `INSERT INTO site_staff_declarations (tenant_id, confirmed_by) VALUES (?::uuid, ?::uuid)`,
+        [t, user],
+      ],
+      touch: `UPDATE site_staff_declarations SET times = 9 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_branded_apps",
+      insert: (t) => [
+        `INSERT INTO site_branded_apps (tenant_id, status, name, updated_at)
+         VALUES (?::uuid, 'in_review', 'An app', now())`,
+        [t],
+      ],
+      touch: `UPDATE site_branded_apps SET name = 'Hijacked' RETURNING 1 AS x`,
+    },
+    {
+      table: "site_demo_marks",
+      insert: (t) => [
+        `INSERT INTO site_demo_marks (tenant_id, subject, verified, updated_at)
+         VALUES (?::uuid, 'academy', true, now())`,
+        [t],
+      ],
+      touch: `UPDATE site_demo_marks SET verified = false RETURNING 1 AS x`,
+    },
+    {
+      table: "site_policy_versions",
+      insert: (t) => [
+        `INSERT INTO site_policy_versions
+           (tenant_id, kind, version, status, content, author_id, created_at, updated_at)
+         VALUES (?::uuid, 'privacy', 1, 'draft', '{}'::jsonb, ?::uuid, now(), now())`,
+        [t, user],
+      ],
+      touch: `UPDATE site_policy_versions SET content = '{"x":1}'::jsonb RETURNING 1 AS x`,
+    },
+    {
+      table: "site_post_checks",
+      insert: (t) => [
+        `INSERT INTO site_post_checks (tenant_id, url, state, checked_at)
+         VALUES (?::uuid, ?, 'ok', now())`,
+        [t, `https://news.example/${hex(8)}`],
+      ],
+      touch: `UPDATE site_post_checks SET state = 'gone' RETURNING 1 AS x`,
+    },
+    {
+      table: "site_team_staged",
+      insert: (t) => [
+        `INSERT INTO site_team_staged
+           (tenant_id, team_ref, on_site, show_coach, show_timetable, show_results, staged_by)
+         VALUES (?::uuid, ?, true, true, true, true, ?::uuid)`,
+        [t, `tea_${hex(10)}`, user],
+      ],
+      touch: `UPDATE site_team_staged SET on_site = false RETURNING 1 AS x`,
+    },
+    {
+      table: "site_team_switches",
+      insert: (t) => [
+        `INSERT INTO site_team_switches (tenant_id, team_ref, updated_by)
+         VALUES (?::uuid, ?, ?::uuid)`,
+        [t, `tea_${hex(10)}`, user],
+      ],
+      touch: `UPDATE site_team_switches SET on_site = false RETURNING 1 AS x`,
+    },
+    {
+      table: "site_template_uses",
+      insert: (t) => [
+        `INSERT INTO site_template_uses (tenant_id, key, version, used_at)
+         VALUES (?::uuid, ?, 1, now())`,
+        [t, `tpl-${hex(8)}`],
+      ],
+      touch: `UPDATE site_template_uses SET version = 2 RETURNING 1 AS x`,
+    },
+    {
+      table: "site_trial_terms",
+      insert: (t) => [
+        `INSERT INTO site_trial_terms (tenant_id, updated_by, updated_at)
+         VALUES (?::uuid, ?::uuid, now())`,
+        [t, user],
+      ],
+      touch: `UPDATE site_trial_terms SET vat_note = 'none' RETURNING 1 AS x`,
+    },
+    {
+      table: "site_word_overrides",
+      insert: (t) => [
+        `INSERT INTO site_word_overrides (tenant_id, key, locale, text, live_text, updated_by, updated_at)
+         VALUES (?::uuid, ?, 'en', 'x', 'x', ?::uuid, now())`,
+        [t, `override.${hex(8)}`, user],
+      ],
+      touch: `UPDATE site_word_overrides SET text = 'y' RETURNING 1 AS x`,
+    },
+  ];
+
+  it.each(rows.map((r) => [r.table, r] as const))(
+    "%s: B reads none of A's rows, changes none, and the policy refuses a row naming A",
+    async (_table, r) => {
+      const orm = await getOrm();
+      const a = fromPublicId("tenant", A.tenantId);
+      const b = fromPublicId("tenant", B.tenantId);
+      const run = (tenant: string, sql: string, params: unknown[] = []) =>
+        withTenant(orm, { tenantID: tenant }, (em) => em.execute<unknown[]>(sql, params));
+      const count = async (tenant: string) =>
+        ((await run(tenant, `SELECT count(*)::int AS n FROM ${r.table}`)) as { n: number }[])[0]!.n;
+      await run(A.tenantId, `DELETE FROM ${r.table}`);
+      await run(B.tenantId, `DELETE FROM ${r.table}`);
+
+      // B writes a row that names A, before A has one: only the policy can refuse it.
+      await expect(run(B.tenantId, ...r.insert(a)), `${r.table} (B inserts for A)`).rejects.toThrow(
+        /row-level security/i,
+      );
+      await run(A.tenantId, ...r.insert(a));
+      expect(await count(A.tenantId), `${r.table} (A)`).toBe(1);
+      expect(await count(B.tenantId), `${r.table} (B)`).toBe(0);
+      expect(await run(B.tenantId, r.touch), `${r.table} (B updates)`).toHaveLength(0);
+      expect(
+        await run(B.tenantId, `DELETE FROM ${r.table} RETURNING 1 AS x`),
+        `${r.table} (B deletes)`,
+      ).toHaveLength(0);
+      expect(await count(A.tenantId), `${r.table} (A still)`).toBe(1);
+      // Control: A's own UPDATE does touch it, and B's own row is accepted and invisible to A.
+      expect(await run(A.tenantId, r.touch), `${r.table} (A updates)`).toHaveLength(1);
+      await run(B.tenantId, ...r.insert(b));
+      expect(await count(B.tenantId), `${r.table} (B own)`).toBe(1);
+      expect(await count(A.tenantId), `${r.table} (A sees only its own)`).toBe(1);
+      await run(A.tenantId, `DELETE FROM ${r.table}`);
+      await run(B.tenantId, `DELETE FROM ${r.table}`);
+    },
+    60_000,
+  );
+});
+
 /** The shared guardian is a recipient in A, but A has no opt-in of theirs: nothing reachable. */
 async function expectNotEligibleInA() {
   const filters = { ...emptyAudience(), userIds: [shared] };
@@ -347,6 +654,13 @@ describe("marketing isolation, application layer alone (RLS disabled)", () => {
     return true;
   }
 
+  const OPERATOR_READS = [
+    /FROM site_template_uses GROUP BY key, version/,
+    /INSERT INTO site_schedule_due[\s\S]*FROM site_publish_schedules WHERE status = 'scheduled'/,
+    /count\(DISTINCT tenant_id\)::int AS n FROM site_word_overrides/,
+    /SELECT tenant_id::text AS tenant_id, locale FROM site_word_overrides\s+WHERE key = \?/,
+  ];
+
   it("source guard: every statement on a tenant table binds tenant_id", () => {
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
@@ -368,6 +682,13 @@ describe("marketing isolation, application layer alone (RLS disabled)", () => {
         if (/current_setting/.test(sql)) offenders.push(line);
         // template_versions is isolated via template_id FK, not direct tenant_id
         else if (hit === "template_versions") continue;
+        // The operators' three cross-academy reads (counts, and which academies reword a phrase), each in
+        // a transaction that first sets the migration-bypass flag on purpose; nothing else reads across.
+        else if (
+          OPERATOR_READS.some((r) => r.test(sql)) &&
+          src.includes("set_config('app.bypass_rls', 'on', true)")
+        )
+          continue;
         else if (
           /^\s*INSERT\b/i.test(sql) ? !/\btenant_id\b/.test(sql) : !/tenant_id\s*=\s*\?/.test(sql)
         )

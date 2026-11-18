@@ -266,7 +266,14 @@ describe("review, links and the audit", () => {
     // Families still get the approved photo, never the waiting one.
     const still = await links(guardianA, [desk.userId]);
     expect(still).toHaveLength(1);
-    expect(still[0]!.url).toBe((await links(guardianA, [desk.userId]))[0]!.url);
+    // Every call signs its own link (its own date and signature, five minutes), so two links to one photo are never
+    // equal as text; what a link names is its path, which ends in the copy's size. Compare the OBJECT: the family
+    // still gets the approved photo (the one it was shown before), and not the waiting one.
+    const objectOf = (url: string) => new URL(url).pathname.replace(/\/v\/\d+$/, "");
+    expect(objectOf(still[0]!.url)).toBe(objectOf(shown[0]!.url));
+    const waiting = (await queue(admin.auth, "pending")).rows.find((r) => r.staffId === staffId)!;
+    expect(waiting).toMatchObject({ pendingFileId: second });
+    expect(objectOf(still[0]!.url)).not.toBe(objectOf(waiting.pendingUrl!));
 
     // Approving the new one swaps it in and deletes the old file.
     await review(admin.auth, staffId, second, "approve");

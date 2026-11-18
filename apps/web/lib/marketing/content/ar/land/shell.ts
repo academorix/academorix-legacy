@@ -260,6 +260,10 @@ export const STRINGS: Record<string, string> = {
   "Oversight by Academorix": "Oversight من أكاديموريكس",
   "Shop by Academorix": "Shop من أكاديموريكس",
   "Showcase by Academorix": "Showcase من أكاديموريكس",
+  "Planner by Academorix": "Planner من أكاديموريكس",
+  "Community by Academorix": "Community من أكاديموريكس",
+  "Desk by Academorix": "Desk من أكاديموريكس",
+  "Video by Academorix": "Video من أكاديموريكس",
   "by Academorix": "من أكاديموريكس",
   // 15 Nov, evening: one menu anatomy (excerpts), the featured panels, previous / next briefs
   Pay: "Pay",

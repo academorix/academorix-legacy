@@ -137,6 +137,10 @@ export function buildBuilding(ctx: BuildCtx, bld: Building, rec: BuildingRec) {
     let m = roofMats.get(key);
     if (!m) {
       m = M.register(M.get(key).clone());
+      // a clone is the venue's own (faded per building, freed with the venue), but `clone` copied the library's
+      // `shared` flag and its maps are the library's: freeing the clone must not free them
+      m.userData.shared = false;
+      m.userData.borrowsTextures = true;
       m.userData.envBase = 1;
       roofMats.set(key, m);
     }

@@ -14,7 +14,7 @@ import {
 } from "@academorix/oversight-api/react";
 import { CircleCheck, Clock } from "@gravity-ui/icons";
 import { Button, Input, Label, TextField } from "@heroui/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { DocStatusChip } from "@/screens/academy-licence";
 import { Ltr } from "@/components/case-kit";
@@ -36,7 +36,7 @@ import {
 import { ActionLink } from "@/components/pressable";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type OversightI18nValue } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
@@ -49,6 +49,10 @@ import { TextBlock } from "@/components/text-block";
  * adults or sessions, or a count, rate or band that is already suppressed. Nothing here names a
  * child: a record under a request is read in its own view, never in this tab.
  */
+
+type Translate = OversightI18nValue["t"];
+type Fmt = ReturnType<typeof useFmt>;
+type Sentence = ReturnType<typeof useTextRef>;
 
 const LEVELS = ["a", "b", "c", "d"] as const;
 type Level = (typeof LEVELS)[number];
@@ -385,11 +389,14 @@ function Requests({ page, data }: { page: AcademyPage; data: AcademyShared }) {
   );
 }
 
-function Automatic({ data }: { data: AcademyShared }) {
-  const { t, td } = useI18n();
-  const { n, time } = useFmt();
-  const figure = useFigureText();
-  const columns: SummaryColumn<SharedFigure>[] = [
+/** The automatic-figures table's columns. Module-level: its cells are not components defined during render. */
+function automaticColumns(
+  t: Translate,
+  td: OversightI18nValue["td"],
+  time: Fmt["time"],
+  figure: (f: SharedFigure) => ReactNode,
+): SummaryColumn<SharedFigure>[] {
+  return [
     {
       id: "figure",
       header: t("oversight.record.shared.col.figure"),
@@ -415,6 +422,13 @@ function Automatic({ data }: { data: AcademyShared }) {
       cell: (f) => <span className="text-sm">{t(`oversight.record.shared.every.${f.every}`)}</span>,
     },
   ];
+}
+
+function Automatic({ data }: { data: AcademyShared }) {
+  const { t, td } = useI18n();
+  const { n, time } = useFmt();
+  const figure = useFigureText();
+  const columns = automaticColumns(t, td, time, figure);
   return (
     <Panel
       aside={
@@ -452,12 +466,16 @@ function Automatic({ data }: { data: AcademyShared }) {
   );
 }
 
-function Openings({ data }: { data: AcademyShared }) {
-  const { t, td, text } = useI18n();
-  const { n, date, time } = useFmt();
-  const sentence = useTextRef();
-  const authority = useSession().data?.authority.shortName ?? "";
-  const columns: SummaryColumn<SharedOpening>[] = [
+/** The openings table's columns. Module-level: its cells are not components defined during render. */
+function openingColumns(
+  t: Translate,
+  td: OversightI18nValue["td"],
+  text: OversightI18nValue["text"],
+  date: Fmt["date"],
+  time: Fmt["time"],
+  sentence: Sentence,
+): SummaryColumn<SharedOpening>[] {
+  return [
     {
       id: "official",
       header: t("oversight.record.shared.col.official"),
@@ -504,6 +522,14 @@ function Openings({ data }: { data: AcademyShared }) {
       ),
     },
   ];
+}
+
+function Openings({ data }: { data: AcademyShared }) {
+  const { t, td, text } = useI18n();
+  const { n, date, time } = useFmt();
+  const sentence = useTextRef();
+  const authority = useSession().data?.authority.shortName ?? "";
+  const columns = openingColumns(t, td, text, date, time, sentence);
   return (
     <Panel
       aside={<span className="text-xl leading-none type-figure">{n(data.openings.total)}</span>}

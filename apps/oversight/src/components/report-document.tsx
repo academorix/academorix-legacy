@@ -23,17 +23,22 @@ import { useReportWords } from "@/components/report-words";
  * Every figure about children is printed as the server sent it.
  */
 
+type ReportLabel = ReturnType<typeof useReportLabel>;
+type ReportCell = ReturnType<typeof useReportCell>;
+
 /** The numbers a label's sentence holds, written with the authority's digits. */
 const formatted = (
   values: Readonly<Record<string, number>> | undefined,
   n: (v: number) => string,
 ) => Object.fromEntries(Object.entries(values ?? {}).map(([k, v]) => [k, n(v)]));
 
-function Section({ section }: { section: ReportSection }) {
-  const { n } = useFmt();
-  const label = useReportLabel();
-  const cell = useReportCell();
-  const columns: SummaryColumn<ReportRow>[] = section.columns.map((c, i) => ({
+/** One section's columns. Module-level: its cells are not components defined during render. */
+function reportColumns(
+  section: ReportSection,
+  label: ReportLabel,
+  cell: ReportCell,
+): SummaryColumn<ReportRow>[] {
+  return section.columns.map((c, i): SummaryColumn<ReportRow> => ({
     id: c.id,
     header: label(c.labelKey),
     align: i === 0 ? "start" : "end",
@@ -42,6 +47,13 @@ function Section({ section }: { section: ReportSection }) {
       return r.total ? <span className="font-semibold">{content}</span> : content;
     },
   }));
+}
+
+function Section({ section }: { section: ReportSection }) {
+  const { n } = useFmt();
+  const label = useReportLabel();
+  const cell = useReportCell();
+  const columns = reportColumns(section, label, cell);
   const note = section.noteKey ? label(section.noteKey, formatted(section.noteParams, n)) : "";
   return (
     <section className="space-y-2.5">

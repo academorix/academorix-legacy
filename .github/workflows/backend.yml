@@ -3,7 +3,7 @@
 # environments (Encore → app → Settings → Git: no auto-deploy), so this is the only path. Which URL
 # shows what: docs/runbooks/review-loop.md.
 #
-#   pull_request into integrate/** → the AFFECTED tests → "encore tests"  (early answer; the
+#   pull_request into integrate/** or launch/** → the AFFECTED tests → "encore tests"  (early answer; the
 #                          `changes` job picks them with ci/scripts/encore-affected.mjs and spreads
 #                          them over as few shards as they need, one per ~5 minutes of measured time;
 #                          shared foundations — services/lib, a backend package, the lockfile, the
@@ -54,7 +54,10 @@ on:
   # gate check must always report, so the `changes` job decides instead and "encore tests" passes
   # when nothing the backend depends on changed.
   pull_request:
-    branches: [main, "integrate/**"]
+    # launch/** too: a pull request into the launch base (launch/merged-2026-11-16) ran only ci.yml's verify, so
+    # no backend test ran for a change to a service before it reached main. It gets the same AFFECTED tests as
+    # a pull request into integrate/** (the `changes` job's Plan step: anything but main selects).
+    branches: [main, "integrate/**", "launch/**"]
   push:
     branches: [main, "integrate/**"]
     # Everything an Encore test reads: the backend, the packages, and the data tests scan at run time

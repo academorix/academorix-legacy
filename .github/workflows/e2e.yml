@@ -105,7 +105,10 @@ jobs:
   # The demo world, loaded once: its databases' rows are the artifact the backend rows restore.
   e2e-world:
     name: e2e demo world
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # The owner's decision (18 Nov): this job and the pilot job of full-checks.yml run on a GitHub-hosted 4-core larger
+    # runner. The repository variable RUN_JOBS_RUNNER holds its label (the owner creates the runner, the lead sends the
+    # label); empty falls back to today's machines, so switching back is one variable, not a commit. No other job reads it.
+    runs-on: ${{ vars.RUN_JOBS_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
     # Setup + start (~10 min) + the seed (≤ 45 min) + the dump.
     timeout-minutes: 90
     env:
@@ -120,6 +123,9 @@ jobs:
       npm_config_confirm_modules_purge: "false"
     steps:
       - uses: actions/checkout@v4
+      - name: Machine (proof lines)
+        # Size, memory, disk and Docker of the machine this job got: the first run on the larger runner prints them.
+        run: tests/e2e/ci/backend.sh machine
       - uses: ./.github/actions/setup
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}

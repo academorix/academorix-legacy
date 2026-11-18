@@ -247,12 +247,13 @@ function AmountStep({
 }) {
   const t = useT();
   const refundable = values.refundableMinor;
-  // A full refund always carries what is still refundable (it follows the order once it loads).
+  // A full refund always carries what is still refundable (it follows the order once it loads,
+  // and refills an amount another step emptied: lead verdict N4).
   useEffect(() => {
     if (values.scope === "full" && refundable !== null && values.amountMinor !== refundable)
       set("amountMinor", refundable);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values.scope, refundable]);
+  }, [values.scope, refundable, values.amountMinor]);
   const noRoom = refundable !== null && refundable <= 0;
   return (
     <div className="space-y-4">
@@ -277,13 +278,21 @@ function AmountStep({
         }}
       />
       {values.scope === "full" ? (
-        refundable !== null ? (
-          <p className="type-small text-muted">
-            {t("console.money.r118.scope.fullBody", {
-              amount: formatMoney({ amountMinor: refundable, currency }),
-            })}
-          </p>
-        ) : null
+        <>
+          {refundable !== null ? (
+            <p className="type-small text-muted">
+              {t("console.money.r118.scope.fullBody", {
+                amount: formatMoney({ amountMinor: refundable, currency }),
+              })}
+            </p>
+          ) : null}
+          {/* The full amount has no field of its own: its message shows here (N4). */}
+          {showErrors && errors.amountMinor ? (
+            <p className="type-small text-danger" role="alert">
+              {errors.amountMinor}
+            </p>
+          ) : null}
+        </>
       ) : (
         <Bound
           error={showErrors ? errors.amountMinor : undefined}

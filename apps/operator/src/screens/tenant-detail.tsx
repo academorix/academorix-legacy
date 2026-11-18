@@ -9,12 +9,7 @@ import {
   useSupportSession,
   type OperatorTenantAction,
 } from "@academorix/api/react";
-import {
-  ACADEMY_PLAN_IDS,
-  ACADEMY_PLANS,
-  currencyExponent,
-  isAcademyPlanId,
-} from "@academorix/domain";
+import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   AlertDialog,
@@ -40,6 +35,7 @@ import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
 import { ModuleFlags } from "@/components/module-flags";
 import { canDo } from "@/lib/capabilities";
+import { creditAmountMinor } from "@/lib/credit-amount";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
@@ -669,10 +665,7 @@ function ActionDialog({
   const reasonOk = reasonValid(reason);
   const daysN = Number(days);
   const daysOk = Number.isInteger(daysN) && daysN >= 1 && daysN <= 90;
-  const amountMinor =
-    currency && Number(amount) > 0
-      ? Math.round(Number(amount) * 10 ** currencyExponent(currency))
-      : null;
+  const amountMinor = creditAmountMinor(amount, currency);
   const extraOk =
     kind === "trial" ? daysOk : kind === "plan" ? !!plan : kind === "credit" ? !!amountMinor : true;
 

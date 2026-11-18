@@ -410,31 +410,10 @@ motion; loops are paused off screen and in a hidden tab.
 
 ### Everything moves without a hover (owner, 16 Nov: W1, W2, W3)
 
-The kit does it, so a page that is re-captured or re-written keeps it (`kit/enter-client.ts`, started by
-`MotionRuntime`; `styles/land/enter.css`; same rules as above: never under reduced motion, hidden start
-states only under `<html data-motion-ready>`, once per page load, no box ever changes size):
-
-- **Frames** (`LiveShot` sets `data-ld-frame`; the generated markup is never edited). Shortly before a frame
-  is in view it is read once and marked: a KPI number counts up (`kit/enter-format.ts`: only a plain number
-  that is the whole text and big type, format kept, the last step is the original text, never a price on
-  the page), bars and progress fills grow from their start edge, a chart's line draws (path length) and
-  its area fades in, check marks and signatures draw as strokes (a signature in real time, then the
-  "Signed" stamp), rows, cards and chips come in with a 46 ms stagger. The static chrome of a screen
-  (rail, top bar, tabs, headers) stays still. The frame itself (`figure.ld-shot`, the window, phone or
-  stage around a screen) enters from 26 px under its place.
-- **Cards** of any page: a block with its own surface (a shadow, or a hairline and a radius on a fill) enters
-  from 18 px under its place when it comes into view, a row cascading 55 ms apart. `data-ld-enter` on any
-  element asks for the same (`data-ld-enter="mark"` is the app mark's pop and slanted bar); `data-ld-still`
-  opts a part out. Parts with their own entrance (`data-motion`, the pinned journeys) are left alone.
-- **Big plain numbers** on a page count up when they come into view; a screen reader keeps the real value.
-- **Headroom header** (`shell/header.tsx` `useHeadroom`, styles in `styles/land.css`): `<html data-head="hide|show">` slides the sticky
-  header away on scroll down (after 96 px) and back on any upward scroll; it stays shown at the top, while
-  a menu is open and while focus is inside it. The product bar pins under the header while it shows and at
-  the top while it is hidden (`.lk-pbar.is-stuck`, `translate` only), and the header's lime action steps
-  down to outline while the bar is pinned (one lime action per view).
-- **Shadows never cut** (`styles/land/enter.css`, last section): a frame's clipping box lets its shadow
-  out (`--ld-shadow-safe`); `apps/web/scripts/shadow-sweep.mjs` checks every route at 1440 and 390 and lists
-  each shadow that a clipping ancestor or the page edge cuts.
+The kit does it, so a page that is re-captured or re-written keeps it. The full rules (frames, cards, count-up,
+the headroom header, `--ld-shadow-safe` and the shadow sweep) are in `apps/web/AGENTS.md`, "The enter runtime, the
+header and shared kit parts" and "Shadow sweep"; the hooks a kit author uses are listed under "Related row, provider
+marks and public pages" below.
 
 ## Chips, buttons, links and frame chrome (owner, 15 Nov night; PAGE-TYPES sections 21 and 22)
 

@@ -127,9 +127,10 @@ scripts/                  generators, guards and node tests (see Tests)
 
 ## The enter runtime, the header and shared kit parts (16 to 17 Nov)
 
-**The enter runtime** (`components/land/kit/enter-client.ts`, started once by `MotionRuntime`; pure number rules in
-`kit/enter-format.ts`; styles in `styles/land/enter.css`). It makes everything on a page move when it comes into
-view, without hover, so no section asks for it. Rules: never under `prefers-reduced-motion`; every hidden start state
+**The enter runtime** (owner, 16 Nov: W1, W2, W3; `components/land/kit/enter-client.ts`, started once by `MotionRuntime`;
+pure number rules in `kit/enter-format.ts`; styles in `styles/land/enter.css`). It makes everything on a page move when
+it comes into view, without hover. The kit does it, so no section asks for it and a page that is re-captured or
+re-written keeps it. Rules: never under `prefers-reduced-motion`; every hidden start state
 applies only under `<html data-motion-ready>` and only to an element the script marked, so with no script the
 settled page shows; an entrance plays **once per page load** (`data-ld-in` is never removed; a reload replays);
 only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box changes size.

@@ -30,7 +30,7 @@ import {
   TagGroup,
   type Key,
 } from "@heroui/react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import type { LabeledOption } from "@/lib/marketing/content";
 import type { DemoPickerCopy } from "@/lib/marketing/content/schema/land/demo";
@@ -121,7 +121,6 @@ export function Picker({
 }) {
   const multiple = mode === "multiple";
   const [query, setQuery] = useState("");
-  const root = useRef<HTMLDivElement>(null);
   const chosen = options.filter((o) => value.includes(o.id));
   const shownOptions = useMemo(
     () => (query.trim() ? options.filter((o) => matches(o.label, query)) : options),
@@ -181,7 +180,7 @@ export function Picker({
       : (chosen[0]?.label ?? fallback);
 
   return (
-    <div ref={root} className="flex min-w-0 flex-col gap-1.5" data-field={field}>
+    <div className="flex min-w-0 flex-col gap-1.5" data-field={field}>
       <Autocomplete<object, "single" | "multiple">
         {...selection}
         allowsEmptyCollection
@@ -194,19 +193,11 @@ export function Picker({
         onOpenChange={(open) => {
           // A fresh search every time the list opens.
           if (open && query) setQuery("");
-          // Opened with the mouse, the library has no focusable trigger to give focus back to
-          // (its button is a zero-width one), so focus fell to the page: put it on that button.
-          if (!open) {
-            window.setTimeout(() => {
-              const now = document.activeElement;
-              if (now && now !== document.body && !now.matches("main")) return;
-              root.current?.querySelector<HTMLElement>('button[aria-haspopup="listbox"]')?.focus();
-            }, 300);
-          }
         }}
       >
         {heading}
-        <Autocomplete.Trigger>
+        {/* tabIndex -1: a press with the mouse puts focus on the trigger, so the library gives it back there when the list closes (the keyboard button inside is the tab stop) */}
+        <Autocomplete.Trigger tabIndex={-1}>
           <Autocomplete.Value>
             {({ defaultChildren }) => <span className="truncate">{shown(defaultChildren)}</span>}
           </Autocomplete.Value>

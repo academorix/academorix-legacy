@@ -9,8 +9,12 @@ import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Panel, QueryState, SafetyValue } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type OversightI18nValue } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
+
+type Translate = OversightI18nValue["t"];
+type Names = ReturnType<typeof useNames>;
+type OfficeRow = ReferralHandoff["byOffice"][number];
 
 /*
  * The mandatory referral hand-off (design canvas, board CcReferralFlow): how a report travels
@@ -155,12 +159,9 @@ function Record({ view }: { view: ReferralHandoff }) {
   );
 }
 
-function Seen({ view, session }: { view: ReferralHandoff; session: OversightSession }) {
-  const { t, text } = useI18n();
-  const names = useNames();
-  const authority = text(session.authority.name);
-  type Row = ReferralHandoff["byOffice"][number];
-  const columns: SummaryColumn<Row>[] = [
+/** The referrals-by-office table's columns. Module-level: its cells are not components defined during render. */
+function seenColumns(t: Translate, names: Names): SummaryColumn<OfficeRow>[] {
+  return [
     {
       id: "office",
       header: t("oversight.referral.seen.office"),
@@ -173,6 +174,13 @@ function Seen({ view, session }: { view: ReferralHandoff; session: OversightSess
       cell: (r) => <SafetyValue value={r.referrals30Days} />,
     },
   ];
+}
+
+function Seen({ view, session }: { view: ReferralHandoff; session: OversightSession }) {
+  const { t, text } = useI18n();
+  const names = useNames();
+  const authority = text(session.authority.name);
+  const columns = seenColumns(t, names);
   return (
     <Panel title={t("oversight.referral.seen", { authority })}>
       <div className="mb-4">

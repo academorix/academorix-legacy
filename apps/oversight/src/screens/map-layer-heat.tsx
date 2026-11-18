@@ -101,15 +101,7 @@ function useHiddenWords() {
         : t("oversight.heat.legend.hidden");
 }
 
-export function CellCard({
-  cell,
-  index,
-  view,
-}: {
-  cell: HeatCell;
-  index: number;
-  view: HeatmapView;
-}) {
+export function CellCard({ cell, view }: { cell: HeatCell; index: number; view: HeatmapView }) {
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();

@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type OversightI18nValue } from "@/lib/i18n";
 import { usePublicContext } from "@/lib/public";
 
 /*
@@ -17,6 +17,10 @@ import { usePublicContext } from "@/lib/public";
  * this API, and a field about a child as a person is refused whole. The numbers are the sample
  * authority's; the sandbox, the keys and the endpoints do not exist in the demo.
  */
+
+type Translate = OversightI18nValue["t"];
+type Fmt = ReturnType<typeof useFmt>;
+type Vendor = PortalApiGuide["vendors"][number];
 
 const WHY = ["vendor", "shape", "counts", "buy"] as const;
 const WHO = ["key", "ask", "revoke", "life"] as const;
@@ -58,33 +62,15 @@ function Code({ children }: { children: string }) {
   );
 }
 
-function Guide({ guide }: { guide: PortalApiGuide }) {
-  const { t, td, text } = useI18n();
-  const { n, date } = useFmt();
-  const authority = guide.authority.shortName;
-  const values = {
-    authority,
-    scheme: text(guide.idScheme),
-    api: n(guide.doors.api),
-    portal: n(guide.doors.portal),
-    academorix: n(guide.doors.academorix),
-    total: n(guide.doors.total),
-    perMinute: n(guide.limits.perMinute),
-    months: n(guide.limits.keyMonths),
-    overlap: n(guide.limits.overlapDays),
-    breaking: n(guide.limits.breakingChangeMonths),
-    version: guide.pack.version,
-    next: guide.pack.next.version,
-    from: date(guide.pack.next.from),
-    floor: n(guide.floor),
-    rateBase: n(guide.rateBase),
-    schema: guide.schema,
-    sandbox: n(guide.sandbox.academies),
-    academy: text(guide.late.academy.name),
-    daysLate: n(guide.late.daysLate),
-    since: date(guide.late.figuresFrom),
-  };
-  const errorColumns: SummaryColumn<ImportErrorExample>[] = [
+/** The error table's columns. Module-level: its cells are not components defined during render. */
+function errorColumns(
+  t: Translate,
+  td: OversightI18nValue["td"],
+  n: Fmt["n"],
+  date: Fmt["date"],
+  values: Record<string, string>,
+): SummaryColumn<ImportErrorExample>[] {
+  return [
     {
       id: "code",
       header: t("oversight.portalApi.errors.code"),
@@ -118,8 +104,72 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
         }),
     },
   ];
+}
+
+/** The vendors table's columns. Module-level: its cells are not components defined during render. */
+function vendorColumns(
+  t: Translate,
+  td: OversightI18nValue["td"],
+  text: OversightI18nValue["text"],
+  n: Fmt["n"],
+): SummaryColumn<Vendor>[] {
+  return [
+    {
+      id: "name",
+      header: t("oversight.portalApi.vendors.software"),
+      cell: (v) => (
+        <span className="block">
+          {text(v.name)}
+          <span className="block text-xs font-normal text-muted">
+            {td(`oversight.portalApi.vendors.kind.${v.kind}`, "")}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "how",
+      header: t("oversight.portalApi.vendors.how"),
+      cell: (v) => td(`oversight.portalApi.vendors.how.${v.how}`, ""),
+    },
+    {
+      id: "academies",
+      header: t("oversight.portalApi.vendors.academies"),
+      align: "end" as const,
+      cell: (v) => n(v.academies),
+    },
+  ];
+}
+
+function Guide({ guide }: { guide: PortalApiGuide }) {
+  const { t, td, text } = useI18n();
+  const { n, date } = useFmt();
+  const authority = guide.authority.shortName;
+  const values = {
+    authority,
+    scheme: text(guide.idScheme),
+    api: n(guide.doors.api),
+    portal: n(guide.doors.portal),
+    academorix: n(guide.doors.academorix),
+    total: n(guide.doors.total),
+    perMinute: n(guide.limits.perMinute),
+    months: n(guide.limits.keyMonths),
+    overlap: n(guide.limits.overlapDays),
+    breaking: n(guide.limits.breakingChangeMonths),
+    version: guide.pack.version,
+    next: guide.pack.next.version,
+    from: date(guide.pack.next.from),
+    floor: n(guide.floor),
+    rateBase: n(guide.rateBase),
+    schema: guide.schema,
+    sandbox: n(guide.sandbox.academies),
+    academy: text(guide.late.academy.name),
+    daysLate: n(guide.late.daysLate),
+    since: date(guide.late.figuresFrom),
+  };
+  const errorCols = errorColumns(t, td, n, date, values);
   const body = `POST /v1/submissions\n{ "schema": "${guide.schema}",\n  "academy": { "licence_number": "${guide.hardCase.licenceNumber}" },\n  "figures": [ … ],\n  "athletes": [ { "name": "…", "age_band": "8_11" } ]\n}`;
   const response = `422 names_not_accepted\n{ "error": "names_not_accepted",\n  "message": "${td("oversight.portalApi.error.names_not_accepted", "", values)}",\n  "field": "${guide.hardCase.field}" }`;
+  const vendors = vendorColumns(t, td, text, n);
   return (
     <div className="space-y-5">
       <PageHeader
@@ -174,7 +224,7 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
       <Panel title={t("oversight.portalApi.errors.title")}>
         <SummaryTable
           caption={t("oversight.portalApi.errors.title")}
-          columns={errorColumns}
+          columns={errorCols}
           getRowId={(e) => e.code}
           minWidth={560}
           rows={guide.errors}
@@ -231,31 +281,7 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
       <Panel title={t("oversight.portalApi.vendors.title", { authority })}>
         <SummaryTable
           caption={t("oversight.portalApi.vendors.title", { authority })}
-          columns={[
-            {
-              id: "name",
-              header: t("oversight.portalApi.vendors.software"),
-              cell: (v) => (
-                <span className="block">
-                  {text(v.name)}
-                  <span className="block text-xs font-normal text-muted">
-                    {td(`oversight.portalApi.vendors.kind.${v.kind}`, "")}
-                  </span>
-                </span>
-              ),
-            },
-            {
-              id: "how",
-              header: t("oversight.portalApi.vendors.how"),
-              cell: (v) => td(`oversight.portalApi.vendors.how.${v.how}`, ""),
-            },
-            {
-              id: "academies",
-              header: t("oversight.portalApi.vendors.academies"),
-              align: "end" as const,
-              cell: (v) => n(v.academies),
-            },
-          ]}
+          columns={vendors}
           getRowId={(v) => v.name.en}
           minWidth={480}
           rows={guide.vendors}

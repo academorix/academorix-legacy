@@ -4,6 +4,7 @@
  * The 3D engine is the `./scene` subpath, loaded only when 3D is opened.
  */
 export * from "./model";
+export * from "./privacy";
 export * from "./kinds";
 export * from "./geometry";
 export * from "./markings";

@@ -33,6 +33,8 @@ test("a password answer leads to the session, a second factor, or a failure", ()
 
 test("codes are cleaned per factor and checked for completeness", () => {
   assert.equal(cleanCode("code", "12a3 456789"), "123456");
+  // Arabic-Indic digits from an Arabic keyboard become the code's digits.
+  assert.equal(cleanCode("code", "١٢٣ ٤٥٦"), "123456");
   assert.equal(cleanCode("backup", "  abcd-efgh "), "abcd-efgh");
   assert.equal(codeComplete("code", "12345"), false);
   assert.equal(codeComplete("code", "123456"), true);

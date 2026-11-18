@@ -36,9 +36,14 @@ export function afterSignIn(outcome: OutcomeLike): AfterSignIn {
 export const otherFactor = (step: "code" | "backup"): "code" | "backup" =>
   step === "code" ? "backup" : "code";
 
-/** A code as typed: an authenticator code is six digits, a backup code is kept as printed. */
+/**
+ * A code as typed: an authenticator code is six digits, Latin or Arabic-Indic (an Arabic keyboard
+ * types ٠-٩); a backup code is kept as printed.
+ */
 export function cleanCode(step: "code" | "backup", value: string): string {
-  return step === "code" ? value.replace(/\D/g, "").slice(0, 6) : value.trim().slice(0, 32);
+  if (step === "backup") return value.trim().slice(0, 32);
+  const latin = value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
+  return latin.replace(/\D/g, "").slice(0, 6);
 }
 
 export const codeComplete = (step: "code" | "backup", value: string): boolean =>

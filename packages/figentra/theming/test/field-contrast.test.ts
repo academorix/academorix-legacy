@@ -55,11 +55,11 @@ describe("roles.css: the one field", () => {
     expect(MANAGED_VARS).toContain("--field-background");
   });
 
-  it("css/theme.css and css/native.css keep the edge at 0 px for the landing, the sites and the app (W7, Z5)", () => {
+  it("css/theme.css and css/native.css draw the same 1 px edge for the landing and the app (C4)", () => {
     for (const file of ["../css/theme.css", "../css/native.css"]) {
       const css = readFileSync(at(file), "utf8");
-      expect(css, file).toContain("--field-border-width: 0px;");
-      expect(css, file).not.toContain("--field-border-width: 1px;");
+      expect(css, file).toContain("--field-border-width: 1px;");
+      expect(css, file).not.toContain("--field-border-width: 0px;");
     }
     const theme = readFileSync(at("../css/theme.css"), "utf8");
     expect(theme).not.toContain("--field-radius: var(--radius)");

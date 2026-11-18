@@ -1,5 +1,5 @@
 import type { BoardSession, ScheduleBoard } from "@academorix/api";
-import type { FreeBusyBlock } from "@academorix/domain";
+import { sport, type FreeBusyBlock, type SportKey } from "@academorix/domain";
 import { ArrowsRotateRight, CircleExclamation, TriangleExclamation } from "@gravity-ui/icons";
 import { Agenda, type AgendaEventType, type UseAgendaReturn } from "@heroui-pro/react/agenda";
 import { now as nowIn, type CalendarDate } from "@internationalized/date";
@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
+import { programmeColor, programmeOf } from "../programme";
 import { formatClock, toWall } from "./time";
 
 /*
@@ -17,13 +18,8 @@ import { formatClock, toWall } from "./time";
  * (`board.timeZone`), so a viewer abroad would see the line at the wrong hour.
  */
 
-export const SPORT_COLOR: Readonly<Record<string, string>> = {
-  football: "oklch(0.62 0.16 150)",
-  swimming: "oklch(0.6 0.15 240)",
-  tennis: "oklch(0.68 0.15 70)",
-  basketball: "oklch(0.64 0.18 40)",
-};
-export const colorOf = (sportKey: string) => SPORT_COLOR[sportKey] ?? "oklch(0.6 0.17 300)";
+/** The programme colour of a session's sport (theme tokens): calendar blocks, stripes, dots only. */
+export const colorOf = (sportKey: string) => programmeColor(programmeOf(sportKey as SportKey));
 
 export function toAgendaEvents(board: ScheduleBoard): AgendaEventType[] {
   return board.sessions
@@ -81,7 +77,7 @@ function EventBody({ session, timeZone }: { session: BoardSession; timeZone: str
         <SessionMarks session={session} />
       </span>
       <span className="bidi-name truncate text-[11px] text-muted" dir="auto">
-        {formatClock(session.start, timeZone)} · {session.venue}
+        {formatClock(session.start, timeZone)} · {sport(session.sportKey).name} · {session.venue}
       </span>
     </span>
   );
@@ -117,7 +113,7 @@ function BusyBlocks({
               from: formatClock(b.start, board.timeZone),
               to: formatClock(b.end, board.timeZone),
             })}
-            className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-md border border-dashed border-separator text-[10px] text-muted"
+            className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-surface border border-dashed border-separator text-[10px] text-muted"
             role="img"
             style={{
               top: `calc(var(--agenda-slot-height) * ${Math.max(0, from) / slotDuration})`,

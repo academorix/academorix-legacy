@@ -2,7 +2,7 @@ import { useCorrectAttendanceMark } from "@academorix/api/react";
 import type { AttendanceStatus } from "@academorix/domain";
 import { Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Notice } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
@@ -47,10 +47,13 @@ export function AttendanceCorrectionDialog({
   const [next, setNext] = useState<AttendanceStatus | null>(null);
   const [minutes, setMinutes] = useState("");
 
-  useEffect(() => {
+  // A new mark to correct starts clean (adjusted while rendering, not in an effect).
+  const [seenTarget, setSeenTarget] = useState(target);
+  if (seenTarget !== target) {
+    setSeenTarget(target);
     setNext(null);
     setMinutes("");
-  }, [target]);
+  }
 
   if (!target) return null;
   const before = t(statusKey(target.status));
@@ -72,7 +75,7 @@ export function AttendanceCorrectionDialog({
                 key={s.id}
                 aria-pressed={next === s.id}
                 className={clsx(
-                  "min-h-11 rounded-md border px-3 type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9",
+                  "min-h-11 rounded-control border px-3 type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9",
                   next === s.id
                     ? "border-accent bg-surface-secondary"
                     : "border-separator text-muted hover:bg-surface-secondary",

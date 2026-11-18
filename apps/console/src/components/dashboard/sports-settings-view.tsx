@@ -113,7 +113,7 @@ export function SportsSettingsView() {
               role="status"
             >
               {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-14 w-full rounded-sm" />
+                <Skeleton key={i} className="h-14 w-full" />
               ))}
             </div>
           ) : (
@@ -190,12 +190,12 @@ function SportListItem({
   const blocked = row.enabled && row.disableBlockedReason !== null;
   return (
     <div
-      className={`flex items-center gap-2 rounded-lg border p-2 ${selected ? "border-accent bg-accent-soft" : "border-separator bg-surface"}`}
+      className={`flex items-center gap-2 rounded-surface border p-2 ${selected ? "border-accent bg-accent-soft" : "border-separator bg-surface"}`}
     >
       <button
         aria-current={selected ? "true" : undefined}
         aria-label={row.name}
-        className="min-w-0 flex-1 rounded-md p-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="min-w-0 flex-1 rounded-control p-1 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onPick}
       >
@@ -363,7 +363,7 @@ function AttributeSubset({ row, canManage }: { row: AdminSportRow; canManage: bo
   });
   return (
     <CheckboxGroup
-      className="rounded-md bg-surface-secondary p-3"
+      className="rounded-surface bg-surface-secondary p-3"
       isDisabled={!canManage || save.mutation.isPending}
       value={[...row.activeAttributeKeys]}
       onChange={(keys) => {
@@ -443,7 +443,7 @@ function PlayerCardPanel() {
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
-        <Skeleton className="h-16 w-full rounded-sm" />
+        <Skeleton className="h-16 w-full" />
       ) : (
         <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
           <div className="max-w-md space-y-1">

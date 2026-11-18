@@ -1,5 +1,6 @@
 import { planDrawing, type MarkOp, type VenueLive, type VenueModel } from "@academorix/venue";
 import { useMemo, type KeyboardEvent } from "react";
+import "./venue-plan.css";
 
 /*
  * The Plan: the venue flat and to scale, drawn from the same model and the same markings as the 3D scene

@@ -53,7 +53,7 @@ export function BrandLogo({
           {src ? (
             <img
               alt=""
-              className="rounded-md object-contain"
+              className="rounded-surface object-contain"
               height={size}
               src={src}
               style={{ width: size, height: size, ...tile }}

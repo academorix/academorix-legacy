@@ -9,7 +9,7 @@ import {
   useSetActivityCommentState,
   useSetActivityReaction,
 } from "@academorix/api/react";
-import type { AuditTargetType } from "@academorix/audit";
+import { AUDIT_ACTIONS, type AuditTargetType } from "@academorix/audit";
 import {
   ACTIVITY_MAX_BODY,
   ACTIVITY_REACTIONS,
@@ -27,7 +27,6 @@ import {
   Pin,
 } from "@gravity-ui/icons";
 import { EmojiReactionButton } from "@heroui-pro/react/emoji-reaction-button";
-import { Timeline } from "@heroui-pro/react/timeline";
 import {
   AlertDialog,
   Button,
@@ -50,6 +49,8 @@ import { EmptyState } from "../empty-state";
 import { ErrorState } from "../error-state";
 import { FileDropzone } from "../files/file-dropzone";
 import { notify } from "../notify";
+import { kindOfAudit } from "./record-timeline-model";
+import { RecordTimeline, TimelineWhen, type RecordTimelineItem } from "./record-timeline";
 
 /*
  * <ActivityPanel type id history /> — a record's Activity (spec 056 §14, D10): one HeroUI Pro
@@ -71,7 +72,7 @@ function Body({ body }: { body: string }) {
   for (const m of body.matchAll(TOKEN)) {
     if (m.index > at) parts.push(body.slice(at, m.index));
     parts.push(
-      <span key={m.index} className="rounded bg-accent-soft px-0.5 font-medium text-mark">
+      <span key={m.index} className="rounded-control bg-accent-soft px-0.5 font-medium text-mark">
         @<bdi>{m[1]}</bdi>
       </span>,
     );
@@ -141,11 +142,61 @@ export function ActivityPanel({
     return out.sort((a, b) => b.at.localeCompare(a.at));
   }, [pages, h.data, history, withHistory]);
 
+  const items = useMemo<RecordTimelineItem[]>(
+    () =>
+      entries.map((e) =>
+        e.kind === "comment"
+          ? {
+              id: e.comment.id,
+              at: e.at,
+              kind: "notes",
+              actor: {
+                name: e.comment.author.name,
+                userId: e.comment.author.userId,
+                role: "staff",
+              },
+              tone: e.comment.resolvedAt ? "success" : e.comment.deleted ? "muted" : "current",
+              content: (
+                <CommentView comment={e.comment} replies={replies.get(e.comment.id) ?? []} />
+              ),
+            }
+          : {
+              id: e.event.id,
+              at: e.at,
+              kind: kindOfAudit({
+                action: e.event.action,
+                module: AUDIT_ACTIONS[e.event.action]?.module,
+              }),
+              actor: {
+                name: e.event.actor.name,
+                userId: e.event.actor.userId,
+                role: e.event.actor.role,
+              },
+              tone: "muted",
+              content: (
+                <Button
+                  className="h-auto w-full flex-col items-start gap-0 whitespace-normal px-2 py-1 text-start font-normal"
+                  variant="ghost"
+                  onPress={() => setOpenEvent(e.event)}
+                >
+                  <span className="block type-small font-medium">{actionLabel(e.event)}</span>
+                  <span className="type-small block text-muted">
+                    <bdi>{e.event.actor.name}</bdi> · {roleLabel(t, e.event.actor.role)} ·{" "}
+                    <TimelineWhen iso={e.event.occurredAt} />
+                  </span>
+                  <span className="type-small line-clamp-2 block">{changeSummary(t, e.event)}</span>
+                </Button>
+              ),
+            },
+      ),
+    [entries, replies, t],
+  );
+
   if (q.isPending)
     return (
       <div aria-busy className="space-y-2" aria-label={t("console.activity.loading")}>
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-12 w-full rounded-lg" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-12 w-full" />
       </div>
     );
   if (q.isError) return <ErrorState compact error={q.error} onRetry={() => void q.refetch()} />;
@@ -163,7 +214,7 @@ export function ActivityPanel({
             {first.pinned.map((c) => (
               <div
                 key={c.id}
-                className="rounded-lg border border-separator bg-surface-secondary p-3"
+                className="rounded-surface border border-separator bg-surface-secondary p-3"
               >
                 <CommentView comment={c} replies={replies.get(c.id) ?? []} />
               </div>
@@ -188,68 +239,26 @@ export function ActivityPanel({
             </Switch>
           ) : null}
         </div>
-        {entries.length ? (
-          <Timeline aria-label={t("console.activity.timeline")} density="compact" size="sm">
-            {entries.map((e) =>
-              e.kind === "comment" ? (
-                <Timeline.Item
-                  key={e.comment.id}
-                  status={
-                    e.comment.resolvedAt ? "success" : e.comment.deleted ? "muted" : "current"
-                  }
-                >
-                  <Timeline.Rail>
-                    <Timeline.Marker />
-                    <Timeline.Connector />
-                  </Timeline.Rail>
-                  <Timeline.Content>
-                    <CommentView comment={e.comment} replies={replies.get(e.comment.id) ?? []} />
-                  </Timeline.Content>
-                </Timeline.Item>
-              ) : (
-                <Timeline.Item key={e.event.id} status="muted">
-                  <Timeline.Rail>
-                    <Timeline.Marker />
-                    <Timeline.Connector />
-                  </Timeline.Rail>
-                  <Timeline.Content>
-                    <Button
-                      className="h-auto w-full flex-col items-start gap-0 whitespace-normal px-2 py-1 text-start font-normal"
-                      variant="ghost"
-                      onPress={() => setOpenEvent(e.event)}
-                    >
-                      <span className="block type-small font-medium">{actionLabel(e.event)}</span>
-                      <span className="type-small block text-muted">
-                        <bdi>{e.event.actor.name}</bdi> · {roleLabel(t, e.event.actor.role)} ·{" "}
-                        <When iso={e.event.occurredAt} />
-                      </span>
-                      <span className="type-small line-clamp-2 block">
-                        {changeSummary(t, e.event)}
-                      </span>
-                    </Button>
-                  </Timeline.Content>
-                </Timeline.Item>
-              ),
-            )}
-          </Timeline>
-        ) : first?.pinned.length ? null : (
-          <EmptyState
-            className="py-6"
-            pictogram="message"
-            title={t("console.activity.empty")}
-            why={t("console.activity.emptyWhy")}
-          />
-        )}
-        {q.hasNextPage ? (
-          <Button
-            isPending={q.isFetchingNextPage}
-            size="sm"
-            variant="secondary"
-            onPress={() => void q.fetchNextPage()}
-          >
-            {t("console.activity.older")}
-          </Button>
-        ) : null}
+        <RecordTimeline
+          empty={
+            first?.pinned.length ? null : (
+              <EmptyState
+                className="py-6"
+                pictogram="message"
+                title={t("console.activity.empty")}
+                why={t("console.activity.emptyWhy")}
+              />
+            )
+          }
+          hasMore={!!q.hasNextPage}
+          isFetchingMore={q.isFetchingNextPage}
+          items={items}
+          label={t("console.activity.timeline")}
+          note={
+            history && withHistory && h.isError ? t("console.timeline.historyUnavailable") : null
+          }
+          onLoadMore={() => void q.fetchNextPage()}
+        />
         {h.data ? (
           <AuditEventDrawer
             canReveal={h.data.canReveal}
@@ -262,14 +271,7 @@ export function ActivityPanel({
   );
 }
 
-function When({ iso }: { iso: string }) {
-  const { format } = useI18n();
-  return (
-    <time dateTime={iso} title={format.dateTime(iso)}>
-      {format.relative(iso)}
-    </time>
-  );
-}
+const When = TimelineWhen;
 
 function CommentView({
   comment: c,
@@ -314,7 +316,7 @@ function CommentView({
   return (
     <article
       aria-label={t("console.activity.commentBy", { name: c.author.name })}
-      className={`space-y-1.5 rounded-md ${focused ? "ring-2 ring-mark ring-offset-2 ring-offset-surface" : ""}`}
+      className={`space-y-1.5 rounded-surface ${focused ? "ring-2 ring-mark ring-offset-2 ring-offset-surface" : ""}`}
       id={`activity-comment-${c.id}`}
     >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -490,7 +492,7 @@ function Attachment({ id, name }: { id: Id<"file">; name: string }) {
     </>
   );
   const cls =
-    "inline-flex max-w-[16rem] items-center gap-1 rounded-md border border-separator px-2 py-1 type-caption";
+    "inline-flex max-w-[16rem] items-center gap-1 rounded-control border border-separator px-2 py-1 type-caption";
   return url.data ? (
     <a
       aria-label={t("console.activity.openFile", { name })}

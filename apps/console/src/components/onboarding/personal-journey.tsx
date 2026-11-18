@@ -26,6 +26,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useActiveScope } from "@academorix/tenancy";
 
+import { Mark } from "@/components/platform/mark";
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { ClockField } from "@/components/platform/clock-field";
 import { LockedReason } from "@/components/platform/inline-help";
@@ -35,7 +36,7 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
-import { AcademyLead, FinishAppsSlot, FinishReady } from "./finish-extras";
+import { AcademyLead, FinishAppsSlot, FinishReady, StaffFirstDay } from "./finish-extras";
 import { useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import {
   JourneyRunner,
@@ -124,7 +125,7 @@ function TourStep({ ctx }: { ctx: StepContext }) {
     >
       <ul aria-label={t("console.onb.tour.items")} className="flex flex-col gap-3">
         {steps.map((step) => (
-          <li key={step} className="rounded-2xl bg-surface-secondary p-4">
+          <li key={step} className="rounded-surface bg-surface-secondary p-4">
             <p className="type-title font-medium">
               {t.dynamic(`console.welcome.${step}.title`, "")}
             </p>
@@ -205,7 +206,7 @@ function ChoiceCard({
 }) {
   return (
     <Radio
-      className="group mt-0! w-full rounded-lg border border-separator transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+      className="group mt-0! w-full rounded-control border border-separator transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
       isDisabled={isDisabled}
       value={value}
     >
@@ -302,10 +303,9 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
             <ChoiceCard
               key={p.id}
               leading={
-                <span
-                  aria-hidden
+                <Mark
                   className={clsx(
-                    "inline-block size-4 shrink-0 rounded-full border border-separator",
+                    "inline-block size-4 shrink-0 border border-separator",
                     p.swatch === null && "bg-accent",
                   )}
                   style={p.swatch ? { backgroundColor: p.swatch } : undefined}
@@ -405,7 +405,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
         await ctx.complete(answers({}));
       }}
     >
-      <div className="overflow-x-auto rounded-lg border border-separator">
+      <div className="overflow-x-auto rounded-surface border border-separator">
         <table className="w-full min-w-[420px] type-small">
           <caption className="sr-only">{t("console.onb.notifications.title")}</caption>
           <thead>
@@ -476,7 +476,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
         {t("console.onb.notifications.lockedHint")}
       </p>
 
-      <div className="space-y-3 rounded-lg border border-separator p-3">
+      <div className="space-y-3 rounded-surface border border-separator p-3">
         <Switch
           className="flex-row items-start gap-3"
           isSelected={quiet.enabled}
@@ -575,7 +575,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
   const update = useUpdateNotificationPreferences();
   const academyZone = useAcademyDefaults().timezone;
   const zone = useMemo(
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone || academyZone,
+    () => new Intl.DateTimeFormat().resolvedOptions().timeZone || academyZone,
     [academyZone],
   );
   const saveSettings = useSaveUserSettings();
@@ -724,6 +724,7 @@ function PersonalCelebration({ j, finish }: { j: UseJourney; finish: FinishConte
             onFinish={finish.openStep}
           />
         ) : null}
+        <StaffFirstDay />
         <FinishAppsSlot />
       </div>
     </Celebration>

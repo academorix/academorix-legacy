@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import type { PersonConsentView } from "@academorix/api";
 import { usePersonMarketingConsent, useRecordMarketingConsent } from "@academorix/api/react";
 import {
@@ -22,9 +23,9 @@ import { useNavigate } from "react-router";
 
 import { useCanOpen } from "@/lib/access";
 import { useI18n, useT } from "@/lib/i18n";
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { notify } from "@/components/platform/notify";
 
-import { ErrorNote, RowsSkeleton } from "../ui";
 import type { SingleSendSeed } from "./campaign-wizard";
 import { CheckList, useChannelLabel, useErrorText, useFormatDateTime } from "./shared";
 import { Notice } from "@/components/platform";
@@ -67,17 +68,19 @@ export function MarketingConsentCard({ userId, name }: { userId: Id<"user">; nam
   const q = usePersonMarketingConsent(userId);
   return (
     <div
-      className="space-y-3 rounded-md border border-separator p-3"
+      className="space-y-3 rounded-surface border border-separator p-3"
       data-testid="marketing-consent"
     >
       <p className="font-semibold">{name}</p>
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !q.data ? (
-        <RowsSkeleton label={t("marketing.consent.loading")} rows={2} />
-      ) : (
-        <ConsentBody view={q.data} />
-      )}
+      <PageState
+        error={q.error}
+        isPending={!q.data}
+        label={t("marketing.consent.loading")}
+        onRetry={() => void q.refetch()}
+        rows={2}
+      >
+        {q.data ? <ConsentBody view={q.data} /> : null}
+      </PageState>
     </div>
   );
 }
@@ -155,7 +158,7 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
       </ul>
 
       {capturing ? (
-        <div className="space-y-3 rounded-md bg-surface-secondary p-3">
+        <div className="space-y-3 rounded-surface bg-surface-secondary p-3">
           <blockquote
             className="type-small whitespace-pre-line"
             lang={locale === "ar" ? "ar" : "en"}
@@ -243,10 +246,11 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
       )}
 
       {view.history.length ? (
-        <details className="type-small">
-          <summary className="cursor-pointer font-medium">
-            {t("marketing.consent.history", { count: view.history.length })}
-          </summary>
+        <InlineDisclosure
+          className="type-small"
+          label={t("marketing.consent.history", { count: view.history.length })}
+          triggerClassName="font-medium"
+        >
           <ol className="mt-2 space-y-1.5">
             {view.history.map((h) => (
               <li key={h.id} className="type-small">
@@ -262,7 +266,7 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
               </li>
             ))}
           </ol>
-        </details>
+        </InlineDisclosure>
       ) : null}
     </div>
   );

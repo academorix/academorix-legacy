@@ -14,7 +14,6 @@ import { useResolvedPath } from "react-router";
 import { useMediaQuery } from "../crud/use-media-query";
 import { RouteHelpButton, TitleWithHelp } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
-import { currentNavItem } from "../nav";
 import { PageActionsSlot, useShellChrome } from "./shell-layout";
 import { ViewSegment } from "./view-segment";
 
@@ -137,7 +136,7 @@ function FilterLabel({ count }: { count?: number }) {
       <Sliders aria-hidden className="size-4" />
       <span>{t("console.athletes.list.filters")}</span>
       {count ? (
-        <span className="type-data ms-0.5 rounded-sm bg-accent px-1 text-[11px] leading-4 text-accent-foreground">
+        <span className="type-data ms-0.5 rounded-control bg-accent px-1 text-[11px] leading-4 text-accent-foreground">
           {count}
         </span>
       ) : null}

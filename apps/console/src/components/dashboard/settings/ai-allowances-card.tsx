@@ -43,7 +43,7 @@ export function AiAllowancesCard() {
   return (
     <section
       aria-labelledby="ai-allowances"
-      className="space-y-4 rounded-lg border border-separator px-4 py-3"
+      className="space-y-4 rounded-surface border border-separator px-4 py-3"
       data-testid="ai-allowances"
     >
       <div className="space-y-1">

@@ -66,7 +66,7 @@ export function SectionLibrary({
                   {g.kinds.map((kind) => (
                     <li key={kind}>
                       <button
-                        className="flex w-full items-start gap-3 rounded-lg border border-separator bg-surface p-3 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex w-full items-start gap-3 rounded-control border border-separator bg-surface p-3 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-60"
                         disabled={isFull}
                         type="button"
                         onClick={() => {
@@ -74,7 +74,7 @@ export function SectionLibrary({
                           onOpenChange(false);
                         }}
                       >
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-secondary text-mark">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-surface bg-surface-secondary text-mark">
                           <Pictogram name={KIND_PICTOGRAM[kind]} size={20} />
                         </span>
                         <span className="min-w-0">

@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import type { ShortLink } from "@academorix/api";
 import {
   useCreateShortLink,
@@ -30,7 +31,7 @@ import {
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { PrintStyles } from "../reports/kit";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { useErrorText, useFormatDateTime, useFormatNumber, useMayManageMarketing } from "./shared";
 import {
@@ -40,6 +41,7 @@ import {
   toShortLinkInput,
   type ShortLinkFormValues,
 } from "./short-links-model";
+import { useNow } from "@/lib/use-now";
 
 /*
  * /marketing/short-links (row 11.7, slice 3) — the academy's signed short links: make one
@@ -277,13 +279,14 @@ export function ShortLinksView() {
 const SCAN_DAYS = 30;
 
 function ScansDialog({ link, onClose }: { link: ShortLink | null; onClose: () => void }) {
+  const openedAt = useNow();
   const t = useT();
   const n = useFormatNumber();
   const q = useShortLinkScans(link?.id, SCAN_DAYS);
   // Server days are UTC, so "today" is the UTC date too.
   const series = useMemo(
-    () => scanSeries(q.data?.items ?? [], SCAN_DAYS, new Date().toISOString().slice(0, 10)),
-    [q.data],
+    () => scanSeries(q.data?.items ?? [], SCAN_DAYS, new Date(openedAt).toISOString().slice(0, 10)),
+    [openedAt, q.data],
   );
   const total = series.reduce((sum, d) => sum + d.scans, 0);
 
@@ -301,29 +304,32 @@ function ScansDialog({ link, onClose }: { link: ShortLink | null; onClose: () =>
             </Description>
           </Modal.Header>
           <Modal.Body>
-            {q.isError ? (
-              <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-            ) : !q.data ? (
-              <RowsSkeleton label={t("marketing.shortLinks.scansChart.open")} rows={4} />
-            ) : total === 0 ? (
-              <p className="type-small text-muted">
-                {t("marketing.shortLinks.scansChart.empty", { days: SCAN_DAYS })}
-              </p>
-            ) : (
-              <div className="space-y-3">
-                <p className="type-small font-medium tabular-nums">
-                  {t("marketing.shortLinks.scansChart.total", {
-                    days: SCAN_DAYS,
-                    count: n(total),
-                  })}
+            <PageState
+              error={q.error}
+              isPending={!q.data}
+              label={t("marketing.shortLinks.scansChart.open")}
+              onRetry={() => void q.refetch()}
+            >
+              {total === 0 ? (
+                <p className="type-small text-muted">
+                  {t("marketing.shortLinks.scansChart.empty", { days: SCAN_DAYS })}
                 </p>
-                <TrendChart
-                  data={series}
-                  series={[{ key: "scans", label: t("marketing.shortLinks.scans") }]}
-                  x="day"
-                />
-              </div>
-            )}
+              ) : (
+                <div className="space-y-3">
+                  <p className="type-small font-medium tabular-nums">
+                    {t("marketing.shortLinks.scansChart.total", {
+                      days: SCAN_DAYS,
+                      count: n(total),
+                    })}
+                  </p>
+                  <TrendChart
+                    data={series}
+                    series={[{ key: "scans", label: t("marketing.shortLinks.scans") }]}
+                    x="day"
+                  />
+                </div>
+              )}
+            </PageState>
           </Modal.Body>
         </Modal.Dialog>
       </Modal.Container>
@@ -337,8 +343,15 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
   const t = useT();
   const { tenant } = useTenant();
   const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
+  // A different link clears the old poster while rendering (keyed on the address, not the object;
+  // the seen address starts with the empty poster). Drawing the new one stays an effect.
+  const linkUrl = link?.url ?? null;
+  const [seenUrl, setSeenUrl] = useState(linkUrl);
+  if (seenUrl !== linkUrl) {
+    setSeenUrl(linkUrl);
     setSrc(null);
+  }
+  useEffect(() => {
     if (!link) return;
     let live = true;
     // Black on white at print size: scanners need contrast, so the academy colour stays off it.
@@ -360,7 +373,7 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
           <Modal.Body>
             <PrintStyles />
             {link ? (
-              <figure className="report-print flex flex-col items-center gap-4 rounded-lg border border-separator bg-surface p-6 text-center">
+              <figure className="report-print flex flex-col items-center gap-4 rounded-surface border border-separator bg-surface p-6 text-center">
                 {tenant ? (
                   <div className="flex items-center gap-3">
                     <BrandLogo
@@ -378,11 +391,11 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
                 {src ? (
                   <img
                     alt={t("marketing.shortLinks.poster.qrAlt", { label: link.label })}
-                    className="size-64 rounded-lg bg-white p-2"
+                    className="size-64 rounded-surface bg-white p-2"
                     src={src}
                   />
                 ) : (
-                  <Skeleton className="size-64 rounded-lg" />
+                  <Skeleton className="size-64" />
                 )}
                 <figcaption className="space-y-1">
                   <span className="type-small block">{t("marketing.shortLinks.poster.scan")}</span>

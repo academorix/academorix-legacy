@@ -39,6 +39,7 @@ import { creditAmountMinor } from "@/lib/credit-amount";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
+import { timelineOf } from "@/lib/timeline";
 import {
   ActionError,
   Empty,
@@ -154,7 +155,7 @@ export function TenantDetailScreen() {
       {line ? (
         // Live: a statement, not an action. There is no way back to setup from ops (the backend
         // has none), so nothing is offered here.
-        <div className="space-y-0.5 rounded border border-separator bg-surface px-3 py-2 text-sm">
+        <div className="space-y-0.5 rounded-control border border-separator bg-surface px-3 py-2 text-sm">
           <p className="font-medium">
             {line.at
               ? t("ops.lifecycle.liveSince", { at: format.dateTime(line.at) })
@@ -240,7 +241,7 @@ export function TenantDetailScreen() {
           {health.data ? (
             <div
               aria-live="polite"
-              className="mb-3 space-y-1 rounded-lg border border-separator p-3"
+              className="mb-3 space-y-1 rounded-surface border border-separator p-3"
             >
               <p className="flex items-center gap-2 text-xs text-muted">
                 <AiMark height={12} width={12} />
@@ -572,7 +573,7 @@ function EmailVerifiedChip({ verified }: { verified: boolean }) {
   );
 }
 
-/** Notes and every operator action on this academy, newest first, with a note box. */
+/** The academy's timeline: created, live, notes and every operator action, newest first, with a note box. */
 function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
   const { t, format } = useI18n();
   const act = useOperatorTenantAction();
@@ -599,29 +600,34 @@ function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
         </Button>
       </div>
       <ActionError error={act.error} />
-      {detail.log.length === 0 ? (
-        <p className="text-sm text-muted">{t("ops.detail.noTrail")}</p>
-      ) : (
-        <Trail
-          getKey={(e) => e.id}
-          items={detail.log}
-          render={(e) => (
-            <>
-              <p className="flex flex-wrap items-center gap-2">
-                <Chip size="sm" variant="soft" color={e.kind === "note" ? "default" : "accent"}>
-                  <Chip.Label>
-                    {e.kind === "note" ? t("ops.detail.kind.note") : (e.action ?? "")}
-                  </Chip.Label>
-                </Chip>
-                <span className="text-muted">
-                  {t("ops.detail.by", { name: e.operatorName, at: format.date(e.at) })}
-                </span>
-              </p>
-              <p dir="auto">{e.body}</p>
-            </>
-          )}
-        />
-      )}
+      <Trail
+        getKey={(e) => e.id}
+        items={timelineOf(detail)}
+        label={t("ops.detail.trail")}
+        render={(e) => (
+          <>
+            <p className="flex flex-wrap items-center gap-2">
+              <Chip size="sm" variant="soft" color={e.kind === "action" ? "accent" : "default"}>
+                <Chip.Label>
+                  {e.kind === "note"
+                    ? t("ops.detail.kind.note")
+                    : e.kind === "created"
+                      ? t("ops.detail.kind.created")
+                      : e.kind === "live"
+                        ? t("ops.detail.kind.live")
+                        : (e.action ?? "")}
+                </Chip.Label>
+              </Chip>
+              <span className="text-muted">
+                {e.who
+                  ? t("ops.detail.by", { name: e.who, at: format.date(e.at) })
+                  : format.date(e.at)}
+              </span>
+            </p>
+            {e.body ? <p dir="auto">{e.body}</p> : null}
+          </>
+        )}
+      />
     </Section>
   );
 }
@@ -743,9 +749,9 @@ function ActionDialog({
                 label={t("ops.tenants.col.plan")}
                 options={ACADEMY_PLAN_IDS.map((p) => ({ id: p, label: ACADEMY_PLANS[p].name }))}
                 value={plan}
-                onChange={(id) => {
+                onChange={(planId) => {
                   // A plan is a money change: only a listed plan id, and clearing keeps the pick.
-                  if (isAcademyPlanId(id)) setPlan(id);
+                  if (isAcademyPlanId(planId)) setPlan(planId);
                 }}
               />
             ) : null}

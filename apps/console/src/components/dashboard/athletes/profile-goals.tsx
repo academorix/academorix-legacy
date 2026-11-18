@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, GoalView } from "@academorix/api";
 import { useAthleteGoals } from "@academorix/api/react";
@@ -11,7 +12,6 @@ import { useT } from "@/lib/i18n";
 import { GoalCreateFlow } from "../development/goal-create-flow";
 import { GoalDetailDrawer, GoalRow } from "../development/goals-kit";
 import { DrawerSection, useStackedOverlay } from "../drawer";
-import { ErrorNote, RowsSkeleton } from "../ui";
 import { TabHeader } from "./profile-kit";
 import { Notice } from "@/components/platform";
 
@@ -54,42 +54,45 @@ export function GoalsTab({ detail: d }: { detail: AdminAthleteDetail }) {
           : t("console.goals.tabHint")}
       </TabHeader>
 
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !g ? (
-        <RowsSkeleton label={t("console.goals.loading")} rows={4} />
-      ) : (
-        <>
-          {g.activeCount >= g.limit && g.current.some((x) => x.status === "proposed") ? (
-            <Notice kind="warning">{t("console.goals.limitReached", { limit: g.limit })}</Notice>
-          ) : null}
-          <DrawerSection title={t("console.goals.current", { count: g.current.length })}>
-            {g.current.length === 0 ? (
-              <EmptyState
-                title={t("console.goals.emptyCurrent")}
-                why={g.can.create ? t("console.goals.emptyCurrentHint") : null}
-              />
-            ) : (
-              <ul className="divide-y divide-separator rounded-lg border border-separator">
-                {g.current.map((goal) => (
-                  <GoalRow key={goal.id} goal={goal} onOpen={open} />
-                ))}
-              </ul>
-            )}
-          </DrawerSection>
-          <DrawerSection title={t("console.goals.past", { count: g.past.length })}>
-            {g.past.length === 0 ? (
-              <p className="type-small text-muted">{t("console.goals.emptyPast")}</p>
-            ) : (
-              <ul className="divide-y divide-separator rounded-lg border border-separator">
-                {g.past.map((goal) => (
-                  <GoalRow key={goal.id} goal={goal} onOpen={open} />
-                ))}
-              </ul>
-            )}
-          </DrawerSection>
-        </>
-      )}
+      <PageState
+        error={q.error}
+        isPending={!g}
+        label={t("console.goals.loading")}
+        onRetry={() => void q.refetch()}
+      >
+        {g ? (
+          <>
+            {g.activeCount >= g.limit && g.current.some((x) => x.status === "proposed") ? (
+              <Notice kind="warning">{t("console.goals.limitReached", { limit: g.limit })}</Notice>
+            ) : null}
+            <DrawerSection title={t("console.goals.current", { count: g.current.length })}>
+              {g.current.length === 0 ? (
+                <EmptyState
+                  title={t("console.goals.emptyCurrent")}
+                  why={g.can.create ? t("console.goals.emptyCurrentHint") : null}
+                />
+              ) : (
+                <ul className="divide-y divide-separator rounded-surface border border-separator">
+                  {g.current.map((goal) => (
+                    <GoalRow key={goal.id} goal={goal} onOpen={open} />
+                  ))}
+                </ul>
+              )}
+            </DrawerSection>
+            <DrawerSection title={t("console.goals.past", { count: g.past.length })}>
+              {g.past.length === 0 ? (
+                <p className="type-small text-muted">{t("console.goals.emptyPast")}</p>
+              ) : (
+                <ul className="divide-y divide-separator rounded-surface border border-separator">
+                  {g.past.map((goal) => (
+                    <GoalRow key={goal.id} goal={goal} onOpen={open} />
+                  ))}
+                </ul>
+              )}
+            </DrawerSection>
+          </>
+        ) : null}
+      </PageState>
 
       {g?.can.create ? (
         <GoalCreateFlow

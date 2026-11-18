@@ -474,7 +474,7 @@ export function FacilityDrawer({
                 ) : null}
               </div>
               {peakOn ? (
-                <div className="grid gap-3 rounded-md border border-separator p-3">
+                <div className="grid gap-3 rounded-surface border border-separator p-3">
                   <Text
                     label={t("console.facilities.facilityDrawer.peakPerHour", { currency })}
                     type="number"
@@ -624,7 +624,7 @@ function BlocksSection({
           {f.blocks.map((b) => (
             <li
               key={b.id}
-              className="flex items-center gap-2 rounded-md border border-separator px-3 py-2"
+              className="flex items-center gap-2 rounded-surface border border-separator px-3 py-2"
             >
               <BlockPill kind={b.kind} />
               <div className="min-w-0 flex-1">
@@ -661,7 +661,7 @@ function BlocksSection({
         </p>
       )}
       {canManage ? (
-        <div className="mt-3 grid gap-3 rounded-md border border-separator p-3">
+        <div className="mt-3 grid gap-3 rounded-surface border border-separator p-3">
           <div className="flex gap-2" role="group" aria-label={t("console.athletes.transfer.kind")}>
             {(["maintenance", "blackout"] as const).map((k) => (
               <Button

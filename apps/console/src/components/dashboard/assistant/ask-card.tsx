@@ -59,7 +59,7 @@ export function AskCard({
     <section
       aria-busy={sending || undefined}
       aria-labelledby={`${id}-q`}
-      className="flex flex-col gap-3 rounded-lg border border-separator bg-surface p-3"
+      className="flex flex-col gap-3 rounded-surface border border-separator bg-surface p-3"
       data-testid="assistant-ask"
     >
       <div className="flex items-start gap-2">

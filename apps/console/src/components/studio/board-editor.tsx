@@ -106,6 +106,7 @@ import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Link, useBlocker, useParams, useSearchParams } from "react-router";
 
+import { Mark } from "@/components/platform/mark";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
@@ -265,7 +266,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
       ref={setNodeRef}
       data-testid="studio-board-canvas"
       className={clsx(
-        "relative h-full rounded-xl transition-shadow",
+        "relative h-full rounded-surface transition-shadow",
         isOver && "ring-4 ring-accent/60",
       )}
     >
@@ -431,15 +432,17 @@ function BoardEditor({
   useEffect(() => {
     if (joinedStatus === "live" || joinedStatus === "partial")
       trackEvent("presence_room_joined", { ...analyticsBase, outcome: joinedStatus });
-    // once per status change, not per participant count
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per status change, not per participant count (analyticsBase changes with it)
   }, [joinedStatus]);
   const softLocked = !liveOn && editingOthers(presence).length > 0;
   useEffect(() => {
     if (softLocked) trackEvent("presence_softlock_shown", { ...analyticsBase, outcome: "shown" });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once each time the soft lock appears, not per participant count
   }, [softLocked]);
   const pointerRef = useRef<Point | null>(null);
   useEffect(() => {
     if (liveOn) live.setAwareness(pointerRef.current, selection);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the selection and going live are the triggers; `live` is a new object each render
   }, [selection, liveOn]);
   const s = content.surfaceId ? surfaceOf(content.surfaceId) : null;
   // The AI's cursor and the ids it drafts on, for the other editors (ADR 0039): ids and metres
@@ -1368,7 +1371,7 @@ function BoardEditor({
         // Copy selection to clipboard
         const els = selection
           .map((id) => findElement(content, id))
-          .filter((e): e is BoardElement => !!e);
+          .filter((el): el is BoardElement => !!el);
         clipboard.current = els;
         return;
       }
@@ -1598,7 +1601,7 @@ function BoardEditor({
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Link
         aria-label={tr("console.studio.common.back")}
-        className="rounded-md p-1 text-muted hover:bg-surface-secondary"
+        className="rounded-control p-1 text-muted hover:bg-surface-secondary"
         to={board.drillId ? "/development/drills" : "/studio"}
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
@@ -2247,7 +2250,7 @@ function BoardEditor({
   const railIcon = (t: RailTool) =>
     toolIcons.get(t as Tool) ??
     (t === "coach" ? (
-      <span aria-hidden className="size-3.5 rounded-full bg-warning ring-1 ring-black/50" />
+      <Mark className="size-3.5 bg-warning ring-1 ring-black/50" />
     ) : (
       <svg aria-hidden className="size-4" viewBox="0 0 16 16">
         <path d="M8 2 13 13H3Z" fill="currentColor" />
@@ -2459,7 +2462,7 @@ function BoardEditor({
         {createPortal(
           <DragOverlay dropAnimation={null}>
             {dragging ? (
-              <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
+              <span className="inline-flex items-center gap-2 rounded-control bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
                 {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
               </span>
             ) : null}
@@ -2600,7 +2603,7 @@ function BoardEditor({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-control bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

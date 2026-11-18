@@ -64,11 +64,13 @@ export function StructureLevelsCard() {
       ) as LabelDraft,
     };
   }, [levels]);
-  useEffect(() => {
-    if (!baseline) return;
+  // Starts empty, like the form: levels already cached when the page opens still load it.
+  const [seenBaseline, setSeenBaseline] = useState<typeof baseline>(null);
+  if (baseline && seenBaseline !== baseline) {
+    setSeenBaseline(baseline);
     setEnabled(baseline.enabled);
     setLabels(baseline.labels);
-  }, [baseline]);
+  }
 
   if (error && !levels) return <ErrorNote error={error} onRetry={retry} />;
   if (!levels || !baseline)
@@ -342,7 +344,7 @@ function ReviewList({
     <section aria-label={title}>
       <h3 className="mb-1.5 type-small font-semibold">{title}</h3>
       {items.length ? (
-        <ul className="divide-y divide-separator rounded-lg border border-separator">
+        <ul className="divide-y divide-separator rounded-surface border border-separator">
           {items.map((i) => (
             <li key={i.key} className="px-3 py-2">
               <span className="block type-small font-medium">{i.title}</span>
@@ -489,9 +491,9 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
     return levels.enabled.filter((l) => l.parentsInUse.includes(parent.type));
   }, [levels, editing, parent]);
   const [type, setType] = useState<string | null>(editing?.type ?? null);
-  useEffect(() => {
-    if (!typeChoices.some((l) => l.key === type)) setType(typeChoices[0]?.key ?? null);
-  }, [typeChoices, type]);
+  // A type the choices no longer offer falls back to the first one (a guarded reset while rendering).
+  const firstType = typeChoices[0]?.key ?? null;
+  if (type !== firstType && !typeChoices.some((l) => l.key === type)) setType(firstType);
 
   // Closing (×, Cancel, Esc, backdrop) with unsaved edits asks "Discard unsaved changes?".
   // The level counts only when picked away from its default (the first choice).

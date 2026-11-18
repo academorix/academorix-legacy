@@ -298,7 +298,7 @@ export function StepShell({
         aria-label={t("console.onb.context")}
         className="space-y-4 border-t border-separator bg-accent-soft/30 p-5 sm:p-6 lg:border-t-0 lg:border-s"
       >
-        <div className="hidden rounded-lg bg-(--illustration-panel) p-3 lg:block">
+        <div className="hidden rounded-surface bg-(--illustration-panel) p-3 lg:block">
           <SpotIllustration name={illustration} />
         </div>
         {context}

@@ -44,7 +44,7 @@ export function SpotlightRing({
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[70]">
       <div
-        className={`absolute rounded-xl outline outline-2 outline-offset-2 outline-accent ${
+        className={`absolute rounded-surface outline outline-2 outline-offset-2 outline-accent ${
           reducedMotion ? "" : "motion-safe:animate-pulse"
         }`}
         style={{
@@ -57,7 +57,7 @@ export function SpotlightRing({
       />
       {pressHere ? (
         <span
-          className="absolute rounded-full bg-accent px-2.5 py-1 type-small font-semibold text-accent-foreground shadow-overlay"
+          className="absolute rounded-control bg-accent px-2.5 py-1 type-small font-semibold text-accent-foreground shadow-overlay"
           // rtl-physical: viewport coordinates from getBoundingClientRect (RTL handled in the maths)
           style={{ top: box.top + box.height + pad + 6, left: box.left }}
         >

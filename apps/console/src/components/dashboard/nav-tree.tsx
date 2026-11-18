@@ -1,6 +1,6 @@
 import { Popover } from "@heroui/react";
 import { Sidebar } from "@heroui-pro/react/sidebar";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import { Link, useLocation } from "react-router";
 
 import { useTrack } from "@academorix/analytics/react";
@@ -58,7 +58,7 @@ function RailFlyout({
                   <li key={i.id}>
                     <Link
                       aria-current={current === i.id ? "page" : undefined}
-                      className="flex items-start gap-3 rounded-lg px-3 py-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-default"
+                      className="flex items-start gap-3 rounded-control px-3 py-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold"
                       to={i.href}
                       onClick={() => {
                         track("click", { target: `nav.${i.id}`, area: "sidebar", href: i.href });
@@ -101,10 +101,15 @@ export function NavTree({ rail = false }: { rail?: boolean }) {
     openForRoute(new Set(), currentGroup),
   );
 
-  // Follow navigation: the group that holds the current page opens, the others close.
-  useEffect(() => {
+  // Follow navigation: the group that holds the current page opens, the others close. Adjusted
+  // during render when the route changes (React's pattern for state that follows a prop), not in an
+  // effect, so there is no extra render with the old groups open.
+  const routeKey = `${currentGroup ?? ""}|${current?.id ?? ""}`;
+  const [seenRoute, setSeenRoute] = useState(routeKey);
+  if (seenRoute !== routeKey) {
+    setSeenRoute(routeKey);
     setExpanded((s) => openForRoute(s, currentGroup));
-  }, [currentGroup, current?.id]);
+  }
 
   const entries = useMemo<NavEntry[]>(
     () =>
@@ -121,9 +126,12 @@ export function NavTree({ rail = false }: { rail?: boolean }) {
   const anchor = useRef<HTMLElement | null>(null);
   const anchors = useRef(new Map<string, HTMLElement>());
   const [flyout, setFlyout] = useState<string | null>(null);
-  useEffect(() => {
+  // Leaving the rail closes the flyout (adjusted during render when `rail` changes).
+  const [seenRail, setSeenRail] = useState(rail);
+  if (seenRail !== rail) {
+    setSeenRail(rail);
     if (!rail) setFlyout(null);
-  }, [rail]);
+  }
   const flyoutEntry = flyout === null ? null : entries.find((e) => e.id === flyout);
   const flyoutGroup = flyoutEntry?.kind === "group" ? flyoutEntry : null;
 

@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import type { AdminStaffRow, StaffFile, StaffFileSection } from "@academorix/api";
@@ -62,6 +63,7 @@ import {
   TeamList,
 } from "./coach-tabs";
 import { EXPIRY_ICON, EXPIRY_TONE, useStaffLabels } from "./staff-labels";
+import { StaffAssignmentsTab } from "./staff-assignments-tab";
 import { StaffPhoto } from "./staff-photo";
 import { useRequestVerificationAction } from "../people/verification";
 import { AttentionChip, Notice } from "@/components/platform";
@@ -79,6 +81,7 @@ import { AttentionChip, Notice } from "@/components/platform";
 
 const STAFF_TABS = [
   "overview",
+  "branches",
   "documents",
   "certifications",
   "experience",
@@ -91,6 +94,7 @@ const STAFF_TABS = [
 ] as const;
 const COACH_TABS = [
   "overview",
+  "branches",
   "teams",
   "schedule",
   "matches",
@@ -110,6 +114,7 @@ export function StaffProfileRoute({ coaches = false }: { coaches?: boolean }) {
   const t = useT();
   return (
     <RouteDrawer
+      kind="staff"
       ariaLabel={coaches ? t("console.staff.profile.coach") : t("console.staff.profile.staff")}
       prev={coaches ? "/people/coaches" : "/people/staff"}
       size="xl"
@@ -180,6 +185,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const alerts = f.expiries.filter((x) => x.status === "expiring" || x.status === "expired").length;
   const all: Record<TabId, PersonTab & { id: TabId; show: boolean }> = {
     overview: { id: "overview", label: t("console.staff.tab.overview"), show: true },
+    branches: { id: "branches", label: t("console.staff.tab.branches"), show: true },
     teams: {
       id: "teams",
       label: t("console.staff.tab.teams"),
@@ -295,6 +301,9 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
           <StaffOverviewTab file={f} row={row} />
         )}
       </Tabs.Panel>
+      <Tabs.Panel id="branches">
+        {staffId ? <StaffAssignmentsTab base={base} name={name} staffId={staffId} /> : null}
+      </Tabs.Panel>
       <Tabs.Panel id="teams">
         <CoachTeamsTab row={row} />
       </Tabs.Panel>
@@ -371,7 +380,7 @@ function EntryRow({
   const archive = useArchiveStaffFileEntry();
   const [confirm, setConfirm] = useState(false);
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-separator p-3">
+    <li className="flex flex-wrap items-start justify-between gap-3 rounded-surface border border-separator p-3">
       <div className="min-w-0 flex-1 space-y-1">
         <p className="flex flex-wrap items-center gap-2 font-medium">
           <bdi dir="auto">{title}</bdi>
@@ -643,46 +652,50 @@ function CertificationsTab({ staffId, onChild }: { staffId: Id<"staff">; onChild
         note={t("console.staff.certifications.note")}
         title={t("console.staff.tab.certifications")}
       />
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !q.data ? (
-        <RowsSkeleton label={t("console.staff.profile.loading")} rows={3} />
-      ) : (
-        <>
-          {row?.assignmentBlocked ? <Notice kind="danger">{row.assignmentBlocked}</Notice> : null}
-          <ul className="space-y-2">
-            {q.data.kinds.map((k) => {
-              const c = row?.credentials.find((x) => x.kind === k);
-              return (
-                <li
-                  key={k}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-separator p-3"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium">{labels.credentialKind(k)}</span>
-                    <span className="type-small text-muted">
-                      {[
-                        c?.issuer,
-                        c?.referenceLast4
-                          ? t("console.staff.file.document.ending", { last4: c.referenceLast4 })
-                          : null,
-                        c?.expiresOn
-                          ? t("console.staff.file.document.expires", {
-                              date: formatDate(c.expiresOn),
-                            })
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+      <PageState
+        error={q.error}
+        isPending={!q.data}
+        label={t("console.staff.profile.loading")}
+        onRetry={() => void q.refetch()}
+        rows={3}
+      >
+        {q.data ? (
+          <>
+            {row?.assignmentBlocked ? <Notice kind="danger">{row.assignmentBlocked}</Notice> : null}
+            <ul className="space-y-2">
+              {q.data.kinds.map((k) => {
+                const c = row?.credentials.find((x) => x.kind === k);
+                return (
+                  <li
+                    key={k}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-separator p-3"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium">{labels.credentialKind(k)}</span>
+                      <span className="type-small text-muted">
+                        {[
+                          c?.issuer,
+                          c?.referenceLast4
+                            ? t("console.staff.file.document.ending", { last4: c.referenceLast4 })
+                            : null,
+                          c?.expiresOn
+                            ? t("console.staff.file.document.expires", {
+                                date: formatDate(c.expiresOn),
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
                     </span>
-                  </span>
-                  <CredentialChip status={c?.status ?? "missing"} />
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
+                    <CredentialChip status={c?.status ?? "missing"} />
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : null}
+      </PageState>
     </div>
   );
 }
@@ -992,7 +1005,7 @@ function PayrollTab({ file: f }: { file: StaffFile }) {
           {f.payslips.map((s) => (
             <li
               key={s.runId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-separator p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-surface border border-separator p-3"
             >
               <span className="min-w-0">
                 <span className="block font-medium">
@@ -1064,7 +1077,7 @@ function ExpensesTab({ file: f, onRecord }: { file: StaffFile; onRecord: () => v
           {f.expenses.map((e) => (
             <li key={e.id}>
               <button
-                className="flex w-full flex-wrap items-center justify-between gap-3 rounded-md border border-separator p-3 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                className="flex w-full flex-wrap items-center justify-between gap-3 rounded-control border border-separator p-3 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                 type="button"
                 onClick={() => void navigate(`/finance/expenses/${e.id}`)}
               >

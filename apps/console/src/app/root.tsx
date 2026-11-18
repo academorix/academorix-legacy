@@ -1,4 +1,12 @@
-import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
@@ -47,7 +55,7 @@ import { identity } from "@/lib/identity";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
-import { useAppActivityPing } from "@academorix/api/react";
+import { useAppActivityPing, useFlag } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
 import { ThemeSync } from "@/lib/theme-sync";
@@ -125,6 +133,7 @@ function StationHold() {
 function ConfiguredRoot() {
   const navigate = useNavigate();
   return (
+    // oxlint-disable-next-line react/hooks -- React Aria's RouterProvider takes the router's useHref hook as a prop, by design
     <AriaRouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
       <ConsoleAnalytics>
         {/* Remote config (spec 042): update / maintenance / offline before anything else. */}
@@ -156,6 +165,10 @@ const BOOT_ACADEMY: SplashAcademy | null = (() => {
   const https = (v: string | null | undefined) => (v?.startsWith("https://") ? v : null);
   return { name: a.name, light: https(a.logo?.light), dark: https(a.logo?.dark) };
 })();
+
+// The new console frame (R1-04, R1-05) is its own chunk, loaded only when `console.shell.v2` is on;
+// the old shell stays in the entry chunk until the gate (R1-16) removes it.
+const ConsoleShellV2 = lazy(() => import("@/components/platform/shell/console-shell-v2"));
 
 function FullScreenSpinner({ label }: { label?: string }) {
   const t = useT();
@@ -192,6 +205,8 @@ export function ConsoleGate() {
   const { status, me } = useSignedOutRedirect();
   // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
   useLiveModulesVersion();
+  // Console revamp: the new frame behind a flag (off in production until the gate).
+  const shellV2 = useFlag("console.shell.v2");
   // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
   useConsoleActivityBeacon();
   // The station hold (review N3, P2, P3) is `StationHold`, at the root above every gate.
@@ -212,6 +227,15 @@ export function ConsoleGate() {
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
   if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
+  const routes = (
+    <Suspense fallback={<PageSkeleton />}>
+      {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+      <RouteGate>
+        <GetStartedCard />
+        <Outlet />
+      </RouteGate>
+    </Suspense>
+  );
   return (
     <ConsoleRefine>
       <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
@@ -231,15 +255,13 @@ export function ConsoleGate() {
               <JourneyAutoOpen />
               {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
               <PageHelpProvider>
-                <ConsoleShell>
-                  <Suspense fallback={<PageSkeleton />}>
-                    {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
-                    <RouteGate>
-                      <GetStartedCard />
-                      <Outlet />
-                    </RouteGate>
+                {shellV2 ? (
+                  <Suspense fallback={<FullScreenSpinner />}>
+                    <ConsoleShellV2>{routes}</ConsoleShellV2>
                   </Suspense>
-                </ConsoleShell>
+                ) : (
+                  <ConsoleShell>{routes}</ConsoleShell>
+                )}
               </PageHelpProvider>
             </UiToolsProvider>
           </AssistantProvider>
@@ -321,7 +343,7 @@ export function OnboardingGate() {
 export function PageSkeleton({ shape = "list" }: { shape?: "list" | "kpi" | "form" }) {
   return (
     <div className="loading-delayed space-y-6">
-      <SkeletonBlock className="h-9 w-56 rounded-md" />
+      <SkeletonBlock className="h-9 w-56 rounded-surface" />
       {shape === "kpi" ? (
         <KpiSkeleton rows={8} />
       ) : shape === "form" ? (

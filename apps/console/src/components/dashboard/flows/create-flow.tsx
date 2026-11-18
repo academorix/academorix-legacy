@@ -21,6 +21,7 @@ import {
   RouteOverlayForm,
   StackedDrawer,
   StackedFocusSheet,
+  useDrawerStep,
   useOptionalRouteOverlay,
   useOverlayLayer,
   useRecordPager,
@@ -189,7 +190,29 @@ function FlowBody<V extends FlowValues, D>({
   const freshStatus = () =>
     steps.map((_, i): ProgressStatus => (i === 0 ? "in-progress" : "not-started"));
   // Resume on the step they were on, with the steps they had passed marked complete.
-  const [index, setIndex] = useState(() => restored?.stepIndex ?? 0);
+  // A route flow keeps its step in the address (`?step=2`): a refresh or a shared link lands on
+  // the same step, but never past the furthest step this session (or its draft) reached. A
+  // stacked flow or a flow outside a route keeps the step in state: the stack owns the address.
+  const inUrl = mode.kind === "route" && routeOverlay !== null;
+  const [urlStep, setUrlStep] = useDrawerStep(steps.length);
+  const [localIndex, setLocalIndex] = useState(() => restored?.stepIndex ?? 0);
+  const [reached, setReached] = useState(() => restored?.stepIndex ?? 0);
+  const index = inUrl ? Math.min(urlStep, reached) : localIndex;
+  const setIndex = useCallback(
+    (i: number) => {
+      setReached((r) => Math.max(r, i));
+      if (inUrl) setUrlStep(i);
+      else setLocalIndex(i);
+    },
+    [inUrl, setUrlStep],
+  );
+  // Resuming a draft: put its step in the address once.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    if (inUrl && urlStep === 0 && (restored?.stepIndex ?? 0) > 0) setUrlStep(restored!.stepIndex);
+  }, [inUrl, urlStep, restored, setUrlStep]);
   // Analytics: step start / complete / error and the submit outcome — ids and field NAMES only.
   const track = useTrack();
   const stepIds = { form_id: flow.id, step_id: steps[index]?.id ?? "", step_index: index };
@@ -224,7 +247,9 @@ function FlowBody<V extends FlowValues, D>({
   const [readOnly, setReadOnly] = useState(false);
 
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
+  // Submitted: the ref for the draft effects (read in a cleanup), the state for rendering.
   const done = useRef(false);
+  const [finished, setFinished] = useState(false);
 
   // The local draft: kept while editing (values, the current step, the steps passed),
   // cleared on success or "Start over". Writes are debounced; the pending one is flushed
@@ -306,6 +331,7 @@ function FlowBody<V extends FlowValues, D>({
       const result = await onSubmit(values, { idempotencyKey: intentKey });
       track("form_submitted", { form_id: flow.id });
       done.current = true;
+      setFinished(true);
       pending.current = null;
       writeDraft(storage, draftKey, null);
       onDone?.(values);
@@ -316,6 +342,8 @@ function FlowBody<V extends FlowValues, D>({
       const code =
         (e as { code?: unknown; statusCode?: unknown } | null)?.code ??
         (e as { statusCode?: unknown } | null)?.statusCode;
+      // The person cancelled a confirm step inside the submit: nothing was sent, not a failure.
+      if (code === "cancelled") return;
       track("form_submit_failed", { form_id: flow.id, error_code: String(code ?? "unknown") });
       // Fields the backend named are marked where they live (back to that step); the rest
       // of its words join the form-level message.
@@ -448,7 +476,7 @@ function FlowBody<V extends FlowValues, D>({
     >
       <div className={clsx("space-y-5", focus && "mx-auto max-w-2xl py-2")}>
         {showRestored ? (
-          <div className="type-small flex flex-wrap items-center gap-2 rounded-md bg-surface-secondary px-3 py-2">
+          <div className="type-small flex flex-wrap items-center gap-2 rounded-surface bg-surface-secondary px-3 py-2">
             <ClockArrowRotateLeft aria-hidden className="size-3.5 text-muted" />
             <span className="me-auto">{t("console.flow.pickedUp")}</span>
             <Button
@@ -487,7 +515,7 @@ function FlowBody<V extends FlowValues, D>({
           ) : null}
         </div>
 
-        <Form id={formId} isDirty={dirty && !done.current} onSubmit={advance}>
+        <Form id={formId} isDirty={dirty && !finished} onSubmit={advance}>
           {isReview ? (
             <Review
               data={data}
@@ -522,7 +550,7 @@ function FlowBody<V extends FlowValues, D>({
                           error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
                           field={f}
                           value={(values[f.name] ?? null) as FieldValue}
-                          onBlur={() => setTouched((t) => new Set(t).add(f.name))}
+                          onBlur={() => setTouched((prev) => new Set(prev).add(f.name))}
                           onChange={(v) =>
                             set(f.name as keyof V & string, v as V[keyof V & string])
                           }
@@ -569,7 +597,11 @@ function Review<V extends FlowValues, D>({
       {steps.map((s, i) => {
         const rows = stepSummary(s, values, data, t);
         return (
-          <section key={s.id} aria-label={s.title} className="rounded-lg border border-separator">
+          <section
+            key={s.id}
+            aria-label={s.title}
+            className="rounded-surface border border-separator"
+          >
             <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-2.5">
               <h3 className="font-semibold">{s.title}</h3>
               <Button size="sm" variant="ghost" onPress={() => onEdit(i)}>
@@ -626,7 +658,7 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
         {body}
       </StackedFocusSheet>
     ) : (
-      <StackedDrawer ariaLabel={props.flow.title} id={mode.id} size={props.size}>
+      <StackedDrawer ariaLabel={props.flow.title} id={mode.id} size={props.size ?? props.flow.size}>
         {body}
       </StackedDrawer>
     );
@@ -635,7 +667,12 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
       {body}
     </RouteFocusSheet>
   ) : (
-    <RouteDrawer ariaLabel={props.flow.title} prev={props.prev} size={props.size}>
+    <RouteDrawer
+      ariaLabel={props.flow.title}
+      kind={props.flow.id}
+      prev={props.prev}
+      size={props.size ?? props.flow.size}
+    >
       {body}
     </RouteDrawer>
   );

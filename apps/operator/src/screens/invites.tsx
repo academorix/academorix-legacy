@@ -282,7 +282,7 @@ function Copyable({
       <p className="text-sm font-medium">{label}</p>
       <div className="flex flex-wrap items-center gap-2">
         <code
-          className="max-w-full rounded border border-separator bg-background px-3 py-2 text-sm break-all select-all"
+          className="max-w-full rounded-control border border-separator bg-background px-3 py-2 text-sm break-all select-all"
           dir="ltr"
         >
           {value}

@@ -28,6 +28,38 @@ export interface InlineHelpContent {
   extra?: ReactNode;
 }
 
+/**
+ * The one "i" button (the only place the info icon is drawn): the trigger of InlineHelp and of
+ * the page info card. Put it straight inside a Popover; the popover opens from it.
+ */
+export function InfoButton({
+  label,
+  className,
+  testId,
+}: {
+  /** What the help is about: names the button ("About <label>"). */
+  label: string;
+  className?: string;
+  testId?: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <Button
+      isIconOnly
+      aria-label={t("platform.help.about", { label })}
+      className={clsx(
+        "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
+        className,
+      )}
+      data-testid={testId}
+      size="sm"
+      variant="ghost"
+    >
+      <CircleInfo aria-hidden className="size-4" />
+    </Button>
+  );
+}
+
 export function InlineHelp({
   label,
   className,
@@ -47,19 +79,7 @@ export function InlineHelp({
   const [isOpen, setOpen] = useState(false);
   return (
     <Popover isOpen={isOpen} onOpenChange={setOpen}>
-      <Button
-        isIconOnly
-        aria-label={t("platform.help.about", { label })}
-        className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
-          className,
-        )}
-        data-testid={testId}
-        size="sm"
-        variant="ghost"
-      >
-        <CircleInfo aria-hidden className="size-4" />
-      </Button>
+      <InfoButton className={className} label={label} testId={testId} />
       <Popover.Content
         className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
         placement="top"
@@ -70,14 +90,12 @@ export function InlineHelp({
             <div className="flex items-center gap-2">
               <span
                 aria-hidden
-                className="grid size-7 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground"
+                className="grid size-7 shrink-0 place-items-center rounded-surface bg-accent-soft text-accent-soft-foreground"
                 data-testid="inline-help-pictogram"
               >
                 <Pictogram name="ui-info" size={16} />
               </span>
-              <Popover.Heading className="type-title min-w-0 text-base leading-tight">
-                {label}
-              </Popover.Heading>
+              <Popover.Heading className="type-h3 min-w-0 leading-tight">{label}</Popover.Heading>
             </div>
             {whatItIs ? <p className="type-small">{whatItIs}</p> : null}
             {whatItChanges ? (
@@ -154,7 +172,7 @@ export function LockedReason({
         isIconOnly
         aria-label={t("platform.help.lockedWhy", { label })}
         className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
           className,
         )}
         data-testid={testId}

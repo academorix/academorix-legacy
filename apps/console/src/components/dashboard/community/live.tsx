@@ -289,7 +289,7 @@ function GoLiveBody({ onClose }: { onClose: () => void }) {
             />
           ) : null}
           {without !== null && without > 0 ? (
-            <div className="space-y-3 rounded-md border border-separator bg-surface-secondary p-3">
+            <div className="space-y-3 rounded-surface border border-separator bg-surface-secondary p-3">
               <p className="font-medium">
                 {t("console.community.live.noConsent", { count: without })}
               </p>

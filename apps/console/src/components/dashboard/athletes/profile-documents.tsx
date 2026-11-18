@@ -46,6 +46,7 @@ import { useT } from "@/lib/i18n";
 
 import type { FieldValue } from "../crud/types";
 import { useStackedOverlay } from "../drawer";
+import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow } from "../flows/types";
 import { formatDate } from "../format";
@@ -268,8 +269,11 @@ export function ScanPreview({
   onClose: () => void;
 }) {
   const t = useT();
-  const url = useFileDownloadUrl(file.id);
-  const src = url.data?.url ?? null;
+  // A file opens only once the scan says clean; held back, it says why and never opens.
+  const scan = useFileScan(file.id);
+  const url = useFileDownloadUrl(scan.canOpen ? file.id : null);
+  const src = scan.canOpen ? (url.data?.url ?? null) : null;
+  const helpKey = fileScanHelpKey(scan.state);
   return (
     <Modal.Backdrop isOpen onOpenChange={(o) => !o && onClose()}>
       <Modal.Container size="lg">
@@ -280,9 +284,14 @@ export function ScanPreview({
             <p className="type-small text-muted">
               <bdi>{file.name}</bdi>
             </p>
+            <FileScanChip state={scan.state} />
           </Modal.Header>
           <Modal.Body>
-            {url.isError ? (
+            {!scan.canOpen && helpKey ? (
+              <p className="type-small text-muted" role="status">
+                {t(helpKey)}
+              </p>
+            ) : url.isError ? (
               <p className="type-small text-danger" role="alert">
                 {t("console.athletes.documents.previewFailed")}
               </p>
@@ -293,7 +302,7 @@ export function ScanPreview({
             ) : file.mime === "application/pdf" ? (
               <object
                 aria-label={t("console.athletes.documents.view", { type: doc.typeLabel })}
-                className="h-[70vh] w-full rounded-md border border-separator"
+                className="h-[70vh] w-full rounded-surface border border-separator"
                 data={src}
                 type="application/pdf"
               >
@@ -304,7 +313,7 @@ export function ScanPreview({
             ) : (
               <img
                 alt={t("console.athletes.documents.view", { type: doc.typeLabel })}
-                className="mx-auto max-h-[70vh] rounded-md object-contain"
+                className="mx-auto max-h-[70vh] rounded-surface object-contain"
                 src={src}
               />
             )}
@@ -373,8 +382,8 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
     ).values(),
   ];
 
-  const open = (doc: DocumentView | null, replace = false) => {
-    setEditing((e) => ({ doc, replace, session: e.session + 1 }));
+  const open = (doc: DocumentView | null, replaceFile = false) => {
+    setEditing((e) => ({ doc, replace: replaceFile, session: e.session + 1 }));
     stack.setIsOpen("profile-document", true);
   };
 
@@ -538,7 +547,7 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
       // data-document-id: how the list's right-click menu finds its document (documentMenu).
       <li
         key={d.id}
-        className="rounded-lg border border-separator px-4 py-3"
+        className="rounded-surface border border-separator px-4 py-3"
         data-document-id={d.id}
       >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -669,7 +678,7 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
           {missing.map((label) => (
             <li
               key={label}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-separator px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-dashed border-separator px-4 py-3"
             >
               <span className="font-medium">{label}</span>
               <DocumentStatusChip status="missing" />

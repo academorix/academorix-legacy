@@ -120,7 +120,7 @@ function Preview({ draft }: { draft: StoryDraft }) {
   return (
     <figure
       aria-label={t("console.stories.preview")}
-      className="flex aspect-[9/16] w-44 shrink-0 flex-col justify-between rounded-xl border-4 p-3"
+      className="flex aspect-[9/16] w-44 shrink-0 flex-col justify-between rounded-surface border-4 p-3"
       style={{ background: c.colors.background, color: c.colors.ink, borderColor: c.colors.accent }}
     >
       <div className="flex items-center justify-between gap-2">

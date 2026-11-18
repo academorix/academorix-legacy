@@ -4,12 +4,13 @@ import { Card, Chip } from "@heroui/react";
 import { Link, useSearchParams } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
+import { PageState } from "@/components/platform/page-states";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
 import { formatDate, formatTime } from "../format";
 import { PageShell } from "../layout";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { useNow } from "@/lib/use-now";
 
 /*
  * Competition → Match centre (plan ai-full-scope §16, M1)
@@ -53,12 +54,19 @@ export function MatchLiveView() {
 }
 
 function TodayList() {
-  const t = useT();
   const q = useFixtures({ when: "upcoming", oursOnly: true });
-  if (q.isPending) return <RowsSkeleton rows={4} />;
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  const today = new Date().toDateString();
-  const rows = (q.data ?? []).filter(
+  return (
+    <PageState error={q.error} isPending={q.isPending} onRetry={() => void q.refetch()} rows={4}>
+      {q.data ? <TodayRows fixtures={q.data} /> : null}
+    </PageState>
+  );
+}
+
+function TodayRows({ fixtures }: { fixtures: readonly FixtureView[] }) {
+  const openedAt = useNow();
+  const t = useT();
+  const today = new Date(openedAt).toDateString();
+  const rows = fixtures.filter(
     (f: FixtureView) => new Date(f.startsAt).toDateString() === today && f.away,
   );
   if (!rows.length) return <EmptyState title={t("console.match.live.none")} />;
@@ -68,7 +76,7 @@ function TodayList() {
         <li key={f.id}>
           <Link
             to={`/competition/match-live?fixture=${f.id}`}
-            className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3 hover:bg-surface-secondary"
+            className="flex items-center justify-between rounded-control border border-border bg-surface px-4 py-3 hover:bg-surface-secondary"
           >
             <span className="font-semibold">
               {f.home.name} · {f.away?.name}
@@ -84,11 +92,16 @@ function TodayList() {
 }
 
 function OneMatch({ fixtureId }: { fixtureId: string }) {
-  const t = useT();
   const q = useMatchLive(fixtureId);
-  if (q.isPending) return <RowsSkeleton rows={6} />;
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  const m = q.data;
+  return (
+    <PageState error={q.error} isPending={q.isPending} onRetry={() => void q.refetch()} rows={6}>
+      {q.data ? <OneMatchBody m={q.data} /> : null}
+    </PageState>
+  );
+}
+
+function OneMatchBody({ m }: { m: MatchLiveView }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-4">
       <Card>

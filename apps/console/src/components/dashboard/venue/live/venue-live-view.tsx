@@ -48,6 +48,7 @@ import {
   type Words,
 } from "./live-state";
 import { LAST_VENUE_KEY, readStore, VIEW_KEY, writeStore } from "./store";
+import "../venue-plan.css";
 
 /*
  * The live Venue page (Venue in 3D; VENUE-3D-REQUIREMENTS S1, G7, G8, L1 to L3): the venue as a plan or in

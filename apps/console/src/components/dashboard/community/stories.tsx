@@ -10,6 +10,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { formatDateTime } from "../format";
 import { MediaGrid } from "./media";
 import { Author, useAudienceInfo, useCommunityOn } from "./kit";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * The story strip: one tile per audience with unseen stories first. A click opens a simple viewer
@@ -41,7 +42,7 @@ export function StoryStrip() {
                     })
                   : t("console.community.story.openSeen", { audience: g.audience.label })
               }
-              className="flex w-20 flex-col items-center gap-1 rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="flex w-20 flex-col items-center gap-1 rounded-control p-1 hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               type="button"
               onClick={() => setOpen(g)}
             >
@@ -106,12 +107,9 @@ function StoryViewer({ group, onClose }: { group: CommunityStoryGroup; onClose: 
               <div className="flex w-full items-center gap-3">
                 <div aria-hidden className="flex flex-1 gap-1">
                   {stories.map((s, n) => (
-                    <span
+                    <Mark
                       key={s.id}
-                      className={clsx(
-                        "h-1 flex-1 rounded-full",
-                        n <= i ? "bg-accent" : "bg-separator",
-                      )}
+                      className={clsx("h-1 flex-1", n <= i ? "bg-accent" : "bg-separator")}
                     />
                   ))}
                 </div>

@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { certificatesPdfBytes, type AwardView } from "@academorix/api";
 import { notify } from "@/components/platform";
@@ -38,7 +39,7 @@ import { saveFile } from "@/lib/save-file";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
-import { ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import { type ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
 import { ReasonDialog } from "../reason-dialog";
 import type { FormField, FormValues } from "../crud/types";
 import {
@@ -53,6 +54,7 @@ import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { fieldHelp } from "../help/registry";
+import { useNow } from "@/lib/use-now";
 
 /*
  * Development → Awards & certificates
@@ -128,7 +130,7 @@ export function CertificatePreview({ c }: { c: CertificateView }) {
     <figure
       aria-label={t("console.development.awards.certificateAria", { title: c.title })}
       className={clsx(
-        "relative overflow-hidden rounded-lg border-2 bg-gradient-to-b to-transparent p-6 text-center",
+        "relative overflow-hidden rounded-surface border-2 bg-gradient-to-b to-transparent p-6 text-center",
         ACCENT[c.accent],
       )}
     >
@@ -267,66 +269,75 @@ export function AwardsView() {
           ]}
         >
           <PageTabs.Panel className="pt-4" id="issued">
-            {awards.isError ? (
-              <ErrorNote error={awards.error} onRetry={() => void awards.refetch()} />
-            ) : awards.isPending ? (
-              <RowsSkeleton label={tr("console.development.awards.loadingAwards")} rows={6} />
-            ) : rows.length === 0 ? (
-              <Card>
-                <EmptyState
-                  title={tr("console.development.awards.empty")}
-                  why={tr("console.development.awards.emptyWhy")}
-                />
-              </Card>
-            ) : (
-              <IssuedTable rows={rows} query={awards} />
-            )}
+            <PageState
+              error={awards.error}
+              isPending={awards.isPending}
+              label={tr("console.development.awards.loadingAwards")}
+              onRetry={() => void awards.refetch()}
+              rows={6}
+            >
+              {rows.length === 0 ? (
+                <Card>
+                  <EmptyState
+                    title={tr("console.development.awards.empty")}
+                    why={tr("console.development.awards.emptyWhy")}
+                  />
+                </Card>
+              ) : (
+                <IssuedTable rows={rows} query={awards} />
+              )}
+            </PageState>
           </PageTabs.Panel>
           <PageTabs.Panel className="pt-4" id="templates">
-            {templates.isError ? (
-              <ErrorNote error={templates.error} onRetry={() => void templates.refetch()} />
-            ) : templates.isPending ? (
-              <RowsSkeleton label={tr("console.development.awards.loadingTemplates")} rows={4} />
-            ) : (
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {templates.data.map((t) => (
-                  <Card key={t.id} className="space-y-2 p-4">
-                    <p className="flex items-center gap-2 font-semibold">
-                      {t.name}
-                      <Chip size="sm" variant="soft">
-                        <Chip.Label>{tr(KIND_LABEL[t.kind])}</Chip.Label>
-                      </Chip>
-                    </p>
-                    <p className="type-small text-muted">{t.description}</p>
-                    <p className="type-small">
-                      {t.sportKey
-                        ? sport(t.sportKey).name
-                        : tr("console.development.awards.anySport")}
-                      {t.levels.length
-                        ? tr("console.development.awards.levelsRange", {
-                            count: t.levels.length,
-                            first: t.levels[0],
-                            last: t.levels[t.levels.length - 1],
-                          })
-                        : ""}
-                      {t.oncePerPeriod ? tr("console.development.awards.oncePerPeriodSuffix") : ""}
-                    </p>
-                    <p className="type-small">
-                      {t.autoRule ? (
-                        <Chip color="accent" size="sm" variant="soft">
-                          <Chip.Label>{ruleText(t.autoRule)}</Chip.Label>
+            <PageState
+              error={templates.error}
+              isPending={templates.isPending}
+              label={tr("console.development.awards.loadingTemplates")}
+              onRetry={() => void templates.refetch()}
+            >
+              {templates.data ? (
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {templates.data.map((t) => (
+                    <Card key={t.id} className="space-y-2 p-4">
+                      <p className="flex items-center gap-2 font-semibold">
+                        {t.name}
+                        <Chip size="sm" variant="soft">
+                          <Chip.Label>{tr(KIND_LABEL[t.kind])}</Chip.Label>
                         </Chip>
-                      ) : (
-                        <span className="text-muted">{ruleText(null)}</span>
-                      )}
-                    </p>
-                    <p className="type-small text-muted tabular-nums">
-                      {tr("console.development.awards.issuedCount", { count: t.issuedCount })}
-                    </p>
-                  </Card>
-                ))}
-              </div>
-            )}
+                      </p>
+                      <p className="type-small text-muted">{t.description}</p>
+                      <p className="type-small">
+                        {t.sportKey
+                          ? sport(t.sportKey).name
+                          : tr("console.development.awards.anySport")}
+                        {t.levels.length
+                          ? tr("console.development.awards.levelsRange", {
+                              count: t.levels.length,
+                              first: t.levels[0],
+                              last: t.levels[t.levels.length - 1],
+                            })
+                          : ""}
+                        {t.oncePerPeriod
+                          ? tr("console.development.awards.oncePerPeriodSuffix")
+                          : ""}
+                      </p>
+                      <p className="type-small">
+                        {t.autoRule ? (
+                          <Chip color="accent" size="sm" variant="soft">
+                            <Chip.Label>{ruleText(t.autoRule)}</Chip.Label>
+                          </Chip>
+                        ) : (
+                          <span className="text-muted">{ruleText(null)}</span>
+                        )}
+                      </p>
+                      <p className="type-small text-muted tabular-nums">
+                        {tr("console.development.awards.issuedCount", { count: t.issuedCount })}
+                      </p>
+                    </Card>
+                  ))}
+                </div>
+              ) : null}
+            </PageState>
           </PageTabs.Panel>
         </PageTabs>
       </div>
@@ -498,7 +509,7 @@ export function AwardDetailRoute() {
   const [revoking, setRevoking] = useState(false);
   const a = q.data?.find((x) => x.id === awardId);
   return (
-    <RouteDrawer ariaLabel={t("console.development.awards.award")} size="lg">
+    <RouteDrawer kind="award" ariaLabel={t("console.development.awards.award")} size="lg">
       {q.isError ? (
         <ResourceDrawer
           cancelLabel={t("console.development.awards.close")}
@@ -691,6 +702,7 @@ function useIssueFlow() {
 }
 
 export function IssueAwardRoute() {
+  const openedAt = useNow();
   const tr = useT();
   const issueFlow = useIssueFlow();
   const templates = useAwardTemplates();
@@ -705,10 +717,10 @@ export function IssueAwardRoute() {
         .filter((r) => r.athlete.status === "active")
         .map((r) => ({ id: r.athlete.id, label: `${r.athlete.firstName} ${r.athlete.lastName}` }))
         .sort((a, b) => a.label.localeCompare(b.label)),
-      period: awardPeriodOf(new Date().toISOString()),
+      period: awardPeriodOf(new Date(openedAt).toISOString()),
       preset: params.get("athlete"),
     };
-  }, [templates.data, athletes.data, params]);
+  }, [openedAt, templates.data, athletes.data, params]);
   return (
     <CreateFlow
       data={data}

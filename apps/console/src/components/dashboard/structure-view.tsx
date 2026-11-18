@@ -17,7 +17,8 @@ import { LEVEL_KEY } from "./labels";
 import { CapacityBar, ViewOnlyNote } from "./structure-kit";
 import { StructureTree } from "./structure-tree";
 import { PageShell, usePersistentFlag, ViewSwitcher } from "./layout";
-import { LazyVenueMap, type VenuePin } from "./map";
+import { splitPlaced } from "./settings-r178/model";
+import { BranchesMap } from "./settings-r178/branches-map";
 import { ErrorNote, Panel, RowsSkeleton } from "./ui";
 import { Notice } from "@/components/platform";
 
@@ -36,23 +37,13 @@ export function StructureView() {
 
   const allBranches = data?.organizations.flatMap((o) => o.branches) ?? [];
   const open = (scopeId: string) => void navigate(`/academy/organizations/branches/${scopeId}`);
-  const pins: VenuePin[] = allBranches.flatMap((b) =>
-    b.branch.location
-      ? [
-          {
-            id: b.branch.scopeId,
-            name: b.branch.name,
-            location: b.branch.location,
-            kind: "branch" as const,
-            detail: `${b.branch.city} · ${tr("console.regions.regions.teamCount", { count: b.teamCount })} · ${tr("console.seasonDetail.athletesCount", { count: b.athleteCount })}`,
-          },
-        ]
-      : [],
-  );
+  // A branch the server has coordinates for can be placed; the toggle exists once one can.
+  const placedCount = splitPlaced(allBranches.map((b) => ({ location: b.branch.location }))).placed
+    .length;
   // List ↔ map ↔ tree, remembered per browser; the toggle only exists once a branch has a location.
   const [asMap, setAsMap] = usePersistentFlag("academorix.console.structure.map");
   const [asTreeList, setAsTreeList] = usePersistentFlag("academorix.console.structure.tree", false);
-  const showMap = asMap && pins.length > 0;
+  const showMap = asMap && placedCount > 0;
   const showTree = asTreeList && data;
 
   return (
@@ -72,7 +63,7 @@ export function StructureView() {
               onChange={(v) => setAsTreeList(v === "tree")}
             />
           )}
-          {pins.length && !showTree ? (
+          {placedCount > 0 && !showTree ? (
             <ViewSwitcher
               ariaLabel={tr("console.structure.showBranchesAs")}
               options={[
@@ -125,13 +116,7 @@ export function StructureView() {
             <StructureTree structure={data} />
           </Panel>
         ) : showMap ? (
-          <div className="h-[min(70vh,640px)] overflow-hidden rounded-xl border border-separator">
-            <LazyVenueMap
-              ariaLabel={tr("console.structure.view.onTheMap", { branches: t!.branches })}
-              pins={pins}
-              onSelect={open}
-            />
-          </div>
+          <BranchesMap branchLabel={t!.branches} branches={allBranches} onOpen={open} />
         ) : (
           <StructureList data={data} onOpen={open} />
         )}
@@ -184,7 +169,7 @@ function StructureList({ data, onOpen }: { data: AdminStructure; onOpen: (id: st
           </h2>
           <ul className="space-y-2">
             {data.regions.map((r) => (
-              <li key={r.id} className="rounded-lg border border-separator bg-surface p-3">
+              <li key={r.id} className="rounded-surface border border-separator bg-surface p-3">
                 <p className="flex items-center justify-between gap-2 font-medium">
                   {r.name}
                   <span className="type-small text-muted">
@@ -329,7 +314,7 @@ function BranchTable({
                           : "console.structure.view.showTeams",
                         { teams: terms.teams.toLowerCase(), branch: b.name },
                       )}
-                      className="grid size-7 place-items-center rounded-md text-muted hover:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-focus"
+                      className="grid size-7 place-items-center rounded-control text-muted hover:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-focus"
                       type="button"
                       onClick={() => toggle(b.scopeId)}
                     >

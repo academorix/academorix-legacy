@@ -10,7 +10,8 @@ import { useT } from "@/lib/i18n";
 
 import { formatDate } from "../format";
 import { notify } from "@/components/platform/notify";
-import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { PageState } from "@/components/platform/page-states";
+import { PageHeader, Panel } from "../ui";
 import { SuggestionChip } from "./chips";
 
 /*
@@ -46,15 +47,12 @@ export function SuggestionsView() {
         description={t("console.development.footbar.suggestions.description")}
         title={t("console.development.footbar.suggestions.title")}
       />
-      {q.isError ? (
-        <Panel title={t("console.development.footbar.suggestions.suggestions")}>
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        </Panel>
-      ) : q.isPending ? (
-        <Panel title={t("console.development.footbar.suggestions.pending")}>
-          <RowsSkeleton label={t("console.development.footbar.suggestions.loading")} rows={4} />
-        </Panel>
-      ) : (
+      <PageState
+        error={q.error}
+        isPending={q.isPending}
+        label={t("console.development.footbar.suggestions.loading")}
+        onRetry={() => void q.refetch()}
+      >
         <>
           <Panel
             bodyClassName="px-0 pb-0"
@@ -99,7 +97,7 @@ export function SuggestionsView() {
             )}
           </Panel>
         </>
-      )}
+      </PageState>
     </div>
   );
 }
@@ -252,7 +250,7 @@ function SuggestionRow({
       </div>
 
       {rejecting ? (
-        <div className="mt-3 space-y-2 rounded-md bg-surface-secondary p-3">
+        <div className="mt-3 space-y-2 rounded-surface bg-surface-secondary p-3">
           <TextField className="w-full" name="note" value={note} onChange={setNote}>
             <Label>{t("console.development.footbar.suggestions.noteLabel")}</Label>
             <TextArea

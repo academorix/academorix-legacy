@@ -29,7 +29,7 @@ export function WorkspaceLogo({
   return workspace.logoUrl ? (
     <img
       alt=""
-      className="shrink-0 rounded-md object-cover"
+      className="shrink-0 rounded-surface object-cover"
       height={size}
       src={workspace.logoUrl}
       width={size}
@@ -37,7 +37,7 @@ export function WorkspaceLogo({
   ) : (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-md font-display font-black italic"
+      className="grid shrink-0 place-items-center rounded-surface font-display font-black italic"
       style={{
         width: size,
         height: size,
@@ -78,7 +78,7 @@ export function WorkspacePicker({
               aria-current={current || undefined}
               aria-describedby={`ws-${w.slug}-meta`}
               className={clsx(
-                "flex w-full items-center gap-3 rounded-lg border border-separator bg-surface p-3 text-start transition-colors",
+                "flex w-full items-center gap-3 rounded-control border border-separator bg-surface p-3 text-start transition-colors",
                 "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                 "disabled:cursor-not-allowed disabled:opacity-60",
                 current && "border-(--mark)",

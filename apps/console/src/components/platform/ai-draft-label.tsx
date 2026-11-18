@@ -1,5 +1,6 @@
 import { clsx } from "clsx";
 
+import { Mark } from "./mark";
 import { useT } from "@/lib/i18n";
 
 import { AiMark } from "./ai-mark";
@@ -24,7 +25,7 @@ export function AiDraftLabel({ credits, className }: { credits?: number; classNa
       <span>{t("ai.draftLabel.text")}</span>
       {credits !== undefined ? (
         <>
-          <span aria-hidden className="size-1 rounded-full bg-current" />
+          <Mark className="size-1 bg-current" />
           <span data-slot="ai-draft-credits">{t("ai.draftLabel.credits", { count: credits })}</span>
         </>
       ) : null}

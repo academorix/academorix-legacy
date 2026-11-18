@@ -13,7 +13,7 @@ import {
   TagGroup,
 } from "@heroui/react";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { groupOptions, matchesQuery, type PickerFieldProps, type PickerOption } from "./types";
 
@@ -97,21 +97,29 @@ export function ComboField(props: ComboFieldProps) {
   } = props;
 
   // Remember every option seen, so a picked value keeps its label when a later (async)
-  // search no longer returns it.
-  const known = useRef(new Map<string, PickerOption>());
-  for (const o of options) known.current.set(o.id, o);
+  // search no longer returns it. Kept in state (a ref written while rendering is impure),
+  // updated during render by id and label only (never by object), so options rebuilt on every
+  // render never loop. The current options win, so a changed label shows at once.
+  const [known, setKnown] = useState<ReadonlyMap<string, PickerOption>>(
+    () => new Map(options.map((o) => [o.id, o])),
+  );
+  // A new id, or a new label for a known one (so the last label seen is kept, as before).
+  const unseen = options.filter((o) => known.get(o.id)?.label !== o.label);
+  if (unseen.length > 0) setKnown(new Map([...known, ...unseen.map((o) => [o.id, o] as const)]));
+  const lookup = (id: string) => options.find((o) => o.id === id) ?? known.get(id);
 
   const selectedIds = props.multiple ? props.value : props.value ? [props.value] : [];
-  const selected = selectedIds
-    .map((id) => known.current.get(id))
-    .filter((o): o is PickerOption => Boolean(o));
+  const selected = selectedIds.map(lookup).filter((o): o is PickerOption => Boolean(o));
   const singleLabel = !props.multiple && selected[0] ? selected[0].label : "";
 
   const [query, setQuery] = useState(singleLabel);
-  // The value changed from outside (reset, a dependent field): show its label.
-  useEffect(() => {
+  // The value changed from outside (reset, a dependent field): show its label. Adjusted while
+  // rendering; the seen label starts as the query does, so nothing runs on mount.
+  const [seenLabel, setSeenLabel] = useState(singleLabel);
+  if (seenLabel !== singleLabel) {
+    setSeenLabel(singleLabel);
     if (!props.multiple) setQuery(singleLabel);
-  }, [singleLabel, props.multiple]);
+  }
   // The input shows the picked label in single mode; that isn't a search.
   const effective = !props.multiple && query === singleLabel ? "" : query;
 
@@ -198,7 +206,7 @@ export function ComboField(props: ComboFieldProps) {
       {clearable && hasValue && !isDisabled ? (
         <button
           aria-label={t("console.pickers.clearLabel", { label })}
-          className="grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+          className="grid size-6 shrink-0 place-items-center rounded-control text-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
           type="button"
           onClick={clear}
         >
@@ -288,7 +296,7 @@ export function ComboField(props: ComboFieldProps) {
       onChange={(k) => {
         const id = k === null || k === undefined ? null : fromKey(k);
         props.onChange(id);
-        const next = id ? (known.current.get(id)?.label ?? "") : "";
+        const next = id ? (lookup(id)?.label ?? "") : "";
         setQuery(next);
         onQueryChange?.("");
       }}

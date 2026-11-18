@@ -428,7 +428,7 @@ function MetricList({ metrics }: { metrics: readonly VideoMetricView[] }) {
         return (
           <li
             key={v.metric}
-            className="type-small rounded-md border border-separator px-2 py-1 tabular-nums"
+            className="type-small rounded-surface border border-separator px-2 py-1 tabular-nums"
           >
             <AiMark className="me-1 align-[-2px]" size={12} />
             <span className="text-muted">

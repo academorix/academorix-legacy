@@ -21,6 +21,7 @@ import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 
 import { SummaryTable, Notice } from "@/components/platform";
+import { PageState } from "@/components/platform/page-states";
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
@@ -49,14 +50,44 @@ export function AudienceFilterFields({
   isDisabled?: boolean;
 }) {
   const t = useT();
-  const channel = useChannelLabel();
   const opts = useMarketingAudienceOptions();
+  return (
+    <PageState
+      error={opts.error}
+      isPending={!opts.data}
+      label={t("marketing.audience.loadingOptions")}
+      onRetry={() => void opts.refetch()}
+      rows={3}
+    >
+      {opts.data ? (
+        <AudienceFilterBody
+          isDisabled={isDisabled}
+          o={opts.data}
+          value={value}
+          onChange={onChange}
+        />
+      ) : null}
+    </PageState>
+  );
+}
+
+type AudienceOptions = NonNullable<ReturnType<typeof useMarketingAudienceOptions>["data"]>;
+
+function AudienceFilterBody({
+  o,
+  value,
+  onChange,
+  isDisabled,
+}: {
+  o: AudienceOptions;
+  value: AudienceFilters;
+  onChange: (next: AudienceFilters) => void;
+  isDisabled?: boolean;
+}) {
+  const t = useT();
+  const channel = useChannelLabel();
   const set = <K extends keyof AudienceFilters>(k: K, v: AudienceFilters[K]) =>
     onChange({ ...value, [k]: v });
-
-  if (opts.isError) return <ErrorNote error={opts.error} onRetry={() => void opts.refetch()} />;
-  if (!opts.data) return <RowsSkeleton label={t("marketing.audience.loadingOptions")} rows={3} />;
-  const o = opts.data;
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -131,8 +162,6 @@ export function AudienceCounts({
   compact?: boolean;
 }) {
   const t = useT();
-  const channel = useChannelLabel();
-  const n = useFormatNumber();
   const input = useDebounced(
     useMemo(
       () => ({ filters, channels: channels.length ? channels : MARKETING_CHANNELS }),
@@ -141,9 +170,42 @@ export function AudienceCounts({
     300,
   );
   const q = useMarketingAudiencePreview(input);
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data) return <RowsSkeleton label={t("marketing.audience.counting")} rows={2} />;
-  const p = q.data;
+  return (
+    <PageState
+      error={q.error}
+      isPending={!q.data}
+      label={t("marketing.audience.counting")}
+      onRetry={() => void q.refetch()}
+      rows={2}
+    >
+      {q.data ? (
+        <AudienceCountsBody
+          channels={channels}
+          compact={compact}
+          isFetching={q.isFetching}
+          p={q.data}
+        />
+      ) : null}
+    </PageState>
+  );
+}
+
+type AudiencePreview = NonNullable<ReturnType<typeof useMarketingAudiencePreview>["data"]>;
+
+function AudienceCountsBody({
+  p,
+  channels,
+  compact,
+  isFetching,
+}: {
+  p: AudiencePreview;
+  isFetching: boolean;
+  channels: readonly MarketingChannel[];
+  compact?: boolean;
+}) {
+  const t = useT();
+  const channel = useChannelLabel();
+  const n = useFormatNumber();
   const shown = (channels.length ? channels : MARKETING_CHANNELS) as readonly MarketingChannel[];
   return (
     <div aria-live="polite" className="space-y-3" data-testid="audience-counts">
@@ -159,7 +221,7 @@ export function AudienceCounts({
           label={t("marketing.audience.recipients", { count: p.recipients })}
           value={p.recipients}
         />
-        {q.isFetching ? (
+        {isFetching ? (
           <Spinner aria-label={t("marketing.audience.counting")} className="mt-4" size="sm" />
         ) : null}
       </div>
@@ -204,7 +266,7 @@ export function AudienceBuilderRoute() {
   const audiences = useAudiences();
   const existing = audienceId ? audiences.data?.items.find((a) => a.id === audienceId) : null;
   return (
-    <RouteDrawer ariaLabel={t("marketing.audience.builderTitle")} size="lg">
+    <RouteDrawer kind="audience" ariaLabel={t("marketing.audience.builderTitle")} size="lg">
       {audienceId && audiences.isError ? (
         <ResourceDrawer hideCancel title={t("marketing.audience.builderTitle")}>
           <ErrorNote error={audiences.error} onRetry={() => void audiences.refetch()} />
@@ -328,7 +390,7 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
         />
         <section
           aria-label={t("marketing.audience.liveCount")}
-          className="rounded-md border border-separator p-3"
+          className="rounded-surface border border-separator p-3"
         >
           <h3 className="type-label mb-2 text-muted">{t("marketing.audience.liveCount")}</h3>
           <AudienceCounts channels={[]} filters={filters} />

@@ -74,7 +74,7 @@ export function Timeline({
   return (
     <section
       aria-label={t("console.studio.timeline.timeline")}
-      className="rounded-xl border border-border bg-surface p-2.5"
+      className="rounded-surface border border-border bg-surface p-2.5"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -132,7 +132,7 @@ export function Timeline({
                 <button
                   aria-current={active === k ? "step" : undefined}
                   className={clsx(
-                    "rounded-md border px-2 py-1 type-data font-semibold tabular-nums transition-colors",
+                    "rounded-control border px-2 py-1 type-data font-semibold tabular-nums transition-colors",
                     active === k
                       ? "border-accent bg-accent text-accent-foreground"
                       : "border-border hover:bg-surface-secondary",

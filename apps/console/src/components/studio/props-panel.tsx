@@ -39,12 +39,12 @@ function PropThumb({ prop }: { prop: StudioProp }) {
   return signed.data?.url ? (
     <img
       alt={t("console.studio.props.imageAlt", { name: prop.name })}
-      className="size-10 shrink-0 rounded-sm bg-surface-secondary object-contain"
+      className="size-10 shrink-0 rounded-control bg-surface-secondary object-contain"
       draggable={false}
       src={signed.data.url}
     />
   ) : (
-    <span aria-hidden className="size-10 shrink-0 rounded-sm bg-surface-secondary" />
+    <span aria-hidden className="size-10 shrink-0 rounded-control bg-surface-secondary" />
   );
 }
 

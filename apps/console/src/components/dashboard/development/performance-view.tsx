@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { PbSuggestionView, TeamTestBoard, TestSessionDetail } from "@academorix/api";
 import {
@@ -44,6 +45,7 @@ import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
 import { GradingHistory } from "./gradings-view";
 import { FromTo } from "../from-to";
 import { ConfirmDialog, ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { useParamPatch } from "../crud/use-sheet-target";
 import {
   draftFromRows,
   draftKey,
@@ -52,6 +54,7 @@ import {
   type NormAnchor,
   type NormDraft,
 } from "./norm-draft";
+import { useNow } from "@/lib/use-now";
 
 /*
  * Development → Performance tests
@@ -66,7 +69,7 @@ type Tab = "board" | "sessions" | "approvals" | "norms";
 
 export function PerformanceView() {
   const t = useT();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const teams = useAdminTeams();
   const teamOptions = useMemo(
@@ -81,14 +84,7 @@ export function PerformanceView() {
   );
   const teamId = (params.get("team") ?? teamOptions[0]?.id ?? null) as Id<"team"> | null;
   const tab = (params.get("tab") as Tab | null) ?? "board";
-  const set = (patch: Record<string, string | null>) => {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v === null) next.delete(k);
-      else next.set(k, v);
-    }
-    setParams(next, { replace: true });
-  };
+  const set = useParamPatch(false);
   const pending = usePbSuggestions({ status: "pending" });
   const canRecord = useHolds()("development.tests.record");
   // Skills challenges (AI scope wave 2): the coach's challenges, behind `video.skillsChallenges`.
@@ -179,10 +175,17 @@ export function PerformanceView() {
 function TeamBoard({ teamId }: { teamId: Id<"team"> }) {
   const t = useT();
   const q = useTeamTestBoard(teamId);
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (q.isPending)
-    return <RowsSkeleton label={t("console.development.performance.loadingResults")} rows={8} />;
-  return <BoardTable board={q.data} />;
+  return (
+    <PageState
+      error={q.error}
+      isPending={q.isPending}
+      label={t("console.development.performance.loadingResults")}
+      onRetry={() => void q.refetch()}
+      rows={8}
+    >
+      {q.data ? <BoardTable board={q.data} /> : null}
+    </PageState>
+  );
 }
 
 function BoardTable({ board }: { board: TeamTestBoard }) {
@@ -285,11 +288,7 @@ function Sessions({ teamId }: { teamId: Id<"team"> | null }) {
     list: q,
   });
 
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (q.isPending)
-    return <RowsSkeleton label={t("console.development.performance.loadingSessions")} rows={5} />;
-
-  const columns: readonly ResourceColumn<(typeof q.data)[number]>[] = [
+  const columns: readonly ResourceColumn<NonNullable<typeof q.data>[number]>[] = [
     {
       id: "title",
       header: t("console.development.performance.colSession"),
@@ -342,19 +341,27 @@ function Sessions({ teamId }: { teamId: Id<"team"> | null }) {
   ];
 
   return (
-    <ResourceTable
-      ariaLabel={t("console.development.performance.testingSessions")}
-      columns={columns}
-      csvFilename="performance-sessions"
-      getRowId={(s) => s.id}
-      empty={{
-        title: t("console.development.performance.noSessions"),
-        description: t("console.development.performance.noSessionsBody"),
-      }}
-      resource={sessions}
-      search={false}
-      onView={(s) => void navigate(`sessions/${s.id}`)}
-    />
+    <PageState
+      error={q.error}
+      isPending={q.isPending}
+      label={t("console.development.performance.loadingSessions")}
+      rows={5}
+      onRetry={() => void q.refetch()}
+    >
+      <ResourceTable
+        ariaLabel={t("console.development.performance.testingSessions")}
+        columns={columns}
+        csvFilename="performance-sessions"
+        getRowId={(s) => s.id}
+        empty={{
+          title: t("console.development.performance.noSessions"),
+          description: t("console.development.performance.noSessionsBody"),
+        }}
+        resource={sessions}
+        search={false}
+        onView={(s) => void navigate(`sessions/${s.id}`)}
+      />
+    </PageState>
   );
 }
 
@@ -363,7 +370,11 @@ export function TestSessionRoute() {
   const { sessionId } = useParams();
   const q = useTestSession(sessionId as Id<"testSession">);
   return (
-    <RouteDrawer ariaLabel={t("console.development.performance.testingSession")} size="xl">
+    <RouteDrawer
+      kind="testing-session"
+      ariaLabel={t("console.development.performance.testingSession")}
+      size="xl"
+    >
       {q.isError ? (
         <ResourceDrawer
           cancelLabel={t("console.development.performance.close")}
@@ -463,7 +474,11 @@ export function AthletePerformanceRoute() {
   const { athleteId } = useParams();
   const q = useAthletePerformance(athleteId as Id<"athlete">);
   return (
-    <RouteDrawer ariaLabel={tr("console.development.performance.athletePerformance")} size="lg">
+    <RouteDrawer
+      kind="athlete-performance"
+      ariaLabel={tr("console.development.performance.athletePerformance")}
+      size="lg"
+    >
       {q.isError ? (
         <ResourceDrawer
           cancelLabel={tr("console.development.performance.close")}
@@ -546,48 +561,51 @@ function Approvals() {
   const t = useT();
   const q = usePbSuggestions();
   const [show, setShow] = useState<"pending" | "all">("pending");
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (q.isPending)
-    return (
-      <RowsSkeleton label={t("console.development.performance.loadingSuggestions")} rows={5} />
-    );
-  const rows = q.data.filter((s) => show === "all" || s.status === "pending");
+  const rows = (q.data ?? []).filter((s) => show === "all" || s.status === "pending");
   return (
-    <div className="space-y-3">
-      <p className="type-small max-w-prose text-muted">
-        {t("console.development.performance.approvalsIntro")}
-      </p>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant={show === "pending" ? "secondary" : "ghost"}
-          onPress={() => setShow("pending")}
-        >
-          {t("console.development.performance.pending")}
-        </Button>
-        <Button
-          size="sm"
-          variant={show === "all" ? "secondary" : "ghost"}
-          onPress={() => setShow("all")}
-        >
-          {t("console.development.performance.all")}
-        </Button>
+    <PageState
+      error={q.error}
+      isPending={q.isPending}
+      label={t("console.development.performance.loadingSuggestions")}
+      rows={5}
+      onRetry={() => void q.refetch()}
+    >
+      <div className="space-y-3">
+        <p className="type-small max-w-prose text-muted">
+          {t("console.development.performance.approvalsIntro")}
+        </p>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant={show === "pending" ? "secondary" : "ghost"}
+            onPress={() => setShow("pending")}
+          >
+            {t("console.development.performance.pending")}
+          </Button>
+          <Button
+            size="sm"
+            variant={show === "all" ? "secondary" : "ghost"}
+            onPress={() => setShow("all")}
+          >
+            {t("console.development.performance.all")}
+          </Button>
+        </div>
+        {rows.length === 0 ? (
+          <Card>
+            <EmptyState
+              title={t("console.development.performance.nothingTitle")}
+              why={t("console.development.performance.nothingBody")}
+            />
+          </Card>
+        ) : (
+          <ul className="space-y-2">
+            {rows.map((s) => (
+              <SuggestionRow key={s.id} s={s} />
+            ))}
+          </ul>
+        )}
       </div>
-      {rows.length === 0 ? (
-        <Card>
-          <EmptyState
-            title={t("console.development.performance.nothingTitle")}
-            why={t("console.development.performance.nothingBody")}
-          />
-        </Card>
-      ) : (
-        <ul className="space-y-2">
-          {rows.map((s) => (
-            <SuggestionRow key={s.id} s={s} />
-          ))}
-        </ul>
-      )}
-    </div>
+    </PageState>
   );
 }
 
@@ -810,48 +828,52 @@ function Norms() {
           </div>
         ) : null}
       </div>
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.isPending ? (
-        <RowsSkeleton label={tr("console.development.performance.loadingNorms")} rows={8} />
-      ) : (
-        <>
-          <p className="type-small text-muted">
-            {q.data.source}.{" "}
-            {q.data.test.lowerIsBetter
-              ? tr("console.development.performance.percentilesLower")
-              : tr("console.development.performance.percentiles")}
-            {draft ? (
-              <>
-                {" "}
-                {q.data.test.format === "swim_time"
-                  ? tr("console.development.performance.normsEditHintSwim")
-                  : tr("console.development.performance.normsEditHint", {
-                      unit: q.data.test.unit,
-                    })}
-              </>
-            ) : null}
-          </p>
-          {error ? (
-            <p className="type-small text-danger" role="alert">
-              {error}
+      <PageState
+        error={q.error}
+        isPending={q.isPending}
+        label={tr("console.development.performance.loadingNorms")}
+        onRetry={() => void q.refetch()}
+        rows={8}
+      >
+        {q.data ? (
+          <>
+            <p className="type-small text-muted">
+              {q.data.source}.{" "}
+              {q.data.test.lowerIsBetter
+                ? tr("console.development.performance.percentilesLower")
+                : tr("console.development.performance.percentiles")}
+              {draft ? (
+                <>
+                  {" "}
+                  {q.data.test.format === "swim_time"
+                    ? tr("console.development.performance.normsEditHintSwim")
+                    : tr("console.development.performance.normsEditHint", {
+                        unit: q.data.test.unit,
+                      })}
+                </>
+              ) : null}
             </p>
-          ) : null}
-          <SummaryTable
-            caption={tr("console.development.performance.normsAria", { test: q.data.test.label })}
-            getRowId={(r) => String(r.age)}
-            rows={q.data.rows.filter((r) => r.gender === gender)}
-            columns={[
-              {
-                id: "age",
-                header: tr("console.development.performance.age"),
-                cell: (r) => <span className="tabular-nums">{r.age}</span>,
-              },
-              ...NORM_ANCHORS.map(anchorColumn),
-            ]}
-          />
-        </>
-      )}
+            {error ? (
+              <p className="type-small text-danger" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <SummaryTable
+              caption={tr("console.development.performance.normsAria", { test: q.data.test.label })}
+              getRowId={(r) => String(r.age)}
+              rows={q.data.rows.filter((r) => r.gender === gender)}
+              columns={[
+                {
+                  id: "age",
+                  header: tr("console.development.performance.age"),
+                  cell: (r) => <span className="tabular-nums">{r.age}</span>,
+                },
+                ...NORM_ANCHORS.map(anchorColumn),
+              ]}
+            />
+          </>
+        ) : null}
+      </PageState>
       <ConfirmDialog
         isOpen={confirmReset}
         spec={{
@@ -1009,89 +1031,95 @@ function ResultsGrid({
     if (roster.length) onNames(Object.fromEntries(roster.map((r) => [r.athleteId, r.name])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [namesKey]);
-  if (board.isError) return <ErrorNote error={board.error} onRetry={() => void board.refetch()} />;
-  if (board.isPending)
-    return <RowsSkeleton label={tr("console.development.performance.loadingSquad")} rows={6} />;
-  if (roster.length === 0)
-    return (
-      <EmptyState
-        title={tr("console.development.performance.teamNoAthletes")}
-        why={tr("console.development.performance.noAthletesWhy")}
-      />
-    );
   const list = Object.values(errors);
   return (
-    <div className="space-y-3">
-      <p className="type-small text-muted">
-        {tr("console.development.performance.gridIntro", {
-          team: board.data.team.name,
-          sport: sport(board.data.team.sportKey).name.toLowerCase(),
-          ageGroup: board.data.team.ageGroup,
-        })}{" "}
-        {tr("console.development.performance.swimTimesAs")}{" "}
-        <span className="font-mono">m:ss.hh</span>{" "}
-        {tr("console.development.performance.swimTimesRest")}
-      </p>
-      <div className="overflow-x-auto rounded-md border border-separator">
-        <table className="w-full min-w-[560px] type-small">
-          <thead>
-            <tr className="bg-surface-secondary">
-              <th className="px-3 py-2 text-start font-medium" scope="col">
-                {tr("console.development.performance.colAthlete")}
-              </th>
-              {tests.map((t) => (
-                <th key={t.key} className="px-2 py-2 text-start font-medium" scope="col">
-                  {t.short}{" "}
-                  <span className="font-normal text-muted">
-                    {t.format === "swim_time" ? "m:ss.hh" : t.unit}
-                  </span>
-                </th>
+    <PageState
+      error={board.error}
+      isPending={board.isPending}
+      label={tr("console.development.performance.loadingSquad")}
+      rows={6}
+      onRetry={() => void board.refetch()}
+    >
+      {!board.data ? null : roster.length === 0 ? (
+        <EmptyState
+          title={tr("console.development.performance.teamNoAthletes")}
+          why={tr("console.development.performance.noAthletesWhy")}
+        />
+      ) : (
+        <div className="space-y-3">
+          <p className="type-small text-muted">
+            {tr("console.development.performance.gridIntro", {
+              team: board.data.team.name,
+              sport: sport(board.data.team.sportKey).name.toLowerCase(),
+              ageGroup: board.data.team.ageGroup,
+            })}{" "}
+            {tr("console.development.performance.swimTimesAs")}{" "}
+            <span className="font-mono">m:ss.hh</span>{" "}
+            {tr("console.development.performance.swimTimesRest")}
+          </p>
+          <div className="overflow-x-auto rounded-surface border border-separator">
+            <table className="w-full min-w-[560px] type-small">
+              <thead>
+                <tr className="bg-surface-secondary">
+                  <th className="px-3 py-2 text-start font-medium" scope="col">
+                    {tr("console.development.performance.colAthlete")}
+                  </th>
+                  {tests.map((t) => (
+                    <th key={t.key} className="px-2 py-2 text-start font-medium" scope="col">
+                      {t.short}{" "}
+                      <span className="font-normal text-muted">
+                        {t.format === "swim_time" ? "m:ss.hh" : t.unit}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {roster.map((a) => (
+                  <tr key={a.athleteId} className="border-t border-separator">
+                    <th className="px-3 py-1.5 text-start font-normal" scope="row">
+                      {a.name}
+                    </th>
+                    {tests.map((t) => {
+                      const k = cellKey(a.athleteId, t.key);
+                      const last = a.cells[t.key];
+                      return (
+                        <td key={t.key} className="px-2 py-1.5">
+                          <TextField
+                            aria-label={`${a.name} ${t.label}`}
+                            isInvalid={!!errors[k]}
+                            value={values.grid[k] ?? ""}
+                            onChange={(v) => onChange({ ...values.grid, [k]: v })}
+                          >
+                            <Input
+                              className="w-24 tabular-nums"
+                              inputMode="decimal"
+                              placeholder={last?.latest != null ? last.formatted : ""}
+                            />
+                          </TextField>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {list.length ? (
+            <ul className="type-small space-y-0.5 text-danger" role="alert">
+              {list.slice(0, 6).map((m) => (
+                <li key={m}>{m}</li>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {roster.map((a) => (
-              <tr key={a.athleteId} className="border-t border-separator">
-                <th className="px-3 py-1.5 text-start font-normal" scope="row">
-                  {a.name}
-                </th>
-                {tests.map((t) => {
-                  const k = cellKey(a.athleteId, t.key);
-                  const last = a.cells[t.key];
-                  return (
-                    <td key={t.key} className="px-2 py-1.5">
-                      <TextField
-                        aria-label={`${a.name} ${t.label}`}
-                        isInvalid={!!errors[k]}
-                        value={values.grid[k] ?? ""}
-                        onChange={(v) => onChange({ ...values.grid, [k]: v })}
-                      >
-                        <Input
-                          className="w-24 tabular-nums"
-                          inputMode="decimal"
-                          placeholder={last?.latest != null ? last.formatted : ""}
-                        />
-                      </TextField>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {list.length ? (
-        <ul className="type-small space-y-0.5 text-danger" role="alert">
-          {list.slice(0, 6).map((m) => (
-            <li key={m}>{m}</li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+            </ul>
+          ) : null}
+        </div>
+      )}
+    </PageState>
   );
 }
 
 export function RecordResultsRoute() {
+  const openedAt = useNow();
   const tr = useT();
   const recordFlow = useRecordFlow();
   const teams = useAdminTeams();
@@ -1110,9 +1138,9 @@ export function RecordResultsRoute() {
       teams: preset
         ? [...list.filter((t) => t.id === preset), ...list.filter((t) => t.id !== preset)]
         : list,
-      today: new Date().toISOString().slice(0, 10),
+      today: new Date(openedAt).toISOString().slice(0, 10),
     };
-  }, [teams.data, preset]);
+  }, [openedAt, teams.data, preset]);
 
   return (
     <CreateFlow

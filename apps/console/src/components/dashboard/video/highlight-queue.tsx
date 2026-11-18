@@ -165,7 +165,7 @@ function ReelReview({ reelId, onDone }: { reelId: Id<"highlightReel">; onDone: (
         // No audio track (the clip step drops it), so there is nothing to caption.
         <video
           aria-label={t("console.video.highlights.player")}
-          className="aspect-video w-full max-w-xl rounded-lg bg-surface-secondary"
+          className="aspect-video w-full max-w-xl rounded-surface bg-surface-secondary"
           controls
           playsInline
           preload="metadata"

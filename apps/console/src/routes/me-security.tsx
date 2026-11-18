@@ -1,4 +1,8 @@
-import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
+import {
+  useMySecurity,
+  useRefreshMySecurity,
+  useRequestPasswordReset,
+} from "@academorix/api/react";
 import {
   isIdentityError,
   isUaePassSop1Error,
@@ -47,7 +51,8 @@ import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { Notice } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
-import { RowsSkeleton } from "@/components/dashboard/ui";
+import { currentFirst } from "@/components/dashboard/settings-r178/model";
+import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 
 /*
  * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
@@ -136,7 +141,9 @@ function Section({
   body,
   action,
   children,
+  id,
 }: {
+  id?: string;
   icon: React.ReactNode;
   title: string;
   body: string;
@@ -144,10 +151,10 @@ function Section({
   children?: React.ReactNode;
 }) {
   return (
-    <Card className="space-y-4 p-5">
+    <Card className="space-y-4 p-5" id={id}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary">
+          <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary">
             {icon}
           </span>
           <div className="min-w-0">
@@ -161,6 +168,9 @@ function Section({
     </Card>
   );
 }
+
+/** The passkeys card, which two-step points to when the account has no password. */
+const PASSKEYS_CARD = "security-passkeys";
 
 // Desktop app only: its words load with it.
 const DesktopPasskeyNote = lazy(() => import("@/components/auth/desktop-passkey-note"));
@@ -220,9 +230,15 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
 
   return (
     <Section
+      id={PASSKEYS_CARD}
       action={
         inApp || adding || (once && (list.data?.length ?? 0) > 0) ? null : (
-          <Button size="sm" variant="secondary" onPress={() => setAdding(true)}>
+          <Button
+            id={`${PASSKEYS_CARD}-add`}
+            size="sm"
+            variant="secondary"
+            onPress={() => setAdding(true)}
+          >
             {t(
               (list.data?.length ?? 0) > 0
                 ? "auth.security.addAnotherPasskey"
@@ -308,11 +324,13 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
 type TwoFactorFlow =
   | { kind: "idle" }
   | { kind: "password"; action: "enable" | "disable" | "regenerate" }
+  // Turning on asks for the password: an account with none adds a passkey or sets one first.
+  | { kind: "noPassword"; sent: boolean }
   | { kind: "scan"; uri: string; secret: string; qr: string | null; codes: readonly string[] }
   | { kind: "codes"; codes: readonly string[] };
 
 export function TwoFactorCard() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const qc = useQueryClient();
   const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });
   const on = session.data?.twoFactorEnabled === true;
@@ -320,6 +338,9 @@ export function TwoFactorCard() {
   const left = mine?.backupCodesRemaining;
   // A passkey already is a second factor (something you have + your fingerprint, face or PIN).
   const hasPasskey = (mine?.passkeys ?? 0) > 0;
+  const noPassword = mine?.hasPassword === false;
+  const email = useConsoleSession().me?.user?.email ?? null;
+  const setPasswordLink = useRequestPasswordReset();
   const refreshStatus = useRefreshMySecurity();
   const [flow, setFlow] = useState<TwoFactorFlow>({ kind: "idle" });
   const [password, setPassword] = useState("");
@@ -375,6 +396,25 @@ export function TwoFactorCard() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** The passkeys card sits beside this one wherever "Turn on" shows: bring it into view. */
+  function toPasskeys() {
+    document.getElementById(PASSKEYS_CARD)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById(`${PASSKEYS_CARD}-add`)?.focus();
+    reset();
+  }
+
+  /** The reset link sets a first password too; it goes to the account's own address. */
+  function sendSetPassword() {
+    if (!email) return;
+    setPasswordLink.mutate(
+      { email, locale: locale === "ar" ? "ar" : "en" },
+      {
+        onSuccess: () => setFlow({ kind: "noPassword", sent: true }),
+        onError: () => notify.danger(t("auth.security.error")),
+      },
+    );
   }
 
   async function activate(e: FormEvent) {
@@ -444,7 +484,13 @@ export function TwoFactorCard() {
               <Button
                 size="sm"
                 variant={hasPasskey ? "secondary" : undefined}
-                onPress={() => setFlow({ kind: "password", action: "enable" })}
+                onPress={() =>
+                  setFlow(
+                    noPassword
+                      ? { kind: "noPassword", sent: false }
+                      : { kind: "password", action: "enable" },
+                  )
+                }
               >
                 {t("auth.security.turnOn")}
               </Button>
@@ -456,7 +502,38 @@ export function TwoFactorCard() {
       icon={<ShieldCheck aria-hidden className="size-5" />}
       title={t("auth.security.twoFactor")}
     >
-      {flow.kind === "password" ? (
+      {flow.kind === "noPassword" ? (
+        <div className="space-y-3">
+          <Notice icon={CircleInfo} kind={flow.sent ? "success" : "info"}>
+            {flow.sent
+              ? t("auth.security.setPasswordSent", { email: email ?? "" })
+              : t("auth.security.noPassword")}
+          </Notice>
+          <div className="flex flex-wrap gap-2">
+            {flow.sent ? null : (
+              <>
+                {isDesktop() ? null : (
+                  <Button size="sm" onPress={toPasskeys}>
+                    {t("auth.security.addPasskey")}
+                  </Button>
+                )}
+                <Button
+                  isDisabled={!email}
+                  isPending={setPasswordLink.isPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={sendSetPassword}
+                >
+                  {t("auth.security.setPassword")}
+                </Button>
+              </>
+            )}
+            <Button size="sm" variant="ghost" onPress={reset}>
+              {t(flow.sent ? "auth.security.done" : "auth.security.cancel")}
+            </Button>
+          </div>
+        </div>
+      ) : flow.kind === "password" ? (
         <form className="space-y-3" onSubmit={(e) => void withPassword(e)}>
           <p className="type-small text-muted">{t("auth.security.confirmPasswordBody")}</p>
           <PasswordField
@@ -488,7 +565,7 @@ export function TwoFactorCard() {
             {flow.qr ? (
               <img
                 alt={t("auth.security.qrAlt")}
-                className="size-48 rounded-md bg-white p-2"
+                className="size-48 rounded-surface bg-white p-2"
                 src={flow.qr}
               />
             ) : (
@@ -605,18 +682,20 @@ function SessionsCard() {
     >
       {list.isPending ? (
         <RowsSkeleton label={t("auth.security.sessions")} rows={3} />
+      ) : list.isError ? (
+        <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
       ) : (
         <ul className="divide-y divide-separator">
-          {(list.data ?? []).map((s) => {
+          {currentFirst(list.data ?? []).map((s) => {
             const d = describeSession(s, t);
             return (
               <li key={s.sessionId} className="flex min-h-14 items-center gap-3 py-2">
                 <button
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-start focus-visible:outline-2 focus-visible:outline-focus"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-control text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                   type="button"
                   onClick={() => setSelected(s.sessionId)}
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary text-muted">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted">
                     <DeviceIcon kind={d.kind} />
                   </span>
                   <span className="min-w-0">

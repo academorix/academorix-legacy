@@ -111,7 +111,7 @@ function ProviderDetails({ info }: { info: ProviderInfo }) {
   ].filter((x): x is string => x !== null);
   return (
     <div
-      className="type-small space-y-1 rounded-md bg-surface-secondary px-3 py-2"
+      className="type-small space-y-1 rounded-surface bg-surface-secondary px-3 py-2"
       data-testid="ai-provider-details"
     >
       <p>{t("console.assistant.settings.model", { model: info.model })}</p>
@@ -170,7 +170,7 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
   return (
     <section
       aria-labelledby="ai-settings-title"
-      className="space-y-3 rounded-lg border border-separator px-4 py-3"
+      className="space-y-3 rounded-surface border border-separator px-4 py-3"
       data-testid="ai-settings"
     >
       <div className="space-y-1">
@@ -351,7 +351,7 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
       {!settings.enabled && noticeOpen ? (
         <section
           aria-labelledby="ai-notice-title"
-          className="space-y-3 rounded-lg border border-separator bg-surface-secondary px-4 py-3"
+          className="space-y-3 rounded-surface border border-separator bg-surface-secondary px-4 py-3"
           data-testid="ai-notice"
         >
           <h3 className="font-semibold" id="ai-notice-title">

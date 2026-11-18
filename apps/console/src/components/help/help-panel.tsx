@@ -6,8 +6,11 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  ArrowRotateLeft,
+  CirclePlay,
   CircleQuestion,
   Comment,
+  FileText,
   ListUl,
   Magnifier,
   ShieldKeyhole,
@@ -23,6 +26,9 @@ import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { OverlaySheet, useOverlayLayer } from "@/components/dashboard/drawer";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
+import { hasPageHelp, usePageHelp } from "@/components/platform/page-info";
+import { useStories } from "@/components/platform/story-host";
+import { useOpenPageHelp } from "@/components/dashboard/help/page-help";
 import { useI18n } from "@/lib/i18n";
 import type { SupportChatNotice } from "@/lib/support-chat";
 
@@ -190,7 +196,7 @@ function HelpPanelContent({
         ) : (
           <span
             aria-hidden
-            className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary"
+            className="grid size-9 shrink-0 place-items-center rounded-surface bg-surface-secondary"
           >
             <CircleQuestion className="size-4" />
           </span>
@@ -259,7 +265,7 @@ function ActionCard({
     <>
       <span
         aria-hidden
-        className={`grid size-12 shrink-0 place-items-center rounded-lg ${TINTS[tint]}`}
+        className={`grid size-12 shrink-0 place-items-center rounded-surface ${TINTS[tint]}`}
       >
         {icon}
       </span>
@@ -271,7 +277,7 @@ function ActionCard({
     </>
   );
   const cls =
-    "flex min-h-16 w-full items-center gap-4 rounded-xl border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus";
+    "flex min-h-16 w-full items-center gap-4 rounded-control border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus";
   return to ? (
     <Link className={cls} data-testid={testId} to={to} onClick={onPress}>
       {body}
@@ -280,6 +286,94 @@ function ActionCard({
     <button className={cls} data-testid={testId} type="button" onClick={onPress}>
       {body}
     </button>
+  );
+}
+
+/**
+ * "About this page": the page's one help record (`usePageHelp`, the same the info card beside the
+ * title reads): summary, up to three actions, guide, video and the tour replay. Not drawn when the
+ * page declares nothing.
+ */
+function ThisPage({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const help = usePageHelp();
+  const openGuide = useOpenPageHelp();
+  const stories = useStories();
+  if (!hasPageHelp(help)) return null;
+  const story = help.tour ? (stories?.storyFor(pathname) ?? null) : null;
+  const guide = help.helpId && openGuide ? help.helpId : null;
+  return (
+    <section aria-labelledby="help-this-page" className="space-y-3" data-testid="help-this-page">
+      <h3 className="type-label text-muted" id="help-this-page">
+        {t("support.help.thisPage")}
+      </h3>
+      {help.summary ? <p className="type-small">{help.summary}</p> : null}
+      {help.actions.length > 0 ? (
+        <div className="space-y-1">
+          <p className="type-small font-semibold">{t("pageInfo.actions")}</p>
+          <ul className="flex flex-col">
+            {help.actions.map((a) => (
+              <li key={a.href}>
+                <Link
+                  className="type-small inline-flex min-h-11 items-center text-link underline-offset-4 hover:underline sm:min-h-8"
+                  to={a.href}
+                  onClick={onClose}
+                >
+                  {a.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {guide || help.guide || help.video || story ? (
+        <div className="flex flex-wrap gap-2">
+          {guide ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                onClose();
+                openGuide?.({ page: guide });
+              }}
+            >
+              <FileText aria-hidden className="size-4" />
+              {t("pageInfo.guide")}
+            </Button>
+          ) : help.guide ? (
+            <Link className="button button--secondary button--sm" to={help.guide} onClick={onClose}>
+              <FileText aria-hidden className="size-4" />
+              {t("pageInfo.guide")}
+            </Link>
+          ) : null}
+          {help.video ? (
+            <a
+              className="button button--secondary button--sm"
+              href={help.video}
+              rel={EXTERNAL}
+              target="_blank"
+            >
+              <CirclePlay aria-hidden className="size-4" />
+              {t("pageInfo.video")}
+            </a>
+          ) : null}
+          {story ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                onClose();
+                stories?.open(story, "info_button");
+              }}
+            >
+              <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+              {t("pageInfo.tour")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -301,6 +395,7 @@ function HelpHome({
 
   return (
     <div className="space-y-8">
+      <ThisPage onClose={onClose} />
       <section aria-labelledby="help-articles" className="space-y-2">
         <h3 className="type-label text-muted" id="help-articles">
           {t("support.help.articles")}
@@ -314,7 +409,7 @@ function HelpHome({
             {data.articles.map((a) => (
               <li key={a.id}>
                 <a
-                  className="type-body flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
+                  className="type-body flex min-h-11 items-center gap-2 rounded-control px-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
                   href={a.url}
                   rel={EXTERNAL}
                   target="_blank"
@@ -338,7 +433,7 @@ function HelpHome({
           </ul>
         ) : (
           // No articles for this page (or help couldn't load): the Help Centre search instead.
-          <div className="space-y-2 rounded-md border border-separator p-3">
+          <div className="space-y-2 rounded-surface border border-separator p-3">
             <p className="type-small text-muted">{t("support.help.noArticles")}</p>
             {data ? (
               <a

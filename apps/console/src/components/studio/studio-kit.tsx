@@ -23,6 +23,7 @@ import { notify } from "@/components/platform/notify";
 import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
+import { useNow } from "@/lib/use-now";
 
 /** Toast an API failure the console way. */
 export function toastError(title: string, e: unknown) {
@@ -35,7 +36,7 @@ export function toastError(title: string, e: unknown) {
  * ring — the same look as HeroUI's own fields.
  */
 const fieldBase =
-  "rounded-field bg-field text-field-foreground placeholder:text-field-placeholder outline-none transition-colors hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
+  "rounded-control bg-field text-field-foreground placeholder:text-field-placeholder outline-none transition-colors hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
 
 /** A regular field (forms, the plan builder). */
 export const fieldClass = `w-full px-2.5 py-1.5 type-small ${fieldBase}`;
@@ -314,12 +315,13 @@ export function useTeamSessions(
   teamId: Id<"team"> | null | undefined,
   kind?: "match" | "training",
 ) {
+  const openedAt = useNow();
   const range = useMemo(() => {
-    const from = new Date();
+    const from = new Date(openedAt);
     from.setHours(0, 0, 0, 0);
     const to = new Date(from.getTime() + 42 * 86_400_000);
     return { from: from.toISOString(), to: to.toISOString() };
-  }, []);
+  }, [openedAt]);
   const q = useAdminEvents({ ...range, teamId: teamId ?? undefined });
   const sessions = (q.data ?? [])
     .map((s) => s.event)

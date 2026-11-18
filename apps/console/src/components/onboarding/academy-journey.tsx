@@ -17,6 +17,7 @@ import {
   type UseJourney,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
+import { Mark } from "@/components/platform/mark";
 import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import {
@@ -97,9 +98,13 @@ import {
   AcademyLead,
   FinishAppsSlot,
   FinishReady,
+  GuidedOnboardingRow,
   NextStepCards,
   SampleSummary,
+  SizeNote,
+  WebsiteHandover,
 } from "./finish-extras";
+import { academySize, sizeLayout } from "./scale-sizes-model";
 import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
 import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
@@ -413,7 +418,7 @@ function OfferCard({ offer }: { offer: OfferView }) {
   return (
     <section
       aria-label={t("console.onb.plan.offerLabel")}
-      className="space-y-3 rounded-lg border border-accent bg-accent-soft/40 p-5"
+      className="space-y-3 rounded-surface border border-accent bg-accent-soft/40 p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="type-title">{offer.planName}</h2>
@@ -624,7 +629,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
       </div>
       <section
         aria-labelledby="onb-you"
-        className="grid gap-4 rounded-lg border border-separator p-4 sm:grid-cols-2"
+        className="grid gap-4 rounded-surface border border-separator p-4 sm:grid-cols-2"
       >
         <h2 className="type-small font-semibold sm:col-span-2" id="onb-you">
           {t("console.onb.profile.you")}
@@ -942,7 +947,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           <h2 className="type-small font-medium" id="onb-palette">
             {t("console.onb.branding.palette")}
           </h2>
-          <ol className="grid grid-cols-11 overflow-hidden rounded-md border border-separator">
+          <ol className="grid grid-cols-11 overflow-hidden rounded-surface border border-separator">
             {PALETTE_STEPS.map((s) => (
               <li
                 key={s}
@@ -955,11 +960,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           </ol>
           <div className="type-caption flex flex-wrap items-center gap-2 text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className="size-3 rounded-full"
-                style={{ backgroundColor: palette.secondary }}
-              />
+              <Mark className="size-3" style={{ backgroundColor: palette.secondary }} />
               {t("console.onb.branding.secondary")}
             </span>
             {palette.light.ratio >= 4.5 && palette.dark.ratio >= 4.5 ? (
@@ -1068,6 +1069,13 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
   const structure = useAdminStructure();
   const businessType = structure.data?.tenant.businessType ?? "academy";
   const invite = useCreateStaffInvite();
+  const planUsage = useAcademyPlan().data?.usage;
+  const staffOptional = sizeLayout(
+    academySize({
+      profileAnswers: ctx.journey.answersFor("profile"),
+      athleteCount: planUsage?.athletes,
+    }),
+  ).staffOptional;
   const teams = useMemo(
     () =>
       (structure.data?.organizations ?? []).flatMap((o) =>
@@ -1241,6 +1249,20 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
         ) : null}
       </div>
       <p className="type-caption text-muted">{t("console.onb.staff.hint")}</p>
+      {staffOptional ? (
+        <p className="type-caption text-muted" data-testid="onboarding-staff-solo">
+          {t("console.onb.staff.solo")}
+        </p>
+      ) : null}
+      {/* A new tab, so the journey keeps its place (no exit mid-way). */}
+      <Button
+        className="w-fit"
+        size="sm"
+        variant="ghost"
+        onPress={() => void window.open("/people/staff/import", "_blank", "noopener")}
+      >
+        {t("console.onb.staff.import")}
+      </Button>
     </StepShell>
   );
 }
@@ -1322,8 +1344,14 @@ function SampleFinishStatus() {
   const loading = sample.data?.status === "loading";
   const jobs = useBackgroundJobs(loading);
   const [slow, setSlow] = useState(false);
+  // Loading stopped: no longer slow (while rendering; the seen value starts as `loading` does).
+  const [wasLoading, setWasLoading] = useState(loading);
+  if (wasLoading !== loading) {
+    setWasLoading(loading);
+    if (!loading) setSlow(false);
+  }
   useEffect(() => {
-    if (!loading) return setSlow(false);
+    if (!loading) return;
     const h = setTimeout(() => setSlow(true), SLOW_MS);
     return () => clearTimeout(h);
   }, [loading]);
@@ -1396,6 +1424,13 @@ function AcademyFinish({ j, finish }: { j: UseJourney; finish: FinishContext }) 
   const sample = useOnboardingSummary().data?.sample;
   const security = useMySecurity().data;
   const invited = typeof run?.answers.staff?.invited === "number" ? run.answers.staff.invited : 0;
+  // One console for four sizes: the size is the server's answer (the saved athlete band, else
+  // the server's own athlete count), never guessed here.
+  const usage = useAcademyPlan().data?.usage;
+  const size = academySize({
+    profileAnswers: run?.answers.profile,
+    athleteCount: usage?.athletes,
+  });
   return (
     <Celebration
       burst={{ fresh: finish.fresh, runId: run?.runId ?? null }}
@@ -1427,8 +1462,11 @@ function AcademyFinish({ j, finish }: { j: UseJourney; finish: FinishContext }) 
           <h2 className="type-small font-semibold" id="onb-next">
             {t("console.onb.finish.next")}
           </h2>
-          <NextStepCards invitedStaff={invited} sample={sample} />
+          <SizeNote size={size} />
+          <NextStepCards invitedStaff={invited} sample={sample} size={size} />
         </section>
+        <WebsiteHandover />
+        <GuidedOnboardingRow />
         <FinishAppsSlot />
       </div>
     </Celebration>

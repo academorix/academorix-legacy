@@ -1,19 +1,23 @@
 import type { BoardSession, ScheduleBoard } from "@academorix/api";
-import { resourceAncestors } from "@academorix/domain";
+import { resourceAncestors, sport } from "@academorix/domain";
 import { clsx } from "clsx";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import type { WorkSurfaceOptions } from "@/components/platform/shell/work-surface";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 
-import { LazyVenueMap, type VenuePin } from "../map";
+import { LazyVenueMap, MapSurface, type VenuePin } from "../map";
 import { colorOf, SessionMarks } from "./agenda-board";
 import { formatClockRange, formatDay } from "./time";
+import { Mark } from "@/components/platform/mark";
+import { SessionPanel } from "./session-panel";
 
 /*
- * Schedule → Map: every venue with a location as a pin (the pin shows its session count
- * in the visible range); the selected venue's sessions in a side list; a session opens
- * the session drawer, like everywhere else on the canvas.
+ * Schedule → Map, on the shared map surface (UI standard W4 to W9): every venue with a location
+ * is a pin (its count is the sessions in the visible range; a ring pulse marks a blocking
+ * clash); the list twin at the start holds the venues and the chosen venue's sessions; a
+ * session opens Details in the docked aside, never a drawer; Escape clears the choice.
  */
 
 /** The venue (top-level resource) each session books, by resource id. */
@@ -42,6 +46,9 @@ export function MapView({
   onVenue,
   selectedId,
   onSelect,
+  onClose,
+  onCancel,
+  views,
 }: {
   board: ScheduleBoard;
   sessions: readonly BoardSession[];
@@ -49,8 +56,14 @@ export function MapView({
   onVenue: (id: string) => void;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Clears the chosen session. */
+  onClose: () => void;
+  onCancel: (s: BoardSession) => void;
+  /** The schedule's own view switch, for the top bar (W3): `{ views, view, onView }`. */
+  views?: WorkSurfaceOptions;
 }) {
   const t = useT();
+  const [hovered, setHovered] = useState<string | null>(null);
   const byVenue = useMemo(() => sessionsByVenue(board, sessions), [board, sessions]);
   const branchCity = (scopeId: string) => board.branches.find((b) => b.scopeId === scopeId)?.name;
   const pins = useMemo<VenuePin[]>(
@@ -63,6 +76,9 @@ export function MapView({
           location: r.location!,
           kind: "branch" as const,
           count: byVenue.get(r.id)?.length ?? 0,
+          attention: (byVenue.get(r.id) ?? []).some((s) =>
+            s.conflicts.some((c) => c.severity === "block"),
+          ),
           detail: t("console.ops.schedule.map.inView", { count: byVenue.get(r.id)?.length ?? 0 }),
         })),
     [board.resources, byVenue, t],
@@ -72,34 +88,64 @@ export function MapView({
   const list = current ? (byVenue.get(current) ?? []) : [];
   const tz = board.timeZone;
   const unmapped = board.resources.filter((r) => r.kind === "venue" && !r.location).length;
+  const selected = sessions.find((s) => s.eventId === selectedId);
 
-  return (
-    <div className="flex h-full min-h-0 flex-col md:flex-row" data-slot="schedule-map">
-      <div className="h-[45%] min-h-56 min-w-0 md:h-full md:flex-1">
-        <LazyVenueMap
-          ariaLabel={t("console.ops.schedule.map.venues")}
-          pins={pins}
-          selectedId={current}
-          onSelect={onVenue}
-        />
-      </div>
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected, onClose]);
+
+  const listTwin = (
+    <>
+      <header className="border-b border-separator px-4 py-3">
+        <h2 className="type-h3 truncate">{t("console.ops.schedule.map.venues")}</h2>
+        <p className="type-small text-muted">
+          {t("console.ops.schedule.map.venueCount", { count: pins.length })}
+          {unmapped ? ` · ${t("console.ops.schedule.map.unmapped", { count: unmapped })}` : ""}
+        </p>
+      </header>
+      <ul className="max-h-[40%] shrink-0 divide-y divide-separator overflow-y-auto border-b border-separator">
+        {pins.map((p) => (
+          <li key={p.id}>
+            <button
+              aria-pressed={current === p.id}
+              className={clsx(
+                "flex w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+                current === p.id ? "bg-accent-soft" : hovered === p.id && "bg-surface-secondary",
+              )}
+              type="button"
+              onBlur={() => setHovered(null)}
+              onClick={() => onVenue(p.id)}
+              onFocus={() => setHovered(p.id)}
+              onMouseEnter={() => setHovered(p.id)}
+              onMouseLeave={() => setHovered(null)}
+            >
+              <span className="min-w-0 flex-1 truncate type-small font-medium">{p.name}</span>
+              <span className="type-data text-muted">{p.count}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
       <section
         aria-label={
           venue
             ? t("console.ops.schedule.map.sessionsAt", { venue: venue.name })
             : t("console.ops.schedule.map.sessions")
         }
-        className="flex min-h-0 flex-1 flex-col border-t border-separator md:w-80 md:flex-none md:border-t-0 md:border-s"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <header className="border-b border-separator px-4 py-3">
-          <h2 className="type-h3 truncate">
+        <header className="border-b border-separator px-4 py-2">
+          <h3 className="type-small truncate font-medium">
             {venue?.name ?? t("console.ops.schedule.map.pickVenue")}
-          </h2>
+          </h3>
           <p className="type-small text-muted">
             {venue
               ? `${branchCity(venue.branchScopeId) ?? ""} · ${t("console.ops.schedule.map.inView", { count: list.length })}`
               : " "}
-            {unmapped ? ` · ${t("console.ops.schedule.map.unmapped", { count: unmapped })}` : ""}
           </p>
         </header>
         <ul className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto">
@@ -126,9 +172,8 @@ export function MapView({
                   type="button"
                   onClick={() => onSelect(s.eventId)}
                 >
-                  <span
-                    aria-hidden
-                    className="mt-1 h-8 w-1 shrink-0 rounded-full"
+                  <Mark
+                    className="mt-1 h-8 w-1 shrink-0"
                     style={{ background: colorOf(s.sportKey) }}
                   />
                   <span className="min-w-0 flex-1">
@@ -137,7 +182,7 @@ export function MapView({
                       <span className="type-data">
                         {formatDay(s.start, tz)} {formatClockRange(s.start, s.end, tz)}
                       </span>{" "}
-                      · {s.venue}
+                      · {sport(s.sportKey).name} · {s.venue}
                     </span>
                   </span>
                   <SessionMarks session={s} />
@@ -147,6 +192,56 @@ export function MapView({
           )}
         </ul>
       </section>
+    </>
+  );
+
+  const details = selected ? (
+    <div className="p-2">
+      <SessionPanel
+        board={board}
+        session={selected}
+        onCancel={() => onCancel(selected)}
+        onClose={onClose}
+      />
+    </div>
+  ) : (
+    <div className="space-y-2 p-4">
+      <h2 className="type-h3">{t("console.ops.schedule.map.legend")}</h2>
+      <ul className="type-small space-y-1.5 text-muted">
+        <li>{t("console.ops.schedule.map.legendCount")}</li>
+        <li>{t("console.ops.schedule.map.legendPulse")}</li>
+      </ul>
+    </div>
+  );
+
+  return (
+    <div className="h-full min-h-0" data-slot="schedule-map">
+      <MapSurface
+        aside={details}
+        asideLabel={
+          selected ? t("console.ops.schedule.sessionDetails") : t("console.ops.schedule.map.legend")
+        }
+        hasSelection={Boolean(selected)}
+        kind="schedule"
+        views={views}
+        list={listTwin}
+        listLabel={t("console.ops.schedule.map.venues")}
+        toolbar={
+          <span className="type-small truncate text-muted">
+            {t("console.ops.schedule.map.inView", { count: sessions.length })}
+          </span>
+        }
+      >
+        <LazyVenueMap
+          surface
+          ariaLabel={t("console.ops.schedule.map.venues")}
+          hoveredId={hovered}
+          pins={pins}
+          selectedId={current}
+          onHover={setHovered}
+          onSelect={onVenue}
+        />
+      </MapSurface>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { notify } from "@/components/platform/notify";
+import { RichTextEditor } from "@/components/platform/rich-text";
 import type { AudienceOptions } from "@academorix/api";
 import {
   useAdminAudienceOptions,
@@ -24,7 +25,6 @@ import type { StepRenderProps } from "../flows/types";
 import { fieldHelp } from "../help/registry";
 import {
   cleanTranslations,
-  includedLocales,
   translationStatus,
   type TranslationDraft,
 } from "./announcement-translations";
@@ -60,6 +60,7 @@ function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
   const t = useT();
   const audience = useMemo(
     () => audienceOf(values),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/memo-dependencies -- only the three audience fields matter: an edit to the message keeps the same audience (and its count query)
     [values.personas, values.scopeIds, values.teamIds],
   ); // eslint-disable-line react-hooks/exhaustive-deps
   const q = useAudiencePreview(audience);
@@ -67,7 +68,7 @@ function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
   return (
     <div
       aria-live="polite"
-      className="mt-4 flex items-start gap-3 rounded-md border border-separator bg-surface-secondary p-3"
+      className="mt-4 flex items-start gap-3 rounded-surface border border-separator bg-surface-secondary p-3"
     >
       <Persons aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0 type-small">
@@ -126,10 +127,16 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
   return (
     <div>
       {/* Tab selector */}
-      <div className="mb-4 flex gap-2">
+      <div
+        aria-label={t("console.ops.notifications.announce.translation.hint")}
+        className="mb-4 flex gap-2"
+        role="tablist"
+      >
         <button
+          aria-selected={tab === "default"}
+          role="tab"
           type="button"
-          className={`rounded-toolbar px-3 py-2 type-small font-medium transition-colors ${
+          className={`rounded-control px-3 py-2 type-small font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus active:opacity-80 ${
             tab === "default"
               ? "bg-accent text-on-accent"
               : "bg-surface-secondary text-muted hover:bg-surface"
@@ -143,8 +150,10 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
           return (
             <button
               key={locale}
+              aria-selected={tab === locale}
+              role="tab"
               type="button"
-              className={`flex items-center gap-2 rounded-toolbar px-3 py-2 type-small font-medium transition-colors ${
+              className={`flex items-center gap-2 rounded-control px-3 py-2 type-small font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus active:opacity-80 ${
                 tab === locale
                   ? "bg-accent text-on-accent"
                   : "bg-surface-secondary text-muted hover:bg-surface"
@@ -177,7 +186,7 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
             </label>
             <input
               type="text"
-              className="w-full rounded-md border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
+              className="w-full rounded-control border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
               value={values.translations[tab].title}
               onChange={(e) => set(`translations.${tab}.title` as const, e.target.value)}
               placeholder={tab === "ar" ? "العنوان بالعربية" : "Заголовок на русском"}
@@ -185,19 +194,17 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
             />
           </div>
           {/* Body field */}
-          <div>
-            <label className="mb-2 block type-small font-medium">
-              {t("console.ops.notifications.announce.message")}
-            </label>
-            <textarea
-              className="w-full rounded-md border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
-              rows={5}
-              value={values.translations[tab].body}
-              onChange={(e) => set(`translations.${tab}.body` as const, e.target.value)}
-              placeholder={tab === "ar" ? "الرسالة بالعربية" : "Сообщение на русском"}
-              maxLength={4000}
-            />
-          </div>
+          <RichTextEditor
+            capabilities={{ tokens: false, mentions: false }}
+            dir={tab === "ar" ? "rtl" : "ltr"}
+            label={t("console.ops.notifications.announce.message")}
+            lang={tab}
+            limit={{ kind: "characters", max: 4000, hard: true }}
+            placeholder={tab === "ar" ? "الرسالة بالعربية" : "Сообщение на русском"}
+            rows={5}
+            value={values.translations[tab].body}
+            onChange={(v) => set(`translations.${tab}.body` as const, v)}
+          />
           {/* Hint */}
           <p className="type-small text-muted">
             {t("console.ops.notifications.announce.translation.hint")}

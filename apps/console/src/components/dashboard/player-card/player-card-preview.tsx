@@ -82,7 +82,7 @@ export function PlayerCardPreview({
                     {photoUrl ? (
                       <img
                         alt=""
-                        className="size-14 shrink-0 rounded-md object-cover"
+                        className="size-14 shrink-0 rounded-surface object-cover"
                         style={{ outline: `2px solid ${frame.token.edge}` }}
                         src={photoUrl}
                       />
@@ -250,7 +250,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
       return (
         <div className="flex flex-col gap-2">
           <div
-            className="flex h-8 items-center justify-end gap-1 rounded-sm pe-3"
+            className="flex h-8 items-center justify-end gap-1 rounded-control pe-3"
             style={{
               background: swatch ?? "transparent",
               border: `1px ${swatch ? "solid" : "dashed"} ${edge}`,

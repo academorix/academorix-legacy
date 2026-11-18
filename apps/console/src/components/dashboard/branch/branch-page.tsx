@@ -197,7 +197,7 @@ function TeamsTab({ branch }: { branch: BranchRecord }) {
       {branch.teams.map((tm) => (
         <Link
           key={tm.team.id}
-          className="block rounded-lg border border-separator p-3 hover:bg-surface-secondary"
+          className="block rounded-control border border-separator p-3 hover:bg-surface-secondary"
           to={`/teams?open=${tm.team.id}`}
         >
           <div className="flex items-start justify-between gap-2">

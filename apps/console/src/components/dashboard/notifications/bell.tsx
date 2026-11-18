@@ -23,6 +23,7 @@ import { ViewSegment } from "../layout/view-segment";
 import { JobsCentre } from "./jobs-centre";
 import { useNotificationLabels } from "./labels";
 import { RunningJobs } from "./running-jobs";
+import { Mark } from "@/components/platform/mark";
 
 /**
  * Top-bar bell: unread badge, and the inbox in a floating drawer (the console's overlay
@@ -68,10 +69,7 @@ export function NotificationBell() {
             {unread > 99 ? "99+" : unread}
           </span>
         ) : running ? (
-          <span
-            aria-hidden
-            className="absolute end-1 top-1 size-2 animate-pulse rounded-full bg-accent ring-2 ring-background"
-          />
+          <Mark className="absolute end-1 top-1 size-2 animate-pulse bg-accent ring-2 ring-background" />
         ) : null}
       </Button>
       <OverlaySheet
@@ -124,6 +122,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
     );
     io.observe(el);
     return () => io.disconnect();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- items.length is the trigger: re-observe the sentinel after a page arrives
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
 
   const go = (to: string) => {
@@ -258,10 +257,9 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
                 type="button"
                 onClick={() => open(n)}
               >
-                <span
-                  aria-hidden
+                <Mark
                   className={clsx(
-                    "mt-1.5 size-2 shrink-0 rounded-full",
+                    "mt-1.5 size-2 shrink-0",
                     n.readAt ? "bg-transparent" : "bg-link",
                   )}
                 />

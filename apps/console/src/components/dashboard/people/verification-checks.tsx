@@ -404,7 +404,7 @@ export function MyVerificationChecks() {
   return (
     <Card className="space-y-4 p-5">
       <div className="flex min-w-0 gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary">
+        <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary">
           <ShieldCheck aria-hidden className="size-5" />
         </span>
         <div className="min-w-0">

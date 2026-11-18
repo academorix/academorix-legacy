@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import type {
   FileRef,
   GoalCheckInView,
@@ -47,7 +48,6 @@ import { FromTo } from "../from-to";
 import { ReasonDialog } from "../reason-dialog";
 import { describeError } from "../refine/http-error";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
  * Goals — the pieces the athlete drawer's Goals tab and the team overview
@@ -547,14 +547,14 @@ function CheckInPhotos({ checkIn }: { checkIn: GoalCheckInView }) {
           <a
             key={p.fileId}
             aria-label={t("console.goals.checkIns.photoOpen", { n: i + 1, total })}
-            className="block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="block rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             href={p.url}
             rel="noreferrer"
             target="_blank"
           >
             <img
               alt={t("console.goals.checkIns.photo", { n: i + 1, total })}
-              className="size-20 rounded-md border border-separator object-cover"
+              className="size-20 rounded-surface border border-separator object-cover"
               decoding="async"
               loading="lazy"
               src={p.url}
@@ -563,7 +563,7 @@ function CheckInPhotos({ checkIn }: { checkIn: GoalCheckInView }) {
         ) : (
           <span
             key={p.fileId}
-            className="type-small flex size-20 items-center justify-center rounded-md border border-dashed border-separator p-1 text-center text-muted"
+            className="type-small flex size-20 items-center justify-center rounded-surface border border-dashed border-separator p-1 text-center text-muted"
           >
             {t("console.goals.checkIns.photoChecking")}
           </span>
@@ -636,7 +636,7 @@ function GoalCheckInForm({ goal }: { goal: GoalDetail }) {
 
   return (
     <form
-      className="space-y-3 rounded-lg border border-separator p-4"
+      className="space-y-3 rounded-surface border border-separator p-4"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -762,7 +762,7 @@ function DetailBody({ d }: { d: GoalDetail }) {
         {d.checkInList.length === 0 ? (
           <p className="type-small text-muted">{t("console.goals.checkIns.none")}</p>
         ) : (
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
+          <ul className="divide-y divide-separator rounded-surface border border-separator">
             {d.checkInList.map((c) => (
               <li
                 key={c.id}
@@ -803,7 +803,7 @@ function DetailBody({ d }: { d: GoalDetail }) {
         ) : (
           <ul className="space-y-2">
             {d.cheerList.map((c) => (
-              <li key={c.id} className="rounded-lg bg-surface-secondary px-3 py-2">
+              <li key={c.id} className="rounded-surface bg-surface-secondary px-3 py-2">
                 <p className="type-small">
                   <bdi dir="auto">{c.message}</bdi>
                 </p>
@@ -864,13 +864,15 @@ export function GoalDetailDrawer({
         }
         title={d ? <bdi dir="auto">{d.title}</bdi> : t("console.goals.detail")}
       >
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : !d ? (
-          <RowsSkeleton label={t("console.goals.loading")} rows={6} />
-        ) : (
-          <DetailBody d={d} />
-        )}
+        <PageState
+          error={q.error}
+          isPending={!d}
+          label={t("console.goals.loading")}
+          onRetry={() => void q.refetch()}
+          rows={6}
+        >
+          {d ? <DetailBody d={d} /> : null}
+        </PageState>
       </ResourceDrawer>
     </OverlaySheet>
   );

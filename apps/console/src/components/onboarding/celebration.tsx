@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { MARK_CORNER } from "@/components/platform/mark";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { useI18n } from "@/lib/i18n";
 
@@ -62,8 +63,9 @@ function Confetti({ onDone }: { onDone: () => void }) {
               rotate: p.spin,
               opacity: [1, 1, 0],
             }}
-            className={clsx("absolute block h-2.5 w-1.5 rounded-xs", TONE[p.tone])}
+            className={clsx("absolute block h-2.5 w-1.5", TONE[p.tone])}
             initial={{ x: 0, y: -10, rotate: 0, opacity: 1 }}
+            style={MARK_CORNER}
             transition={{ duration: 1.8, delay: p.delay, ease: "easeOut", times: [0, 0.7, 1] }}
           />
         ))}

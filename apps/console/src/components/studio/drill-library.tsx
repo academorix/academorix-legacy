@@ -86,10 +86,10 @@ const list = (s: string, sep: RegExp) =>
 function DiagramPreview({ boardId, title }: { boardId: Id<"board">; title: string }) {
   const t = useT();
   const q = useStudioBoard(boardId);
-  if (!q.data) return <SkeletonBlock className="aspect-[3/2] w-full rounded-lg" />;
+  if (!q.data) return <SkeletonBlock className="aspect-[3/2] w-full rounded-surface" />;
   return q.data.content.mode === "field" ? (
     <BoardPlayer
-      className="rounded-lg"
+      className="rounded-surface"
       content={q.data.content}
       label={t("console.studio.drills.diagramLabel", { title })}
     />
@@ -380,7 +380,7 @@ export function DrillLibraryRoute() {
                   <button
                     aria-pressed={openId === d.id}
                     className={clsx(
-                      "flex h-full w-full flex-col gap-2 rounded-xl border bg-surface p-3 text-start transition-colors",
+                      "flex h-full w-full flex-col gap-2 rounded-control border bg-surface p-3 text-start transition-colors",
                       openId === d.id
                         ? "border-accent"
                         : "border-border hover:bg-surface-secondary",

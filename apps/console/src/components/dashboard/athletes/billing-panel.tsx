@@ -49,7 +49,7 @@ export function InvoiceKpis({ invoices }: { invoices: readonly AdminInvoiceRow[]
 export function InvoiceRows({ invoices }: { invoices: readonly AdminInvoiceRow[] }) {
   const t = useT();
   return (
-    <ul className="divide-y divide-separator rounded-lg border border-separator">
+    <ul className="divide-y divide-separator rounded-surface border border-separator">
       {invoices.map((i) => (
         <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           <span className="min-w-0">

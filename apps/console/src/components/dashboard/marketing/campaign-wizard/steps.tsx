@@ -44,6 +44,7 @@ import type { CampaignCheck, CheckLevel } from "./validation";
 import { ClockField } from "@/components/platform/clock-field";
 import { DayField } from "@/components/platform/day-field";
 import { Notice } from "@/components/platform";
+import { useNow } from "@/lib/use-now";
 
 /*
  * The wizard's steps (2.1): Audience (saved or inline filters, live counts — 2.2), Channels
@@ -111,7 +112,7 @@ export function AudienceStep({
       </div>
       <section
         aria-label={t("marketing.audience.liveCount")}
-        className="h-fit rounded-md border border-separator p-3"
+        className="h-fit rounded-surface border border-separator p-3"
       >
         <h3 className="type-label mb-2 text-muted">{t("marketing.audience.liveCount")}</h3>
         {effectiveFilters ? (
@@ -132,10 +133,12 @@ export function useChannelAvailability() {
   const overview = useMarketingOverview();
   const sms = useSmsProvider();
   const { unlocked: smsOk } = useCapabilityUnlocked("sms_channel");
+  const channels = overview.data?.channels;
+  const smsStatus = sms.data?.status;
   return useMemo(() => {
     const out = {} as Record<MarketingChannel, { available: boolean; note: string | null }>;
     for (const c of MARKETING_CHANNELS) {
-      const o = overview.data?.channels.find((x) => x.channel === c);
+      const o = channels?.find((x) => x.channel === c);
       out[c] = { available: o?.available ?? c !== "sms", note: o?.note ?? null };
     }
     out.sms = smsOk
@@ -143,12 +146,12 @@ export function useChannelAvailability() {
       : {
           available: false,
           note:
-            sms.data?.status === "paused"
+            smsStatus === "paused"
               ? t("marketing.wizard.smsPaused")
               : t("marketing.wizard.smsUnverified"),
         };
     return out;
-  }, [overview.data, sms.data, smsOk, t]);
+  }, [channels, smsStatus, smsOk, t]);
 }
 
 export function ChannelsStep({
@@ -171,7 +174,7 @@ export function ChannelsStep({
           const a = availability[c];
           const I = CHANNEL_ICON[c];
           return (
-            <li key={c} className="rounded-md border border-separator p-3">
+            <li key={c} className="rounded-surface border border-separator p-3">
               <Checkbox
                 isDisabled={!a.available}
                 isSelected={value.includes(c) && a.available}
@@ -222,9 +225,10 @@ const validClock = (v: string) => {
 
 /** Localised schedule problems (the domain's `validateSchedule` is the gate). */
 export function useScheduleProblems(s: CampaignSchedule): string[] {
+  const openedAt = useNow();
   const t = useT();
   return useMemo(() => {
-    if (validateSchedule(s, new Date()).length === 0) return [];
+    if (validateSchedule(s, new Date(openedAt)).length === 0) return [];
     if (s.kind === "at") {
       const at = Date.parse(s.at);
       return [
@@ -240,7 +244,7 @@ export function useScheduleProblems(s: CampaignSchedule): string[] {
       return out;
     }
     return [];
-  }, [s, t]);
+  }, [openedAt, s, t]);
 }
 
 export function ScheduleStep({
@@ -349,18 +353,19 @@ export function SendTimes({
   policy: MarketingPolicy;
   valid: boolean;
 }) {
+  const openedAt = useNow();
   const t = useT();
   const when = useFormatDateTime(policy.timezone);
   const times = useMemo(
-    () => (valid ? sendTimes(schedule, policy, new Date(), 3) : []),
-    [schedule, policy, valid],
+    () => (valid ? sendTimes(schedule, policy, new Date(openedAt), 3) : []),
+    [openedAt, schedule, policy, valid],
   );
   const requested =
-    schedule.kind === "at" ? Date.parse(schedule.at) : schedule.kind === "now" ? Date.now() : null;
+    schedule.kind === "at" ? Date.parse(schedule.at) : schedule.kind === "now" ? openedAt : null;
   return (
     <section
       aria-label={t("marketing.schedule.nextSends")}
-      className="h-fit space-y-2 rounded-md border border-separator p-3"
+      className="h-fit space-y-2 rounded-surface border border-separator p-3"
     >
       <h3 className="type-label text-muted">{t("marketing.schedule.nextSends")}</h3>
       {times.length ? (
@@ -413,7 +418,7 @@ export function ConfirmSummary({
     <div className="space-y-4">
       <dl className="grid gap-3 sm:grid-cols-2">
         {rows.map((r) => (
-          <div key={r.label} className="rounded-md bg-surface-secondary p-3">
+          <div key={r.label} className="rounded-surface bg-surface-secondary p-3">
             <dt className="type-label text-muted">{r.label}</dt>
             <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{r.value}</dd>
           </div>
@@ -497,7 +502,7 @@ export function ValidationPanel({ checks }: { checks: readonly CampaignCheck[] }
           return (
             <li
               key={`${c.id}-${i}`}
-              className="flex items-start gap-2 rounded-md bg-surface-secondary px-3 py-2 type-small"
+              className="flex items-start gap-2 rounded-surface bg-surface-secondary px-3 py-2 type-small"
               data-level={c.level}
             >
               <I aria-hidden className={`mt-0.5 size-4 shrink-0 ${CHECK_TONE[c.level]}`} />
@@ -531,7 +536,7 @@ export function TestSendPanel({
   return (
     <section
       aria-label={t("marketing.confirm.testSend")}
-      className="space-y-3 rounded-md border border-separator p-3"
+      className="space-y-3 rounded-surface border border-separator p-3"
     >
       <h3 className="font-semibold">{t("marketing.confirm.testSend")}</h3>
       <p className="type-small text-muted">{t("marketing.confirm.testSendHint")}</p>

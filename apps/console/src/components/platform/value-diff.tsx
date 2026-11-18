@@ -46,7 +46,7 @@ function RawJson({ label, value }: { label: string; value: unknown }) {
         </Button>
       </div>
       <pre
-        className="max-h-80 overflow-auto rounded-lg border border-separator bg-default/40 p-2 type-caption"
+        className="max-h-80 overflow-auto rounded-surface border border-separator bg-default/40 p-2 type-caption"
         dir="ltr"
         tabIndex={0}
       >
@@ -97,8 +97,8 @@ export default function ValueDiff({ before, after }: { before: unknown; after: u
                   key={`${l.path}${l.sign}${i}`}
                   className={
                     l.sign === "+"
-                      ? "rounded bg-success/10 px-2 py-0.5 text-success"
-                      : "rounded bg-danger/10 px-2 py-0.5 text-danger"
+                      ? "rounded-control bg-success/10 px-2 py-0.5 text-success"
+                      : "rounded-control bg-danger/10 px-2 py-0.5 text-danger"
                   }
                 >
                   <span aria-hidden>{l.sign === "+" ? "+" : "−"} </span>

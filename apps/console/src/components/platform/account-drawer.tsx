@@ -299,7 +299,7 @@ export function AccountDrawer({
             </div>
             {academy ? (
               <div
-                className="flex items-center gap-3 rounded-lg bg-accent-soft px-3 py-3 text-accent-soft-foreground"
+                className="flex items-center gap-3 rounded-surface bg-accent-soft px-3 py-3 text-accent-soft-foreground"
                 data-testid="account-brand-banner"
               >
                 <BrandLogo fallback={<WorkspaceLogo size={40} workspace={academy} />} size={40} />

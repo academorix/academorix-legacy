@@ -76,7 +76,7 @@ export function CustomFieldsPanel() {
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
-        <Skeleton className="h-16 w-full rounded-sm" />
+        <Skeleton className="h-16 w-full" />
       ) : q.data.items.length === 0 ? (
         <EmptyState
           action={

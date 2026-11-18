@@ -8,6 +8,7 @@ import {
 import { Alert } from "@heroui/react";
 import { useMemo } from "react";
 
+import { Mark } from "./mark";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -63,11 +64,7 @@ export function BrandStatusNote({
 function Swatch({ hex, label }: { hex: string; label: string }) {
   return (
     <span className="type-caption inline-flex items-center gap-1.5 text-muted">
-      <span
-        aria-hidden
-        className="size-4 rounded-full border border-separator"
-        style={{ backgroundColor: hex }}
-      />
+      <Mark className="size-4 border border-separator" style={{ backgroundColor: hex }} />
       {label}
     </span>
   );

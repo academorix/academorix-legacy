@@ -119,7 +119,7 @@ function WindowsStep({
       {values.windows.map((w, i) => {
         const e = (k: string) => (showErrors ? errors[`windows.${i}.${k}`] : undefined);
         return (
-          <fieldset key={w.key} className="rounded-lg border border-separator p-4">
+          <fieldset key={w.key} className="rounded-surface border border-separator p-4">
             <legend className="sr-only">{t("console.flows.m1.windowN", { n: i + 1 })}</legend>
             <div className="mb-3 flex items-center justify-between">
               <span className="type-label text-muted">
@@ -387,7 +387,7 @@ export const seasonFlow = (t: Translate) =>
         id: "details",
         title: t("console.goals.fact.description"),
         description: t("console.flows.m1.theOrganizationTheDatesAnd"),
-        fields: (d) => [
+        fields: () => [
           {
             name: "organizationScopeId",
             label: t("console.settings.organization.title"),

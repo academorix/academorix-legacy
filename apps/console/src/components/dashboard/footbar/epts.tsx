@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { isApiError, type WearableSessionDetail } from "@academorix/api";
 import { useEptsTimeline, useFetchEpts, useQuoteEpts } from "@academorix/api/react";
 import { formatMoney, type Id, type ProviderTier } from "@academorix/domain";
@@ -10,7 +11,6 @@ import { useT } from "@/lib/i18n";
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatTime } from "../format";
 import { notify } from "@/components/platform/notify";
-import { ErrorNote, RowsSkeleton } from "../ui";
 import { MetricKpi } from "../analytics/metric-kpi";
 import { PhasesTimeline, SpeedBands } from "./charts";
 import { useUnitFormat } from "./use-units";
@@ -40,103 +40,109 @@ export function EptsSection({ session }: { session: WearableSessionDetail }) {
 
   return (
     <DrawerSection title={t("console.development.footbar.epts.title")}>
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.isPending ? (
-        <RowsSkeleton label={t("console.development.footbar.epts.loading")} rows={2} />
-      ) : !tl ? (
-        <p className="type-small text-muted">
-          {session.canFetchEpts
-            ? t("console.development.footbar.epts.notFetched")
-            : (session.eptsBlockedReason ?? t("console.development.footbar.epts.unavailable"))}
-        </p>
-      ) : tl.status === "preparing" ? (
-        <div
-          aria-live="polite"
-          className="flex items-center gap-3 rounded-md bg-surface-secondary p-3 type-small"
-          role="status"
-        >
-          <Spinner size="sm" />
-          <span>
-            {t("console.development.footbar.epts.preparing")}
-            <span className="block text-muted">
-              {t("console.development.footbar.epts.checkingAgain", {
-                seconds: tl.retryAfterS ?? 3,
-                name: tl.requestedBy,
-                time: formatTime(tl.requestedAt),
-              })}
-            </span>
-          </span>
-        </div>
-      ) : tl.summary ? (
-        <div className="space-y-5">
-          <p className="type-small text-muted tabular-nums">
-            {t("console.development.footbar.epts.fetchedBy", {
-              name: tl.requestedBy,
-              date: formatDate(tl.requestedAt),
-              cost: formatMoney(tl.cost),
-            })}
+      <PageState
+        error={q.error}
+        isPending={q.isPending}
+        label={t("console.development.footbar.epts.loading")}
+        onRetry={() => void q.refetch()}
+        rows={2}
+      >
+        {!tl ? (
+          <p className="type-small text-muted">
+            {session.canFetchEpts
+              ? t("console.development.footbar.epts.notFetched")
+              : (session.eptsBlockedReason ?? t("console.development.footbar.epts.unavailable"))}
           </p>
-          <DrawerFacts
-            items={[
-              {
-                label: t("console.development.footbar.epts.topSpeed"),
-                value: <span className="tabular-nums">{formatSpeed(tl.summary.maxSpeedMps)}</span>,
-              },
-              {
-                label: t("console.development.footbar.epts.highAcc"),
-                value: <span className="tabular-nums">{tl.summary.highAccCount}</span>,
-              },
-              {
-                label: t("console.development.footbar.epts.highDec"),
-                value: <span className="tabular-nums">{tl.summary.highDecCount}</span>,
-              },
-              {
-                label: t("console.development.footbar.epts.shots"),
-                value: <span className="tabular-nums">{tl.summary.shots.length}</span>,
-              },
-            ]}
-          />
-          <div className="space-y-2">
-            <h4 className="type-small font-semibold">
-              {t("console.development.footbar.epts.speedBands")}
-            </h4>
-            <SpeedBands bands={tl.summary.speedBands} />
+        ) : tl.status === "preparing" ? (
+          <div
+            aria-live="polite"
+            className="flex items-center gap-3 rounded-surface bg-surface-secondary p-3 type-small"
+            role="status"
+          >
+            <Spinner size="sm" />
+            <span>
+              {t("console.development.footbar.epts.preparing")}
+              <span className="block text-muted">
+                {t("console.development.footbar.epts.checkingAgain", {
+                  seconds: tl.retryAfterS ?? 3,
+                  name: tl.requestedBy,
+                  time: formatTime(tl.requestedAt),
+                })}
+              </span>
+            </span>
           </div>
-          <div className="space-y-2">
-            <h4 className="type-small font-semibold">
-              {t("console.development.footbar.epts.gamePhases")}
-            </h4>
-            <PhasesTimeline
-              endsAt={session.endsAt}
-              phases={tl.summary.phases}
-              shots={tl.summary.shots}
-              startsAt={session.startsAt}
+        ) : tl.summary ? (
+          <div className="space-y-5">
+            <p className="type-small text-muted tabular-nums">
+              {t("console.development.footbar.epts.fetchedBy", {
+                name: tl.requestedBy,
+                date: formatDate(tl.requestedAt),
+                cost: formatMoney(tl.cost),
+              })}
+            </p>
+            <DrawerFacts
+              items={[
+                {
+                  label: t("console.development.footbar.epts.topSpeed"),
+                  value: (
+                    <span className="tabular-nums">{formatSpeed(tl.summary.maxSpeedMps)}</span>
+                  ),
+                },
+                {
+                  label: t("console.development.footbar.epts.highAcc"),
+                  value: <span className="tabular-nums">{tl.summary.highAccCount}</span>,
+                },
+                {
+                  label: t("console.development.footbar.epts.highDec"),
+                  value: <span className="tabular-nums">{tl.summary.highDecCount}</span>,
+                },
+                {
+                  label: t("console.development.footbar.epts.shots"),
+                  value: <span className="tabular-nums">{tl.summary.shots.length}</span>,
+                },
+              ]}
             />
-          </div>
-          {tl.summary.shots.length ? (
             <div className="space-y-2">
               <h4 className="type-small font-semibold">
-                {t("console.development.footbar.epts.shots")}
+                {t("console.development.footbar.epts.speedBands")}
               </h4>
-              <ol className="grid grid-cols-2 gap-x-6 gap-y-1 type-data tabular-nums sm:grid-cols-3">
-                {tl.summary.shots.map((s, i) => (
-                  <li key={`${s.at}-${i}`} className="flex justify-between gap-3">
-                    <span className="text-muted">
-                      {Math.round((Date.parse(s.at) - Date.parse(session.startsAt)) / 60_000)}′
-                    </span>
-                    <span className="font-medium">{formatSpeed(s.speedMps)}</span>
-                  </li>
-                ))}
-              </ol>
+              <SpeedBands bands={tl.summary.speedBands} />
             </div>
-          ) : null}
-        </div>
-      ) : (
-        <p className="type-small text-muted">
-          {t("console.development.footbar.epts.noAggregates")}
-        </p>
-      )}
+            <div className="space-y-2">
+              <h4 className="type-small font-semibold">
+                {t("console.development.footbar.epts.gamePhases")}
+              </h4>
+              <PhasesTimeline
+                endsAt={session.endsAt}
+                phases={tl.summary.phases}
+                shots={tl.summary.shots}
+                startsAt={session.startsAt}
+              />
+            </div>
+            {tl.summary.shots.length ? (
+              <div className="space-y-2">
+                <h4 className="type-small font-semibold">
+                  {t("console.development.footbar.epts.shots")}
+                </h4>
+                <ol className="grid grid-cols-2 gap-x-6 gap-y-1 type-data tabular-nums sm:grid-cols-3">
+                  {tl.summary.shots.map((s, i) => (
+                    <li key={`${s.at}-${i}`} className="flex justify-between gap-3">
+                      <span className="text-muted">
+                        {Math.round((Date.parse(s.at) - Date.parse(session.startsAt)) / 60_000)}′
+                      </span>
+                      <span className="font-medium">{formatSpeed(s.speedMps)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <p className="type-small text-muted">
+            {t("console.development.footbar.epts.noAggregates")}
+          </p>
+        )}
+      </PageState>
     </DrawerSection>
   );
 }
@@ -208,47 +214,51 @@ export function EptsCostDrawer({
         subtitle={sessionTitle}
         title={t("console.development.footbar.epts.fetchTitle")}
       >
-        {quote.isError ? (
-          <ErrorNote error={quote.error} onRetry={() => requestQuote(sessionId)} />
-        ) : !q ? (
-          <RowsSkeleton label={t("console.development.footbar.epts.gettingPrice")} rows={2} />
-        ) : (
-          <div className="space-y-4">
-            {/* The paid fetch's cost on the KPI primitive (E23); the amount stays formatMoney. */}
-            <MetricKpi
-              detail={
-                q.units > 1
-                  ? t("console.development.footbar.epts.priceUnits", { price, units: q.units })
-                  : t("console.development.footbar.epts.price", { price })
-              }
-              display={price}
-              label={t("console.development.footbar.epts.cost")}
-              value={q.price.amountMinor}
-            />
-            {q.alreadyFetched ? (
-              <p className="flex items-start gap-2 type-small text-warning" role="alert">
-                <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  <strong>{t("console.development.footbar.epts.alreadyFetched")}</strong>{" "}
-                  {t("console.development.footbar.epts.billsAgain")}
-                </span>
+        <PageState
+          error={quote.error}
+          isPending={!q}
+          label={t("console.development.footbar.epts.gettingPrice")}
+          onRetry={() => requestQuote(sessionId)}
+          rows={2}
+        >
+          {q ? (
+            <div className="space-y-4">
+              {/* The paid fetch's cost on the KPI primitive (E23); the amount stays formatMoney. */}
+              <MetricKpi
+                detail={
+                  q.units > 1
+                    ? t("console.development.footbar.epts.priceUnits", { price, units: q.units })
+                    : t("console.development.footbar.epts.price", { price })
+                }
+                display={price}
+                label={t("console.development.footbar.epts.cost")}
+                value={q.price.amountMinor}
+              />
+              {q.alreadyFetched ? (
+                <p className="flex items-start gap-2 type-small text-warning" role="alert">
+                  <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    <strong>{t("console.development.footbar.epts.alreadyFetched")}</strong>{" "}
+                    {t("console.development.footbar.epts.billsAgain")}
+                  </span>
+                </p>
+              ) : null}
+              <DrawerFacts
+                items={[
+                  { label: t("console.development.footbar.epts.tier"), value: TIER_LABEL[q.tier] },
+                  {
+                    label: t("console.development.footbar.epts.validUntil"),
+                    value: <span className="tabular-nums">{formatTime(q.expiresAt)}</span>,
+                  },
+                ]}
+              />
+              <p className="type-small flex items-start gap-2 text-muted">
+                <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
+                {t("console.development.footbar.epts.prepareNote")}
               </p>
-            ) : null}
-            <DrawerFacts
-              items={[
-                { label: t("console.development.footbar.epts.tier"), value: TIER_LABEL[q.tier] },
-                {
-                  label: t("console.development.footbar.epts.validUntil"),
-                  value: <span className="tabular-nums">{formatTime(q.expiresAt)}</span>,
-                },
-              ]}
-            />
-            <p className="type-small flex items-start gap-2 text-muted">
-              <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {t("console.development.footbar.epts.prepareNote")}
-            </p>
-          </div>
-        )}
+            </div>
+          ) : null}
+        </PageState>
       </ResourceDrawer>
     </OverlaySheet>
   );

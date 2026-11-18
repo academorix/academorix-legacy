@@ -18,6 +18,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Bars, Database, Ellipsis, EyeSlash } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Separator } from "@heroui/react";
 import { clsx } from "clsx";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { useCallback, type ComponentType, type ReactNode } from "react";
 
 import { ContextMenu, StatusChip, type ContextMenuAction } from "@/components/platform";
@@ -183,7 +184,15 @@ function SectionRow({
   onAction: (a: SectionAction) => void;
 }) {
   const t = useT();
-  const sortable = useSortable({ id: s.id, disabled: readOnly });
+  const {
+    attributes,
+    isDragging,
+    listeners,
+    setActivatorNodeRef,
+    setNodeRef,
+    transform,
+    transition,
+  } = useSortable({ id: s.id, disabled: readOnly });
   const safe = actions.filter((a) => a.tone !== "danger");
   const danger = actions.filter((a) => a.tone === "danger");
   const item = (a: ContextMenuAction) => (
@@ -198,35 +207,39 @@ function SectionRow({
   );
   return (
     <li
-      ref={sortable.setNodeRef}
+      ref={setNodeRef}
       className={clsx(
-        "flex items-center gap-1 rounded-md border bg-surface pe-1",
+        "flex items-center gap-1 rounded-surface border bg-surface pe-1",
         isSelected ? "border-mark" : "border-transparent",
-        sortable.isDragging && "relative z-10 shadow-overlay",
+        isDragging && "relative z-10 shadow-overlay",
       )}
       data-section-row={s.id}
       style={{
-        transform: CSS.Transform.toString(sortable.transform),
-        transition: sortable.transition,
+        transform: CSS.Transform.toString(transform),
+        transition: transition,
       }}
     >
       {readOnly ? (
         <span className="w-2 shrink-0" />
       ) : (
         <button
-          ref={sortable.setActivatorNodeRef}
+          ref={setActivatorNodeRef}
           aria-label={t("console.website.dragSection", { name })}
-          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className={clsx(
+            "flex size-8 shrink-0 items-center justify-center",
+            DRAG_HANDLE_STATES,
+            isDragging && DRAG_HANDLE_DRAGGING,
+          )}
           type="button"
-          {...sortable.attributes}
-          {...sortable.listeners}
+          {...attributes}
+          {...listeners}
         >
           <Bars aria-hidden className="size-4" />
         </button>
       )}
       <button
         aria-current={isSelected ? "true" : undefined}
-        className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-sm px-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-control px-1 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onSelect}
       >

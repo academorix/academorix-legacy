@@ -34,11 +34,12 @@ import {
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { LifecycleChip, notify } from "@/components/platform";
+import { PageState } from "@/components/platform/page-states";
 import { WebsiteEditorNotice } from "@/components/website/old-page-notice";
 import { useI18n } from "@/lib/i18n";
 
-import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   addPage,
   isDirty,
@@ -76,25 +77,30 @@ function ClassicWebsiteEditor() {
   const q = useSiteEditor();
   const [lang, setLang] = useState<SiteLocale | null>(null);
 
-  if (q.isPending)
-    return (
-      <div className="p-4">
-        <RowsSkeleton label={t("console.settings.website.loading")} rows={3} />
-      </div>
-    );
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data.canEdit)
-    return (
-      <p className="type-small px-4 py-3 text-muted">{t("console.settings.website.ownersOnly")}</p>
-    );
-  // Remount on every new server version so the local draft restarts from what was saved.
   return (
-    <Editor
-      key={q.data.version}
-      lang={lang ?? q.data.draft.defaultLocale}
-      setLang={setLang}
-      view={q.data}
-    />
+    <PageState
+      error={q.error}
+      isPending={!q.data}
+      label={t("console.settings.website.loading")}
+      onRetry={() => void q.refetch()}
+      rows={3}
+    >
+      {q.data ? (
+        q.data.canEdit ? (
+          // Remount on every new server version so the local draft restarts from what was saved.
+          <Editor
+            key={q.data.version}
+            lang={lang ?? q.data.draft.defaultLocale}
+            setLang={setLang}
+            view={q.data}
+          />
+        ) : (
+          <p className="type-small px-4 py-3 text-muted">
+            {t("console.settings.website.ownersOnly")}
+          </p>
+        )
+      ) : null}
+    </PageState>
   );
 }
 
@@ -469,7 +475,7 @@ function LinkList({
         <p className="type-small text-muted">{t("console.settings.website.noLinks")}</p>
       ) : null}
       {links.map((l, i) => (
-        <div key={i} className="flex items-start gap-2 rounded-lg border border-separator p-3">
+        <div key={i} className="flex items-start gap-2 rounded-surface border border-separator p-3">
           <LinkFields
             lang={lang}
             link={l}
@@ -518,7 +524,7 @@ function PageEditor({
   const name = page.title[lang] || page.path;
   const setSections = (sections: SiteSection[]) => onChange({ ...page, sections });
   return (
-    <div className="space-y-4 rounded-lg border border-separator p-3">
+    <div className="space-y-4 rounded-surface border border-separator p-3">
       <div className="flex items-start gap-2">
         <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
           <TextInput
@@ -538,7 +544,7 @@ function PageEditor({
       </div>
 
       {page.sections.map((s, j) => (
-        <div key={j} className="space-y-3 rounded-lg bg-surface-secondary p-3">
+        <div key={j} className="space-y-3 rounded-surface bg-surface-secondary p-3">
           <div className="flex items-center gap-2">
             <span className="type-small min-w-0 flex-1 font-medium">
               {t.dynamic(`console.settings.website.section.${s.kind}`, s.kind)}
@@ -590,10 +596,7 @@ function PageEditor({
         </Dropdown>
       </div>
 
-      <details>
-        <summary className="type-small cursor-pointer text-muted">
-          {t("console.settings.website.pageSeo")}
-        </summary>
+      <InlineDisclosure label={t("console.settings.website.pageSeo")}>
         <div className="pt-3">
           <SeoFields
             lang={lang}
@@ -601,7 +604,7 @@ function PageEditor({
             onChange={(seo) => onChange({ ...page, seo })}
           />
         </div>
-      </details>
+      </InlineDisclosure>
     </div>
   );
 }
@@ -781,7 +784,10 @@ function SectionFields({
           {title(false)}
           <p className="type-small text-muted">{t("console.settings.website.event.help")}</p>
           {s.items.map((e, k) => (
-            <div key={k} className="flex items-start gap-2 rounded-lg border border-separator p-3">
+            <div
+              key={k}
+              className="flex items-start gap-2 rounded-surface border border-separator p-3"
+            >
               <EventFields
                 event={e}
                 lang={lang}

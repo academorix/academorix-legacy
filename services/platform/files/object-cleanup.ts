@@ -33,7 +33,8 @@ export type CleanupReason =
   | "erasure"
   | "export_expired"
   | "quarantine"
-  | "video_purge";
+  | "video_purge"
+  | "review_purge";
 
 export type CleanupBucketName = "care-files" | "brand-assets";
 
@@ -88,15 +89,21 @@ export async function removeObjectsStrict(
 
 /**
  * Record keys to remove, inside the caller's transaction (so a rollback leaves no entry). A key
- * already recorded stays as it is.
+ * already recorded stays as it is. `notBefore` keeps the hourly sweep off the entries until then
+ * (default: due at once), for a caller that records before its own delete commits.
  */
-export async function recordCleanup(em: EntityManager, rows: CleanupRow[]): Promise<void> {
+export async function recordCleanup(
+  em: EntityManager,
+  rows: CleanupRow[],
+  opts: { notBefore?: Date } = {},
+): Promise<void> {
   if (!rows.length) return;
-  const values = rows.map(() => "(?, ?, ?::uuid, ?)").join(", ");
+  const due = opts.notBefore ?? new Date();
+  const values = rows.map(() => "(?, ?, ?::uuid, ?, ?)").join(", ");
   await em.execute(
-    `INSERT INTO object_cleanup (bucket, object_key, tenant_id, reason) VALUES ${values}
+    `INSERT INTO object_cleanup (bucket, object_key, tenant_id, reason, next_attempt_at) VALUES ${values}
      ON CONFLICT (bucket, object_key) DO NOTHING`,
-    rows.flatMap((r) => [r.bucket, r.objectKey, fromPublicId("tenant", r.tenantId), r.reason]),
+    rows.flatMap((r) => [r.bucket, r.objectKey, fromPublicId("tenant", r.tenantId), r.reason, due]),
   );
 }
 

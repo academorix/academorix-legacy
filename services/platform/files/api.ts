@@ -734,7 +734,7 @@ async function removeObjectStrict(key: string) {
  * variants, and, for an academy logo, the public `brand-assets` copy (the original unless it is an
  * SVG, which is never published, and its variants: `brand-assets.ts`).
  */
-function fileObjectKeys(
+export function fileObjectKeys(
   f: Pick<FileEntity, "purpose" | "ownerId" | "objectKey" | "mime" | "sizeBytes" | "variants">,
 ): CleanupKey[] {
   const keys: CleanupKey[] = [];

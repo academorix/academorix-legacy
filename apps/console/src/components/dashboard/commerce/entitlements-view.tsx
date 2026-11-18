@@ -39,6 +39,7 @@ import {
   isEntitlementFilter,
 } from "./session-money-model";
 import { nextToLapse, splitLots } from "./holdings-model";
+import { academyToday } from "../datetime";
 
 /*
  * Spec 058 E.27 — Finance › Entitlements: session units per player (entitlements.view).
@@ -231,7 +232,7 @@ const sourceLabel = (t: T, s: string) => t.dynamic(`console.entitlements.source.
 /** What the family can still use, in words: the total, the first lot to lapse, then lot by lot. */
 function Holdings({ lots, available }: { lots: readonly EntitlementLot[]; available: number }) {
   const t = useT();
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [today] = useState(() => academyToday());
   const { held, waiting } = splitLots(lots, today);
   const sum = { left: available, next: nextToLapse(held) };
   if (!held.length && !waiting.length && available <= 0)

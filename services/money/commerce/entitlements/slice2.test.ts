@@ -225,8 +225,8 @@ describe("item 5: weekly-frequency allowances", () => {
     expect(grants.map((g) => g.units)).toEqual([first.units, renewal.units]);
     // The week across the boundary: the two cycles' shares add up to at most 2 (Mon + Wed).
     const cut = first.weeks.at(-1)!;
-    if (cut.to < addDaysIso(cut.from, 6))
-      expect(cut.units + renewal.weeks[0]!.units).toBeLessThanOrEqual(2);
+    const cutShare = cut.to < addDaysIso(cut.from, 6) ? cut.units + renewal.weeks[0]!.units : 0;
+    expect(cutShare).toBeLessThanOrEqual(2);
     // Whole renewal month: never more than 2 a week for the weeks whose Monday it holds, plus the
     // allowed days left in a cut first week.
     expect(renewal.units).toBeLessThanOrEqual(2 * 5);

@@ -150,6 +150,8 @@ export interface FormCommonCopy {
   allRequired: string;
   requiredUnlessOptional: string;
   chooseOne: string;
+  /** Accessible name of the close button of a list opened as a sheet at phone width: "Close". */
+  close: string;
   chooseAll: string;
   attentionOne: string;
   /** `{count}` is filled in. */

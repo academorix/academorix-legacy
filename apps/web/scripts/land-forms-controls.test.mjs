@@ -116,15 +116,39 @@ test("the oversight and enterprise radio cards are the Pro RadioButtonGroup", ()
 test("the demo and founding pickers are library Select / Autocomplete, no hand-built open, close or focus code", () => {
   for (const f of ["demo/pickers.tsx", "founding/picker.tsx"]) {
     const src = read(f);
-    assert.ok(!/<dialog\b/.test(src), `${f}: no phone sheet`);
-    assert.ok(!/showModal|matchMedia\(/.test(src), `${f}: no sheet or phone check`);
-    assert.ok(!/addEventListener\(/.test(src), `${f}: no outside-press or key listeners`);
+    assert.ok(!/<dialog\b/.test(src), `${f}: no hand-built dialog`);
+    assert.ok(!/showModal/.test(src), `${f}: no showModal`);
     assert.ok(!/useRef|requestAnimationFrame/.test(src), `${f}: no focus bookkeeping`);
     assert.ok(/<Select\b/.test(src), `${f}: Select`);
   }
   const demo = read("demo/pickers.tsx");
+  assert.ok(!/matchMedia\(/.test(demo) && !/addEventListener\(/.test(demo), "demo: no phone check");
   assert.ok(/<Autocomplete\b/.test(demo) && /selectionMode: "multiple"/.test(demo));
   assert.ok(/<Tag\b/.test(demo) && /Tag\.RemoveButton/.test(demo), "the chosen sports are Tags");
+});
+
+test("the founding picker opens as the library's bottom sheet on a phone (ui.md: on phones the picker is a bottom sheet)", () => {
+  const src = read("founding/picker.tsx");
+  assert.ok(
+    /useSyncExternalStore/.test(src) && /max-width: 767\.98px/.test(src),
+    "phone width read live",
+  );
+  assert.ok(/<Drawer\.Backdrop\b/.test(src) && /placement="bottom"/.test(src), "a bottom Drawer");
+  assert.ok(/<Drawer\.CloseTrigger aria-label=\{closeLabel\}/.test(src), "a named close button");
+  assert.ok(
+    /<ListBox\b/.test(src) && /<ListBox\.ItemIndicator \/>/.test(src),
+    "the same list, check at the end",
+  );
+  // the form passes the shared "Close" word and keeps the field's posted value (the id) untouched
+  const form = read("founding/apply-form.tsx");
+  assert.ok(
+    /closeLabel=\{common\.close\}/.test(form),
+    "the close word comes from the shared form words",
+  );
+  assert.ok(
+    /onChange\(String\(k\)\)/.test(src),
+    "the chosen id is what onChange gets, as in the Select",
+  );
 });
 
 test("the subscribe email is a library TextField and the button a library Button", () => {

@@ -1,14 +1,25 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
-import type { PublicSiteDocument, SiteDocument, SiteLocale } from "@academorix/domain";
+import {
+  cleanAcademyMark,
+  type PublicPolicies,
+  type PublicSiteDocument,
+  type SiteAcademyMark,
+  type SiteDocument,
+  type SiteLocale,
+  type SiteTerms,
+} from "@academorix/domain";
 import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { siteTag } from "./revalidate";
+import { rememberOutageWords } from "./outage";
+import { keptWordsFor, wordsForHost } from "./last-good-words";
+import { siteTag, WORDS_TAG } from "./revalidate";
 import { indexableEnv } from "./seo";
 import { normalizeHost } from "./site-url";
 import { classicShell } from "./v2-view";
+import type { SiteWordsData } from "./words";
 
 /**
  * The published site for this request's host (ADR-0021 §4–5): `GET /sites/resolve?host=` on the
@@ -43,6 +54,21 @@ export interface PublicSite {
    * lookup, SEO, the sitemap and robots work unchanged; the page body is drawn from this.
    */
   v2?: PublicSiteDocument;
+  /**
+   * Every word the site says (the platform's word catalogue with this academy's overrides applied),
+   * served beside the document; the last good copy is used when the API can't be reached.
+   */
+  words: SiteWordsData;
+  /** What a visitor may be told about money, from the academy's records (a trial, VAT). */
+  terms: SiteTerms;
+  /** The policies the academy has published (privacy, refunds, terms). */
+  policies: PublicPolicies;
+  /**
+   * The server's Verified academy mark with the day it was last checked (domain site-marks.ts),
+   * only while the verification source says verified: the header and footer chip on every page
+   * reads it. Null = no mark, no chip. Never worked out here.
+   */
+  academyMark: SiteAcademyMark | null;
 }
 
 /** Only the production deployment may be indexed (audit C2): staging and local never are. */
@@ -71,11 +97,24 @@ export async function requestHost(): Promise<string | null> {
   return normalizeHost((await headers()).get("host"));
 }
 
+/**
+ * The last answer of each host, kept for an outage (this isolate). Its words are kept per host too
+ * (lib/last-good-words.ts): one academy's words are never drawn on another academy's site.
+ */
+const lastGood = new Map<string, ResolvedSite>();
+
 /** The API's 404 for a host: thrown out of the cached lookup, so a miss is never stored. */
 class NoSite extends Error {}
 
 /** What /sites/resolve answers: the classic document, or the v2 one when `renderer` says so. */
-type ResolvedSite = Omit<PublicSite, "site" | "v2"> & {
+type ResolvedSite = Omit<
+  PublicSite,
+  "site" | "v2" | "words" | "terms" | "policies" | "academyMark"
+> & {
+  academyMark?: unknown;
+  words?: SiteWordsData;
+  terms?: SiteTerms;
+  policies?: PublicPolicies;
   site: SiteDocument | PublicSiteDocument;
   renderer?: string;
 };
@@ -115,15 +154,27 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
       return (await res.json()) as ResolvedSite;
     },
     ["sites-resolve", origin, host],
-    { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
+    { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host), WORDS_TAG] },
   );
   let raw: ResolvedSite;
   try {
     raw = await lookup();
+    lastGood.set(host, raw);
   } catch (e) {
     if (e instanceof NoSite) return null;
-    throw e;
+    // An outage serves the last good copy this Worker holds (the cache keeps its own beside it);
+    // with none, it is a 500 as before.
+    const kept = lastGood.get(host);
+    if (!kept) throw e;
+    raw = kept;
   }
+  // The words ride with the document. An answer without them (an older API) is an outage for this
+  // host: its own last good copy, else a 500 (the outage page). Never another host's words.
+  const words = wordsForHost(host, raw.words);
+  if (!words) throw new Error("sites/resolve answered without the word catalogue");
+  // The edge copy of the outage page's phrases (lib/outage.ts): the Worker reads it when a visit
+  // can not be drawn at all.
+  rememberOutageWords(words.words);
   const v2 = raw.renderer === "v2" ? (raw.site as PublicSiteDocument) : undefined;
   const { renderer: _renderer, ...found } = raw;
   // An answer without a usable primary host (an older API) falls back to the asked host.
@@ -135,8 +186,40 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
     primaryHost: normalizeHost(found.primaryHost) ?? host,
     publishedAt: found.publishedAt ?? null,
     moved: found.moved === true,
+    words,
+    terms: found.terms ?? { trial: null, vat: null },
+    policies: found.policies ?? {},
+    // Only the mark and its day survive; anything else, or an older API's silence, is no chip.
+    academyMark: v2 ? cleanAcademyMark(found.academyMark) : null,
   };
 });
 
 /** The site for the current request. */
 export const currentSite = async () => getSite(await requestHost());
+
+/**
+ * The words, money terms and policies of a host that has no published site to carry them (the
+ * editor's preview of an academy that has not published yet): the host's own copy when it has
+ * one, else this host's own last good words with no terms and no policies (never another host's).
+ */
+export async function extrasForHost(
+  host: string | null,
+): Promise<Pick<PublicSite, "words" | "terms" | "policies" | "academyMark"> | null> {
+  let own: PublicSite | null = null;
+  try {
+    own = await getSite(host);
+  } catch {
+    own = null;
+  }
+  if (own)
+    return {
+      words: own.words,
+      terms: own.terms,
+      policies: own.policies,
+      academyMark: own.academyMark,
+    };
+  const kept = keptWordsFor(host);
+  return kept
+    ? { words: kept, terms: { trial: null, vat: null }, policies: {}, academyMark: null }
+    : null;
+}

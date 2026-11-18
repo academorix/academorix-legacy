@@ -20,7 +20,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { settings, tenancy } from "~encore/clients";
+import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
@@ -51,7 +51,7 @@ import { getOrm } from "./orm";
 import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
-import { loadSettings, type Settings } from "./settings";
+import { loadSettings } from "./settings";
 import { moveTenantSettings } from "./settings-move";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";
@@ -60,7 +60,7 @@ import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
 import { loadNames } from "./names";
-import { familyInvoicesOn } from "./settings-read";
+import { familyInvoicesOn, autopayAllowedFor } from "./settings-read";
 import { expireCredit } from "./wallet";
 import { mayIssueNewInvoices } from "./billing-pause";
 import { releaseSuspendedReservations } from "./entitlements/suspension";
@@ -69,7 +69,6 @@ import { allowanceUnitsFor, grantAllowanceForCycle, priceInEffect } from "./enti
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
 import { membershipWire } from "./api-family";
-import { autopayAllowedFor } from "./settings-read";
 
 /*
  * Internal endpoints (expose: false) — the finance service posts to the ONE ledger and reads it

@@ -1,7 +1,7 @@
 import { scopePredicate } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import pg from "pg";
+import { Pool, type PoolClient } from "pg";
 
 import { db } from "./db";
 
@@ -18,7 +18,7 @@ function nodes(p: PlanNode): PlanNode[] {
   return [p, ...(p.Plans ?? []).flatMap(nodes)];
 }
 
-async function plan(tx: pg.PoolClient, sql: string, params: unknown[]) {
+async function plan(tx: PoolClient, sql: string, params: unknown[]) {
   const r = await tx.query<{ "QUERY PLAN": { Plan: PlanNode }[] }>(
     `EXPLAIN (FORMAT JSON) ${sql}`,
     params,
@@ -28,7 +28,7 @@ async function plan(tx: pg.PoolClient, sql: string, params: unknown[]) {
 
 describe("scopePredicate EXPLAIN", () => {
   it("uses BitmapOr over GiST index scans; the array-on-the-left form seq-scans", async () => {
-    const pool = new pg.Pool({ connectionString: db.connectionString, max: 1 });
+    const pool = new Pool({ connectionString: db.connectionString, max: 1 });
     const tx = await pool.connect();
     try {
       await tx.query("BEGIN");

@@ -79,14 +79,14 @@ export function buildHelpCorpus(
     if (!ok(title)) continue; // UI strings (tab names, buttons), or a special-category page
     const keys = [...p.keys()].sort(byNumber);
     const lines = [`## ${title}`];
-    for (const k of keys.filter((k) => k.startsWith("overview."))) {
+    for (const k of keys.filter((name) => name.startsWith("overview."))) {
       const t = p.get(k);
       if (ok(t)) lines.push(t);
     }
     const steps = keys.filter((k) => k.startsWith("howTo.")).map((k) => p.get(k));
     const shown = steps.filter(ok);
     if (shown.length) lines.push(`${l.steps}: ${shown.join(" / ")}`);
-    for (const k of keys.filter((k) => k.startsWith("faq.") && k.endsWith(".q"))) {
+    for (const k of keys.filter((name) => name.startsWith("faq.") && name.endsWith(".q"))) {
       const q = p.get(k);
       const a = p.get(`${k.slice(0, -2)}.a`);
       if (ok(q) && ok(a)) lines.push(`${l.q}: ${q} ${l.a}: ${a}`);

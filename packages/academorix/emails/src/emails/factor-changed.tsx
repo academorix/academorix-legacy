@@ -93,8 +93,6 @@ const copy = bilingual({
           : factor === "passkey"
             ? "مفتاح مرور"
             : "رموز النسخ الاحتياطي";
-      const action =
-        factor === "backup_codes" ? "أُعيد إنشاء" : change === "added" ? "أُضيف" : "أُزيل";
       return `أُضيف ${factorLabel} أو أُزيل للتو.`;
     },
     eyebrow: "الأمان",
@@ -119,8 +117,6 @@ const copy = bilingual({
           : factor === "passkey"
             ? "مفتاح مرور"
             : "رموز النسخ الاحتياطي";
-      const action =
-        factor === "backup_codes" ? "أُعيد إنشاء" : change === "added" ? "أُضيف" : "أُزيل";
       return `أُضيف ${factorLabel} أو أُزيل للتو على حسابك في Academorix. إن كنت أنت، فلا داعي لأي إجراء.`;
     },
     factor: "العامل",

@@ -35,15 +35,13 @@ import {
   usePageCommandGroups,
   usePreferences,
   useShortcuts,
-} from "@/components/platform";
-import { BrandLogo } from "@/components/appearance/brand-logo";
-import { PoweredBy } from "@/components/appearance/powered-by";
-import {
   CommandCenter,
   RouteBoundary,
   ShortcutsSheet,
   rememberRecent,
 } from "@/components/platform";
+import { BrandLogo } from "@/components/appearance/brand-logo";
+import { PoweredBy } from "@/components/appearance/powered-by";
 import { useSupportChat } from "@/lib/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
@@ -158,7 +156,7 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
 }
 
 function NavPanel({ rail = false }: { rail?: boolean }) {
-  const t = useT();
+  useT();
   return (
     <>
       <Sidebar.Header>

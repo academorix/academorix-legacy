@@ -1075,6 +1075,7 @@ describe("athlete's own login (self)", () => {
   it("eligibility carries no document information, and a minor no medical word", async () => {
     const minor = await withLogin(15);
     const adult = await withLogin(19);
+    const minorClearances: unknown[] = [];
     for (const [who, isAdult] of [
       [minor, false],
       [adult, true],
@@ -1096,8 +1097,9 @@ describe("athlete's own login (self)", () => {
       const text = JSON.stringify(p.eligibility);
       for (const d of staff.documents) expect(text).not.toContain(d.id);
       expect(text).not.toMatch(/passport|medical form|expired|missing/i);
-      if (!isAdult) expect(p.eligibility.medicalClearance).toBe("unknown");
+      if (!isAdult) minorClearances.push(p.eligibility.medicalClearance);
     }
+    expect(minorClearances).toEqual(["unknown"]);
   });
 
   it("a status or transfer reason never reaches the athlete's timeline", () => {

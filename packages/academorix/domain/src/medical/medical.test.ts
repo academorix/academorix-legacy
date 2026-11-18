@@ -222,29 +222,35 @@ describe("profile rules", () => {
 
 describe("injury lifecycle timeline", () => {
   const today = "2026-03-10";
-  const inj = { occurredOn: "2026-03-01" };
+  const injury = { occurredOn: "2026-03-01" };
   const ok = { kind: "progress", body: "Jogging pain-free", enteredOn: "2026-03-05" };
 
   it("accepts a coach-safe update and a scan with a file", () => {
-    expect(validateInjuryEntry(ok, today, inj)).toBeNull();
+    expect(validateInjuryEntry(ok, today, injury)).toBeNull();
     expect(
       validateInjuryEntry(
         { kind: "media", body: "", fileId: "fil_1", enteredOn: today },
         today,
-        inj,
+        injury,
       ),
     ).toBeNull();
   });
 
   it("rejects unknown kinds, bad dates and misplaced files", () => {
-    expect(validateInjuryEntry({ ...ok, kind: "x" }, today, inj)).toMatch(/Choose/);
-    expect(validateInjuryEntry({ ...ok, enteredOn: "2026-03-11" }, today, inj)).toMatch(/future/);
-    expect(validateInjuryEntry({ ...ok, enteredOn: "2026-02-28" }, today, inj)).toMatch(/before/);
-    expect(validateInjuryEntry({ ...ok, kind: "media", body: "" }, today, inj)).toMatch(/Attach/);
-    expect(validateInjuryEntry({ ...ok, fileId: "fil_1" }, today, inj)).toMatch(/file/);
-    expect(validateInjuryEntry({ ...ok, body: "x".repeat(201) }, today, inj)).toMatch(/200/);
+    expect(validateInjuryEntry({ ...ok, kind: "x" }, today, injury)).toMatch(/Choose/);
+    expect(validateInjuryEntry({ ...ok, enteredOn: "2026-03-11" }, today, injury)).toMatch(
+      /future/,
+    );
+    expect(validateInjuryEntry({ ...ok, enteredOn: "2026-02-28" }, today, injury)).toMatch(
+      /before/,
+    );
+    expect(validateInjuryEntry({ ...ok, kind: "media", body: "" }, today, injury)).toMatch(
+      /Attach/,
+    );
+    expect(validateInjuryEntry({ ...ok, fileId: "fil_1" }, today, injury)).toMatch(/file/);
+    expect(validateInjuryEntry({ ...ok, body: "x".repeat(201) }, today, injury)).toMatch(/200/);
     expect(
-      validateInjuryEntry({ ...ok, kind: "diagnosis", body: "x".repeat(201) }, today, inj),
+      validateInjuryEntry({ ...ok, kind: "diagnosis", body: "x".repeat(201) }, today, injury),
     ).toBeNull();
   });
 

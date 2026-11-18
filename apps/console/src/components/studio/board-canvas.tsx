@@ -684,7 +684,6 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               const zy = patch?.y ?? z.y;
               const zw = patch?.w ?? z.w;
               const zh = patch?.h ?? z.h;
-              const zlabel = patch?.label !== undefined ? patch.label : z.label;
               const common = {
                 id: z.id,
                 fill: ZONE_PAINT[z.tone],

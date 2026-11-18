@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
-  ApiError,
+  type ApiError,
   CancelledError,
   NetworkError,
   RESUMABLE_FROM_BYTES,

@@ -69,7 +69,6 @@ import { SpotIllustration } from "@/components/spot-illustration";
  * operator; the buttons that change something need the roster capability `website`.
  */
 
-type W = ReturnType<typeof useWebsiteT<keyof (typeof overviewStrings)["en"]>>;
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
 export function WebsiteOverviewScreen() {

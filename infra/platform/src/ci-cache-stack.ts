@@ -134,7 +134,7 @@ export class CiCacheStack extends Stack {
       description: "Academorix CI cache task: no inbound; outbound to S3 and Cloudflare",
       allowAllOutbound: true,
     });
-    new ecs.FargateService(this, "Service", {
+    void new ecs.FargateService(this, "Service", {
       serviceName: "turbo-cache",
       cluster,
       taskDefinition: task,
@@ -149,17 +149,17 @@ export class CiCacheStack extends Stack {
       propagateTags: ecs.PropagatedTagSource.SERVICE,
     });
 
-    new CfnOutput(this, "TurboApiRead", {
+    void new CfnOutput(this, "TurboApiRead", {
       value: `https://${hostnames.ciCache}`,
       description:
         "TURBO_API for pull requests and every read (tunnel origin http://localhost:3001)",
     });
-    new CfnOutput(this, "TurboApiWrite", {
+    void new CfnOutput(this, "TurboApiWrite", {
       value: `https://${hostnames.ciCacheWrite}`,
       description:
         "TURBO_API for push jobs on main / integrate/* only (tunnel origin http://localhost:3000)",
     });
-    new CfnOutput(this, "TurboTokenSecretNames", {
+    void new CfnOutput(this, "TurboTokenSecretNames", {
       value: `${secretNames.ciCache.turboTokenRead},${secretNames.ciCache.turboTokenWrite}`,
       description:
         "Secrets Manager entries holding TURBO_TOKEN_READ / TURBO_TOKEN_WRITE (values never output)",

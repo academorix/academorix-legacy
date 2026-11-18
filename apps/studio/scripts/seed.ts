@@ -754,8 +754,8 @@ for (const b of all) {
   }
 }
 
-for (const [file, ids] of Object.entries(CHANGE_SETS))
-  for (const id of ids) {
+for (const [file, setIds] of Object.entries(CHANGE_SETS))
+  for (const id of setIds) {
     if (!english.some((b) => b.doc._id === id)) errors.push(`${file}: no English document ${id}`);
     if (!arabic.some((b) => b.doc._id === arabicIdOf(id)))
       errors.push(`${file}: no Arabic twin ${arabicIdOf(id)}`);
@@ -788,11 +788,11 @@ if (failures.length) {
 const ndjson = (docs: Json[]) => `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`;
 
 /** The documents of one change set: English, Arabic twins, translation metadata. */
-function changeSet(ids: readonly string[]): Json[] {
+function changeSet(setIds: readonly string[]): Json[] {
   return [
-    ...english.filter((b) => ids.includes(b.doc._id)).map((b) => b.doc),
-    ...arabic.filter((b) => ids.some((id) => b.doc._id === arabicIdOf(id))).map((b) => b.doc),
-    ...metadata.filter((m) => ids.some((id) => idOf(m) === `translation-metadata-${id}`)),
+    ...english.filter((b) => setIds.includes(b.doc._id)).map((b) => b.doc),
+    ...arabic.filter((b) => setIds.some((id) => b.doc._id === arabicIdOf(id))).map((b) => b.doc),
+    ...metadata.filter((m) => setIds.some((id) => idOf(m) === `translation-metadata-${id}`)),
   ];
 }
 const count = (type: string) => arabic.filter((b) => b.doc._type === type).length;
@@ -842,10 +842,12 @@ if (CHECK_ONLY) {
     ]),
   );
   writeFileSync(OUT_DRAFTS, ndjson(drafts.map((b) => b.doc)));
-  for (const [file, ids] of Object.entries(CHANGE_SETS)) {
-    const docs = changeSet(ids);
+  for (const [file, setIds] of Object.entries(CHANGE_SETS)) {
+    const docs = changeSet(setIds);
     writeFileSync(resolve(SEED_DIR, file), ndjson(docs));
-    console.log(`Wrote change set ${file}: ${docs.length} documents (${ids.join(", ")} + Arabic)`);
+    console.log(
+      `Wrote change set ${file}: ${docs.length} documents (${setIds.join(", ")} + Arabic)`,
+    );
   }
   rmSync(OLD_AR, { force: true });
   console.log(`Wrote ${english.length} documents to ${OUT} (${kb(OUT)})`);

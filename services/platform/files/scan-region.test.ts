@@ -30,8 +30,7 @@ describe("scan bucket per Encore environment", () => {
   it("no me-central-1 bucket can resolve to eu-west-1, and the name decides the region", () => {
     for (const [name, b] of Object.entries(SCAN_BUCKET_BY_ENV_NAME)) {
       expect(scanBucketFor(name)).toBe(b);
-      if (b.bucket.endsWith("-aws")) expect(b.region).toBe("me-central-1");
-      else expect(b.region).toBe("eu-west-1");
+      expect(b.region).toBe(b.bucket.endsWith("-aws") ? "me-central-1" : "eu-west-1");
     }
     expect(scanTarget("staging-aws")).toBeNull(); // no secrets in tests
   });

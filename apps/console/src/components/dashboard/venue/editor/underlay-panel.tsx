@@ -73,8 +73,8 @@ export function UnderlayPanel(p: {
         urls.current.push(src);
         const size = await new Promise<[number, number]>((ok, fail) => {
           const img = new Image();
-          img.onload = () => ok([img.naturalWidth, img.naturalHeight]);
-          img.onerror = () => fail(new Error("image"));
+          img.addEventListener("load", () => ok([img.naturalWidth, img.naturalHeight]));
+          img.addEventListener("error", () => fail(new Error("image")));
           img.src = src;
         });
         p.onChange({

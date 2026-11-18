@@ -35,11 +35,11 @@ describe("http contract (recorded backend)", () => {
       });
       const out = await sc.run(http, { now: rec.now });
       expect(Object.keys(out).length).toBeGreaterThan(0);
-      for (const [method, value] of Object.entries(out)) {
-        if (method in http.backing)
-          expect(http.backing[method], `${method} is served over http`).toBe("http");
+      const answered = Object.entries(out);
+      for (const [method] of answered.filter(([name]) => name in http.backing))
+        expect(http.backing[method], `${method} is served over http`).toBe("http");
+      for (const [method, value] of answered)
         expect(value, `${method} answered`).not.toBeUndefined();
-      }
     });
   }
 });

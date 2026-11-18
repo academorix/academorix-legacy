@@ -79,7 +79,7 @@ export const footbarIntegration = api(
       const orm = await getOrm();
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       const { conns, placements } = await withTenant(orm, a, async (em) => {
-        const conns = await em.execute<
+        const connectionRows = await em.execute<
           {
             athlete_id: string;
             status: string;
@@ -99,15 +99,15 @@ export const footbarIntegration = api(
             LIMIT 500`,
           [tenantUuid, tenantUuid],
         );
-        const ids = conns.map((c) => toPublicId("athlete", c.athlete_id) as string);
-        const placements = ids.length
+        const ids = connectionRows.map((c) => toPublicId("athlete", c.athlete_id) as string);
+        const placementRows = ids.length
           ? await em.find(
               PlacementRow,
               { athleteId: { $in: ids as never[] }, active: true, sportKey: "football" },
               { filters: { scope: false } },
             )
           : [];
-        return { conns, placements };
+        return { conns: connectionRows, placements: placementRows };
       });
       const athleteIds = conns.map((c) => toPublicId("athlete", c.athlete_id) as string);
       const teamOf = new Map(placements.map((p) => [p.athleteId as string, p.teamId as string]));

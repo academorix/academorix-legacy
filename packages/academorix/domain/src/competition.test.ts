@@ -209,14 +209,14 @@ describe("results", () => {
   });
 
   it("validates the group count", () => {
-    const entries = ["A", "B", "C", "D", "E"].map((name) => ({ name, teamId: "t" }));
+    const entriesInner = ["A", "B", "C", "D", "E"].map((name) => ({ name, teamId: "t" }));
     const draft = {
       name: "Cup",
       format: "tournament" as const,
       sportKey: "football" as const,
       startsOn: "2026-10-01",
       endsOn: null,
-      entries,
+      entries: entriesInner,
     };
     const v = (groups: number, format: "tournament" | "league" = "tournament") =>
       validateCompetitionDraft({ ...draft, format, groups }, football).groups;

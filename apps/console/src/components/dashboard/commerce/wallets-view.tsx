@@ -1,5 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
-import { notify } from "@/components/platform";
+import { ResourceKpis, notify } from "@/components/platform";
 import {
   newIdempotencyKey,
   type PayerOption,

@@ -112,6 +112,7 @@ describe("calendar-sync ← tenancy.staff-changed", () => {
     const bLink = await withTenant(orm, { tenantID: tenantB }, (em) =>
       em.findOne(StaffLinkRow, { staffId: staffId as never }),
     );
+    const bAfterLeft: unknown[] = [];
     if (bLink) {
       await onStaffChanged({
         ...base,
@@ -120,11 +121,13 @@ describe("calendar-sync ← tenancy.staff-changed", () => {
         kind: "left",
         staff: { ...base.staff, userId: userId1 },
       });
-      const bAfter = await withTenant(orm, { tenantID: tenantB }, (em) =>
-        em.findOne(StaffLinkRow, { staffId: staffId as never }),
+      bAfterLeft.push(
+        await withTenant(orm, { tenantID: tenantB }, (em) =>
+          em.findOne(StaffLinkRow, { staffId: staffId as never }),
+        ),
       );
-      expect(bAfter).not.toBeNull();
     }
+    for (const bAfter of bAfterLeft) expect(bAfter).not.toBeNull();
   });
 });
 

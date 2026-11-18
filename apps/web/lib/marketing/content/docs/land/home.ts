@@ -23,7 +23,6 @@ import type {
   HomeAppsSection,
   HomeDaySection,
   HomeFactsSection,
-  HomeFeatureSection,
   HomeHeroSection,
   HomeLanguagesSection,
   HomeSportCardsSection,

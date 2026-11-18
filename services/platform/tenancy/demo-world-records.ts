@@ -328,13 +328,13 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
   // The daily clearance job, as its cron runs it: the expired clearance above lapses once
   // (`clearance_reminders`; the athlete is already designated not eligible).
   await block("clearance lifecycle", async () => {
-    const rows = new Map(
+    const tableRows = new Map(
       (await medical.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
         t.table,
         t.rows,
       ]),
     );
-    if (rows.get("clearance_reminders")) return null;
+    if (tableRows.get("clearance_reminders")) return null;
     const r = await medical.runClearanceLifecycle({});
     return `${r.lapsed} lapsed, ${r.reminders} reminders`;
   });
@@ -731,13 +731,13 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
 
   // --- people: a visiting child with a guest pass (spec 058 E.21) ------------------------------
   await block("guest visit", async () => {
-    const rows = new Map(
+    const tableRows = new Map(
       (await people.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
         t.table,
         t.rows,
       ]),
     );
-    if (rows.get("guest_visits")) return null;
+    if (tableRows.get("guest_visits")) return null;
     await people.registerGuestAthlete(
       {
         idempotencyKey: ctx.key("rec-guest", "dana"),
@@ -763,13 +763,13 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
 
   // --- studio: a curriculum of the academy's drills and a prop made from a reference image ------
   await block("studio curriculum", async () => {
-    const rows = new Map(
+    const tableRows = new Map(
       (await studio.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
         t.table,
         t.rows,
       ]),
     );
-    if (rows.get("curricula")) return null;
+    if (tableRows.get("curricula")) return null;
     const { drills } = await studio.studioDrills({ sportKey: "football" }, owner);
     const rondo = drills.find((d) => d.title === "Rondo 4v2");
     if (!rondo) throw new Error("the academy's Rondo drill is missing");
@@ -803,13 +803,13 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
   });
 
   await block("studio prop", async () => {
-    const rows = new Map(
+    const tableRows = new Map(
       (await studio.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
         t.table,
         t.rows,
       ]),
     );
-    if (rows.get("studio_props")) return null;
+    if (tableRows.get("studio_props")) return null;
     // A 1×1 PNG stands in for the reference photo of the object (never a person).
     const png = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",

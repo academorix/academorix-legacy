@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { ApiClient, ApiResponse } from "../support/api-client";
-import { Cleanup, unique } from "../support/create";
+import { type Cleanup, unique } from "../support/create";
 import { expect, test } from "../support/fixtures";
 import { signInAs, type PersonaKey } from "../support/personas";
 import {

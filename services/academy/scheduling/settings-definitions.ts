@@ -16,7 +16,7 @@ export const DEFAULT_CALENDAR_TIME_ZONE = "Asia/Dubai";
 function timeZoneError(v: unknown): string | null {
   if (typeof v !== "string" || !v) return "must be a time zone name";
   try {
-    new Intl.DateTimeFormat("en", { timeZone: v });
+    void new Intl.DateTimeFormat("en", { timeZone: v });
     return null;
   } catch {
     return "is not a known time zone";

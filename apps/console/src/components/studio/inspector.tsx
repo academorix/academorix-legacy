@@ -2,7 +2,6 @@ import type { StudioPlayer } from "@academorix/api";
 import {
   ARROW_LABEL,
   ARROW_TYPES,
-  ARROW_STYLES,
   EQUIPMENT_KINDS,
   EQUIPMENT_LABEL,
   findElement,
@@ -21,12 +20,11 @@ import {
   Plus,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Label, Switch } from "@heroui/react";
 
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, PlayerStatus, SelectInput, TextArea, TextInput } from "./studio-kit";
-import { Label, Switch } from "@heroui/react";
 
 /** Zone colours; the label is a catalog key. */
 const TONES = [
@@ -301,47 +299,45 @@ export function ElementInspector({
         </>
       ) : null}
       {el.el === "note" ? (
-        <>
-          {el.style === "marker" ? (
-            <>
-              <TextInput
-                disabled={readOnly}
-                label={t("console.studio.inspector.markerLabel")}
-                maxLength={3}
-                value={el.text}
-                onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
-              />
-              {onMarkerKind ? (
-                <div className="flex gap-2">
-                  <Button
-                    isDisabled={readOnly}
-                    size="sm"
-                    variant={markerKind === "number" ? "primary" : "ghost"}
-                    onPress={() => onMarkerKind("number")}
-                  >
-                    {t("console.studio.inspector.markerNumber")}
-                  </Button>
-                  <Button
-                    isDisabled={readOnly}
-                    size="sm"
-                    variant={markerKind === "letter" ? "primary" : "ghost"}
-                    onPress={() => onMarkerKind("letter")}
-                  >
-                    {t("console.studio.inspector.markerLetter")}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <TextArea
+        el.style === "marker" ? (
+          <>
+            <TextInput
               disabled={readOnly}
-              label={t("console.studio.inspector.text")}
-              maxLength={280}
+              label={t("console.studio.inspector.markerLabel")}
+              maxLength={3}
               value={el.text}
               onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
             />
-          )}
-        </>
+            {onMarkerKind ? (
+              <div className="flex gap-2">
+                <Button
+                  isDisabled={readOnly}
+                  size="sm"
+                  variant={markerKind === "number" ? "primary" : "ghost"}
+                  onPress={() => onMarkerKind("number")}
+                >
+                  {t("console.studio.inspector.markerNumber")}
+                </Button>
+                <Button
+                  isDisabled={readOnly}
+                  size="sm"
+                  variant={markerKind === "letter" ? "primary" : "ghost"}
+                  onPress={() => onMarkerKind("letter")}
+                >
+                  {t("console.studio.inspector.markerLetter")}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <TextArea
+            disabled={readOnly}
+            label={t("console.studio.inspector.text")}
+            maxLength={280}
+            value={el.text}
+            onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
+          />
+        )
       ) : null}
       {layerSelect}
       {/* Per-step patches: visible, zone size, note text */}

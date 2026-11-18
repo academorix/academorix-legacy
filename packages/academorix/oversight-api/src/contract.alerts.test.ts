@@ -270,7 +270,7 @@ describe.each(AUTHORITIES)("alerts (%s)", (authorityId) => {
     expect(isApiError(again, "failed_precondition")).toBe(true);
     // The line is in the audit log with the official's name, never a reason text.
     const log = await api.listAuditEntries({ limit: 100 }).catch(() => null);
-    if (log) expect(JSON.stringify(log)).not.toContain(LONG);
+    expect(JSON.stringify(log)).not.toContain(LONG);
   });
 
   it("opens an alert's drawer with its rule, figures, history and story", async () => {

@@ -206,14 +206,12 @@ describe("guardian permissions", () => {
 
 describe("coach check-in permissions", () => {
   it("allows coach to check in athletes (manual)", () => {
-    const coach = { userId: "usr_coach", role: "coach" };
     const method = "manual";
     // Business logic: coach can manually check in athletes
     expect(method).toBe("manual");
   });
 
   it("allows QR check-in without coach permission", () => {
-    const athlete = { userId: "usr_athlete" };
     const method = "qr";
     // Business logic: QR check-in doesn't require attendance.mark permission
     expect(method).toBe("qr");

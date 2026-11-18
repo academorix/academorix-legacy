@@ -555,7 +555,7 @@ describe("S8: a post held for withdrawn consent signs no media", () => {
         const item = (await community.moderationQueue(as(who))).items.find(
           (i) => i.targetId === p.id,
         );
-        if (item) expect(item.post?.media).toEqual([]);
+        expect(item?.post?.media ?? []).toEqual([]);
       }
       const oversight = await community.communityOversightPost({ postId: p.id }, as(W.dsl));
       expect(oversight.post.media).toEqual([]);

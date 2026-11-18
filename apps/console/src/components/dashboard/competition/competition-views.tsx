@@ -194,7 +194,7 @@ export function CompetitionsView() {
     {
       id: "teams",
       header: t("console.rest.competition.col.ourTeams"),
-      value: (c) => c.ourTeams.map((t) => t.name).join(", "),
+      value: (c) => c.ourTeams.map((team) => team.name).join(", "),
     },
     {
       id: "played",
@@ -361,13 +361,10 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
           { id: "table", label: t("console.rest.competition.tab.table") },
           {
             id: "rounds",
-            label: (
-              <>
-                {c.format === "cup"
-                  ? t("console.rest.competition.tab.bracket")
-                  : t("console.rest.competition.tab.rounds")}
-              </>
-            ),
+            label:
+              c.format === "cup"
+                ? t("console.rest.competition.tab.bracket")
+                : t("console.rest.competition.tab.rounds"),
           },
           { id: "entries", label: t("console.rest.competition.tab.entries") },
         ]}

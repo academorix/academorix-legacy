@@ -89,10 +89,10 @@ describe("pitchGeometry", () => {
         .sort(),
     ).toEqual(["1", "2", "3", "4", "5", "6"]);
     // Front row (2, 3, 4) sits in the 3 m attack zone next to the net, on both sides.
-    for (const z of v.zones.filter((z) => ["2", "3", "4"].includes(z.label))) {
-      const nearNet = z.side === "home" ? z.rect.x + z.rect.w : z.rect.x;
+    for (const front of v.zones.filter((z) => ["2", "3", "4"].includes(z.label))) {
+      const nearNet = front.side === "home" ? front.rect.x + front.rect.w : front.rect.x;
       expect(nearNet).toBe(9);
-      expect(z.rect.w).toBe(3);
+      expect(front.rect.w).toBe(3);
     }
     // Position 1 (server) is the right back: opposite corners for the two sides.
     const h1 = v.zones.find((z) => z.id === "h1")!;
@@ -118,7 +118,7 @@ describe("pitchGeometry", () => {
       expect(g.width).toBeGreaterThan(0);
       expect(g.lines.length).toBeGreaterThan(0);
       expect(g.lineWidth).toBeGreaterThan(0);
-      if (g.stripes) expect(g.stripes.count % 2).toBe(0);
+      expect(g.stripes ? g.stripes.count % 2 : 0).toBe(0);
       for (const goal of g.goals) {
         expect(goal.y).toBeGreaterThan(g.field.y);
         expect(goal.y).toBeLessThan(g.field.y + g.field.h);

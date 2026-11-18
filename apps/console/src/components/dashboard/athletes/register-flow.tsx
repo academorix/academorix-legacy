@@ -1234,7 +1234,7 @@ export function buildRegisterFlow(
             label: t("console.athletes.register.squadRole"),
             kind: "select",
             options: SQUAD_ROLES.map((r) => ({ id: r, label: t(SQUAD_LABEL[r]) })),
-            hidden: (v) => !v.teamId,
+            hidden: (row) => !row.teamId,
           },
           {
             name: "jerseyNumber",
@@ -1242,7 +1242,7 @@ export function buildRegisterFlow(
             kind: "number",
             min: 0,
             max: 99,
-            hidden: (v) => !v.teamId,
+            hidden: (row) => !row.teamId,
           },
         ],
         render: (p) => (

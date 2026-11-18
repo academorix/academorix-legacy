@@ -879,9 +879,9 @@ export function AthletesView() {
             onDelete={(id) => {
               const v = personalViews.find((x) => x.id === id);
               if (v) {
-                const next = deleteView(personalViews, id);
-                setPersonalViews(next);
-                writeMemory("athletes", { ...readMemory("athletes"), views: next });
+                const remaining = deleteView(personalViews, id);
+                setPersonalViews(remaining);
+                writeMemory("athletes", { ...readMemory("athletes"), views: remaining });
                 setFilters(NO_FILTERS);
                 notify.info(t("console.athletes.list.viewDeleted", { name: v.label }));
               }
@@ -892,9 +892,9 @@ export function AthletesView() {
                 filtersRecord[key] = filters[key];
               }
               const view = viewFromState(name, { filters: filtersRecord });
-              const next = saveView(personalViews, view);
-              setPersonalViews(next);
-              writeMemory("athletes", { ...readMemory("athletes"), views: next });
+              const saved = saveView(personalViews, view);
+              setPersonalViews(saved);
+              writeMemory("athletes", { ...readMemory("athletes"), views: saved });
               notify.success(t("console.athletes.list.viewSaved", { name }));
             }}
           />

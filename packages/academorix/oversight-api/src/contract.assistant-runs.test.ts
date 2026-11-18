@@ -40,12 +40,11 @@ describe.each(AUTHORITIES)("assistant runs (%s)", (authorityId) => {
 
   it("answers `assistant_off` where the authority has not agreed, and writes where it has", async () => {
     const { t, on } = await ready();
-    if (!on) {
-      const e = await failure(() => start(t));
-      expect(isApiError(e, "failed_precondition")).toBe(true);
-      expect(reasonOf(e)).toBe("assistant_off");
-      return;
-    }
+    // Where the authority has not agreed the start is refused; where it has, the checks below run.
+    const refusal = on ? undefined : await failure(() => start(t));
+    expect(on || isApiError(refusal, "failed_precondition")).toBe(true);
+    expect(on ? "assistant_off" : reasonOf(refusal)).toBe("assistant_off");
+    if (!on) return;
     const { runId } = await start(t, QUESTION, { route: "/academies" });
     const thinking = await t.api.getAssistantRun({ runId });
     expect(thinking).toMatchObject({

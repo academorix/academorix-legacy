@@ -518,16 +518,19 @@ describe("GET /sites/preview: the payload (F1, F6)", () => {
 
     // Walk every string: nothing written by staff, no person, no internal id, no contact.
     const strings: string[] = [];
+    const keys: { k: string; path: string }[] = [];
     const walk = (v: unknown, path: string) => {
       if (typeof v === "string") strings.push(`${path}=${v}`);
       else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
       else if (v && typeof v === "object")
         for (const [k, x] of Object.entries(v)) {
-          expect(k, path).not.toMatch(/^(ref|refs|userId|tenantId|personId|email|phone)$/);
+          keys.push({ k, path });
           walk(x, `${path}.${k}`);
         }
     };
     walk(p, "$");
+    for (const { k, path } of keys)
+      expect(k, path).not.toMatch(/^(ref|refs|userId|tenantId|personId|email|phone)$/);
     for (const s of strings) {
       for (const banned of [SENTINEL, "Haddad", "Omar", "Staff rate", "Downtown", "Hidden group"])
         expect(s, banned).not.toContain(banned);

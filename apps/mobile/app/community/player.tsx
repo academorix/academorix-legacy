@@ -1,3 +1,4 @@
+import type * as ExpoVideo from "expo-video";
 import { router } from "expo-router";
 import { expoVideo } from "@/lib/community-native";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react-native";
@@ -12,8 +13,8 @@ import { useReducedMotion } from "@/lib/motion";
 import { UpdateForVideo } from "@/components/community/clip-player";
 
 // Read only on a binary that has the native module (callers check `expoVideo` first).
-const VideoView = expoVideo?.VideoView as typeof import("expo-video").VideoView;
-const useVideoPlayer = expoVideo?.useVideoPlayer as typeof import("expo-video").useVideoPlayer;
+const VideoView = expoVideo?.VideoView as typeof ExpoVideo.VideoView;
+const useVideoPlayer = expoVideo?.useVideoPlayer as typeof ExpoVideo.useVideoPlayer;
 
 /*
  * Full-screen player for a landscape clip (spec 055). `expo-screen-orientation` is not a

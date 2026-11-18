@@ -158,53 +158,53 @@ export function validateTableLayouts(value: unknown): string | null {
       for (const view of table.views) {
         if (!isPlainObject(view)) return `table "${tableId}" views must contain objects`;
 
-        const v = view as Record<string, unknown>;
+        const vInner = view as Record<string, unknown>;
 
-        if (typeof v.id !== "string" || !isValidViewId(v.id)) {
+        if (typeof vInner.id !== "string" || !isValidViewId(vInner.id)) {
           return `table "${tableId}" views has an invalid id`;
         }
 
-        if (typeof v.label !== "string" || !isValidViewLabel(v.label)) {
+        if (typeof vInner.label !== "string" || !isValidViewLabel(vInner.label)) {
           return `table "${tableId}" views has an invalid label`;
         }
 
-        if (!isPlainObject(v.filters))
-          return `table "${tableId}" views "${v.id}" must have filters`;
+        if (!isPlainObject(vInner.filters))
+          return `table "${tableId}" views "${vInner.id}" must have filters`;
 
-        const filterEntries = Object.entries(v.filters as Record<string, unknown>);
+        const filterEntries = Object.entries(vInner.filters as Record<string, unknown>);
         if (filterEntries.length > 30)
-          return `table "${tableId}" views "${v.id}" has too many filters`;
+          return `table "${tableId}" views "${vInner.id}" has too many filters`;
         for (const [, val] of filterEntries) {
           if (typeof val !== "string" || val.length > 200) {
-            return `table "${tableId}" views "${v.id}" filters must be strings of at most 200 characters`;
+            return `table "${tableId}" views "${vInner.id}" filters must be strings of at most 200 characters`;
           }
         }
 
-        if (v.search !== undefined) {
-          if (typeof v.search !== "string" || v.search.length > 200) {
-            return `table "${tableId}" views "${v.id}" search must be a string of at most 200 characters`;
+        if (vInner.search !== undefined) {
+          if (typeof vInner.search !== "string" || vInner.search.length > 200) {
+            return `table "${tableId}" views "${vInner.id}" search must be a string of at most 200 characters`;
           }
         }
 
-        if (v.sort !== undefined) {
-          if (!isPlainObject(v.sort))
-            return `table "${tableId}" views "${v.id}" sort must be an object`;
-          const sort = v.sort as Record<string, unknown>;
+        if (vInner.sort !== undefined) {
+          if (!isPlainObject(vInner.sort))
+            return `table "${tableId}" views "${vInner.id}" sort must be an object`;
+          const sort = vInner.sort as Record<string, unknown>;
           if (typeof sort.column !== "string")
-            return `table "${tableId}" views "${v.id}" sort.column must be a string`;
+            return `table "${tableId}" views "${vInner.id}" sort.column must be a string`;
           if (sort.direction !== "ascending" && sort.direction !== "descending") {
-            return `table "${tableId}" views "${v.id}" sort.direction must be "ascending" or "descending"`;
+            return `table "${tableId}" views "${vInner.id}" sort.direction must be "ascending" or "descending"`;
           }
         }
 
-        if (v.hidden !== undefined) {
-          if (!Array.isArray(v.hidden))
-            return `table "${tableId}" views "${v.id}" hidden must be an array`;
-          if (v.hidden.length > 60)
-            return `table "${tableId}" views "${v.id}" hidden has too many items`;
-          for (const col of v.hidden) {
+        if (vInner.hidden !== undefined) {
+          if (!Array.isArray(vInner.hidden))
+            return `table "${tableId}" views "${vInner.id}" hidden must be an array`;
+          if (vInner.hidden.length > 60)
+            return `table "${tableId}" views "${vInner.id}" hidden has too many items`;
+          for (const col of vInner.hidden) {
             if (typeof col !== "string" || !isValidColumnId(col)) {
-              return `table "${tableId}" views "${v.id}" hidden has an invalid column id`;
+              return `table "${tableId}" views "${vInner.id}" hidden has an invalid column id`;
             }
           }
         }

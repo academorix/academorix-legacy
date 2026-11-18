@@ -109,8 +109,9 @@ test("H2: the console's two ways in open the station with a replace navigation",
 
 test("L1: locking the station (and ending its session) clears every toast", () => {
   const view = source(`${dir}kiosk-view.tsx`);
-  const lock = /const lock = useCallback\(\(\) => \{([\s\S]*?)\}, \[\]\);/.exec(view)?.[1] ?? "";
-  assert.match(lock, /notify\.clearAll\(\);[\s\S]*setLocked\(true\)/);
+  const lockBody =
+    /const lock = useCallback\(\(\) => \{([\s\S]*?)\}, \[\]\);/.exec(view)?.[1] ?? "";
+  assert.match(lockBody, /notify\.clearAll\(\);[\s\S]*setLocked\(true\)/);
   assert.match(view, /const endSession = useCallback\(async \(\) => \{\s*notify\.clearAll\(\);/);
   // `clearAll` is the toast queue's own clear, not a loop over ids the page might have lost.
   assert.match(source("src/components/platform/notify.ts"), /clearAll: \(\) => toast\.clear\(\)/);
@@ -314,23 +315,23 @@ test("N4: a scan checks in, a name search only records arrived, the staff PIN ch
   // The staff path asks for the PIN first; the name path never does.
   assert.match(station, /m\.state === "arrived"\s*\? requirePin\(\(\) => void run\(m, "staff"\)\)/);
   // The single switch point is the server's (services/academy/front-desk/station.ts).
-  const server = source("../../services/academy/front-desk/station.ts");
+  const stationSource = source("../../services/academy/front-desk/station.ts");
   assert.match(
-    server,
+    stationSource,
     /STATION_CHECK_IN_STAGE[^=]*= \{\s*code: "checked_in",\s*staff: "checked_in",\s*name: "arrived",\s*\}/,
   );
 });
 
 test("N5 + N9: the station check-in is limited to today's board sessions, marked 'station', and the lookup is rate-limited POST", () => {
-  const server = source("../../services/academy/front-desk/station.ts");
+  const stationSource = source("../../services/academy/front-desk/station.ts");
   assert.match(
-    server,
+    stationSource,
     /boardSessions\(a, undefined, undefined, true\)[\s\S]*mine\.some\(\(s\) => s\.event\.id === req\.eventId\)/,
   );
-  assert.match(server, /source: "station"/);
-  assert.match(server, /method: "POST",\s*path: "\/front-desk\/station\/lookup"/);
-  assert.match(server, /hit\(stationLookups, rule, who/);
-  assert.match(server, /max: 30,\s*windowMs: 60_000/);
+  assert.match(stationSource, /source: "station"/);
+  assert.match(stationSource, /method: "POST",\s*path: "\/front-desk\/station\/lookup"/);
+  assert.match(stationSource, /hit\(stationLookups, rule, who/);
+  assert.match(stationSource, /max: 30,\s*windowMs: 60_000/);
   assert.match(
     source("../../packages/academorix/api/src/http/routes-engage.ts"),
     /endpoint: "POST \/front-desk\/station\/lookup"/,
@@ -485,10 +486,13 @@ test("P5: reception marks a station arrival; the wire carries the source", () =>
 // --- P7 ------------------------------------------------------------------------------------------
 
 test("P7: the lookup counts both windows and refuses while the counter is down", () => {
-  const server = source("../../services/academy/front-desk/station.ts");
-  assert.match(server, /stationLookupRules = \[STATION_LOOKUP_RULE, STATION_LOOKUP_HOURLY_RULE\]/);
-  assert.match(server, /await hit\(stationLookups, rule, who, Date\.now\(\), true\)/);
-  assert.match(server, /max: 600,\s*windowMs: 3_600_000/);
+  const stationSource = source("../../services/academy/front-desk/station.ts");
+  assert.match(
+    stationSource,
+    /stationLookupRules = \[STATION_LOOKUP_RULE, STATION_LOOKUP_HOURLY_RULE\]/,
+  );
+  assert.match(stationSource, /await hit\(stationLookups, rule, who, Date\.now\(\), true\)/);
+  assert.match(stationSource, /max: 600,\s*windowMs: 3_600_000/);
 });
 
 // --- R1 + R3 + R4 --------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { usePresenceRoom } from "@academorix/api/react";
+import { type usePresenceRoom } from "@academorix/api/react";
 import { Text, View } from "react-native";
 
 import { useI18n } from "@/lib/i18n";

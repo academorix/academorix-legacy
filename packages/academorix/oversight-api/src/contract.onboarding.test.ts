@@ -74,9 +74,10 @@ const form = {
 describe.each(AUTHORITIES)("onboarding (%s)", (authorityId) => {
   it("lists its calls in the registry", () => {
     for (const call of CALLS) expect(OVERSIGHT_METHOD_DOMAINS[call]).toBe("onboarding");
-    for (const call of CALLS)
-      if (READS.includes(call)) expect(OVERSIGHT_WRITES).not.toContain(call);
-      else expect(OVERSIGHT_WRITES).toContain(call);
+    for (const call of CALLS.filter((c) => READS.includes(c)))
+      expect(OVERSIGHT_WRITES).not.toContain(call);
+    for (const call of CALLS.filter((c) => !READS.includes(c)))
+      expect(OVERSIGHT_WRITES).toContain(call);
   });
 
   describe("the beta gate", () => {

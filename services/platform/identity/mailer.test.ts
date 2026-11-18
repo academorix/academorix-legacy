@@ -40,9 +40,9 @@ describe("factor_added and factor_removed emails", () => {
         expect(out.html).toContain("/forgot-password");
 
         // Arabic has RTL and Arabic letters.
-        if (locale === "ar") {
-          expect(out.html).toContain('dir="rtl"');
-          expect(out.html).toMatch(/[\u0600-\u06FF]/);
+        for (const html of locale === "ar" ? [out.html] : []) {
+          expect(html).toContain('dir="rtl"');
+          expect(html).toMatch(/[\u0600-\u06FF]/);
         }
 
         // Text part never contains the recipient address.

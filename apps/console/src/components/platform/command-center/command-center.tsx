@@ -254,22 +254,6 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     ["branch", scopeLabel("branch", { plural: true })],
   ];
 
-  const kindLabels: Record<EntityKind, string> = useMemo(
-    () => ({
-      athlete: t("console.palette.entity.athlete"),
-      guardian: t("console.palette.entity.guardian"),
-      team: t("console.palette.entity.team"),
-      document: t("console.palette.entity.document"),
-      staff: t("console.palette.entity.staff"),
-      invoice: t("console.palette.entity.invoice"),
-      order: t("console.palette.entity.order"),
-      session: t("console.palette.entity.session"),
-      lead: t("console.palette.entity.lead"),
-      branch: scopeLabel("branch", { plural: true }),
-    }),
-    [t, scopeLabel],
-  );
-
   const run = (key: string, source: Map<string, Command>) => {
     const c = source.get(key);
     if (!c) return;

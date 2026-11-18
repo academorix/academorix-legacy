@@ -373,8 +373,8 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
     ).values(),
   ];
 
-  const open = (doc: DocumentView | null, replace = false) => {
-    setEditing((e) => ({ doc, replace, session: e.session + 1 }));
+  const open = (doc: DocumentView | null, asReplace = false) => {
+    setEditing((e) => ({ doc, replace: asReplace, session: e.session + 1 }));
     stack.setIsOpen("profile-document", true);
   };
 

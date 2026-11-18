@@ -1,20 +1,12 @@
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { authAs, grant, testSlug } from "../../lib/testing";
+import { authAs, grant } from "../../lib/testing";
 
 /*
  * API endpoint tests for structure service.
  */
 
 describe("structure API endpoints", () => {
-  let tenantId: string;
-  let owner: ReturnType<typeof authAs>;
-
-  beforeAll(async () => {
-    tenantId = testSlug("structure-api-test");
-    owner = authAs({ tenantID: tenantId, grants: [grant("owner", tenantId)] });
-  });
-
   describe("adminStructure", () => {
     it("returns organizations and regions", async () => {
       // Would call structure.adminStructure({}, { authData: owner })

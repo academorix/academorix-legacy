@@ -9,8 +9,14 @@ import { ACADEMY_PLANS, AI_TOKEN_CREDITS_PER_MONTH, isAcademyPlanId } from "@aca
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
-import type { PricingPlan, PricingPlansSection, PricingRegion } from "@/lib/marketing/content";
-import type { PlanRowKey, PricingCurrencyWords, PricingPlansLand } from "@/lib/marketing/content";
+import type {
+  PricingPlan,
+  PricingPlansSection,
+  PricingRegion,
+  PlanRowKey,
+  PricingCurrencyWords,
+  PricingPlansLand,
+} from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
 import { Status } from "../../kit/base";

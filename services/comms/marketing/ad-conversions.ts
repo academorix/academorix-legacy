@@ -1,5 +1,5 @@
 import { secret } from "encore.dev/config";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { CacheKeyExists } from "encore.dev/storage/cache";
 
@@ -251,7 +251,7 @@ export async function sendAdConversions(
   const sent: AdProvider[] = [];
   const fail = async (provider: AdProvider, status: number): Promise<never> => {
     await deps.release(provider, e.eventId);
-    log.warn("ad conversion not accepted", { provider, status });
+    warn("ad conversion not accepted", { provider, status });
     throw new Error(`${provider} conversion failed (${status})`);
   };
 

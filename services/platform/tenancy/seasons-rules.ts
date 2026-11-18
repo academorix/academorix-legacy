@@ -113,7 +113,7 @@ function windowScopeOf(scope: WindowScopeWire): WindowScope {
 const rolloverPlan = async (a: ReturnType<typeof tenantCaller>, fromId: string, toId: string) => {
   fromPublicId("season", fromId);
   fromPublicId("season", toId);
-  const x = await read(a, (_em, x) => x);
+  const x = await read(a, (_em, xInner2) => xInner2);
   const from = x.seasons.find((s) => s.id === fromId);
   const to = x.seasons.find((s) => s.id === toId);
   if (!from || !to) throw coded.notFound("tenancy_season_not_found", "season not found");
@@ -289,7 +289,7 @@ export const upsertRegistrationWindow = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, xInner) => xInner);
           const s = x.seasons.find((z) => z.id === req.seasonId);
           if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
           const scope = windowScopeOf(req.scope);
@@ -412,7 +412,7 @@ export const upsertAgeRule = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, academy) => academy);
           const s = x.seasons.find((z) => z.id === req.seasonId);
           if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
           if (s.status === "closed" || s.status === "archived")

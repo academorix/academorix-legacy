@@ -1774,21 +1774,21 @@ export const reportMessage = api(
       const why = validateReport(req.note);
       if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const { m, t } = await withTenant(await getOrm(), a, async (em) => {
-        const m = await em.findOne(MessageRow, { id: req.messageId as never });
-        const me = m
+        const msg = await em.findOne(MessageRow, { id: req.messageId as never });
+        const me = msg
           ? await em.findOne(MemberRow, {
-              threadId: m.threadId as never,
+              threadId: msg.threadId as never,
               userId: a.userID as never,
             })
           : null;
-        if (!m || !me || !live(m))
+        if (!msg || !me || !live(msg))
           throw coded.notFound("messaging_message_not_found", "message not found");
-        if (m.senderUserId === a.userID)
+        if (msg.senderUserId === a.userID)
           throw coded.failedPrecondition(
             "messaging_you_cannot_report_your_own_message",
             "You can't report your own message",
           );
-        return { m, t: await em.findOneOrFail(ThreadRow, { id: m.threadId as never }) };
+        return { m: msg, t: await em.findOneOrFail(ThreadRow, { id: msg.threadId as never }) };
       });
       const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
       const athleteId =

@@ -35,7 +35,8 @@ describe("agent tools", () => {
       const names = clients.split(",").map((s) => s.trim());
       expect(names, f).not.toContain("medical");
       expect(src, f).not.toMatch(/\bsafety\.(?!aiConsents\b|recordAiAccess\b)/);
-      if (!f.endsWith("ai-access-log.ts")) expect(names, f).not.toContain("safety");
+      for (const name of f.endsWith("ai-access-log.ts") ? [] : ["safety"])
+        expect(names, f).not.toContain(name);
     }
   });
 

@@ -1,6 +1,9 @@
 import type { OversightApi } from "../contracts/api";
-import type { ExportJob, ExportsApi, ExportState, RequestExportInput } from "../contracts/exports";
 import {
+  type ExportJob,
+  type ExportsApi,
+  type ExportState,
+  type RequestExportInput,
   EXPORT_RETENTION_SECONDS,
   EXPORT_SURFACES,
   EXPORT_SURFACE_IDS,
@@ -48,7 +51,6 @@ const invalid = (field: string, message: string, reason: string) =>
 const text = (t: string): ExportCell => ({ kind: "text", text: t });
 const num = (n: number): ExportCell => ({ kind: "number", n });
 const none: ExportCell = { kind: "none" };
-const orNone = (cell: ExportCell | null | undefined): ExportCell => cell ?? none;
 
 const col = (id: string, children = false) => ({
   id,

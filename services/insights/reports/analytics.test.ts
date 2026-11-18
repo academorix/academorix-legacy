@@ -369,11 +369,10 @@ describe("engagement stats", () => {
     // Setting up the world now sends account and staff notices (notification gaps), so deliveries
     // may exist: the rate is null only with none, otherwise a 0-1 rate, never a made-up zero.
     const rate = e.notificationDelivery.overall.rate.value;
-    if (e.notificationDelivery.channels.length === 0) expect(rate).toBeNull();
-    else {
-      expect(rate).not.toBeNull();
-      expect(rate!).toBeGreaterThanOrEqual(0);
-      expect(rate!).toBeLessThanOrEqual(1);
+    expect(rate === null).toBe(e.notificationDelivery.channels.length === 0);
+    for (const present of rate === null ? [] : [rate]) {
+      expect(present).toBeGreaterThanOrEqual(0);
+      expect(present).toBeLessThanOrEqual(1);
     }
     for (const m of [e.responseTime, e.messageReadTime, e.announcementReadRate])
       expect(m).toHaveProperty("previous");
@@ -383,9 +382,9 @@ describe("engagement stats", () => {
     await activity.appPing({ surface: "web" }, { authData: w.guardian });
     const e = await reports.engagementStats({ authData: w.owner });
     const v = e.appActiveFamilies.value;
-    if (v !== null) {
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThanOrEqual(1);
+    for (const present of v === null ? [] : [v]) {
+      expect(present).toBeGreaterThanOrEqual(0);
+      expect(present).toBeLessThanOrEqual(1);
     }
   });
 

@@ -1,5 +1,4 @@
 import {
-  SESSION_DEFAULTS,
   type AuthMethod,
   type SessionAuth,
   type SessionDevice,

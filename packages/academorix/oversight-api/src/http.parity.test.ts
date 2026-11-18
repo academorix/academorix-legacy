@@ -38,25 +38,25 @@ function unrandom(value: unknown): unknown {
 
 const methods = Object.keys(OVERSIGHT_METHOD_DOMAINS) as OversightMethod[];
 const report: Record<string, string> = {};
+// The sign-in conversation is the identity provider's (the sign-in host): the adapter maps none
+// of it to a request. It rejects, sends nothing, and says why (spec 7.8.2).
+const providerSide = methods.filter((m) => !CASES[m]?.skip && OVERSIGHT_ROUTES[m].providerSide);
+const driven = methods.filter((m) => !providerSide.includes(m));
 describe("parity", () => {
-  it.each(methods)("%s", async (method) => {
+  it.each(providerSide)("%s", async (method) => {
+    const w = await makeWorld(actorsFor(OVERSIGHT_ROUTES[method].session)[0]!);
+    const out: Outcome = await settle(() => callOf(w.http, method)(undefined));
+    expect(out.ok, method).toBe(false);
+    expect(out.ok ? undefined : out.error.code, method).toBe("unavailable");
+    expect(out.ok ? "" : out.error.message, method).toContain("sign-in host");
+    report[method] = `provider-side: the adapter rejects NotAvailableError("provider-side")`;
+  });
+
+  it.each(driven)("%s", async (method) => {
     const c = CASES[method] ?? {};
     const route = OVERSIGHT_ROUTES[method];
     if (c.skip) {
       report[method] = `skipped: ${c.skip}`;
-      return;
-    }
-    if (route.providerSide) {
-      // The sign-in conversation is the identity provider's (the sign-in host): the adapter maps none
-      // of it to a request. It rejects, sends nothing, and says why (spec 7.8.2).
-      const w = await makeWorld(actorsFor(route.session)[0]!);
-      const out: Outcome = await settle(() => callOf(w.http, method)(undefined));
-      expect(out.ok, method).toBe(false);
-      if (!out.ok) {
-        expect(out.error.code, method).toBe("unavailable");
-        expect(out.error.message, method).toContain("sign-in host");
-      }
-      report[method] = `provider-side: the adapter rejects NotAvailableError("provider-side")`;
       return;
     }
     let best = "";
@@ -94,8 +94,8 @@ describe("parity", () => {
           console.log(
             `MISMATCH ${method} as ${actorName(actor)}: http=${JSON.stringify(viaHttp).slice(0, 160)} direct=${JSON.stringify(direct).slice(0, 160)}`,
           );
-        expect(scrubbed(viaHttp), `${method} as ${actorName(actor)}`).toEqual(scrubbed(direct));
       }
+      expect(scrubbed(viaHttp), `${method} as ${actorName(actor)}`).toEqual(scrubbed(direct));
       const text = `${describeOutcome(viaHttp)} as ${actorName(actor)}${viaHttp.ok ? "" : `: ${viaHttp.error.message} ${JSON.stringify(viaHttp.error.details).slice(0, 140)}`}`;
       if (viaHttp.ok) {
         report[method] = text;

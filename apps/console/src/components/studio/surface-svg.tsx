@@ -207,8 +207,6 @@ export function SurfaceSvg({
                     const parts: string[] = [`M ${pts[0]} ${pts[1]}`];
                     // Process pairs of points, creating quadratic curves through midpoints
                     for (let i = 2; i < pts.length - 2; i += 2) {
-                      const x0 = pts[i - 2];
-                      const y0 = pts[i - 1];
                       const x1 = pts[i];
                       const y1 = pts[i + 1];
                       const x2 = pts[i + 2];

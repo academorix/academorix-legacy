@@ -373,18 +373,18 @@ test("outside the console's src (the Ops console) there is no allow-list", () =>
 });
 
 test("the CLI skips exempt files under a partial root and refuses a bad --root", () => {
-  const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
-  const partial = run("--root", join(CONSOLE_SRC, "components/auth"), "--summary");
+  const runCli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+  const partial = runCli("--root", join(CONSOLE_SRC, "components/auth"), "--summary");
   assert.equal(partial.status, 0);
   assert.match(partial.stdout, /files skipped by the allow-list: 2/);
   for (const args of [["--root"], ["--root", "--summary"], ["--summary", "--root"]]) {
-    const r = run(...args);
+    const r = runCli(...args);
     assert.equal(r.status, 2, args.join(" "));
     assert.match(r.stderr, /--root needs a directory/);
     assert.match(r.stderr, /usage: node scripts\/radius-codemod\.mjs/);
   }
-  assert.equal(run("--nope").status, 2);
-  assert.equal(run("--write", "--dry-run").status, 2);
+  assert.equal(runCli("--nope").status, 2);
+  assert.equal(runCli("--write", "--dry-run").status, 2);
 });
 
 test("a corner class on an interactive component part is a control's", () => {

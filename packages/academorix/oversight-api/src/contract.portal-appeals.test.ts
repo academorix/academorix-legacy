@@ -226,8 +226,8 @@ describe.each(AUTHORITIES)("the academy's own appeal (%s)", (authorityId) => {
         "not_found",
       ),
     ).toBe(true);
-    const stuck = all.find((a) => a.other);
-    if (stuck?.other) {
+    const stuckAppeals = all.filter((a) => a.other).slice(0, 1);
+    for (const stuck of stuckAppeals) {
       await signInPortal(t, stuck.academyId);
       const e = await failure(() =>
         t.api.fileAppealAsAcademy({

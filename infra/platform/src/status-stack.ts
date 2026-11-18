@@ -186,7 +186,7 @@ export class StatusStack extends Stack {
       condition: ecs.ContainerDependencyCondition.START,
     });
 
-    new ecs.FargateService(this, "Service", {
+    void new ecs.FargateService(this, "Service", {
       serviceName: "gatus",
       cluster,
       taskDefinition: task,
@@ -202,7 +202,7 @@ export class StatusStack extends Stack {
       propagateTags: ecs.PropagatedTagSource.SERVICE,
     });
 
-    new CfnOutput(this, "StatusUrl", { value: `https://${hostnames.status}` });
-    new CfnOutput(this, "TunnelOrigin", { value: "http://localhost:8080" });
+    void new CfnOutput(this, "StatusUrl", { value: `https://${hostnames.status}` });
+    void new CfnOutput(this, "TunnelOrigin", { value: "http://localhost:8080" });
   }
 }

@@ -11,7 +11,6 @@ import {
   Button,
   Checkbox,
   CheckboxGroup,
-  Description,
   FieldError,
   Input,
   Label,

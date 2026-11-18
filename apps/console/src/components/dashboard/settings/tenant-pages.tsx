@@ -2,22 +2,8 @@ import { useCan } from "@refinedev/core";
 import { useScopeLevels, useTenant } from "@academorix/tenancy";
 import { Outlet } from "react-router";
 
-import type { SettingsValues } from "@academorix/api";
-
-import { initialsOf } from "../labels";
-import { useConsoleList, type StaffRecord } from "../refine";
-import { ErrorNote, InitialsAvatar, FormSkeleton } from "../ui";
-import {
-  ContextualSaveBar,
-  ReadOnlyNote,
-  SettingsCard,
-  SettingsFields,
-  SettingsPage,
-  SettingsRow,
-  SettingsRows,
-  useSettingsDraft,
-} from "./kit";
-import { useSettingsScope } from "./scope";
+import { ErrorNote, FormSkeleton } from "../ui";
+import { ReadOnlyNote, SettingsPage } from "./kit";
 import { StructureLevelsCard, StructureTreeCard } from "./structure-builder";
 import { UsersAccessContent } from "./users-access-page";
 import { useT } from "@/lib/i18n";
@@ -33,7 +19,7 @@ export function Gate({ title, children }: { title: string; children: React.React
         <ReadOnlyNote>{t("console.settings.spec.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
-  return <>{children}</>;
+  return children;
 }
 
 export function UsersSettingsPage() {

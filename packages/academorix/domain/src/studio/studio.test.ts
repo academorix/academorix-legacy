@@ -129,13 +129,12 @@ describe("surfaces", () => {
 
 describe("sport registry → studio", () => {
   it("every sport declares a studio mode; field sports list real surfaces", () => {
-    for (const key of Object.keys(SPORTS) as SportKey[]) {
-      const st = sport(key).studio;
-      if (st.mode === "field") {
-        expect(st.surfaces.length).toBeGreaterThan(0);
-        for (const s of st.surfaces) expect(SURFACE_IDS).toContain(s);
-      } else expect(st.surfaces).toHaveLength(0);
+    const studios = (Object.keys(SPORTS) as SportKey[]).map((key) => sport(key).studio);
+    for (const st of studios.filter((x) => x.mode === "field")) {
+      expect(st.surfaces.length).toBeGreaterThan(0);
+      for (const s of st.surfaces) expect(SURFACE_IDS).toContain(s);
     }
+    for (const st of studios.filter((x) => x.mode !== "field")) expect(st.surfaces).toHaveLength(0);
     expect(sport("swimming").studio.mode).toBe("sets");
     expect(sport("karate").studio.mode).toBe("sequence");
     expect(sport("football").studio.surfaces).toContain("futsal");
@@ -222,7 +221,7 @@ describe("board schema", () => {
     });
     const res = safeParseBoardContent(twice);
     expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.error.message).toMatch(/twice/);
+    expect(res.ok ? "" : res.error.message).toMatch(/twice/);
   });
 
   it("rejects a malformed athlete id and odd arrow points", () => {
@@ -707,8 +706,9 @@ describe("drills", () => {
       ageGroups: [],
     });
     expect(bad.ok).toBe(false);
-    if (!bad.ok)
-      expect(Object.keys(bad.errors)).toEqual(expect.arrayContaining(["title", "durationMin"]));
+    expect(bad.ok ? [] : Object.keys(bad.errors)).toEqual(
+      expect.arrayContaining(["title", "durationMin"]),
+    );
   });
 });
 

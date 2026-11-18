@@ -205,10 +205,10 @@ export function MatchesView() {
     const regs = registers.data
       ? new Map(registers.data.map((r) => [r.session.event.id as string, r.status]))
       : null;
-    const upcoming = when === "upcoming";
+    const isUpcoming = when === "upcoming";
     return events.data
       .filter((s) =>
-        upcoming ? Date.parse(s.event.endsAt) >= now : Date.parse(s.event.endsAt) < now,
+        isUpcoming ? Date.parse(s.event.endsAt) >= now : Date.parse(s.event.endsAt) < now,
       )
       .map((s) => toMatchRow(s, byEvent.get(s.event.id), attached, regs));
   }, [events.data, fixtures.data, lineups.data, registers.data, when, now]);

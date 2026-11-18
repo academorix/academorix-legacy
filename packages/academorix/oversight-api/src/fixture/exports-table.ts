@@ -1,5 +1,4 @@
-import type { ReportCell } from "../contracts/reports";
-import type { ReportFormat } from "../contracts/reports";
+import type { ReportCell, ReportFormat } from "../contracts/reports";
 import { ApiError } from "../core/errors";
 import { exportViolationOf } from "../privacy";
 import { csvText, utf8 } from "../core/csv";

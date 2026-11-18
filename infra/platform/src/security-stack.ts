@@ -135,7 +135,7 @@ export class SecurityStack extends Stack {
         ],
       }).bucket;
       const trailLogs = logGroup(this, "TrailLogs", "/academorix/cloudtrail", 90, key, true);
-      new cloudtrail.Trail(this, "CloudTrail", {
+      void new cloudtrail.Trail(this, "CloudTrail", {
         trailName,
         bucket: trailBucket,
         encryptionKey: key,
@@ -182,11 +182,11 @@ export class SecurityStack extends Stack {
 
     // --- IAM Access Analyzer (one account analyzer per region; skipped when one already exists) ---
     if (c.security.accessAnalyzer)
-      new accessanalyzer.CfnAnalyzer(this, "AccessAnalyzer", {
+      void new accessanalyzer.CfnAnalyzer(this, "AccessAnalyzer", {
         analyzerName: "academorix-account",
         type: "ACCOUNT",
       });
-    new events.Rule(this, "AccessAnalyzerFindings", {
+    void new events.Rule(this, "AccessAnalyzerFindings", {
       description: "IAM Access Analyzer: a resource shared outside the account",
       eventPattern: {
         source: ["aws.access-analyzer"],
@@ -198,11 +198,11 @@ export class SecurityStack extends Stack {
 
     // --- GuardDuty threat detection -------------------------------------------------------------
     if (c.security.guardDutyDetector) {
-      new guardduty.CfnDetector(this, "GuardDuty", {
+      void new guardduty.CfnDetector(this, "GuardDuty", {
         enable: true,
         findingPublishingFrequency: "FIFTEEN_MINUTES",
       });
-      new events.Rule(this, "GuardDutyFindings", {
+      void new events.Rule(this, "GuardDutyFindings", {
         description: "GuardDuty findings, medium severity and up",
         eventPattern: {
           source: ["aws.guardduty"],
@@ -301,7 +301,7 @@ export class SecurityStack extends Stack {
         });
         rule.node.addDependency(recorder);
       }
-      new events.Rule(this, "ConfigNonCompliant", {
+      void new events.Rule(this, "ConfigNonCompliant", {
         description: "AWS Config: a resource turned NON_COMPLIANT",
         eventPattern: {
           source: ["aws.config"],

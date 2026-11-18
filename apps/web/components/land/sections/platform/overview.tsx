@@ -24,7 +24,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { MoreLabel } from "../../kit/base";
-import { MotionRuntime, motion } from "../../kit/motion";
+import { motion } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { Chip, ShopStrip, Tile } from "./parts";

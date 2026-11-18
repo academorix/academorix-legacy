@@ -242,7 +242,7 @@ export const createCalendarFeed = api(
               revokedAt: null,
             });
             for (const f of old) f.revokedAt = now;
-            const feed = em.create(FeedRow, {
+            const feedInner = em.create(FeedRow, {
               id: newPublicId("calendarFeed"),
               tenantId: a.tenantID as never,
               ownerKind: owner.kind,
@@ -255,7 +255,7 @@ export const createCalendarFeed = api(
               lastFetchedAt: null,
             });
             await em.flush();
-            return { feed, name: opt.name };
+            return { feed: feedInner, name: opt.name };
           });
           await withGlobal(orm, async (em) => {
             em.create(FeedTokenRow, {
@@ -312,13 +312,13 @@ export const revokeCalendarFeed = api(
       const a = tenantCaller();
       const orm = await getOrm();
       const { f, changed } = await withTenant(orm, a, async (em) => {
-        const f = await em.findOne(FeedRow, { id: id as never, createdBy: a.userID as never });
-        if (!f)
+        const feed = await em.findOne(FeedRow, { id: id as never, createdBy: a.userID as never });
+        if (!feed)
           throw coded.notFound("scheduling_calendar_link_not_found", "calendar link not found");
-        if (f.revokedAt) return { f, changed: false };
-        f.revokedAt = new Date();
+        if (feed.revokedAt) return { f: feed, changed: false };
+        feed.revokedAt = new Date();
         await em.flush();
-        return { f, changed: true };
+        return { f: feed, changed: true };
       });
       if (changed) {
         await syncRevokedTokens(a);

@@ -12,10 +12,8 @@ import type {
   ConnectionDetail,
   ConnectionKind,
   ConnectionsView,
-  DirectoryGroup,
   PlanningZone,
   SettingsApi,
-  SignInPolicy,
   SignInSettings,
   SignInTest,
 } from "../contracts/settings";
@@ -37,9 +35,8 @@ import {
   OFFICES,
   type AcademyKey,
   type LeafSlot,
-  type OfficeSlot,
 } from "./base";
-import { CERTIFICATE, daysUntil, groupsOf } from "./directory-data";
+import { CERTIFICATE, daysUntil } from "./directory-data";
 import { domainsOf, effectiveDirectory, scimOf, signInSteps } from "./directory";
 import { checkSignInPolicy } from "./policy";
 import { figuresOf } from "./figures";
@@ -257,11 +254,11 @@ function signIn(caller: Caller, rt: FixtureRuntime): SignInSettings {
 
 function defaultBrand(world: World): BrandValues {
   // The sample authority's own brand, whatever the demo published since.
-  const brand = world.def.authority.brand;
+  const authorityBrand = world.def.authority.brand;
   return {
-    colour: brand.colour,
-    headingFont: brand.headingFont,
-    markInitials: brand.markInitials,
+    colour: authorityBrand.colour,
+    headingFont: authorityBrand.headingFont,
+    markInitials: authorityBrand.markInitials,
     letterhead: {
       address: world.def.letterheadAddress,
       contact: `${world.def.contact.phone} · ${world.def.access.emailDomains[0]}`,

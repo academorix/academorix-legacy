@@ -14,7 +14,6 @@ import { useResolvedPath } from "react-router";
 import { useMediaQuery } from "../crud/use-media-query";
 import { RouteHelpButton, TitleWithHelp } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
-import { currentNavItem } from "../nav";
 import { PageActionsSlot, useShellChrome } from "./shell-layout";
 import { ViewSegment } from "./view-segment";
 

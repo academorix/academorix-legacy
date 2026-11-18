@@ -63,7 +63,6 @@ import {
   dubaiDate,
   dubaiDay,
   dubaiDayTime,
-  fromDubaiInput,
 } from "@/lib/website/format";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
 import { useOperatorNames } from "@/lib/website/operator-names";
@@ -73,7 +72,6 @@ import {
   canSubmit,
   clashDisplays,
   clashesOf,
-  cleanTargets,
   COPY_FIELDS,
   COPY_LIMITS,
   copyFromEnglish,
@@ -1858,7 +1856,6 @@ const THING_WORD = {
 
 function SubmitDialog({
   draft,
-  validation,
   blocked,
   base,
   name,

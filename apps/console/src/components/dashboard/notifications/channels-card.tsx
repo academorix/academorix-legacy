@@ -10,7 +10,7 @@ import {
   Ban,
   CircleCheck,
   CircleExclamation,
-  CircleInfo,
+  type CircleInfo,
   CirclePause,
   CircleXmark,
   Clock,

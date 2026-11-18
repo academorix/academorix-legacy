@@ -365,9 +365,8 @@ describe.each(AUTHORITIES)("export jobs (%s)", (authorityId) => {
       const csv = await t.made({ surface: reportId, format: "csv" });
       const rows = parseCsv(decode(csv.bytes));
       // Every whole number in a report of children is at the floor or above.
-      for (const cell of rows.flat())
-        if (/^\d+$/.test(cell))
-          expect(Number(cell), `${reportId}: ${cell}`).toBeGreaterThanOrEqual(floor);
+      for (const cell of rows.flat().filter((c) => /^\d+$/.test(c)))
+        expect(Number(cell), `${reportId}: ${cell}`).toBeGreaterThanOrEqual(floor);
       expect(csv.job.suppression).not.toBeNull();
     }
     const card = (await t.api.listReports()).groups

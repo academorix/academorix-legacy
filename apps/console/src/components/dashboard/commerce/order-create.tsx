@@ -1,4 +1,4 @@
-import { notify, Notice } from "@/components/platform";
+import { notify, Notice, SummaryTable } from "@/components/platform";
 import {
   newIdempotencyKey,
   type OrderDraft,
@@ -17,7 +17,6 @@ import { Plus, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
-import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 

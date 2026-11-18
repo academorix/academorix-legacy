@@ -56,12 +56,12 @@ export function EntityCombobox(props: EntityComboboxProps | EntityMultiComboboxP
   const hasLoad = Boolean(load);
 
   useEffect(() => {
-    const load = loadRef.current;
-    if (!load) return;
+    const loadNow = loadRef.current;
+    if (!loadNow) return;
     const n = ++seq.current;
     setLoading(true);
     const t = setTimeout(() => {
-      load(query)
+      loadNow(query)
         .then((r) => n === seq.current && setFound(r))
         .catch(() => n === seq.current && setFound([]))
         .finally(() => n === seq.current && setLoading(false));

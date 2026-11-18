@@ -126,11 +126,17 @@ describe("compose_guide plans (plan §15)", () => {
 
 describe("the generated manifest", () => {
   it("names only defined anchors (or sidebar routes) with real routes and drawers", () => {
-    for (const [id, e] of Object.entries(GUIDE_MANIFEST)) {
-      if (id.startsWith("nav.")) expect(UI_ROUTE_IDS).toContain(id.slice(4));
-      else expect(Object.hasOwn(GUIDE_ANCHOR_DEFS, id)).toBe(true);
-      if (e.route) expect(UI_ROUTE_IDS).toContain(e.route);
-      if (e.drawer) expect(UI_DRAWER_KINDS).toContain(e.drawer);
+    const entries = Object.entries(GUIDE_MANIFEST);
+    const ids = entries.map(([id]) => id);
+    for (const id of ids.filter((x) => x.startsWith("nav."))) {
+      expect(UI_ROUTE_IDS).toContain(id.slice(4));
+    }
+    for (const id of ids.filter((x) => !x.startsWith("nav."))) {
+      expect(Object.hasOwn(GUIDE_ANCHOR_DEFS, id)).toBe(true);
+    }
+    for (const [, e] of entries) {
+      for (const route of e.route ? [e.route] : []) expect(UI_ROUTE_IDS).toContain(route);
+      for (const drawer of e.drawer ? [e.drawer] : []) expect(UI_DRAWER_KINDS).toContain(drawer);
       expect(e.apps.length).toBeGreaterThan(0);
     }
   });

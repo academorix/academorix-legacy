@@ -164,12 +164,15 @@ describe.each(AUTHORITIES)("alert rules, editing (%s)", (authorityId) => {
       statutory: true,
       audience: false,
     });
+    const answers = [];
     for (const role of ["chairman", "analyst", "auditor"]) {
       await signInAs(role);
-      const as = await api.getAlertRules().catch((e) => e);
-      if (isApiError(as)) expect(isApiError(as, "permission_denied")).toBe(true);
-      else expect(as.can.edit).toBe(false);
+      answers.push(await api.getAlertRules().catch((e) => e));
     }
+    for (const as of answers.filter((answer) => isApiError(answer)))
+      expect(isApiError(as, "permission_denied")).toBe(true);
+    for (const as of answers.filter((answer) => !isApiError(answer)))
+      expect(as.can.edit).toBe(false);
   });
 
   it("saves a threshold, on or off and an audience, moves the revision and writes one audit line", async () => {

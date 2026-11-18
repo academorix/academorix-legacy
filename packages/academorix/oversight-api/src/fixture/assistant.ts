@@ -787,8 +787,8 @@ const idsOf = (b: AssistantBlock): readonly number[] =>
 
 /** The run as it is at `now`: how much is written, what it has looked at, and its state. */
 function runView(run: StoredAssistantRun, now: number): AssistantRun {
-  const answer = run.answer;
-  const all = blocksOf(answer);
+  const given = run.answer;
+  const all = blocksOf(given);
   const elapsed = (run.stoppedAt ?? now) - run.startedAt;
   const base = {
     runId: run.runId,
@@ -799,10 +799,10 @@ function runView(run: StoredAssistantRun, now: number): AssistantRun {
     const blocks = all.slice(0, n);
     const ids = new Set(blocks.flatMap(idsOf));
     // The first source shows while it thinks, before any block is written.
-    const first = n === 0 && elapsed >= THINK_MS / 2 ? sourcesOf(answer).slice(0, 1) : [];
+    const first = n === 0 && elapsed >= THINK_MS / 2 ? sourcesOf(given).slice(0, 1) : [];
     return {
       blocks,
-      lookingAt: [...sourcesOf(answer).filter((s) => ids.has(s.id)), ...first],
+      lookingAt: [...sourcesOf(given).filter((s) => ids.has(s.id)), ...first],
     };
   };
   if (run.failure) {
@@ -817,19 +817,19 @@ function runView(run: StoredAssistantRun, now: number): AssistantRun {
     };
   }
   // A refusal is not written: it is given at once.
-  if (answer.kind === "refusal")
-    return { ...base, state: "refused", ...written(all.length), answer };
+  if (given.kind === "refusal")
+    return { ...base, state: "refused", ...written(all.length), answer: given };
   const n =
     elapsed < THINK_MS ? 0 : Math.min(all.length, Math.floor((elapsed - THINK_MS) / BLOCK_MS) + 1);
   const done = n >= all.length && (all.length > 0 || elapsed >= THINK_MS);
   if (run.stoppedAt !== null && !done) return { ...base, state: "stopped", ...written(n) };
   if (!done) return { ...base, state: "running", ...written(n), retryAfterSeconds: 1 };
-  const send = answer.kind === "draft" ? answer.draft.send : undefined;
+  const send = given.kind === "draft" ? given.draft.send : undefined;
   return {
     ...base,
     state: "answered",
     ...written(all.length),
-    answer,
+    answer: given,
     ...(send ? { draftRef: { draftId: send.draftId } } : {}),
   };
 }
@@ -935,13 +935,13 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
             ]);
           refuseAPerson("context.route", route);
         }
-        const answer = compute(question);
+        const computed = compute(question);
         ops.assistantStarts[official.id] = [...recent, now];
         const run: StoredAssistantRun = {
           runId: `run_${ops.assistantRuns.length + 1}`,
           official: official.id,
           startedAt: now,
-          answer,
+          answer: computed,
           // The demo's "Connection lost" is the provider being down: the run does not get an answer.
           failure: rt.state.shows.connectionLost ? "provider_unavailable" : null,
           stoppedAt: null,

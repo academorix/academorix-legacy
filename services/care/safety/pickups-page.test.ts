@@ -1,8 +1,7 @@
 import { describe, expect, it, beforeAll } from "vitest";
-import { encodeCursor, newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { safety } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { PickupEventRow } from "./entities";
 import { careWorld, type CareWorld } from "./test-world";

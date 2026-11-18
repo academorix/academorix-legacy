@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { declineConsent, openLanding } from "../support/landing";
 
@@ -31,7 +31,7 @@ const ANCHORS = [
 ];
 
 /** Moves the pointer off the carousels (onto the header's empty edge), so hovering does not pause them. */
-async function pointerAway(page: import("@playwright/test").Page) {
+async function pointerAway(page: Page) {
   await page.mouse.move(2, 4);
 }
 

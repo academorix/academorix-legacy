@@ -27,7 +27,7 @@ const MAX_LIFETIME_MS = 30 * 60_000;
  */
 export const stream = api.streamOut<CommunityFrame>(
   { expose: true, auth: true, path: "/community/stream" },
-  async (stream) => {
+  async (streamInner) => {
     const a = await gatedCaller();
     // The viewer's reach, read once through the same context every community request uses.
     const view = await run(a, async (_em, c) => c.viewer);
@@ -43,7 +43,7 @@ export const stream = api.streamOut<CommunityFrame>(
     const send = (frame: CommunityFrame) => {
       if (!open) return;
       try {
-        const r = stream.send(frame) as Promise<unknown> | undefined;
+        const r = streamInner.send(frame) as Promise<unknown> | undefined;
         if (r && typeof r.catch === "function") r.catch(stop);
       } catch {
         stop();
@@ -66,7 +66,7 @@ export const stream = api.streamOut<CommunityFrame>(
       clearTimeout(lifetime);
       hub.close(id);
       try {
-        await stream.close();
+        await streamInner.close();
       } catch {
         // already closed by the client
       }

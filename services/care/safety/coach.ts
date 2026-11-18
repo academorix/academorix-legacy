@@ -401,27 +401,27 @@ export const pickupPersonPhoto = api(
           "A pickup photo is shown only around the session",
         );
       const p = await withTenant(await getOrm(), a, async (em) => {
-        const p = await em.findOne(AuthorisationRow, {
+        const authorisation = await em.findOne(AuthorisationRow, {
           id: authorisationId as never,
           revokedAt: null,
         });
         if (
-          !p?.photoRef ||
-          !tryFromPublicId("file", p.photoRef) ||
-          !s.roster.some((r) => r.athleteId === p.athleteId)
+          !authorisation?.photoRef ||
+          !tryFromPublicId("file", authorisation.photoRef) ||
+          !s.roster.some((r) => r.athleteId === authorisation.athleteId)
         )
           throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
           em,
           { userId: a.userID, name: a.displayName, role: primaryRole(a) },
           a.tenantID,
-          await athleteOr404(em, p.athleteId),
+          await athleteOr404(em, authorisation.athleteId),
           "photos",
           `Pickup at ${s.event.title}`,
           s.event.id,
           a,
         );
-        return p;
+        return authorisation;
       });
       return files.ownedFileUrl({
         fileId: p.photoRef!,

@@ -22,14 +22,13 @@ import { signStripePayload } from "../stripe";
 import { linkFamily, linkedAthletes } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
-import { heldInvoiceRefusal } from "./exceptions";
+import { heldInvoiceRefusal, sweepUnresolved } from "./exceptions";
 import {
   onAttendanceCorrected,
   onAttendanceRecorded,
   onSessionBookingChanged,
 } from "./consumption";
 import { expireHold, expireHolds, PAY_SHEET, type FundingQuoteRequest } from "./funding";
-import { sweepUnresolved } from "./exceptions";
 
 /*
  * Billing day 1, slice 1 (owner decisions 2026-11-14): charge safety and pay as you go.
@@ -1132,20 +1131,24 @@ describe("B1: a void never lands under a payment in flight", () => {
         [`invoice_voided:${invId}`],
       );
       expect(voids[0]!.n).toBe(0);
-      if (path === "sweeper") {
-        // Paid first: the payment confirmed it; the sweeper found nothing to expire.
-        expect(inv!.status).toBe("paid");
-        expect(await fundingStatus(w, booking)).toBe("reserved");
-      } else {
-        // Paid, then cancelled in time: the money comes back to the wallet (a refund, never a void).
-        expect(await fundingStatus(w, booking)).toBe("released");
-        const refunds = await sql<{ destination: string; status: string }>(
-          w,
-          `SELECT destination, status FROM refunds WHERE invoice_id = ?`,
-          [fromPublicId("invoice", invId)],
-        );
-        expect(refunds).toEqual([{ destination: "wallet", status: "processed" }]);
-      }
+      // Paid first (sweeper): the payment confirmed it; the sweeper found nothing to expire.
+      // Paid, then cancelled in time (cancel): the money comes back to the wallet (a refund, never a void).
+      const observed =
+        path === "sweeper"
+          ? { invoice: inv!.status, funding: await fundingStatus(w, booking) }
+          : {
+              funding: await fundingStatus(w, booking),
+              refunds: await sql<{ destination: string; status: string }>(
+                w,
+                `SELECT destination, status FROM refunds WHERE invoice_id = ?`,
+                [fromPublicId("invoice", invId)],
+              ),
+            };
+      const expected =
+        path === "sweeper"
+          ? { invoice: "paid", funding: "reserved" }
+          : { funding: "released", refunds: [{ destination: "wallet", status: "processed" }] };
+      expect(observed).toEqual(expected);
     }
   });
 });
@@ -1278,110 +1281,114 @@ describe("S2: an unpaid online booking near or at its session", () => {
     expect(await releases()).toBe(1);
   });
 
-  it.each(["paid", "absent"] as const)(
-    "final review 1: staff keep it, then the sweep: attended, still owed, then %s",
-    async (outcome) => {
-      const { w } = await academy(`fr1keep${outcome}`, { paygMode: "online", noShow: "release" });
-      const req = ask(w);
-      const booking = newPublicId("sessionBooking");
-      const held = await commerce.reserveFunding(
-        { ...req, bookingId: booking },
-        { authData: w.family },
-      );
-      const awaiting = () =>
-        commerce.bookingsAwaitingPayment({ bookingIds: [booking, booking] }, { authData: w.owner });
-      expect((await awaiting()).waiting).toEqual([{ ...held.paymentDue, bookingId: booking }]);
-      const b = { session: req.session.sessionId, athlete: req.athleteId };
-      const m1 = mark(w, b, "present", 1);
-      await onAttendanceRecorded(m1);
-      const end = Date.now() + 11 * 60_000;
-      expect(await expireHolds(w.tenantId, new Date(end))).toBe(0);
-      const [ex] = await exceptionsOf(w, booking);
-      expect(ex).toMatchObject({ kind: "payment_pending", status: "open", occurrences: 1 });
-      await commerce.resolveEntitlementException(
-        {
-          idempotencyKey: idem(),
-          id: toPublicId("entitlementException", ex!.id),
-          resolution: "keep",
-          reason: "Collect it at the desk next session",
-        },
-        { authData: w.owner },
-      );
-      // The next sweep ends the hold as an attended session: nothing voided or released.
-      expect(await expireHolds(w.tenantId, new Date(end + 60_000))).toBe(1);
-      expect(await fundingStatus(w, booking)).toBe("consumed");
-      const after = await exceptionsOf(w, booking);
-      expect(after).toHaveLength(1);
-      expect(after[0]).toMatchObject({
-        kind: "payment_pending",
-        status: "resolved",
-        occurrences: 1,
-      });
-      const open = live(await charges(w, paygKey(booking)));
-      expect(open).toHaveLength(1);
-      expect(open[0]!.invoice_status).toBe("issued");
-      // C-08: the attended debt stays visible after the hold ends, on that same invoice.
-      const [invoice] = await sql<{ due_on: string | Date }>(
-        w,
-        `SELECT due_on FROM invoices WHERE id = ?`,
-        [fromPublicId("invoice", held.paymentDue!.invoiceId)],
-      );
-      expect((await awaiting()).waiting).toEqual([
-        {
-          ...held.paymentDue,
-          bookingId: booking,
-          payBy: new Date(invoice!.due_on).toISOString(),
-          attended: true,
-        },
-      ]);
-      const releases = await sql<{ n: number }>(
-        w,
-        `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'session-booking-release'
-          AND payload->>'bookingId' = ?`,
-        [booking],
-      );
-      expect(releases[0]!.n).toBe(0);
-      // No more holds to look at: a later sweep finds nothing.
-      expect(await expireHolds(w.tenantId, new Date(end + 120_000))).toBe(0);
-      if (outcome === "absent") {
-        // C-07: the mark is corrected AFTER staff keep and the sweep consumed the funding.
-        const m2 = correction(w, b, m1, "absent");
-        await onAttendanceCorrected(m2);
-        await onAttendanceCorrected(m2); // redelivery must neither reopen the hold nor charge again
-        await onAttendanceRecorded(m1); // an older mark cannot resurrect the attended debt
-        expect(await fundingStatus(w, booking)).toBe("released");
-        const cancelled = await charges(w, paygKey(booking));
-        expect(cancelled).toHaveLength(1);
-        expect(cancelled[0]).toMatchObject({ status: "cancelled", invoice_status: "void" });
-        expect(live(cancelled)).toHaveLength(0);
-        expect(await expireHolds(w.tenantId, new Date(end + 180_000))).toBe(0);
-        expect(await exceptionsOf(w, booking)).toEqual(after);
-        expect((await awaiting()).waiting).toEqual([]);
-        return;
-      }
-      // A part payment leaves only what is outstanding to pay (integer minor units).
-      const part = Math.floor(held.paymentDue!.amountMinor / 3);
-      await payCash(w, held.paymentDue!.invoiceId, part);
-      expect((await awaiting()).waiting).toEqual([
-        expect.objectContaining({
-          invoiceId: held.paymentDue!.invoiceId,
-          amountMinor: held.paymentDue!.amountMinor - part,
-          attended: true,
-        }),
-      ]);
-      // The desk takes the rest: that same invoice is settled, once.
-      await payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor - part);
-      const paid = await charges(w, paygKey(booking));
-      expect(paid).toHaveLength(1);
-      expect(paid[0]!.invoice_status).toBe("paid");
-      expect(await fundingStatus(w, booking)).toBe("consumed");
-      expect(
-        await code(payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor)),
-      ).not.toBe("ok");
-      expect((await exceptionsOf(w, booking))[0]!.occurrences).toBe(1);
-      expect((await awaiting()).waiting).toEqual([]);
-    },
-  );
+  // The shared set-up of "final review 1": staff keep a pending payment, then the sweep ends the hold as attended.
+  const keptThenSwept = async (outcome: "paid" | "absent") => {
+    const { w } = await academy(`fr1keep${outcome}`, { paygMode: "online", noShow: "release" });
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    const held = await commerce.reserveFunding(
+      { ...req, bookingId: booking },
+      { authData: w.family },
+    );
+    const awaiting = () =>
+      commerce.bookingsAwaitingPayment({ bookingIds: [booking, booking] }, { authData: w.owner });
+    expect((await awaiting()).waiting).toEqual([{ ...held.paymentDue, bookingId: booking }]);
+    const b = { session: req.session.sessionId, athlete: req.athleteId };
+    const m1 = mark(w, b, "present", 1);
+    await onAttendanceRecorded(m1);
+    const end = Date.now() + 11 * 60_000;
+    expect(await expireHolds(w.tenantId, new Date(end))).toBe(0);
+    const [ex] = await exceptionsOf(w, booking);
+    expect(ex).toMatchObject({ kind: "payment_pending", status: "open", occurrences: 1 });
+    await commerce.resolveEntitlementException(
+      {
+        idempotencyKey: idem(),
+        id: toPublicId("entitlementException", ex!.id),
+        resolution: "keep",
+        reason: "Collect it at the desk next session",
+      },
+      { authData: w.owner },
+    );
+    // The next sweep ends the hold as an attended session: nothing voided or released.
+    expect(await expireHolds(w.tenantId, new Date(end + 60_000))).toBe(1);
+    expect(await fundingStatus(w, booking)).toBe("consumed");
+    const after = await exceptionsOf(w, booking);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({
+      kind: "payment_pending",
+      status: "resolved",
+      occurrences: 1,
+    });
+    const open = live(await charges(w, paygKey(booking)));
+    expect(open).toHaveLength(1);
+    expect(open[0]!.invoice_status).toBe("issued");
+    // C-08: the attended debt stays visible after the hold ends, on that same invoice.
+    const [invoice] = await sql<{ due_on: string | Date }>(
+      w,
+      `SELECT due_on FROM invoices WHERE id = ?`,
+      [fromPublicId("invoice", held.paymentDue!.invoiceId)],
+    );
+    expect((await awaiting()).waiting).toEqual([
+      {
+        ...held.paymentDue,
+        bookingId: booking,
+        payBy: new Date(invoice!.due_on).toISOString(),
+        attended: true,
+      },
+    ]);
+    const releases = await sql<{ n: number }>(
+      w,
+      `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'session-booking-release'
+        AND payload->>'bookingId' = ?`,
+      [booking],
+    );
+    expect(releases[0]!.n).toBe(0);
+    // No more holds to look at: a later sweep finds nothing.
+    expect(await expireHolds(w.tenantId, new Date(end + 120_000))).toBe(0);
+    return { w, booking, held, awaiting, end, after, b, m1 };
+  };
+
+  it("final review 1: staff keep it, then the sweep: attended, still owed, then paid", async () => {
+    const { w, booking, held, awaiting } = await keptThenSwept("paid");
+    // A part payment leaves only what is outstanding to pay (integer minor units).
+    const part = Math.floor(held.paymentDue!.amountMinor / 3);
+    await payCash(w, held.paymentDue!.invoiceId, part);
+    expect((await awaiting()).waiting).toEqual([
+      expect.objectContaining({
+        invoiceId: held.paymentDue!.invoiceId,
+        amountMinor: held.paymentDue!.amountMinor - part,
+        attended: true,
+      }),
+    ]);
+    // The desk takes the rest: that same invoice is settled, once.
+    await payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor - part);
+    const paid = await charges(w, paygKey(booking));
+    expect(paid).toHaveLength(1);
+    expect(paid[0]!.invoice_status).toBe("paid");
+    expect(await fundingStatus(w, booking)).toBe("consumed");
+    expect(
+      await code(payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor)),
+    ).not.toBe("ok");
+    expect((await exceptionsOf(w, booking))[0]!.occurrences).toBe(1);
+    expect((await awaiting()).waiting).toEqual([]);
+  });
+
+  it("final review 1: staff keep it, then the sweep: attended, still owed, then absent", async () => {
+    const { w, booking, awaiting, end, after, b, m1 } = await keptThenSwept("absent");
+    // C-07: the mark is corrected AFTER staff keep and the sweep consumed the funding.
+    const m2 = correction(w, b, m1, "absent");
+    await onAttendanceCorrected(m2);
+    await onAttendanceCorrected(m2); // redelivery must neither reopen the hold nor charge again
+    await onAttendanceRecorded(m1); // an older mark cannot resurrect the attended debt
+    expect(await fundingStatus(w, booking)).toBe("released");
+    const cancelled = await charges(w, paygKey(booking));
+    expect(cancelled).toHaveLength(1);
+    expect(cancelled[0]).toMatchObject({ status: "cancelled", invoice_status: "void" });
+    expect(live(cancelled)).toHaveLength(0);
+    expect(await expireHolds(w.tenantId, new Date(end + 180_000))).toBe(0);
+    expect(await exceptionsOf(w, booking)).toEqual(after);
+    expect((await awaiting()).waiting).toEqual([]);
+  });
 
   it("a held booking part-paid before its pay-by time lists only the amount still outstanding, then confirms when the rest is paid", async () => {
     const { w } = await academy("heldpart", { paygMode: "online" });

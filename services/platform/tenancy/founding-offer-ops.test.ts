@@ -6,11 +6,9 @@ import { tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { db } from "./db";
 import { fakeStripeBilling } from "./fake-stripe-billing";
-import { offersHeld, recordGrant, withOfferLock } from "./founding-grants";
+import { offersHeld, recordGrant, withOfferLock, overrideOfferClock } from "./founding-grants";
 import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "./founding-offer-ops";
 import { getOrm } from "./orm";
-
-import { overrideOfferClock } from "./founding-grants";
 
 /*
  * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here

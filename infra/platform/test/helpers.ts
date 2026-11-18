@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { App, Stack } from "aws-cdk-lib";
+import { App, type Stack } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 
 import { buildApp, type PlatformStacks } from "../src/app.ts";

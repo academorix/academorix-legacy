@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
@@ -28,7 +28,7 @@ export async function sendInviteText(
       { authData: authAs({ tenantID: tenantId, name: "Family invites" }) },
     );
   } catch (e) {
-    log.warn("family invite text not queued", {
+    warn("family invite text not queued", {
       invite: invite.id,
       error: e instanceof Error ? e.message : String(e),
     });

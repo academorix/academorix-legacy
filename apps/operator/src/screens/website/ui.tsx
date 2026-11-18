@@ -755,7 +755,7 @@ export function QueryGate<T>({
     ) : (
       <FrameError error={query.error} what={what} onRetry={() => void query.refetch()} />
     );
-  if (isEmpty?.(query.data) && empty) return <>{empty}</>;
+  if (isEmpty?.(query.data) && empty) return empty;
   return <>{children(query.data)}</>;
 }
 

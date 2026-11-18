@@ -7,7 +7,7 @@
 // Scans built output directories for fixture and demo markers that must not ship.
 // Exit 0 on clean, 1 when a marker is found, 2 when a directory is missing.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";

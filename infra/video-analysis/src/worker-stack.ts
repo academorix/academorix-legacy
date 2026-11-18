@@ -264,12 +264,12 @@ export class VideoWorkerStack extends Stack {
       }),
     );
 
-    new CfnOutput(this, "JobQueueName", { value: n.jobQueue });
-    new CfnOutput(this, "JobDefinitionName", { value: n.jobDefinition });
-    new CfnOutput(this, "SubmitRoleArn", { value: this.submitRole.roleArn });
-    new CfnOutput(this, "RepositoryUri", { value: this.repository.repositoryUri });
-    new CfnOutput(this, "WeightsBucketName", { value: this.weights.bucketName });
-    new CfnOutput(this, "WeightsUploadCommand", {
+    void new CfnOutput(this, "JobQueueName", { value: n.jobQueue });
+    void new CfnOutput(this, "JobDefinitionName", { value: n.jobDefinition });
+    void new CfnOutput(this, "SubmitRoleArn", { value: this.submitRole.roleArn });
+    void new CfnOutput(this, "RepositoryUri", { value: this.repository.repositoryUri });
+    void new CfnOutput(this, "WeightsBucketName", { value: this.weights.bucketName });
+    void new CfnOutput(this, "WeightsUploadCommand", {
       value: `aws s3 cp weights.pt s3://${this.weights.bucketName}/${c.weightsKey} --region ${Aws.REGION}`,
     });
   }

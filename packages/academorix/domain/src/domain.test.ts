@@ -60,8 +60,8 @@ describe("sport registry", () => {
   it("every sport names its illustration; a format may have its own", () => {
     for (const cfg of Object.values(SPORTS)) {
       expect(cfg.illustration.sport, cfg.key).toMatch(/^sports?(-[a-z]+)?$/);
-      if (cfg.illustration.surface)
-        expect(cfg.illustration.surface, cfg.key).toMatch(/^surface-[a-z]+$/);
+      for (const surface of cfg.illustration.surface ? [cfg.illustration.surface] : [])
+        expect(surface, cfg.key).toMatch(/^surface-[a-z]+$/);
     }
     expect(new Set(Object.values(SPORTS).map((c) => c.illustration.sport)).size).toBe(
       Object.keys(SPORTS).length,

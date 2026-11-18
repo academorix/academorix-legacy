@@ -31,7 +31,7 @@ const RELATIONSHIP: Record<Relationship, AcademorixMessageKey> = {
 
 /** The family's household: the children on the account, then the guardians linked to them. */
 export function Household() {
-  const { t } = useI18n();
+  useI18n();
   const family = useFamily();
   return (
     <QueryState query={family} skeleton={<Skeleton className="h-40 w-full rounded-md" />}>

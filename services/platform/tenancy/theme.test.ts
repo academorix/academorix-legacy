@@ -171,7 +171,7 @@ describe("academy theme", () => {
   });
 
   it("an uploaded logo must be the caller's own academy-logo upload (S.34)", async () => {
-    const A = await academy("thlogo");
+    const own = await academy("thlogo");
     const doc = await files.requestUpload(
       {
         idempotencyKey: idem(),
@@ -180,13 +180,13 @@ describe("academy theme", () => {
         mime: "application/pdf",
         sizeBytes: 10,
       },
-      A.owner,
+      own.owner,
     );
     expect(
       await code(
         tenancy.saveTenantTheme(
           { idempotencyKey: idem(), theme: theme({ logo: { light: doc.file.id, dark: null } }) },
-          A.owner,
+          own.owner,
         ),
       ),
     ).toBe("invalid_argument");
@@ -199,13 +199,13 @@ describe("academy theme", () => {
         mime: "image/png",
         sizeBytes: 10,
       },
-      A.owner,
+      own.owner,
     );
     expect(
       await code(
         tenancy.saveTenantTheme(
           { idempotencyKey: idem(), theme: theme({ logo: { light: logo.file.id, dark: null } }) },
-          A.owner,
+          own.owner,
         ),
       ),
     ).toBe("failed_precondition");
@@ -215,7 +215,7 @@ describe("academy theme", () => {
         idempotencyKey: idem(),
         theme: theme({ logo: { light: "https://cdn.example/l.png", dark: null } }),
       },
-      A.owner,
+      own.owner,
     );
     expect(ok.theme?.logo.light).toBe("https://cdn.example/l.png");
     // The favicon follows the same rule: a document upload is refused, https is kept.
@@ -223,16 +223,16 @@ describe("academy theme", () => {
       await code(
         tenancy.saveTenantTheme(
           { idempotencyKey: idem(), theme: theme({ favicon: doc.file.id }) },
-          A.owner,
+          own.owner,
         ),
       ),
     ).toBe("invalid_argument");
     const icon = await tenancy.saveTenantTheme(
       { idempotencyKey: idem(), theme: theme({ favicon: "https://cdn.example/i.png" }) },
-      A.owner,
+      own.owner,
     );
     expect(icon.theme?.favicon).toBe("https://cdn.example/i.png");
-    expect((await tenancy.tenantTheme(A.owner)).theme?.favicon).toBe("https://cdn.example/i.png");
+    expect((await tenancy.tenantTheme(own.owner)).theme?.favicon).toBe("https://cdn.example/i.png");
   });
 
   it("is gated by the academyBranding entitlement (S.84); a reset stays allowed", async () => {

@@ -4,7 +4,7 @@
  */
 export function Where({ text, code }: { text: string; code?: string }) {
   const at = code ? text.indexOf(code) : -1;
-  if (!code || at < 0) return <>{text}</>;
+  if (!code || at < 0) return text;
   return (
     <>
       {text.slice(0, at)}

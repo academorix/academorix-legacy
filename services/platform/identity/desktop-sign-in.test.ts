@@ -34,7 +34,6 @@ import {
 } from "./desktop-sign-in";
 import { devOutboxEntry } from "./mailer";
 import { withUser } from "./membership-store";
-import { getOrm } from "./orm";
 import {
   deviceLabel,
   DESKTOP_APP_LABEL,

@@ -35,13 +35,13 @@ export function RouteGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const canOpen = useRoleCanOpen();
   // A pre-§88 URL only redirects; its canonical URL is gated on arrival.
-  if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return <>{children}</>;
+  if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return children;
   // The check-in station refuses with its own page: one way out (sign out), no link into the console.
   const onStation = isKioskPath(pathname);
   // A module switched off for this academy is off for everyone, whatever the role.
   if (!pathEnabled(pathname))
     return onStation ? <StationRefusal moduleOff /> : <ModuleOffPage pathname={pathname} />;
-  if (canOpen(pathname)) return <>{children}</>;
+  if (canOpen(pathname)) return children;
   return onStation ? <StationRefusal moduleOff={false} /> : <NoAccessPage pathname={pathname} />;
 }
 

@@ -57,7 +57,7 @@ import { useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
-import { ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import { type ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
 import { EnumCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import type { FormField, FormValues } from "../crud/types";

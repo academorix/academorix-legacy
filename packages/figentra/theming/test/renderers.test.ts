@@ -215,19 +215,22 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
 describe("Property 8: motion iff not reduced (5.4, 5.5, 6.3, 6.4)", () => {
   it("adds the transition class for 240 ms only without reduced motion", () => {
     const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
-    for (const reducedMotion of [false, true]) {
+    const apply = (reducedMotion: boolean) => {
       const root = fakeRoot();
       const schedule = vi.fn();
       const ran = applyTheme(root, out, { mode: "light", animate: true, reducedMotion, schedule });
+      return { root, schedule, ran };
+    };
+    for (const reducedMotion of [false, true]) {
+      const { root, schedule, ran } = apply(reducedMotion);
       expect(ran).toBe(!reducedMotion);
       expect(root.classes.has("theme-transition")).toBe(!reducedMotion);
       expect(schedule).toHaveBeenCalledTimes(reducedMotion ? 0 : 1);
-      if (!reducedMotion) {
-        expect(schedule.mock.calls[0]![1]).toBeGreaterThanOrEqual(240);
-        schedule.mock.calls[0]![0]();
-        expect(root.classes.has("theme-transition")).toBe(false);
-      }
     }
+    const animated = apply(false);
+    expect(animated.schedule.mock.calls[0]![1]).toBeGreaterThanOrEqual(240);
+    animated.schedule.mock.calls[0]![0]();
+    expect(animated.root.classes.has("theme-transition")).toBe(false);
   });
 });
 

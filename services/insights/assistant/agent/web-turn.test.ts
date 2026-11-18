@@ -112,10 +112,9 @@ describe("runWebTurn", () => {
     expect(call.prompt.map((p) => p.role)).toEqual(["system", "user"]);
     expect(JSON.stringify(call.prompt[1])).toContain("What is offside?");
     expect(call.prompt[0]).toEqual({ role: "system", content: webInstructions("en") });
-    if (o.kind === "answered")
-      expect(o.sources).toEqual([
-        { url: "https://www.theifab.com/laws/latest/offside", title: "Law 11 – Offside" },
-      ]);
+    expect(o.kind === "answered" ? o.sources : undefined).toEqual([
+      { url: "https://www.theifab.com/laws/latest/offside", title: "Law 11 – Offside" },
+    ]);
     expect(frames.filter((f) => f.t === "step").map((f) => [f.phase, f.tools])).toEqual([
       ["start", []],
       ["end", ["web_search"]],

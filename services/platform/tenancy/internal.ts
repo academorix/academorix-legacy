@@ -376,20 +376,20 @@ export const provisionTenant = api(
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
         if (await slugHeld(em, req.slug))
           throw coded.alreadyExists("tenancy_slug_taken", "slug taken");
-        let accountId = req.accountId;
-        if (!accountId) {
+        let ownerAccountId = req.accountId;
+        if (!ownerAccountId) {
           const acc = em.create(AccountRow, {
             id: newPublicId("account"),
             name: req.accountName,
             createdAt: now,
           });
-          accountId = acc.id;
+          ownerAccountId = acc.id;
           await em.flush();
-        } else if (!(await em.findOne(AccountRow, { id: accountId as never })))
+        } else if (!(await em.findOne(AccountRow, { id: ownerAccountId as never })))
           throw coded.notFound("tenancy_account_not_found", "account not found");
         const t = em.create(TenantRow, {
           id: newPublicId("tenant"),
-          accountId: accountId as never,
+          accountId: ownerAccountId as never,
           slug: req.slug,
           name: req.name,
           businessType: req.businessType,
@@ -408,7 +408,7 @@ export const provisionTenant = api(
           createdAt: now,
         });
         await em.flush();
-        return { accountId, tenantId: t.id as string };
+        return { accountId: ownerAccountId, tenantId: t.id as string };
       });
       const root = await withTenant(orm, { tenantID: tenantId }, async (em) => {
         em.create(ScopeConfigRow, {

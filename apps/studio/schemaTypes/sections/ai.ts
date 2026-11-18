@@ -1,5 +1,5 @@
 /** The earlier Academorix AI section still in use (the home teaser): mirrors `content/schema/ai.ts`. */
-import { defineSection, iconField, objList, str, text, typed } from "../helpers";
+import { defineSection, iconField, objList, str, typed } from "../helpers";
 
 export const aiTeaser = defineSection(
   "aiTeaser",

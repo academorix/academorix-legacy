@@ -17,7 +17,7 @@ import {
   type Id,
 } from "@academorix/domain";
 import { Button, Card } from "@heroui/react";
-import { ToolbarToggle } from "@/components/platform";
+import { ToolbarToggle, SummaryTable } from "@/components/platform";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -27,7 +27,6 @@ import { errorMessage, ResourceTable, useResource, type ResourceColumn } from ".
 import { OverlaySheet } from "../drawer";
 import { DateNav, PageShell, ViewSwitcher } from "../layout";
 import { LazyVenueMap, type VenuePin } from "../map";
-import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";

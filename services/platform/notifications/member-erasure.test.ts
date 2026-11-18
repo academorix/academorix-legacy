@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
+import type * as AuditPublish from "./audit-publish";
 
 /*
  * Account erased: the member's push device tokens and marketing-consent read model are deleted
@@ -12,7 +13,7 @@ import { getOrm } from "./orm";
 // The audit each academy's erasure publishes is captured (and still published).
 const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
 vi.mock("./audit-publish", async (orig) => {
-  const m = await orig<typeof import("./audit-publish")>();
+  const m = await orig<typeof AuditPublish>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

@@ -66,10 +66,11 @@ describe.each(AUTHORITIES)("safeguarding by academy (%s)", (authorityId) => {
     } while (cursor);
     expect(seen).toEqual(training.items.map((r) => r.academy.id));
 
-    if (!shared) {
-      const e = await failure(() => api.listSafeguardingAcademies({ sort: "overdue" }));
-      expect(isApiError(e, "invalid_argument")).toBe(true);
-    }
+    // With shared triage times there is no overdue order to refuse.
+    const overdue = shared
+      ? undefined
+      : await failure(() => api.listSafeguardingAcademies({ sort: "overdue" }));
+    expect(shared || isApiError(overdue, "invalid_argument")).toBe(true);
   });
 
   it("is the safeguarding role's alone, and a bad cursor or sort is invalid_argument", async () => {

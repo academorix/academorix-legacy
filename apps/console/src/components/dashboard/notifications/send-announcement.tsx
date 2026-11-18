@@ -24,7 +24,6 @@ import type { StepRenderProps } from "../flows/types";
 import { fieldHelp } from "../help/registry";
 import {
   cleanTranslations,
-  includedLocales,
   translationStatus,
   type TranslationDraft,
 } from "./announcement-translations";

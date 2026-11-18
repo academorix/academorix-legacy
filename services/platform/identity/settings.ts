@@ -419,12 +419,15 @@ export default defineSettings("identity", {
     ui: { options: APP_ICON_VARIANTS },
     surfaces: ["console", "mobile"],
   },
+  // Owner, 17 Nov (UI-STANDARD-NOTICE P3, P7): the person's choice with the academy's default and
+  // lock. Display only: emails, PDFs and notices to other people keep the month as a word.
   "locale.dateFormat": {
     type: "enum",
     default: "locale",
-    scopes: ["user"],
-    permission: {},
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
     sensitivity: "public",
+    lockable: true,
     i18n: {
       label: "setting.locale.dateFormat",
       description: "setting.locale.dateFormat.description",
@@ -436,6 +439,7 @@ export default defineSettings("identity", {
     ui: {
       options: [
         { id: "locale", i18n: "setting.option.dateFormat.locale" },
+        { id: "d-mon-y", i18n: "setting.option.dateFormat.dMonY" },
         { id: "dmy", i18n: "setting.option.dateFormat.dmy" },
         { id: "mdy", i18n: "setting.option.dateFormat.mdy" },
         { id: "ymd", i18n: "setting.option.dateFormat.ymd" },
@@ -446,9 +450,10 @@ export default defineSettings("identity", {
   "locale.timeFormat": {
     type: "enum",
     default: "locale",
-    scopes: ["user"],
-    permission: {},
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
     sensitivity: "public",
+    lockable: true,
     i18n: {
       label: "setting.locale.timeFormat",
       description: "setting.locale.timeFormat.description",
@@ -466,12 +471,15 @@ export default defineSettings("identity", {
     },
     surfaces: ["console", "mobile"],
   },
+  // Owner, 17 Nov (P4, P7): "academy" (the academy's own zone, the default) or an IANA zone the
+  // runtime knows. "device" (the device's zone) waits until the console and mobile formatters
+  // resolve it: today they hand the value to Intl as a zone, which throws (check 212030).
   "locale.timezone": {
     type: "string",
     default: "academy",
-    scopes: ["user"],
-    permission: {},
-    // "academy" (the academy's own zone) or an IANA zone the runtime knows.
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    lockable: true,
     validate: (v) => {
       if (v === "academy") return null;
       try {
@@ -542,6 +550,60 @@ export default defineSettings("identity", {
       ],
     },
     surfaces: ["console", "mobile"],
+  },
+  // Owner, 17 Nov (P2, P7): how numbers are grouped and where the decimal mark sits. Display only:
+  // nothing stored changes, a CSV keeps a plain decimal point, anything sent to someone else
+  // follows the academy's and the recipient's language, and money still goes through formatMoney.
+  "locale.numberFormat": {
+    type: "enum",
+    default: "locale",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.locale.numberFormat",
+      description: "setting.locale.numberFormat.description",
+    },
+    keywords: ["numbers", "decimal", "thousands", "separator", "comma"],
+    page: "appearance",
+    group: "formats",
+    order: 6,
+    ui: {
+      options: [
+        { id: "locale", i18n: "setting.option.numberFormat.locale" },
+        { id: "comma-dot", i18n: "setting.option.numberFormat.commaDot" },
+        { id: "dot-comma", i18n: "setting.option.numberFormat.dotComma" },
+        { id: "space-comma", i18n: "setting.option.numberFormat.spaceComma" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
+  // Owner, 17 Nov (P1, P7): a record that opens in a route drawer is drawn as a side panel (the
+  // default) or as a full page with Back, at the same address. Work surfaces, wizards and create
+  // flows keep their own layout; phones always open full screen, so the row is console only.
+  "appearance.recordOpen": {
+    type: "enum",
+    default: "panel",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.appearance.recordOpen",
+      description: "setting.appearance.recordOpen.description",
+    },
+    keywords: ["record", "panel", "drawer", "full page", "open"],
+    page: "appearance",
+    group: "layout",
+    order: 10,
+    ui: {
+      options: [
+        { id: "panel", i18n: "setting.option.recordOpen.panel" },
+        { id: "page", i18n: "setting.option.recordOpen.page" },
+      ],
+    },
+    surfaces: ["console"],
   },
   /**
    * The member's product-analytics choice in the app (TASKLIST S.47): kept per person so it

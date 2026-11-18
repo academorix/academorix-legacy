@@ -22,7 +22,8 @@ export function approvalRoute(
   amountMinor: number | null,
   thresholdMinor: number | null,
 ): ApprovalRoute {
-  if (amountMinor === null || amountMinor <= 0 || thresholdMinor === null) return "unknown";
+  if (amountMinor === null || !Number.isFinite(amountMinor) || amountMinor <= 0) return "unknown";
+  if (thresholdMinor === null || !Number.isFinite(thresholdMinor)) return "unknown";
   return amountMinor > thresholdMinor ? "second" : "direct";
 }
 
@@ -78,11 +79,16 @@ export function deadlineStrip(
   const raw = span > 0 ? (nowMs - start) / span : 1;
   const elapsed = Math.min(1, Math.max(0, Number.isFinite(raw) ? raw : 1));
   if (d.urgency === "closed") return { kind: "closed", count: 0, tone: "default", elapsed };
-  if (d.urgency === "overdue") return { kind: "overdue", count: 0, tone: "danger", elapsed: 1 };
+  // The server's hours were true at fetch time; the clock keeps running, so the words never read
+  // more time than is left now (an open screen cannot show stale hours).
+  const liveHours = Number.isFinite(end) ? Math.floor((end - nowMs) / 3_600_000) : d.hoursLeft;
+  const hoursLeft = Math.min(d.hoursLeft, liveHours);
+  if (d.urgency === "overdue" || (hoursLeft <= 0 && Number.isFinite(end)))
+    return { kind: "overdue", count: 0, tone: "danger", elapsed: 1 };
   const tone = d.urgency === "urgent" ? "danger" : d.urgency === "soon" ? "warning" : "default";
-  return d.hoursLeft >= 48
-    ? { kind: "days", count: Math.floor(d.hoursLeft / 24), tone, elapsed }
-    : { kind: "hours", count: Math.max(0, d.hoursLeft), tone, elapsed };
+  return hoursLeft >= 48
+    ? { kind: "days", count: Math.floor(hoursLeft / 24), tone, elapsed }
+    : { kind: "hours", count: Math.max(0, hoursLeft), tone, elapsed };
 }
 
 // --- order switch and confirm ------------------------------------------------------------------

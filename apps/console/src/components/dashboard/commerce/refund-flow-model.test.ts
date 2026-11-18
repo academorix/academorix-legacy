@@ -108,6 +108,27 @@ describe("deadlineStrip", () => {
   });
 });
 
+describe("deadlineStrip with a clock past the fetch", () => {
+  const window = { openedAt: "2026-11-01T00:00:00Z", dueBy: "2026-11-11T00:00:00Z" };
+  it("never reads more time than is left now", () => {
+    const late = Date.parse("2026-11-10T00:00:00Z");
+    const s = deadlineStrip({ hoursLeft: 120, urgency: "ok" }, window, late);
+    assert.equal(s.kind, "hours");
+    assert.equal(s.count, 24);
+  });
+  it("turns overdue when the due time has passed", () => {
+    const after = Date.parse("2026-11-12T00:00:00Z");
+    assert.equal(deadlineStrip({ hoursLeft: 5, urgency: "urgent" }, window, after).kind, "overdue");
+  });
+});
+
+describe("approvalRoute guards", () => {
+  it("is unknown for a NaN amount or threshold", () => {
+    assert.equal(approvalRoute(Number.NaN, 1000), "unknown");
+    assert.equal(approvalRoute(500, Number.NaN), "unknown");
+  });
+});
+
 describe("refund destinations by how it was paid", () => {
   it("offers the card only when a card payment exists", () => {
     assert.deepEqual(refundDestinationOptions(0, null), ["original", "wallet"]);

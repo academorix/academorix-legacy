@@ -5,7 +5,7 @@ import { Check, Lock, Xmark } from "@gravity-ui/icons";
 import { Button, Description, Label, Modal, Switch } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { localePath } from "@/lib/i18n/locale";
 import type { StatesCopy } from "@/lib/marketing/content/schema/site";
@@ -68,6 +68,10 @@ export function LandConsentBanner({
   const [advertising, setAdvertising] = useState(consent.state.choices.advertising);
   const [saved, setSaved] = useState<Saved | null>(null);
   const titleId = useId();
+  // The banner is hidden while its sheet is open, so the Modal cannot give focus back to "Choose"
+  // (the button is gone): the banner does it itself when it comes back without an answer.
+  const chooseRef = useRef<HTMLButtonElement>(null);
+  const fromBanner = useRef(false);
 
   // Follow the stored choice and the "settings open" flag (adjusted during render).
   const [seenState, setSeenState] = useState(consent.state);
@@ -90,6 +94,12 @@ export function LandConsentBanner({
     choosing,
   });
 
+  useEffect(() => {
+    if (!bannerVisible || !fromBanner.current) return;
+    fromBanner.current = false;
+    chooseRef.current?.focus();
+  }, [bannerVisible]);
+
   // The confirmation goes by itself after a few seconds.
   useEffect(() => {
     if (!saved) return;
@@ -104,6 +114,7 @@ export function LandConsentBanner({
 
   // The store first, then the banner's own state: the order the answers always had.
   const done = (result: Saved) => {
+    fromBanner.current = false;
     setChoosing(false);
     setSaved(result);
   };
@@ -147,7 +158,15 @@ export function LandConsentBanner({
             <Button className={ACT} variant="secondary" onPress={onAllowAll}>
               {copy.allowAll}
             </Button>
-            <Button className={ACT} variant="ghost" onPress={() => setChoosing(true)}>
+            <Button
+              ref={chooseRef}
+              className={ACT}
+              variant="ghost"
+              onPress={() => {
+                fromBanner.current = true;
+                setChoosing(true);
+              }}
+            >
               {copy.choose}
             </Button>
           </div>

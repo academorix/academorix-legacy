@@ -23,7 +23,7 @@ each item or write why it doesn't apply. Console PRs also include
 
 **Player (console)**
 
-- [ ] It uses `platform/story-dialog.tsx` and `story-carousel.tsx`. No new carousel.
+- [ ] It uses `platform/story-dialog.tsx` (the dialog holds the carousel). No new carousel.
 - [ ] APG roles: `carousel` / `slide`, "n of m", focus on the heading, Escape closes, Left/Right mirrored in RTL.
 - [ ] It is full screen below 640 px, works at 200 % zoom, and passes axe in light, dark and `ar`.
 - [ ] The info button sits in `PageTitle` (not hand-placed). Without a story it opens the help panel.

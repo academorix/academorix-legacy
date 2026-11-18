@@ -296,7 +296,6 @@ function BuildingProps(p: Props & { building: Building }) {
                       isIconOnly
                       aria-label={t("console.venueEditor.props.removeLevel", { name: l.name })}
                       isDisabled={levelCount <= 1}
-                      size="sm"
                       variant="ghost"
                       onPress={() => commit(removeLevel(model, b.id, i))}
                     >

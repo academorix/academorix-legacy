@@ -361,6 +361,72 @@ describe("passwordless Ops sign-in", () => {
     expect(await errorCode(fromOps)).toBe("OPS_IS_PASSWORDLESS");
   });
 
+  describe("the academy console's typed code is not an Ops way in (K4)", () => {
+    const CONSOLE = "http://localhost:3200";
+    /** Ask for the console's sign-in email as a browser would; the code and that browser's cookie. */
+    const consoleCode = async (email: string) => {
+      const r = await call(
+        "signInMagicLink",
+        { email, callbackURL: `${CONSOLE}/sign-in` },
+        new Headers(),
+      );
+      expect(r.status, await r.clone().text()).toBe(200);
+      const cookie = r.headers
+        .getSetCookie()
+        .filter((c) => c.includes("sign_in_code_browser"))
+        .map((c) => c.split(";")[0])
+        .join("; ");
+      return { code: devOutboxEntry(email)!.code!, cookie };
+    };
+
+    it("K4-1: /sign-in/email-otp is refused on the Ops origin only", () => {
+      expect(refusedOnOps("/sign-in/email-otp", OPS, OPS)).toBe(true);
+      expect(refusedOnOps("/sign-in/email-otp", CONSOLE, OPS)).toBe(false);
+      expect(refusedOnOps("/sign-in/email-otp", null, OPS)).toBe(false);
+    });
+
+    it("K4-2: a valid code typed on the Ops origin is refused and makes no session", async () => {
+      const { code, cookie } = await consoleCode(member.email);
+      const r = await call(
+        "signInEmailOTP",
+        { email: member.email, otp: code },
+        new Headers({ origin: OPS, cookie }),
+      );
+      expect(r.status).toBe(403);
+      expect(tokenOf(r)).toBeNull();
+    });
+
+    it("K4-3: the Ops refusal says nothing about the code: right and wrong answer the same", async () => {
+      const { code, cookie } = await consoleCode(member.email);
+      const wrong = code === "000000" ? "000001" : "000000";
+      const answer = async (otp: string) => {
+        const r = await call(
+          "signInEmailOTP",
+          { email: member.email, otp },
+          new Headers({ origin: OPS, cookie }),
+        );
+        return `${r.status}:${await r.text()}`;
+      };
+      expect(await answer(code)).toBe(await answer(wrong));
+    });
+
+    it("K4-4: the code refused on Ops is not spent: it still signs in on the console", async () => {
+      const { code, cookie } = await consoleCode(member.email);
+      await call(
+        "signInEmailOTP",
+        { email: member.email, otp: code },
+        new Headers({ origin: OPS, cookie }),
+      );
+      const ok = await call(
+        "signInEmailOTP",
+        { email: member.email, otp: code },
+        new Headers({ origin: CONSOLE, cookie }),
+      );
+      expect(ok.status).toBe(200);
+      expect(tokenOf(ok)).toBeTruthy();
+    });
+  });
+
   // --- enrolment -------------------------------------------------------------------------------
 
   it("enrolmentDecision: who may add a second factor", () => {

@@ -348,6 +348,10 @@ export const OPS_REFUSED_PATHS: readonly string[] = [
   "/sign-in/username",
   "/sign-in/phone-number",
   "/sign-in/magic-link",
+  // The academy console's typed code (sign-in-code.ts) is not an Ops way in: Ops has its own code
+  // route (/operator-sign-in/code, bound to the asking browser). Refused here whatever the
+  // identity.operatorSignIn flag says (lead ruling K4, replacing CR3).
+  "/sign-in/email-otp",
   "/sign-in/social",
   "/sign-up/email",
   "/request-password-reset",

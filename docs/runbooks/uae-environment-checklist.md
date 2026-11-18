@@ -295,7 +295,7 @@ month") would cover the CloudFront row at this size; the row is counted anyway.
 | 9 | Secrets: Infisical → AWS | Infisical, your Mac | 20 min | 4, 8.1 |
 | 10 | Cloudflare tunnels and Access, then the access-ready flag | Cloudflare, your Mac, GitHub | 45 min + your `/approve` | 9 |
 | 11 | GitHub, the Encore client and `prod-aws` sizing | GitHub, Infisical, Encore | 20 min | — |
-| 11b | Rehearsal: recreate `staging-aws` and deploy it first | Encore, your Mac | 1.5 h | 1 (case resolved), 11 |
+| 11b | Rehearsal: recreate `staging-aws`; the build lane deploys it first (CI, #968) | Encore, your Mac | 1.5 h | 1 (case resolved), 11, #968 landed |
 | 12 | First deploy of `prod-aws`, behind the approval | Infisical, your Mac, GitHub, Encore | 1.5 h + your `/approve` | 1 (case resolved), 5, 9, 11, **11b healthy** |
 | 13 | Final checks | your Mac, browser | 20 min | all |
 | 14 | End-to-end proof | your Mac, GitHub, browser | 90 min | 13 |
@@ -970,9 +970,12 @@ production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `prod-aw
 3. Before any deploy, open its **Infrastructure** page and pick the small sizes, as for `prod-aws` (step 11).
 4. Do **not** set `STAGING_ENCORE_ENV`: that variable would move the staging frontends to it.
 
-**B. Deploy it (Encore dashboard):** on the `staging-aws` environment, start a deploy of the current launch base
-commit from its **Deploys** page. If the dashboard offers no manual deploy for it, stop and tell the build lane:
-the repository's deploy script accepts only `staging` and `prod` (Gaps, G28).
+**B. Deploy it (the build lane, through CI; nothing for you to type):** tell the build lane "11b A done". It runs
+the backend workflow by hand with **env `staging-aws`** (#968): GitHub → **Actions** → **backend** → **Run
+workflow**, env `staging-aws`, on the launch base. That rolls out to `staging-aws` alone; `staging` and the
+frontends do not move, and the provider smoke test runs on its own URL. The same by hand, from a terminal:
+`bash tools/scripts/deploy-backend.sh staging-aws <sha>` (a commit on `main`). Fallback only: a deploy from
+the environment's **Deploys** page in the Encore dashboard.
 
 **What you should see:** the deploy ends **Success**, and the Infrastructure page shows compute, the database,
 the caches, the buckets and the CloudFront distribution with no red "Last change failed" box. The health URL
@@ -1448,7 +1451,8 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   `/_health/`) run without a login and reach Cloudflare Access (step 10), so they stay green whatever the apps do.
   Seeing the apps would need an Access Bypass for exactly those two paths (not added here: it would expose them)
   or a different check.
-- **G28. No repository path deploys `staging-aws` on its own.** `tools/scripts/deploy-backend.sh` accepts only
-  `staging` and `prod`, and setting `STAGING_ENCORE_ENV=staging-aws` also moves the staging frontends. The
-  rehearsal (step 11b) therefore deploys from the Encore dashboard. If the dashboard offers no manual deploy for
-  the environment, the build lane adds a deploy path for it before step 11b.
+- **G28 (closed by #968). A deploy of `staging-aws` on its own.** `tools/scripts/deploy-backend.sh` accepted
+  only `staging` and `prod`, and the backend workflow's manual run offered `staging`, `dev` and `prod`; setting
+  `STAGING_ENCORE_ENV=staging-aws` would also move the staging frontends. #968 adds `staging-aws` to both, as a
+  target on its own (the rollout API takes any environment name). Step 11b B uses it; #968 has to land on the
+  launch base before step 11b.

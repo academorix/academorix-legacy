@@ -493,7 +493,7 @@ jobs:
   # Production only: the owner's /approve (asked while the tests run). Staging never waits.
   approve-production:
     name: approve production
-    if: github.event_name == 'workflow_dispatch' && inputs.env == 'prod'
+    if: github.event_name == 'workflow_dispatch' && inputs.env == 'prod' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/approve-production.yml
     permissions:
       contents: read
@@ -515,6 +515,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/launch'))) &&
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' || github.ref == 'refs/heads/integrate/launch') &&
+      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' || github.ref == 'refs/heads/main') &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     # The waits inside the job add up: verify up to 240 x 10 s, rollout up to 240 x 10 s, health 600 s, smoke 600 s

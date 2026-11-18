@@ -42,7 +42,7 @@ jobs:
     env:
       TURBO_TELEMETRY_DISABLED: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
@@ -63,7 +63,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the whole history, as .gitleaks.toml says
           persist-credentials: false
@@ -111,7 +111,7 @@ jobs:
       # without a terminal in CI.
       npm_config_confirm_modules_purge: "false"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
@@ -237,7 +237,7 @@ jobs:
           lock=/tmp/academorix-full-checks-pilot.lock
           if [ "$(cat "$lock/run" 2>/dev/null)" = "$GITHUB_RUN_ID" ]; then rm -rf "$lock"; fi
           exit 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: full-checks-pilot

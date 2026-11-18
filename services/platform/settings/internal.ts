@@ -163,6 +163,91 @@ export const userValuesInternal = api(
     }),
 );
 
+export interface MemberAnswersRequest {
+  /** ten_… — named by the calling service from its caller's session, never a client. */
+  tenantId: string;
+  /** A public per-academy user key (`perTenantUser`), e.g. `marketing.website.showMe`. */
+  key: string;
+  /** usr_… — at most 50. */
+  userIds: string[];
+}
+
+export interface MemberAnswerWire {
+  userId: string;
+  /** The member's own stored answer, or null when they never answered (the default applies). */
+  value: unknown;
+  /** When they last answered; null when never. */
+  at: string | null;
+}
+
+/**
+ * The only keys `memberAnswers` reads. It answers as the system for any member of an academy, so
+ * the list is closed: a key joins it only when a service has to read other members' own answers
+ * to it (the website reads each coach's "Show me on the academy website"). Never a consent,
+ * privacy, medical or AI key.
+ */
+export const MEMBER_ANSWER_KEYS = ["marketing.website.showMe"] as const;
+
+/** True when `memberAnswers` may read `key` (an exact match: no prefix, no case folding). */
+export const memberAnswerKeyAllowed = (key: unknown): boolean =>
+  typeof key === "string" && (MEMBER_ANSWER_KEYS as readonly string[]).includes(key);
+
+/**
+ * Several members' own answers to one public per-academy user key, with when they answered
+ * (the Website editor's coach chips: "Shown", "Asked, waiting", "Said no"). Read as the system
+ * for one academy: only stored values, never another academy's, never a pii or secret key, and
+ * only the keys in `MEMBER_ANSWER_KEYS`.
+ */
+export const memberAnswers = api(
+  { expose: false, method: "POST", path: "/internal/settings/member-answers" },
+  async (req: MemberAnswersRequest): Promise<{ answers: MemberAnswerWire[] }> =>
+    guard(async () => {
+      if (!memberAnswerKeyAllowed(req.key))
+        throw coded.invalidArgument(
+          "settings_is_not_public_user_scope_setting",
+          "That setting's answers are not readable this way",
+        );
+      if (req.userIds.length > 50)
+        throw coded.invalidArgument(
+          "settings_50_keys_per_call_at_most",
+          "50 members per call at most",
+        );
+      const d = definitionOf(req.key);
+      if (d.sensitivity !== "public" || !d.perTenantUser)
+        throw coded.invalidArgument(
+          "settings_is_not_public_user_scope_setting",
+          `${d.key} is not a public user-scope setting`,
+        );
+      const users = [...new Set(req.userIds)].flatMap((id) => {
+        try {
+          return [{ id, uuid: fromPublicId("user", id) }];
+        } catch {
+          return [];
+        }
+      });
+      if (!users.length) return { answers: [] };
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+        em.execute<{ scope_ref: string; value: unknown; updated_at: Date }[]>(
+          `SELECT scope_ref, value, updated_at FROM scope_values
+            WHERE tenant_id = ?::uuid AND scope_kind = 'user' AND key = ? AND NOT cleared
+              AND scope_ref = ANY(?::text[])`,
+          [fromPublicId("tenant", req.tenantId), d.key, `{${users.map((u) => u.uuid).join(",")}}`],
+        ),
+      );
+      const byUser = new Map(rows.map((r) => [r.scope_ref, r]));
+      return {
+        answers: users.map((u) => {
+          const r = byUser.get(u.uuid);
+          return {
+            userId: u.id,
+            value: r ? r.value : null,
+            at: r ? new Date(r.updated_at).toISOString() : null,
+          };
+        }),
+      };
+    }),
+);
+
 export interface TenantValuesRequest {
   /** ten_… — at most 50 per call. */
   tenantIds: string[];

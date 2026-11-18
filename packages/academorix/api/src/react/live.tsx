@@ -97,7 +97,14 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["admin", "overview"],
     ["commerce", "admin"],
   ],
-  attendance: [["registers"], ["coachToday"], ["event"], ["admin", "overview"]],
+  // The live Venue page and wall screen show "13 of 14 in": a register or check-in change refreshes them.
+  attendance: [
+    ["registers"],
+    ["coachToday"],
+    ["event"],
+    ["admin", "overview"],
+    ["facilities", "venues"],
+  ],
   enrollment: [
     ["rosters"],
     ["admin", "athletes"],
@@ -107,10 +114,12 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["team"],
     ["data"],
   ],
-  checkin: [["frontDesk"], ["registers"]],
+  checkin: [["frontDesk"], ["registers"], ["facilities", "venues"]],
   visitor: [["frontDesk"]],
   day_pass: [["frontDesk"]],
   approval: [["frontDesk"]],
+  // A venue's shape published or restored (`venue`): the model and the live state redraw.
+  venue: [["facilities", "venues"]],
   facility: [["facilities"]],
   facility_block: [["facilities"]],
   facility_booking: [["facilities"]],

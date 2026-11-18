@@ -241,6 +241,16 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   the English or that uses non-Latin digits, and lists it in the report. Output is deterministic. Test:
   `scripts/land-i18n-assemble.test.mjs`. The dictionaries are static assets served lazily from the `ASSETS` binding
   and are never bundled into the Worker.
+- **Translation delta** (after the English copy settles): `mise exec -- node --experimental-transform-types
+  scripts/land-i18n-missing.mjs --lang all --out <run dir>` writes `master.json`, `summary.json` (missing per language)
+  and `todo/<lang>/chunk-NN.json` (at most 150 `{ id, en, ctx }` each; `--marks` adds the lime accent words, which the
+  dictionaries never carried). Then one agent per language (Sonnet 5.5 high, the owner's
+  `TRANSLATION-STANDARD.md`) writes `out/<lang>/chunk-NN.json` as `{ "<id>": "<translation>" }`; then
+  `node scripts/land-i18n-missing.mjs --check <run dir> [--lang hi,ur]` (exit 1 on a missing id, a changed
+  `{{price:…}}` / `{x}` token, tag, link or number, or a non-Latin digit); then
+  `node scripts/land-i18n-assemble.mjs --run <run dir> --lang <codes>`. The export seeds `out/<lang>/chunk-000.json`
+  with what the dictionary already has, so the assembler keeps it. Assemble before re-exporting. Test:
+  `scripts/land-i18n-missing.test.mjs` (run on its own, not in the test chains).
 - **Studio seed per language.** `pnpm --filter @academorix/studio seed` writes one `landing-<code>-full.ndjson` for each of
   the thirteen other languages (ru, hi, ur, bn, ml, fil, fa, zh-hans, fr, es, pt-br, de, tr) by running every English
   document through that language's dictionary (so the seed equals what the site renders), then

@@ -5,6 +5,7 @@
 export {
   buildVenueScene,
   cleanBrand,
+  disposeSharedAssets,
   sceneCounts,
   sharedAssets,
   type BuildOptions,

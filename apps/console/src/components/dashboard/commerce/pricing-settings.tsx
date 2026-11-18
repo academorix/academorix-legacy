@@ -35,6 +35,7 @@ import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { DrawerFacts, OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import {
   changedPolicyFields,
+  laterVersionFrom,
   offerSentence,
   policySentences,
   priceChange,
@@ -516,6 +517,8 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
   const fromDay = String(values.effectiveFrom ?? "");
   const untilDay = String(values.effectiveUntil ?? "");
   const words = offerSentence(offer.kind, sentTerms);
+  // From the server's own list of scheduled versions: a later one replaces this price on its day.
+  const laterOn = laterVersionFrom(offer.scheduled, fromDay, untilDay);
   return (
     <TwoStepDrawer
       check={check}
@@ -548,6 +551,11 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
               },
             )}
           </p>
+          {laterOn ? (
+            <p className="type-small">
+              {t("console.finance.r163.price.laterVersion", { date: laterOn })}
+            </p>
+          ) : null}
           <DrawerFacts
             items={[
               { label: t("console.pricing.col.name"), value: offer.name },
@@ -574,6 +582,14 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
                 value: t.dynamic(words.key, words.key, words.params),
                 wide: true,
               },
+              ...(laterOn
+                ? [
+                    {
+                      label: t("console.finance.r163.price.laterLabel"),
+                      value: <span className="tabular-nums">{laterOn}</span>,
+                    },
+                  ]
+                : []),
               ...(untilDay
                 ? [
                     {

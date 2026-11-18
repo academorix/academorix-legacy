@@ -58,6 +58,7 @@
     "measures:check": "node tools/scripts/measure.mjs --check",
     "measures:test": "node --test tools/scripts/measure.test.mjs",
     "repo:check": "node tools/scripts/repo-check.mjs",
+    "repo:migration-safety": "node ci/scripts/check-migration-safety.mjs",
     "privacy:field-classes": "node tools/scripts/field-classes.mjs",
     "privacy:field-classes:check": "node tools/scripts/field-classes.mjs --check",
     "privacy:field-classes:test": "node --test tools/scripts/field-classes.test.mjs",

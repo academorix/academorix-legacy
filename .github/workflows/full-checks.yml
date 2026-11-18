@@ -6,7 +6,15 @@
 #   secrets  gitleaks over the whole git history with .gitleaks.toml (lefthook scans staged files
 #            only when gitleaks is installed; this is the scan it points at)
 #   pilot    the two pilot specs (tests/e2e/pilot: the people import through the console, the family
-#            billing view) against a seeded local backend, as e2e.yml's backend rows start it
+#            billing view) against a seeded local backend
+#
+# What the trigger starts, and when (lead verdict X3): on every push to integrate/** or train/**,
+# the pilot job starts `encore run` on port 4600 in an Encore namespace of its own
+# (fc-pilot-<run id>: its own databases, deleted when the job ends), seeds that namespace's demo
+# world, and the Playwright config starts the console dev server on 4201. It never uses e2e.yml's
+# ports (API 4000, console 4200 / 3200, landing 4100) or its databases, and it does not change the
+# machine's Postgres settings. Only one pilot job runs at a time: across the repository by its
+# concurrency group, and on one machine by a lock file (a second run waits for the first).
 #
 # Every job runs tools/scripts/full-checks.sh, which box 2 runs locally the same way. Format, lint,
 # typecheck, unit tests and builds stay in ci.yml, the Encore suite in backend.yml, the other
@@ -79,12 +87,23 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     # Setup + start (~10 min) + the seed (≤ 45 min) + the two specs, as e2e.yml's backend rows.
     timeout-minutes: 110
+    # One pilot job at a time in the repository; a newer one waits, none is cancelled.
+    concurrency:
+      group: full-checks-pilot
+      cancel-in-progress: false
     env:
       CI: "1"
       TURBO_TELEMETRY_DISABLED: 1
       E2E_ONLY: pilot
-      E2E_API_URL: http://localhost:4000
-      API_URL: http://localhost:4000
+      # Its own API port and Encore namespace (its own databases), never e2e.yml's 4000.
+      PILOT_API_PORT: "4600"
+      PILOT_NAMESPACE: fc-pilot-${{ github.run_id }}
+      E2E_API_URL: http://localhost:4600
+      API_URL: http://localhost:4600
+      # The built console calls this API; its dev server runs on 4201 (E2E_CONSOLE_DEV), an origin
+      # the API already trusts locally and that e2e.yml's rows do not use.
+      VITE_API_URL: http://localhost:4600
+      E2E_CONSOLE_DEV: "1"
       # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
       # without a terminal in CI.
       npm_config_confirm_modules_purge: "false"
@@ -111,8 +130,20 @@ jobs:
           fi
       - name: Encore CLI
         uses: ./.github/actions/encore-cli
+      - name: Machine lock (one pilot run per machine)
+        # A second pilot run on the same self-hosted machine waits here for the first. A lock older
+        # than the job's own time limit belongs to a run that died, and is taken over.
+        run: |
+          lock=/tmp/academorix-full-checks-pilot.lock
+          for _ in $(seq 1 440); do
+            if mkdir "$lock" 2>/dev/null; then echo "$GITHUB_RUN_ID" > "$lock/run"; exit 0; fi
+            if [ -n "$(find "$lock" -maxdepth 0 -mmin +115 2>/dev/null)" ]; then rm -rf "$lock"; continue; fi
+            sleep 15
+          done
+          echo "::error::another pilot run held the machine for 110 minutes"; exit 1
       - name: Start the backend and seed the demo world
-        # The same start and seed as e2e.yml's backend rows (read the comments there).
+        # The start and seed of e2e.yml's backend rows (read the comments there), on this job's own
+        # port and Encore namespace, and without touching the machine's Postgres settings.
         run: |
           pw="$(openssl rand -hex 24)"
           echo "::add-mask::$pw"
@@ -122,7 +153,10 @@ jobs:
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
 
           log="$RUNNER_TEMP/encore-run.log"
-          (cd services && exec encore run) > "$log" 2>&1 &
+          # A namespace of its own: its own databases, never e2e.yml's or another run's.
+          (cd services && encore namespace create "$PILOT_NAMESPACE") > /dev/null 2>&1 || true
+          (cd services && exec encore run --browser=never --namespace "$PILOT_NAMESPACE" \
+            --port "$PILOT_API_PORT") > "$log" 2>&1 &
           encore_pid=$!
 
           ready() {
@@ -139,15 +173,8 @@ jobs:
             sleep 3
           done
           echo "backend ready after ${SECONDS}s"
-
-          pg="$(docker ps --format '{{.Names}}' | grep '^sqldb-' | grep -v -- '-test-' | head -n 1 || true)"
-          if [ -n "$pg" ] && docker exec "$pg" psql -U postgres -qAt \
-              -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
-              -c "SELECT pg_reload_conf()" > /dev/null; then
-            echo "postgres ($pg): fsync and synchronous_commit off"
-          else
-            echo "::warning::could not relax durability on the local postgres; the seed runs slower"
-          fi
+          # No ALTER SYSTEM here: the machine's Postgres is shared with other jobs, so the seed runs
+          # at normal durability (slower, inside the 45-minute budget).
 
           body="$(node -e 'process.stdout.write(JSON.stringify({demoPassword: process.env.ACADEMORIX_DEMO_PASSWORD}))')"
           out="$RUNNER_TEMP/seed-world.json"
@@ -172,6 +199,14 @@ jobs:
         if: failure()
         run: |
           [ -f "$RUNNER_TEMP/encore-run.log" ] && tail -n 100 "$RUNNER_TEMP/encore-run.log"
+          exit 0
+      - name: Stop the backend, drop its namespace, free the machine
+        if: always()
+        run: |
+          pkill -f -- "--namespace $PILOT_NAMESPACE" 2>/dev/null || true
+          (cd services && encore namespace delete "$PILOT_NAMESPACE") > /dev/null 2>&1 || true
+          lock=/tmp/academorix-full-checks-pilot.lock
+          if [ "$(cat "$lock/run" 2>/dev/null)" = "$GITHUB_RUN_ID" ]; then rm -rf "$lock"; fi
           exit 0
       - uses: actions/upload-artifact@v4
         if: failure()

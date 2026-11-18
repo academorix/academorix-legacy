@@ -8,8 +8,12 @@
 #   tools/scripts/full-checks.sh tools           the tools' own tests
 #   tools/scripts/full-checks.sh secrets         gitleaks over the whole git history (.gitleaks.toml)
 #   tools/scripts/full-checks.sh pilot           the two pilot specs (tests/e2e/pilot); needs `encore run`
-#                                                seeded on API_URL (default http://localhost:4000) and
-#                                                ACADEMORIX_DEMO_PASSWORD, as the console journeys do
+#                                                seeded on API_URL and ACADEMORIX_DEMO_PASSWORD. Run it as
+#                                                full-checks.yml does, clear of e2e's ports and databases:
+#                                                `encore run --browser=never --namespace <own> --port 4600`,
+#                                                then API_URL=http://localhost:4600
+#                                                VITE_API_URL=http://localhost:4600 E2E_CONSOLE_DEV=1
+#                                                (the console dev server on 4201)
 #
 # Every check runs even when an earlier one failed; the summary names each failed one and the exit
 # code is 1 when any failed. Needs a workspace install (pnpm install); `gen:client:check` also needs

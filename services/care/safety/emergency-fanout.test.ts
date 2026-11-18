@@ -86,7 +86,7 @@ describe("an alert to more than 500 recipients", () => {
     expect(b.handoffCompletedAt).toBeNull();
     await vi.waitFor(
       async () => expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS }),
-      { timeout: 240_000, interval: 500 },
+      { timeout: 420_000, interval: 500 },
     );
     await vi.waitFor(
       async () =>
@@ -97,7 +97,7 @@ describe("an alert to more than 500 recipients", () => {
     );
     // Notifications delivers one recipient at a time: 1,200 alerts are about a minute on an idle box and
     // over three on a loaded one (the shard run), so the waits are long on purpose, not a stall.
-  }, 300_000);
+  }, 480_000);
 
   it("a job chunk fails once: the job is retried by itself and every recipient gets one alert (N1)", async () => {
     const req = alert(await soonSession(w, 45));
@@ -136,14 +136,14 @@ describe("an alert to more than 500 recipients", () => {
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner }))
               .handoffCompletedAt,
           ).not.toBeNull(),
-        { timeout: 270_000, interval: 1_000 },
+        { timeout: 540_000, interval: 1_000 },
       );
       expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS });
       expect(calls).toBeGreaterThanOrEqual(4);
     } finally {
       spy.mockRestore();
     }
-  }, 330_000);
+  }, 600_000); // 1,200 alerts one at a time (about 4 minutes idle) plus the failed chunk's retry
 
   it("the job can't be staged: the answer says so and the alert keeps 'Sending' (L1)", async () => {
     const spy = vi

@@ -168,12 +168,22 @@ export async function desktopSessionSettled(): Promise<boolean> {
 }
 
 /**
- * What the Venue editor keeps in this browser (a tracing picture, unsaved drafts: never uploaded) ends with the session,
- * like the academy's brand. Loaded only now, so the editor's code is not part of the first load.
+ * What the Venue editor keeps in this browser (a tracing picture, unsaved drafts: never uploaded) ends with an explicit
+ * sign-out and with a different person signing in, like the academy's brand. It does NOT end when a session merely
+ * expires (nor on a signed-out cold start, which cannot tell the two apart): a mirrored draft is the only copy of the
+ * person's unsaved work and the same person comes back to it. Loaded only now, so the editor's code is not part of
+ * the first load.
  */
 const forgetVenueLocalData = (): void => {
   void import("@/components/dashboard/venue/editor/local-data-core")
     .then((m) => m.clearVenueLocalData())
+    .catch(() => undefined);
+};
+
+/** A person signed in: whatever the editor kept for anybody else goes; this person's own (any academy) stays. */
+const forgetOthersVenueLocalData = (userId: string): void => {
+  void import("@/components/dashboard/venue/editor/local-data-core")
+    .then((m) => m.purgeOthersLocalData(userId))
     .catch(() => undefined);
 };
 
@@ -206,7 +216,6 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // A session that ended while the browser was closed leaves the last academy's stored theme.
       if (!v) {
         clearAcademyBrand({ keepLive: false });
-        forgetVenueLocalData();
       }
       setSignedIn(v);
     });
@@ -262,7 +271,6 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }
     // The academy's brand does not outlive its session: the sign-in page that follows is neutral.
     clearAcademyBrand();
-    forgetVenueLocalData();
     clear();
   }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
 
@@ -301,6 +309,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // A new session never inherits the last academy's stored brand (A then B: no flash of A).
       // Storage only: the page's own (workspace) brand stays as the person sees it now.
       clearAcademyBrand({ keepLive: true });
+      // The editor's local data of anybody else on this browser goes; this person's own stays (V4).
+      forgetOthersVenueLocalData(who.user.id);
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
       qc.setQueryData(queryKeys.me, who);

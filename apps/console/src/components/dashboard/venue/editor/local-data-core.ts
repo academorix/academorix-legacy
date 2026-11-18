@@ -4,7 +4,8 @@ import { underlayKeysOfOthers } from "./underlay-record";
 
 /*
  * What the venue editor keeps in this browser (the tracing picture in IndexedDB, mirrored drafts in localStorage) belongs to
- * one academy and one person. It is never uploaded, and it must not outlive the session on a shared computer. This file
+ * one academy and one person. It is never uploaded; an explicit sign-out or a different person signing in removes it (a session that only expires keeps it).
+ * This file
  * is the part with no React and no alias, so the shell's session code can load it on its own and a test can run it.
  */
 

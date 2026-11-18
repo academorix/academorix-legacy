@@ -1,0 +1,38 @@
+# One automatic retry of a job that failed with a LISTED machine fault (owner, 18 Nov 2026: "factory OK").
+# When a ci, backend or e2e run completes with a failure, ci/scripts/machine-fault-retry.mjs reads the failed jobs'
+# logs, re-runs ONCE each job whose log matches ci/machine-faults.json, and leaves every other failure alone.
+# A second failure is real. Each decision (job, fault, result) is written to this run's summary.
+# Changing the fault list is a pull request the lead reads.
+name: machine-fault-retry
+
+on:
+  workflow_run:
+    workflows: [ci, backend, e2e]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: machine-fault-retry-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    # a first attempt that failed: decide retries; a later attempt: log the result of the retry
+    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.run_attempt > 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: ci
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Retry listed machine faults once
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node ci/scripts/machine-fault-retry.mjs "$RUN_ID"

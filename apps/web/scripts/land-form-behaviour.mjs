@@ -427,6 +427,31 @@ const ALL_FLOWS = "main,ref,already,e400,e429,e500,e503,e404,e413,e415,abort,off
 const FIXTURES = resolve(here, "fixtures/land-form-behaviour");
 
 /**
+ * The fixtures' text: the first three levels (form, flow, step) one line each, everything below a step
+ * on that step's line. Same JSON as `JSON.stringify(value, null, 1)`, about 40 times fewer lines, so a
+ * recording can be diffed and its steps counted without paging through thousands of lines.
+ */
+function inlineJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(inlineJson).join(", ")}]`;
+  return `{${Object.entries(value)
+    .map(([k, v]) => `${JSON.stringify(k)}: ${inlineJson(v)}`)
+    .join(", ")}}`;
+}
+
+export function compactJson(value, depth = 0, expand = 3) {
+  const pad = " ".repeat(depth);
+  const isBox = value !== null && typeof value === "object";
+  if (!isBox || Object.keys(value).length === 0) return JSON.stringify(value);
+  if (depth >= expand) return inlineJson(value);
+  if (Array.isArray(value))
+    return `[\n${value.map((v) => `${pad} ${compactJson(v, depth + 1, expand)}`).join(",\n")}\n${pad}]`;
+  return `{\n${Object.entries(value)
+    .map(([k, v]) => `${pad} ${JSON.stringify(k)}: ${compactJson(v, depth + 1, expand)}`)
+    .join(",\n")}\n${pad}}`;
+}
+
+/**
  * The compact form of a recorded run, what the fixtures hold: the snapshot's HTML becomes its
  * sha256 and length (the text, the focus, the live regions, the buttons, the fields and the
  * requests stay in full), and the port of the local server is replaced, so a check against a
@@ -552,7 +577,7 @@ async function main() {
   if (args[0] === "--diff") return diff(args[1], args[2]);
   if (args[0] === "--reduce") {
     const full = JSON.parse(readFileSync(args[1], "utf8"));
-    writeFileSync(args[2], JSON.stringify(reduceResult(full), null, 1) + "\n");
+    writeFileSync(args[2], compactJson(reduceResult(full)) + "\n");
     return;
   }
   const check = args.includes("--check");

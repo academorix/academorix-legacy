@@ -87,7 +87,7 @@ test("only openers fire while typing", () => {
 
 test("accelerators: CmdOrCtrl for Mod, none for plain keys", () => {
   assert.equal(toAccelerator(SHORTCUTS.palette), "CmdOrCtrl+K");
-  assert.equal(toAccelerator(SHORTCUTS.search), "CmdOrCtrl+Shift+F");
+  assert.equal("search" in SHORTCUTS, false, "Shift+Cmd+F is gone: Command K is the one search");
   assert.equal(toAccelerator(SHORTCUTS.preferences), "CmdOrCtrl+,");
   assert.equal(toAccelerator(SHORTCUTS.quickSearch), undefined);
   assert.equal(toAccelerator(SHORTCUTS.shortcuts), undefined);
@@ -95,7 +95,7 @@ test("accelerators: CmdOrCtrl for Mod, none for plain keys", () => {
 
 test("Windows / Linux labels spell Ctrl", () => {
   assert.equal(shortcutLabel(SHORTCUTS.palette), "Ctrl+K");
-  assert.equal(shortcutLabel(SHORTCUTS.search), "Ctrl+Shift+F");
+  assert.equal(shortcutLabel(DESKTOP_SHORTCUTS.scheduleWindow), "Ctrl+Shift+N");
   assert.equal(shortcutLabel(SHORTCUTS.shortcuts), "?");
 });
 
@@ -154,8 +154,12 @@ test("desktop-only shortcuts keep to the operating system's own chords", () => {
 });
 
 test("one formatter: glyphs on macOS, words elsewhere", () => {
-  assert.deepEqual(formatShortcut(SHORTCUTS.search, "mac"), ["⇧", "⌘", "F"]);
-  assert.deepEqual(formatShortcut(SHORTCUTS.search, "other"), ["Ctrl", "Shift", "F"]);
+  assert.deepEqual(formatShortcut(DESKTOP_SHORTCUTS.scheduleWindow, "mac"), ["⇧", "⌘", "N"]);
+  assert.deepEqual(formatShortcut(DESKTOP_SHORTCUTS.scheduleWindow, "other"), [
+    "Ctrl",
+    "Shift",
+    "N",
+  ]);
   assert.equal(shortcutText(SHORTCUTS.palette, "mac"), "⌘K");
   assert.equal(shortcutText(SHORTCUTS.palette, "other"), "Ctrl+K");
   assert.equal(shortcutText(SHORTCUTS.primary, "mac"), "⌘↩");
@@ -213,7 +217,7 @@ test("plain-key shortcuts never fire while typing (#61)", () => {
 test("single-key shortcuts: no ⌘ / Ctrl means single-key, ⇧ does not count (WCAG 2.1.4)", () => {
   for (const id of ["rowNext", "rowPrev", "quickSearch", "shortcuts", "sidebarAlt", "addFilter"])
     assert.equal(isSingleKeyShortcut(SHORTCUTS[id]), true, id);
-  for (const id of ["palette", "search", "create", "assistant", "preferences", "primary"])
+  for (const id of ["palette", "create", "assistant", "preferences", "primary"])
     assert.equal(isSingleKeyShortcut(SHORTCUTS[id]), false, id);
   // J / K stay the record keys (the common standard); only the preference turns them off.
   assert.equal(SHORTCUTS.rowNext.key, "J");
@@ -225,7 +229,7 @@ test("turning single-key shortcuts off leaves modifier shortcuts working", () =>
   assert.equal(shortcutLive(SHORTCUTS.rowNext, false), false);
   assert.equal(shortcutLive(SHORTCUTS.shortcuts, false), false);
   assert.equal(shortcutLive(SHORTCUTS.palette, false), true);
-  assert.equal(shortcutLive(SHORTCUTS.search, false), true);
+  assert.equal(shortcutLive(SHORTCUTS.create, false), true);
   // The module flag the preference provider sets is the default.
   assert.equal(singleKeyShortcutsOn(), true);
   setSingleKeyShortcuts(false);

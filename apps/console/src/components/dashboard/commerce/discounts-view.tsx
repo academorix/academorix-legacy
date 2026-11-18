@@ -34,6 +34,7 @@ import { formatDate, formatBps } from "../format";
 import { NoAccess, Pill, useCommerceCan, useCommerceLabels, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
 import { discountSentences, hasOtherEligibility } from "../memberships/finance-r163-model";
+import { academyToday } from "../datetime";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useCommerceLabels>;
@@ -214,10 +215,7 @@ export function DiscountsView() {
             label: t("console.commerce.discounts.kpi.expired"),
             warn: "warning",
             value: (r) =>
-              r.filter(
-                (x) =>
-                  x.validUntil !== null && x.validUntil < new Date().toISOString().slice(0, 10),
-              ).length,
+              r.filter((x) => x.validUntil !== null && x.validUntil < academyToday()).length,
           },
           {
             id: "redemptions",

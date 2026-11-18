@@ -125,5 +125,26 @@ out=$(ensure 2>&1); rc=$?
 [ "$rc" != 0 ] && kill -0 "$held" 2>/dev/null && echo "$out" | grep -q "client(s) attached" && ok "8: a daemon with a client attached was never ended; the call failed clearly" || bad "8: rc=$rc held-alive=$(kill -0 "$held" 2>/dev/null && echo yes || echo no) $out"
 kill "$client" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
 
+# (9) a stale daemon (started from an install folder that is gone) is replaced when idle, left alone when a client is attached
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
+mkdir -p "$work/inst"
+ENCORE_INSTALL="$work/inst" setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+old=$(pgrep -f "$work/stub.py" | head -1)
+rm -rf "$work/inst"
+out=$(ensure 2>&1); rc=$?
+new=$(pgrep -f "$work/stub.py" | head -1)
+[ "$rc" = 0 ] && echo "$out" | grep -q "is stale: its install folder" && [ -n "$new" ] && [ "$new" != "$old" ] && ok "9a: an idle daemon whose install folder is gone was replaced" || bad "9a: rc=$rc old=$old new=$new $out"
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
+mkdir -p "$work/inst"
+ENCORE_INSTALL="$work/inst" STUB_HOLD=1 setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+old=$(pgrep -f "$work/stub.py" | head -1)
+python3 -c "import socket,time;s=socket.socket(socket.AF_UNIX);s.connect('$work/home/encored.sock');time.sleep(20)" & client=$!
+sleep 1; rm -rf "$work/inst"
+out=$(ensure 2>&1); rc=$?
+[ "$rc" = 0 ] && kill -0 "$old" 2>/dev/null && echo "$out" | grep -q "clients attached: left alone" && ok "9b: a stale daemon with a client attached was left alone" || bad "9b: rc=$rc $out"
+kill "$client" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
+
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

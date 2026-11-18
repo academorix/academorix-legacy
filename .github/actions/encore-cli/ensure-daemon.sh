@@ -36,6 +36,11 @@ DEAD_GAP="${ENCORE_CI_DEAD_GAP:-2}"
 
 log() { echo "encore-daemon: $*"; }
 
+# A tool this check needs is missing: skip the check and let the job go on as it did before (never a new failure).
+for tool in ss flock curl; do
+  command -v "$tool" >/dev/null 2>&1 || { log "::warning::$tool is missing: the daemon check is skipped"; exit 0; }
+done
+
 if [ -z "${ENCORE_CI_SOCKET:-}" ]; then
   logpath=$("$ENCORE_BIN" daemon env 2>/dev/null | sed -n 's/^ENCORE_DAEMON_LOG_PATH=//p')
   dir=$([ -n "$logpath" ] && dirname "$logpath" || echo "${XDG_CACHE_HOME:-$HOME/.cache}/encore")
@@ -148,14 +153,45 @@ start_daemon() {
   return 1
 }
 
-if alive; then log "a daemon answers (or is busy) on $SOCKET: not touched"; exit 0; fi
+# The daemon that holds our socket was started by an earlier job from ITS install folder (runner.temp/encore). A
+# folder that is gone (the runner cleaned its temp) or a CLI of another version breaks the later jobs that use it:
+# such a daemon is stale. Empty when it is fine, otherwise the reason. Only looked at, never acted on here.
+stale_reason() {
+  local pid exe inst
+  pid=$(port_pids | head -n1)
+  [ -n "$pid" ] && own_daemon "$pid" || return 0
+  exe=$(readlink "/proc/$pid/exe" 2>/dev/null)
+  case "$exe" in *"(deleted)") echo "its program file is deleted"; return ;; esac
+  inst=$(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | sed -n 's/^ENCORE_INSTALL=//p')
+  if [ -n "$inst" ] && [ ! -d "$inst" ]; then echo "its install folder $inst is gone"; return; fi
+  case "$(basename "$exe")" in
+    encore*)
+      if [ "$("$exe" version 2>/dev/null | head -n1)" != "$("$ENCORE_BIN" version 2>/dev/null | head -n1)" ]; then
+        echo "its version differs from this job's CLI"
+      fi ;;
+  esac
+}
+
+STALE=""
+if alive; then
+  STALE=$(stale_reason)
+  if [ -z "$STALE" ]; then log "a daemon answers (or is busy) on $SOCKET: not touched"; exit 0; fi
+  log "the daemon on $SOCKET is stale: $STALE; it is replaced if no client is attached"
+fi
 mkdir -p "$(dirname "$LOCK")" 2>/dev/null
 exec 9>"$LOCK"; chmod 666 "$LOCK" 2>/dev/null || true
 if ! flock -x -w 300 9; then log "::error::no lock after 300 s"; exit 1; fi
 # Someone else may have started it while we waited.
-if alive; then log "a daemon was started by another job"; exit 0; fi
-# Several probes, spread over time, must all find it dead (a refused connection or no socket).
-if ! confirmed_dead; then log "the daemon answered a later probe: not dead, not touched"; exit 0; fi
+if [ -z "$STALE" ] && alive; then log "a daemon was started by another job"; exit 0; fi
+if [ -n "$STALE" ]; then
+  # Stale but answering: replaced only when idle (start_daemon refuses a daemon with clients attached; then the job
+  # goes on with the old daemon, which is what it had before).
+  spid=$(port_pids | head -n1)
+  if [ -n "$spid" ] && [ "$(attached "$spid")" -gt 0 ]; then log "the stale daemon has clients attached: left alone"; exit 0; fi
+else
+  # Several probes, spread over time, must all find it dead (a refused connection or no socket).
+  if ! confirmed_dead; then log "the daemon answered a later probe: not dead, not touched"; exit 0; fi
+fi
 if start_daemon; then exit 0; fi
 log "::error::no Encore daemon could be started"
 tail -n 30 "${DAEMON_LOG}.start" "$DAEMON_LOG" 2>/dev/null

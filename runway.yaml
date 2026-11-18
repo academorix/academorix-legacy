@@ -16,16 +16,12 @@ accounts:
     id: "393764321955"
     purpose: staging and production (the UAE account; every CDK stack is pinned to it)
     status: confirmed
-  figentra:
-    provider: aws
-    purpose: builds, tests and demos
-    status: owner-to-confirm
-    note: the id is not in the repository; the owner supplies it
   academorix:
     provider: aws
-    purpose: builds and tests
-    status: owner-to-confirm
-    note: named by the owner for builds and tests; the owner confirms it is a different account from ks (remove the alias if it is the same one), and supplies the id
+    id: "591473336656"
+    purpose: development, builds, tests and demos (its AWS account alias is "academorix")
+    status: confirmed
+    note: Academorix and Figentra are the same AWS account (owner, 18 Nov), so there are two AWS accounts, ks and this one; there is no separate figentra alias
   cloudflare:
     provider: cloudflare
     id-from: CLOUDFLARE_ACCOUNT_ID
@@ -47,21 +43,21 @@ accounts:
 environments:
   ci:
     purpose: build and test
-    aws: [figentra, academorix]
+    aws: [academorix]
     approval: none
   dev:
     purpose: integrate/launch
     branch: integrate/launch
-    aws: [figentra, academorix]
+    aws: [academorix]
     approval: none
   preview:
     purpose: one version per pull request
     on: pull_request
-    aws: [figentra, academorix]
+    aws: [academorix]
     approval: none
   demo:
     purpose: invented data for demonstrations
-    aws: [figentra, academorix]
+    aws: [academorix]
     approval: none
   staging:
     purpose: the release candidate
@@ -167,6 +163,8 @@ managed:
 legacy:
   encore-cloud:
     endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    errorAfter: "2026-11-29"
+    note: the date is the owner's (18 Nov) and must come before both the go or no-go on Mon 30 Nov and the Oryx import, provisional for Thu 3 Dec; from 2026-11-29 the check turns the Encore Cloud legacy warning into an error, so the cut-over to the AWS variants has to be done by then
 
 approval:
   gate: approve-production

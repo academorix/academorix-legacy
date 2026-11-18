@@ -504,7 +504,21 @@ test("CLI: --json prints errors and warnings", () => {
 });
 
 test("the real repository tree: no errors (warnings are the drift the owner should see)", () => {
-  const r = cli("--root", repo);
-  assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /check-runway: 0 errors, \d+ warnings? \(\d+ runway files?\)/);
+  // A fixed date: rule A5 turns the Encore Cloud legacy warning into an error after the root file's
+  // errorAfter (2026-11-29), and a test must not turn red on a calendar day by itself.
+  const r = runCheck({ root: repo, today: new Date("2026-11-18T00:00:00Z") });
+  assert.deepEqual(
+    r.errors.map((f) => `${f.id} ${f.file}: ${f.message}`),
+    [],
+  );
+  const shown = cli("--root", repo);
+  assert.match(shown.out, /check-runway: \d+ errors?, \d+ warnings? \(\d+ runway files?\)/);
+});
+
+test("the real repository tree: the owner's cut-off for Encore Cloud is before the go or no-go (30 Nov)", () => {
+  const day = (d) => runCheck({ root: repo, today: new Date(`${d}T12:00:00Z`) });
+  assert.equal(day("2026-11-28").errors.filter((f) => f.id === "A5").length, 0);
+  const late = day("2026-12-01").errors.filter((f) => f.id === "A5");
+  assert.ok(late.length >= 2, "staging and production of the backend turn into errors");
+  assert.ok(late.every((f) => f.file === "services/runway.yaml"));
 });

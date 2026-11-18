@@ -147,3 +147,12 @@ Shadow mode, first findings (the reason it exists):
 - `infra-platform` and `video-analysis` are `plan-wider` on a lockfile change (their workflows do not react to it): the safe direction.
 
 Deferred, mechanical: moving the first-build scripts into `tools/runway/src` with wrappers; the driver dry-runs (design section 11, step 4) and the switches (step 5, after the Oryx launch).
+
+## 8. Update, 18 Nov: the owner's answers (they replace the "owner-to-confirm" and "errorAfter unset" rows above)
+
+- **Accounts:** two, not three. `ks` (393764321955) holds staging and production; `academorix` (591473336656, its AWS account alias is "academorix") holds development, builds, tests and demos, and Figentra is the same account, so the
+  `figentra` alias is gone from the root file and every environment that names a build account names `academorix`. Warning A3 (ids missing) no longer fires.
+- **`legacy.encore-cloud.errorAfter` = 2026-11-29**, before the go or no-go on Mon 30 Nov and the Oryx import (provisional for Thu 3 Dec). From that date rule A5 is an error for the backend's Encore Cloud `staging` and `production`, so
+  the cut-over to `staging-aws` and `prod-aws` must be done by then. The real-tree tests use a fixed date (a test must not go red by the calendar) and pin that the cut-off is live on 1 Dec and not on 28 Nov.
+- **Production stays behind the owner's GitHub Environment approval** (AGENTS.md rule 9). The earlier ask for "no required reviewers" is withdrawn; its consequence (an approval per deploy job of a production matrix) is in `runway-switches-ready-2026-11-17.md` for the owner to judge.
+- Still open with the owner: the Cloudflare Stream region, `DEV_ENCORE_ENV`, and the seven hand-deploy gaps (`/work/state/train/deploy-units-gaps.md`).

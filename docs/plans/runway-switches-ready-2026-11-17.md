@@ -46,8 +46,9 @@ Defaulted decisions I took (you may override), beyond the eleven in `runway-stan
 Needed from you:
 
 - `DEV_ENCORE_ENV` must be a **repository** variable (the plan job has no Environment); if it lives only in the `dev` Environment, dev is skipped silently.
-- The `production` Environment must have **no required reviewers** (each leg would ask for a review; the approval is the `/approve` issue).
-- The two AWS account ids and the `academorix` answer (root file, `owner-to-confirm`), the Cloudflare Stream region, and `legacy.encore-cloud.errorAfter`.
+- The Cloudflare Stream region (still open), `DEV_ENCORE_ENV` as above, and the seven hand-deploy gaps (`/work/state/train/deploy-units-gaps.md`).
+
+Answered by the owner on 18 Nov: the AWS accounts (production and staging in KS `393764321955`; development, builds and tests in Academorix `591473336656`, the same account as Figentra, so two accounts in all) and `legacy.encore-cloud.errorAfter` (2026-11-29, before the go or no-go on Mon 30 Nov and the Oryx import, provisional for Thu 3 Dec). Production **stays behind the owner's GitHub Environment approval** (AGENTS.md rule 9), so I no longer ask for it to be removed. One consequence to know: a production run of the frontends switch has one deploy job per unit (up to four), and each job is a deployment to that Environment, so an Environment approval is asked once per job, not once per run (`approve-production.yml` stays one approval per run). Whether that is acceptable, or the production legs should be one job, is for the owner.
 
 ## 5. Not proven
 

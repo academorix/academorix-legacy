@@ -31,7 +31,7 @@ export function OpsDialogFrame({
   keyboardDismissDisabled,
   cancelLabel,
   confirmLabel,
-  canConfirm = true,
+  canConfirm,
   isPending,
   onConfirm,
   children,
@@ -46,7 +46,8 @@ export function OpsDialogFrame({
   keyboardDismissDisabled?: boolean;
   cancelLabel: string;
   confirmLabel: string;
-  canConfirm?: boolean;
+  /** Required on purpose: a confirm step of an Ops action is never enabled by a forgotten prop. */
+  canConfirm: boolean;
   isPending: boolean;
   onConfirm: () => void;
   children: ReactNode;

@@ -45,3 +45,19 @@ test("the frame is the one place that sets the status icon, heading, cancel and 
   ])
     assert.ok(frame.includes(part), part);
 });
+
+test("a confirm step is never enabled by a forgotten prop: canConfirm is required, no default, and every use names it", () => {
+  const frame = readFileSync(join(src, "components/ops-dialog.tsx"), "utf8");
+  assert.ok(/\bcanConfirm: boolean;/.test(frame), "canConfirm is a required boolean in the type");
+  assert.ok(!/canConfirm\s*=\s*true/.test(frame), "canConfirm has no default of true");
+  assert.ok(frame.includes("isDisabled={!canConfirm}"));
+  const missing: string[] = [];
+  for (const file of files(src)) {
+    const rel = file.slice(src.length);
+    if (rel === "components/ops-dialog.tsx") continue;
+    const text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(/<OpsDialogFrame\b([^>]*?(?:=>[^>]*)*)>/gs))
+      if (!/\bcanConfirm\b/.test(m[1])) missing.push(rel);
+  }
+  assert.deepEqual(missing, []);
+});

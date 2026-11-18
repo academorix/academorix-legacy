@@ -165,6 +165,7 @@ function AnnouncementForm({
       </Section>
       <OpsDialogFrame
         cancelLabel={t("ops.tenants.cancel")}
+        canConfirm
         confirmLabel={t("ops.announce.confirm")}
         danger
         isOpen={confirming}

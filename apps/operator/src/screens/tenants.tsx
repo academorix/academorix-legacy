@@ -365,6 +365,7 @@ function SuspendDialog({
   return (
     <OpsDialogFrame
       cancelLabel={t("ops.tenants.cancel")}
+      canConfirm
       confirmLabel={t(suspend ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
       danger={suspend}
       isOpen={!!academy}

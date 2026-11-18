@@ -564,6 +564,7 @@ function RevokeDialog({
   return (
     <OpsDialogFrame
       cancelLabel={t("ops.tenants.cancel")}
+      canConfirm
       confirmLabel={t("ops.invites.revoke")}
       danger
       isOpen

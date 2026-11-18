@@ -280,7 +280,7 @@ function OfferDialog({
             <ActionError error={act.error} />
           </AlertDialog.Body>
           <AlertDialog.Footer>
-            <Button slot="close" variant="ghost">
+            <Button slot="close" variant="secondary">
               {t("ops.tenants.cancel")}
             </Button>
             <Button

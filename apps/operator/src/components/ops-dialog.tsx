@@ -66,7 +66,7 @@ export function OpsDialogFrame({
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">{children}</AlertDialog.Body>
           <AlertDialog.Footer>
-            <Button slot="close" variant="ghost">
+            <Button slot="close" variant="secondary">
               {cancelLabel}
             </Button>
             <Button

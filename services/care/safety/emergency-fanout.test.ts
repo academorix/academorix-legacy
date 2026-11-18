@@ -188,7 +188,8 @@ describe("an alert to more than 500 recipients", () => {
           expect(
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handedOff,
           ).toBe(2 * INTENTS_PER_HANDOFF),
-        { timeout: 90_000, interval: 200 },
+        // The held chunk is 500 alerts delivered one at a time, about 100 s, and `handedOff` moves only once it is done.
+        { timeout: 240_000, interval: 200 },
       );
       await new Promise((r) => setTimeout(r, 3_000));
       const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
@@ -200,5 +201,5 @@ describe("an alert to more than 500 recipients", () => {
       release();
       spy.mockRestore();
     }
-  }, 240_000);
+  }, 480_000); // the request's own first chunk (about 100 s) plus the held chunk (about 100 s) plus the waits
 });

@@ -10,11 +10,7 @@ import { isExternal } from "../util/smart-link";
  * `outline` is gone from the design; the header, product bar, mobile menu, plan comparison and
  * estimator still pass it until their owners change the word, and it draws as `secondary`.
  */
-export type CtaVariant =
-  | "primary"
-  | "secondary"
-  | "ghost"
-  | /** @deprecated use `secondary` */ "outline";
+export type CtaVariant = "primary" | "secondary" | "ghost";
 
 /**
  * A navigation link dressed as a HeroUI button (a link that looks like a button is still a link).
@@ -61,7 +57,7 @@ export function Cta({
   const cls = String(
     cn(
       buttonVariants({
-        variant: variant === "outline" ? "secondary" : variant,
+        variant,
         size,
         fullWidth: block,
       }),

@@ -210,7 +210,7 @@ export function MobileMenu({
                   href={nav.ctas.startTrial.href}
                   size="lg"
                   track="cta.menu.trial"
-                  variant="outline"
+                  variant="secondary"
                 >
                   {nav.ctas.startTrial.label}
                 </Cta>

@@ -561,7 +561,7 @@ function Bar({
                 href={cta.href}
                 size="sm"
                 track="cta.pbar.primary"
-                variant={others ? "outline" : "primary"}
+                variant={others ? "secondary" : "primary"}
                 volt={false}
               >
                 {cta.label}

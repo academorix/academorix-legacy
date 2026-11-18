@@ -612,11 +612,55 @@ describe("painted floors of the new kinds", () => {
     expect(surfaceCanvas(P, NEW[0]!)).not.toBeNull();
     expect(surfaceCanvas(P, { ...NEW[0]!, buildingId: "hall", level: 0 })).not.toBeNull();
   });
-  it("the campus, with every new kind, builds with a painter (every material and floor)", () => {
-    const scene = buildVenueScene(campus, { painter: stubPainter(), brand: { accent: "#12ab34" } });
-    expect(sceneCounts(scene).choosable).toBe(30);
-    scene.dispose();
+  // The whole campus painted at once took 2.2 s on an idle machine and 15 s on a loaded CI runner (the 5 s default
+  // failed `verify`). Measured: 81 canvases, 38.6 million pixels, almost all of it the engine's own per-pixel painting
+  // of the pitches' grass (the two football pitches alone paint 11.4 million pixels in 4 canvases of 2048 x 1398).
+  // The work is real and the same in the browser, so it is split, not hidden: each test below paints a share of the
+  // campus, every space is in exactly one share, and no share is more than a fraction of the whole.
+  const CAMPUS_SHARE_TIMEOUT_MS = 20_000;
+  const CAMPUS_SHARES: { name: string; kinds: readonly string[]; nth?: number }[] = [
+    { name: "football pitch 1 (the grass)", kinds: ["football"], nth: 0 },
+    { name: "football pitch 2 (the grass)", kinds: ["football"], nth: 1 },
+    { name: "futsal and basketball courts", kinds: ["futsal", "basketball"] },
+    { name: "tennis and padel courts", kinds: ["tennis", "padel"] },
+    {
+      name: "the new kinds: volleyball, track, car park, multi-use, canopy, store, pickup",
+      kinds: ["volleyball", "track", "car-park", "multi-use", "canopy", "store", "pickup"],
+    },
+    {
+      name: "the rooms: studios, fitness, mat hall, pool hall, reception, changing",
+      kinds: ["studio", "fitness", "mat-hall", "pool-hall", "reception", "changing"],
+    },
+  ];
+  const share = (s: (typeof CAMPUS_SHARES)[number]) => {
+    const ofKind = campus.spaces.filter((sp) => s.kinds.includes(sp.kind));
+    return s.nth === undefined ? ofKind : ofKind.slice(s.nth, s.nth + 1);
+  };
+
+  it("the shares of the campus cover every one of its 30 spaces exactly once", () => {
+    const ids = CAMPUS_SHARES.flatMap((s) => share(s).map((sp) => sp.id));
+    expect(ids).toHaveLength(campus.spaces.length);
+    expect(new Set(ids).size).toBe(campus.spaces.length);
+    expect(campus.spaces).toHaveLength(30);
   });
+
+  it.each(CAMPUS_SHARES)(
+    "the campus builds with a painter, every material and floor: $name",
+    (s) => {
+      const spaces = share(s);
+      expect(spaces.length).toBeGreaterThan(0);
+      const scene = buildVenueScene(
+        { ...campus, spaces },
+        { painter: stubPainter(), brand: { accent: "#12ab34" } },
+      );
+      expect(sceneCounts(scene).choosable).toBe(spaces.length);
+      scene.dispose();
+    },
+    // Measured: the largest share (football pitch 1) takes 1.0 s on an idle machine, and the whole campus took
+    // 15 s on the loaded CI runner against 2.2 s idle (about 7 times slower). 7 x 1.0 s is 7 s, over the 5 s
+    // default, so these painted builds get 20 s: three times the loaded estimate, each one a fraction of the old one.
+    CAMPUS_SHARE_TIMEOUT_MS,
+  );
   it("the academy's name is painted on the front sign when there is a painter", () => {
     const scene = buildVenueScene(downtown, {
       painter: stubPainter(),

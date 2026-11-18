@@ -19,6 +19,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { notify } from "@/components/platform";
 import { EmptyState } from "@/components/platform/empty-state";
+import { EXCEPTION_LIST_CAP, ListCutNote, listCut } from "@/components/platform/list-cut";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
@@ -145,6 +146,7 @@ export function ExceptionsView() {
 
   const extraRows = extras.data?.extras ?? [];
   const exRows = exceptions.data?.exceptions ?? [];
+  const exCut = listCut(exRows.length, EXCEPTION_LIST_CAP);
   const byKind = (k: EntitlementExceptionKind) => exRows.filter((e) => e.kind === k);
 
   const approve = async (ids: string[]) => {
@@ -326,7 +328,7 @@ export function ExceptionsView() {
                   />
                 ) : (
                   <div className="space-y-3">
-                    <KindSummary kind={kind} rows={rows} />
+                    <KindSummary cut={exCut} kind={kind} rows={rows} />
                     <ExceptionTable kind={kind} rows={rows} sel={sel} />
                   </div>
                 )}
@@ -431,9 +433,12 @@ function pendingBody(
 function KindSummary({
   kind,
   rows,
+  cut,
 }: {
   kind: ExceptionKindId;
   rows: readonly EntitlementException[];
+  /** The open list reached the server's page size: these sums cover that page only (N1). */
+  cut: number | null;
 }) {
   const t = useT();
   const names = namesLine(affectedPeople(rows));
@@ -459,6 +464,7 @@ function KindSummary({
       {kind === "pack_reversed" && credits > 0 ? (
         <p className="type-data">{t("console.money.r164.panel.creditsOwed", { count: credits })}</p>
       ) : null}
+      <ListCutNote cut={cut} />
     </div>
   );
 }

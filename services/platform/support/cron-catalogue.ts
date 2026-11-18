@@ -434,7 +434,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "tenancy-custom-domain-sweep",
     title: "Re-check custom domains that aren't live yet",
-    schedule: "every 10m",
+    schedule: "every 5m",
     service: "platform/tenancy",
   },
   {

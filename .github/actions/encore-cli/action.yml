@@ -2,9 +2,29 @@ name: Encore CLI
 description: >-
   The Encore CLI at the version of the encore.dev package in pnpm-lock.yaml, kept in the Actions
   cache per version (one download per version instead of one per job), and put on PATH.
+inputs:
+  unlink:
+    description: >-
+      Blank the app id in services/encore.app before any Encore command runs, so the daemon never registers the app
+      with its id and `encore test` never asks Encore Cloud for its secrets (every CI job here runs unlinked; a
+      secrets fetch is refused, "not logged in", and fails the test). "false" only for a job that deploys.
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
+    # First, before the CLI is even installed: the daemon registers an app with the id its encore.app holds at
+    # the first Encore command (the daemon start, `encore gen wrappers` in the typecheck) and keeps it, so the
+    # later `sed` in a job's test step came too late (train 1: shards 8, 16, 17 and 21; run 43200484971: shard 6).
+    - if: inputs.unlink == 'true'
+      shell: bash
+      run: |
+        f="$GITHUB_WORKSPACE/services/encore.app"
+        if [ -f "$f" ]; then
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' "$f"
+          grep -q '"id": ""' "$f" || { echo "::error::services/encore.app still has an app id"; exit 1; }
+          echo "services/encore.app unlinked for this job"
+        fi
     # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
     # package by hours, and the CLI refuses a newer package ("run encore version update").
     - id: version

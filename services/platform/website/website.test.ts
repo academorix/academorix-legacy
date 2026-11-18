@@ -1,10 +1,17 @@
 import { CODE_CATALOGUE_BOOK, offerPriceFor } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { support, tenancy, website } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "../../lib/testing";
 import { formatFixed } from "./catalogue-wire";
-import { REASON, isoFromNow, outcome, websiteWorld, type WebsiteWorld } from "./test-world";
+import {
+  REASON,
+  isoFromNow,
+  outcome,
+  restoreResendProvider,
+  websiteWorld,
+  type WebsiteWorld,
+} from "./test-world";
 
 /*
  * Website control, Encore tests: the operator capability, the two-operator rule, step-up, the
@@ -635,6 +642,9 @@ describe("website control", () => {
   });
 
   describe("providers", () => {
+    // The editing test sets Resend's location and wording; put the seeded row back for other files.
+    afterAll(restoreResendProvider);
+
     it("lists the product status from the code (locked) and the gaps against the owner's rules", async () => {
       const r = await website.websiteProviders({ authData: W.reader });
       expect(r.canEdit).toBe(false);

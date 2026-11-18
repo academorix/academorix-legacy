@@ -135,6 +135,10 @@ jobs:
           pw="$(printf 'academorix-e2e-demo|%s' "$GITHUB_RUN_ID" | sha256sum | cut -c1-48)"
           echo "::add-mask::$pw"
           echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
+      - name: Restore proof (audit_events stays append-only)
+        # A real Postgres with the real audit migrations, 3 seconds: the restore function passes and a plain DELETE / UPDATE /
+        # TRUNCATE of audit_events is still refused afterwards (red item 41). One throw-away container, removed at the end.
+        run: bash tests/e2e/ci/restore-append-only.test.sh
       - name: Start the backend, seed the demo world, dump it
         run: |
           tests/e2e/ci/backend.sh start

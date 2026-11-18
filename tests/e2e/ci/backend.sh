@@ -171,9 +171,31 @@ cmd_stop() {
   kill -9 "$pid" 2>/dev/null || true
 }
 
+# Replaces the rows of ONE database (in $PG, this job's own throw-away container) with its dump: every table is truncated, then
+# the data-only dump is loaded. Both steps run with session_replication_role = replica (see below). Used by cmd_restore and by
+# restore-append-only.test.sh, which proves it against a real Postgres with the real audit triggers.
+restore_database() {
+  local db="$1" dump="$2" tables
+  # Every table of the database, except the ones an extension owns (they come back with the dump or stay).
+  tables="$(psql_in -d "$db" -c "SELECT string_agg(format('%I.%I', n.nspname, c.relname), ', ')
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
+      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')")"
+  # audit_events refuses TRUNCATE (its BEFORE TRUNCATE trigger raises "audit_events is append-only": every e2e row failed
+  # here on trains 7 to 9). This session replaces the rows of a THROW-AWAY test database as the superuser, so it runs with
+  # session_replication_role = replica: the ordinary triggers do not fire in it (and foreign keys are not checked). The
+  # trigger itself is not touched, dropped or disabled: it stays in force for every other session, the app's included.
+  if [ -n "$tables" ]; then
+    psql_in -d "$db" -c "SET session_replication_role = replica" -c "TRUNCATE $tables RESTART IDENTITY CASCADE" > /dev/null
+  fi
+  # One transaction, superuser: foreign keys, row security and the append-only triggers do not get in the way of the data
+  # (the same session role for the load; --disable-triggers needs the superuser too).
+  docker exec -i -e PGOPTIONS='-c session_replication_role=replica' "$PG" pg_restore -U postgres --data-only --disable-triggers --single-transaction --exit-on-error -d "$db" < "$dump"
+}
+
 # Exit status 3: no usable dump (the caller fails the row with that message); any other failure is a failure too.
 cmd_restore() {
-  local dir="$1" db dbs started=$SECONDS tables
+  local dir="$1" db dbs started=$SECONDS
   [ -s "$dir/databases.txt" ] || { echo "no demo-world dump in $dir"; return 3; }
   mapfile -t dbs < "$dir/databases.txt"
   for db in "${dbs[@]}"; do
@@ -185,25 +207,14 @@ cmd_restore() {
   cmd_stop
   docker start "$PG" > /dev/null
   for db in "${dbs[@]}"; do
-    # Every table of the database, except the ones an extension owns (they come back with the dump or stay).
-    tables="$(psql_in -d "$db" -c "SELECT string_agg(format('%I.%I', n.nspname, c.relname), ', ')
-      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname !~ '^pg_toast'
-        AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')")"
-    # audit_events refuses TRUNCATE (its BEFORE TRUNCATE trigger raises "audit_events is append-only": every e2e row failed
-    # here on trains 7 to 9). This session replaces the rows of a THROW-AWAY test database as the superuser, so it runs with
-    # session_replication_role = replica: the ordinary triggers do not fire in it (and foreign keys are not checked). The
-    # trigger itself is not touched, dropped or disabled: it stays in force for every other session, the app's included.
-    if [ -n "$tables" ]; then
-      psql_in -d "$db" -c "SET session_replication_role = replica" -c "TRUNCATE $tables RESTART IDENTITY CASCADE" > /dev/null
-    fi
-    # One transaction, superuser: foreign keys, row security and the append-only triggers do not get in the way of the data
-    # (the same session role for the load; --disable-triggers needs the superuser too).
-    docker exec -i -e PGOPTIONS='-c session_replication_role=replica' "$PG" pg_restore -U postgres --data-only --disable-triggers --single-transaction --exit-on-error -d "$db" < "$dir/$db.dump"
+    restore_database "$db" "$dir/$db.dump"
   done
   echo "restored ${#dbs[@]} databases in $((SECONDS - started)) s"
   cmd_start
 }
+
+# Sourced by restore-append-only.test.sh (E2E_BACKEND_SOURCED=1): only the functions are wanted.
+[ -z "${E2E_BACKEND_SOURCED:-}" ] || return 0
 
 case "${1:-}" in
   start) cmd_start ;;

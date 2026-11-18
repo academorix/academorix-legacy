@@ -195,7 +195,11 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }).then((v) => {
       if (!live) return;
       // A session that ended while the browser was closed leaves the last academy's stored theme.
-      if (!v) clearAcademyBrand({ keepLive: false });
+      if (!v) {
+        clearAcademyBrand({ keepLive: false });
+        // Nor do the names of records opened from search stay behind on a shared computer.
+        clearRecents();
+      }
       setSignedIn(v);
     });
     return () => {

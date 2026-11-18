@@ -1,6 +1,6 @@
 import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 import { InputOTP, Label } from "@heroui/react";
-import { Fragment, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useId, useState, type CSSProperties, type ReactNode } from "react";
 
 import { codeGroups } from "@/lib/code";
 import { useT } from "@/lib/i18n";
@@ -75,11 +75,12 @@ export function CodeField({
   // One shake per refusal: the row carries the flag until the animation ends, so the field keeps
   // its focus and the next refusal shakes it again.
   const [shaking, setShaking] = useState(false);
-  useEffect(() => {
+  const [seenAttempt, setSeenAttempt] = useState(0);
+  if (seenAttempt !== attempt) {
+    setSeenAttempt(attempt);
     if (attempt > 0) setShaking(true);
-  }, [attempt]);
+  }
 
-  let offset = 0;
   // The owner's 90 ms, except under reduced motion, where the motion tokens are 0 ms.
   const gap = motionMs("instant") === 0 ? 0 : GAP_MS;
   return (
@@ -107,8 +108,7 @@ export function CodeField({
           onComplete={onComplete}
         >
           {groups.map((group, g) => {
-            const start = offset;
-            offset += group.length;
+            const start = groups.slice(0, g).reduce((a, x) => a + x.length, 0);
             return (
               <Fragment key={`${group}-${start}`}>
                 {g > 0 ? <InputOTP.Separator /> : null}

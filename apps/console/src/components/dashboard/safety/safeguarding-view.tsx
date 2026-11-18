@@ -1,4 +1,4 @@
-import type { SafeguardingCaseRow } from "@academorix/api";
+import type { SafeguardingCaseDetail, SafeguardingCaseRow } from "@academorix/api";
 import {
   useSafeguardingCase,
   useSafeguardingCases,
@@ -14,7 +14,13 @@ import {
 } from "@academorix/domain";
 import { Clock, PersonPlus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
+import { placeActions, useActionRunner, type ActionDef } from "@/components/platform/actions";
 import { errorSentence, notify } from "@/components/platform/notify";
+import {
+  RecordTimeline,
+  TimelineWhen,
+  type RecordTimelineItem,
+} from "@/components/platform/records/record-timeline";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -54,6 +60,7 @@ import {
   useSafetyLabels,
 } from "./kit";
 import { ViewSegment } from "../layout";
+import { caseSubject, caseTimelineRows, caseTypedName, transitionCost } from "./safeguarding-model";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useSafetyLabels>;
@@ -92,13 +99,22 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<Safeguar
     header: t("console.care.safety.safeguarding.case"),
     isPrimary: true,
     minWidth: 200,
-    value: (r) => `${r.reference} ${r.athleteName}`,
+    value: (r) => `${r.reference} ${caseSubject(r) ?? ""}`,
+    // The reference leads; a name shows only when the server returned one for this reader.
     cell: (r) => (
       <span className="min-w-0">
-        <span className="block font-semibold">{r.athleteName}</span>
-        <span className="type-small block font-mono text-muted">{r.reference}</span>
+        <span className="block font-mono font-semibold">{r.reference}</span>
+        {caseSubject(r) ? (
+          <span className="type-small block text-muted">{caseSubject(r)}</span>
+        ) : null}
       </span>
     ),
+  },
+  {
+    id: "category",
+    header: t("console.care.safety.safeguarding.category"),
+    card: "subtitle",
+    value: (r) => labels.concernCategory(r.category),
   },
   {
     id: "severity",
@@ -109,12 +125,6 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<Safeguar
     cell: (r) => <SeverityChip severity={r.severity} />,
   },
   {
-    id: "category",
-    header: t("console.care.safety.safeguarding.category"),
-    card: "subtitle",
-    value: (r) => labels.concernCategory(r.category),
-  },
-  {
     id: "status",
     header: t("console.care.safety.safeguarding.status"),
     sortable: true,
@@ -122,21 +132,21 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<Safeguar
     cell: (r) => <CaseStatusChip status={r.status} />,
   },
   {
-    id: "triage",
-    header: t("console.care.safety.safeguarding.triage"),
-    card: "field",
-    value: (r) => (r.overdue ? t("console.care.safety.safeguarding.overdue") : r.triageDueAt),
-    cell: (r) => <TriageCell row={r} />,
-  },
-  {
     id: "assignee",
-    header: t("console.care.safety.safeguarding.assignedTo"),
+    header: t("console.care.safety.safeguarding.owner"),
     card: "field",
     value: (r) => r.assignedToName ?? "",
     cell: (r) =>
       r.assignedToName ?? (
         <span className="text-muted">{t("console.care.safety.safeguarding.unassigned")}</span>
       ),
+  },
+  {
+    id: "triage",
+    header: t("console.care.safety.safeguarding.triage"),
+    card: "field",
+    value: (r) => (r.overdue ? t("console.care.safety.safeguarding.overdue") : r.triageDueAt),
+    cell: (r) => <TriageCell row={r} />,
   },
   {
     id: "raised",
@@ -397,7 +407,11 @@ export function SafeguardingCaseRoute() {
   const t = useT();
   const { caseId } = useParams();
   return (
-    <RouteDrawer ariaLabel={t("console.care.safety.safeguarding.caseTitle")} size="lg">
+    <RouteDrawer
+      kind="safeguarding-case"
+      ariaLabel={t("console.care.safety.safeguarding.caseTitle")}
+      size="lg"
+    >
       <CaseDetail id={caseId ?? null} />
     </RouteDrawer>
   );
@@ -411,6 +425,8 @@ function CaseDetail({ id }: { id: string | null }) {
   const q = useSafeguardingCase(id);
   const settings = useSafetySettings();
   const update = useUpdateSafeguardingCase();
+  // Moving a case is an action asked by cost (R1-11): referring and closing reach the readers.
+  const runner = useActionRunner();
   const [status, setStatus] = useState<string>(KEEP);
   const [note, setNote] = useState("");
   const [assignee, setAssignee] = useState<string | null>(null);
@@ -455,32 +471,79 @@ function CaseDetail({ id }: { id: string | null }) {
       : null;
   // Unsaved edits: a changed status, assignee, typed note, or a picked (not yet added) reader.
   const isDirty = target !== null || assignChanged || note.trim() !== "" || Boolean(reader);
+  const timeline: RecordTimelineItem[] = caseTimelineRows(c.notes).map((n) => ({
+    id: n.id,
+    at: n.at,
+    kind: n.kind,
+    actor: { name: n.byName, userId: n.userId, role: "staff" },
+    content: (
+      <>
+        <p className="type-small font-medium">
+          {n.byName}
+          <span className="font-normal text-muted">
+            {" "}
+            · <TimelineWhen iso={n.at} />
+          </span>
+          {n.status ? (
+            <span className="font-normal text-muted">
+              {" "}
+              · {t("console.care.safety.safeguarding.movedTo")}{" "}
+              <strong className="font-semibold text-foreground">
+                {labels.caseStatus(n.status)}
+              </strong>
+            </span>
+          ) : null}
+        </p>
+        {n.text ? <p className="type-small whitespace-pre-line">{n.text}</p> : null}
+      </>
+    ),
+  }));
   const readerOptions = people.filter((p) => !c.readers.some((r) => r.userId === p.userId));
+
+  const resetForm = () => {
+    setNote("");
+    setStatus(KEEP);
+    setAssignee(null);
+    setSubmitted(false);
+  };
 
   const save = async () => {
     setSubmitted(true);
     if (noteError) return;
-    try {
-      await update.mutateAsync({
-        caseId: c.id,
-        note: note.trim(),
-        ...(target ? { status: target } : {}),
-        ...(assignChanged ? { assignTo: assignee as Id<"user"> } : {}),
-      });
-      notify.success(
-        target
-          ? t("console.care.safety.safeguarding.caseMoved", { status: labels.caseStatus(target) })
-          : t("console.care.safety.safeguarding.noteAdded"),
-      );
-      setNote("");
-      setStatus(KEEP);
-      setAssignee(null);
-      setSubmitted(false);
-    } catch (e) {
-      notify.danger(t("console.care.safety.safeguarding.updateFailed"), {
-        description: errorSentence(e),
-      });
+    const input = {
+      caseId: c.id,
+      note: note.trim(),
+      ...(target ? { status: target } : {}),
+      ...(assignChanged ? { assignTo: assignee as Id<"user"> } : {}),
+    };
+    if (!target) {
+      try {
+        await update.mutateAsync(input);
+        notify.success(t("console.care.safety.safeguarding.noteAdded"));
+        resetForm();
+      } catch (e) {
+        notify.danger(t("console.care.safety.safeguarding.updateFailed"), {
+          description: errorSentence(e),
+        });
+      }
+      return;
     }
+    const move: ActionDef<SafeguardingCaseDetail> = {
+      id: `case-move-${target}`,
+      label: t("console.care.safety.safeguarding.moveTo", { status: labels.caseStatus(target) }),
+      needs: "one",
+      cost: transitionCost(target),
+      subject: () => caseTypedName(c),
+      audience: () => Math.max(1, c.readers.length),
+      done: () =>
+        t("console.care.safety.safeguarding.caseMoved", { status: labels.caseStatus(target) }),
+      run: async () => {
+        await update.mutateAsync(input);
+        resetForm();
+      },
+    };
+    const placed = placeActions([move], "record", [c])[0];
+    if (placed) await runner.run(placed, [c], { spot: "record", anchor: "menu" });
   };
 
   const addReader = async () => {
@@ -527,10 +590,15 @@ function CaseDetail({ id }: { id: string | null }) {
       }}
       subtitle={
         <>
-          <span className="font-mono">{c.reference}</span> · {labels.concernCategory(c.category)}
+          {caseSubject(c) ? (
+            <>
+              <span className="font-mono">{c.reference}</span> ·{" "}
+            </>
+          ) : null}
+          {labels.concernCategory(c.category)}
         </>
       }
-      title={c.athleteName}
+      title={caseSubject(c) ?? c.reference}
     >
       <div className="space-y-6">
         <RestrictedBanner />
@@ -562,36 +630,15 @@ function CaseDetail({ id }: { id: string | null }) {
         </DrawerSection>
 
         <DrawerSection title={`${t("console.care.safety.safeguarding.notes")} (${c.notes.length})`}>
-          {c.notes.length === 0 ? (
-            <p className="type-small text-muted">{t("console.care.safety.safeguarding.noNotes")}</p>
-          ) : (
-            <ol
-              aria-label={t("console.care.safety.safeguarding.notesList")}
-              className="space-y-3 border-s border-separator ps-4"
-            >
-              {c.notes.map((n, i) => (
-                <li key={`${n.at}-${i}`} className="relative">
-                  <span
-                    aria-hidden
-                    className="absolute -start-[21px] top-1.5 size-2.5 rounded-full border-2 border-background bg-(--mark)"
-                  />
-                  <p className="type-small text-muted">
-                    <time dateTime={n.at}>{formatWhen(n.at)}</time> · {n.byName}
-                    {n.status ? (
-                      <>
-                        {" "}
-                        · {t("console.care.safety.safeguarding.movedTo")}{" "}
-                        <strong className="font-semibold">{labels.caseStatus(n.status)}</strong>
-                      </>
-                    ) : null}
-                  </p>
-                  {n.text ? (
-                    <p className="mt-0.5 type-small whitespace-pre-line">{n.text}</p>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          )}
+          <RecordTimeline
+            empty={
+              <p className="type-small text-muted">
+                {t("console.care.safety.safeguarding.noNotes")}
+              </p>
+            }
+            items={timeline}
+            label={t("console.care.safety.safeguarding.notesList")}
+          />
           <p className="type-small text-muted">
             {t("console.care.safety.safeguarding.appendOnly")}
           </p>
@@ -663,7 +710,7 @@ function CaseDetail({ id }: { id: string | null }) {
           </RouteOverlayForm>
         </DrawerSection>
 
-        <CaseEvidence caseId={c.id} fileIds={c.evidenceFileIds} />
+        <CaseEvidence caseId={c.id} fileIds={c.evidenceFileIds} reference={caseTypedName(c)} />
 
         <DrawerSection
           title={`${t("console.care.safety.safeguarding.readers")} (${c.readers.length})`}
@@ -674,7 +721,10 @@ function CaseDetail({ id }: { id: string | null }) {
           {c.readers.length ? (
             <ul className="flex flex-wrap gap-1.5">
               {c.readers.map((r) => (
-                <li key={r.userId} className="rounded-sm bg-surface-secondary px-2 py-1 type-small">
+                <li
+                  key={r.userId}
+                  className="rounded-control bg-surface-secondary px-2 py-1 type-small"
+                >
                   {r.name}
                 </li>
               ))}
@@ -710,6 +760,7 @@ function CaseDetail({ id }: { id: string | null }) {
             </Button>
           </div>
         </DrawerSection>
+        {runner.host}
       </div>
     </ResourceDrawer>
   );

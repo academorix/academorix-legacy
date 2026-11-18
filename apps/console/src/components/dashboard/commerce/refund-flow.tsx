@@ -26,6 +26,7 @@ import {
   scopeAmount,
   type RefundScope,
 } from "./refund-flow-model";
+import { refundConfirmBodyKey } from "./refund-confirm-model";
 import { FieldHelp } from "../help/field-help";
 import { fieldHelp } from "../help/registry";
 import { CheckingLine } from "../ui";
@@ -497,10 +498,7 @@ function RefundConfirm({
       isOpen={ask !== null}
       spec={{
         title: t("console.money.r118.confirm.title", { amount, person }),
-        body:
-          route === "second"
-            ? t("console.money.r118.confirm.bodySecond", { amount, person })
-            : t("console.money.r118.confirm.body", { amount, person }),
+        body: t(refundConfirmBodyKey(route, ask?.destination), { amount, person }),
         confirmLabel: t("console.money.r118.confirm.label", { amount }),
       }}
       onConfirm={() => onAnswer(true)}

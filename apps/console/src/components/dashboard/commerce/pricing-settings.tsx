@@ -44,6 +44,7 @@ import { TwoStepDrawer } from "../memberships/two-step-drawer";
 import { ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { NoAccess, useCommerceToasts } from "./kit";
+import { academyToday } from "../datetime";
 
 /*
  * Spec 058 E.26 — Settings › Pricing and Settings › Booking policies (pricing.manage).
@@ -61,7 +62,7 @@ import { NoAccess, useCommerceToasts } from "./kit";
  */
 
 type T = ReturnType<typeof useT>;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 const denied = (e: unknown) => (e as { code?: string } | null)?.code === "permission_denied";
 
 type VersionState = "current" | "scheduled" | "past" | "archived";

@@ -405,7 +405,44 @@ export interface ConnectStatus {
   cardsAvailable?: boolean;
   /** Countries where Connect is offered (ISO alpha-2). */
   connectCountries?: readonly string[];
+  /**
+   * The payout bank account: last 4 and bank name, read from Stripe for this response only (never
+   * stored). Null: not connected, no bank yet, or Stripe not read. Shown to `finance.manage` only.
+   */
+  payoutBank?: { last4: string; bankName: string | null } | null;
+  /** The payout schedule, read only (changed on Stripe). Null as for `payoutBank`. */
+  payoutSchedule?: PayoutSchedule | null;
 }
+
+/** The connected account's payout schedule from Stripe. */
+export interface PayoutSchedule {
+  interval: "manual" | "daily" | "weekly" | "monthly";
+  /** Working days between a payment and its payout; null when manual. */
+  delayDays: number | null;
+  /** `monday` … `friday`, for a weekly schedule. */
+  weeklyAnchor: string | null;
+  /** 1 to 31, for a monthly schedule. */
+  monthlyAnchor: number | null;
+}
+
+/** Stripe's payout failure reason as a fixed set the console words; a new Stripe code is `other`. */
+export type PayoutFailureCode =
+  | "account_closed"
+  | "account_frozen"
+  | "bank_account_restricted"
+  | "bank_ownership_changed"
+  | "could_not_process"
+  | "debit_not_authorized"
+  | "declined"
+  | "incorrect_account_holder_address"
+  | "incorrect_account_holder_name"
+  | "incorrect_account_holder_tax_id"
+  | "insufficient_funds"
+  | "invalid_account_number"
+  | "invalid_currency"
+  | "no_account"
+  | "unsupported_card"
+  | "other";
 
 /** `GET /commerce/admin/vat-status` — the academy's VAT answer and the two reminders (finance.manage). */
 export interface EntityVatStatus {
@@ -476,7 +513,33 @@ export interface ConnectPayout {
   status: string;
   arrivalDate: IsoDate;
   createdAt: Iso;
+  /** Why a failed payout failed; null when it did not fail. Absent on older servers. */
+  failureCode?: PayoutFailureCode | null;
 }
+
+/** This month's (UTC) statement for one currency, from the ledger; minor units. */
+export interface MerchantStatement {
+  /** First day of the month, `YYYY-MM-DD`. */
+  periodStart: IsoDate;
+  /** First day of the next month: the period is `[start, end)`. */
+  periodEnd: IsoDate;
+  /** Carried over from before the month. */
+  openingMinor: number;
+  collectedMinor: number;
+  feesMinor: number;
+  stripeFeesMinor: number;
+  refundedMinor: number;
+  /** Open disputes now. */
+  heldMinor: number;
+  paidOutMinor: number;
+  /** Dispute funds, reversals and other movements. */
+  otherMinor: number;
+  /** opening + collected − fees − Stripe fees − refunded − paid out + other. */
+  closingMinor: number;
+}
+
+/** `ok`; `unavailable`: a Stripe read failed (Stripe figures are null); `not_connected`. */
+export type StripeReadState = "ok" | "unavailable" | "not_connected";
 
 /** Academorix Pay merchant wallet (D6): the academy's Stripe balance derived from the ledger. */
 export interface MerchantBalance {
@@ -495,6 +558,15 @@ export interface MerchantBalance {
   lastReconciledAt?: Iso | null;
   /** Stripe's balance minus the ledger's at that run; 0 = reconciled. */
   driftMinor?: number | null;
+  /** Stripe's balance that can be paid out now; null: Stripe not read. Absent on older servers. */
+  availableMinor?: number | null;
+  /** Stripe's pending balance, on the way to the bank; null: Stripe not read. */
+  onTheWayMinor?: number | null;
+  /** Open card disputes summed (needs response or under review). */
+  heldMinor?: number;
+  /** The earliest payout not yet paid; null: none, or Stripe not read. */
+  nextPayout?: { amountMinor: number; arrivalDate: IsoDate; status: string } | null;
+  statement?: MerchantStatement;
 }
 
 /** Finance › Invoices: a one-off charge (tax is added by the branch's regime). */
@@ -1230,7 +1302,12 @@ export interface CommerceApi {
   completeConnectOAuth(input: Idempotent & { code: string; state: string }): Promise<ConnectStatus>;
   connectPayouts(): Promise<{ payouts: readonly ConnectPayout[]; status: ConnectStatus }>;
   /** The merchant wallet per currency and Academorix Pay's fee in basis points. */
-  connectBalance(): Promise<{ balances: readonly MerchantBalance[]; feeBps: number }>;
+  connectBalance(): Promise<{
+    balances: readonly MerchantBalance[];
+    feeBps: number;
+    /** Absent on older servers (= `ok`). */
+    stripe?: StripeReadState;
+  }>;
 
   // console: orders
   adminOrders(query?: {

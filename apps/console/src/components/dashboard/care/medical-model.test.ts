@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  clearanceReading,
+  clearanceRowState,
+  clinicalShown,
+  daysBetween,
+  endsSoon,
+  profileAlerts,
+  rosterAlerts,
+  type RosterAlertFacts,
+} from "./medical-model";
+
+const TODAY = "2026-11-17";
+const row = (over: Partial<RosterAlertFacts> = {}): RosterAlertFacts => ({
+  status: { status: "available" },
+  clearance: "valid",
+  clearanceExpiresOn: "2027-06-01",
+  severeAllergy: null,
+  immunisationsDue: null,
+  ...over,
+});
+
+describe("clearanceReading", () => {
+  it("in date is cleared with its date", () => {
+    assert.deepEqual(clearanceReading(row(), TODAY), {
+      state: "cleared",
+      reason: "in_date",
+      date: "2027-06-01",
+    });
+  });
+  it("no record is pending, never not cleared", () => {
+    assert.equal(
+      clearanceReading(row({ clearance: "unknown", clearanceExpiresOn: null }), TODAY).state,
+      "pending",
+    );
+  });
+  it("a valid roster past its date is not cleared", () => {
+    const r = clearanceReading(row({ clearanceExpiresOn: "2026-11-01" }), TODAY);
+    assert.equal(r.state, "not_cleared");
+    assert.equal(r.reason, "lapsed");
+  });
+  it("expired is not cleared", () => {
+    assert.equal(clearanceReading(row({ clearance: "expired" }), TODAY).state, "not_cleared");
+  });
+});
+
+describe("clearanceRowState (X11: a replaced clearance is never 'Not cleared' beside 'Cleared')", () => {
+  const c = (
+    id: string,
+    issuedOn: string,
+    o: Partial<{ outcome: string; expiresOn: string | null; kind: string }> = {},
+  ) => ({
+    id,
+    kind: o.kind ?? "pre_participation",
+    outcome: o.outcome ?? "cleared",
+    issuedOn,
+    recordedAt: `${issuedOn}T09:00:00Z`,
+    expiresOn: o.expiresOn ?? null,
+  });
+  it("an older clearance of the same kind reads replaced, whatever its dates", () => {
+    const old = c("c1", "2025-09-01", { expiresOn: "2026-09-01" });
+    const now = c("c2", "2026-09-02", { expiresOn: "2027-09-02" });
+    assert.equal(clearanceRowState(old, [old, now], TODAY), "replaced");
+    assert.equal(clearanceRowState(now, [old, now], TODAY), "cleared");
+  });
+  it("the one in force is not cleared when refused or out of date", () => {
+    const lapsed = c("c3", "2025-01-01", { expiresOn: "2026-01-01" });
+    assert.equal(clearanceRowState(lapsed, [lapsed], TODAY), "not_cleared");
+    const refused = c("c4", "2026-11-01", { outcome: "not_cleared" });
+    assert.equal(clearanceRowState(refused, [refused], TODAY), "not_cleared");
+  });
+  it("a different kind is not a replacement", () => {
+    const a = c("c5", "2025-09-01", { kind: "pre_participation" });
+    const b = c("c6", "2026-09-01", { kind: "return_to_play" });
+    assert.equal(clearanceRowState(a, [a, b], TODAY), "cleared");
+  });
+});
+
+describe("clinicalShown (Y1: withheld is not none)", () => {
+  it("is false when the server left both clinical columns null for this person", () => {
+    assert.equal(clinicalShown({ severeAllergy: null, immunisationsDue: null }), false);
+  });
+  it("is true when the server sent them, even with nothing to report", () => {
+    assert.equal(clinicalShown({ severeAllergy: false, immunisationsDue: 0 }), true);
+  });
+});
+
+describe("rosterAlerts", () => {
+  it("raises nothing for an available, cleared athlete", () => {
+    assert.deepEqual(rosterAlerts(row(), TODAY), []);
+  });
+  it("never invents a clinical alert from a field the server left null", () => {
+    assert.equal(
+      rosterAlerts(row({ severeAllergy: null, immunisationsDue: null }), TODAY).length,
+      0,
+    );
+  });
+  it("orders the urgent first", () => {
+    const ids = rosterAlerts(
+      row({
+        status: { status: "injured" },
+        severeAllergy: true,
+        clearance: "unknown",
+        clearanceExpiresOn: null,
+        immunisationsDue: 2,
+      }),
+      TODAY,
+    ).map((a) => a.id);
+    assert.deepEqual(ids, ["injured", "severe_allergy", "no_clearance", "immunisations_due"]);
+  });
+});
+
+describe("profileAlerts", () => {
+  it("names severe allergies and open injuries; no card means no allergy alert", () => {
+    const base = {
+      clearance: "valid" as const,
+      clearances: [],
+      injuries: [{ label: "Ankle", status: "open" }],
+    };
+    assert.deepEqual(
+      profileAlerts({ ...base, profile: null }, TODAY).map((a) => a.id),
+      ["open_injury"],
+    );
+    const withCard = profileAlerts(
+      {
+        ...base,
+        profile: {
+          card: {
+            allergies: [
+              { name: "Peanut", severity: "anaphylaxis" },
+              { name: "Dust", severity: "mild" },
+            ],
+          },
+        },
+      },
+      TODAY,
+    );
+    assert.deepEqual(withCard[0], { id: "severe_allergy", tone: "danger", names: ["Peanut"] });
+  });
+});
+
+describe("dates", () => {
+  it("counts whole days", () => {
+    assert.equal(daysBetween(TODAY, "2026-11-20"), 3);
+    assert.equal(daysBetween(TODAY, "2026-11-10"), -7);
+  });
+  it("says when a clearance ends soon", () => {
+    const r = clearanceReading(row({ clearanceExpiresOn: "2026-12-01" }), TODAY);
+    assert.equal(endsSoon(r, TODAY), 14);
+    assert.equal(endsSoon(clearanceReading(row(), TODAY), TODAY), null);
+  });
+});

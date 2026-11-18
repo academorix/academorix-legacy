@@ -81,6 +81,7 @@ export * from "./assistant";
 export * from "./ai-provider-status";
 export * from "./assistant-ask";
 export * from "./assistant-blocks";
+export * from "./assistant-view";
 export * from "./ui-routes";
 export * from "./ui-actions";
 export * from "./guide-anchors";
@@ -105,3 +106,7 @@ export * from "./search";
 // Video analysis (phase 5a, ADR 0041): result schema, plan vs actual, statuses.
 export * from "./video";
 export * from "./metric-delta";
+export * from "./attendance-register";
+export * from "./onboarding-scope";
+export * from "./community-reactions";
+export * from "./inbox-model";

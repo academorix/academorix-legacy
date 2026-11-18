@@ -3,3 +3,4 @@ export * from "./threads";
 export * from "./mute";
 export * from "./chat";
 export * from "./links";
+export * from "./mentions";

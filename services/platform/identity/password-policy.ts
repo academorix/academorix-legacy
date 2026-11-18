@@ -8,6 +8,7 @@ import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { checkBreached } from "./breach-check";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
+import { bearerSessionToken } from "./operator-sign-in";
 import { passwordPolicyFor } from "./security-settings";
 
 /*
@@ -116,9 +117,27 @@ export function passwordPolicyPlugin(): BetterAuthPlugin {
               if (!userUuid) return;
             } else {
               const s = await getSessionFromCtx(ctx);
-              if (!s) return; // Better Auth refuses the unauthenticated call itself.
-              userUuid = s.user.id;
-              email = s.user.email;
+              if (s) {
+                userUuid = s.user.id;
+                email = s.user.email;
+              } else {
+                // A Bearer caller (a phone, a script): the bearer plugin turns the header into a session cookie only
+                // after every before-hook of the request has run, and each of them sees the ORIGINAL headers, so a
+                // cookie-only read finds no session here and would skip the rule for exactly these callers (SI-2).
+                const token = bearerSessionToken(
+                  ctx.request?.headers.get("authorization") ?? ctx.headers?.get("authorization"),
+                  ctx.context.secret,
+                );
+                const who = token
+                  ? await db.queryRow<{ userId: string; email: string }>`
+                      SELECT s."userId" AS "userId", u.email AS email
+                      FROM session s JOIN "user" u ON u.id = s."userId"
+                      WHERE s.token = ${token} AND s."expiresAt" > now()`
+                  : null;
+                if (!who) return; // Better Auth refuses the unauthenticated call itself.
+                userUuid = who.userId;
+                email = who.email;
+              }
             }
             if (userUuid && !email) email = await emailOf(userUuid);
             const refusal = await passwordRefusal(password, { userUuid, email });

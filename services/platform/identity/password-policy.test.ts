@@ -166,6 +166,40 @@ describe("Property 3: the Platform Minimum on every route that sets a password",
     });
   });
 
+  it("change-password runs the rule for a Bearer caller too, not only for a cookie session (SI-2)", async () => {
+    use(corpus("breached-pass-4").f);
+    const address = email("bearer-change");
+    await register(address, "an original passphrase");
+    await getAuth().api.verifyEmail({
+      query: { token: new URL(devOutboxEntry(address)!.url).searchParams.get("token")! },
+    });
+    const user = (await db.queryRow<{
+      id: string;
+    }>`SELECT id FROM "user" WHERE email = ${address}`)!;
+    const session = (await getAuth().$context.then((c) =>
+      c.internalAdapter.createSession(user.id),
+    ))!;
+    const headers = new Headers({ authorization: `Bearer ${session.token}` });
+    // The header alone names the session (no cookie): the rule still applies.
+    await expect(
+      getAuth().api.changePassword({
+        body: { currentPassword: "an original passphrase", newPassword: "breached-pass-4" },
+        headers,
+      }),
+    ).rejects.toMatchObject({ body: { code: "PASSWORD_BREACHED" } });
+    await expect(
+      getAuth().api.changePassword({
+        body: { currentPassword: "an original passphrase", newPassword: "qwertyuiop" },
+        headers,
+      }),
+    ).rejects.toMatchObject({ body: { code: "PASSWORD_TOO_COMMON" } });
+    // A good password still goes through.
+    await getAuth().api.changePassword({
+      body: { currentPassword: "an original passphrase", newPassword: "a brand new passphrase" },
+      headers,
+    });
+  });
+
   it("answers the effective rule (the platform one, for a visitor or an unknown token)", async () => {
     const platform = { minLength: 8, maxLength: 128, breachCheck: true };
     expect(await identity.passwordPolicy({})).toEqual(platform);

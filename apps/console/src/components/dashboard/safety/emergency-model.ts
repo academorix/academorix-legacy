@@ -97,8 +97,10 @@ export function handoffState(b: {
   notifiedAt?: string | null;
   handoffCompletedAt?: string | null;
 }): HandoffState {
-  if (!b.notifiedAt) return "not_started";
-  return b.handoffCompletedAt === null ? "in_progress" : "done";
+  // Same reading as alertState: only an explicit null is "nobody told"; an answer without the
+  // fields is an older one, where every alert was sent.
+  if (b.notifiedAt === null) return "not_started";
+  return b.notifiedAt && b.handoffCompletedAt === null ? "in_progress" : "done";
 }
 
 /** Safety screens a suspended academy keeps reachable (the server still decides each call). */
@@ -108,6 +110,9 @@ const SAFETY_PATHS = [
   "/health/safeguarding",
   "/health/incidents",
   "/health/medical",
+  // The server keeps these two reads open while suspended (owner, 2026-11-14): consents, access logs.
+  "/health/consents",
+  "/health/access-log",
 ];
 
 export function isSafetyPath(pathname: string): boolean {

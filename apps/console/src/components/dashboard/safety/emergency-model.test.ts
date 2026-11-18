@@ -132,6 +132,8 @@ describe("rollCallGroups, handoffState, isSafetyPath", () => {
   });
   it("reads the hand-off from the server's timestamps", () => {
     assert.equal(handoffState({ notifiedAt: null }), "not_started");
+    assert.equal(handoffState({}), "done");
+    assert.equal(handoffState({ notifiedAt: "t" }), "done");
     assert.equal(handoffState({ notifiedAt: "t", handoffCompletedAt: null }), "in_progress");
     assert.equal(handoffState({ notifiedAt: "t", handoffCompletedAt: "t" }), "done");
   });
@@ -139,5 +141,7 @@ describe("rollCallGroups, handoffState, isSafetyPath", () => {
     assert.equal(isSafetyPath("/health/emergency/emb_1"), true);
     assert.equal(isSafetyPath("/health/emergencyx"), false);
     assert.equal(isSafetyPath("/finance"), false);
+    assert.equal(isSafetyPath("/health/consents"), true);
+    assert.equal(isSafetyPath("/health/access-log"), true);
   });
 });

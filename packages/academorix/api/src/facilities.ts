@@ -395,7 +395,7 @@ export interface FacilitiesApi {
     input: Idempotent & { venueId: Id<"resource">; draftVersion: number; note?: string },
   ): Promise<VenueShape>;
   restoreVenueVersion(
-    input: Idempotent & { venueId: Id<"resource">; version: number },
+    input: Idempotent & { venueId: Id<"resource">; version: number; draftVersion?: number },
   ): Promise<VenueShape>;
   /**
    * The Assistant drafts a venue from a description (E5; `facilities.manage` at the venue; needs the academy's AI on).

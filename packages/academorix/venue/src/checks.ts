@@ -8,7 +8,7 @@ import {
 } from "./geometry";
 import { kindOf, KINDS, nums, specOf } from "./kinds";
 import { markingsOf } from "./markings";
-import { levelsOf, type Space, type VenueModel } from "./model";
+import { gateEnds, levelsOf, outlineEdge, type Space, type Vec2, type VenueModel } from "./model";
 
 /*
  * The checks of a venue model (T2 "numbers", run in the Venue bench and in tests): every space the size
@@ -18,7 +18,16 @@ import { levelsOf, type Space, type VenueModel } from "./model";
  */
 
 export type CheckLevel = "pass" | "warn" | "fail" | "info";
-export type CheckTopic = "size" | "overlap" | "bounds" | "link" | "kind" | "level";
+export type CheckTopic =
+  | "size"
+  | "overlap"
+  | "bounds"
+  | "link"
+  | "kind"
+  | "level"
+  | "path"
+  | "gate"
+  | "fixture";
 
 export interface CheckResult {
   topic: CheckTopic;
@@ -104,6 +113,161 @@ function floorKeys(s: Space): string[] {
   return [`${s.buildingId}:${k}`];
 }
 
+/** Outdoor places you play on: a pitch, a court or a track (not a stand, a canopy, a car park or a part). */
+function isPlayArea(s: Space): boolean {
+  const k = KINDS[s.kind];
+  return (
+    !!k &&
+    !s.buildingId &&
+    !s.parentId &&
+    k.group === "outdoor" &&
+    s.kind !== "stand" &&
+    s.kind !== "canopy"
+  );
+}
+
+/** A path's centre line stretched by half the path's width on each side: one rectangle per straight piece. */
+function pathBands(p: { width: number; points: Vec2[] }): (Vec2[] | null)[] {
+  const out: (Vec2[] | null)[] = [];
+  const h = p.width / 2;
+  for (let i = 0; i + 1 < p.points.length; i++) {
+    const [x0, y0] = p.points[i]!;
+    const [x1, y1] = p.points[i + 1]!;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 1e-6) {
+      out.push(null);
+      continue;
+    }
+    const nx = (-(y1 - y0) / len) * h;
+    const ny = ((x1 - x0) / len) * h;
+    out.push([
+      [x0 + nx, y0 + ny],
+      [x1 + nx, y1 + ny],
+      [x1 - nx, y1 - ny],
+      [x0 - nx, y0 - ny],
+    ]);
+  }
+  return out;
+}
+
+/** How far a gate's opening reaches in from the plot's edge, metres (clear room to walk through). */
+const GATE_CLEAR = 1;
+
+/** Is the point inside a convex polygon by more than `eps` metres (on its edge is not inside)? */
+function strictlyInside(pt: Vec2, poly: Vec2[], eps: number): boolean {
+  if (!pointInPolygon(pt, poly, 1e-9)) return false;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i]!;
+    const q = poly[(i + 1) % poly.length]!;
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    if (Math.abs(((pt[0] - p[0]) * (q[1] - p[1]) - (pt[1] - p[1]) * (q[0] - p[0])) / len) <= eps)
+      return false;
+  }
+  return true;
+}
+
+/**
+ * Paths, gates and fixtures against the rest (E9). A pitch's or court's run-off is its own rectangle (the
+ * rule sets in `kinds.ts` size the rectangle with its clear zone), so a path may touch it and never cross it.
+ */
+function placedObjectChecks(m: VenueModel): CheckResult[] {
+  const out: CheckResult[] = [];
+  const outline = m.plot.outline;
+  // (a) a run-off against a path
+  for (const s of m.spaces) {
+    if (!isPlayArea(s)) continue;
+    const pts = spaceCorners(s);
+    for (const p of m.paths) {
+      const hit = pathBands(p).flatMap((band, i) =>
+        band && polygonsOverlap(pts, band) ? [i] : [],
+      );
+      if (!hit.length) continue;
+      // A path that comes up to a space and stops inside it leads to it: said, not failed. Crossing is a fail.
+      const last = p.points.length - 1;
+      const startsIn = strictlyInside(p.points[0]!, pts, 0);
+      const endsIn = strictlyInside(p.points[last]!, pts, 0);
+      const leadsTo =
+        startsIn !== endsIn && hit.every((i) => (startsIn ? i === 0 : i === last - 1));
+      out.push({
+        topic: "path",
+        level: leadsTo ? "warn" : "fail",
+        spaceId: s.id,
+        message: leadsTo
+          ? `The path ${p.id} ends inside ${s.name}'s run-off`
+          : `${s.name}'s run-off crosses the path ${p.id}`,
+      });
+    }
+  }
+  // (c) a path or a gate inside the plot
+  for (const p of m.paths)
+    if (!p.points.every((pt) => pointInPolygon(pt, outline)))
+      out.push({
+        topic: "bounds",
+        level: "fail",
+        spaceId: null,
+        message: `The path ${p.id} crosses the plot's edge`,
+      });
+  for (const g of m.gates) {
+    if (g.edge >= outline.length) continue;
+    const [a, b] = outlineEdge(m, g.edge);
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (g.at - g.width / 2 < -0.02 || g.at + g.width / 2 > len + 0.02)
+      out.push({
+        topic: "bounds",
+        level: "fail",
+        spaceId: null,
+        message: `The gate ${g.name} runs past the end of its edge of the plot`,
+      });
+  }
+  // (b) nothing stands on a gate's opening
+  for (const g of m.gates) {
+    if (g.edge >= outline.length) continue;
+    const { a, b, dir } = gateEnds(m, g);
+    const nx = -dir[1] * GATE_CLEAR;
+    const ny = dir[0] * GATE_CLEAR;
+    const opening: Vec2[] = [
+      [a[0] + nx, a[1] + ny],
+      [b[0] + nx, b[1] + ny],
+      [b[0] - nx, b[1] - ny],
+      [a[0] - nx, a[1] - ny],
+    ];
+    for (const s of m.spaces)
+      if (polygonsOverlap(spaceCorners(s), opening))
+        out.push({
+          topic: "gate",
+          level: "fail",
+          spaceId: s.id,
+          message: `${s.name} stands on the opening of ${g.name}`,
+        });
+    for (const bd of m.buildings)
+      if (polygonsOverlap(corners(bd.rect), opening))
+        out.push({
+          topic: "gate",
+          level: "fail",
+          spaceId: null,
+          message: `The building ${bd.name} stands on the opening of ${g.name}`,
+        });
+  }
+  // (d) fixtures stand outside a pitch or court (a floodlight mast may stand on its edge)
+  const kindWord: Record<string, string> = {
+    floodlight: "floodlight mast",
+    "first-aid": "first-aid point",
+    defibrillator: "defibrillator",
+  };
+  for (const f of m.fixtures)
+    for (const s of m.spaces) {
+      if (!isPlayArea(s)) continue;
+      if (strictlyInside(f.at, spaceCorners(s), 0.05))
+        out.push({
+          topic: "fixture",
+          level: "fail",
+          spaceId: s.id,
+          message: `${f.name ?? `The ${kindWord[f.kind] ?? f.kind} ${f.id}`} stands inside ${s.name}`,
+        });
+    }
+  return out;
+}
+
 export function checkVenue(m: VenueModel, schedule: ScheduleSpace[] | null = null): CheckResult[] {
   const out: CheckResult[] = [];
   // sizes and kinds
@@ -155,6 +319,8 @@ export function checkVenue(m: VenueModel, schedule: ScheduleSpace[] | null = nul
           message: `${s.name} runs into the building ${b.name}`,
         });
   }
+  // paths, gates and fixtures (E9)
+  out.push(...placedObjectChecks(m));
   // inside the plot, inside its building, a part inside its whole
   for (const s of m.spaces) {
     const pts = spaceCorners(s);

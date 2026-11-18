@@ -4,9 +4,11 @@ import { MIN_SIDE, normaliseRotation } from "./ops";
 
 /*
  * Snapping and handles for the plan editor (E1). Pure: the editor passes a model and a proposed position, and
- * gets back the snapped one plus the guides to draw while dragging. Snaps to a 0.5 m grid, and to the edges and
- * centres of the neighbours, of the buildings and of the plot outline when one is within 0.6 m (the neighbour
- * wins over the grid). Everything is metres in the plan frame.
+ * gets back the snapped one plus the guides to draw while dragging. Snaps to the edges and centres of the
+ * neighbours, of the buildings and of the plot outline when one is within 0.6 m; when none is, the LEFT and TOP
+ * edges of the box go to the 0.5 m grid (the neighbour wins over the grid; the centre and right edge never go to
+ * the grid, so a space whose width is not a multiple of 0.5 m still starts on a grid line). Everything is metres
+ * in the plan frame.
  */
 
 export const GRID = 0.5;
@@ -27,6 +29,11 @@ export interface SnapOptions {
   ignore?: Iterable<string>;
   /** The floor being edited: spaces of other floors do not attract. Null = the ground / outdoors. */
   level?: number | null;
+  /**
+   * The thing being placed or moved is outdoors (no building): it snaps to the outdoor neighbours and the ground
+   * floor whatever floor the editor shows. Also assumed when every id in `ignore` is an outdoor space.
+   */
+  outdoor?: boolean;
   /** Grid step in metres; 0 switches the grid off. */
   grid?: number;
   /** Reach of the edge snaps in metres. */
@@ -44,7 +51,10 @@ interface Target {
 
 function targets(m: VenueModel, o: SnapOptions): { x: Target[]; y: Target[] } {
   const ignore = new Set(o.ignore ?? []);
-  const level = o.level ?? 0;
+  const moving = [...ignore].map((id) => m.spaces.find((s) => s.id === id)).filter(Boolean);
+  const outdoor = o.outdoor ?? (moving.length > 0 && moving.every((s) => s!.buildingId === null));
+  // an outdoor space lives on the ground: it never follows the floor the editor happens to show
+  const level = outdoor ? 0 : (o.level ?? 0);
   const x: Target[] = [];
   const y: Target[] = [];
   for (const s of m.spaces) {
@@ -78,7 +88,10 @@ interface AxisPick {
   grid: boolean;
 }
 
-/** The shift that lines one of the `features` (positions of the moving thing on this axis) up with a target. */
+/**
+ * The shift that lines one of the `features` (positions of the moving thing on this axis; the first is its
+ * left / top edge) up with a target; with none in reach, the first one (the left / top edge) goes to the grid.
+ */
 function pickAxis(
   features: number[],
   list: Target[],
@@ -96,12 +109,9 @@ function pickAxis(
       }
   if (best) return best;
   if (grid > 0) {
-    let g: AxisPick | null = null;
-    for (const f of features) {
-      const d = Math.round(f / grid) * grid - f;
-      if (!g || Math.abs(d) < Math.abs(g.shift)) g = { shift: d, target: null, grid: true };
-    }
-    if (g) return g;
+    const f = features[0];
+    if (f !== undefined)
+      return { shift: Math.round(f / grid) * grid - f, target: null, grid: true };
   }
   return { shift: 0, target: null, grid: false };
 }
@@ -127,7 +137,8 @@ export interface SnappedRect {
 
 /**
  * Snap a proposed rectangle (and its rotation): the edge or the centre of its box that is within reach of a
- * neighbour's, a building's or the plot's edge goes there; otherwise its left and top edges go to the grid.
+ * neighbour's, a building's or the plot's edge goes there; otherwise its left and top edges go to the grid
+ * (never its centre or right edge).
  */
 export function snapRect(
   m: VenueModel,

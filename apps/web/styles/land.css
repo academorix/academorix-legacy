@@ -3556,6 +3556,8 @@
   --danger-soft-foreground: oklch(0.43 0.13 25);
   --accent-soft: oklch(0.95 0.08 130);
   --accent-soft-foreground: var(--volt-900);
+  /* the focus ring is lime in dark: lime on a lime hero cannot be seen, so it is ink here (ui 5g.10) */
+  --focus: var(--ink);
 }
 
 /* The briefing form's white card on the lime slab: the card's own `.light` scope (unlayered) puts the

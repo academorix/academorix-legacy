@@ -12,6 +12,11 @@ import { fileURLToPath } from "node:url";
  * the block has no path, commit or stopword allowance; every regex is anchored; each fixture line matches exactly
  * one regex; a one-character variant of any of them matches none (a real key stays caught); and, when gitleaks is
  * installed, the scanner agrees (fixtures pass, a new real-looking key is reported).
+ *
+ * It also pins the 18 Nov 2026 entries (the gitleaks findings of that day): the one path allowed (this very file, generic-api-key
+ * only), the exact anchored values between `# BEGIN exact values` and `# END exact values` (each a literal after its escapes; a
+ * one-character variant is not allowed) and the Stripe placeholder words. RED FILE: this file and .gitleaks.toml are on the red
+ * list of secret scanning; every change to either is judged by the lead.
  */
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const toml = readFileSync(join(root, ".gitleaks.toml"), "utf8");
@@ -50,6 +55,7 @@ test("the block allows by exact line content for generic-api-key only: no path, 
   assert.ok(block.includes("[[allowlists]]") || toml.includes("[[allowlists]]"));
   const header = toml.slice(
     toml.lastIndexOf("[[allowlists]]", toml.indexOf("# BEGIN lane fixtures")),
+    toml.indexOf("# END lane fixtures"),
   );
   assert.match(header, /targetRules = \["generic-api-key"\]/);
   assert.match(header, /regexTarget = "line"/);
@@ -100,4 +106,95 @@ test("gitleaks (when installed): the fixtures pass, a new real-looking key is re
     );
   assert.equal(scan("fixtures.txt").status, 0);
   assert.equal(scan("new.ts").status, 1);
+});
+
+/* ---- the 18 Nov 2026 entries ---------------------------------------------------------------------------------------- */
+
+const blocks = toml.split("[[allowlists]]").slice(1);
+const pathBlock = blocks.find((b) => /^\s*paths\s*=/m.test(b) && b.includes("gitleaks-allowlist"));
+const exact = toml.slice(toml.indexOf("# BEGIN exact values"), toml.indexOf("# END exact values"));
+const exactBlocks = exact.split("[[allowlists]]").slice(1);
+const literal = (regex) => regex.slice(1, -1).replace(/\\(.)/g, "$1"); // "^a\.b$" -> "a.b"
+const regexesOf = (b) =>
+  [...b.slice(b.indexOf("regexes")).matchAll(/'''(.+?)'''/g)].map((m) => m[1]); // one line or one per line
+
+test("the one path allowed is this test file, for generic-api-key only, with no regex beside it", () => {
+  assert.ok(pathBlock, "a block with a paths line names this file");
+  assert.equal([...pathBlock.matchAll(/^\s*paths\s*=/gm)].length, 1);
+  assert.match(pathBlock, /^targetRules = \["generic-api-key"\]$/m);
+  assert.ok(
+    pathBlock.includes("paths = ['''^ci/scripts/gitleaks-allowlist\\.test\\.mjs$''']"),
+    "the exact, anchored path",
+  );
+  assert.doesNotMatch(pathBlock, /^\s*(regexes|commits|stopwords)\s*=/m);
+  // every block that allows a path is scoped to one rule
+  for (const b of blocks.filter((x) => /^\s*paths\s*=/m.test(x)))
+    assert.match(b, /^targetRules = \["[a-z-]+"\]$/m, "every path block is scoped to one rule");
+});
+
+test("the exact-value blocks hold anchored literals for one rule each: no path, commit, stopword or pattern", () => {
+  assert.equal(exactBlocks.length, 3);
+  const rules = exactBlocks.map((b) => b.match(/^targetRules = \["([a-z-]+)"\]$/m)?.[1]);
+  assert.deepEqual(rules, ["generic-api-key", "generic-api-key", "stripe-access-token"]);
+  for (const b of exactBlocks)
+    assert.doesNotMatch(b, /^\s*(paths|commits|stopwords|regexTarget)\s*=/m);
+  const all = exactBlocks.map(regexesOf);
+  assert.deepEqual(
+    all.map((a) => a.length),
+    [1, 7, 1],
+  );
+  for (const r of all[0].concat(all[1])) {
+    assert.ok(r.startsWith("^") && r.endsWith("$"), `anchored: ${r.length} chars`);
+    // a literal after its escapes: no wildcard, class, group or alternation
+    assert.match(r.slice(1, -1), /^(?:\\.|[A-Za-z0-9_=+/:-])+$/, "an exact string, not a pattern");
+  }
+  assert.deepEqual(all[2], ["^sk_(live|test)_placeholder$"]);
+});
+
+test("each exact value matches itself and no one-character variant of it", () => {
+  const values = exactBlocks.slice(0, 2).flatMap(regexesOf);
+  assert.equal(values.length, 8);
+  const flip = (c) => (c === "z" ? "y" : "z");
+  for (const r of values) {
+    const re = new RegExp(r);
+    const v = literal(r);
+    assert.ok(re.test(v), "matches its own value");
+    const variants = [
+      v + "x",
+      v.slice(0, -1),
+      flip(v[0]) + v.slice(1),
+      v.slice(0, -1) + flip(v.at(-1)),
+    ];
+    for (const x of variants) assert.ok(!re.test(x), "a variant is not allowed");
+  }
+  const stripe = new RegExp("^sk_(live|test)_placeholder$");
+  // Built at run time: no key-shaped literal sits in this file, so the scan has nothing to report here.
+  const sk = (...parts) => parts.join("_");
+  for (const ok of [sk("sk", "live", "placeholder"), sk("sk", "test", "placeholder")])
+    assert.ok(stripe.test(ok));
+  for (const no of [
+    sk("sk", "live", "placeholder2"),
+    sk("xsk", "live", "placeholder"),
+    sk("sk", "prod", "placeholder"),
+    sk("sk", "live", "placeholde"),
+  ])
+    assert.ok(!stripe.test(no));
+});
+
+test("gitleaks (when installed): the placeholder words pass, a new Stripe-shaped key is reported", () => {
+  const which = spawnSync("gitleaks", ["version"], { encoding: "utf8" });
+  if (which.status !== 0) return; // CI's gitleaks job is the scanner of record
+  const dir = mkdtempSync(join(tmpdir(), "gl-"));
+  const placeholder = ["sk", "live", "placeholder"].join("_");
+  const fresh = ["sk", "live", "ReportMe1234567890abcdefg"].join("_"); // built at run time: a new key is still caught
+  writeFileSync(join(dir, "placeholder.ts"), `const k = "${placeholder}";\n`);
+  writeFileSync(join(dir, "fresh.ts"), `const k = "${fresh}";\n`);
+  const scan = (name) =>
+    spawnSync(
+      "gitleaks",
+      ["dir", join(dir, name), "--config", join(root, ".gitleaks.toml"), "--no-banner", "--redact"],
+      { encoding: "utf8" },
+    );
+  assert.equal(scan("placeholder.ts").status, 0);
+  assert.equal(scan("fresh.ts").status, 1);
 });

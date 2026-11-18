@@ -4,6 +4,9 @@
 # Scope: repository root.
 # Owner: platform@academorix (CODEOWNERS)
 # Secrets: forbidden. A real finding is rotated by its owner, never allowlisted here.
+# Red list: this file and ci/scripts/gitleaks-allowlist.test.mjs are RED files (secret scanning): every change is judged by the
+#           lead. An exception names the exact harmless string (an anchored regex of that string), so a new key in the same
+#           file is still reported; a whole path only where an exact string would defeat the purpose (the one test file below).
 
 title = "academorix"
 
@@ -100,3 +103,45 @@ regexes = [
   '''^\s*"key": "(?:kinds\.feats\.[0-6]\.body|v2\.cadence\.monthly|v2\.directions|v2\.scheduleCaption|v2\.scheduleNone)",\s*$''',
 ]
 # END lane fixtures
+
+[[allowlists]]
+# ci/scripts/gitleaks-allowlist.test.mjs is the one path allowed (generic-api-key only): it holds, in quotes, the lane
+# fixture lines that the block above pins by exact line (the anchored line regexes cannot match them inside quotes) and
+# three made-up "real-looking" samples that prove a new key is still reported. An exact string per line would defeat its
+# purpose. The same test pins that this block names exactly this path and nothing else.
+description = "the allowlist's own test file (fixture lines and made-up samples)"
+targetRules = ["generic-api-key"]
+paths = ['''^ci/scripts/gitleaks-allowlist\.test\.mjs$''']
+
+# BEGIN exact values
+[[allowlists]]
+# packages/academorix/oversight-api/src/fixture/assistant.ts: a text key (an i18n catalogue key), not a credential; the same
+# string is a key of the oversight catalogues. Matched as the exact, anchored value, for the generic-api-key rule only.
+description = "an oversight fixture's catalogue key"
+targetRules = ["generic-api-key"]
+regexes = ['''^figure\.incidents_12_months$''']
+
+[[allowlists]]
+# Test fixture values, each read and confirmed made-up or published (18 Nov 2026, check-6, the table in the gitleaks
+# findings of that day): Chatwoot website tokens of config tests (public widget ids), the shared signed-worker test vector
+# (the TypeScript and the Python test check the same one), the Standard Webhooks reference vector, the preview-handle test
+# token. Each is the exact, anchored value, for the generic-api-key rule only: no path, no folder, no broader pattern.
+description = "test fixture values (exact, anchored)"
+targetRules = ["generic-api-key"]
+regexes = [
+  '''^AbCdEf123456$''',
+  '''^abcDEF123456$''',
+  '''^00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff$''',
+  '''^Zm9vYmFyLXByZXZpZXctaGFuZGxlMTIz$''',
+  '''^Zm9vYmFyLXByZXZpZXctdG9rZW4tMzItYnl0ZXMtb2s$''',
+  '''^whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw$''',
+  '''^msg_p5jXN8AQM9LWM0D4loKWxJek$''',
+]
+
+[[allowlists]]
+# The literal words sk_live_placeholder and sk_test_placeholder in payment tests: a word, not a key (the rule accepts any ten
+# letters after the prefix). Anchored, for the stripe-access-token rule only.
+description = "the Stripe placeholder words of the payment tests"
+targetRules = ["stripe-access-token"]
+regexes = ['''^sk_(live|test)_placeholder$''']
+# END exact values

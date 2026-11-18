@@ -2,11 +2,18 @@ import { Label, Menu, Popover, Separator } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { ShortcutKbd } from "./command-center/shortcut-kbd";
+import { SheetMenu, useSheetOverlays } from "./responsive-menu";
+import { PhoneSheet } from "./shell/phone-sheet";
+import type { CommandShortcut } from "./command-center/registry";
+
 /*
  * ContextMenu (backlog 3D.17): the platform's right-click menu. A HeroUI `Menu` in a HeroUI
  * `Popover` anchored at the pointer; long-press opens it on touch, and the keyboard's menu key
  * (or Shift+F10) opens it at the focused element. It never invents actions: a host hands it the
- * same list its visible `•••` menu shows, so nothing is reachable only by right-click.
+ * same list its visible `•••` menu shows, so nothing is reachable only by right-click. Actions
+ * placed through the action system (`toContextMenu`) arrive here with their state: "not now"
+ * shows disabled with its reason, and a bound key is drawn at the end of the item.
  */
 
 export interface ContextMenuAction {
@@ -14,6 +21,10 @@ export interface ContextMenuAction {
   label: string;
   icon?: ReactNode;
   tone?: "danger";
+  /** Not now: the item is disabled and this sentence sits under its label. */
+  disabledReason?: string;
+  /** Drawn at the end of the item. */
+  shortcut?: CommandShortcut;
 }
 
 export interface ContextMenuSpec {
@@ -53,6 +64,7 @@ export function ContextMenu({
   className?: string;
 }) {
   const [open, setOpen] = useState<{ spec: ContextMenuSpec; x: number; y: number } | null>(null);
+  const sheet = useSheetOverlays();
   const anchor = useRef<HTMLSpanElement>(null);
   const press = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
 
@@ -87,11 +99,18 @@ export function ContextMenu({
     <Menu.Item
       key={a.id}
       id={a.id}
-      textValue={a.label}
+      isDisabled={a.disabledReason !== undefined}
+      textValue={a.disabledReason ? `${a.label}. ${a.disabledReason}` : a.label}
       variant={a.tone === "danger" ? "danger" : undefined}
     >
       {a.icon ? <span className="flex size-4 shrink-0 items-center">{a.icon}</span> : null}
-      <Label>{a.label}</Label>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <Label>{a.label}</Label>
+        {a.disabledReason ? (
+          <span className="type-small text-muted">{a.disabledReason}</span>
+        ) : null}
+      </span>
+      {a.shortcut && a.disabledReason === undefined ? <ShortcutKbd shortcut={a.shortcut} /> : null}
     </Menu.Item>
   );
 
@@ -131,7 +150,27 @@ export function ContextMenu({
       }}
     >
       {children}
-      {open
+      {open && sheet ? (
+        <PhoneSheet
+          ariaLabel={open.spec.label}
+          isOpen
+          testId="context-sheet"
+          onOpenChange={(o) => {
+            if (!o) setOpen(null);
+          }}
+        >
+          <SheetMenu
+            label={open.spec.label}
+            items={open.spec.actions}
+            onAction={(id) => {
+              const spec = open.spec;
+              setOpen(null);
+              spec.onAction(id);
+            }}
+          />
+        </PhoneSheet>
+      ) : null}
+      {open && !sheet
         ? createPortal(
             <span
               ref={anchor}
@@ -143,7 +182,7 @@ export function ContextMenu({
             document.body,
           )
         : null}
-      {open ? (
+      {open && !sheet ? (
         <Popover.Content
           isOpen
           className="min-w-[220px]"

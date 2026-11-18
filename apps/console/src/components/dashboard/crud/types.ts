@@ -1,7 +1,11 @@
 import type { ScopeNode } from "@academorix/domain";
 import type { ReactNode } from "react";
 
+import type { ActionCost, ActionState } from "@/components/platform/actions/model";
+import type { CommandShortcut } from "@/components/platform/command-center/registry";
+
 import type { FieldHelpRef } from "../help/registry";
+import type { FreeCost } from "./list-layouts";
 import type { TeamPickerTeam } from "../pickers/team-combobox";
 
 /*
@@ -31,6 +35,82 @@ export interface ResourceColumn<T> {
   card?: "subtitle" | "field" | "status";
   /** Leave the column out of CSV exports (e.g. an avatar). */
   csv?: false;
+  /**
+   * The group a row falls in when the list is grouped by this column (R1-12): a short, plain
+   * label ("Active", "U10 Boys"). Absent = the list cannot be grouped by this column.
+   */
+  group?: (row: T) => string;
+  /** Editable in place (R1-34): Enter or double-click opens it, Esc cancels, Undo in the toast. */
+  edit?: InPlaceEdit<T>;
+}
+
+/**
+ * A column a person may change right in the list. Only fields that cost nothing or can be put
+ * back (`free`, `reversible`): anything that reaches people or money is an action, not an edit.
+ * `save` goes through the list's own update hook; `undo` puts the old value back.
+ */
+export interface InPlaceEdit<T> {
+  cost: FreeCost;
+  /** The text the editor opens with. */
+  value: (row: T) => string;
+  /** Accessible name of the editor ("Name of Adam Saleh"). */
+  label: (row: T) => string;
+  validate?: (draft: string) => string | null;
+  maxLength?: number;
+  save: (row: T, value: string) => Promise<unknown>;
+  /** `saved` is what `save` resolved to (e.g. the record with its new version). */
+  undo: (row: T, previous: string, saved: unknown) => Promise<unknown>;
+  /** Already translated: "Name changed to Adam Saleh" for the toast. */
+  done?: (value: string) => string;
+}
+
+/** A board: columns from the values of one field, cards of a title and two facts. */
+export interface BoardLayout<T> {
+  /** The id of the column (field) the board groups by. */
+  groupBy: string;
+  columns: readonly {
+    id: string;
+    label: string;
+    tone?: "default" | "success" | "warning" | "danger";
+  }[];
+  columnOf: (row: T) => string;
+  title: (row: T) => ReactNode;
+  /** Plain text of the title (the card's accessible name). */
+  textValue: (row: T) => string;
+  facts: readonly [(row: T) => ReactNode, (row: T) => ReactNode];
+  /**
+   * Moving a card between columns. Absent, or any cost beyond `free` / `reversible`: the board is
+   * read-only. `run` is the list's own action through the action runner.
+   */
+  move?: {
+    cost: FreeCost;
+    canMove: (row: T, to: string) => string | null;
+    run: (row: T, to: string) => Promise<unknown> | void;
+  };
+}
+
+/** A calendar: each row sits on one day of a date field. */
+export interface CalendarLayout<T> {
+  /** The id of the column (field) holding the date. */
+  dateField: string;
+  /** `YYYY-MM-DD` (or a date-time); null = no date. */
+  dateOf: (row: T) => string | null | undefined;
+  title: (row: T) => string;
+}
+
+/** What a list says about its layouts. Table is always offered; Cards unless `cards: false`. */
+export interface ListLayouts<T> {
+  cards?: boolean;
+  board?: BoardLayout<T>;
+  calendar?: CalendarLayout<T>;
+}
+
+/** One figure in a list's footer, over the rows the list shows (or the selected ones). */
+export interface ListTotal {
+  id: string;
+  label: string;
+  /** Already formatted: money through `formatMoney`, counts through `format.number`. */
+  value: ReactNode;
 }
 
 export interface FilterOption {
@@ -62,8 +142,26 @@ export interface ConfirmSpec {
   waitingLabel?: string;
 }
 
+/**
+ * What the action system (R1-11) adds to a row or bulk action: what it costs, why it cannot run
+ * now, where it is in its six states. Absent on a hand-placed action, which then behaves as it
+ * always did (`confirm` asks first, nothing else changes).
+ */
+export interface ActionExtras {
+  cost?: ActionCost;
+  /** Not now: the reason. The action shows disabled and says why in a tooltip. */
+  notNow?: string | null;
+  state?: ActionState;
+  /** Shown in menus and tooltips, never on the button. */
+  shortcut?: CommandShortcut;
+  /** A row action that asks to be one of the two quick icons on hover (needs an icon; never a danger action). */
+  quick?: boolean;
+  /** Reaches people: the button turns into its own confirmation with these words. */
+  inPlace?: { armedLabel: string; announce: string };
+}
+
 /** A per-row action. An action without a handler is not shown. */
-export interface RowAction<T> {
+export interface RowAction<T> extends ActionExtras {
   id: string;
   label: string;
   icon?: ReactNode;
@@ -75,13 +173,22 @@ export interface RowAction<T> {
   isAvailable?: (row: T) => boolean;
 }
 
+/** How a bulk action was pressed: from a button (can confirm in place) or a menu item, and what to do once it ran. */
+export interface BulkActionCall {
+  anchor?: "button" | "menu";
+  /** The in-place confirmation was already given. */
+  confirmed?: boolean;
+  /** Called after the action ran (the bar clears the selection). */
+  done?: () => void;
+}
+
 /** A bulk action on the selection. An action without a handler is not shown. */
-export interface BulkAction<T> {
+export interface BulkAction<T> extends ActionExtras {
   id: string;
   label: string;
   icon?: ReactNode;
   tone?: "danger";
-  onAction: (rows: readonly T[]) => void | Promise<unknown>;
+  onAction: (rows: readonly T[], call?: BulkActionCall) => void | Promise<unknown>;
   confirm?: (rows: readonly T[]) => ConfirmSpec;
 }
 

@@ -21,8 +21,8 @@ import { useInvalidate } from "@refinedev/core";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 
-import { notify, Notice } from "@/components/platform";
-import { errorSentence } from "@/components/platform/notify";
+import { Notice } from "@/components/platform/notice";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { RadioCard } from "@/components/onboarding/journey-shared";
 import { useI18n } from "@/lib/i18n";
 
@@ -238,7 +238,7 @@ export function VatStatusCard({
   return (
     <section
       aria-labelledby={titleId}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
       id={given ? undefined : "vat-status"}
     >
       <div className="space-y-0.5">
@@ -297,7 +297,14 @@ export function VatStatusCard({
  * has not answered; a gentler note when invoicing nears the registration threshold. No legal
  * conclusion: "check with your accountant".
  */
-export function VatReminders({ enabled }: { enabled: boolean }) {
+export function VatReminders({
+  enabled,
+  layout = "banner",
+}: {
+  enabled: boolean;
+  /** `card` inside the Setup chip's card (new shell); `banner` is the old shell's strip. */
+  layout?: "banner" | "card";
+}) {
   const { t } = useI18n();
   const status = useVatStatus({ enabled });
   const s = status.data;
@@ -315,7 +322,7 @@ export function VatReminders({ enabled }: { enabled: boolean }) {
         }
         data-testid="vat-confirm-banner"
         kind="warning"
-        layout="banner"
+        layout={layout}
         title={t("console.vat.banner.title")}
       >
         {t("console.vat.banner.body")}
@@ -334,7 +341,7 @@ export function VatReminders({ enabled }: { enabled: boolean }) {
         }
         data-testid="vat-threshold-note"
         kind="info"
-        layout="banner"
+        layout={layout}
         title={t("console.vat.threshold.title")}
       >
         {s.threshold && s.invoicedLast12Months

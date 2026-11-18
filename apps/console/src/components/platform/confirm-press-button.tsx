@@ -12,12 +12,16 @@ import { useT } from "@/lib/i18n";
  */
 
 const DISARM_MS = 4000;
+/** An in-place confirmation of an action that reaches people stays armed longer: the person is reading who is reached. */
+export const DISARM_PEOPLE_MS = 8000;
 
 type ButtonProps = Omit<ComponentProps<typeof Button>, "onPress" | "children">;
 
 export function ConfirmPressButton({
   label,
   armedLabel,
+  announce,
+  disarmMs = DISARM_MS,
   onConfirm,
   ...button
 }: ButtonProps & {
@@ -25,6 +29,10 @@ export function ConfirmPressButton({
   label: string;
   /** The armed label, e.g. "Press again to discard". */
   armedLabel: string;
+  /** What a screen reader hears when it arms ("Press again to message 12 guardians"). Defaults to the generic sentence. */
+  announce?: string;
+  /** How long it stays armed, in ms. */
+  disarmMs?: number;
   onConfirm: () => void;
 }) {
   const t = useT();
@@ -42,6 +50,12 @@ export function ConfirmPressButton({
       <Button
         {...button}
         onBlur={disarm}
+        onKeyDown={(e) => {
+          if (armed && e.key === "Escape") {
+            e.stopPropagation();
+            disarm();
+          }
+        }}
         onPress={() => {
           if (armed) {
             disarm();
@@ -49,13 +63,13 @@ export function ConfirmPressButton({
             return;
           }
           setArmed(true);
-          timer.current = window.setTimeout(() => setArmed(false), DISARM_MS);
+          timer.current = window.setTimeout(() => setArmed(false), disarmMs);
         }}
       >
         {armed ? armedLabel : label}
       </Button>
       <span aria-live="polite" className="sr-only" role="status">
-        {armed ? t("console.confirmPress.announce") : ""}
+        {armed ? (announce ?? t("console.confirmPress.announce")) : ""}
       </span>
     </>
   );

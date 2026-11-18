@@ -25,6 +25,11 @@ import { defineSettings } from "@academorix/settings";
  *   ai.permissions           what Academorix AI may do for me: preset + custom switches (§14;
  *                            read per turn while `ai.permissions` is on)
  *
+ *   ai.consent.answeredAt    when the person answered the Assistant's first-open choice (Read only /
+ *                            Read and act / Custom): asked once, on every device. The choice itself is
+ *                            `ai.permissions` (the server reads it per turn); this key only records
+ *                            that the question was answered, so the console does not ask again.
+ *
  * And one academy setting (tenant scope, owners / admins through `PUT /assistant/academy-features`):
  *
  *   ai.academy.features      the academy's AI ceiling: chat & page drafts, family billing help,
@@ -52,6 +57,7 @@ export const PREFERENCE_KEYS = {
   suggest: "ai.hints.suggest",
   hints: "ai.hints.state",
   permissions: "ai.permissions",
+  consent: "ai.consent.answeredAt",
 } as const;
 
 /** The academy's AI ceiling (tenant scope). */
@@ -65,6 +71,13 @@ const oneOf =
 export const toneError = oneOf(AI_TONES, "tone");
 export const lengthError = oneOf(AI_LENGTHS, "length");
 export const languageError = oneOf(AI_REPLY_LANGUAGES, "language");
+
+/** `ai.consent.answeredAt`: empty (not asked yet) or the moment the person answered (an ISO time). */
+export const consentAnsweredError = (v: unknown): string | null =>
+  typeof v === "string" &&
+  (v === "" || (v.length <= 40 && /^\d{4}-\d{2}-\d{2}T/.test(v) && !Number.isNaN(Date.parse(v))))
+    ? null
+    : "ai.consent.answeredAt is empty or an ISO time";
 
 const common = {
   permission: {},
@@ -189,6 +202,21 @@ export default defineSettings("assistant", {
     },
     keywords: ["ai", "permissions", "read only", "ask before acting"],
     order: 7,
+    ui: { customPage: "sidekick" },
+  },
+  [PREFERENCE_KEYS.consent]: {
+    ...common,
+    scopes: ["user"],
+    surfaces: ["console"],
+    type: "string",
+    default: "",
+    validate: consentAnsweredError,
+    i18n: {
+      label: "setting.ai.consent.answeredAt",
+      description: "setting.ai.consent.answeredAt.description",
+    },
+    keywords: ["ai", "consent", "first open", "choice"],
+    order: 9,
     ui: { customPage: "sidekick" },
   },
   [ACADEMY_FEATURES_KEY]: {

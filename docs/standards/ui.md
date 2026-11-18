@@ -132,7 +132,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Every interactive element has rest, hover, pressed, focus visible, selected, disabled, loading, invalid and dragging | [States](#every-interactive-element-has-every-state-owner-14-nov) |
 | MUST | Built from the kit or the shared React Aria pressable; a clickable `div` is a BLOCK | [States](#every-interactive-element-has-every-state-owner-14-nov) |
 | MUST | Selected never looks like hover (mark plus tint versus lighter surface) | [States](#every-interactive-element-has-every-state-owner-14-nov), [Stacked items](#stacked-items-never-touch) |
-| MUST | Hover only on hover devices; transitions on `motion-quick` (140 ms), colour, background and shadow only; press scales to `--press-scale` (0.97) | [States](#every-interactive-element-has-every-state-owner-14-nov) |
+| MUST | Hover only on hover devices; transitions on `motion-quick` (140 ms), colour, background and shadow only; on press the main action travels down its ledge (C1, `@academorix/theming/controls.css`), no library control scales; `--press-scale` (0.97) is for pressable cards only | [States](#every-interactive-element-has-every-state-owner-14-nov) |
 | MUST | The hand cursor means a click does something; disabled never shows it | [§4](#4-visual-rules) |
 | MUST | Toggles, checkboxes and radio cards use the shared control (one click, one toggle) | [§5](#5-behaviour-every-screen-has) |
 | MUST | Stacked items in menus, lists and the rail keep 4 px gaps and 6 px panel padding | [Stacked items](#stacked-items-never-touch) |
@@ -830,6 +830,21 @@ Ask by what the mistake costs, not by how the button looks.
 If you cannot say what a mistake costs, it is not cheap: use the dialog. Never use press-again for
 anything the other tiers list, and never stack a dialog on a press-again.
 
+An action declared through the action system (`components/platform/actions`) names its cost, and the
+cost picks the confirmation, inside the rule above (it never weakens a row of it):
+
+| The action's cost | Confirm with |
+| --- | --- |
+| **Free** or **reversible** (nothing lost, or put back by Undo or another action) | Nothing. Do it; offer Undo where there is one. An action that opens its own form (a reason dialog, a composer) lets that form be the confirmation and adds no dialog of its own |
+| **Reaches people** (a message, a notice, an invite, a publish) | The `ConfirmDialog` of row 1 of the table above, whose title names the action and whose body says who is reached ("Message guardians · 12 people"). Never press-again (line above the table). An action that opens its own form (a composer, a review step that names the audience) lets that form be the confirmation |
+| **Money** (a refund, a charge, a payout) | `ConfirmDialog` whose title and body name the amount (through `formatMoney`) and the person |
+| **Cannot be undone** (delete for good, purge, revoke with no way back) | **Type the name, then hold.** The dialog asks for the name of the thing (the count for a selection); typing unlocks a danger button, and pressing and holding it (Space or Enter held works the same) fills it from the start edge before it runs. Letting go early empties it |
+
+An explicit confirmation spec on an action can only add a dialog to a cheap cost; it never weakens a dearer one.
+The state of an action is drawn in place without changing the control's size, in this order: ready, working
+(spinner), done (check, then back to ready), failed ("Try again" and the error toast), not now (disabled, the
+reason in a tooltip and as the item's second line), long ("Still working. You can keep using the page.").
+
 The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
 `ConfirmPressButton`); a screen does not build its own discard prompt.
 
@@ -1335,9 +1350,9 @@ parts, footers, marketing pages, widgets or boards.
 | --- | --- | --- |
 | Rest | always | the component's own look |
 | Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step lighter or darker surface (`--surface-secondary` on a plain surface, the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
-| Pressed | pointer down, finger down, Enter or Space held | one step further than hover; buttons and pressable cards scale to `--press-scale` (0.97) (owner decision 14 Nov, on recommendation) (none under reduced motion); phones add the press haptic where ui.md says so |
+| Pressed | pointer down, finger down, Enter or Space held | one step further than hover; the main action (a key with a ledge, C1) travels down its 2 to 4 px ledge, every other control only darkens or lightens (`controls.css`); pressable cards scale to `--press-scale` (0.97) (owner, 17 Nov, replacing the 14 Nov scale on buttons); no travel and no scale under reduced motion; phones add the press haptic where ui.md says so |
 | Focus visible | keyboard focus | the 2 px focus ring in the focus colour with a 2 px offset, never removed, never the only change on hover |
-| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent tint and its mark (check, bar, filled dot) and the strong text weight; never the same as hover |
+| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover |
 | Disabled | cannot be used now | 50 % opacity, `--cursor-disabled`, no hover or press, and a reason nearby when the reason is not obvious |
 | Loading | after press while waiting | the component's spinner in place of its icon or label, the size unchanged, presses ignored |
 | Invalid | a field or choice with a mistake | the danger edge and the message under it |

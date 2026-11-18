@@ -1,8 +1,12 @@
 import { ArrowDownToLine, ChevronDown, Xmark } from "@gravity-ui/icons";
-import { Button, Dropdown, Label, Separator } from "@heroui/react";
+import { Button, Dropdown, Label, Separator, Tooltip } from "@heroui/react";
 import { ActionBar } from "@heroui-pro/react/action-bar";
+import { clsx } from "clsx";
 import { useState } from "react";
 
+import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ConfirmPressButton, DISARM_PEOPLE_MS } from "@/components/platform/confirm-press-button";
+import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useT } from "@/lib/i18n";
 
 import { ConfirmDialog } from "./confirm-dialog";
@@ -12,7 +16,10 @@ import { useMediaQuery } from "./use-media-query";
 /**
  * HeroUI Pro ActionBar shown while rows are selected: count, clear, "select all N",
  * the resource's bulk actions (destructive ones confirmed first and set apart after
- * a divider) and CSV export of the selection. Sticky at the bottom and clear of
+ * a divider) and CSV export of the selection. An action placed through the action system
+ * (`toBulkActions`) carries its cost: one that reaches people turns into its own confirmation,
+ * a not-now one is disabled with its reason in a tooltip, a working one shows a spinner in
+ * place, and keys show in the tooltip, never on the button. A hand-placed action behaves as before. Sticky at the bottom and clear of
  * the home indicator; below 640px the actions collapse into one menu (icons kept,
  * danger actions last, below a separator).
  */
@@ -36,14 +43,23 @@ export function BulkActionBar<T>({
   onExport: () => void;
 }) {
   const t = useT();
+  // New shell: the glass bar (a see-through surface that blurs the rows behind it).
+  const glass = useShellV2();
   const wide = useMediaQuery("(min-width: 640px)");
   const [confirm, setConfirm] = useState<{ spec: ConfirmSpec; run: () => unknown } | null>(null);
   const count = rows.length;
   const safe = actions.filter((a) => a.tone !== "danger");
   const danger = actions.filter((a) => a.tone === "danger");
 
-  const run = (a: BulkAction<T>) => {
-    if (!a.onAction) return;
+  const busy = (a: BulkAction<T>) => a.state === "working" || a.state === "long";
+
+  const run = (a: BulkAction<T>, anchor: "button" | "menu", confirmed = false) => {
+    if (!a.onAction || a.notNow || busy(a)) return;
+    // Placed through the registry: the runner asks by cost and clears the selection afterwards.
+    if (a.cost !== undefined) {
+      void Promise.resolve(a.onAction(rows, { anchor, confirmed, done: onClear }));
+      return;
+    }
     const go = async () => {
       await a.onAction!(rows);
       onClear();
@@ -53,27 +69,71 @@ export function BulkActionBar<T>({
     else void go();
   };
 
-  const button = (a: BulkAction<T>) => (
-    <Button
-      key={a.id}
-      size="sm"
-      variant={a.tone === "danger" ? "danger-soft" : "secondary"}
-      onPress={() => run(a)}
-    >
-      {a.icon}
-      {a.label}
-    </Button>
-  );
+  const button = (a: BulkAction<T>) => {
+    const variant = a.tone === "danger" ? "danger-soft" : "secondary";
+    const control =
+      a.inPlace && !a.notNow ? (
+        <ConfirmPressButton
+          announce={a.inPlace.announce}
+          armedLabel={a.inPlace.armedLabel}
+          disarmMs={DISARM_PEOPLE_MS}
+          isPending={busy(a)}
+          label={a.label}
+          size="sm"
+          variant={variant}
+          onConfirm={() => run(a, "button", true)}
+        />
+      ) : (
+        <Button
+          isDisabled={Boolean(a.notNow)}
+          isPending={busy(a)}
+          size="sm"
+          variant={variant}
+          onPress={() => run(a, "button")}
+        >
+          {a.icon}
+          {a.label}
+        </Button>
+      );
+    if (!a.notNow && !a.shortcut)
+      return (
+        <span key={a.id} className="contents">
+          {control}
+        </span>
+      );
+    return (
+      <Tooltip key={a.id} delay={300}>
+        <Tooltip.Trigger
+          aria-label={a.notNow ? `${a.label}. ${a.notNow}` : undefined}
+          className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          tabIndex={a.notNow ? 0 : undefined}
+        >
+          {control}
+        </Tooltip.Trigger>
+        <Tooltip.Content placement="top">
+          <span className="flex items-center gap-2">
+            {a.notNow ?? a.label}
+            {a.shortcut && !a.notNow ? <ShortcutKbd shortcut={a.shortcut} /> : null}
+          </span>
+        </Tooltip.Content>
+      </Tooltip>
+    );
+  };
 
   const item = (a: BulkAction<T>) => (
     <Dropdown.Item
       key={a.id}
       id={a.id}
-      textValue={a.label}
+      isDisabled={Boolean(a.notNow) || busy(a)}
+      textValue={a.notNow ? `${a.label}. ${a.notNow}` : a.label}
       variant={a.tone === "danger" ? "danger" : undefined}
     >
       {a.icon ? <span className="flex size-4 shrink-0 items-center">{a.icon}</span> : null}
-      <Label>{a.label}</Label>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <Label>{a.label}</Label>
+        {a.notNow ? <span className="type-small text-muted">{a.notNow}</span> : null}
+      </span>
+      {a.shortcut && !a.notNow ? <ShortcutKbd shortcut={a.shortcut} /> : null}
     </Dropdown.Item>
   );
 
@@ -81,7 +141,10 @@ export function BulkActionBar<T>({
     <>
       <ActionBar
         aria-label={t("console.bulk.label", { count, noun: count === 1 ? noun : plural })}
-        className="mx-3 mb-[env(safe-area-inset-bottom)] max-w-[calc(100vw-1.5rem)]"
+        className={clsx(
+          "mx-3 mb-[env(safe-area-inset-bottom)] max-w-[calc(100vw-1.5rem)]",
+          glass && "border border-separator/60 bg-surface/70 backdrop-blur-xl",
+        )}
         isOpen={count > 0}
       >
         <ActionBar.Prefix>
@@ -134,7 +197,7 @@ export function BulkActionBar<T>({
                     if (key === "__select-all") return onSelectAll();
                     if (key === "__export") return onExport();
                     const a = actions.find((x) => x.id === key);
-                    if (a) run(a);
+                    if (a) run(a, "menu");
                   }}
                 >
                   <Dropdown.Section>

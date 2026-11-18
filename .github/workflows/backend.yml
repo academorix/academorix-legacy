@@ -69,6 +69,9 @@ on:
       - tools/**
       - tests/**
       - ci/scripts/**
+      - ci/machine-faults.json
+      - tsconfig.base.json
+      - turbo.jsonc
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -339,6 +342,9 @@ jobs:
         env:
           # pnpm asks before it rebuilds node_modules, and fails without a terminal in CI.
           npm_config_confirm_modules_purge: "false"
+          # Encore runs its own `pnpm install` in every shard (24 registry hits per run); the store is warm from the setup
+          # step, so prefer it.
+          npm_config_prefer_offline: "true"
           # Read by services/scripts/test.mjs, which hands it to Vitest as --shard.
           VITEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           MODE: ${{ needs.changes.outputs.mode }}
@@ -459,7 +465,9 @@ jobs:
     # The release pull request into main only: hours of runner time per run, and it gates nothing.
     if: github.event_name == 'pull_request' && github.base_ref == 'main' && needs.changes.outputs.mode == 'full'
     name: encore test (seed)
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # A hosted runner, not the shared machines: the seed test wipes every app table and holds a runner for up to 4 h; on a
+    # shared Docker beside the shards of another run it races their test databases (it gates nothing).
+    runs-on: ubuntu-latest
     timeout-minutes: 240
     continue-on-error: true
     steps:
@@ -509,7 +517,9 @@ jobs:
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' || github.ref == 'refs/heads/integrate/launch') &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 45
+    # The waits inside the job add up: verify up to 240 x 10 s, rollout up to 240 x 10 s, health 600 s, smoke 600 s
+    # (about 100 minutes in the worst case); 45 cancelled a rollout that Encore kept running.
+    timeout-minutes: 100
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || 'staging' }}
     env:
       ENCORE_APP: academorix-xt52

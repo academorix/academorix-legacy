@@ -159,6 +159,9 @@ jobs:
         # larger runner (vars.CI_RUNNER) has the cores and memory for more.
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}
+          # `next build` of apps/web otherwise reads the LIVE production Sanity dataset (the project id defaults to the real
+          # one): a slow or changed dataset would fail or change a pull request's build. verify serves the local snapshot.
+          SANITY_DISABLED: "1"
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
@@ -170,6 +173,7 @@ jobs:
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}
+          SANITY_DISABLED: "1"
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)

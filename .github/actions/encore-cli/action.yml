@@ -50,7 +50,7 @@ runs:
       shell: bash
       env:
         ENCORE_INSTALL: ${{ runner.temp }}/encore
-      run: curl -fsSL https://encore.dev/install.sh | bash -s -- "${{ steps.version.outputs.version }}"
+      run: curl -fsSL --retry 5 --retry-all-errors --max-time 120 https://encore.dev/install.sh | bash -s -- "${{ steps.version.outputs.version }}"
     - shell: bash
       run: |
         echo "ENCORE_INSTALL=${{ runner.temp }}/encore" >> "$GITHUB_ENV"

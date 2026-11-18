@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { API_URL } from "../api/support/env";
 import { expect, test } from "../support/console-test";
 import { choose } from "../support/ui";
 
@@ -48,11 +49,13 @@ test.describe("self-serve sign-up (15-day trial)", () => {
     });
 
     await test.step("2 · verify with the demo link", async () => {
-      // The dev outbox's link names the API as 127.0.0.1:4000, but the console talks to
-      // localhost:4000 and a cookie set on one host is not sent to the other: verified there, the
+      // The dev outbox's link names the API as 127.0.0.1:<port>, but the console talks to
+      // localhost:<port> and a cookie set on one host is not sent to the other: verified there, the
       // browser would hold no session and the page would say "go back to the device where you
       // started". Send the link to the host the console uses, as a deployed academy's one origin is.
-      await page.route("http://127.0.0.1:4000/auth/verify-email*", (route) =>
+      // The port is the row's own API port (E2E_API_URL), 4000 by default.
+      const apiPort = new URL(API_URL).port || "4000";
+      await page.route(`http://127.0.0.1:${apiPort}/auth/verify-email*`, (route) =>
         route.fulfill({
           status: 302,
           headers: { location: route.request().url().replace("127.0.0.1", "localhost") },

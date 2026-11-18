@@ -147,7 +147,7 @@ jobs:
           if [ "${{ runner.environment }}" = "self-hosted" ]; then
             echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
             export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
-            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            bash .github/actions/encore-cli/with-lock.sh /tmp/academorix-ci-apt.lock 900 pnpm --filter @academorix/e2e exec playwright install-deps chromium
             pnpm --filter @academorix/e2e exec playwright install chromium
           else
             pnpm --filter @academorix/e2e exec playwright install --with-deps chromium

@@ -320,7 +320,7 @@ jobs:
         run: |
           img=encoredotdev/postgres:18
           docker image inspect "$img" >/dev/null 2>&1 && { echo "$img is present"; exit 0; }
-          flock -w 900 /tmp/encore-ci-pull.lock bash -c "docker image inspect $img >/dev/null 2>&1 || docker pull $img" || echo "::warning::could not pre-pull $img"
+          bash .github/actions/encore-cli/with-lock.sh /tmp/encore-ci-pull.lock 900 bash -c "docker image inspect $img >/dev/null 2>&1 || docker pull $img" || echo "::warning::could not pre-pull $img"
       - name: Log the pnpm install that Encore runs
         # Encore runs its own `pnpm install` and prints only the exit code. A pnpm shim first on
         # PATH records Encore's arguments and the full output, shown in the next step on failure.

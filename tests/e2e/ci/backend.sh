@@ -5,53 +5,57 @@
 #   backend.sh start         unlink the app, start `encore run` in the background, wait for GET /health
 #   backend.sh seed          POST /dev/seed-world (15-30 minutes) and print its steps and coverage
 #   backend.sh dump DIR      write every database's rows to DIR (one custom-format file per database)
-#   backend.sh restore DIR   replace the rows of a freshly started backend with the dump (about a minute)
+#   backend.sh restore DIR   replace the rows of a freshly started backend with the dump (about a minute);
+#                            exit 3 = nothing to restore (the caller fails; a row never seeds by itself)
+#   backend.sh cleanup       stop the app, remove this namespace's Postgres container and the namespace
 #
 # Why: every row seeded the same demo world itself, 15-30 minutes before its first test. The seed job
-# runs `start`, `seed` and `dump` once; a row runs `start` and `restore`, and falls back to `seed` if
-# the restore fails (a missing artifact, a schema that does not match).
+# runs `start`, `seed` and `dump` once; a row runs `start` and `restore`.
 #
-# Environment: API_URL (the API origin; its port is passed to `encore run --port`), ACADEMORIX_DEMO_PASSWORD
-# (the seed's password), RUNNER_TEMP (logs; default /tmp), E2E_ENCORE_NAMESPACE (optional: this row's own
-# Encore namespace, so its Postgres cluster is its own and not the machine's `default` one).
+# Environment: API_URL (the API origin; its port is passed to `encore run --port`), E2E_ENCORE_NAMESPACE
+# (required: this job's own Encore namespace; its Postgres cluster is found by it and by nothing else, so
+# a command never touches another job's container), ACADEMORIX_DEMO_PASSWORD (the seed's password),
+# RUNNER_TEMP (logs and pid files; default /tmp).
 set -euo pipefail
 
 API_URL="${API_URL:-http://localhost:4000}"
 TMP="${RUNNER_TEMP:-/tmp}"
 LOG="$TMP/encore-run.log"
-NAMESPACE="${E2E_ENCORE_NAMESPACE:-}"
+NAMESPACE="${E2E_ENCORE_NAMESPACE:?E2E_ENCORE_NAMESPACE is not set (the own Encore namespace of this job)}"
 PORT="$(printf '%s' "$API_URL" | sed -n -E 's|^https?://[^/:]+:([0-9]+).*|\1|p')"
 PORT="${PORT:-4000}"
 
-# The Postgres container of this run's cluster: Encore names it sqldb-<app>-run-<namespace>-<id>; the
-# machine's test clusters (-test-) are never ours.
+# The Postgres container of this job's namespace: Encore names a cluster's container
+# sqldb-<app>-<type>-<namespace>-<id>. Only a name that carries the namespace counts; no other
+# container is ever taken, so a command cannot reach another job's database.
 postgres_container() {
-  local names pg=""
-  names="$(docker ps --format '{{.Names}}' | grep '^sqldb-' | grep -v -- '-test-' || true)"
-  if [ -n "$NAMESPACE" ]; then
-    pg="$(printf '%s\n' "$names" | grep -- "-${NAMESPACE}-" | head -n 1 || true)"
-    # A container name that does not carry the namespace is taken only when it is the one cluster there is.
-    if [ -z "$pg" ] && [ "$(printf '%s\n' "$names" | grep -c .)" = 1 ]; then pg="$names"; fi
-    [ -n "$pg" ] || { echo "no Postgres container for namespace $NAMESPACE" >&2; return 1; }
-  else
-    pg="$(printf '%s\n' "$names" | head -n 1)"
-    [ -n "$pg" ] || { echo "no Postgres container" >&2; return 1; }
+  local names pg
+  names="$(docker ps --all --format '{{.Names}}' | grep '^sqldb-' | grep -v -- '-test-' || true)"
+  pg="$(printf '%s\n' "$names" | grep -- "-${NAMESPACE}-" | head -n 1 || true)"
+  if [ -z "$pg" ]; then
+    echo "no Postgres container for namespace $NAMESPACE; sqldb containers on this machine:" >&2
+    printf '%s\n' "$names" >&2
+    return 1
   fi
   printf '%s' "$pg"
 }
 
 psql_in() { docker exec -i "$PG" psql -U postgres -qAt -v ON_ERROR_STOP=1 "$@"; }
 
+port_listening() { ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q .; }
+
 cmd_start() {
   # A linked app fetches its secrets from Encore Cloud; unlink it for the run.
   sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
 
-  local args=(run --browser=never --port "$PORT")
-  if [ -n "$NAMESPACE" ]; then
-    encore namespace create "$NAMESPACE" > /dev/null 2>&1 || true
-    args+=(--namespace "$NAMESPACE")
-  fi
-  (cd services && exec encore "${args[@]}") > "$LOG" 2>&1 &
+  # The API port is this job's own: something already listening there is not ours, and a 200 from it
+  # would be taken for our backend.
+  local waited=0
+  while port_listening && [ "$waited" -lt 30 ]; do sleep 1; waited=$((waited + 1)); done
+  if port_listening; then echo "::error::port $PORT is already in use by another process"; return 1; fi
+
+  encore namespace create "$NAMESPACE" > /dev/null 2>&1 || true
+  (cd services && exec encore run --browser=never --port "$PORT" --namespace "$NAMESPACE") > "$LOG" 2>&1 &
   local encore_pid=$!
   echo "$encore_pid" > "$TMP/encore-run.pid"
 
@@ -72,14 +76,28 @@ cmd_start() {
 
   # The database is thrown away with the runner, so it needs no crash safety: turn off fsync and
   # synchronous commit, as `encore test`'s cluster runs (-c fsync=off). Both take effect on a reload.
-  PG="$(postgres_container || true)"
-  if [ -n "$PG" ] && docker exec "$PG" psql -U postgres -qAt \
+  # Only this namespace's own container (see postgres_container).
+  PG="$(postgres_container)" || { echo "::error::the backend answered but its Postgres container was not found"; return 1; }
+  if docker exec "$PG" psql -U postgres -qAt \
       -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
       -c "SELECT pg_reload_conf()" > /dev/null; then
     echo "postgres ($PG): fsync and synchronous_commit off"
   else
-    echo "::warning::could not relax durability on the local postgres; loading the world runs slower"
+    echo "::warning::could not relax durability on $PG; loading the world runs slower"
   fi
+}
+
+# Whatever this job started: the app, this namespace's Postgres container, the namespace. Runs at the
+# end of a job, also a failed or cancelled one (`if: always()`); never fails.
+cmd_cleanup() {
+  local pid pg
+  cmd_stop || true
+  pid="$(cat "$TMP/console-dev.pid" 2>/dev/null || true)"
+  if [ -n "$pid" ]; then kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true; fi
+  pg="$(postgres_container 2>/dev/null || true)"
+  if [ -n "$pg" ]; then docker rm --force --volumes "$pg" > /dev/null 2>&1 || true; fi
+  encore namespace delete "$NAMESPACE" > /dev/null 2>&1 || true
+  echo "cleanup: app stopped, namespace $NAMESPACE removed${pg:+ with $pg}"
 }
 
 cmd_seed() {
@@ -146,13 +164,14 @@ cmd_stop() {
   local pid
   pid="$(cat "$TMP/encore-run.pid" 2>/dev/null || true)"
   [ -n "$pid" ] || return 0
+  rm -f "$TMP/encore-run.pid"
   # TERM, not INT: a background job of a script starts with SIGINT ignored.
   kill -TERM "$pid" 2>/dev/null || true
   for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || return 0; sleep 1; done
   kill -9 "$pid" 2>/dev/null || true
 }
 
-# Exit status 3: nothing usable to restore (the caller seeds instead); any other failure is a failure.
+# Exit status 3: no usable dump (the caller fails the row with that message); any other failure is a failure too.
 cmd_restore() {
   local dir="$1" db dbs started=$SECONDS tables
   [ -s "$dir/databases.txt" ] || { echo "no demo-world dump in $dir"; return 3; }
@@ -186,5 +205,6 @@ case "${1:-}" in
   seed) cmd_seed ;;
   dump) cmd_dump "${2:?usage: backend.sh dump DIR}" ;;
   restore) cmd_restore "${2:?usage: backend.sh restore DIR}" ;;
-  *) echo "usage: backend.sh start | seed | dump DIR | restore DIR" >&2; exit 2 ;;
+  cleanup) cmd_cleanup ;;
+  *) echo "usage: backend.sh start | seed | dump DIR | restore DIR | cleanup" >&2; exit 2 ;;
 esac

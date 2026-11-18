@@ -21,13 +21,16 @@
 # runner (backend.yml's seed job: 877-1650 s per run under `encore test`), which every row used to pay
 # before its first test. Job `e2e-world` loads it once and saves every database's rows as an artifact;
 # each backend row starts its own backend, restores the rows (a minute or two) and runs. A row whose
-# artifact is missing seeds the world itself, as before. The shell side is tests/e2e/ci/backend.sh.
+# artifact is missing fails; it never seeds a world of its own. The shell side is tests/e2e/ci/backend.sh;
+# every job finds its Postgres container by its own Encore namespace only, and removes the app, the
+# container and the namespace at its end (`if: always()`, so also after a cancel).
 #
 # Ports: a row without a backend gets its own console / landing port (E2E_CONSOLE_PORT, E2E_LANDING_PORT),
-# a backend row its own API port (`encore run --port`) and Encore namespace (its own Postgres cluster).
-# The console of a backend row stays on :3200 / :4200: the API accepts only those local origins
-# (services/platform/identity/better-auth.ts, services/encore.app), so rows that share a machine still
-# share those two ports; hence `max-parallel` below.
+# a backend row its own API port (`encore run --port`) and Encore namespace (its own Postgres cluster);
+# the backend refuses to start on a port something already listens on.
+# The seven backend rows still run ONE AT A TIME: the console of a backend row stays on :3200 / :4200, the
+# only local origins the API accepts (services/platform/identity/better-auth.ts, services/encore.app), so
+# rows that share a machine would still share those two ports; hence `max-parallel` below.
 name: e2e
 
 on:
@@ -108,7 +111,10 @@ jobs:
     env:
       CI: "1"
       TURBO_TELEMETRY_DISABLED: 1
-      API_URL: http://localhost:4000
+      API_URL: http://localhost:4008
+      # This job's own Encore namespace: backend.sh finds its Postgres container by it and by nothing else
+      # (never another job's), and removes it at the end.
+      E2E_ENCORE_NAMESPACE: e2e-world-${{ github.run_id }}-${{ github.run_attempt }}
       # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
       # without a terminal in CI.
       npm_config_confirm_modules_purge: "false"
@@ -148,6 +154,10 @@ jobs:
         run: |
           [ -f "$RUNNER_TEMP/encore-run.log" ] && { echo "::group::encore-run"; tail -n 100 "$RUNNER_TEMP/encore-run.log"; echo "::endgroup::"; }
           exit 0
+      - name: Stop the backend and remove its database
+        # Also after a failure or a cancel: nothing of this job outlives it (the app, its Postgres container, its namespace).
+        if: always()
+        run: tests/e2e/ci/backend.sh cleanup
 
   e2e-backend:
     name: e2e ${{ matrix.name }}
@@ -181,7 +191,7 @@ jobs:
       E2E_API_URL: http://localhost:${{ matrix.api_port }}
       API_URL: http://localhost:${{ matrix.api_port }}
       VITE_API_URL: http://localhost:${{ matrix.api_port }}
-      E2E_ENCORE_NAMESPACE: e2e-${{ github.run_id }}-${{ matrix.id }}
+      E2E_ENCORE_NAMESPACE: e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.id }}
       E2E_CONSOLE_URL: http://localhost:3200
       # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
       # without a terminal in CI.
@@ -216,8 +226,7 @@ jobs:
           echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
       - name: Demo world (the seed job's dump)
         uses: actions/download-artifact@v4
-        # A missing artifact is not the end: the next step seeds the world itself.
-        continue-on-error: true
+        # No fallback: a row without the world fails here, never seeds a different one on its own.
         with:
           name: e2e-demo-world
           path: ${{ runner.temp }}/demo-world
@@ -226,16 +235,18 @@ jobs:
           tests/e2e/ci/backend.sh start
           rc=0
           tests/e2e/ci/backend.sh restore "$RUNNER_TEMP/demo-world" || rc=$?
-          case "$rc" in
-            0) echo "demo world restored" ;;
-            3) echo "::warning::no demo-world dump for this run; seeding the world in this row (15-30 minutes)"
-               tests/e2e/ci/backend.sh seed ;;
-            *) echo "::error::restoring the demo world failed (exit $rc)"; tail -n 60 "$RUNNER_TEMP/encore-run.log"; exit 1 ;;
-          esac
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::the demo world was not restored (exit $rc; 3 = no usable dump in the artifact)"
+            tail -n 60 "$RUNNER_TEMP/encore-run.log"
+            exit 1
+          fi
+          echo "demo world restored"
       - name: Console dev server (journeys start no servers of their own)
         if: matrix.console_dev
         run: |
-          nohup pnpm --filter @academorix/console dev > "$RUNNER_TEMP/console-dev.log" 2>&1 &
+          # Its own process group, so the cleanup step can end it with everything it started.
+          setsid nohup pnpm --filter @academorix/console dev > "$RUNNER_TEMP/console-dev.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/console-dev.pid"
           for _ in $(seq 1 90); do
             curl -s -o /dev/null --max-time 3 "$E2E_CONSOLE_URL" && exit 0
             sleep 2
@@ -261,3 +272,8 @@ jobs:
             tests/e2e/test-results
           if-no-files-found: warn
           retention-days: 7
+      - name: Stop the backend and the console server, remove the database
+        # Also after a failure or a cancel: nothing of this job outlives it (the app, the console dev server,
+        # its Postgres container, its namespace).
+        if: always()
+        run: tests/e2e/ci/backend.sh cleanup
